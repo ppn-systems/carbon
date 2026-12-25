@@ -44,7 +44,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
 
     public WindowFrameTests() =>
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
 
     private readonly RecordingWorldSession _session = new();
 

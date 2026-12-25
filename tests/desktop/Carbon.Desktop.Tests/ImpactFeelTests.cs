@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using System.Numerics;
@@ -270,15 +271,15 @@ public sealed class ImpactFeelTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            new UiSettings().ScreenShake.Should().BeTrue("shake is on by default");
-            new UiSettings().ReduceFlashes.Should().BeFalse();
-            new UiSettings { ScreenShake = false, ReduceFlashes = true }.Save(path);
+            new UiSettings().Display.ScreenShake.Should().BeTrue("shake is on by default");
+            new UiSettings().Display.ReduceFlashes.Should().BeFalse();
+            SettingsFiles.Write(path, s => (s.Display.ScreenShake, s.Display.ReduceFlashes) = (false, true));
 
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            UiSettings loaded = SettingsFiles.Load(path);
 
             File.ReadAllText(path).Should().Contain("screen_shake = false").And.Contain("reduce_flashes = true");
-            loaded.ScreenShake.Should().BeFalse();
-            loaded.ReduceFlashes.Should().BeTrue();
+            loaded.Display.ScreenShake.Should().BeFalse();
+            loaded.Display.ReduceFlashes.Should().BeTrue();
         }
         finally
         {
@@ -292,12 +293,12 @@ public sealed class ImpactFeelTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            new UiSettings().ReduceMotion.Should().BeFalse();
+            new UiSettings().Display.ReduceMotion.Should().BeFalse();
             ImpactFeelOptions.Default.ReduceMotion.Should().BeFalse();
-            new UiSettings { ReduceMotion = true }.Save(path);
+            SettingsFiles.Write(path, s => s.Display.ReduceMotion = true);
 
             File.ReadAllText(path).Should().Contain("reduce_motion = true");
-            UiSettings.LoadOrDefault(path).ReduceMotion.Should().BeTrue();
+            SettingsFiles.Load(path).Display.ReduceMotion.Should().BeTrue();
         }
         finally
         {

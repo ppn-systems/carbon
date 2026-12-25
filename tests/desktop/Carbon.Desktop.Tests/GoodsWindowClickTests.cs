@@ -63,7 +63,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
         _hud.UiScale.Resize(Width, Height);
         _hud.UiScale.CanvasWidth.Should().BeLessThan(Width, "the test means nothing where canvas and window are the same");
     }

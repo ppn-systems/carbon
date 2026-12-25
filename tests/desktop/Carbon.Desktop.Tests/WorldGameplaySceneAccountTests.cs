@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -175,7 +176,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.Escape);
         this.Release();
 
-        this.ClickAccount(SettingsModalWidget.GetMenuAccountRectForTesting(1280, 720));
+        this.ClickAccount(SettingsRects.MenuAccount(1280, 720));
 
         _scene.HudRenderer!.CurrentSettingsPage.Should().NotBe(SettingsPage.Account);
     }
@@ -187,7 +188,7 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.Press(Key.Escape);
         this.Release();
-        this.ClickAccount(SettingsModalWidget.GetMenuAccountRectForTesting(1280, 720));
+        this.ClickAccount(SettingsRects.MenuAccount(1280, 720));
         _scene.HudRenderer!.CurrentSettingsPage.Should().Be(SettingsPage.Account);
     }
 

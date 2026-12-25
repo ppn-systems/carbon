@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -177,7 +176,7 @@ public sealed class QuestBookTests : System.IDisposable
     private static (QuestWindow Window, HudOverlayRenderer Hud, IWorldSession World) Open(int completed, bool accepted = false, long progress = 0L)
     {
         HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), new HudUiState());
         return (hud.QuestWindow, hud, World(completed, accepted, progress));
     }
 

@@ -3,7 +3,6 @@
 using Carbon.Desktop.Abstractions.Social;
 using System;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -100,7 +99,7 @@ public sealed class QuestChapterUiTests
         ManualClock clock = new();
         IGameplayController controller = Substitute.For<IGameplayController>();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), new HudUiState());
         QuestWindow window = hud.QuestWindow;
         window.Time = clock;
         RectangleF panel = QuestWindowLayout.Panel(1280, 720);

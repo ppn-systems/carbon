@@ -526,7 +526,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void AttackOnAKey_StrikesAtTheCursorAndTheLeftButtonDoesNot()
     {
-        _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
         Vector2 cursor = new(640f, 300f);
 
         this.Click(MouseButton.Left, cursor);
@@ -539,7 +539,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void RightClick_WhenAnActionUsesTheButton_DemolishesNothing()
     {
-        _ = _scene.Settings.Keys.Assign(GameAction.Harvest, InputBinding.Of(InputButton.Right));
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Harvest, InputBinding.Of(InputButton.Right));
 
         this.Click(MouseButton.Right, new Vector2(640f, 300f));
 
@@ -550,7 +550,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void ChatKey_Rebound_OpensTheCommandLine()
     {
-        _ = _scene.Settings.Keys.Assign(GameAction.Chat, InputBinding.Of(InputKey.Y));
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Chat, InputBinding.Of(InputKey.Y));
 
         this.Press(Key.Y);
 
@@ -560,7 +560,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void SkillKey_CastsAtTheCursor()
     {
-        _ = _scene.Settings.Keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.Q));
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Skill1, InputBinding.Of(InputKey.Q));
         _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
         this.Move(new Vector2(640f, 300f));
 
@@ -614,7 +614,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
     {
         // Only a hand-edited file can give one key to two actions: rotating still wins over the skill.
-        _scene.Settings.Keys.Load(GameAction.Skill2, InputBinding.Of(InputKey.R));
+        _scene.Settings.Keys.Bindings.Load(GameAction.Skill2, InputBinding.Of(InputKey.R));
         _fake.EquippedSkills[1] = TestSkillIds.ArcaneNovaId;
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();

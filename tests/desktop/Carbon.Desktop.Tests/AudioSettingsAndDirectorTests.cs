@@ -44,35 +44,28 @@ public sealed class AudioSettingsAndDirectorTests
         try
         {
             UiSettings defaults = new();
-            defaults.MuteWhenUnfocused.Should().BeTrue("muting in the background is on by default");
-            defaults.MusicEnabled.Should().BeTrue();
-            defaults.CombatMusic.Should().BeTrue();
+            defaults.Audio.MuteWhenUnfocused.Should().BeTrue("muting in the background is on by default");
+            defaults.Audio.MusicEnabled.Should().BeTrue();
+            defaults.Audio.CombatMusic.Should().BeTrue();
 
-            new UiSettings
-            {
-                MasterVolume = 55,
-                MusicVolume = 0,
-                SfxVolume = 35,
-                AmbienceVolume = 90,
-                UiVolume = 10,
-                MusicEnabled = false,
-                MuteAll = true,
-                MuteWhenUnfocused = false,
-                CombatMusic = false,
-                AudioDevice = "OpenAL Soft on Speakers",
-            }.Save(path);
+            UiSettingsStore store = new(path);
+            AudioSettings audio = store.Settings.Audio;
+            (audio.MasterVolume, audio.MusicVolume, audio.SfxVolume, audio.AmbienceVolume, audio.UiVolume) = (55, 0, 35, 90, 10);
+            (audio.MusicEnabled, audio.MuteAll, audio.MuteWhenUnfocused, audio.CombatMusic) = (false, true, false, false);
+            audio.AudioDevice = "OpenAL Soft on Speakers";
+            store.Save(audio);
 
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.MasterVolume.Should().Be(55);
-            loaded.MusicVolume.Should().Be(0);
-            loaded.SfxVolume.Should().Be(35);
-            loaded.AmbienceVolume.Should().Be(90);
-            loaded.UiVolume.Should().Be(10);
-            loaded.MusicEnabled.Should().BeFalse();
-            loaded.MuteAll.Should().BeTrue();
-            loaded.MuteWhenUnfocused.Should().BeFalse();
-            loaded.CombatMusic.Should().BeFalse();
-            loaded.AudioDevice.Should().Be("OpenAL Soft on Speakers");
+            UiSettings loaded = SettingsFiles.Load(path);
+            loaded.Audio.MasterVolume.Should().Be(55);
+            loaded.Audio.MusicVolume.Should().Be(0);
+            loaded.Audio.SfxVolume.Should().Be(35);
+            loaded.Audio.AmbienceVolume.Should().Be(90);
+            loaded.Audio.UiVolume.Should().Be(10);
+            loaded.Audio.MusicEnabled.Should().BeFalse();
+            loaded.Audio.MuteAll.Should().BeTrue();
+            loaded.Audio.MuteWhenUnfocused.Should().BeFalse();
+            loaded.Audio.CombatMusic.Should().BeFalse();
+            loaded.Audio.AudioDevice.Should().Be("OpenAL Soft on Speakers");
         }
         finally
         {
@@ -86,11 +79,11 @@ public sealed class AudioSettingsAndDirectorTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-audio-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "[audio]\nmaster_volume = 250\nsfx_volume = -4\nmusic_volume = loud\n");
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.MasterVolume.Should().Be(100);
-            loaded.SfxVolume.Should().Be(0);
-            loaded.MusicVolume.Should().Be(new UiSettings().MusicVolume, "garbage keeps the default");
+            File.WriteAllText(path, "audio.master_volume = 250\naudio.sfx_volume = -4\naudio.music_volume = loud\n");
+            UiSettings loaded = SettingsFiles.Load(path);
+            loaded.Audio.MasterVolume.Should().Be(100);
+            loaded.Audio.SfxVolume.Should().Be(0);
+            loaded.Audio.MusicVolume.Should().Be(new UiSettings().Audio.MusicVolume, "garbage keeps the default");
         }
         finally
         {
@@ -104,36 +97,38 @@ public sealed class AudioSettingsAndDirectorTests
         string tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"carbon-audio-test-{System.Guid.NewGuid():N}.ini");
         try
         {
-            SettingsModalWidget modal = new() { AudioDevices = ["Speakers", "Headphones"] };
-            UiSettings settings = UiSettings.LoadOrDefault(tempPath);
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuAudioRectForTesting(1280, 720)), settings, 1280, 720)
+            UiSettingsStore store = new(tempPath);
+            UiSettings settings = store.Settings;
+            SettingsModalWidget modal = new(store);
+            modal.Audio.Devices = ["Speakers", "Headphones"];
+            modal.HandleClick(CenterOf(SettingsRects.MenuAudio(1280, 720)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.SettingChanged);
             modal.CurrentPage.Should().Be(SettingsPage.Audio);
 
-            RectangleF master = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 0);
-            modal.HandleClick(new Vector2(master.X + (master.Width * 0.5f), master.Y + 10f), settings, 1280, 720);
-            settings.MasterVolume.Should().Be(50);
+            RectangleF master = SettingsRects.AudioRow(1280, 720, 0);
+            modal.HandleClick(new Vector2(master.X + (master.Width * 0.5f), master.Y + 10f), 1280, 720, default);
+            settings.Audio.MasterVolume.Should().Be(50);
 
-            RectangleF music = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 1);
-            modal.HandleClick(new Vector2(music.X + 1f, music.Y + 10f), settings, 1280, 720);
-            settings.MusicVolume.Should().Be(0);
+            RectangleF music = SettingsRects.AudioRow(1280, 720, 1);
+            modal.HandleClick(new Vector2(music.X + 1f, music.Y + 10f), 1280, 720, default);
+            settings.Audio.MusicVolume.Should().Be(0);
 
             for (int row = 5; row <= 8; row++)
             {
-                modal.HandleClick(CenterOf(SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, row)), settings, 1280, 720);
+                modal.HandleClick(CenterOf(SettingsRects.AudioRow(1280, 720, row)), 1280, 720, default);
             }
 
-            settings.MusicEnabled.Should().BeFalse();
-            settings.MuteAll.Should().BeTrue();
-            settings.MuteWhenUnfocused.Should().BeFalse();
-            settings.CombatMusic.Should().BeFalse();
+            settings.Audio.MusicEnabled.Should().BeFalse();
+            settings.Audio.MuteAll.Should().BeTrue();
+            settings.Audio.MuteWhenUnfocused.Should().BeFalse();
+            settings.Audio.CombatMusic.Should().BeFalse();
 
-            RectangleF device = SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 9);
-            modal.HandleClick(CenterOf(device), settings, 1280, 720);
-            settings.AudioDevice.Should().Be("Speakers");
-            modal.HandleClick(CenterOf(device), settings, 1280, 720);
-            modal.HandleClick(CenterOf(device), settings, 1280, 720);
-            settings.AudioDevice.Should().BeEmpty("cycles back to the system default");
+            RectangleF device = SettingsRects.AudioRow(1280, 720, 9);
+            modal.HandleClick(CenterOf(device), 1280, 720, default);
+            settings.Audio.AudioDevice.Should().Be("Speakers");
+            modal.HandleClick(CenterOf(device), 1280, 720, default);
+            modal.HandleClick(CenterOf(device), 1280, 720, default);
+            settings.Audio.AudioDevice.Should().BeEmpty("cycles back to the system default");
 
             modal.HandleEscape().Should().BeTrue();
             modal.CurrentPage.Should().Be(SettingsPage.Menu);
@@ -151,13 +146,13 @@ public sealed class AudioSettingsAndDirectorTests
     [InlineData("OpenAL Soft on Speakers (Realtek Audio)", "Speakers (Realtek Audio)")]
     [InlineData("Built-in Output", "Built-in Output")]
     public void SettingsAudioPage_DeviceName_IsShownWithoutTheLibraryName(string device, string shown) =>
-        SettingsAudioPage.ReadableDeviceName(device).ToString().Should().Be(shown);
+        SettingsAudioRows.ReadableDeviceName(device).ToString().Should().Be(shown);
 
     [Fact]
     public void GameAudio_Apply_SettingsReachTheMixerLive()
     {
         using GameAudio audio = SilentAudio();
-        audio.Apply(new UiSettings { MasterVolume = 100, SfxVolume = 0, MusicEnabled = false, MuteWhenUnfocused = true });
+        audio.Apply(new AudioSettings { MasterVolume = 100, SfxVolume = 0, MusicEnabled = false, MuteWhenUnfocused = true });
         audio.Engine.Mix.GetGain(AudioBus.Sfx).Should().Be(0f);
         audio.Engine.Mix.GetGain(AudioBus.Music).Should().Be(0f);
         audio.Engine.Mix.GetGain(AudioBus.Ui).Should().BeGreaterThan(0f);
@@ -171,7 +166,7 @@ public sealed class AudioSettingsAndDirectorTests
     {
         Action act = () =>
         {
-            using GameAudio audio = GameAudio.Create(Path.Combine(Path.GetTempPath(), "no-such-audio-root"), new UiSettings(), static _ => { });
+            using GameAudio audio = GameAudio.Create(Path.Combine(Path.GetTempPath(), "no-such-audio-root"), new AudioSettings(), static _ => { });
             audio.Play("ui_click");
             audio.Update(0.016f);
         };
@@ -306,7 +301,7 @@ public sealed class AudioSettingsAndDirectorTests
         director.OnStrikeContact(new StrikeImpactEvent(1, 77, boss.Position, 400f, 1000f, false, IsKilled: true, IsLocalAttacker: true, IsLocalVictim: false));
         director.BossEngaged.Should().BeFalse();
 
-        audio.Apply(new UiSettings { CombatMusic = false });
+        audio.Apply(new AudioSettings { CombatMusic = false });
         director.Update(frame, [boss], 0.016f);
         director.DesiredMusic.Should().Be("music_temperate_day");
     }
@@ -412,10 +407,10 @@ public sealed class AudioSettingsAndDirectorTests
         _ = Directory.CreateDirectory(overlay);
         try
         {
-            using GameAudio audio = GameAudio.Create(s_audioRoot, new UiSettings(), static _ => { });
+            using GameAudio audio = GameAudio.Create(s_audioRoot, new AudioSettings(), static _ => { });
             AudioEngine first = audio.Engine;
 
-            audio.ReloadOverlays([overlay], new UiSettings());
+            audio.ReloadOverlays([overlay], new AudioSettings());
 
             audio.Engine.Should().NotBeSameAs(first);
             SpinWait.SpinUntil(

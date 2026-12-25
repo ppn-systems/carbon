@@ -14,7 +14,7 @@ public sealed class WindowPreferenceFile(string path)
     /// <summary>The window as the file has it; defaults where it says nothing usable.</summary>
     public WindowPreferences Load()
     {
-        WindowSettings window = new();
+        WindowFileGroup window = new();
         UiSettingsStore.Open(path, System.IO.TextWriter.Null).Load(window);
         return window.Value;
     }
@@ -23,6 +23,6 @@ public sealed class WindowPreferenceFile(string path)
     public void Save(WindowPreferences window)
     {
         ArgumentNullException.ThrowIfNull(window);
-        UiSettingsStore.Open(path, diagnostics: null).Save(new WindowSettings { Value = window });
+        UiSettingsStore.Open(path, diagnostics: null).Save(new WindowFileGroup { Value = window });
     }
 }

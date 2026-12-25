@@ -112,7 +112,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Fact]
     public void MapKey_WithShiftHeld_OpensTheMapAndKeepsTheMinimap()
     {
-        _scene.Settings.ShowMinimap = true;
+        _scene.Settings.Display.ShowMinimap = true;
         bool[] down = new bool[512];
         down[(int)Key.ShiftLeft] = true;
         down[(int)Key.M] = true;
@@ -121,7 +121,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
 
         this.Hud.ShowWorldMapModal.Should().BeTrue();
-        _scene.Settings.ShowMinimap.Should().BeTrue();
+        _scene.Settings.Display.ShowMinimap.Should().BeTrue();
     }
 
     private void Answer(bool enter, Vector2 button)

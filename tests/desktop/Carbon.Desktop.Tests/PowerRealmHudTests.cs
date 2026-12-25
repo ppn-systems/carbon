@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -33,11 +34,10 @@ public sealed class PowerRealmHudTests
         string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-realm-settings-{System.Guid.NewGuid():N}.ini");
         try
         {
-            UiSettings original = new() { ShowRealmTitles = false };
-            original.Save(tempPath);
+            SettingsFiles.Write(tempPath, s => s.Display.ShowRealmTitles = false);
 
-            UiSettings loaded = UiSettings.LoadOrDefault(tempPath);
-            loaded.ShowRealmTitles.Should().BeFalse();
+            UiSettings loaded = SettingsFiles.Load(tempPath);
+            loaded.Display.ShowRealmTitles.Should().BeFalse();
         }
         finally
         {

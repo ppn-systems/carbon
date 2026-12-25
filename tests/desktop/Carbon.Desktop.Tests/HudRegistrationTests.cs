@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
@@ -25,8 +24,7 @@ public sealed class HudRegistrationTests : IDisposable
     private readonly HudOverlayRenderer _hud = new(
         Substitute.For<IGraphicsDevice>(), string.Empty,
         Substitute.For<IVectorArtLibrary>(),
-        new HudUiState(),
-        uiSettings: new UiSettings());
+        new HudUiState());
 
     public void Dispose() => _hud.Dispose();
 

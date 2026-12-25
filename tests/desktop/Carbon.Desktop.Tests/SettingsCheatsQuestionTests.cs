@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Tests.Fakes;
@@ -27,7 +26,7 @@ public sealed class SettingsCheatsQuestionTests : IDisposable
 
     public SettingsCheatsQuestionTests() =>
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose()
     {
@@ -39,12 +38,12 @@ public sealed class SettingsCheatsQuestionTests : IDisposable
     public void Tab_InTheQuestion_FocusesCancelFirst()
     {
         _hud.OpenSettings(SettingsPage.Options);
-        RectangleF cheats = SettingsModalWidget.GetLocalCheatsButtonRectForTesting(Width, Height);
+        RectangleF cheats = SettingsRects.LocalCheats(Width, Height);
         _ = _hud.SettingsWindow.HandleSettingsClick(new Vector2(cheats.X + 8f, cheats.Y + 8f), Width, Height);
 
         _hud.Input.MoveFocus(_fake, backwards: false, Width, Height);
 
         _hud.Input.TryGetFocusPoint(_fake, Width, Height, out Vector2 point).Should().BeTrue();
-        SettingsModalWidget.GetCheatsConfirmCancelRectForTesting(Width, Height).Contains(point).Should().BeTrue();
+        SettingsRects.CheatsCancel(Width, Height).Contains(point).Should().BeTrue();
     }
 }

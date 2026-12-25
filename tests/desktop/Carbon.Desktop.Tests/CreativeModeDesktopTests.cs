@@ -64,19 +64,20 @@ public sealed class CreativeModeDesktopTests : IDisposable
     [Fact]
     public void SettingsOptionsPage_EnforcesCheatLock_OnGameModeTile()
     {
-        UiSettings uiSettings = new();
-        LocalCheatsConfirmDialog confirmDialog = new();
+        SettingsDisplayPage page = new(new UiSettingsStore(), static () => 0d);
         const float ox = 100f;
         const float oy = 80f;
         Carbon.Graphics.Batching.Common.RectangleF gameModeRect = SettingsModalLayout.GetLocalGameModeButtonRect(ox, oy);
         Vector2 clickPos = new(gameModeRect.X + 4f, gameModeRect.Y + 4f);
 
         SettingsModalContext lockedCtx = new(IsSingleplayer: true, LocalCheatsEnabled: false, LocalCheatsUsed: false, ActiveGameMode: GameMode.Survival);
-        SettingsModalAction lockedAction = SettingsOptionsPage.HandleClick(clickPos, uiSettings, ox, oy, lockedCtx, confirmDialog);
+        page.Context = lockedCtx;
+        SettingsModalAction lockedAction = page.Click(clickPos, ox, oy);
         lockedAction.Should().Be(SettingsModalAction.LockedGameModeAttempt);
 
         SettingsModalContext unlockedCtx = new(IsSingleplayer: true, LocalCheatsEnabled: true, LocalCheatsUsed: true, ActiveGameMode: GameMode.Survival);
-        SettingsModalAction unlockedAction = SettingsOptionsPage.HandleClick(clickPos, uiSettings, ox, oy, unlockedCtx, confirmDialog);
+        page.Context = unlockedCtx;
+        SettingsModalAction unlockedAction = page.Click(clickPos, ox, oy);
         unlockedAction.Should().Be(SettingsModalAction.ToggleLocalGameMode);
     }
 

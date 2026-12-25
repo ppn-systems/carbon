@@ -21,7 +21,7 @@ public sealed class UiSettingsStore
     public UiSettingsStore(string? path = null, TextWriter? diagnostics = null)
     {
         _file = Open(path, diagnostics);
-        _file.Load(this.Settings.General, this.Settings.Display, this.Settings.Audio, this.Settings.Keys, new WindowSettings());
+        _file.Load(this.Settings.General, this.Settings.Display, this.Settings.Audio, this.Settings.Keys, new WindowFileGroup());
     }
 
     /// <summary>Raised when a group of <see cref="Settings"/> changed.</summary>
@@ -49,6 +49,6 @@ public sealed class UiSettingsStore
     internal static PlayerGroupFile Open(string? path, TextWriter? diagnostics) => new(
         path,
         diagnostics,
-        static () => [new GeneralSettings(), new DisplaySettings(), new AudioSettings(), new KeySettings(), new WindowSettings()],
+        static () => [new GeneralSettings(), new DisplaySettings(), new AudioSettings(), new KeySettings(), new WindowFileGroup()],
         Header);
 }

@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -55,7 +54,7 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         Open(hud.State, window);
 
         void Frame()

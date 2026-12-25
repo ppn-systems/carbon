@@ -51,7 +51,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         _world.Inner.LocalPlayerGold.Returns(1_000_000L);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
     }
 
     public void Dispose()

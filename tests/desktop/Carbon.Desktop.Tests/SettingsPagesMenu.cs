@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
@@ -40,8 +41,8 @@ internal sealed class SettingsPagesMenu : IDisposable
         _input.Keyboard.Returns(_ => _keyboard);
         _input.Mouse.Returns(_ => _mouse);
         _context = new SceneContext(this.Window, new Camera2D(SettingsPagesStage.Width, SettingsPagesStage.Height), _scenes);
-        _flow = new MenuFlowBuilder { LoadProfileSettings = () => SettingsPagesStage.Load(this.Path) }.Build();
-        _scene = new MenuSettingsScene(_flow, SettingsPagesStage.Load(this.Path));
+        _flow = new MenuFlowBuilder { Files = SettingsFiles.At(this.Path) }.Build();
+        _scene = new MenuSettingsScene(_flow);
         _scene.Enter(_context);
         this.Frame();
     }
@@ -50,18 +51,14 @@ internal sealed class SettingsPagesMenu : IDisposable
 
     public IGameWindow Window { get; }
 
-    public string Page => _scene.ActiveView == MenuSettingsScene.SettingsHubPage.Hub ? "Hub" : _scene.CurrentPage.ToString();
+    public string Page => _scene.CurrentPage == SettingsPage.Menu ? "Hub" : _scene.CurrentPage.ToString();
 
     public int Changes => _scenes.ReceivedCalls() is { } calls ? System.Linq.Enumerable.Count(calls) : 0;
 
     /// <summary>The page the scene shows, as a number of <see cref="SettingsPage"/>; the hub for <see langword="null"/>.</summary>
     public void Open(SettingsPage? page)
     {
-        _scene.SelectHubView(
-            page == SettingsPage.Options ? MenuSettingsScene.SettingsHubPage.Display
-            : page == SettingsPage.Audio ? MenuSettingsScene.SettingsHubPage.Audio
-            : page == SettingsPage.Controls ? MenuSettingsScene.SettingsHubPage.Controls
-            : MenuSettingsScene.SettingsHubPage.Hub);
+        _scene.SelectHubView(page ?? SettingsPage.Menu);
         this.Frame();
     }
 
@@ -87,10 +84,12 @@ internal sealed class SettingsPagesMenu : IDisposable
 
     public IReadOnlyList<(string Text, RectangleF Bounds)> Tiles()
     {
-        FieldInfo field = typeof(MenuSettingsScene).GetField("_hubButtons", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        object hub = typeof(MenuSettingsScene).GetField("_hub", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_scene)!;
+        System.Array entries = (System.Array)hub.GetType().GetField("_tiles", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hub)!;
         List<(string, RectangleF)> tiles = [];
-        foreach (MenuButton button in (MenuButton[])field.GetValue(_scene)!)
+        foreach (ITuple entry in entries)
         {
+            MenuButton button = (MenuButton)entry[2]!;
             tiles.Add((button.Text, button.Bounds));
         }
 
@@ -99,24 +98,23 @@ internal sealed class SettingsPagesMenu : IDisposable
 
     public string Draw(SettingsPagesStage stage, SettingsPage page)
     {
-        SettingsModalWidget widget = new();
+        SettingsModalWidget widget = new(new UiSettingsStore(this.Path));
         widget.SelectTab(page);
         SettingsModalContext context = new(Window: this.Window);
-        UiSettings settings = SettingsPagesStage.Load(this.Path);
         const int width = SettingsPagesStage.Width;
         const int height = SettingsPagesStage.Height;
         return stage.Read(
-            (sprites, skin) => widget.DrawSkin(sprites, skin, settings, width, height, null, context),
+            (sprites, skin) => widget.DrawSkin(sprites, skin, width, height, null, context),
             (geometry, font) => widget.DrawGeometry(geometry, font, width, height, null, context),
-            (sprites, font) => widget.DrawText(sprites, font, settings, width, height, context, showTitle: false));
+            (sprites, font) => widget.DrawText(sprites, font, width, height, context, showTitle: false));
     }
 
     public IReadOnlyList<RectangleF> Stops(SettingsPage page)
     {
-        SettingsModalWidget widget = new();
+        SettingsModalWidget widget = new(new UiSettingsStore());
         widget.SelectTab(page);
         List<RectangleF> stops = [];
-        for (int i = 0; i < widget.FocusCount; i++)
+        for (int i = 0; i < widget.Open.FocusCount; i++)
         {
             stops.Add(widget.FocusRect(i, SettingsPagesStage.Width, SettingsPagesStage.Height));
         }

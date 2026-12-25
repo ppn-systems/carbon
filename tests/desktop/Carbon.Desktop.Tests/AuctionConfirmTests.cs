@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Hud;
@@ -41,7 +40,7 @@ public sealed class AuctionConfirmTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100L);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
         _interaction = new AuctionInteraction(_session, _hud, _clock);
     }
 

@@ -43,7 +43,8 @@ internal sealed class MenuFlowBuilder
 
     public Func<float?> ReadUiScaleChoice { get; init; } = static () => null;
 
-    public Func<UiSettings> LoadProfileSettings { get; init; } = static () => UiSettings.LoadOrDefault();
+    /// <summary>Gets the player's files; in memory unless the test keeps them on disk.</summary>
+    public PlayerFiles Files { get; init; } = PlayerFiles.InMemory();
 
     /// <summary>Gets the roll of the line under the title.</summary>
     public int Splash { get; init; }
@@ -55,7 +56,7 @@ internal sealed class MenuFlowBuilder
         try
         {
             ui = new UiScaleState(this.ReadUiScaleChoice);
-            mods = new EffectiveModAssets(this.Session, this.Options, this.ModAssets, ui, this.Audio, this.LoadProfileSettings);
+            mods = new EffectiveModAssets(this.Session, this.Options, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings);
             MenuNotice notice = new();
             PlayTarget target = new(this.Options, this.Servers);
             MenuFlow flow = new(
@@ -69,13 +70,13 @@ internal sealed class MenuFlowBuilder
                 this.LocalWorld ?? Substitute.For<ILocalWorld>(),
                 ui,
                 this.Audio,
-                this.LoadProfileSettings,
+                this.Files,
                 notice,
                 new TitleSplash(this.Splash),
                 target,
                 mods,
                 new RememberedSignIns(this.Session, this.Accounts, target, notice),
-                new HeroWorldEntry(this.Session, this.LoadProfileSettings));
+                new HeroWorldEntry(this.Session, this.Files.Heroes));
 
             // The flow disposes both.
             ui = null;

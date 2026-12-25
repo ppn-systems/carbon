@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -51,7 +50,7 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
         _session.Inner.LocalPlayerPotential.Returns(10_000_000UL);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
         _hud.CharacterTab.Time = _clock;
     }
 

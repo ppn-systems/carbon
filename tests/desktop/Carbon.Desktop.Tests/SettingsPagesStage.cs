@@ -124,39 +124,39 @@ internal sealed class SettingsPagesStage : IDisposable
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal)
         {
-            ["language"] = settings.Language,
+            ["language"] = settings.General.Language,
             ["language_shown"] = GameText.Current.Language,
-            ["minimap"] = settings.ShowMinimap.ToString(),
-            ["combat_numbers"] = settings.ShowCombatNumbers.ToString(),
-            ["realm_titles"] = settings.ShowRealmTitles.ToString(),
-            ["screen_shake"] = settings.ScreenShake.ToString(),
-            ["reduce_flashes"] = settings.ReduceFlashes.ToString(),
-            ["reduce_motion"] = settings.ReduceMotion.ToString(),
-            ["zoom"] = settings.CameraZoomPreset.ToString(CultureInfo.InvariantCulture),
-            ["quality"] = settings.GraphicsQuality?.ToString() ?? "auto",
-            ["pixel_art"] = settings.PixelArtMode.ToString(),
-            ["pixel_scale"] = settings.PixelScaleChoice?.ToString(CultureInfo.InvariantCulture) ?? "auto",
-            ["ui_scale"] = settings.UiScaleChoice?.ToString(CultureInfo.InvariantCulture) ?? "auto",
-            ["master"] = settings.MasterVolume.ToString(CultureInfo.InvariantCulture),
-            ["music_volume"] = settings.MusicVolume.ToString(CultureInfo.InvariantCulture),
-            ["sfx"] = settings.SfxVolume.ToString(CultureInfo.InvariantCulture),
-            ["ambience"] = settings.AmbienceVolume.ToString(CultureInfo.InvariantCulture),
-            ["ui_volume"] = settings.UiVolume.ToString(CultureInfo.InvariantCulture),
-            ["music"] = settings.MusicEnabled.ToString(),
-            ["mute_all"] = settings.MuteAll.ToString(),
-            ["mute_unfocused"] = settings.MuteWhenUnfocused.ToString(),
-            ["combat_music"] = settings.CombatMusic.ToString(),
-            ["device"] = settings.AudioDevice,
+            ["minimap"] = settings.Display.ShowMinimap.ToString(),
+            ["combat_numbers"] = settings.Display.ShowCombatNumbers.ToString(),
+            ["realm_titles"] = settings.Display.ShowRealmTitles.ToString(),
+            ["screen_shake"] = settings.Display.ScreenShake.ToString(),
+            ["reduce_flashes"] = settings.Display.ReduceFlashes.ToString(),
+            ["reduce_motion"] = settings.Display.ReduceMotion.ToString(),
+            ["zoom"] = settings.Display.CameraZoomPreset.ToString(CultureInfo.InvariantCulture),
+            ["quality"] = settings.Display.GraphicsQuality?.ToString() ?? "auto",
+            ["pixel_art"] = settings.Display.PixelArtMode.ToString(),
+            ["pixel_scale"] = settings.Display.PixelScaleChoice?.ToString(CultureInfo.InvariantCulture) ?? "auto",
+            ["ui_scale"] = settings.Display.UiScaleChoice?.ToString(CultureInfo.InvariantCulture) ?? "auto",
+            ["master"] = settings.Audio.MasterVolume.ToString(CultureInfo.InvariantCulture),
+            ["music_volume"] = settings.Audio.MusicVolume.ToString(CultureInfo.InvariantCulture),
+            ["sfx"] = settings.Audio.SfxVolume.ToString(CultureInfo.InvariantCulture),
+            ["ambience"] = settings.Audio.AmbienceVolume.ToString(CultureInfo.InvariantCulture),
+            ["ui_volume"] = settings.Audio.UiVolume.ToString(CultureInfo.InvariantCulture),
+            ["music"] = settings.Audio.MusicEnabled.ToString(),
+            ["mute_all"] = settings.Audio.MuteAll.ToString(),
+            ["mute_unfocused"] = settings.Audio.MuteWhenUnfocused.ToString(),
+            ["combat_music"] = settings.Audio.CombatMusic.ToString(),
+            ["device"] = settings.Audio.AudioDevice,
         };
         for (int i = 0; i < KeyBindings.ActionCount; i++)
         {
-            values["key." + KeyBindings.Id((GameAction)i)] = settings.Keys[(GameAction)i].ToSetting();
+            values["key." + KeyBindings.Id((GameAction)i)] = settings.Keys.Bindings[(GameAction)i].ToSetting();
         }
 
         return values;
     }
 
-    public static UiSettings Load(string path) => UiSettings.LoadOrDefault(path);
+    public static UiSettings Load(string path) => SettingsFiles.Load(path);
 
     public static string Changes(Dictionary<string, string> before, Dictionary<string, string> after) => string.Join(
         ' ',

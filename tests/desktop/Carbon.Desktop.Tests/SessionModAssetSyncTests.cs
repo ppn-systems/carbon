@@ -76,7 +76,7 @@ public sealed class SessionModAssetSyncTests : IDisposable
         File.WriteAllText(Path.Combine(audioRoot, "audio.json"), """{"cues":[]}""");
         File.WriteAllText(Path.Combine(modAudio, "audio.json"), """{"cues":[{"id":"ui.custom","files":[],"bus":"ui"}]}""");
 
-        UiSettings settings = new();
+        AudioSettings settings = new();
         using GameAudio audio = GameAudio.Create(audioRoot, settings);
         audio.Engine.Catalog.Count.Should().Be(0);
 

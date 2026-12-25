@@ -153,7 +153,7 @@ public sealed class MenuDrawTests : IDisposable
     {
         ArgumentNullException.ThrowIfNull(search);
         using MenuFlow flow = this.Flow(1);
-        using LanguageScene scene = new(flow, settings: new UiSettings { Language = "en" });
+        using LanguageScene scene = new(flow);
         this.Show(scene);
 
         scene.SearchField.Text = search;
@@ -184,21 +184,20 @@ public sealed class MenuDrawTests : IDisposable
         this.Packs(packs);
         using BitmapFont font = this.Font(1f);
         using ModPackIconCache icons = new();
-        UiSettings settings = new();
-        SettingsModalWidget widget = new();
-        widget.ModState.Load(Path.Combine(_dir, "mods"), [], isConnected: false);
+        SettingsModalWidget widget = new(new UiSettingsStore());
+        widget.Mods.State.Load(Path.Combine(_dir, "mods"), [], isConnected: false);
         widget.SelectTab(SettingsPage.Mods);
         SettingsModalContext context = new(InWorld: true);
         Vector2 mouse = new(400f, 260f);
 
         _sprites.Begin(DepthSortMode.Immediate);
-        widget.DrawSkin(_sprites, _skin, settings, Width, Height, mouse, context, icons, _device);
+        widget.DrawSkin(_sprites, _skin, Width, Height, mouse, context, icons, _device);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
         widget.DrawGeometry(_geometry, font, Width, Height, mouse, context, icons, _device);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        widget.DrawText(_sprites, font, settings, Width, Height, context);
+        widget.DrawText(_sprites, font, Width, Height, context);
         _sprites.End();
 
         widget.CurrentPage.Should().Be(SettingsPage.Mods);
@@ -236,7 +235,7 @@ public sealed class MenuDrawTests : IDisposable
             Servers = directory,
             Probe = Substitute.For<IServerProbe>(),
             Worlds = _worlds,
-            LoadProfileSettings = static () => new UiSettings { Language = "en" },
+            Files = SettingsFiles.With(static files => files.Settings.Settings.General.Language = "en"),
         }.Build();
     }
 

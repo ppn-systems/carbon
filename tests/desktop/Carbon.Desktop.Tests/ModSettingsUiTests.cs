@@ -83,9 +83,8 @@ public sealed class ModSettingsUiTests
     [Fact]
     public void SettingsModalWidget_TwoColumnModsPage_ShouldMoveBetweenAvailableAndSelectedAndIgnoreLockedRows()
     {
-        UiSettings settings = new();
-        SettingsModalWidget modal = new();
-        modal.ModState.SetForTesting(
+        SettingsModalWidget modal = new(new UiSettingsStore());
+        modal.Mods.State.SetForTesting(
             "mods",
             [new ServerModSummary("crimson_relics", "Crimson Relics", "1.0.0")],
             [
@@ -95,7 +94,7 @@ public sealed class ModSettingsUiTests
             isConnected: true);
 
         // Click Mods... in Pause Menu -> navigates to SettingsPage.Mods.
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)), settings, 1280, 720)
+        modal.HandleClick(CenterOf(SettingsRects.MenuMods(1280, 720)), 1280, 720, default)
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Mods);
 
@@ -104,32 +103,32 @@ public sealed class ModSettingsUiTests
         // Click upper-right quadrant (▲) on Selected slot 1 ("base_pack") -> moves above "top_pack".
         RectangleF selSlot1Emblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 1);
         Vector2 moveUpPos = new(selSlot1Emblem.X + (selSlot1Emblem.Width * 0.75f), selSlot1Emblem.Y + (selSlot1Emblem.Height * 0.25f));
-        modal.HandleClick(moveUpPos, settings, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
-        modal.ModState.LocalMods[0].Id.Should().Be("base_pack");
+        modal.HandleClick(moveUpPos, 1280, 720, default).Should().Be(SettingsModalAction.SettingChanged);
+        modal.Mods.State.LocalMods[0].Id.Should().Be("base_pack");
 
         // Click left half (◀) on Selected slot 0 ("base_pack") -> moves to Available column.
         RectangleF selSlot0Emblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 0);
         Vector2 moveLeftPos = new(selSlot0Emblem.X + (selSlot0Emblem.Width * 0.25f), selSlot0Emblem.Y + (selSlot0Emblem.Height * 0.5f));
-        modal.HandleClick(moveLeftPos, settings, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
-        modal.ModState.EnabledLocalCount.Should().Be(1);
-        modal.ModState.LocalMods[1].Id.Should().Be("base_pack");
-        modal.ModState.LocalMods[1].IsEnabled.Should().BeFalse();
+        modal.HandleClick(moveLeftPos, 1280, 720, default).Should().Be(SettingsModalAction.SettingChanged);
+        modal.Mods.State.EnabledLocalCount.Should().Be(1);
+        modal.Mods.State.LocalMods[1].Id.Should().Be("base_pack");
+        modal.Mods.State.LocalMods[1].IsEnabled.Should().BeFalse();
 
         // Clicking locked Server Synced (slot 1 now) or Carbon Default (slot 2) does nothing.
         RectangleF lockedServerEmblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 1);
-        modal.HandleClick(new Vector2(lockedServerEmblem.X + 4f, lockedServerEmblem.Y + 4f), settings, 1280, 720)
+        modal.HandleClick(new Vector2(lockedServerEmblem.X + 4f, lockedServerEmblem.Y + 4f), 1280, 720, default)
             .Should().Be(SettingsModalAction.None);
 
         // Click Available slot 0 ("base_pack") -> moves back to Selected.
-        modal.HandleClick(CenterOf(SettingsModsPage.GetAvailableEmblemRect(ox, oy, 0)), settings, 1280, 720)
+        modal.HandleClick(CenterOf(SettingsModsPage.GetAvailableEmblemRect(ox, oy, 0)), 1280, 720, default)
             .Should().Be(SettingsModalAction.SettingChanged);
-        modal.ModState.EnabledLocalCount.Should().Be(2);
+        modal.Mods.State.EnabledLocalCount.Should().Be(2);
 
         // Done goes back to the menu; the choices stay dirty for whoever writes them on leaving the page.
-        modal.HandleClick(CenterOf(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)), settings, 1280, 720)
+        modal.HandleClick(CenterOf(SettingsRects.Done(1280, 720, SettingsPage.Mods)), 1280, 720, default)
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Menu);
-        modal.ModState.IsDirty.Should().BeTrue();
+        modal.Mods.State.IsDirty.Should().BeTrue();
     }
 
     [Fact]

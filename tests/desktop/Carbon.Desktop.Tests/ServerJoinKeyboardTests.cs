@@ -22,7 +22,7 @@ public sealed partial class ServerJoinSceneTests
     [Fact]
     public async Task DefaultName_AsksForANameFirstAndSendsNothing()
     {
-        this.SaveName(UiSettings.DefaultCharacterName);
+        this.SaveName(HeroProfile.DefaultName);
 
         using ServerJoinScene scene = new(_flow);
         scene.Enter(_context);
@@ -33,7 +33,7 @@ public sealed partial class ServerJoinSceneTests
         scene.CurrentStatusMessage.Should().Be(GameText.Get("server_join.choose_name"));
         await _session.DidNotReceive().CheckProfileStatusAsync(Arg.Any<string>(), Arg.Any<ushort>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).ConfigureAwait(true);
 
-        scene.NameField.Text = UiSettings.DefaultCharacterName;
+        scene.NameField.Text = HeroProfile.DefaultName;
         this.PressOn(scene, Key.Enter);
         scene.Mode.Should().Be(ServerJoinMode.ChangeName, "the default name is no choice");
     }
@@ -81,9 +81,9 @@ public sealed partial class ServerJoinSceneTests
 
     private void SaveName(string name)
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_settingsPath);
-        settings.CharacterName = name;
-        settings.Save();
+        HeroStore heroes = _flow.Files.Heroes;
+        heroes.Profile.Name = name;
+        heroes.Save(heroes.Profile);
     }
 
     private void PressOn(ServerJoinScene scene, Key key)

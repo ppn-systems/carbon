@@ -83,7 +83,7 @@ public sealed class SkillMasterWindowTests
     {
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), state);
         IGameplayController controller = Substitute.For<IGameplayController>();
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
@@ -107,7 +107,7 @@ public sealed class SkillMasterWindowTests
     {
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), state);
         IGameplayController controller = Substitute.For<IGameplayController>();
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);

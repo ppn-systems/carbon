@@ -63,9 +63,9 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
         _session.Races.Returns(TestRaces.Synced());
 
-        UiSettings initial = UiSettings.LoadOrDefault(_settingsPath);
-        initial.CharacterName = "kestrel";
-        initial.Save();
+        HeroStore initial = SettingsFiles.Heroes(_settingsPath);
+        initial.Profile.Name = "kestrel";
+        initial.Save(initial.Profile);
 
         _flow = new MenuFlowBuilder
         {
@@ -75,7 +75,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
             Accounts = _accounts,
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),
             Probe = Substitute.For<IServerProbe>(),
-            LoadProfileSettings = () => UiSettings.LoadOrDefault(_settingsPath),
+            Files = SettingsFiles.At(_settingsPath),
         }.Build();
     }
 
@@ -195,7 +195,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         scene.Update(_context, 0.016);
         this.ClearInput();
 
-        UiSettings.LoadOrDefault(_settingsPath).CharacterName.Should().Be("kestrel2");
+        SettingsFiles.Heroes(_settingsPath).Profile.Name.Should().Be("kestrel2");
         await scene.PendingTask.ConfigureAwait(true);
         scene.Update(_context, 0.016);
         scene.Mode.Should().Be(ServerJoinMode.Register);

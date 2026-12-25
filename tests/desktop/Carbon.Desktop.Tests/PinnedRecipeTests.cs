@@ -48,18 +48,18 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         string path = Path.Combine(_directory, "settings.ini");
         Guid first = Guid.NewGuid();
         Guid second = Guid.NewGuid();
-        UiSettings settings = UiSettings.LoadOrDefault(path);
-        _marks.Bind(settings, first);
+        HeroStore heroes = new(path);
+        _marks.Bind(heroes, first);
         _marks.ToggleFavorite(7).Should().BeTrue();
         _marks.TryTogglePin(3).Should().BeTrue();
 
-        _marks.Bind(settings, second);
+        _marks.Bind(heroes, second);
 
         _marks.Favorites.Should().BeEmpty();
         _marks.Pins.Should().BeEmpty();
 
         CharacterMarks restarted = new();
-        restarted.Bind(UiSettings.LoadOrDefault(path), first);
+        restarted.Bind(new HeroStore(path), first);
         restarted.Favorites.Should().Equal(7U);
         restarted.Pins.Should().Equal(3U);
     }
@@ -79,9 +79,9 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         Guid character = Guid.NewGuid();
         string path = Path.Combine(_directory, "edited.ini");
-        File.WriteAllText(path, $"[pins]\n{character:n} = 1,2,2,3,4,5\n");
+        File.WriteAllText(path, $"pins.{character:n} = 1,2,2,3,4,5\n");
         CharacterMarks loaded = new();
-        loaded.Bind(UiSettings.LoadOrDefault(path), character);
+        loaded.Bind(new HeroStore(path), character);
         loaded.Pins.Should().Equal(1U, 2U, 3U);
     }
 

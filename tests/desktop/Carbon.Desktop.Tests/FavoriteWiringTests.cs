@@ -35,7 +35,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
 
     public FavoriteWiringTests()
     {
-        _state.Marks.Bind(new UiSettings(), Guid.NewGuid());
+        _state.Marks.Bind(new HeroStore(), Guid.NewGuid());
         _ = _state.Marks.ToggleFavorite(Wood);
         _world[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 7);
     }
@@ -61,7 +61,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         IChestSession storage = Substitute.For<IChestSession>();
         _world.Chests = storage;
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
         InventoryInputController controller = new(_world);
         controller.AttachHud(hud);
 
@@ -84,7 +84,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         storage.Active.Returns(new ChestView((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, held));
         _world.Chests = storage;
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
         ChestInteraction chest = new(_world, hud);
         chest.Sync();
         RectangleF button = ChestLayout.For(1280, 720).StoreMatching;

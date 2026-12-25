@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using System.Numerics;
@@ -72,21 +73,21 @@ public sealed class PixelArtModeTests
     [Fact]
     public void UiSettings_PixelArtMode_DefaultsTrue_AndRoundTrips()
     {
-        new UiSettings().PixelArtMode.Should().BeTrue("pixel art is on by default (ADR-051)");
-        new UiSettings().PixelScaleChoice.Should().BeNull("the scale is auto by default");
+        new UiSettings().Display.PixelArtMode.Should().BeTrue("pixel art is on by default (ADR-051)");
+        new UiSettings().Display.PixelScaleChoice.Should().BeNull("the scale is auto by default");
 
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            new UiSettings { PixelArtMode = false, PixelScaleChoice = 4 }.Save(path);
+            SettingsFiles.Write(path, s => (s.Display.PixelArtMode, s.Display.PixelScaleChoice) = (false, 4));
 
             string text = File.ReadAllText(path);
             text.Should().Contain("pixel_art = false");
             text.Should().Contain("pixel_scale = 4");
 
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.PixelArtMode.Should().BeFalse();
-            loaded.PixelScaleChoice.Should().Be(4);
+            UiSettings loaded = SettingsFiles.Load(path);
+            loaded.Display.PixelArtMode.Should().BeFalse();
+            loaded.Display.PixelScaleChoice.Should().Be(4);
         }
         finally
         {
@@ -100,11 +101,11 @@ public sealed class PixelArtModeTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "[display]\nshow_minimap = true\n");
+            File.WriteAllText(path, "display.show_minimap = true\n");
 
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.PixelArtMode.Should().BeTrue();
-            loaded.PixelScaleChoice.Should().BeNull();
+            UiSettings loaded = SettingsFiles.Load(path);
+            loaded.Display.PixelArtMode.Should().BeTrue();
+            loaded.Display.PixelScaleChoice.Should().BeNull();
         }
         finally
         {
@@ -118,9 +119,9 @@ public sealed class PixelArtModeTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "[display]\npixel_scale = 7\n");
+            File.WriteAllText(path, "display.pixel_scale = 7\n");
 
-            UiSettings.LoadOrDefault(path).PixelScaleChoice.Should().BeNull();
+            SettingsFiles.Load(path).Display.PixelScaleChoice.Should().BeNull();
         }
         finally
         {
@@ -157,7 +158,7 @@ public sealed class PixelArtModeTests
         int?[] seen = new int?[4];
         for (int i = 0; i < seen.Length; i++)
         {
-            choice = UiSettings.NextPixelScaleChoice(choice);
+            choice = DisplaySettings.NextPixelScaleChoice(choice);
             seen[i] = choice;
         }
 

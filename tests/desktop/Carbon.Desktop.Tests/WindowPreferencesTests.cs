@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Settings;
@@ -26,7 +28,7 @@ public sealed class WindowPreferencesTests : IDisposable
 
     [Fact]
     public void LoadOrDefault_NoFile_IsAWindowedDefault() =>
-        WindowPreferences.LoadOrDefault(_path)
+        new WindowPreferenceFile(_path).Load()
             .Should().Be(new WindowPreferences("windowed", "borderless", 1280, 720, true, 0));
 
     [Fact]
@@ -34,18 +36,18 @@ public sealed class WindowPreferencesTests : IDisposable
     {
         WindowPreferences saved = new("fullscreen", "fullscreen", 1600, 900, false, 144);
 
-        saved.Save(_path);
+        new WindowPreferenceFile(_path).Save(saved);
 
-        WindowPreferences.LoadOrDefault(_path).Should().Be(saved);
+        new WindowPreferenceFile(_path).Load().Should().Be(saved);
     }
 
     [Fact]
     public void Binding_SizesBelowTheMinimum_AreRaisedOnSaveAndOnStart()
     {
         new WindowPreferenceBinding(forcedSize: null, _path).Save(Window(WindowDisplayMode.Windowed, (320, 200)));
-        WindowPreferences.LoadOrDefault(_path).Should().Be(new WindowPreferences(Width: 960, Height: 540));
+        new WindowPreferenceFile(_path).Load().Should().Be(new WindowPreferences(Width: 960, Height: 540));
 
-        new WindowPreferences(Width: 100, Height: 100).Save(_path);
+        new WindowPreferenceFile(_path).Save(new WindowPreferences(Width: 100, Height: 100));
         WindowSettings settings = new();
         new WindowPreferenceBinding(forcedSize: null, _path).Configure(settings);
 
@@ -57,40 +59,39 @@ public sealed class WindowPreferencesTests : IDisposable
     [InlineData("size = 1x")]
     public void LoadOrDefault_UnusableValues_AreDefaults(string lines)
     {
-        File.WriteAllText(_path, "[window]\n" + lines);
+        ArgumentNullException.ThrowIfNull(lines);
+        File.WriteAllLines(_path, lines.Split('\n').Select(static line => "window." + line));
 
-        WindowPreferences.LoadOrDefault(_path).Should().Be(new WindowPreferences());
+        new WindowPreferenceFile(_path).Load().Should().Be(new WindowPreferences());
     }
 
     [Fact]
     public void Save_KeepsTheOtherSettings()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        settings.MasterVolume = 33;
-        settings.Save();
+        SettingsFiles.Write(_path, static s => s.Audio.MasterVolume = 33);
 
-        new WindowPreferences("borderless").Save(_path);
+        new WindowPreferenceFile(_path).Save(new WindowPreferences("borderless"));
 
-        UiSettings.LoadOrDefault(_path).MasterVolume.Should().Be(33);
+        SettingsFiles.Load(_path).Audio.MasterVolume.Should().Be(33);
     }
 
     [Fact]
     public void UiSettingsSave_LoadedBeforeTheWindowChanged_KeepsTheNewWindowSection()
     {
-        UiSettings older = UiSettings.LoadOrDefault(_path);
+        UiSettingsStore older = new(_path);
         WindowPreferences window = new("fullscreen", "fullscreen", 1600, 900, false, 60);
-        window.Save(_path);
+        new WindowPreferenceFile(_path).Save(window);
 
-        older.MasterVolume = 10;
-        older.Save();
+        older.Settings.Audio.MasterVolume = 10;
+        older.SaveAll();
 
-        WindowPreferences.LoadOrDefault(_path).Should().Be(window);
+        new WindowPreferenceFile(_path).Load().Should().Be(window);
     }
 
     [Fact]
     public void Binding_Save_LeavesAFileItCannotOpenUntouched()
     {
-        const string content = "[general]\nlanguage = vi\n";
+        const string content = "general.language = vi\n";
         File.WriteAllText(_path, content);
 
         using (new FileStream(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -104,13 +105,13 @@ public sealed class WindowPreferencesTests : IDisposable
     [Fact]
     public void Binding_Save_KeepsACopyOfAFileWithABadLine()
     {
-        const string malformed = "[general\nlanguage = vi\n";
+        const string malformed = "[general\ngeneral.language = vi\n";
         File.WriteAllText(_path, malformed);
 
         new WindowPreferenceBinding(forcedSize: null, _path).Save(Window(WindowDisplayMode.Borderless, (1440, 810)));
 
         File.ReadAllText(_path + ".bak").Should().Be(malformed);
-        WindowPreferences.LoadOrDefault(_path).Mode.Should().Be("borderless");
+        new WindowPreferenceFile(_path).Load().Mode.Should().Be("borderless");
     }
 
     [Theory]
@@ -124,7 +125,7 @@ public sealed class WindowPreferencesTests : IDisposable
     [Fact]
     public void Binding_Configure_AppliesTheSavedWindow()
     {
-        new WindowPreferences("fullscreen", "fullscreen", 1600, 900, false, 60).Save(_path);
+        new WindowPreferenceFile(_path).Save(new WindowPreferences("fullscreen", "fullscreen", 1600, 900, false, 60));
         WindowSettings settings = new();
 
         new WindowPreferenceBinding(forcedSize: null, _path).Configure(settings);
@@ -145,7 +146,7 @@ public sealed class WindowPreferencesTests : IDisposable
     public void Binding_ForcedSize_OverridesModeAndSizeAndWritesNothing()
     {
         WindowPreferences saved = new("fullscreen", "fullscreen", 1600, 900);
-        saved.Save(_path);
+        new WindowPreferenceFile(_path).Save(saved);
         WindowPreferenceBinding binding = new((640, 360), _path);
         WindowSettings settings = new();
 
@@ -155,7 +156,7 @@ public sealed class WindowPreferencesTests : IDisposable
         settings.DisplayMode.Should().Be(WindowDisplayMode.Windowed);
         (settings.Width, settings.Height).Should().Be((640, 360));
         settings.ClampSizeToMonitor.Should().BeFalse();
-        WindowPreferences.LoadOrDefault(_path).Should().Be(saved);
+        new WindowPreferenceFile(_path).Load().Should().Be(saved);
     }
 
     [Fact]
@@ -168,7 +169,7 @@ public sealed class WindowPreferencesTests : IDisposable
 
         new WindowPreferenceBinding(forcedSize: null, _path).Save(window);
 
-        WindowPreferences.LoadOrDefault(_path).Should()
+        new WindowPreferenceFile(_path).Load().Should()
             .Be(new WindowPreferences("borderless", "borderless", 1440, 810, false, 120));
     }
 
@@ -180,7 +181,7 @@ public sealed class WindowPreferencesTests : IDisposable
     {
         IGameWindow window = Window(current, (1280, 720));
 
-        this.ClickOption((int)SettingsOptionId.WindowMode, window);
+        this.ClickOption((int)DisplayRow.WindowMode, window);
 
         window.Received(1).SetDisplayMode(next);
     }
@@ -192,8 +193,8 @@ public sealed class WindowPreferencesTests : IDisposable
         window.IsVSyncEnabled.Returns(true);
         window.FrameCap.Returns(144);
 
-        this.ClickOption((int)SettingsOptionId.VSync, window);
-        this.ClickOption((int)SettingsOptionId.FrameCap, window);
+        this.ClickOption((int)DisplayRow.VSync, window);
+        this.ClickOption((int)DisplayRow.FrameCap, window);
 
         window.Received(1).IsVSyncEnabled = false;
         window.Received(1).FrameCap = 0;
@@ -206,7 +207,7 @@ public sealed class WindowPreferencesTests : IDisposable
     {
         (_, float top, _, float height) = SettingsModalLayout.Frame(SettingsPage.Options, 960, 540, singleplayer);
         RectangleF done = SettingsModalLayout.GetDoneButtonRect(0f, top, 660f, SettingsPage.Options, singleplayer);
-        int lastIndex = singleplayer ? 17 : SettingsOptionsPage.OptionCount - 1;
+        int lastIndex = singleplayer ? 17 : (int)DisplayRow.FrameCap;
 
         top.Should().BeGreaterThanOrEqualTo(0f);
         (top + height).Should().BeLessThanOrEqualTo(540f);
@@ -217,16 +218,16 @@ public sealed class WindowPreferencesTests : IDisposable
     [Fact]
     public void OptionsPage_ReduceMotionTile_SitsAfterReduceFlashesAndToggles()
     {
-        ((int)SettingsOptionId.ReduceMotion).Should().Be((int)SettingsOptionId.ReduceFlashes + 1);
-        SettingsModalWidget widget = new();
+        ((int)DisplayRow.ReduceMotion).Should().Be((int)DisplayRow.ReduceFlashes + 1);
+        UiSettingsStore store = new(_path);
+        SettingsModalWidget widget = new(store);
         widget.SelectTab(SettingsPage.Options);
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720);
-        RectangleF tile = SettingsModalLayout.GetDisplayOptionRect(ox, oy, (int)SettingsOptionId.ReduceMotion);
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
+        RectangleF tile = SettingsModalLayout.GetDisplayOptionRect(ox, oy, (int)DisplayRow.ReduceMotion);
 
-        _ = widget.HandleClick(new Vector2(tile.X + 4f, tile.Y + 4f), settings, 1280, 720);
+        _ = widget.HandleClick(new Vector2(tile.X + 4f, tile.Y + 4f), 1280, 720, default);
 
-        settings.ReduceMotion.Should().BeTrue();
+        store.Settings.Display.ReduceMotion.Should().BeTrue();
     }
 
     private static IGameWindow Window(WindowDisplayMode mode, (int Width, int Height) windowedSize)
@@ -241,13 +242,13 @@ public sealed class WindowPreferencesTests : IDisposable
 
     private void ClickOption(int index, IGameWindow window)
     {
-        SettingsModalWidget widget = new();
+        SettingsModalWidget widget = new(new UiSettingsStore(_path));
         widget.SelectTab(SettingsPage.Options);
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720);
         RectangleF row = SettingsModalLayout.GetDisplayOptionRect(ox, oy, index);
         Vector2 centre = new(row.X + (row.Width * 0.5f), row.Y + (row.Height * 0.5f));
 
-        widget.HandleClick(centre, UiSettings.LoadOrDefault(_path), 1280, 720, new SettingsModalContext(Window: window))
+        widget.HandleClick(centre, 1280, 720, new SettingsModalContext(Window: window))
             .Should().Be(SettingsModalAction.SettingChanged);
     }
 }

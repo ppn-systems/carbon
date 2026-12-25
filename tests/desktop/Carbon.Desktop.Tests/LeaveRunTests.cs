@@ -39,21 +39,22 @@ public sealed class LeaveRunTests
     public void GameMenu_InARun_OffersLeaving()
     {
         double now = 10.0;
-        SettingsModalWidget menu = new() { CanLeaveRun = true, Clock = () => now };
+        SettingsModalWidget menu = new(new UiSettingsStore()) { Clock = () => now };
+        menu.Menu.CanLeaveRun = true;
         Vector2 leave = LeaveButtonCentre();
 
-        menu.HandleClick(leave, new UiSettings(), 1280, 720).Should().Be(SettingsModalAction.None);
+        menu.HandleClick(leave, 1280, 720, default).Should().Be(SettingsModalAction.None);
         now = 11.0;
 
-        menu.HandleClick(leave, new UiSettings(), 1280, 720).Should().Be(SettingsModalAction.LeaveRun);
+        menu.HandleClick(leave, 1280, 720, default).Should().Be(SettingsModalAction.LeaveRun);
     }
 
     [Fact]
     public void GameMenu_OutsideARun_KeepsModsInThatPlace()
     {
-        SettingsModalWidget menu = new();
+        SettingsModalWidget menu = new(new UiSettingsStore());
 
-        menu.HandleClick(LeaveButtonCentre(), new UiSettings(), 1280, 720);
+        menu.HandleClick(LeaveButtonCentre(), 1280, 720, default);
 
         menu.CurrentPage.Should().Be(SettingsPage.Mods);
     }

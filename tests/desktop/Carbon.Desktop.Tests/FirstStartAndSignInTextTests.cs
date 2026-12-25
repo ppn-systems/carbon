@@ -69,9 +69,9 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
     [InlineData("", false, "vi", false)]
     public void BootSplash_AsksForALanguageOnlyOnAFirstStartNobodyDecided(string saved, bool autoLogin, string? forced, bool asks)
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_settingsPath);
-        settings.Language = saved;
-        settings.Save();
+        UiSettingsStore store = new(_settingsPath);
+        store.Settings.General.Language = saved;
+        store.Save(store.Settings.General);
         using MenuFlow flow = this.Flow(autoLogin);
         using BootSplashScene splash = new(flow, _ => forced);
         splash.Enter(_context);
@@ -85,13 +85,13 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
     public void FirstStartLanguage_LeftWithoutAPick_IsSavedAndNotAskedAgain()
     {
         using MenuFlow flow = this.Flow(autoLogin: false);
-        using LanguageScene language = new(flow, settings: UiSettings.LoadOrDefault(_settingsPath), isFirstStart: true);
+        using LanguageScene language = new(flow, isFirstStart: true);
         language.Enter(_context);
 
         this.Press(Key.Escape);
         language.Update(_context, 0.016);
 
-        UiSettings.LoadOrDefault(_settingsPath).Language.Should().Be("en");
+        SettingsFiles.Load(_settingsPath).General.Language.Should().Be("en");
         _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
     }
 
@@ -99,7 +99,7 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
     public void LanguageScene_TabWalksToDoneAndEnterUsesIt()
     {
         using MenuFlow flow = this.Flow(autoLogin: false);
-        using LanguageScene language = new(flow, settings: UiSettings.LoadOrDefault(_settingsPath));
+        using LanguageScene language = new(flow);
         language.Enter(_context);
         int languages = language.FilteredLocales.Count;
 
@@ -133,7 +133,7 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
         Accounts = Substitute.For<IRememberedAccountStore>(),
         Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),
         Probe = Substitute.For<IServerProbe>(),
-        LoadProfileSettings = () => UiSettings.LoadOrDefault(_settingsPath),
+        Files = SettingsFiles.At(_settingsPath),
     }.Build();
 
     private void Press(Key key)

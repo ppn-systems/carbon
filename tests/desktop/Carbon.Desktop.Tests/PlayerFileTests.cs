@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -166,34 +167,34 @@ public sealed class PlayerFileTests : IDisposable
     [Fact]
     public void Settings_OneBadLine_KeepsEveryOtherSettingAndTheOldFile()
     {
-        string path = this.Write("settings.ini", "[general]\nlanguage = vi\nbroken\n[display]\ncamera_zoom = 0\n[audio]\nmusic_volume = 7\n");
+        string path = this.Write("settings.ini", "general.language = vi\nbroken\ndisplay.camera_zoom = 0\naudio.music_volume = 7\n");
         byte[] old = File.ReadAllBytes(path);
 
-        UiSettings settings = UiSettings.LoadOrDefault(path);
-        settings.SfxVolume = 9;
-        settings.Save();
+        UiSettingsStore settings = new(path);
+        settings.Settings.Audio.SfxVolume = 9;
+        settings.SaveAll();
 
-        UiSettings saved = UiSettings.LoadOrDefault(path);
-        (saved.Language, saved.CameraZoomPreset, saved.MusicVolume, saved.SfxVolume).Should().Be(("vi", 0, 7, 9));
+        UiSettings saved = SettingsFiles.Load(path);
+        (saved.General.Language, saved.Display.CameraZoomPreset, saved.Audio.MusicVolume, saved.Audio.SfxVolume).Should().Be(("vi", 0, 7, 9));
         File.ReadAllBytes(path + ".bak").Should().Equal(old);
     }
 
     [Fact]
     public void Settings_AFileThatCannotBeOpened_IsNotWrittenOver()
     {
-        string path = this.Write("settings.ini", "[general]\nlanguage = vi\n");
+        string path = this.Write("settings.ini", "general.language = vi\n");
         byte[] old = File.ReadAllBytes(path);
-        UiSettings settings;
+        UiSettingsStore settings;
         using (Lock(path))
         {
-            settings = UiSettings.LoadOrDefault(path);
-            settings.Save();
-            new WindowPreferences(Width: 800).Save(path);
+            settings = new UiSettingsStore(path);
+            settings.SaveAll();
+            new WindowPreferenceFile(path).Save(new WindowPreferences(Width: 800));
         }
 
         File.ReadAllBytes(path).Should().Equal(old);
 
-        settings.Save();
+        settings.SaveAll();
 
         File.ReadAllBytes(path + ".bak").Should().Equal(old, "these settings never saw the file");
     }

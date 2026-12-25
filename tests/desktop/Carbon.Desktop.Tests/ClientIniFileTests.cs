@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using Carbon.Configuration.Ini;
@@ -44,15 +45,18 @@ public sealed class ClientIniFileTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            new UiSettings { Language = "vi", CameraZoomPreset = 0, ShowMinimap = true }.Save(path);
+            UiSettingsStore store = new(path);
+            store.Settings.General.Language = "vi";
+            (store.Settings.Display.CameraZoomPreset, store.Settings.Display.ShowMinimap) = (0, true);
+            store.SaveAll();
 
             string text = File.ReadAllText(path);
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            UiSettings loaded = SettingsFiles.Load(path);
 
-            text.Should().Contain("[general]").And.Contain("language = vi");
-            loaded.Language.Should().Be("vi");
-            loaded.CameraZoomPreset.Should().Be(0);
-            loaded.ShowMinimap.Should().BeTrue();
+            text.Should().Contain("general.language = vi");
+            loaded.General.Language.Should().Be("vi");
+            loaded.Display.CameraZoomPreset.Should().Be(0);
+            loaded.Display.ShowMinimap.Should().BeTrue();
         }
         finally
         {
@@ -66,12 +70,12 @@ public sealed class ClientIniFileTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "[general]\nthis line is broken\n");
+            File.WriteAllText(path, "this line is broken\n");
 
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
+            UiSettings loaded = SettingsFiles.Load(path);
 
-            loaded.Language.Should().BeEmpty();
-            loaded.CameraZoomPreset.Should().Be(2);
+            loaded.General.Language.Should().BeEmpty();
+            loaded.Display.CameraZoomPreset.Should().Be(2);
         }
         finally
         {
@@ -83,30 +87,29 @@ public sealed class ClientIniFileTests
     public void UiSettings_DefaultValues_MatchRecommendedPresetAndPersistRoundTrip()
     {
         UiSettings defaults = new();
-        defaults.ShowMinimap.Should().BeTrue();
-        defaults.ShowCombatNumbers.Should().BeTrue();
-        defaults.ScreenShake.Should().BeTrue();
-        defaults.ReduceFlashes.Should().BeFalse();
-        defaults.CameraZoomPreset.Should().Be(2);
-        defaults.GraphicsQuality.Should().Be(GraphicsQuality.High);
-        defaults.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.High);
-        defaults.UiScaleChoice.Should().BeNull();
-        defaults.Language.Should().BeEmpty();
-        defaults.PixelArtMode.Should().BeTrue();
-        defaults.PixelScaleChoice.Should().BeNull();
+        defaults.Display.ShowMinimap.Should().BeTrue();
+        defaults.Display.ShowCombatNumbers.Should().BeTrue();
+        defaults.Display.ScreenShake.Should().BeTrue();
+        defaults.Display.ReduceFlashes.Should().BeFalse();
+        defaults.Display.CameraZoomPreset.Should().Be(2);
+        defaults.Display.GraphicsQuality.Should().Be(GraphicsQuality.High);
+        defaults.Display.UiScaleChoice.Should().BeNull();
+        defaults.General.Language.Should().BeEmpty();
+        defaults.Display.PixelArtMode.Should().BeTrue();
+        defaults.Display.PixelScaleChoice.Should().BeNull();
 
         string path = Path.Combine(Path.GetTempPath(), $"carbon-defaults-{Guid.NewGuid():N}.ini");
         try
         {
-            UiSettings custom = UiSettings.LoadOrDefault(path);
-            custom.GraphicsQuality = GraphicsQuality.Low;
-            custom.CameraZoomPreset = 0;
-            custom.Save(); // uses recorded SourcePath cleanly
+            UiSettingsStore store = new(path);
+            UiSettings custom = store.Settings;
+            custom.Display.GraphicsQuality = GraphicsQuality.Low;
+            custom.Display.CameraZoomPreset = 0;
+            store.SaveAll();
 
-            UiSettings reloaded = UiSettings.LoadOrDefault(path);
-            reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Low);
-            reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Low);
-            reloaded.CameraZoomPreset.Should().Be(0);
+            UiSettings reloaded = SettingsFiles.Load(path);
+            reloaded.Display.GraphicsQuality.Should().Be(GraphicsQuality.Low);
+            reloaded.Display.CameraZoomPreset.Should().Be(0);
         }
         finally
         {

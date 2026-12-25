@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -32,16 +33,17 @@ internal sealed class SettingsPagesWorld : IDisposable
         _page = page;
         _solo = solo;
         this.Path = stage.PathOf($"world-{Guid.NewGuid():N}.ini");
-        this.Settings = SettingsPagesStage.Load(this.Path);
+        PlayerFiles files = SettingsFiles.At(this.Path);
+        this.Settings = files.Settings.Settings;
         HudUiState state = new() { IsSingleplayer = solo };
         _hud = new HudOverlayRenderer(
-            Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), state, _ui, this.Settings);
+            Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), state, _ui, files);
         _ui.Choice = null;
         _inRun = inRun;
         this.Window = SettingsPagesStage.Window();
         _hud.Window = this.Window;
         _hud.OpenSettings(page);
-        _hud.SettingsWindow.Widget.AudioDevices = ["OpenAL Soft on Speakers", "Headset"];
+        _hud.SettingsWindow.Widget.Audio.Devices = ["OpenAL Soft on Speakers", "Headset"];
         _hud.SettingsWindow.Widget.Clock = static () => 100.0;
     }
 
@@ -53,7 +55,7 @@ internal sealed class SettingsPagesWorld : IDisposable
 
     public string Page => _hud.SettingsWindow.Widget.CurrentPage.ToString();
 
-    public string Question => _hud.SettingsWindow.Widget.IsConfirmingLocalCheats ? "cheats" : string.Empty;
+    public string Question => _hud.SettingsWindow.Widget.Display.IsConfirmingCheats ? "cheats" : string.Empty;
 
     public IReadOnlyList<RectangleF> Stops()
     {
@@ -70,8 +72,12 @@ internal sealed class SettingsPagesWorld : IDisposable
         return stops;
     }
 
-    public SettingsModalAction Click(System.Numerics.Vector2 point) =>
-        _hud.SettingsWindow.HandleSettingsClick(point, SettingsPagesStage.Width, SettingsPagesStage.Height);
+    public SettingsModalAction Click(System.Numerics.Vector2 point)
+    {
+        SettingsModalAction action = _hud.SettingsWindow.HandleSettingsClick(point, SettingsPagesStage.Width, SettingsPagesStage.Height);
+        _hud.SettingsWindow.ReleaseSlider();
+        return action;
+    }
 
     public string Draw(SettingsPagesStage stage)
     {
@@ -81,9 +87,9 @@ internal sealed class SettingsPagesWorld : IDisposable
         const int width = SettingsPagesStage.Width;
         const int height = SettingsPagesStage.Height;
         return stage.Read(
-            (sprites, skin) => widget.DrawSkin(sprites, skin, this.Settings, width, height, null, context),
+            (sprites, skin) => widget.DrawSkin(sprites, skin, width, height, null, context),
             (geometry, font) => widget.DrawGeometry(geometry, font, width, height, null, context),
-            (sprites, font) => widget.DrawText(sprites, font, this.Settings, width, height, context));
+            (sprites, font) => widget.DrawText(sprites, font, width, height, context));
     }
 
     /// <summary>The rows that are not keyboard stops: the five volume sliders.</summary>

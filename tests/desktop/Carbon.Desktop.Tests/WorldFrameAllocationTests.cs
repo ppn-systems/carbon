@@ -45,7 +45,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         using GraphicsDevice device = new(gl);
         using WorldSceneRenderer renderer = new(device, new DesktopOptions(), VectorArtLibrary.LoadOrDefault()) { QualityChoice = quality };
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         hud.Update(world, Width, Height, Step);
         CameraRig2D camera = new(new Camera2D(Width, Height), macroView: false);
         camera.Camera.Position = world.LocalPlayerInterpolatedPosition;

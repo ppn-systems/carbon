@@ -7,7 +7,7 @@ using System.Globalization;
 namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>The window's lines of the settings file.</summary>
-internal sealed class WindowSettings : IPlayerFileGroup
+internal sealed class WindowFileGroup : IPlayerFileGroup
 {
     public WindowPreferences Value { get; set; } = new();
 

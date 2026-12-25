@@ -210,11 +210,11 @@ public sealed class ForgeLookTests
     [Fact]
     public void Quality_WithReducedFlashes_IsLow()
     {
-        UiSettings settings = new() { EffectiveGraphicsQuality = GraphicsQuality.High };
+        DisplaySettings display = new();
 
-        ForgeSheen.QualityFor(settings).Should().Be(GraphicsQuality.High);
-        settings.ReduceFlashes = true;
-        ForgeSheen.QualityFor(settings).Should().Be(GraphicsQuality.Low);
+        ForgeSheen.QualityFor(display, GraphicsQuality.High).Should().Be(GraphicsQuality.High);
+        display.ReduceFlashes = true;
+        ForgeSheen.QualityFor(display, GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
     }
 
     private List<uint> Colors(GeometryCapture capture, byte level, EnchantGlow glow, GraphicsQuality quality)
