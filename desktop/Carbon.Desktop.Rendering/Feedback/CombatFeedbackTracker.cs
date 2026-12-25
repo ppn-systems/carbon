@@ -9,14 +9,13 @@ using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>
-/// Manages transient combat &amp; gathering feedback: prop shake timers, floating combat numbers,
-/// smooth delayed HP ghost-damage trails, active target lock, and composed debris bursts (<see cref="DebrisParticleEmitter"/>) (SRP).
+/// Manages transient combat feedback: floating combat numbers, smooth delayed HP ghost-damage trails, active target lock,
+/// item-break shatter and composed debris bursts (<see cref="DebrisParticleEmitter"/>) (SRP).
 /// </summary>
 public sealed class CombatFeedbackTracker : IImpactParticleSink
 {
@@ -24,11 +23,8 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     internal const int ItemBreakShardCount = DebrisParticleEmitter.ItemBreakShardCount;
 
     private readonly List<CombatFeedbackEvent> _combatScratch = new(16);
-    private readonly List<PropImpactEvent> _propImpactScratch = new(16);
     private readonly List<ItemBreakEvent> _itemBreakScratch = new(4);
     private readonly CombatTextFeed _texts = new();
-    private readonly Dictionary<long, PropHitState> _propHits = new(32);
-    private readonly List<long> _expiredPropHits = new(16);
     private readonly Dictionary<ulong, float> _entityGhostRatios = new(64);
     private readonly List<ulong> _ghostRemoveScratch = new(16);
     private readonly DebrisParticleEmitter _debris = new();
@@ -39,6 +35,9 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets the floating combat texts for screen-space rendering.</summary>
     internal CombatTextFeed Texts => _texts;
 
+    /// <summary>Gets the chips and sparks, shared with what throws them.</summary>
+    internal DebrisParticleEmitter Debris => _debris;
+
     /// <summary>Gets where the pointer aimed at in the last update, so the plates know what is hovered.</summary>
     internal Vector2? AimedWorldPosition { get; private set; }
 
@@ -48,7 +47,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets the eased vitals meter fills and ghost trails, stepped once per frame in <see cref="Update"/>.</summary>
     internal VitalsDisplayState Vitals => _vitals;
 
-    /// <summary>Gets or sets the audio sink told about prop impacts and item breaks (ADR-057), or <see langword="null"/>.</summary>
+    /// <summary>Gets or sets the audio sink told about item breaks (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }
 
     /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
@@ -65,56 +64,12 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _vitals.Step(VitalsRatios.From(combat), frameDt);
 
-        _propImpactScratch.Clear();
-        combat.DrainPropImpactEvents(_propImpactScratch);
-        for (int i = 0; i < _propImpactScratch.Count; i++)
-        {
-            PropImpactEvent impact = _propImpactScratch[i];
-            long key = PackTileKey(impact.TileX, impact.TileY);
-            _propHits[key] = new PropHitState(ShakeTimer: 0.26f, BarTimer: impact.IsDestroyed ? 0f : 3.5f);
-            _debris.SpawnImpactDebris(in impact, animTime);
-            bool localStrike = IsLocalStrike(combat, terrain, impact.TileX, impact.TileY);
-            this.SoundSink?.OnPropImpact(in impact, localStrike);
-            if (!impact.WasTierBlocked && localStrike)
-            {
-                // The local hero's own chop or strike also throws splinters or chips along the swing.
-                _debris.SpawnStrikeBurst(
-                    impact.WorldPosition + new Vector2(0f, -6f),
-                    combat.LastAttackDirection,
-                    impact.Category == PropCategory.Mineral ? ImpactMaterial.Stone : ImpactMaterial.Wood,
-                    impact.IsDestroyed ? 1.4f : 1f);
-            }
-        }
-
         _itemBreakScratch.Clear();
         combat.DrainItemBreakEvents(_itemBreakScratch);
         for (int i = 0; i < _itemBreakScratch.Count; i++)
         {
             _debris.SpawnItemBreakShatter(_itemBreakScratch[i], animTime);
             this.SoundSink?.OnItemBreak(_itemBreakScratch[i]);
-        }
-
-        if (_propHits.Count > 0)
-        {
-            _expiredPropHits.Clear();
-            foreach (KeyValuePair<long, PropHitState> kvp in _propHits)
-            {
-                float nextShake = MathF.Max(0f, kvp.Value.ShakeTimer - frameDt);
-                float nextBar = MathF.Max(0f, kvp.Value.BarTimer - frameDt);
-                if (nextShake <= 0f && nextBar <= 0f)
-                {
-                    _expiredPropHits.Add(kvp.Key);
-                }
-                else
-                {
-                    _propHits[kvp.Key] = new PropHitState(nextShake, nextBar);
-                }
-            }
-
-            for (int i = 0; i < _expiredPropHits.Count; i++)
-            {
-                _ = _propHits.Remove(_expiredPropHits[i]);
-            }
         }
 
         _debris.Update(frameDt);
@@ -133,10 +88,6 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
     }
-
-    /// <summary>Gets whether the tile at (<paramref name="tileX"/>, <paramref name="tileY"/>) has an active shake or bar timer.</summary>
-    internal bool TryGetPropHit(int tileX, int tileY, out PropHitState state) =>
-        _propHits.TryGetValue(PackTileKey(tileX, tileY), out state);
 
     /// <summary>Gets the smoothed ghost-damage HP ratio (<c>[0..1]</c>) for a remote entity.</summary>
     public float GetEntityGhostRatio(ulong networkId, float currentHealth, float maxHealth)
@@ -315,11 +266,4 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
             }
         }
     }
-
-    // The local hero's own swing hit this prop: they are swinging and the tile is within the server's tool reach.
-    private static bool IsLocalStrike(IWorldCombatView combat, IWorldTerrainView terrain, int tileX, int tileY) =>
-        (combat.CurrentAction.IsActive || combat.AttackSwingTimer > 0f) &&
-        ToolReach.IsWithin(terrain.LocalPlayerInterpolatedPosition, tileX, tileY, terrain.ChunkWorld.TileSize);
-
-    private static long PackTileKey(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 }

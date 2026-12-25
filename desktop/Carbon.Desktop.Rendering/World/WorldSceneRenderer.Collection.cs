@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
@@ -21,12 +22,17 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
 
 public sealed partial class WorldSceneRenderer
 {
+    private const float ShineSeconds = 0.08f;
+    private const float SteadyShine = 0.5f;
+
     private void CollectVisibleObjects(
         ChunkWorld2D chunkWorld,
         float tileSize,
@@ -70,25 +76,30 @@ public sealed partial class WorldSceneRenderer
 
                 if (prop.Destructibility.IsDestroyed)
                 {
+                    // Not while what stood there is still standing, or a rock has yet to break.
+                    if (_propImpacts.Falls.Hides(baseTileX + prop.LocalTileX, baseTileY + prop.LocalTileY))
+                    {
+                        continue;
+                    }
+
                     _remnantList.Add(new DestroyedPropRenderItem(in prop));
                     continue;
                 }
 
                 int propWx = baseTileX + prop.LocalTileX;
                 int propWy = baseTileY + prop.LocalTileY;
-                Vector2 shakeOffset = Vector2.Zero;
-                float hitFlash = 0f;
-                bool hasRecentHit = _feedback.TryGetPropHit(propWx, propWy, out PropHitState hitState);
-                if (hasRecentHit && hitState.ShakeTimer > 0f)
+
+                // Until the hero's blade arrives, it stands as it did before the blow the server has already counted.
+                if (_propImpacts.TryGetUnstruck(propWx, propWy, out MapProp unstruck))
                 {
-                    float frac = hitState.ShakeTimer / 0.26f;
-                    float amp = frac * 4.5f;
-                    shakeOffset = new Vector2(MathF.Sin(_animTime * 68f) * amp, MathF.Cos(_animTime * 54f) * amp * 0.45f);
-                    hitFlash = Math.Clamp(frac * 0.72f, 0f, 0.72f);
+                    prop = unstruck;
                 }
 
+                bool hasRecentHit = _propImpacts.TryGetHit(propWx, propWy, out PropHitState hitState);
+                StruckLook look = this.LookOfStruck(in prop, hasRecentHit, in hitState);
+
                 int propIdx = _groundProps.Count;
-                _groundProps.Add(new PropRenderPayload(in prop, shakeOffset, hitFlash));
+                _groundProps.Add(new PropRenderPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine));
                 _groundKeys.Add(new GroundSortKey(prop.GroundFootprintY, GroundItemKind.Prop, propIdx));
                 if (VectorPropRenderer.TryGetLight(in prop, _art, out Vector2 propLightPos, out float propLightRadius, out ColorRgba propLightColor, out float propLightIntensity))
                 {
@@ -97,10 +108,8 @@ public sealed partial class WorldSceneRenderer
 
                 if (prop.HasCanopy)
                 {
-                    float hpRatio = prop.Destructibility.IsDestructible ? prop.Destructibility.HealthPercentage : 1f;
-                    float damageTilt = hpRatio < 0.99f ? (1f - hpRatio) * ((propWx & 1) == 0 ? 5.5f : -5.5f) : 0f;
                     int canopyIdx = _canopyPayloads.Count;
-                    _canopyPayloads.Add(new CanopyRenderPayload(in prop, shakeOffset.X, damageTilt));
+                    _canopyPayloads.Add(new CanopyRenderPayload(in prop, look.CrownX));
                     _canopyKeys.Add(new CanopySortKey(prop.WorldPositionY, canopyIdx));
                 }
 
@@ -110,6 +119,7 @@ public sealed partial class WorldSceneRenderer
                 if (prop.Destructibility.IsDestructible &&
                     prop.Destructibility.MaxDurability > 0f &&
                     inActivePropScope &&
+                    !_propImpacts.Falls.IsHeld(propWx, propWy) &&
                     (prop.Destructibility.HealthPercentage < 0.99f || hasRecentHit || isHovered))
                 {
                     float alpha = hasRecentHit
@@ -124,6 +134,70 @@ public sealed partial class WorldSceneRenderer
                 }
             }
         }
+    }
+
+    private void CollectFallingProps()
+    {
+        FallingProps falls = _propImpacts.Falls;
+        for (int i = 0; i < falls.Count; i++)
+        {
+            _groundKeys.Add(new GroundSortKey(falls[i].Prop.GroundFootprintY + 0.1f, GroundItemKind.FallingProp, i));
+        }
+    }
+
+    private void DrawFallingProp(in FallingProp fallen)
+    {
+        PropFallPose pose = PropFallPose.Sample(fallen.Kind, fallen.Age, this.Feel.ReduceMotion);
+        if (pose.Opacity <= 0f)
+        {
+            return;
+        }
+
+        float radians = VectorPropRenderer.DamageLean(fallen.Prop) + (fallen.Side * pose.Radians);
+        float flash = _propImpacts.TryGetHit(fallen.TileX, fallen.TileY, out PropHitState hit) ? this.FlashOf(in hit) : 0f;
+        VectorPropRenderer.DrawFalling(_geometryBatch, fallen.Prop, _art, radians, pose.ScaleY, (byte)(255f * pose.Opacity), flash);
+    }
+
+    // The white of a struck prop, fading over its time of motion.
+    private float FlashOf(in PropHitState hit) =>
+        hit.ShakeTimer > 0f ? this.Feel.ScaleFlash(hit.ShakeTimer / PropImpactPresenter.ShakeSeconds * 0.72f) : 0f;
+
+    // How a standing prop shows the last blow on it: where trunk and crown are pushed, its flash and its glint.
+    private StruckLook LookOfStruck(in MapProp prop, bool struck, in PropHitState hit)
+    {
+        bool mineral = prop.Category == PropCategory.Mineral;
+        bool steadyShine = mineral && this.Feel.ReduceFlashes && VectorPropRenderer.DamageStage(in prop) > 0;
+        StruckLook look = new(Vector2.Zero, 0f, 0f, 1f, steadyShine ? SteadyShine : 0f);
+        if (!struck || hit.ShakeTimer <= 0f)
+        {
+            return look;
+        }
+
+        float age = PropImpactPresenter.ShakeSeconds - hit.ShakeTimer;
+        look = look with { HitFlash = this.FlashOf(in hit) };
+        if (mineral && !this.Feel.ReduceFlashes && age < ShineSeconds)
+        {
+            look = look with { Shine = 1f };
+        }
+
+        if (this.Feel.ReduceMotion || this.Quality == GraphicsQuality.Low)
+        {
+            return look;
+        }
+
+        float step = PropStrikeMotion.CellWidth(WildPixels.Of(_geometryBatch)) * hit.Away;
+        if (mineral)
+        {
+            return look with { Trunk = new Vector2(PropStrikeMotion.RockCells(age) * step, 0f) };
+        }
+
+        if (MapProp.IsTree(prop.Type))
+        {
+            float trunk = PropStrikeMotion.TrunkCells(age) * step;
+            return look with { Trunk = new Vector2(trunk, 0f), CrownX = PropStrikeMotion.CrownCells(age) * step };
+        }
+
+        return look with { ScaleY = PropStrikeMotion.BushScaleY(age) };
     }
 
     private void CollectActors(IWorldReadModel world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
@@ -146,32 +220,38 @@ public sealed partial class WorldSceneRenderer
             this.AddActorFeet(trans.Position, viewCenter);
         }
 
+        // The dying first: what they dropped is held until they lie on the ground.
+        DyingMonsterPresenter dying = _actors.Dying;
+        _dyingCount = dying.Collect(world, _impact, this.Feel, this.Quality == GraphicsQuality.Low, _animTime);
+        for (int i = 0; i < _dyingCount; i++)
+        {
+            _loot.NoteDeath(dying.IdOf(i), dying.FootOf(i), _animTime + dying.LandingIn(i));
+
+            // A collapsing monster stays at its own depth: whoever stands in front of it covers it.
+            _groundKeys.Add(new GroundSortKey(dying.FootOf(i).Y, GroundItemKind.DyingMonster, i));
+            this.AddMonsterRankAura(dying.EntityOf(i), dying.FrameOf(i).Light);
+        }
+
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        _loot.Observe(remotes, world.LocalPlayerInterpolatedPosition, _animTime);
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
             if (remote.Position.X + 64f >= minX && remote.Position.X - 64f <= maxX &&
-                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY)
+                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY &&
+                !(remote.Kind == EntityKind.LootDrop && _loot.IsHeld(remote.NetworkId)))
             {
                 int remIdx = _groundRemotes.Count;
                 _groundRemotes.Add(remote);
                 _groundKeys.Add(new GroundSortKey(remote.Position.Y + remote.Radius, GroundItemKind.RemoteEntity, remIdx));
                 this.AddActorFeet(remote.Position, viewCenter);
-                this.AddMonsterRankAura(in remote);
+                this.AddMonsterRankAura(in remote, 1f);
             }
-        }
-
-        // A collapsing monster stays at its own depth: whoever stands in front of it covers it.
-        int dying = _actors.CollectDyingMonsters(world, _animTime);
-        for (int i = 0; i < dying; i++)
-        {
-            _loot.NoteDeath(_actors.DyingMonsterId(i), _actors.DyingMonsterFoot(i), _animTime);
-            _groundKeys.Add(new GroundSortKey(_actors.DyingMonsterFootY(i), GroundItemKind.DyingMonster, i));
         }
     }
 
     // Elite and boss monsters glow in the dark: a violet (elite) or pulsing crimson (boss) point light, so they read as threats at a distance.
-    private void AddMonsterRankAura(in RemoteEntityView remote)
+    private void AddMonsterRankAura(in RemoteEntityView remote, float share)
     {
         // ADR-104 D4: a glowing pet lights the dark around it. A pet's trait travels as its weapon upgrade level.
         if (remote.Kind == EntityKind.Pet && remote.WeaponUpgradeLevel == (byte)PetTrait.Glow)
@@ -180,7 +260,7 @@ public sealed partial class WorldSceneRenderer
             return;
         }
 
-        if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal)
+        if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal || share <= 0f)
         {
             return;
         }
@@ -189,11 +269,11 @@ public sealed partial class WorldSceneRenderer
         if (remote.Rank == MonsterRank.Boss)
         {
             float pulse = 0.85f + (0.15f * MathF.Sin(_animTime * 2.4f));
-            _lights.Add(new PointLight(centre, 150f * pulse, new ColorRgba(255, 64, 48), 0.6f * pulse));
+            _lights.Add(new PointLight(centre, 150f * pulse, new ColorRgba(255, 64, 48), 0.6f * pulse * share));
         }
         else
         {
-            _lights.Add(new PointLight(centre, 72f, new ColorRgba(170, 96, 255), 0.35f));
+            _lights.Add(new PointLight(centre, 72f, new ColorRgba(170, 96, 255), 0.35f * share));
         }
     }
 
@@ -335,7 +415,10 @@ public sealed partial class WorldSceneRenderer
         LocalEntity = 1,
         RemoteEntity = 2,
         DyingMonster = 3,
+        FallingProp = 4,
     }
+
+    private readonly record struct StruckLook(Vector2 Trunk, float CrownX, float HitFlash, float ScaleY, float Shine);
 
     private readonly struct GroundSortKey : IComparable<GroundSortKey>
     {
@@ -355,11 +438,13 @@ public sealed partial class WorldSceneRenderer
         public int CompareTo(GroundSortKey other) => this.SortY.CompareTo(other.SortY);
     }
 
-    private readonly struct PropRenderPayload(in MapProp prop, Vector2 shakeOffset, float hitFlash)
+    private readonly struct PropRenderPayload(in MapProp prop, Vector2 shakeOffset, float hitFlash, float scaleY, float shine)
     {
         public readonly MapProp Prop = prop;
         public readonly Vector2 ShakeOffset = shakeOffset;
         public readonly float HitFlash = hitFlash;
+        public readonly float ScaleY = scaleY;
+        public readonly float Shine = shine;
     }
 
     private readonly struct CanopySortKey : IComparable<CanopySortKey>
@@ -378,10 +463,9 @@ public sealed partial class WorldSceneRenderer
         public int CompareTo(CanopySortKey other) => this.SortY.CompareTo(other.SortY);
     }
 
-    private readonly struct CanopyRenderPayload(in MapProp prop, float shakeX, float damageTilt)
+    private readonly struct CanopyRenderPayload(in MapProp prop, float shakeX)
     {
         public readonly MapProp Prop = prop;
         public readonly float ShakeX = shakeX;
-        public readonly float DamageTilt = damageTilt;
     }
 }

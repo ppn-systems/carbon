@@ -1,0 +1,29 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.VectorArt.Animation;
+
+namespace Carbon.Desktop.Rendering.World.Actors;
+
+/// <summary>The clip and time a monster was caught in when it died, so that it falls from what it was doing.</summary>
+/// <param name="Clip">The clip.</param>
+/// <param name="Time">Seconds into the clip, or its share when <paramref name="IsNormalized"/>.</param>
+/// <param name="IsNormalized">Whether <paramref name="Time"/> is a share of the clip.</param>
+internal readonly record struct FallenPose(string Clip, float Time, bool IsNormalized)
+{
+    /// <summary>
+    /// Reads the pose off the last snapshot, <paramref name="height"/> off the ground: the clip the live figure is drawn
+    /// with (<see cref="MonsterClip"/>), its walk turned into the stride.
+    /// </summary>
+    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, ActorAnimationTracker animStates, float animTime, bool reduceMotion, float height)
+    {
+        MonsterClip live = MonsterClip.Of(in monster, rig, animTime, height);
+        if (live.Clip == MonsterClip.Walk && !live.IsNormalized)
+        {
+            LocomotionSample stride = animStates.Locomote(monster.NetworkId, rig, monster.Velocity, animTime);
+            return new FallenPose(stride.Clip, stride.Time, false);
+        }
+
+        return new FallenPose(live.Clip, reduceMotion && !live.IsNormalized ? 0f : live.Time, live.IsNormalized);
+    }
+}
