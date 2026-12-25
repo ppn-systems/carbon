@@ -324,7 +324,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void Crafting_WithAHoveredItem_AllocatesNothing(bool overAnIngredient)
     {
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
-        _crafting.Select((ushort)recipe.Id);
+        _crafting.Browser.Select((ushort)recipe.Id);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 1);
         Vector2 mouse = CraftingModalLayout.Center(in target);

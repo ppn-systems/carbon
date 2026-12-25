@@ -162,12 +162,12 @@ public sealed class CraftingWindowRecordTests : IDisposable
             for (int x = 0; x < width; x += Raster)
             {
                 CharacterMarks marks = new();
-                CraftingModalWidget widget = new() { Marks = marks };
-                widget.Select((ushort)chosen.Id);
+                CraftingModalWidget widget = new(marks: marks);
+                widget.Browser.Select((ushort)chosen.Id);
                 bool taken = widget.TryHandleClick(new Vector2(x, y), _stage.World, width, height, out ushort recipe, out ushort quantity);
                 _ = answers.Append(taken ? 'T' : '-').Append(recipe).Append('x').Append(quantity)
-                    .Append(' ').Append(widget.SelectedRecipeId).Append(' ').Append(widget.List.Count).Append(' ').Append(widget.List.Range.First)
-                    .Append(widget.SearchInput.IsFocused ? 'F' : '-').Append(marks.Pins.Count).Append(' ').Append(widget.Pane.BatchFee).Append(';');
+                    .Append(' ').Append(widget.Pane.RecipeId).Append(' ').Append(widget.Browser.List.Count).Append(' ').Append(widget.Browser.List.Range.First)
+                    .Append(widget.Browser.SearchInput.IsFocused ? 'F' : '-').Append(marks.Pins.Count).Append(' ').Append(widget.Pane.BatchFee).Append(';');
             }
         }
 
