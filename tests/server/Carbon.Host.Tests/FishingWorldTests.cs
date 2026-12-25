@@ -469,7 +469,7 @@ public sealed class FishingWorldTests
         public void SetTile(int x, int y, BiomeKind biome, bool solid)
         {
             float elevation = biome == BiomeKind.ShallowWater ? WaterDepth.ToElevation(0.02f) : 0.5f;
-            this.World.Chunks.SetTileAtWorld(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, solid, 0));
+            this.World.Chunks.LayTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, solid, 0));
         }
 
         private ulong Enter(ulong connection, string name, InventoryContainer bag, (int X, int Y) offset)

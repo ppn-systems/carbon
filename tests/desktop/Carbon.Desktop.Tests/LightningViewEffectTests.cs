@@ -24,22 +24,22 @@ public sealed class LightningViewEffectTests
     [Fact]
     public void ThunderFlash_ReducedFlashes_IsSoftenedInTheAmbientAndTheOverlay()
     {
-        Atmosphere full = Storm(reduce: false);
-        Atmosphere calm = Storm(reduce: true);
+        WorldSky full = Storm(reduce: false);
+        WorldSky calm = Storm(reduce: true);
 
-        for (int i = 0; i < 1200 && full.LightningFlash < 0.5f; i++)
+        for (int i = 0; i < 1200 && full.Storm.Flash < 0.5f; i++)
         {
             full.Update(Dt);
             calm.Update(Dt);
         }
 
-        full.LightningFlash.Should().BeGreaterThan(0.5f, "the storm flashes");
-        calm.FlashOverlayAlpha.Should().BeCloseTo((byte)(full.FlashOverlayAlpha * ImpactFeelOptions.ReducedFlashScale), 1);
+        full.Storm.Flash.Should().BeGreaterThan(0.5f, "the storm flashes");
+        calm.Storm.OverlayAlpha(calm.Feel).Should().BeCloseTo((byte)(full.Storm.OverlayAlpha(full.Feel) * ImpactFeelOptions.ReducedFlashScale), 1);
 
         // The ambient reacts the frame after the flash starts.
         full.Update(Dt);
         calm.Update(Dt);
-        calm.Ambient.X.Should().BeLessThan(full.Ambient.X - 0.1f);
+        calm.Scene.Light.Ambient.X.Should().BeLessThan(full.Scene.Light.Ambient.X - 0.1f);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class LightningViewEffectTests
 
         renderer.Feel = new ImpactFeelOptions(ReduceFlashes: true);
 
-        renderer.Atmosphere.ReduceFlashes.Should().BeTrue();
+        renderer.Sky.Feel.ReduceFlashes.Should().BeTrue();
     }
 
     [Theory]
@@ -112,24 +112,24 @@ public sealed class LightningViewEffectTests
         renderer.UpdateLightning(world, Tile, Dt);
 
         renderer.Impact.Trauma.Should().BeApproximately(trauma, 1e-4f);
-        renderer.Atmosphere.StrikeBoost.Should().BeApproximately(boost, 1e-4f);
+        renderer.Sky.Scene.StrikeBoost.Should().BeApproximately(boost, 1e-4f);
     }
 
     [Fact]
     public void SceneAmbient_CarriesTheBiomeTintAndTheStrike()
     {
-        Atmosphere atmosphere = new(12f, 1440f, forcedRain: false);
+        WorldSky atmosphere = new(12f, 1440f, forcedRain: false);
         atmosphere.Update(0f);
-        atmosphere.AmbientTint = new Vector3(0.9f, 1f, 1f);
-        atmosphere.StrikeBoost = 0.35f;
+        atmosphere.Scene.AmbientTint = new Vector3(0.9f, 1f, 1f);
+        atmosphere.Scene.StrikeBoost = 0.35f;
 
-        atmosphere.SceneAmbient.Should().Be(atmosphere.Ambient * new Vector3(0.9f, 1f, 1f) * 1.35f);
+        atmosphere.Scene.SceneAmbient.Should().Be(atmosphere.Scene.Light.Ambient * new Vector3(0.9f, 1f, 1f) * 1.35f);
     }
 
-    private static Atmosphere Storm(bool reduce)
+    private static WorldSky Storm(bool reduce)
     {
-        Atmosphere atmosphere = new(23f, 1440f, forcedRain: null) { ReduceFlashes = reduce };
-        atmosphere.SyncWeather(WeatherKind.Thunder, 0.8f);
+        WorldSky atmosphere = new(23f, 1440f, forcedRain: null) { Feel = new ImpactFeelOptions(ReduceFlashes: reduce) };
+        atmosphere.Report.Hear(new ServerSky(Weather: WeatherKind.Thunder, RainIntensity: 0.8f));
         return atmosphere;
     }
 

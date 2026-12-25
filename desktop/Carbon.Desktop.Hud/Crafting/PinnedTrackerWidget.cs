@@ -26,7 +26,13 @@ namespace Carbon.Desktop.Hud.Crafting;
 internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 {
     private const float Width = HudColumnLayout.ColumnWidth;
-    private const float TextScale = 0.82f;
+
+    /// <summary>The size of a card's lines.</summary>
+    internal const float TextScale = 0.82f;
+
+    /// <summary>The room of a card's lines.</summary>
+    internal const float TextWidth = Width - 20f;
+
     private const float LineHeight = 17f;
 
     /// <summary>Space above the first recipe and under the last one.</summary>
@@ -96,7 +102,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, HudColumnFit fit, int viewportWidth, float top)
     {
         float x = HudColumnLayout.GetCardRect(viewportWidth, top, 0f).X + 10f;
-        float width = Width - 20f;
+        float width = TextWidth;
         float column = MathF.Floor(width * 0.5f);
         float y = top + Padding;
         ColorRgba outline = UiPalette.TextOutline;
@@ -174,10 +180,8 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             card.Seen = synced;
             card.Ready = CraftStock.CanCraft(storage: null, slots, recipe) && world.LocalPlayerGold >= fee;
             card.Title = card.Ready ? GameText.Format("craft.tracker_ready", new TextArg("item", name)) : name;
-            string station = GameText.Get(CraftingText.StationKey(recipe.Station));
-            card.Meta = feeKnown && fee > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"{station} · {GameText.Format("craft.fee", new TextArg("gold", fee))}")
-                : station;
+            string station = GameText.Get(CraftingStationNames.Key(recipe.Station));
+            card.Meta = feeKnown && fee > 0 ? MetaLine(station, fee) : station;
             card.IngredientCount = Math.Min(recipe.Ingredients.Count, card.Ingredients.Length);
             for (int k = 0; k < card.IngredientCount; k++)
             {
@@ -198,6 +202,10 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             }
         }
     }
+
+    /// <summary>Gets the line under a card's title: the station and the fee.</summary>
+    internal static string MetaLine(string station, long fee) =>
+        string.Create(CultureInfo.InvariantCulture, $"{station} · {GameText.Format("craft.fee", new TextArg("gold", fee))}");
 
     private sealed class Card
     {

@@ -4,13 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -18,22 +19,6 @@ namespace Carbon.Maps.Tests;
 public sealed class ChunkDeltaAndDeterminismTests
 {
     private static readonly Vector2 s_farAway = new(500000f, 500000f);
-
-    [Fact]
-    public void SetTileAtWorld_EditedTile_SurvivesChunkEviction()
-    {
-        ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
-        MapTile edited = new(BiomeKind.VolcanicAshland, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 0);
-
-        world.SetTileAtWorld(10, 12, edited);
-        world.UpdateAroundPosition(s_farAway, chunkRadius: 0, evictionRadius: 0);
-        Assert.False(world.TryGetChunk(0, 0, out _));
-
-        Assert.Equal(edited, world.PeekTileAtWorld(10, 12));
-        Assert.Equal(edited, world.GetTileAtWorld(10, 12));
-        Assert.True(world.TryGetDelta(0, 0, out ChunkDelta? delta));
-        Assert.Single(delta!.Tiles);
-    }
 
     [Fact]
     public void TryDamagePropAt_DestroyedProp_StaysDestroyedAfterReload()
@@ -56,13 +41,14 @@ public sealed class ChunkDeltaAndDeterminismTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
         _ = world.GetOrCreateChunk(0, 0);
-        MapTile edited = new(BiomeKind.RedMesa, 0.6f, 0.6f, 0.2f, IsSolid: false, Variant: 1);
         ChunkDelta delta = new(0, 0);
-        delta.SetTile(3, 4, edited);
+        StructureTile wall = TestStructures.Blueprint(StructureKind.WoodWall);
+        delta.SetStructure(3, 4, in wall);
 
         world.ImportDelta(delta);
 
-        Assert.Equal(edited, world.GetTileAtWorld(3, 4));
+        Assert.True(world.Buildings.TryGetStructure(3, 4, out StructureTile placed));
+        Assert.Equal(StructureKind.WoodWall, placed.Type);
     }
 
     [Fact]

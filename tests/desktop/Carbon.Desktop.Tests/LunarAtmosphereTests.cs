@@ -9,7 +9,6 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;
@@ -23,55 +22,55 @@ public sealed class LunarAtmosphereTests
     [Fact]
     public void Atmosphere_NewMoonMidnight_IsSignificantlyDarkerThanFullMoon()
     {
-        Atmosphere fullMoon = new(0f, 600f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(fullMoon, 0f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 1f / 60f, 1f);
+        WorldSky fullMoon = new(0f, 600f, forcedRain: false);
+        fullMoon.Advance(new ServerSky(0f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None), 1f / 60f, 1f);
 
-        Atmosphere newMoon = new(0f, 600f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(newMoon, 0f, WeatherKind.Clear, 0f, MoonPhase.NewMoon, NightEventKind.None, NightEventPhase.None, 1f / 60f, 1f);
+        WorldSky newMoon = new(0f, 600f, forcedRain: false);
+        newMoon.Advance(new ServerSky(0f, WeatherKind.Clear, 0f, MoonPhase.NewMoon, NightEventKind.None, NightEventPhase.None), 1f / 60f, 1f);
 
-        float fullLum = (fullMoon.Ambient.X * 0.3f) + (fullMoon.Ambient.Y * 0.55f) + (fullMoon.Ambient.Z * 0.15f);
-        float newLum = (newMoon.Ambient.X * 0.3f) + (newMoon.Ambient.Y * 0.55f) + (newMoon.Ambient.Z * 0.15f);
+        float fullLum = (fullMoon.Scene.Light.Ambient.X * 0.3f) + (fullMoon.Scene.Light.Ambient.Y * 0.55f) + (fullMoon.Scene.Light.Ambient.Z * 0.15f);
+        float newLum = (newMoon.Scene.Light.Ambient.X * 0.3f) + (newMoon.Scene.Light.Ambient.Y * 0.55f) + (newMoon.Scene.Light.Ambient.Z * 0.15f);
 
         newLum.Should().BeLessThan(fullLum * 0.35f, "a moonless night is much darker than a clear full moon");
-        newMoon.DarknessFactor.Should().BeGreaterThan(0.95f);
-        fullMoon.DarknessFactor.Should().BeLessThan(0.4f);
+        newMoon.Scene.Light.Darkness.Should().BeGreaterThan(0.95f);
+        fullMoon.Scene.Light.Darkness.Should().BeLessThan(0.4f);
     }
 
     [Fact]
     public void Atmosphere_AcrossWholeDay_TransitionsSmoothlyWithoutSuddenJumps()
     {
-        Atmosphere atmosphere = new(0f, 600f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 0f, WeatherKind.Clear, 0f, MoonPhase.FirstQuarter, NightEventKind.None, NightEventPhase.None, 0f, 1f);
-        Vector3 previous = atmosphere.Ambient;
+        WorldSky atmosphere = new(0f, 600f, forcedRain: false);
+        atmosphere.Advance(new ServerSky(0f, WeatherKind.Clear, 0f, MoonPhase.FirstQuarter, NightEventKind.None, NightEventPhase.None), 0f, 1f);
+        Vector3 previous = atmosphere.Scene.Light.Ambient;
 
         for (float hour = 0.1f; hour <= 24f; hour += 0.1f)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, hour, WeatherKind.Clear, 0f, MoonPhase.FirstQuarter, NightEventKind.None, NightEventPhase.None, 1f, 1f);
-            float stepDelta = (atmosphere.Ambient - previous).Length();
+            atmosphere.Advance(new ServerSky(hour, WeatherKind.Clear, 0f, MoonPhase.FirstQuarter, NightEventKind.None, NightEventPhase.None), 1f, 1f);
+            float stepDelta = (atmosphere.Scene.Light.Ambient - previous).Length();
             stepDelta.Should().BeLessThan(0.08f, $"twilight transitions at {hour:F1}h should evolve smoothly");
-            previous = atmosphere.Ambient;
+            previous = atmosphere.Scene.Light.Ambient;
         }
     }
 
     [Fact]
     public void Atmosphere_SuddenEventOrMoonShift_DampsGraduallyInsteadOfFlashing()
     {
-        Atmosphere atmosphere = new(22f, 600f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 22f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 1f / 60f, 1f);
-        Vector3 initialAmbient = atmosphere.Ambient;
+        WorldSky atmosphere = new(22f, 600f, forcedRain: false);
+        atmosphere.Advance(new ServerSky(22f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None), 1f / 60f, 1f);
+        Vector3 initialAmbient = atmosphere.Scene.Light.Ambient;
 
         // Sudden Blood Moon activation only moves slightly in 1 frame (smooth damping).
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 22f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.BloodMoon, NightEventPhase.Active, 1f / 60f, 1f);
-        float oneFrameMove = (atmosphere.Ambient - initialAmbient).Length();
+        atmosphere.Advance(new ServerSky(22f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.BloodMoon, NightEventPhase.Active), 1f / 60f, 1f);
+        float oneFrameMove = (atmosphere.Scene.Light.Ambient - initialAmbient).Length();
         oneFrameMove.Should().BeLessThan(0.05f, "visual changes should ease smoothly across frames");
 
         for (int i = 0; i < 180; i++)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 22f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.BloodMoon, NightEventPhase.Active, 1f / 30f, 1f);
+            atmosphere.Advance(new ServerSky(22f, WeatherKind.Clear, 0f, MoonPhase.FullMoon, NightEventKind.BloodMoon, NightEventPhase.Active), 1f / 30f, 1f);
         }
 
-        atmosphere.BloodMoonStrength.Should().BeGreaterThan(0.95f);
-        atmosphere.Ambient.X.Should().BeGreaterThan(atmosphere.Ambient.Z, "Blood Moon shifts midnight ambient crimson");
+        atmosphere.Scene.Light.BloodMoon.Should().BeGreaterThan(0.95f);
+        atmosphere.Scene.Light.Ambient.X.Should().BeGreaterThan(atmosphere.Scene.Light.Ambient.Z, "Blood Moon shifts midnight ambient crimson");
     }
 
     [Fact]
