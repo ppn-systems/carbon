@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -20,6 +22,11 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
 
     /// <summary>Shards a broken item throws before its enhancement bonus (ADR-035).</summary>
     internal const int ItemBreakShardCount = 26;
+
+    private const float FadeStepSeconds = 0.075f;
+
+    private static readonly ColorRgba s_spark = new(254, 240, 138, 255);
+    private static readonly ColorRgba s_ink = new(20, 24, 36, 255);
 
     private readonly DebrisParticle[] _particles = new DebrisParticle[MaxDebrisParticles];
     private int _nextParticleCursor;
@@ -67,9 +74,37 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
                 continue;
             }
 
+            if (p.Delay > 0f)
+            {
+                p.Delay -= frameDt;
+                continue;
+            }
+
             p.RemainingLife -= frameDt;
             p.Position += p.Velocity * frameDt;
-            p.Velocity = new Vector2(p.Velocity.X * (1f - Math.Clamp(frameDt * 3.5f, 0f, 0.5f)), p.Velocity.Y + (190f * frameDt));
+            if (!p.Grounded)
+            {
+                p.Velocity = new Vector2(p.Velocity.X * (1f - Math.Clamp(frameDt * 3.5f, 0f, 0.5f)), p.Velocity.Y + (190f * frameDt));
+                continue;
+            }
+
+            // A chip flies over its ground line: down, one bounce, and there it lies.
+            p.Height += p.Rise * frameDt;
+            p.Rise -= p.Gravity * frameDt;
+            if (p.Height <= 0f && p.Rise < 0f)
+            {
+                p.Height = 0f;
+                if (p.Bounce > 0f)
+                {
+                    p.Rise = -p.Rise * p.Bounce;
+                    p.Bounce = 0f;
+                }
+                else
+                {
+                    p.Rise = 0f;
+                    p.Velocity = Vector2.Zero;
+                }
+            }
         }
     }
 
@@ -103,39 +138,89 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
             bool glint = i % glintEvery == 0 && (!reducedFlashes || material == ImpactMaterial.Flesh);
             ColorRgba color = glint ? ImpactMaterialColors.Glint(material) : ImpactMaterialColors.Body(material);
             float size = glint ? glintSize : bodySize;
-            _particles[_nextParticleCursor] = new DebrisParticle(position, vel, color, size, life + (i % 3 * 0.05f), life + 0.1f);
-            _nextParticleCursor = (_nextParticleCursor + 1) % MaxDebrisParticles;
+            this.Add(new DebrisParticle(position, vel, color, size, life + (i % 3 * 0.05f)) { MaxLife = life + 0.1f });
         }
     }
 
-    public void SpawnImpactDebris(in PropImpactEvent impact, float animTime)
+    /// <summary>Throws the chips of a blow on a prop, in the prop's own colours; they fall to its foot, bounce once and lie.</summary>
+    public void SpawnImpactDebris(in PropImpactEvent impact, float animTime, PropChipColors colors)
     {
-        int count = impact.IsDestroyed ? 22 : impact.WasTierBlocked ? 10 : 12;
-        uint seed = (uint)(impact.TileX * 73856093) ^ (uint)(impact.TileY * 19349663) ^ (uint)(animTime * 1000f);
-
+        ArgumentNullException.ThrowIfNull(colors);
+        int count = impact.IsDestroyed ? 14 : impact.WasTierBlocked ? 8 : 10;
+        uint seed = SeedOf(impact.TileX, impact.TileY, animTime);
         for (int i = 0; i < count; i++)
         {
-            seed = (seed * 1664525U) + 1013904223U;
-            float angle = (seed & 0xFFFF) / 65535f * MathF.Tau;
-            float speed = (impact.IsDestroyed ? 55f : 38f) + (((seed >> 16) & 0xFF) / 255f * 65f);
-            Vector2 vel = new(MathF.Cos(angle) * speed, (MathF.Sin(angle) * speed * 0.55f) - 55f);
+            int pick = i % 5 == 4 ? 2 : i % 2;
+            ColorRgba colour = impact.WasTierBlocked ? s_spark
+                : impact.Category == PropCategory.Structure ? PropChipColors.OfStructure(impact.Material, pick)
+                : colors.Of(impact.PropType, pick);
+            float way = (Next(ref seed) * 2f) - 1f;
+            this.Add(new DebrisParticle(
+                impact.WorldPosition + new Vector2(way * 5f, (Next(ref seed) - 0.5f) * 5f),
+                new Vector2(way * (30f + (Next(ref seed) * 40f)), 0f),
+                colour,
+                size: 2.6f,
+                life: 0.7f)
+            {
+                Grounded = true,
+                Height = 5f + (Next(ref seed) * 8f),
+                Rise = 40f + (Next(ref seed) * 60f),
+                Gravity = 520f,
+                Bounce = 0.35f,
+            });
+        }
+    }
 
-            ColorRgba color = impact.WasTierBlocked
-                ? new ColorRgba(254, 240, 138, 255)
-                : impact.Category == PropCategory.Mineral
-                    ? impact.PropType is MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal
-                        ? new ColorRgba(56, 189, 248, 255)
-                        : (i % 3 == 0 ? new ColorRgba(245, 158, 11, 255) : new ColorRgba(148, 163, 184, 255))
-                    : (i % 3 == 0 ? new ColorRgba(74, 222, 128, 255) : new ColorRgba(210, 168, 114, 255));
+    /// <summary>
+    /// Throws the rubble of a rock that has just broken: outlined chunks that hop, bounce once and lie, and a little dust.
+    /// Nothing shows until <paramref name="delay"/> has passed.
+    /// </summary>
+    public void SpawnRubble(MapPropKind kind, Vector2 foot, float delay, PropChipColors colors)
+    {
+        ArgumentNullException.ThrowIfNull(colors);
+        uint seed = SeedOf((int)foot.X, (int)foot.Y, 0f);
+        int count = 5 + (int)(seed % 3U);
+        for (int i = 0; i < count; i++)
+        {
+            float way = ((i + (Next(ref seed) * 0.6f)) / count * 2f) - 1f;
+            float hop = 8f + (Next(ref seed) * 4f);
 
-            _particles[_nextParticleCursor] = new DebrisParticle(
-                impact.WorldPosition + new Vector2(0f, -4f),
-                vel,
-                color,
-                size: impact.IsDestroyed ? 3.2f : 2.5f,
-                remainingLife: 0.48f + (i % 4 * 0.08f),
-                maxLife: 0.72f);
-            _nextParticleCursor = (_nextParticleCursor + 1) % MaxDebrisParticles;
+            // Up and down again within a quarter second, a bounce of three units, then still.
+            const float Gravity = 1400f;
+            this.Add(new DebrisParticle(foot + new Vector2(way * 6f, (Next(ref seed) - 0.5f) * 8f), new Vector2(way * 52f, 0f), colors.Of(kind, i % 3), size: 4.5f, life: 0.76f)
+            {
+                Grounded = true,
+                Outlined = true,
+                Delay = delay,
+                Rise = MathF.Sqrt(2f * Gravity * hop),
+                Gravity = Gravity,
+                Bounce = 0.5f,
+            });
+        }
+
+        this.SpawnDust(foot, 8, delay, seed);
+    }
+
+    /// <summary>Throws <paramref name="count"/> cells of the dust of the ground.</summary>
+    public void SpawnDust(Vector2 foot, int count, float delay, uint seed) =>
+        this.SpawnCells(foot, count, JumpDustVfx.DustLight, JumpDustVfx.DustShade, delay, seed);
+
+    /// <summary>Throws <paramref name="count"/> small cells of two colours up from a point, to fall and lie by it.</summary>
+    public void SpawnCells(Vector2 foot, int count, ColorRgba light, ColorRgba shade, float delay, uint seed, float height = 0f)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float way = (Next(ref seed) * 2f) - 1f;
+            // From up in a crown it drifts down; from the ground it is thrown up.
+            bool drifting = height > 0f;
+            this.Add(new DebrisParticle(foot + new Vector2(way * 8f, (Next(ref seed) - 0.5f) * 6f), new Vector2(way * (drifting ? 14f : 46f), 0f), i % 3 == 0 ? shade : light, size: 3f, life: drifting ? 0.8f : 0.55f)
+            {
+                Grounded = true,
+                Delay = delay,
+                Height = height + 2f + (Next(ref seed) * 6f),
+                Rise = drifting ? 8f : 30f + (Next(ref seed) * 45f),
+                Gravity = drifting ? 110f : 260f,
+            });
         }
     }
 
@@ -157,46 +242,74 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
                 _ => new ColorRgba(180, 132, 84, 255),
             };
 
-            _particles[_nextParticleCursor] = new DebrisParticle(
-                broke.WorldPosition + new Vector2(0f, -10f),
-                vel,
-                color,
-                size: i % 4 == 0 ? 2.2f : 3.4f,
-                remainingLife: 0.6f + (i % 5 * 0.08f),
-                maxLife: 0.92f);
-            _nextParticleCursor = (_nextParticleCursor + 1) % MaxDebrisParticles;
+            this.Add(new DebrisParticle(broke.WorldPosition + new Vector2(0f, -10f), vel, color, size: i % 4 == 0 ? 2.2f : 3.4f, life: 0.6f + (i % 5 * 0.08f))
+            {
+                MaxLife = 0.92f,
+            });
         }
     }
 
     public void Draw(GeometryBatch batch)
     {
+        ArgumentNullException.ThrowIfNull(batch);
+        float pixel = WildPixels.Of(batch);
         for (int i = 0; i < MaxDebrisParticles; i++)
         {
             ref readonly DebrisParticle p = ref _particles[i];
-            if (p.RemainingLife <= 0f)
+            if (p.RemainingLife <= 0f || p.Delay > 0f)
             {
                 continue;
             }
 
+            if (p.Grounded)
+            {
+                // Solid while it flies and lies, then gone in two steps.
+                byte step = p.RemainingLife > 2f * FadeStepSeconds ? (byte)255 : p.RemainingLife > FadeStepSeconds ? (byte)170 : (byte)85;
+                Vector2 at = p.Position - new Vector2(0f, p.Height);
+                float side = WildPixels.Length(p.Size, pixel);
+                if (p.Outlined)
+                {
+                    WildPixels.Box(batch, at, side + (pixel * 2f), side + (pixel * 2f), s_ink.WithAlpha(step), pixel);
+                }
+
+                WildPixels.Box(batch, at, side, side, p.Color.WithAlpha(step), pixel);
+                continue;
+            }
+
             byte alpha = (byte)(Math.Clamp(p.RemainingLife / p.MaxLife, 0f, 1f) * 255f);
-            ColorRgba color = new(p.Color.R, p.Color.G, p.Color.B, alpha);
-            batch.FillRectangle(new RectangleF(p.Position.X - (p.Size * 0.5f), p.Position.Y - (p.Size * 0.5f), p.Size, p.Size), color);
+            batch.FillRectangle(new RectangleF(p.Position.X - (p.Size * 0.5f), p.Position.Y - (p.Size * 0.5f), p.Size, p.Size), p.Color.WithAlpha(alpha));
         }
     }
 
-    private struct DebrisParticle(
-        Vector2 position,
-        Vector2 velocity,
-        ColorRgba color,
-        float size,
-        float remainingLife,
-        float maxLife)
+    private static uint SeedOf(int x, int y, float time) => (uint)(x * 73856093) ^ (uint)(y * 19349663) ^ (uint)(time * 1000f);
+
+    // A number in [0, 1) off the running seed.
+    private static float Next(ref uint seed)
+    {
+        seed = (seed * 1664525U) + 1013904223U;
+        return (seed >> 16) / 65536f;
+    }
+
+    private void Add(in DebrisParticle particle)
+    {
+        _particles[_nextParticleCursor] = particle;
+        _nextParticleCursor = (_nextParticleCursor + 1) % MaxDebrisParticles;
+    }
+
+    private struct DebrisParticle(Vector2 position, Vector2 velocity, ColorRgba color, float size, float life)
     {
         public Vector2 Position = position;
         public Vector2 Velocity = velocity;
         public readonly ColorRgba Color = color;
         public readonly float Size = size;
-        public float RemainingLife = remainingLife;
-        public readonly float MaxLife = maxLife;
+        public float RemainingLife = life;
+        public float MaxLife = life;
+        public float Delay;
+        public float Height;
+        public float Rise;
+        public float Gravity;
+        public float Bounce;
+        public bool Grounded;
+        public bool Outlined;
     }
 }

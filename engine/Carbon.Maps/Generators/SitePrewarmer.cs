@@ -45,7 +45,8 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
 
     /// <summary>
     /// Queues what the chunks within <paramref name="chunkRadius"/> + <see cref="MarginChunks"/> of a centre will ask for:
-    /// their landmark sites with one more ring around, and their cave cells. Allocation-free while a stream stays put.
+    /// their landmark sites with one more ring around, and their cave cells. Every request looks at every wanted cell, for
+    /// the caches drop their oldest; it allocates nothing while none is missing.
     /// </summary>
     public void Request(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream)
     {
@@ -64,7 +65,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
 
         lock (_gate)
         {
-            if (_stopped || (_wanted.TryGetValue(stream, out Wanted old) && old == wanted))
+            if (_stopped)
             {
                 return;
             }

@@ -2,16 +2,17 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
-/// Fixed-capacity ring of killed monsters playing their death collapse. Preallocated once; when full the oldest entry
-/// is dropped. Advance and copy never allocate. Accessed only under the session's world gate.
+/// Fixed-capacity list of killed monsters playing their death, oldest first. Preallocated once; when full the oldest entry
+/// of the lowest rank is dropped, so a boss outlasts the crowd around it. Advance and copy never allocate. Accessed only under the session's world gate.
 /// </summary>
 internal sealed class DyingMonsterBuffer
 {
-    /// <summary>Maximum simultaneously dying monsters; older entries are dropped first.</summary>
+    /// <summary>Maximum simultaneously dying monsters.</summary>
     public const int Capacity = 32;
 
     private readonly DyingMonsterView[] _entries = new DyingMonsterView[Capacity];
@@ -30,8 +31,7 @@ internal sealed class DyingMonsterBuffer
 
         if (_count == Capacity)
         {
-            Array.Copy(_entries, 1, _entries, 0, Capacity - 1);
-            _count--;
+            this.DropLeast();
         }
 
         _entries[_count++] = new DyingMonsterView(snapshot, 0f);
@@ -52,7 +52,8 @@ internal sealed class DyingMonsterBuffer
         {
             DyingMonsterView entry = _entries[read];
             float elapsed = entry.ElapsedSeconds + dt;
-            if (elapsed >= DyingMonsterView.DeathDurationSeconds)
+            // The drawing side may hold a monster standing until the blade arrives, so its entry outlives its death by that.
+            if (elapsed >= DyingMonsterView.DurationFor(entry.Entity.Rank) + HeroAttackTiming.MaxContactSeconds)
             {
                 continue;
             }
@@ -62,6 +63,21 @@ internal sealed class DyingMonsterBuffer
 
         Array.Clear(_entries, write, _count - write);
         _count = write;
+    }
+
+    private void DropLeast()
+    {
+        int drop = 0;
+        for (int i = 1; i < _count; i++)
+        {
+            if (_entries[i].Entity.Rank < _entries[drop].Entity.Rank)
+            {
+                drop = i;
+            }
+        }
+
+        Array.Copy(_entries, drop + 1, _entries, drop, _count - drop - 1);
+        _count--;
     }
 
     /// <summary>Copies the live entries into <paramref name="destination"/>; returns how many were written.</summary>

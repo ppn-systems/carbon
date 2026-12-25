@@ -22,9 +22,6 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// </summary>
 public sealed class ImpactPresenter
 {
-    /// <summary>Most hits waiting for contact at once.</summary>
-    public const int MaxPending = 8;
-
     /// <summary>Most targets flashing at once.</summary>
     public const int MaxFlashes = 16;
 
@@ -48,7 +45,7 @@ public sealed class ImpactPresenter
 
     private readonly ImpactStains _stains = new();
     private int _otherBursts;
-    private readonly PendingImpact[] _pending = new PendingImpact[MaxPending];
+    private readonly ContactQueue<PendingImpact> _pending = new();
     private readonly TargetFlash[] _flashes = new TargetFlash[MaxFlashes];
     private readonly List<StrikeImpactEvent> _scratch = new(16);
     private TraumaShake _shake;
@@ -115,6 +112,11 @@ public sealed class ImpactPresenter
         }
 
         _stains.Update(dt);
+        for (int i = 0; i < MaxFlashes; i++)
+        {
+            _flashes[i].Recoil = MathF.Max(0f, _flashes[i].Recoil - dt);
+        }
+
         for (int i = 0; i < newHits.Length; i++)
         {
             ref readonly StrikeImpactEvent hit = ref newHits[i];
@@ -131,23 +133,16 @@ public sealed class ImpactPresenter
                 continue;
             }
 
-            this.Enqueue(in hit, SecondsUntilContact(in action, hit.IsLocalAttacker), monster, target.Material);
+            _pending.Add(
+                new PendingImpact { Hit = hit, IsMonster = monster, Material = target.Material, Radius = target.Radius },
+                in action,
+                hit.IsLocalAttacker);
         }
 
-        for (int i = 0; i < MaxPending; i++)
+        _pending.Follow(in action);
+        while (_pending.TryTakeDue(out PendingImpact due))
         {
-            ref PendingImpact pending = ref _pending[i];
-            if (!pending.Active)
-            {
-                continue;
-            }
-
-            pending.Delay -= dt;
-            if (pending.Delay <= 0f)
-            {
-                pending.Active = false;
-                this.Present(in pending, in action, swingDirection, options, particles);
-            }
+            this.Present(in due, in action, swingDirection, options, particles);
         }
 
         for (int i = 0; i < MaxFlashes; i++)
@@ -193,21 +188,48 @@ public sealed class ImpactPresenter
     /// <returns>World-unit offset.</returns>
     public Vector2 CameraOffset(ImpactFeelOptions options) => _shake.Offset(options.ScreenShake);
 
-    /// <summary>Gets the seconds until the local swing reaches its impact pose (0 when not the local hero's hit or already past).</summary>
-    /// <param name="action">The local action.</param>
-    /// <param name="localAttacker">Whether the local hero dealt the hit.</param>
-    /// <returns>Seconds to hold the hit's feedback.</returns>
-    internal static float SecondsUntilContact(in ActionState action, bool localAttacker)
+    /// <summary>Gets how long the last hit-stop was armed for (tests).</summary>
+    internal float HeldSeconds { get; private set; }
+
+    /// <summary>Holds the local swing on its contact picture for <paramref name="seconds"/>: the one hit-stop there is.</summary>
+    /// <param name="action">The local swing.</param>
+    /// <param name="seconds">Freeze seconds.</param>
+    public void HoldSwing(in ActionState action, float seconds)
     {
         HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep));
-        if (!localAttacker || !action.IsActive || timing.Total <= 0f)
+        if (timing.Total <= 0f)
         {
-            return 0f;
+            return;
         }
 
-        float wait = (HeroAttackPose.ImpactFraction(in timing) - action.Progress) * action.DurationSeconds;
-        return Math.Clamp(wait, 0f, HeroAttackTiming.MaxAnticipationSeconds);
+        _hitStop.Arm(in action, HeroAttackPose.ImpactFraction(in timing), seconds);
+        _hitStopRemaining = seconds;
+        this.HeldSeconds = seconds;
     }
+
+    /// <summary>
+    /// Gets how much of the hit window is left on a target the hero's own blow was just shown on, as a session counts it
+    /// for the blows of others: the figure is pushed from the moment the blade arrives (0 when none is).
+    /// </summary>
+    /// <param name="networkId">Target network id.</param>
+    public float RecoilFor(ulong networkId)
+    {
+        for (int i = 0; i < MaxFlashes; i++)
+        {
+            if (_flashes[i].NetworkId == networkId && _flashes[i].Recoil > 0f)
+            {
+                return _flashes[i].Recoil;
+            }
+        }
+
+        return 0f;
+    }
+
+    /// <summary>Gets whether the hero's killing blow on a monster still waits for the blade.</summary>
+    /// <param name="networkId">The monster.</param>
+    public bool IsKillPending(ulong networkId) => _pending.Waits(
+        networkId,
+        static (pending, id) => pending.Hit.IsKilled && pending.Hit.IsLocalAttacker && pending.Hit.DefenderNetworkId == id);
 
     // Another's hit on a monster: particles only, at half size, on screen and a few a frame.
     private void PresentOther(in StrikeImpactEvent hit, in ImpactTarget target, ImpactFeelOptions options, IImpactParticleSink? particles)
@@ -219,7 +241,7 @@ public sealed class ImpactPresenter
 
         if (hit.IsKilled)
         {
-            _stains.Add(hit.WorldPosition, target.Material);
+            _stains.Add(hit.WorldPosition, target.Material, target.Radius);
         }
 
         if (particles is null || _otherBursts >= MaxOtherBursts || !this.IsOnScreen(hit.WorldPosition))
@@ -236,29 +258,6 @@ public sealed class ImpactPresenter
         this.ViewBounds is not RectangleF view ||
         (position.X >= view.X && position.X <= view.X + view.Width && position.Y >= view.Y && position.Y <= view.Y + view.Height);
 
-    private void Enqueue(in StrikeImpactEvent hit, float delay, bool monster, ImpactMaterial material)
-    {
-        int slot = 0;
-        float soonest = float.MaxValue;
-        for (int i = 0; i < MaxPending; i++)
-        {
-            if (!_pending[i].Active)
-            {
-                slot = i;
-                break;
-            }
-
-            // Full: replace the hit that is due soonest (it would present within a frame anyway).
-            if (_pending[i].Delay < soonest)
-            {
-                soonest = _pending[i].Delay;
-                slot = i;
-            }
-        }
-
-        _pending[slot] = new PendingImpact { Active = true, Delay = delay, Hit = hit, IsMonster = monster, Material = material };
-    }
-
     private void Present(in PendingImpact pending, in ActionState action, Vector2 swingDirection, ImpactFeelOptions options, IImpactParticleSink? particles)
     {
         StrikeImpactEvent hit = pending.Hit;
@@ -266,13 +265,7 @@ public sealed class ImpactPresenter
         float share = hit.DefenderMaxHealth > 0f ? Math.Clamp(hit.Damage / hit.DefenderMaxHealth, 0f, 1f) : 0.1f;
         if (hit.IsLocalAttacker)
         {
-            float freeze = HitStop.SecondsFor(hit.Damage, hit.DefenderMaxHealth);
-            HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(action.Kind, action.ComboStep));
-            if (timing.Total > 0f)
-            {
-                _hitStop.Arm(in action, HeroAttackPose.ImpactFraction(in timing), freeze);
-                _hitStopRemaining = freeze;
-            }
+            this.HoldSwing(in action, HitStop.SecondsFor(hit.Damage, hit.DefenderMaxHealth));
 
             this.Flash(hit.DefenderNetworkId, FlashSeconds);
             _shake.Add(0.22f + (share * 0.9f) + (hit.IsCritical ? 0.15f : 0f) + (hit.IsKilled ? 0.1f : 0f));
@@ -285,7 +278,7 @@ public sealed class ImpactPresenter
             particles?.SpawnStrikeBurst(hit.WorldPosition, swingDirection, pending.Material, intensity, options.ReduceFlashes);
             if (hit.IsKilled && pending.IsMonster && this.AlliesAndStains)
             {
-                _stains.Add(hit.WorldPosition, pending.Material);
+                _stains.Add(hit.WorldPosition, pending.Material, pending.Radius);
             }
         }
         else if (hit.IsLocalVictim)
@@ -300,7 +293,7 @@ public sealed class ImpactPresenter
         float lowest = float.MaxValue;
         for (int i = 0; i < MaxFlashes; i++)
         {
-            if (_flashes[i].NetworkId == networkId || _flashes[i].Remaining <= 0f)
+            if (_flashes[i].NetworkId == networkId || (_flashes[i].Remaining <= 0f && _flashes[i].Recoil <= 0f))
             {
                 slot = i;
                 break;
@@ -313,21 +306,21 @@ public sealed class ImpactPresenter
             }
         }
 
-        _flashes[slot] = new TargetFlash { NetworkId = networkId, Remaining = seconds };
+        _flashes[slot] = new TargetFlash { NetworkId = networkId, Remaining = seconds, Recoil = MonsterHurtPose.HitWindowSeconds };
     }
 
     private struct PendingImpact
     {
-        public bool Active;
-        public float Delay;
         public StrikeImpactEvent Hit;
         public bool IsMonster;
         public ImpactMaterial Material;
+        public float Radius;
     }
 
     private struct TargetFlash
     {
         public ulong NetworkId;
         public float Remaining;
+        public float Recoil;
     }
 }
