@@ -1,15 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Graphics.Fonts.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -17,330 +19,395 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Hud.Codex;
 
-/// <summary>
-/// Bestiary tab page of <see cref="CodexModalWidget"/>: filterable monster list, live portrait rig,
-/// and 3-tier knowledge progression (ADR-079, SRP).
-/// </summary>
-internal sealed class CodexBestiaryPage
+/// <summary>The bestiary (ADR-079): the filtered monsters, and of the chosen one as much as its kills have taught.</summary>
+internal sealed class CodexBestiaryPage : ICodexPage
 {
-    private const int TierTwoKillsThreshold = 5;
-    private const int TierThreeKillsThreshold = 10;
+    private static readonly string[] s_filterKeys = ["codex.filter.all", "codex.filter.overworld", "codex.filter.cavern", "codex.filter.bosses"];
 
-    private readonly List<MonsterDefinition> _filteredMonsters = new(64);
+    private readonly List<MonsterDefinition> _monsters = new(64);
+    private readonly UiScrollBar _bar = new();
+    private readonly ItemCardPopup _card = new(comparesHeld: false);
 
     // Built when an input changes, not on every frame.
-    private readonly CachedLabel<(string Name, uint Kills)>[] _rowLabels = CachedLabel<(string Name, uint Kills)>.Rows(CodexModalLayout.BestiaryVisibleRows);
     private readonly CachedText _killsText = new();
     private readonly CachedText _levelText = new();
     private readonly CachedText _attributesText = new();
-    private readonly CachedText _habitatText = new();
-    private readonly CachedLabel<int> _biomeKey = new();
     private readonly CachedText _tierTwoText = new();
     private readonly CachedText _tierThreeText = new();
 
-    public void Prepare(IWorldReadModel world, CodexModalState state) =>
-        this.RebuildFilteredMonsters(world, state.BestiaryFilter);
+    public void Prepare(in CodexFrame frame) => this.Rebuild(frame.Layout, frame.State, frame.World);
 
-    public void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        in CodexModalLayout layout,
-        CodexModalState state,
-        Vector2? mouse,
-        bool pointerDown)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
     {
-        for (int f = 0; f < 4; f++)
+        CodexBestiaryLayout layout = new(frame.Layout);
+        CodexModalState state = frame.State;
+        for (int f = 0; f < CodexBestiaryLayout.Filters; f++)
         {
-            RectangleF chip = layout.GetFilterChipRect(f);
-            CodexModalWidget.DrawToggle(spriteBatch, skin, in chip, (int)state.BestiaryFilter == f, mouse, pointerDown);
+            RectangleF chip = layout.FilterRect(f);
+            UiChip.Draw(spriteBatch, skin, in chip, (int)state.BestiaryFilter == f, Over(chip, frame.Mouse));
         }
 
-        MonsterDefinition? selectedMon = this.ResolveSelectedMonster(state);
-        for (int i = 0; i < CodexModalLayout.BestiaryVisibleRows && state.BestiaryScrollRow + i < _filteredMonsters.Count; i++)
+        MonsterDefinition? chosen = this.Chosen(state);
+        UiRowList rows = layout.Rows(state.BestiaryScroll);
+        for (int i = state.BestiaryScroll.First; rows.TryGetRect(i, out RectangleF row); i++)
         {
-            MonsterDefinition def = _filteredMonsters[state.BestiaryScrollRow + i];
-            RectangleF row = layout.GetBestiaryRowRect(i);
-            bool selected = def.ArchetypeId == selectedMon?.ArchetypeId;
-            bool hover = mouse.HasValue && row.Contains(mouse.Value);
-            UiRow.Draw(spriteBatch, skin, in row, hover, selected);
+            UiRow.Draw(spriteBatch, skin, in row, Over(row, frame.Mouse), _monsters[i].ArchetypeId == chosen?.ArchetypeId);
+            if (_monsters[i].IsBoss)
+            {
+                UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Star, new Vector2(row.X + 14f, row.Y + (row.Height * 0.5f)), UiPalette.TextWarm);
+            }
+        }
+
+        _bar.Draw(spriteBatch, skin, layout.Track, state.BestiaryScroll, frame.Mouse);
+        if (chosen is null)
+        {
+            return;
+        }
+
+        CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(frame.World, chosen);
+        skin.DrawFill(spriteBatch, layout.Portrait, UiPalette.GlassCell);
+        for (int i = 0; knows.Traits && i < chosen.PreferredBiomes.Count && i < CodexBestiaryLayout.HabitatRows; i++)
+        {
+            RectangleF row = layout.HabitatRect(i);
+            UiRow.Draw(spriteBatch, skin, in row, Over(row, frame.Mouse));
+            BiomeKind biome = chosen.PreferredBiomes[i];
+            ColorRgba swatch = CodexDiscovery.Biome(frame.World, biome) ? MinimapPalette.GetBiomeColor(biome, frame.Art) : UiPalette.GlassCell;
+            skin.DrawFill(spriteBatch, new RectangleF(row.X + 8f, row.Y + 6f, 12f, 12f), swatch);
+        }
+
+        ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        {
+            RectangleF cell = layout.DropRect(d);
+            ItemCell.Draw(spriteBatch, skin, in cell, DropState(frame, drops[d], cell));
         }
     }
 
-    public void DrawGeometry(
-        GeometryBatch batch,
-        in CodexModalLayout layout,
-        CodexModalState state,
-        CodexView codex,
-        IVectorArtLibrary? art,
-        bool isCreative,
-        float animTime)
+    public void DrawGeometry(GeometryBatch batch, in CodexFrame frame)
     {
-        float s = layout.Scale;
-        if (_filteredMonsters.Count > CodexModalLayout.BestiaryVisibleRows)
-        {
-            RectangleF track = layout.GetBestiaryScrollbarTrack();
-            RectangleF thumb = CodexModalLayout.ComputeScrollbarThumb(in track, state.BestiaryScrollRow, CodexModalLayout.BestiaryVisibleRows, _filteredMonsters.Count);
-            batch.FillRectangle(in track, UiPalette.GaugeTrack);
-            batch.FillRectangle(in thumb, UiPalette.TextMuted);
-        }
-
-        MonsterDefinition? mon = this.ResolveSelectedMonster(state);
-        if (mon is null || art is null || !art.TryGetMonster(mon.ArchetypeId, out CompiledVectorRig? monRig) || monRig is null)
+        CodexBestiaryLayout layout = new(frame.Layout);
+        if (this.Chosen(frame.State) is not { } chosen || frame.Art is null)
         {
             return;
         }
 
-        uint kills = codex.GetKillCount(mon.ArchetypeId);
-        bool discovered = isCreative || kills > 0U;
-        RectangleF box = new(layout.RightPane.X + MathF.Round(16f * s), layout.RightPane.Y + MathF.Round(16f * s), MathF.Round(110f * s), MathF.Round(110f * s));
-        batch.FillRectangle(in box, UiPalette.GlassCell);
-        ColorRgba sil = new(20, 24, 30, 255);
-        CharacterPalette palette = discovered ? CharacterPalette.Default : new CharacterPalette(sil, sil, sil, sil, sil, 0, 0);
-        VectorRigRenderer.DrawPortraitRig(
-            batch,
-            monRig,
-            new Vector2(box.X + (box.Width * 0.5f), box.Y + (box.Height * 0.54f)),
-            MathF.Round(84f * s),
-            Direction8.South,
-            "idle",
-            discovered ? animTime : 0f,
-            palette: palette,
-            art: art);
-
-        bool tier3 = isCreative || kills >= TierThreeKillsThreshold || (mon.IsBoss && kills >= 1U);
-        if (!tier3)
+        CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(frame.World, chosen);
+        if (frame.Art.TryGetMonster(chosen.ArchetypeId, out CompiledVectorRig? rig) && rig is not null)
         {
-            return;
+            // A monster never met stands as a shadow.
+            ColorRgba shade = new(20, 24, 30, 255);
+            CharacterPalette palette = knows.Seen ? CharacterPalette.Default : new CharacterPalette(shade, shade, shade, shade, shade, 0, 0);
+            RectangleF box = layout.Portrait;
+            VectorRigRenderer.DrawPortraitRig(
+                batch,
+                rig,
+                new Vector2(box.X + (box.Width * 0.5f), box.Y + (box.Height * 0.54f)),
+                box.Width * 0.76f,
+                Direction8.South,
+                "idle",
+                knows.Seen ? frame.Time : 0f,
+                palette: palette,
+                art: frame.Art);
         }
 
-        ReadOnlySpan<ushort> drops = codex.GetUnlockedDrops(mon.ArchetypeId);
-        for (int d = 0; d < drops.Length && d < 8; d++)
+        ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
         {
-            RectangleF dCell = layout.GetDropRect(d);
-            batch.FillRectangle(in dCell, UiPalette.GlassCell);
-            if (art.TryGetItem(drops[d], out CompiledItemVectorArt? dropArt) && dropArt is not null)
+            RectangleF cell = layout.DropRect(d);
+            ItemCell.DrawIcon(batch, frame.Art, in cell, DropState(frame, drops[d], cell), frame.Time, frame.Quality);
+        }
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
+    {
+        CodexBestiaryLayout layout = new(frame.Layout);
+        CodexModalState state = frame.State;
+        BitmapFont font = frame.Font;
+        for (int f = 0; f < CodexBestiaryLayout.Filters; f++)
+        {
+            RectangleF chip = layout.FilterRect(f);
+            UiChip.DrawText(spriteBatch, font, GameText.Get(s_filterKeys[f]), in chip, (int)state.BestiaryFilter == f);
+        }
+
+        UiRowList rows = layout.Rows(state.BestiaryScroll);
+        for (int i = state.BestiaryScroll.First; rows.TryGetRect(i, out RectangleF row); i++)
+        {
+            MonsterDefinition monster = _monsters[i];
+            CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(frame.World, monster);
+            RectangleF text = new(row.X + 24f, row.Y, row.Width - 24f - 48f, row.Height);
+            CodexText.Middle(
+                spriteBatch,
+                font,
+                knows.Seen ? GameText.MonsterName(monster.Id, monster.DisplayName) : GameText.Get("codex.unknown_entry"),
+                in text,
+                knows.Seen ? UiPalette.TextPrimary : UiPalette.TextMuted);
+            if (knows.Kills > 0U)
             {
-                VectorRigRenderer.DrawItemIcon(batch, dropArt, new Vector2(dCell.X + (dCell.Width * 0.5f), dCell.Y + (dCell.Height * 0.5f)), MathF.Round(24f * s));
+                CodexText.Count(spriteBatch, font, knows.Kills, new RectangleF(row.X, row.Y, row.Width - 8f, row.Height), UiPalette.TextMuted);
+            }
+        }
+
+        if (this.Chosen(state) is { } chosen)
+        {
+            this.DrawFacts(spriteBatch, skin, in frame, layout, chosen);
+        }
+    }
+
+    public void DrawOverlay(SpriteBatch spriteBatch, GeometryBatch geometryBatch, NineSliceUiSkin skin, in CodexFrame frame)
+    {
+        CodexBestiaryLayout layout = new(frame.Layout);
+        if (frame.Mouse is not { } mouse || this.Chosen(frame.State) is not { } chosen || !CodexMonsterKnowledge.Of(frame.World, chosen).Drops)
+        {
+            _card.Hide();
+            return;
+        }
+
+        ReadOnlySpan<ushort> drops = frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId);
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        {
+            RectangleF cell = layout.DropRect(d);
+            if (cell.Contains(mouse))
+            {
+                ItemSlot item = CodexItemDetail.Sample(frame.World, drops[d]);
+                _card.Render(
+                    spriteBatch, geometryBatch, skin, frame.Fonts, frame.Art, frame.ScreenProj, frame.World, in item, in cell,
+                    frame.ViewportWidth, frame.ViewportHeight, frame.Time, frame.Quality);
+                return;
+            }
+        }
+
+        _card.Hide();
+    }
+
+    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    {
+        CodexBestiaryLayout layout = new(modal);
+        for (int f = 0; f < CodexBestiaryLayout.Filters; f++)
+        {
+            if (layout.FilterRect(f).Contains(point))
+            {
+                state.BestiaryFilter = (CodexBestiaryFilter)f;
+                _ = state.BestiaryScroll.MoveTo(0);
+                this.Rebuild(modal, state, world);
+                state.SelectedMonsterArchetypeId = _monsters.Count > 0 ? _monsters[0].ArchetypeId : (ushort)0;
+                return;
+            }
+        }
+
+        this.Rebuild(modal, state, world);
+        if (_bar.HandlePointer(layout.Track, state.BestiaryScroll, point, pressed: true, down: true))
+        {
+            return;
+        }
+
+        if (layout.Rows(state.BestiaryScroll).TryHit(point, out int index))
+        {
+            state.SelectedMonsterArchetypeId = _monsters[index].ArchetypeId;
+            return;
+        }
+
+        if (this.Chosen(state) is not { } chosen)
+        {
+            return;
+        }
+
+        CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(world, chosen);
+        for (int i = 0; knows.Traits && i < chosen.PreferredBiomes.Count && i < CodexBestiaryLayout.HabitatRows; i++)
+        {
+            if (layout.HabitatRect(i).Contains(point))
+            {
+                state.SelectedBiomeIndex = (int)chosen.PreferredBiomes[i];
+                state.ActiveTab = CodexModalTab.Biomes;
+                return;
+            }
+        }
+
+        ReadOnlySpan<ushort> drops = knows.Drops ? world.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        {
+            if (layout.DropRect(d).Contains(point))
+            {
+                state.ShowItem(drops[d]);
+                return;
             }
         }
     }
 
-    public void DrawText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        in CodexModalLayout layout,
-        CodexModalState state,
-        CodexView codex,
-        bool isCreative,
-        Vector2? mouse,
-        bool pointerDown)
+    public void Scroll(int rows, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {
-        float s = layout.Scale;
-        ColorRgba outline = UiPalette.TextOutline;
-        float bodyWidth = layout.RightPane.Width - MathF.Round(32f * s);
+        this.Rebuild(layout, state, world);
+        _ = state.BestiaryScroll.Step(rows);
+    }
 
-        for (int f = 0; f < 4; f++)
+    public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state) =>
+        _ = _bar.HandlePointer(new CodexBestiaryLayout(layout).Track, state.BestiaryScroll, point, pressed: false, down);
+
+    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    {
+        CodexBestiaryLayout layout = new(modal);
+        this.Rebuild(modal, state, world);
+        for (int f = 0; f < CodexBestiaryLayout.Filters; f++)
         {
-            string fKey = f switch
-            {
-                0 => "codex.filter.all",
-                1 => "codex.filter.overworld",
-                2 => "codex.filter.cavern",
-                _ => "codex.filter.bosses",
-            };
-            RectangleF chip = layout.GetFilterChipRect(f);
-            UiButton.DrawLabel(spriteBatch, font, GameText.Get(fKey), in chip, UiButton.Resolve(in chip, mouse, pointerDown), UiMetrics.CaptionScale);
+            targets.Add(layout.FilterRect(f));
         }
 
-        for (int i = 0; i < CodexModalLayout.BestiaryVisibleRows && state.BestiaryScrollRow + i < _filteredMonsters.Count; i++)
+        UiRowList rows = layout.Rows(state.BestiaryScroll);
+        for (int i = state.BestiaryScroll.First; rows.TryGetRect(i, out RectangleF row); i++)
         {
-            MonsterDefinition def = _filteredMonsters[state.BestiaryScrollRow + i];
-            uint kills = codex.GetKillCount(def.ArchetypeId);
-            bool discovered = isCreative || kills > 0U;
-            string monName = GameText.MonsterName(def.Id, def.DisplayName);
-            string label = discovered
-                ? _rowLabels[i].Get((monName, kills), static k => $"{k.Name} ({k.Kills})")
-                : GameText.Get("codex.unknown_entry");
-            RectangleF row = layout.GetBestiaryRowRect(i);
-            ColorRgba col = discovered ? (def.IsBoss ? new ColorRgba(251, 191, 36, 255) : UiPalette.TextPrimary) : UiPalette.TextMuted;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, label, new Vector2(row.X + MathF.Round(10f * s), row.Y + MathF.Round(8f * s)), row.Width - MathF.Round(20f * s), col, outline, UiMetrics.BodyScale);
+            targets.Add(row);
         }
 
-        MonsterDefinition? mon = this.ResolveSelectedMonster(state);
-        if (mon is null)
+        if (this.Chosen(state) is not { } chosen)
         {
             return;
         }
 
-        uint monKills = codex.GetKillCount(mon.ArchetypeId);
-        bool tier1 = isCreative || monKills >= 1U;
-        bool tier2 = isCreative || monKills >= TierTwoKillsThreshold || (mon.IsBoss && monKills >= 1U);
-        bool tier3 = isCreative || monKills >= TierThreeKillsThreshold || (mon.IsBoss && monKills >= 1U);
-
-        float tx = layout.RightPane.X + MathF.Round(140f * s);
-        float ty = layout.RightPane.Y + MathF.Round(20f * s);
-        spriteBatch.DrawOutlinedString(font, tier1 ? GameText.MonsterName(mon.Id, mon.DisplayName) : GameText.Get("codex.unknown_entry"), new Vector2(tx, ty), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
-        spriteBatch.DrawOutlinedString(font, _killsText.Format("codex.kills_label", new TextArg("count", monKills)), new Vector2(tx, ty + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
-
-        if (tier1)
+        CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(world, chosen);
+        for (int i = 0; knows.Traits && i < chosen.PreferredBiomes.Count && i < CodexBestiaryLayout.HabitatRows; i++)
         {
-            string levelText = mon.MaxLevel >= 100 || mon.MaxLevel <= mon.MinLevel
-                ? _levelText.Format("codex.level_unbounded", new TextArg("min", mon.MinLevel))
-                : _levelText.Format("codex.level_range", new TextArg("min", mon.MinLevel), new TextArg("max", mon.MaxLevel));
-            spriteBatch.DrawOutlinedString(font, levelText, new Vector2(tx, ty + MathF.Round(48f * s)), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+            targets.Add(layout.HabitatRect(i));
         }
 
-        float bodyX = layout.RightPane.X + MathF.Round(16f * s);
-        float bodyY = layout.RightPane.Y + MathF.Round(144f * s);
-        if (tier2)
+        int drops = knows.Drops ? world.Codex.GetUnlockedDrops(chosen.ArchetypeId).Length : 0;
+        for (int d = 0; d < drops && d < CodexBestiaryLayout.DropCells; d++)
         {
-            string attrText = _attributesText.Format(
+            targets.Add(layout.DropRect(d));
+        }
+    }
+
+    private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
+
+    private static ItemCellState DropState(in CodexFrame frame, uint itemId, in RectangleF cell) =>
+        ItemCellState.OfStack(frame.World.Items.Rules, itemId) with { Hover = Over(cell, frame.Mouse) };
+
+    private void DrawFacts(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame, CodexBestiaryLayout layout, MonsterDefinition monster)
+    {
+        BitmapFont font = frame.Font;
+        CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(frame.World, monster);
+        RectangleF facts = layout.Facts;
+        CodexText.At(
+            spriteBatch,
+            font,
+            knows.Seen ? GameText.MonsterName(monster.Id, monster.DisplayName) : GameText.Get("codex.unknown_entry"),
+            facts.X,
+            facts.Y,
+            facts.Width,
+            UiPalette.TextWarm,
+            UiMetrics.TitleScale);
+        CodexText.At(spriteBatch, font, _killsText.Format("codex.kills_label", new TextArg("count", knows.Kills)), facts.X, facts.Y + 28f, facts.Width, UiPalette.TextMuted);
+        if (knows.Seen)
+        {
+            string level = monster.MaxLevel >= 100 || monster.MaxLevel <= monster.MinLevel
+                ? _levelText.Format("codex.level_unbounded", new TextArg("min", monster.MinLevel))
+                : _levelText.Format("codex.level_range", new TextArg("min", monster.MinLevel), new TextArg("max", monster.MaxLevel));
+            CodexText.At(spriteBatch, font, level, facts.X, facts.Y + 50f, facts.Width, UiPalette.TextPrimary);
+        }
+
+        if (knows.Traits)
+        {
+            string attributes = _attributesText.Format(
                 "codex.monster_attributes",
-                new TextArg("vit", (int)MathF.Round(mon.Stats.Hp)),
-                new TextArg("atk", (int)MathF.Round(mon.Stats.Damage)),
-                new TextArg("def", (int)MathF.Round(mon.Stats.Armor)));
-            spriteBatch.DrawOutlinedString(font, attrText, new Vector2(bodyX, bodyY), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
-
-            if (mon.PreferredBiomes.Count > 0)
-            {
-                string biomeName = GameText.Get(_biomeKey.Get((int)mon.PreferredBiomes[0], static b => GameText.BiomeKey((BiomeKind)b)));
-                spriteBatch.DrawOutlinedString(font, _habitatText.Format("codex.habitat", new TextArg("biome", biomeName)), new Vector2(bodyX, bodyY + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
-            }
+                new TextArg("vit", (int)MathF.Round(monster.Stats.Hp)),
+                new TextArg("atk", (int)MathF.Round(monster.Stats.Damage)),
+                new TextArg("def", (int)MathF.Round(monster.Stats.Armor)));
+            CodexText.At(spriteBatch, font, attributes, facts.X, facts.Y + 80f, facts.Width, UiPalette.TextPrimary);
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", TierTwoKillsThreshold)), new Vector2(bodyX, bodyY), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            CodexText.Wrapped(
+                spriteBatch, font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", CodexMonsterKnowledge.TraitKills)),
+                facts.X, facts.Y + 80f, facts.Width, UiPalette.TextMuted);
         }
 
-        float dropHdrY = layout.RightPane.Y + MathF.Round(318f * s);
-        spriteBatch.DrawOutlinedString(font, GameText.Get("codex.drops_header"), new Vector2(bodyX, dropHdrY), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
-        if (!tier3)
+        float left = layout.Portrait.X;
+        float width = frame.Layout.RightPane.Width - (UiMetrics.CardInset * 2f);
+        CodexText.At(spriteBatch, font, GameText.Get("codex.places_header"), left, layout.HabitatCaptionY, width, UiPalette.TextWarm);
+        if (!knows.Traits)
         {
-            spriteBatch.DrawOutlinedString(font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", TierThreeKillsThreshold)), new Vector2(bodyX, dropHdrY + MathF.Round(28f * s)), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            CodexText.At(spriteBatch, font, GameText.Get("codex.unknown_entry"), left, layout.HabitatRect(0).Y + 3f, width, UiPalette.TextMuted);
         }
-        else if (codex.GetUnlockedDrops(mon.ArchetypeId).Length == 0)
+
+        for (int i = 0; knows.Traits && i < monster.PreferredBiomes.Count && i < CodexBestiaryLayout.HabitatRows; i++)
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Get("codex.drops_none"), new Vector2(bodyX, dropHdrY + MathF.Round(28f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            BiomeKind biome = monster.PreferredBiomes[i];
+            RectangleF row = layout.HabitatRect(i);
+            bool known = CodexDiscovery.Biome(frame.World, biome);
+            CodexText.Middle(
+                spriteBatch,
+                font,
+                GameText.Get(known ? CodexBiomeNames.Key(biome) : "codex.unknown_entry"),
+                new RectangleF(row.X + 28f, row.Y, row.Width - 36f, row.Height),
+                known ? UiPalette.TextPrimary : UiPalette.TextMuted);
+        }
+
+        CodexText.At(spriteBatch, font, GameText.Get("codex.drops_header"), left, layout.DropsCaptionY, width, UiPalette.TextWarm);
+        float dropsY = layout.DropRect(0).Y;
+        ReadOnlySpan<ushort> drops = frame.World.Codex.GetUnlockedDrops(monster.ArchetypeId);
+        if (!knows.Drops)
+        {
+            CodexText.Wrapped(
+                spriteBatch, font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", CodexMonsterKnowledge.DropKills)),
+                left, dropsY, width, UiPalette.TextMuted);
+        }
+        else if (drops.Length == 0)
+        {
+            CodexText.At(spriteBatch, font, GameText.Get("codex.drops_none"), left, dropsY, width, UiPalette.TextMuted);
+        }
+
+        for (int d = 0; knows.Drops && d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        {
+            RectangleF cell = layout.DropRect(d);
+            ItemCell.DrawText(spriteBatch, skin, frame.Fonts, in cell, DropState(frame, drops[d], cell));
         }
     }
 
-    public void HandleClick(Vector2 mousePos, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    private void Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
-        for (int f = 0; f < 4; f++)
+        _monsters.Clear();
+        ReadOnlySpan<MonsterDefinition> all = world.Monsters.Current.Definitions;
+        for (int i = 0; i < all.Length; i++)
         {
-            if (layout.GetFilterChipRect(f).Contains(mousePos))
+            if (Matches(all[i], state.BestiaryFilter))
             {
-                state.BestiaryFilter = (CodexBestiaryFilter)f;
-                state.BestiaryScrollRow = 0;
-                this.RebuildFilteredMonsters(world, state.BestiaryFilter);
-                state.SelectedMonsterArchetypeId = _filteredMonsters.Count > 0 ? _filteredMonsters[0].ArchetypeId : (ushort)0;
-                return;
+                _monsters.Add(all[i]);
             }
         }
 
-        this.RebuildFilteredMonsters(world, state.BestiaryFilter);
-        if (_filteredMonsters.Count > CodexModalLayout.BestiaryVisibleRows)
-        {
-            RectangleF track = layout.GetBestiaryScrollbarTrack();
-            if (track.Contains(mousePos))
-            {
-                int maxScroll = _filteredMonsters.Count - CodexModalLayout.BestiaryVisibleRows;
-                float t = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
-                state.BestiaryScrollRow = (int)MathF.Round(t * maxScroll);
-                return;
-            }
-        }
-
-        int start = state.BestiaryScrollRow;
-        for (int i = 0; i < CodexModalLayout.BestiaryVisibleRows && start + i < _filteredMonsters.Count; i++)
-        {
-            if (layout.GetBestiaryRowRect(i).Contains(mousePos))
-            {
-                state.SelectedMonsterArchetypeId = _filteredMonsters[start + i].ArchetypeId;
-                return;
-            }
-        }
-
-        MonsterDefinition? mon = this.ResolveSelectedMonster(state);
-        if (mon is not null)
-        {
-            CodexView codex = world.Codex;
-            uint kills = codex.GetKillCount(mon.ArchetypeId);
-            bool tier3 = world.IsLocalPlayerCreative || kills >= TierThreeKillsThreshold || (mon.IsBoss && kills >= 1U);
-            if (tier3)
-            {
-                ReadOnlySpan<ushort> drops = codex.GetUnlockedDrops(mon.ArchetypeId);
-                for (int d = 0; d < drops.Length && d < 8; d++)
-                {
-                    if (layout.GetDropRect(d).Contains(mousePos))
-                    {
-                        state.ActiveTab = CodexModalTab.Compendium;
-                        state.CompendiumFilter = CodexCompendiumFilter.All;
-                        state.SelectedCompendiumItemId = drops[d];
-                        return;
-                    }
-                }
-            }
-        }
+        new CodexBestiaryLayout(modal).Fit(state.BestiaryScroll, _monsters.Count);
     }
 
-    public bool HandleScroll(int step, CodexModalState state, IWorldReadModel world)
+    private static bool Matches(MonsterDefinition monster, CodexBestiaryFilter filter)
     {
-        this.RebuildFilteredMonsters(world, state.BestiaryFilter);
-        int maxBestiary = Math.Max(0, _filteredMonsters.Count - CodexModalLayout.BestiaryVisibleRows);
-        state.BestiaryScrollRow = Math.Clamp(state.BestiaryScrollRow + step, 0, maxBestiary);
-        return true;
-    }
-
-    private void RebuildFilteredMonsters(IWorldReadModel world, CodexBestiaryFilter filter)
-    {
-        _filteredMonsters.Clear();
-        ReadOnlySpan<MonsterDefinition> defs = world.Monsters.Current.Definitions;
-        for (int i = 0; i < defs.Length; i++)
+        bool cavern = false;
+        for (int b = 0; b < monster.PreferredBiomes.Count; b++)
         {
-            MonsterDefinition def = defs[i];
-            bool isCavern = false;
-            for (int b = 0; b < def.PreferredBiomes.Count; b++)
-            {
-                if (def.PreferredBiomes[b] == BiomeKind.Cavern)
-                {
-                    isCavern = true;
-                    break;
-                }
-            }
-
-            bool match = filter switch
-            {
-                CodexBestiaryFilter.All => true,
-                CodexBestiaryFilter.Overworld => !isCavern && !def.IsBoss,
-                CodexBestiaryFilter.Cavern => isCavern,
-                CodexBestiaryFilter.Bosses => def.IsBoss,
-                _ => true,
-            };
-
-            if (match)
-            {
-                _filteredMonsters.Add(def);
-            }
+            cavern |= monster.PreferredBiomes[b] == BiomeKind.Cavern;
         }
+
+        return filter switch
+        {
+            CodexBestiaryFilter.Overworld => !cavern && !monster.IsBoss,
+            CodexBestiaryFilter.Cavern => cavern,
+            CodexBestiaryFilter.Bosses => monster.IsBoss,
+            CodexBestiaryFilter.All or _ => true,
+        };
     }
 
-    private MonsterDefinition? ResolveSelectedMonster(CodexModalState state)
+    private MonsterDefinition? Chosen(CodexModalState state)
     {
-        for (int i = 0; i < _filteredMonsters.Count; i++)
+        for (int i = 0; i < _monsters.Count; i++)
         {
-            if (_filteredMonsters[i].ArchetypeId == state.SelectedMonsterArchetypeId)
+            if (_monsters[i].ArchetypeId == state.SelectedMonsterArchetypeId)
             {
-                return _filteredMonsters[i];
+                return _monsters[i];
             }
         }
 
-        return _filteredMonsters.Count > 0 ? _filteredMonsters[0] : null;
+        return _monsters.Count > 0 ? _monsters[0] : null;
     }
 }

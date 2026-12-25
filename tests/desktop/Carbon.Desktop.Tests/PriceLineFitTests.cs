@@ -81,18 +81,13 @@ public sealed class PriceLineFitTests
         {
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
-            CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
+            CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
+            float width = layout.ProgressWidth(titled: true);
+            (layout.ListBounds.X + CodexAchievementsLayout.TickWidth + width).Should().BeLessThanOrEqualTo(layout.UseTitleRect(0).X);
             foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements)
             {
-                for (int index = 0; index < CodexAchievementsPage.VisibleRows && row.Title.Length > 0; index++)
-                {
-                    float width = CodexAchievementsPage.ProgressWidth(in layout, index, row);
-                    float right = layout.GetAchievementRowRect(index).X + (8f * layout.Scale) + width;
-
-                    right.Should().BeLessThanOrEqualTo(layout.GetUseTitleRect(index).X);
-                    font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)
-                        .Width.Should().BeLessThanOrEqualTo(width, "the count is never cut");
-                }
+                font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)
+                    .Width.Should().BeLessThanOrEqualTo(width, "the count is never cut");
             }
         }
         finally

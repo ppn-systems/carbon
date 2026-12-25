@@ -1,0 +1,246 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Graphics.Fonts.Rendering;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Items.Containers;
+using Carbon.Items.Catalog;
+using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
+
+namespace Carbon.Desktop.Hud.Codex;
+
+/// <summary>
+/// Beside the item card: what the chosen item is made of, as rows with their own cards, and where it is found, without
+/// any rate. It tells nothing of an item never found.
+/// </summary>
+internal sealed class CodexItemUses
+{
+    private readonly ItemCardPopup _card = new(comparesHeld: false);
+    private readonly List<string> _sourceNames = new(4);
+    private (uint Item, int Language) _namesKey;
+    private ItemSource[] _sources = [];
+    private CraftingRecipe? _recipe;
+    private uint _itemId;
+
+    public int IngredientCount => _recipe is null ? 0 : Math.Min(_recipe.Ingredients.Count, CodexCompendiumLayout.Ingredients);
+
+    public IReadOnlyList<string> SourceNames => _sourceNames;
+
+    public void Prepare(IWorldReadModel world, uint itemId)
+    {
+        bool known = CodexDiscovery.Item(world, itemId);
+        _itemId = known ? itemId : 0U;
+        _recipe = known ? FindRecipe(world.Items.Rules, itemId) : null;
+
+        (uint, int) key = (_itemId, GameText.Current.Version);
+        if (key == _namesKey)
+        {
+            return;
+        }
+
+        _namesKey = key;
+        _sourceNames.Clear();
+        _sources = known && world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && entry is not null &&
+            ItemSources.All.TryGetValue(entry.Code, out ItemSource[]? found) ? found : [];
+        for (int i = 0; i < _sources.Length; i++)
+        {
+            _sourceNames.Add(ItemSources.Name(in _sources[i]));
+        }
+    }
+
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
+    {
+        CodexCompendiumLayout layout = new(frame.Layout);
+        for (int i = 0; i < this.IngredientCount; i++)
+        {
+            RectangleF row = layout.IngredientRect(i);
+            ItemRow.Draw(spriteBatch, skin, in row, this.State(frame.World, i), Over(row, frame.Mouse), chosen: false);
+        }
+
+        for (int i = 0; i < _sources.Length; i++)
+        {
+            RectangleF row = layout.SourceRect(this.IngredientCount, i);
+            UiRow.Draw(spriteBatch, skin, in row, Opens(in _sources[i]) && Over(row, frame.Mouse));
+        }
+    }
+
+    public void DrawGeometry(GeometryBatch batch, in CodexFrame frame)
+    {
+        CodexCompendiumLayout layout = new(frame.Layout);
+        for (int i = 0; i < this.IngredientCount; i++)
+        {
+            RectangleF row = layout.IngredientRect(i);
+            ItemRow.DrawIcon(batch, frame.Art, in row, this.State(frame.World, i), frame.Time, frame.Quality);
+        }
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
+    {
+        CodexCompendiumLayout layout = new(frame.Layout);
+        BitmapFont font = frame.Font;
+        RectangleF column = layout.UsesColumn;
+        if (_recipe is not null)
+        {
+            CodexText.At(spriteBatch, font, GameText.Get("codex.recipe_header"), column.X, column.Y, column.Width, UiPalette.TextWarm);
+            CodexText.At(
+                spriteBatch, font, GameText.Get(StationKey(_recipe.Station)), column.X, column.Y + CodexCompendiumLayout.CaptionHeight,
+                column.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
+        }
+
+        for (int i = 0; i < this.IngredientCount; i++)
+        {
+            RectangleF row = layout.IngredientRect(i);
+            RecipeIngredient ingredient = _recipe!.Ingredients[i];
+            RectangleF cell = ItemRow.CellRect(in row);
+            ItemCellState state = this.State(frame.World, i);
+            if (state.Empty)
+            {
+                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+            }
+
+            ItemCell.DrawText(spriteBatch, skin, frame.Fonts, in cell, in state);
+            string name = state.Empty ? GameText.Get("codex.unknown_entry") : Name(frame.World.Items.Rules, ingredient.ItemId);
+            RectangleF box = new(cell.Right + UiMetrics.Space2, row.Y + 7f, row.Right - cell.Right - UiMetrics.Space2 - 4f, 30f);
+            _ = TwoLineText.Draw(spriteBatch, font, name, in box, state.Empty ? UiPalette.TextMuted : UiPalette.TextPrimary);
+        }
+
+        if (_sources.Length > 0)
+        {
+            RectangleF first = layout.SourceRect(this.IngredientCount, 0);
+            CodexText.At(spriteBatch, font, GameText.Get("codex.sources_header"), column.X, first.Y - CodexCompendiumLayout.CaptionHeight, column.Width, UiPalette.TextWarm);
+        }
+
+        for (int i = 0; i < _sources.Length; i++)
+        {
+            RectangleF row = layout.SourceRect(this.IngredientCount, i);
+            CodexText.Middle(spriteBatch, font, _sourceNames[i], new RectangleF(row.X + 8f, row.Y, row.Width - 12f, row.Height), UiPalette.TextPrimary);
+        }
+    }
+
+    public void DrawOverlay(SpriteBatch spriteBatch, GeometryBatch geometryBatch, NineSliceUiSkin skin, in CodexFrame frame)
+    {
+        CodexCompendiumLayout layout = new(frame.Layout);
+        for (int i = 0; frame.Mouse is { } mouse && i < this.IngredientCount; i++)
+        {
+            RectangleF row = layout.IngredientRect(i);
+            if (row.Contains(mouse) && !this.State(frame.World, i).Empty)
+            {
+                ItemSlot item = CodexItemDetail.Sample(frame.World, _recipe!.Ingredients[i].ItemId);
+                _card.Render(
+                    spriteBatch, geometryBatch, skin, frame.Fonts, frame.Art, frame.ScreenProj, frame.World, in item, in row,
+                    frame.ViewportWidth, frame.ViewportHeight, frame.Time, frame.Quality);
+                return;
+            }
+        }
+
+        _card.Hide();
+    }
+
+    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    {
+        CodexCompendiumLayout layout = new(modal);
+        for (int i = 0; i < this.IngredientCount; i++)
+        {
+            if (layout.IngredientRect(i).Contains(point))
+            {
+                state.ShowItem((ushort)_recipe!.Ingredients[i].ItemId);
+                return;
+            }
+        }
+
+        for (int i = 0; i < _sources.Length; i++)
+        {
+            if (Opens(in _sources[i]) && layout.SourceRect(this.IngredientCount, i).Contains(point))
+            {
+                state.ShowMonster(ArchetypeOf(world, _sources[i].Id));
+                return;
+            }
+        }
+    }
+
+    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal)
+    {
+        CodexCompendiumLayout layout = new(modal);
+        for (int i = 0; i < this.IngredientCount; i++)
+        {
+            targets.Add(layout.IngredientRect(i));
+        }
+
+        for (int i = 0; i < _sources.Length; i++)
+        {
+            if (Opens(in _sources[i]))
+            {
+                targets.Add(layout.SourceRect(this.IngredientCount, i));
+            }
+        }
+    }
+
+    private static ushort ArchetypeOf(IWorldReadModel world, string monsterId)
+    {
+        ReadOnlySpan<MonsterDefinition> all = world.Monsters.Current.Definitions;
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (string.Equals(all[i].Id, monsterId, StringComparison.Ordinal))
+            {
+                return all[i].ArchetypeId;
+            }
+        }
+
+        return 0;
+    }
+
+    private static bool Opens(in ItemSource source) => source.Kind == ItemSourceKind.Monster;
+
+    private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
+
+    private ItemCellState State(IWorldReadModel world, int index)
+    {
+        RecipeIngredient ingredient = _recipe!.Ingredients[index];
+        return CodexDiscovery.Item(world, ingredient.ItemId)
+            ? ItemCellState.OfStack(world.Items.Rules, ingredient.ItemId, ingredient.Quantity)
+            : new ItemCellState { Empty = true };
+    }
+
+    private static string Name(ItemRules rules, uint itemId) =>
+        rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && entry is not null
+            ? GameText.ItemName(entry.Code, entry.Name)
+            : rules.GetDisplayName(itemId);
+
+    private static CraftingRecipe? FindRecipe(ItemRules rules, uint itemId)
+    {
+        ReadOnlySpan<CraftingRecipe> recipes = rules.Recipes.All;
+        for (int i = 0; i < recipes.Length; i++)
+        {
+            if (recipes[i].Output.ItemId == itemId)
+            {
+                return recipes[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static string StationKey(CraftingStation station) => station switch
+    {
+        CraftingStation.None => "craft.station.hand",
+        CraftingStation.Workbench => "craft.station.workbench",
+        CraftingStation.Forge => "craft.station.forge",
+        CraftingStation.Stove => "craft.station.stove",
+        CraftingStation.Alchemy => "craft.station.shrine",
+        CraftingStation.Furnace => "craft.station.furnace",
+        _ => "craft.station.generic",
+    };
+}

@@ -456,10 +456,8 @@ public sealed class WindowAllocationTests : IDisposable
 
     private string DetailText()
     {
-        CodexCompendiumPage page = (CodexCompendiumPage)typeof(CodexModalWidget)
-            .GetField("_compendiumPage", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_codex)!;
-        List<UiTextLine> lines = (List<UiTextLine>)typeof(CodexCompendiumPage)
-            .GetField("_detailLines", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page)!;
+        List<UiTextLine> lines = [];
+        _codex.Compendium.Detail.CopyLines(lines);
         return string.Join('\n', lines.ConvertAll(static line => line.Text));
     }
 
@@ -536,7 +534,7 @@ public sealed class WindowAllocationTests : IDisposable
     }
 
     private void DrawCodex(CodexModalState state) =>
-        _codex.Render(_sprites, _geometry, _skin, _font, Matrix4x4.Identity, _world, null, state, Width, Height, null, 0f);
+        _codex.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, _world, null, state, Width, Height, null, 0f);
 
     private void DrawSheet()
     {
