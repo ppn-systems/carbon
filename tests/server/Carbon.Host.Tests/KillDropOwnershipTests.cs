@@ -63,7 +63,7 @@ public sealed class KillDropOwnershipTests
 
             if (!Lies(f, map))
             {
-                f.World.Treasure.TryDropTreasureMapLocked(f.Hero, 1, in meta, monster, at);
+                f.World.MapSources.TryDropKillMapLocked(f.Hero, 1, in meta, monster, at);
             }
         }
 

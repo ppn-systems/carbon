@@ -1,0 +1,21 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Items;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
+
+namespace Carbon.Application.World.Treasure;
+
+/// <summary>Tells a hunter what happened, with the circle of the hunt it happened to. The tile never leaves the server.</summary>
+internal sealed class TreasureStatuses(OutboundTickBuffer outbound, WorldTables tables)
+{
+    public void QueueLocked(ulong connectionId, TreasureEvent treasureEvent, TreasureHunt? hunt = null) =>
+        outbound.Pending.TreasureStatuses.Add(new OutboundTreasureStatus(
+            connectionId,
+            treasureEvent,
+            hunt?.Record.Tier ?? 0,
+            hunt?.Record.CentreX ?? 0,
+            hunt?.Record.CentreY ?? 0,
+            hunt is null ? (ushort)0 : (ushort)(tables.Economy?.Treasure?.Settings.CircleRadiusTiles ?? 0)));
+}

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Treasure;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
@@ -26,7 +26,7 @@ internal sealed class TameSearch
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly LivingMonsters _monsters;
-    private readonly IGuardedMonsters _guards;
+    private readonly TreasureGuards _guards;
     private readonly CombatService _combat;
     private readonly PartyShare _partyShare;
     private readonly float _tileSize;
@@ -36,7 +36,7 @@ internal sealed class TameSearch
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         LivingMonsters monsters,
-        IGuardedMonsters guards,
+        TreasureGuards guards,
         CombatService combat,
         PartyShare partyShare,
         float tileSize,
@@ -68,7 +68,7 @@ internal sealed class TameSearch
             if (!_monsters.Includes(candidate) ||
                 !_simulation.TryGetNetworkIdentity(candidate, out NetworkIdentity identity) ||
                 !_actorsByNetworkId.TryGetValue(identity.NetworkId, out NpcActorProfile meta) ||
-                meta.Rank >= MonsterRank.Elite || meta.IsBattleMonster || _guards.IsTreasureGuardLocked(identity.NetworkId) ||
+                meta.Rank >= MonsterRank.Elite || meta.IsBattleMonster || _guards.IsGuardLocked(identity.NetworkId) ||
                 !rules.TryGetTrait(meta.ArchetypeId, out _) ||
                 (_simulation.Entities.GetComponent<MonsterComponent>(candidate).Traits & MonsterTraits.Summoned) != 0)
             {

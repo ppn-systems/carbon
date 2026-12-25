@@ -199,7 +199,7 @@ public sealed partial class TreasureAndCatchRecordingTests
                 this.Tick();
             }
 
-            await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+            await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
             await this.StateAsync(label).ConfigureAwait(true);
         }
 
@@ -231,17 +231,17 @@ public sealed partial class TreasureAndCatchRecordingTests
         public async Task StartHuntAsync()
         {
             await this.UseMapAsync().ConfigureAwait(true);
-            for (int i = 0; i < 3 && this.World.Treasure.FindHunt(_record.Id) is null; i++)
+            for (int i = 0; i < 3 && this.World.Hunts.Find(_record.Id) is null; i++)
             {
                 await this.StepAsync((2 * TickRate) + 1, "searched").ConfigureAwait(true);
             }
 
-            this.World.Treasure.FindHunt(_record.Id).Should().NotBeNull();
+            this.World.Hunts.Find(_record.Id).Should().NotBeNull();
         }
 
         public void StandFromTreasure(float tiles)
         {
-            TreasureHuntRecord record = this.World.Treasure.FindHunt(_record.Id)!.Record;
+            TreasureHuntRecord record = this.World.Hunts.Find(_record.Id)!.Record;
             this.Move(new Vector2((record.TileX + 0.5f) * 32f, (record.TileY + 0.5f) * 32f) + new Vector2(tiles * 32f, 0f));
         }
 
@@ -257,12 +257,12 @@ public sealed partial class TreasureAndCatchRecordingTests
             }
 
             await this.StateAsync("dug").ConfigureAwait(true);
-            this.World.Treasure.FindHunt(_record.Id)!.IsGuarded.Should().BeTrue();
+            this.World.Hunts.Find(_record.Id)!.IsGuarded.Should().BeTrue();
         }
 
         public void KillGuards()
         {
-            foreach (Entity guard in this.World.Treasure.FindHunt(_record.Id)!.Guards.ToArray())
+            foreach (Entity guard in this.World.Hunts.Find(_record.Id)!.Guards.ToArray())
             {
                 this.Strike(guard);
             }
@@ -315,7 +315,7 @@ public sealed partial class TreasureAndCatchRecordingTests
             _record = waiting! with { CurrentHealth = 100f };
             this.World.TryEnterWorld(Conn, _record).Status.Should().Be(OpStatus.Ok);
             this.World.RefreshPlayerVisibility(Conn);
-            await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+            await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
         }
 
         private void Tick()
@@ -332,7 +332,7 @@ public sealed partial class TreasureAndCatchRecordingTests
             _text.Append("  row ").Append(row is null
                 ? "none"
                 : string.Create(CultureInfo.InvariantCulture, $"{row.Tier} {row.WorldId} {row.TileX},{row.TileY} circle {row.CentreX},{row.CentreY}"));
-            TreasureHunt? hunt = this.World.Treasure.FindHunt(_record.Id);
+            TreasureHunt? hunt = this.World.Hunts.Find(_record.Id);
             _text.Append(hunt is null ? "; no hunt" : $"; hunt guards={hunt.Guards.Count} guarded={hunt.IsGuarded} digging={hunt.DigEndTick != 0UL}").Append('\n');
             if (present && this.World.Players.TryGetByConnection(Conn, out PlayerState? state))
             {

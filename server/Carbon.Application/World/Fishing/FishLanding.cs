@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Fishing;
 
 /// <summary>A reel in time: the fish, what it counts for, the map it may bring up and the wear on the rod.</summary>
 internal sealed class FishLanding(
-    BitingFish biting, CatchBag bag, PlayerDeeds deeds, TreasureService maps, EquipmentWearService toolWear, FishingLines lines)
+    BitingFish biting, CatchBag bag, PlayerDeeds deeds, MapSources maps, EquipmentWearService toolWear, FishingLines lines)
 {
     public void LandLocked(PlayerState state)
     {
@@ -30,7 +30,7 @@ internal sealed class FishLanding(
         bag.StowLocked(state, fishId, line.Still.Origin);
         deeds.RecordDeed(state, AchievementDeed.FishCaught, fishId);
         deeds.RecordQuestDeed(state, PlayerDeed.Fish, fishId);
-        maps.TryFishUpMap(state, line.Still.Origin);
+        maps.TryFishUpMapLocked(state, line.Still.Origin);
 
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
         if (!state.IsCreative)
