@@ -322,6 +322,11 @@ public sealed class EnchantmentCatalog
     public bool ScrollReachesTier(uint scrollItemId, int itemTier) =>
         _scrolls.TryGetValue(scrollItemId, out ScrollEntry entry) && (entry.MaxItemTier == 0 || itemTier <= entry.MaxItemTier);
 
+    /// <summary>Gets the highest item tier Enchanting Scroll <paramref name="scrollItemId"/> works on.</summary>
+    /// <param name="scrollItemId">Scroll item id.</param>
+    /// <returns>The tier, or <c>0</c> when the scroll reaches every tier or is not an Enchanting Scroll.</returns>
+    public int GetMaxItemTier(uint scrollItemId) => _scrolls.TryGetValue(scrollItemId, out ScrollEntry entry) ? entry.MaxItemTier : 0;
+
     /// <summary>Gets the rank weights (I..V) of Enchanting Scroll <paramref name="scrollItemId"/>.</summary>
     /// <param name="scrollItemId">Scroll item id.</param>
     /// <returns>The weights, or empty for an unknown scroll.</returns>

@@ -2,12 +2,14 @@
 
 using System;
 using System.Globalization;
+using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -20,7 +22,9 @@ internal static class ItemCardStats
     private const string None = "–";
 
     /// <summary>Appends the rows of <paramref name="item"/>, compared with <paramref name="worn"/> when that is not empty.</summary>
-    public static void Append(ItemRules rules, ItemArchetype def, ItemCatalogEntry? entry, in ItemSlot item, in ItemSlot worn, ItemCardContent content)
+    public static void Append(
+        ItemRules rules, ItemArchetype def, ItemCatalogEntry? entry, in ItemSlot item, in ItemSlot worn,
+        DefinitionRegistry<ushort, SkillDefinition>? skills, ItemCardContent content)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(def);
@@ -79,6 +83,26 @@ internal static class ItemCardStats
 
         Row(content, "tooltip.stat.ward", def.BlindnessWard * 100f, other is null ? null : other.BlindnessWard * 100f, "%");
         Row(content, "tooltip.stat.fuel", rules.RecipeCatalog.Smelting.FuelSmeltsOf(item.ItemId), null);
+        Row(content, "tooltip.stat.max_gear_tier", rules.Enchantments.GetMaxItemTier(item.ItemId), null);
+        AppendProtection(rules, item.ItemId, content);
+        if (def.UnlocksSkillId != 0 && skills is not null && skills.TryGet(def.UnlocksSkillId, out SkillDefinition? skill))
+        {
+            Row(content, "tooltip.stat.max_rank", skill.MaxRank, null);
+        }
+    }
+
+    // The forge level from which a protection scroll is spent on an attempt.
+    private static void AppendProtection(ItemRules rules, uint itemId, ItemCardContent content)
+    {
+        foreach (EnhancementProtection protection in rules.Enhancement.Protections)
+        {
+            if (protection.ItemId == itemId)
+            {
+                string level = "+" + rules.Enhancement.DowngradeMinLevel.ToString(CultureInfo.InvariantCulture);
+                content.Stat(GameText.Get("tooltip.stat.protects_from"), level, UiPalette.TextPrimary);
+                return;
+            }
+        }
     }
 
     // "Iron Sword +4", or "Same stats" when no row below carries a difference.
