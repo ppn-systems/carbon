@@ -46,7 +46,7 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
 
         if (session.ChunkWorld.TryPeekPropAt(tileX, tileY, out MapProp prop) &&
             !prop.Destructibility.IsDestroyed &&
-            CodeOf(prop.Type) is { } code &&
+            PropYields.All.TryGetValue(prop.Type, out string? code) &&
             session.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? yield))
         {
             this.Take(yield.Id);
@@ -58,26 +58,4 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
         ushort slot = (ushort)Math.Clamp((int)session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
         _ = session.TryCreativeSpawnItem((ushort)itemId, 1, slot, CreativeInventoryOp.SetSlot);
     }
-
-    private static string? CodeOf(MapPropKind kind) => kind switch
-    {
-        MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree
-            or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree
-            or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.FallenBranch => "oak_log",
-        MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.LooseStones or MapPropKind.StalagmiteSpire => "stone",
-        MapPropKind.CopperVein => "copper_ore",
-        MapPropKind.IronVein => "iron_ore",
-        MapPropKind.GoldVein => "gold_ore",
-        MapPropKind.CoalDeposit => "coal",
-        MapPropKind.SilverVein => "silverthorn_ore",
-        MapPropKind.EmberiteVein => "emberite_ore",
-        MapPropKind.StarfallVein => "starfall_ore",
-        MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal => "mana_crystal",
-        MapPropKind.MushroomCluster => "glow_mushroom",
-        MapPropKind.Cactus or MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.DuneGrass
-            or MapPropKind.AncientShrine or MapPropKind.BonePile or MapPropKind.CobwebCluster
-            or MapPropKind.SoulBrazier or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent
-            or MapPropKind.None => null,
-        _ => null,
-    };
 }
