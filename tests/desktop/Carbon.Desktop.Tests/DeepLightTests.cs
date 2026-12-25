@@ -132,6 +132,23 @@ public sealed class DeepLightTests
     }
 
     [Fact]
+    public void Collect_BossOfTheAbyss_HasARimOfLightBehindItsUpperLeft()
+    {
+        RemoteEntityView boss = Monster(1, Leviathan, default) with { Rank = MonsterRank.Boss };
+        List<PointLight> shallow = [];
+        List<PointLight> deep = [];
+
+        CreatureLights.Collect(shallow, s_art, [boss], in s_view, 0f, steady: true, afterDark: false, FlatGround.Water(reach: 8));
+        CreatureLights.Collect(deep, s_art, [boss], in s_view, 0f, steady: true, afterDark: false, FlatGround.Water(1f, reach: 8));
+
+        deep.Should().HaveCount(shallow.Count + 1);
+        PointLight rim = deep[0];
+        rim.Intensity.Should().Be(0.35f);
+        rim.Position.X.Should().BeLessThan(boss.Position.X);
+        rim.Position.Y.Should().BeLessThan(boss.Position.Y);
+    }
+
+    [Fact]
     public void Collect_Breathing_SwellsAndFadesUnlessHeldSteady()
     {
         List<PointLight> first = [];
