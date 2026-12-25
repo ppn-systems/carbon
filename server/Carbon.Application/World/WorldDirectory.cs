@@ -375,6 +375,19 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
     }
 
+    /// <summary>Gets or sets the chat block lists, which every world asks before it shows one player's request to another.</summary>
+    public Carbon.Abstractions.Chat.IChatBlockList? BlockList
+    {
+        get => _worldList.Count > 0 ? _worldList[0].BlockList : null;
+        set
+        {
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].BlockList = value;
+            }
+        }
+    }
+
     /// <summary>Gets or sets the domain lifecycle observer attached to every hosted world (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver
     {

@@ -10,6 +10,7 @@ using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -33,6 +34,8 @@ internal sealed class WorldLoadingScene : MenuScene
     private const int GridDimension = 21;
     private const float CellSize = 10f;
     private const float GridPixels = GridDimension * CellSize;
+    internal const float MessageWidth = 620f;
+    internal const float MessageLineHeight = 22f;
 
     private static readonly ColorRgba s_backdropScrim = new(8, 12, 20, 168);
     private static readonly ColorRgba s_stageEmpty = new(0, 0, 0, 255);
@@ -58,6 +61,7 @@ internal sealed class WorldLoadingScene : MenuScene
     private readonly float[] _cellThresholds = new float[GridDimension * GridDimension];
     private readonly byte[] _cellVariants = new byte[GridDimension * GridDimension];
     private readonly CachedText _percentText = new();
+    private readonly HudTwoLineText _errorLines = new();
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
     private readonly CancellationTokenSource _cts = new();
 
@@ -147,8 +151,8 @@ internal sealed class WorldLoadingScene : MenuScene
         _gridRect = new RectangleF(gridX, gridY, GridPixels, GridPixels);
         _titleRect = new RectangleF(0f, gridY - 62f, width, 28f);
         _percentRect = new RectangleF(0f, gridY - 32f, width, 22f);
-        _phaseRect = new RectangleF(MathF.Floor((width - 620f) * 0.5f), _gridRect.Bottom + 16f, 620f, 28f);
-        _backButton.Bounds = new RectangleF(MathF.Floor((width - 220f) * 0.5f), _gridRect.Bottom + 54f, 220f, 38f);
+        _phaseRect = new RectangleF(MathF.Floor((width - MessageWidth) * 0.5f), _gridRect.Bottom + 14f, MessageWidth, MessageLineHeight * 2f);
+        _backButton.Bounds = new RectangleF(MathF.Floor((width - 220f) * 0.5f), _phaseRect.Bottom + 8f, 220f, 38f);
         return new RectangleF(MathF.Floor((width - 420f) * 0.5f), _titleRect.Y, 420f, _backButton.Bounds.Bottom - _titleRect.Y);
     }
 
@@ -304,7 +308,7 @@ internal sealed class WorldLoadingScene : MenuScene
 
         if (this.HasFailed)
         {
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, _errorMessage, in _phaseRect, _phaseRect.Width, MenuPalette.ErrorText, black, 1f);
+            this.DrawError(spriteBatch, font, black);
             _backButton.DrawText(spriteBatch, font);
             return;
         }
@@ -317,7 +321,31 @@ internal sealed class WorldLoadingScene : MenuScene
             : phase == LoadingPhase.EnteringWorld
                 ? "world_loading.entering"
                 : "world_loading.joining";
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in _phaseRect, UiPalette.TextMuted, black, 1f);
+        RectangleF status = this.MessageLine(0);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in status, UiPalette.TextMuted, black, 1f);
+    }
+
+    /// <summary>Breaks <paramref name="message"/> onto the lines under the square, as a failure shows it.</summary>
+    internal static void FitError(HudTwoLineText lines, BitmapFont font, string message) =>
+        lines.Fit(font, message, MessageWidth, 1f);
+
+    /// <summary>Gets the line <paramref name="index"/> (0 or 1) of the message under the square.</summary>
+    internal RectangleF MessageLine(int index) =>
+        new(_phaseRect.X, _phaseRect.Y + (index * MessageLineHeight), _phaseRect.Width, MessageLineHeight);
+
+    private void DrawError(SpriteBatch spriteBatch, BitmapFont font, ColorRgba outline) =>
+        DrawMessage(spriteBatch, font, _errorLines, _errorMessage, this.MessageLine(0), outline);
+
+    /// <summary>Draws <paramref name="message"/> centred on <paramref name="line"/> and, when it needs one, on the line under it.</summary>
+    internal static void DrawMessage(SpriteBatch spriteBatch, BitmapFont font, HudTwoLineText lines, string message, RectangleF line, ColorRgba outline)
+    {
+        FitError(lines, font, message);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.First, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+        if (lines.Second.Length > 0)
+        {
+            line = line with { Y = line.Y + MessageLineHeight };
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.Second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+        }
     }
 
     /// <inheritdoc/>

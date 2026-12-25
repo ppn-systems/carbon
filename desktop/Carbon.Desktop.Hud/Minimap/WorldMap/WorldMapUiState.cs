@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Text;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -24,7 +26,8 @@ public sealed class WorldMapUiState
     /// <summary>Farthest allowed zoom radius in world tiles.</summary>
     public const float MaxRadiusTiles = 640f;
 
-    private readonly StringBuilder _pinNameBuffer = new(MaxPinNameLength);
+    /// <summary>What the delete question is about when it is the death marker.</summary>
+    internal const long DeathMarker = -1L;
 
     /// <summary>Current camera center tile X when panning the World Map.</summary>
     public float CenterTileX { get; set; }
@@ -50,8 +53,24 @@ public sealed class WorldMapUiState
     /// <summary>Whether the Last Death marker row is currently selected.</summary>
     public bool SelectedDeathMarker { get; set; }
 
-    /// <summary>Gets or sets whether the pin-name text box currently captures keyboard typing.</summary>
-    public bool IsEditingPinName { get; set; }
+    /// <summary>The name of the chosen pin as it is typed.</summary>
+    public TextFieldBuffer PinName { get; } = new(MaxPinNameLength);
+
+    /// <summary>Gets or sets whether the pin-name field takes the keyboard.</summary>
+    public bool IsEditingPinName
+    {
+        get => this.PinName.IsFocused;
+        set => this.PinName.IsFocused = value;
+    }
+
+    /// <summary>The first and the number of the pin list's rows.</summary>
+    internal ScrollRange PinList { get; } = new();
+
+    /// <summary>The bar beside the pin list.</summary>
+    internal UiScrollBar PinScroll { get; } = new();
+
+    /// <summary>The question before a pin is deleted.</summary>
+    internal AskFirst<long> PinDelete { get; } = new(LeaveConfirm.MaxSeconds);
 
     /// <summary>Whether live monsters/bosses/players show on the World Map.</summary>
     public bool ShowMonsters { get; set; } = true;
@@ -63,7 +82,7 @@ public sealed class WorldMapUiState
     public bool ShowPins { get; set; } = true;
 
     /// <summary>Gets or sets whether the legend card is shown over the map.</summary>
-    public bool ShowLegend { get; set; } = true;
+    public bool ShowLegend { get; set; }
 
     /// <summary>Gets or sets whether the mouse button is actively dragging to pan the World Map canvas.</summary>
     public bool IsPanning { get; set; }
@@ -71,17 +90,8 @@ public sealed class WorldMapUiState
     /// <summary>Gets or sets whether a pointer press crossed the pan drag threshold (suppressing placement click on release).</summary>
     public bool DragMovedBeyondThreshold { get; set; }
 
-    /// <summary>Sidebar pin-list scroll offset (first visible row).</summary>
-    public int PinListScrollOffset { get; set; }
-
     /// <summary>Saved pin name prior to starting inline editing so an empty edit can revert cleanly.</summary>
     public string PreEditPinName { get; private set; } = string.Empty;
-
-    /// <summary>Gets the character count currently inside the pin-name buffer without allocating a string.</summary>
-    public int PinNameDraftLength => _pinNameBuffer.Length;
-
-    /// <summary>Current text inside the pin-name editor.</summary>
-    public string PinNameDraft => _pinNameBuffer.ToString();
 
     /// <summary>Centers the World Map view on the supplied world coordinates.</summary>
     public void CenterOnTile(float tileX, float tileY)
@@ -103,59 +113,29 @@ public sealed class WorldMapUiState
         this.RadiusTiles = Math.Clamp(this.RadiusTiles * factor, MinRadiusTiles, MaxRadiusTiles);
     }
 
-    /// <summary>Selects a pin and populates the name editor buffer.</summary>
+    /// <summary>Selects a pin and fills the name field.</summary>
     public void SelectPin(MapPinEntry? pin, bool focusNameEditor = false, bool startBlankDraft = false)
     {
         this.SelectedDeathMarker = false;
-        if (pin is null)
-        {
-            this.SelectedPinId = 0;
-            this.IsEditingPinName = false;
-            this.PreEditPinName = string.Empty;
-            _ = _pinNameBuffer.Clear();
-            return;
-        }
-
-        this.SelectedPinId = pin.Id;
-        this.PreEditPinName = pin.Name;
-        _ = _pinNameBuffer.Clear();
-        if (!startBlankDraft)
-        {
-            _ = _pinNameBuffer.Append(pin.Name);
-        }
-
-        this.IsEditingPinName = focusNameEditor;
+        this.SelectedPinId = pin?.Id ?? 0;
+        this.PreEditPinName = pin?.Name ?? string.Empty;
+        this.PinName.SetText(startBlankDraft ? string.Empty : this.PreEditPinName);
+        this.IsEditingPinName = pin is not null && focusNameEditor;
     }
 
-    /// <summary>Appends a typed character to the pin-name editor when focused.</summary>
-    public bool AppendChar(char ch)
-    {
-        if (!this.IsEditingPinName || char.IsControl(ch) || _pinNameBuffer.Length >= MaxPinNameLength)
-        {
-            return false;
-        }
+    /// <summary>Gets whether the next press on <paramref name="subject"/>'s delete button deletes it.</summary>
+    internal bool IsAskingToDelete(long subject, double now) => this.PinDelete.IsAsking(now) && this.PinDelete.WasAskedAbout(subject);
 
-        _ = _pinNameBuffer.Append(ch);
-        return true;
-    }
-
-    /// <summary>Removes the trailing character from the pin-name editor when focused.</summary>
-    public bool Backspace()
-    {
-        if (!this.IsEditingPinName || _pinNameBuffer.Length == 0)
-        {
-            return false;
-        }
-
-        _ = _pinNameBuffer.Remove(_pinNameBuffer.Length - 1, 1);
-        return true;
-    }
-
-    /// <summary>Clears transient drag/editing flags when closing the modal.</summary>
+    /// <summary>Clears drag, typing and the open question when the window closes.</summary>
     public void OnClosed()
     {
         this.IsEditingPinName = false;
         this.IsPanning = false;
         this.DragMovedBeyondThreshold = false;
+        this.PinDelete.Reset();
     }
+
+    /// <summary>Gets the view the map shows in <paramref name="layout"/>.</summary>
+    internal WorldMapView View(in WorldMapLayout layout) =>
+        new(this.CenterTileX, this.CenterTileY, this.RadiusTiles, layout.MapViewport);
 }

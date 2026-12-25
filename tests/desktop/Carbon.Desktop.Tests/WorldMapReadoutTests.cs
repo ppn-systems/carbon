@@ -2,23 +2,13 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Atlases;
-using Carbon.Graphics.Fonts.Model;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.OpenGL.Device;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -33,14 +23,9 @@ public sealed class WorldMapReadoutTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
     private readonly ILocalizer _previous = GameText.Current;
 
-    public void Dispose()
-    {
-        GameText.Current = _previous;
-        _device.Dispose();
-    }
+    public void Dispose() => GameText.Current = _previous;
 
     [Fact]
     public void CursorReadout_InVietnamese_NamesTheBiomeFromTheLocale()
@@ -60,23 +45,12 @@ public sealed class WorldMapReadoutTests : IDisposable
         state.CenterOnTile(16f, 16f);
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
         Vector2 mouse = new(layout.MapViewport.X + (layout.MapViewport.Width * 0.5f), layout.MapViewport.Y + (layout.MapViewport.Height * 0.5f));
-        WorldMapModalWidget.TryGetTile(mouse, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
+        WorldMapModalWidget.TryGetTile(mouse, archive, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
         archive.TryGetExploredBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
-        using WorldMapModalWidget widget = new(_device);
-        _ = widget.HandleInput(mouse, false, false, false, state, archive, world, Width, Height);
-        using SpriteBatch sprites = new(_device);
-        using Texture2D texture = new(_device.Gl, _device.StateCache, 16, 16);
-        BitmapFontAtlas atlas = new(texture);
-        atlas.AddGlyph(new FontGlyph('a', new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
-        using BitmapFont font = new("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
 
-        using GameFontSet fonts = new(font);
-        sprites.Begin();
-        widget.DrawText(sprites, fonts, world, archive, state, Width, Height);
-        sprites.End();
+        string readout = new WorldMapStatusPainter().Readout(world, archive, (tileX, tileY), out bool explored);
 
-        object label = typeof(WorldMapModalWidget).GetField("_cursorReadoutLabel", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(widget)!;
-        string readout = (string)label.GetType().GetField("_value", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(label)!;
+        explored.Should().BeTrue();
         readout.Should().Contain(GameText.Get(GameText.BiomeKey(biome)));
     }
 }

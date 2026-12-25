@@ -18,7 +18,4 @@ internal interface IKillSpoils
 
     /// <summary>Rolls for a season token.</summary>
     void TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position);
-
-    /// <summary>Teaches the killer's following pet.</summary>
-    void GrowPet(PlayerState owner, int monsterLevel);
 }

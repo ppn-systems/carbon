@@ -35,7 +35,8 @@ public sealed class ChatPanelState
     private readonly TimeProvider _time;
     private readonly StringBuilder _input = new(MaxInputLength);
     private string _inputText = string.Empty;
-    private readonly Dictionary<SystemNoticeKind, DateTimeOffset> _settledAt = [];
+    // When each kind of offer was last settled: every sender's (null), or one sender's.
+    private readonly Dictionary<(SystemNoticeKind Kind, string? Sender), DateTimeOffset> _settledAt = [];
     private readonly ConditionalWeakTable<ChatLine, StrongBox<float>> _arrivals = [];
     private float _clock;
 
@@ -72,6 +73,29 @@ public sealed class ChatPanelState
 
     /// <summary>Gets the typed text.</summary>
     public string Input => _inputText;
+
+    /// <summary>
+    /// Gets how many letters are left, from <see cref="ChatInputLimit.WarnWithin"/> before the limit; <see langword="null"/>
+    /// while there is room to spare or nothing is typed. Below zero for a line put back that is too long to send.
+    /// </summary>
+    public int? LettersLeft
+    {
+        get
+        {
+            int left = ChatInputLimit.MaxLength(_inputText) - _inputText.Length;
+            return this.IsTyping && left <= ChatInputLimit.WarnWithin ? left : null;
+        }
+    }
+
+    /// <summary>Gets how often a message was too long to send; the HUD says why each time it grows.</summary>
+    public int TooLongRefusals { get; private set; }
+
+    /// <summary>Puts a message that is too long to send back into the input.</summary>
+    public void RefuseTooLong(string typed)
+    {
+        this.RestoreInput(typed);
+        this.TooLongRefusals++;
+    }
 
     /// <summary>Gets the newest answer to something the player did (<see cref="ChatTabs.IsAnswer"/>), if any.</summary>
     public ChatLine? LatestAnswer { get; private set; }
@@ -230,7 +254,7 @@ public sealed class ChatPanelState
             DateTimeOffset now = _time.GetUtcNow();
             DateTimeOffset received = line.ReceivedAt ?? now;
             line.ExpiresAt = received.AddSeconds(lifetime);
-            line.IsClosed = line.ExpiresAt <= now || (_settledAt.TryGetValue(line.NoticeKind, out DateTimeOffset settled) && received <= settled);
+            line.IsClosed = line.ExpiresAt <= now || this.WasSettled(line, received);
         }
 
         if (ChatTabs.IsAnswer(line))
@@ -269,17 +293,26 @@ public sealed class ChatPanelState
     }
 
     /// <summary>Closes every open offer of <paramref name="kind"/>, also one that arrived but is not read yet.</summary>
-    public void CloseOffers(SystemNoticeKind kind)
+    /// <param name="kind">The kind of offer.</param>
+    /// <param name="sender">Who made it (the line's first argument); <see langword="null"/> closes everybody's.</param>
+    public void CloseOffers(SystemNoticeKind kind, string? sender = null)
     {
-        _settledAt[kind] = _time.GetUtcNow();
+        _settledAt[(kind, sender)] = _time.GetUtcNow();
         for (int i = 0; i < this.Log.Count; i++)
         {
-            if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind)
+            if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind && (sender is null || SenderOf(line) == sender))
             {
                 this.CloseOffer(line);
             }
         }
     }
+
+    private bool WasSettled(ChatLine line, DateTimeOffset received) =>
+        (_settledAt.TryGetValue((line.NoticeKind, null), out DateTimeOffset all) && received <= all) ||
+        (_settledAt.TryGetValue((line.NoticeKind, SenderOf(line)), out DateTimeOffset own) && received <= own);
+
+    // An offer's first argument names who made it.
+    private static string SenderOf(ChatLine line) => line.Args.Length > 0 ? line.Args[0] : string.Empty;
 
     private void CloseExpiredOffers()
     {
@@ -391,9 +424,10 @@ public sealed class ChatPanelState
         }
 
         string safe = text ?? string.Empty;
-        if (safe.Length > MaxInputLength)
+        int limit = ChatInputLimit.MaxLength(safe);
+        if (safe.Length > limit)
         {
-            safe = safe[..MaxInputLength];
+            safe = safe[..limit];
         }
 
         _ = _input.Clear().Append(safe);
@@ -465,6 +499,13 @@ public sealed class ChatPanelState
         {
             text = text.Normalize(NormalizationForm.FormC);
             _ = _input.Clear().Append(text);
+        }
+
+        // The limit is of the line as it would read: a mark that composes into the last letter adds no length.
+        if (text.Length > ChatInputLimit.MaxLength(text))
+        {
+            _ = _input.Clear().Append(_inputText);
+            return false;
         }
 
         _inputText = text;

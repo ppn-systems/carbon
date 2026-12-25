@@ -142,7 +142,7 @@ public sealed class LunarAndBloodMoonTests
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        ChatService chat = new(new ChatRules(), world.OutboundSink, world, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? pState);
@@ -150,8 +150,8 @@ public sealed class LunarAndBloodMoonTests
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             OutboundSink = world.OutboundSink,
             Authorization = auth,
             RoleTracker = tracker,

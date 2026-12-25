@@ -24,7 +24,7 @@ public sealed class QuestKeyHintTests
             _ = localizer.SetLanguage(language);
             GameText.Current = localizer;
 
-            QuestModalWidget.BodyText("first_night").Should()
+            QuestLetter.BodyText("first_night").Should()
                 .Contain($" {GameText.KeyName(GameAction.Rest)} ").And.NotContain("{");
         }
         finally

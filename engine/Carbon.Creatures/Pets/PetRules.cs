@@ -63,25 +63,6 @@ public sealed class PetRules
         return Math.Max(0f, ownerStrike) * fraction;
     }
 
-    /// <summary>Gives a pet experience and returns how many levels it gained.</summary>
-    public int Grow(PetRecord pet, uint experience)
-    {
-        ArgumentNullException.ThrowIfNull(pet);
-        int gained = 0;
-        ulong total = (ulong)pet.Experience + experience;
-        uint need = this.ExperienceToNext(pet.Level);
-        while (need > 0U && total >= need)
-        {
-            total -= need;
-            pet.Level++;
-            gained++;
-            need = this.ExperienceToNext(pet.Level);
-        }
-
-        pet.Experience = need > 0U ? (uint)total : 0U;
-        return gained;
-    }
-
     /// <summary>Parses, validates and compiles a <c>pets.json</c> document.</summary>
     /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>
     public static PetRules LoadFromJson(string json, MonsterCatalog monsters)
@@ -106,7 +87,7 @@ public sealed class PetRules
         Require(d.DamageFractionMin is > 0f and < 0.1f && d.DamageFractionMax >= d.DamageFractionMin && d.DamageFractionMax < 0.1f, "a bite stays under 10 %");
         Require(d.BiteSeconds >= 1f && d.EngageTiles is > 0f and <= 12f, "bad fight numbers");
         Require(d.Health > 0f && d.HealthPerLevel >= 0f && d.DamageTakenFraction is >= 0f and <= 1f && d.KnockedOutSeconds > 0f, "bad health numbers");
-        Require(d.HungerMinutes > 0f && d.FoodFullness is > 0f and <= 100f, "bad hunger numbers");
+        Require(d.HungerMinutes > 0f && d.FoodFullness is > 0f and <= PetRecord.MaxFullness, "bad hunger numbers");
 
         Require(d.FoodItems is { Count: > 0 }, "foodItems must not be empty");
 

@@ -86,7 +86,7 @@ internal sealed class RiftOfferService
     }
 
     /// <summary>Gets or sets the party roster; without it nobody is offered a rift.</summary>
-    public PartyService? Parties { get; set; }
+    public PartyRoster? Parties { get; set; }
 
     /// <summary>Answers one request of a player about rifts.</summary>
     public async ValueTask<RiftStatusSnapshot> SubmitAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)

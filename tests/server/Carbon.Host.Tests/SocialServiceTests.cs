@@ -67,7 +67,7 @@ public sealed class SocialServiceTests
     public async Task FriendRequest_ToAPlayerWhoBlockedTheSender_IsNeverDelivered_ButLooksSent()
     {
         Harness h = Harness.Create();
-        await h.Chat.SetBlockedAsync(Bob, "Ann", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Bob, "Ann", block: true).ConfigureAwait(true);
 
         await h.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
 
@@ -220,7 +220,7 @@ public sealed class SocialServiceTests
         SentNotice invite = h.ChatSink.Notices.Last(n => n.Kind == SystemNoticeKind.GuildInvite);
         invite.Recipients.Should().Equal(Bob);
         invite.Args.Should().Equal("Ann", "Knights");
-        h.Chat.Answer(Bob, invite.NoticeId, accept: true);
+        h.Chat.Answers.Answer(Bob, invite.NoticeId, accept: true);
         await h.Social.FlushAsync().ConfigureAwait(true);
 
         h.ExpectNotice(Ann, SystemNoticeKind.GuildJoined, "Bob");
@@ -271,8 +271,8 @@ public sealed class SocialServiceTests
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
 
-        await h.Chat.SubmitAsync(Bob, ChatChannel.Guild, null, "hello guild").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Cid, ChatChannel.Guild, null, "let me in").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Bob, ChatChannel.Guild, null, "hello guild").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Cid, ChatChannel.Guild, null, "let me in").ConfigureAwait(true);
 
         SentLine line = h.ChatSink.Lines.Should().ContainSingle().Subject;
         line.Channel.Should().Be(ChatChannel.Guild);
@@ -333,7 +333,7 @@ public sealed class SocialServiceTests
         (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().BeEmpty();
         h.Social.GuildCount.Should().Be(0);
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Guild, null, "anyone?").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Guild, null, "anyone?").ConfigureAwait(true);
         h.LastNotice(Ann).Kind.Should().Be(SystemNoticeKind.GuildUnavailable);
 
         // The name and tag are free again.
@@ -671,7 +671,7 @@ public sealed class SocialServiceTests
         await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
         Guid annId = h.Id(Ann);
         const ulong AnnAgain = 4UL;
-        h.Chat.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
+        h.Chat.Presence.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
         h.Social.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
         h.SocialSink.Presence.Clear();
 
@@ -838,9 +838,9 @@ public sealed class SocialServiceTests
         private Harness(SocialRules rules, ISocialStore store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, ICharacterStore? characters)
         {
             this.Store = store;
-            this.Chat = new ChatService(new ChatRules(), this.ChatSink, new NoNearby(), null, () => 7UL, this.Time);
-            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time, logger: logger, characters: characters);
-            this.Chat.GuildChannel = this.Social;
+            this.Chat = new ChatParts(new ChatRules(), this.ChatSink, null, () => 7UL, this.Time);
+            this.Social = new SocialService(rules, this.SocialSink, this.Chat.Notices, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat.BlockLists, this.Wallet, this.Time, logger: logger, characters: characters);
+            this.Router = this.Chat.Router(new NoNearby(), this.Social);
             this.Social.LoadGuilds(store.LoadGuildsAsync().GetAwaiter().GetResult());
             _players[Ann] = (annId, "Ann");
             _players[Bob] = (bobId, "Bob");
@@ -860,7 +860,9 @@ public sealed class SocialServiceTests
 
         public FakeGold Wallet { get; } = new();
 
-        public ChatService Chat { get; }
+        public ChatParts Chat { get; }
+
+        public ChatRouter Router { get; }
 
         public SocialService Social { get; }
 
@@ -872,13 +874,13 @@ public sealed class SocialServiceTests
         public void Enter(ulong connection)
         {
             (Guid id, string name) = _players[connection];
-            this.Chat.OnPlayerEntered(connection, id, name, 100UL + connection);
+            this.Chat.Presence.OnPlayerEntered(connection, id, name, 100UL + connection);
             this.Social.OnPlayerEntered(connection, id, name, 100UL + connection);
         }
 
         public void Leave(ulong connection)
         {
-            this.Chat.OnPlayerLeft(connection);
+            this.Chat.Presence.OnPlayerLeft(connection);
             this.Social.OnPlayerLeft(connection);
         }
 
@@ -895,7 +897,7 @@ public sealed class SocialServiceTests
         {
             SentNotice offer = this.ChatSink.Notices.Last(n => n.Kind == kind && n.Recipients.Contains(connection));
             offer.NoticeId.Should().NotBe(0U);
-            this.Chat.Answer(connection, offer.NoticeId, accept);
+            this.Chat.Answers.Answer(connection, offer.NoticeId, accept);
         }
 
         public async Task MakeFriendsAsync(ulong a, ulong b)

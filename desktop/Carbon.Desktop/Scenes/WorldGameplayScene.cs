@@ -4,7 +4,6 @@ using Carbon.Desktop.Gameplay;
 using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 #if DEBUG
@@ -50,7 +49,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -74,6 +72,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly DesktopOptions _options;
     private readonly Camera2D _camera;
     private readonly WorldSceneTelemetry _telemetry = new();
+    private readonly ScreenshotKeeper _screenshots;
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
     private readonly List<(int ChunkX, int ChunkY)> _meshChunksScratch = new(16);
@@ -137,6 +136,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         Camera2D camera = flow.Camera;
         _session = session;
         _options = options;
+        _screenshots = new ScreenshotKeeper(new PictureFolder(options.PicturesFolder));
         _inventoryInput = new InventoryInputController(_session);
         _interaction = new InteractionController(_session);
         _camera = camera;
@@ -216,7 +216,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _windowReach = new WindowReach(_session, _hudState, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.WorldMapWindow, _hudRenderer.Settings);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -264,7 +264,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
         _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
         _boundTextInput = null;
+        ArgumentNullException.ThrowIfNull(context);
         _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
+        _telemetry.Release(context.Window);
 
         base.Leave(context);
     }
@@ -448,7 +450,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (!_hudState.IsCapturingText && input.ScreenshotPressed)
         {
-            CaptureManualScreenshot(context.Window, _options.ScreenshotPath);
+            _screenshots.Ask();
         }
 
         if (!_hudState.IsCapturingText && input.ZoomMultiplier.HasValue)
@@ -571,6 +573,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
+        _screenshots.AfterDraw(context.Window.Device.Gl, context.Window.Width, context.Window.Height);
 
         _frameCount++;
         if (_worldCapture is not null)
@@ -708,6 +711,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _worldRenderer!.InvalidateMesh(cx, cy);
         }
 
+        while (_screenshots.TryTakeNotice(out HudNotice picture))
+        {
+            _hudRenderer!.PushNotification(picture.Text, picture.Tone);
+        }
+
         _notificationsScratch.Clear();
         _session.DrainHudNotifications(_notificationsScratch);
         for (int i = 0; i < _notificationsScratch.Count; i++)
@@ -743,19 +751,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private void OnBackspaceTyped() => _textEntry?.Backspace();
 
-
-    private static void CaptureManualScreenshot(IGameWindow window, string filePath)
-    {
-        try
-        {
-            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, filePath);
-            Console.WriteLine($"[Screenshot] Saved capture to: {filePath}");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            Console.WriteLine($"[Screenshot Error] {ex.Message}");
-        }
-    }
 
     // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
     private bool HandleHudButtons(in DesktopInputFrame input, int width, int height) =>

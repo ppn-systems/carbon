@@ -21,6 +21,29 @@ internal static class VectorPropRenderer
     /// <summary>Drawn size of a young tree relative to the mature tree on the same tile (ADR-040 growth stage).</summary>
     public const float YoungTreeScale = 0.6f;
 
+    // Lean of a prop about to give way: none when whole, six degrees at no health.
+    private const float FullLeanRadians = 6f * MathF.PI / 180f;
+    private const float CellUnits = 1.5f;
+
+    // The notch of an axe in whole cells, (into the trunk, down), for three quarters, half and a quarter of the health.
+    private static readonly (int In, int Down)[][] s_notches =
+    [
+        [(0, 0), (0, 1), (1, 0)],
+        [(0, -1), (0, 0), (0, 1), (1, 0), (1, 1), (2, 0)],
+        [(0, -2), (0, -1), (0, 0), (0, 1), (0, 2), (1, -1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0)],
+    ];
+
+    // The cracks of a rock in whole cells from its middle: each stage adds to the one before.
+    private static readonly (int X, int Y)[] s_cracks =
+    [
+        (0, -4), (0, -3), (1, -2), (1, -1),
+        (2, 0), (2, 1), (-1, -1), (-2, 0), (-3, 0),
+        (-4, 1), (-4, 2), (3, -2), (4, -2), (0, 0), (0, 1), (1, 2), (1, 3),
+    ];
+
+    private static readonly int[] s_crackCells = [4, 9, 17];
+    private static readonly (int X, int Y)[] s_shine = [(-3, -4), (2, -5), (4, -2)];
+
     public static void DrawGround(
         GeometryBatch batch,
         in MapProp prop,
@@ -28,7 +51,9 @@ internal static class VectorPropRenderer
         Vector2 shakeOffset = default,
         float hitFlash = 0f,
         float swayX = 0f,
-        bool underCanopyShade = false)
+        bool underCanopyShade = false,
+        float scaleY = 1f,
+        float shine = 0f)
     {
         if (art is null)
         {
@@ -64,13 +89,9 @@ internal static class VectorPropRenderer
         float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
         bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
         float sx = mirror ? -scale : scale;
-        float sy = scale;
+        float sy = scale * scaleY;
 
-        float hpRatio = prop.Destructibility.IsDestructible
-            ? Math.Clamp(prop.Destructibility.HealthPercentage, 0f, 1f)
-            : 1f;
-        float tiltPx = hpRatio < 0.99f ? (1f - hpRatio) * ((h & 1u) == 0 ? 0.10f : -0.10f) : 0f;
-        float leanRad = ((VectorArtHash.Hash01(h, 1) - 0.5f) * 0.08f) + tiltPx;
+        float leanRad = (VectorArtHash.Hash01(h, 1) - 0.5f) * 0.08f;
 
         // Trampled low vegetation (FoliageTrample) leans about its base: the top moves by swayX, the roots stay put.
         // Trees, rocks and structures ignore swayX (caller passes 0); with swayX == 0 the lean is bit-identical to the untrampled draw.
@@ -84,11 +105,16 @@ internal static class VectorPropRenderer
             Dx = 0f,
             Dy = 0f,
             RotRad = leanRad,
+
+            // Tilt turns after mirroring, so trunk and crown go to the same side whichever way the art faces.
+            TiltRadians = DamageLean(in prop),
             ScaleX = 1f,
             ScaleY = 1f,
         };
 
-        Vector2 origin = prop.WorldPosition + shakeOffset;
+        // Damaged, it leans about its foot, as its crown does; struck, a bush is pressed down to it.
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(shapes) * scale));
+        Vector2 origin = AboutFoot(foot, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
 
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
         int first = underCanopyShade && prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
@@ -97,16 +123,102 @@ internal static class VectorPropRenderer
             RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
         }
 
-        if (hpRatio < 0.99f)
+        DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale));
+        DrawDamage(batch, in prop, propArt, in marks, scale, (leanRad + DamageLean(in prop)) * 26f);
+        if (shine > 0f && prop.Category == PropCategory.Mineral)
         {
-            if (propArt.IsWoody)
-            {
-                DrawAxeNotch(batch, origin, 10f * scale, leanRad * 26f, hpRatio, h);
-            }
-            else if (prop.Category == PropCategory.Mineral)
-            {
-                DrawRockCracks(batch, origin, prop.Radius, hpRatio, h, propArt.IsIcy);
-            }
+            DrawShine(batch, in marks, shine);
+        }
+    }
+
+    // The axe notch of a tree or the cracks of a rock, as far as it is worn.
+    private static void DrawDamage(GeometryBatch batch, in MapProp prop, CompiledPropArt propArt, in DamageMarks marks, float scale, float leanOffset)
+    {
+        int stage = DamageStage(in prop);
+        if (stage == 0)
+        {
+            return;
+        }
+
+        uint h = Seed(in prop);
+        if (propArt.IsWoody)
+        {
+            DrawAxeNotch(batch, in marks, 10f * scale, leanOffset, stage, h);
+        }
+        else if (prop.Category == PropCategory.Mineral)
+        {
+            DrawRockCracks(batch, in marks, stage, h, propArt.IsIcy);
+        }
+    }
+
+    /// <summary>
+    /// Gets the lean of a damaged prop, in radians: more the less it has left, to a side that is its own. Trunk and crown
+    /// lean by it about the same foot.
+    /// </summary>
+    public static float DamageLean(in MapProp prop)
+    {
+        float health = HealthOf(in prop);
+        return health < 0.99f ? (1f - health) * ((Seed(in prop) & 1u) == 0 ? FullLeanRadians : -FullLeanRadians) : 0f;
+    }
+
+    /// <summary>Gets how much damage is painted on a prop: 0 to 3, at three quarters, half and a quarter of its health.</summary>
+    public static int DamageStage(in MapProp prop)
+    {
+        float health = HealthOf(in prop);
+        return health <= 0.25f ? 3 : health <= 0.5f ? 2 : health <= 0.75f ? 1 : 0;
+    }
+
+    /// <summary>
+    /// Draws a prop that is leaving: trunk and crown turned about the foot by <paramref name="radians"/> (positive to the
+    /// right), pressed by <paramref name="scaleY"/> and faded by <paramref name="alpha"/>. It keeps the notch or cracks it
+    /// had and the flash of the blow; its contact shadow stays flat on the ground.
+    /// </summary>
+    public static void DrawFalling(GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, float radians, float scaleY, byte alpha, float hitFlash = 0f)
+    {
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
+        {
+            return;
+        }
+
+        uint h = Seed(in prop);
+        int variant = propArt.SelectVariantIndex(h, out _);
+        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
+        float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        BonePose pose = BonePose.Identity;
+        pose.TiltRadians = radians;
+        CompiledVectorShape[] ground = propArt.GroundVariants[variant];
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(ground) * scale));
+
+        // The shadow under it does not turn with it.
+        int first = IsContactShadow(ground) ? 1 : 0;
+        if (first == 1)
+        {
+            BonePose flat = BonePose.Identity;
+            RigShapePainter.DrawShapeAt(batch, in ground[0], in flat, prop.WorldPosition, mirror ? -scale : scale, scale, 0f, alpha);
+        }
+
+        Vector2 body = AboutFoot(foot, prop.WorldPosition, radians, scaleY);
+        for (int i = first; i < ground.Length; i++)
+        {
+            RigShapePainter.DrawShapeAt(batch, in ground[i], in pose, body, mirror ? -scale : scale, scale * scaleY, hitFlash, alpha);
+        }
+
+        DamageMarks marks = new(body, radians, SnappedCell(batch.MinLineThickness, scale), alpha);
+        DrawDamage(batch, in prop, propArt, in marks, scale, 0f);
+
+        if (!propArt.HasCanopy || !prop.IsFullStage)
+        {
+            return;
+        }
+
+        CompiledVectorShape[] crown = propArt.CanopyCrowns[propArt.SelectCrownIndex(h)][variant];
+        float crownScale = scale * CanopyScale(in prop);
+        Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, scale, crownScale, mirror), radians, scaleY);
+        float tint = CanopyTint(in prop);
+        for (int i = 0; i < crown.Length; i++)
+        {
+            CompiledVectorShape tinted = Tinted(in crown[i], tint);
+            RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, mirror ? -crownScale : crownScale, crownScale * scaleY, 0f, alpha);
         }
     }
 
@@ -115,8 +227,7 @@ internal static class VectorPropRenderer
         in MapProp prop,
         IVectorArtLibrary? art,
         byte alpha,
-        float swayX = 0f,
-        float damageTilt = 0f)
+        float swayX = 0f)
     {
         if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) || !propArt.HasCanopy)
         {
@@ -133,11 +244,12 @@ internal static class VectorPropRenderer
         bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
         float sx = mirror ? -scale : scale;
         float sy = scale;
-        float leanOffset = (VectorArtHash.Hash01(h, 1) - 0.5f) * 6f * scale;
-
+        float lean = DamageLean(in prop);
         BonePose pose = BonePose.Identity;
-        Vector2 origin = prop.WorldPosition + new Vector2(swayX + damageTilt + leanOffset, 0f);
-        origin += new Vector2(mirror ? -propArt.CrownAnchor.X : propArt.CrownAnchor.X, propArt.CrownAnchor.Y) * (trunkScale - scale);
+        pose.TiltRadians = lean;
+        int variant = propArt.SelectVariantIndex(h, out _);
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundVariants[variant]) * trunkScale));
+        Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
         origin = SnapToArtPixel(origin, batch.MinLineThickness);
         for (int i = 0; i < shapes.Length; i++)
         {
@@ -290,65 +402,105 @@ internal static class VectorPropRenderer
         return h;
     }
 
-    private static void DrawAxeNotch(GeometryBatch batch, Vector2 pos, float trunkWidth, float leanOffset, float hpRatio, uint h)
+    // How far below the prop's middle its art meets the ground, in design units; the shadow under it does not count.
+    private static float BaseOf(CompiledVectorShape[] shapes)
     {
-        float severity = Math.Clamp(1f - hpRatio, 0.12f, 1f);
-        float sideSign = (h & 1u) == 0 ? 1f : -1f;
-        float yCenter = pos.Y + 5f;
-        float outerX = pos.X + (leanOffset * 0.4f) + (sideSign * trunkWidth * 0.48f);
-        float innerX = outerX - (sideSign * trunkWidth * (0.26f + (0.45f * severity)));
-        float halfOpen = 2.4f + (severity * 3.8f);
-
-        ColorRgba heartwood = new(226, 188, 138, 255);
-        ColorRgba shadowCrease = new(78, 44, 22, 240);
-        batch.FillTriangle(
-            new Vector2(outerX, yCenter - halfOpen),
-            new Vector2(outerX, yCenter + halfOpen),
-            new Vector2(innerX, yCenter),
-            heartwood);
-        batch.DrawLine(new Vector2(outerX, yCenter), new Vector2(innerX, yCenter), shadowCrease, 1.6f);
-
-        int chips = 2 + (int)(severity * 4f);
-        for (int i = 0; i < chips; i++)
+        float lowest = 0f;
+        for (int i = IsContactShadow(shapes) ? 1 : 0; i < shapes.Length; i++)
         {
-            float dx = sideSign * (4f + (VectorArtHash.Hash01(h, 210 + i) * 10f));
-            float dy = 13f + (VectorArtHash.Hash01(h, 220 + i) * 5f);
-            batch.FillRectangle(new RectangleF(pos.X + dx, pos.Y + dy, 3f, 1.8f), heartwood);
-        }
-    }
-
-    private static void DrawRockCracks(GeometryBatch batch, Vector2 pos, float r, float hpRatio, uint h, bool icy)
-    {
-        float damage = Math.Clamp(1f - hpRatio, 0.1f, 1f);
-        int crackCount = hpRatio < 0.35f ? 5 : hpRatio < 0.70f ? 3 : 2;
-        ColorRgba crackColor = icy ? new ColorRgba(240, 249, 255, 235) : new ColorRgba(16, 19, 26, 238);
-        ColorRgba bevelColor = icy ? new ColorRgba(56, 189, 248, 175) : new ColorRgba(203, 213, 225, 110);
-        float stroke = 1.4f + (damage * 1.4f);
-
-        for (int i = 0; i < crackCount; i++)
-        {
-            float angle = (VectorArtHash.Hash01(h, 300 + i) * MathF.Tau) + (i * 1.1f);
-            float reach = r * (0.38f + (0.46f * damage));
-            Vector2 mid = pos + new Vector2(MathF.Cos(angle) * reach * 0.48f, MathF.Sin(angle) * reach * 0.36f);
-            Vector2 tip = pos + new Vector2(MathF.Cos(angle + 0.32f) * reach, MathF.Sin(angle + 0.32f) * reach * 0.8f);
-            batch.DrawLine(pos + new Vector2(0.8f, 0.8f), mid + new Vector2(0.8f, 0.8f), bevelColor, stroke);
-            batch.DrawLine(pos, mid, crackColor, stroke);
-            batch.DrawLine(mid, tip, crackColor, stroke * 0.8f);
-
-            if (damage > 0.45f)
+            ref readonly CompiledVectorShape shape = ref shapes[i];
+            if (shape.PolygonPoints is { } points)
             {
-                Vector2 fork = mid + new Vector2(MathF.Cos(angle - 0.55f) * reach * 0.45f, MathF.Sin(angle - 0.55f) * reach * 0.38f);
-                batch.DrawLine(mid, fork, crackColor, stroke * 0.7f);
+                foreach (Vector2 point in points)
+                {
+                    lowest = MathF.Max(lowest, point.Y);
+                }
+            }
+            else
+            {
+                lowest = MathF.Max(lowest, shape.Kind == VectorShapeKind.Capsule ? MathF.Max(shape.P0.Y, shape.P1.Y) : shape.P0.Y + (shape.Kind == VectorShapeKind.Ellipse ? shape.P1.Y : shape.P1.Y * 0.5f));
             }
         }
 
-        int flecks = 2 + (int)(damage * 4f);
-        for (int i = 0; i < flecks; i++)
+        return lowest;
+    }
+
+    // Where a point of a standing prop is once the whole of it is pressed and turned about where it meets the ground.
+    private static Vector2 AboutFoot(Vector2 foot, Vector2 point, float radians, float scaleY) =>
+        foot + RigTilt.Rotate((point - foot) * new Vector2(1f, scaleY), radians);
+
+    // Where the crown's art hangs from the foot: its own small lean, and its anchor when it is scaled unlike the trunk.
+    private static Vector2 CrownOffset(in MapProp prop, CompiledPropArt propArt, float trunkScale, float scale, bool mirror)
+    {
+        Vector2 anchor = new(mirror ? -propArt.CrownAnchor.X : propArt.CrownAnchor.X, propArt.CrownAnchor.Y);
+        return new Vector2((VectorArtHash.Hash01(Seed(in prop), 1) - 0.5f) * 6f * scale, 0f) + (anchor * (trunkScale - scale));
+    }
+
+    private static float HealthOf(in MapProp prop) =>
+        prop.Destructibility.IsDestructible ? Math.Clamp(prop.Destructibility.HealthPercentage, 0f, 1f) : 1f;
+
+    // A cell of the damage drawn on a prop: whole art pixels, larger on a larger prop.
+    private static float SnappedCell(float pixel, float scale)
+    {
+        float grid = pixel > 0f ? pixel : CellUnits;
+        return MathF.Max(1f, MathF.Round(CellUnits * MathF.Max(1f, scale) / grid)) * grid;
+    }
+
+    // A square of the grid at an offset from the prop's origin; the offset turns with a prop that is going over.
+    private static void DrawCell(GeometryBatch batch, in DamageMarks marks, Vector2 offset, ColorRgba color)
+    {
+        Vector2 at = marks.Origin + RigTilt.Rotate(offset, marks.Turn);
+        float cell = marks.Cell;
+        batch.FillRectangle(
+            new RectangleF(MathF.Round(at.X / cell) * cell, MathF.Round(at.Y / cell) * cell, cell, cell),
+            color.WithAlpha((byte)(color.A * marks.Alpha / 255)));
+    }
+
+    private static void DrawAxeNotch(GeometryBatch batch, in DamageMarks marks, float trunkWidth, float leanOffset, int stage, uint h)
+    {
+        float side = (h & 1u) == 0 ? 1f : -1f;
+        float cell = marks.Cell;
+        Vector2 mouth = new((leanOffset * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), 4f);
+        ColorRgba heartwood = new(226, 188, 138, 255);
+        ColorRgba crease = new(78, 44, 22, 255);
+        (int In, int Down)[] cells = s_notches[stage - 1];
+        foreach ((int inward, int down) in cells)
         {
-            float angle = VectorArtHash.Hash01(h, 340 + i) * MathF.Tau;
-            float dist = r * (0.85f + (VectorArtHash.Hash01(h, 350 + i) * 0.35f));
-            Vector2 shard = pos + new Vector2(MathF.Cos(angle) * dist, (MathF.Sin(angle) * dist * 0.65f) + 3f);
-            batch.FillCircle(shard, 2.1f, new ColorRgba(100, 116, 139, 220), 5);
+            // The deepest cell of each row is in shadow.
+            bool deepest = Array.IndexOf(cells, (inward + 1, down)) < 0;
+            DrawCell(batch, in marks, mouth + (new Vector2(-side * inward, down) * cell), deepest ? crease : heartwood);
+        }
+
+        for (int i = 0; i <= stage; i++)
+        {
+            float dx = side * (4f + (VectorArtHash.Hash01(h, 210 + i) * 10f));
+            float dy = 13f + (VectorArtHash.Hash01(h, 220 + i) * 5f);
+            DrawCell(batch, in marks, new Vector2(dx, dy), heartwood);
         }
     }
+
+    private static void DrawRockCracks(GeometryBatch batch, in DamageMarks marks, int stage, uint h, bool icy)
+    {
+        float side = (h & 1u) == 0 ? 1f : -1f;
+        ColorRgba crack = icy ? new ColorRgba(240, 249, 255, 235) : new ColorRgba(20, 24, 36, 235);
+        ColorRgba bevel = icy ? new ColorRgba(56, 189, 248, 175) : new ColorRgba(203, 213, 225, 130);
+        for (int i = 0; i < s_crackCells[stage - 1]; i++)
+        {
+            (int x, int y) = s_cracks[i];
+            DrawCell(batch, in marks, new Vector2((side * x) + 1f, y) * marks.Cell, bevel);
+            DrawCell(batch, in marks, new Vector2(side * x, y) * marks.Cell, crack);
+        }
+    }
+
+    private static void DrawShine(GeometryBatch batch, in DamageMarks marks, float strength)
+    {
+        ColorRgba glint = new(255, 248, 220, (byte)(255f * Math.Clamp(strength, 0f, 1f)));
+        foreach ((int x, int y) in s_shine)
+        {
+            DrawCell(batch, in marks, new Vector2(x, y) * marks.Cell, glint);
+        }
+    }
+
+    // Where the marks of damage are painted: the prop's origin, how far it has turned, the cell of the grid and its alpha.
+    private readonly record struct DamageMarks(Vector2 Origin, float Turn, float Cell, byte Alpha = 255);
 }

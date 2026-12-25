@@ -196,7 +196,7 @@ public sealed class CommandDispatcherTests
             world.CurrentTick.Returns(100UL);
             world.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
 
-            ChatService chat = new(new ChatRules(), sink, Substitute.For<INearbyPlayerQuery>(), null, () => 100UL);
+            ChatParts chat = new(new ChatRules(), sink, null, () => 100UL);
 
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();
@@ -205,9 +205,9 @@ public sealed class CommandDispatcherTests
             accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "moderator")).GetAwaiter().GetResult();
             accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "owner")).GetAwaiter().GetResult();
 
-            chat.OnPlayerEntered(10UL, Guid.NewGuid(), "NormalGuy", 1001UL);
-            chat.OnPlayerEntered(11UL, Guid.NewGuid(), "ModGuy", 1002UL);
-            chat.OnPlayerEntered(12UL, Guid.NewGuid(), "OwnerBoss", 1003UL);
+            chat.Presence.OnPlayerEntered(10UL, Guid.NewGuid(), "NormalGuy", 1001UL);
+            chat.Presence.OnPlayerEntered(11UL, Guid.NewGuid(), "ModGuy", 1002UL);
+            chat.Presence.OnPlayerEntered(12UL, Guid.NewGuid(), "OwnerBoss", 1003UL);
 
             CompiledRole playerRole = tracker.RegisterSession(10UL, playerAcctId, "normalacct", "player");
             CompiledRole modRole = tracker.RegisterSession(11UL, modAcctId, "modacct", "moderator");
@@ -217,8 +217,8 @@ public sealed class CommandDispatcherTests
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
                 World = world,
-                Roster = chat,
-                ChatModeration = chat,
+                Roster = chat.Roster,
+                ChatModeration = chat.Moderator,
                 OutboundSink = sink,
                 Authorization = auth,
                 RoleTracker = tracker,

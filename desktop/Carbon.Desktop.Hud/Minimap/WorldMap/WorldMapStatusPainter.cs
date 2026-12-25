@@ -1,0 +1,123 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Generators;
+
+namespace Carbon.Desktop.Hud.Minimap.WorldMap;
+
+/// <summary>The line at the foot of the map and the scale bar over it: what is under the cursor and how far a length is.</summary>
+internal sealed class WorldMapStatusPainter
+{
+    private static readonly ColorRgba s_scaleBar = new(236, 228, 208, 255);
+    private static readonly ColorRgba s_scaleRim = new(15, 23, 42, 255);
+
+    private static readonly string[] s_zoneKeys =
+    [
+        "world_map.zone_heartland",
+        "world_map.zone_frontier",
+        "world_map.zone_outer_wilds",
+        "world_map.zone_endgame",
+    ];
+
+    private readonly CachedLabel<(int X, int Y, byte Biome, byte Zone, bool Explored, bool IsProc, int Version)> _readout = new();
+    private readonly CachedText _scaleText = new();
+
+    /// <summary>Picks the scale bar's length in tiles: the power of two that draws between 60 and 140 pixels.</summary>
+    public static int ScaleBarTiles(float pixelsPerTile)
+    {
+        int tiles = 8;
+        while (tiles < 4096 && tiles * pixelsPerTile < 60f)
+        {
+            tiles *= 2;
+        }
+
+        return tiles;
+    }
+
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout) =>
+        skin.DrawFill(spriteBatch, in layout.MapStatusStrip, UiPalette.GlassWindow);
+
+    public static void DrawGeometry(GeometryBatch batch, in WorldMapLayout layout, in WorldMapView view)
+    {
+        RectangleF bar = ScaleBarRect(in layout, ScaleBarTiles(view.PixelsPerTile) * view.PixelsPerTile);
+        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), s_scaleRim);
+        batch.FillRectangle(in bar, s_scaleBar);
+        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 5f, 2f, bar.Height + 6f), s_scaleBar);
+        batch.FillRectangle(new RectangleF(bar.Right - 1f, bar.Y - 5f, 2f, bar.Height + 6f), s_scaleBar);
+    }
+
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        GameFontSet fonts,
+        IWorldTerrainView world,
+        ExploredMapArchive archive,
+        WorldMapUiState state,
+        in WorldMapLayout layout,
+        in WorldMapView view,
+        in WorldMapPlot plot,
+        Vector2 mouse)
+    {
+        Vector2 at = new(layout.MapStatusStrip.X + UiMetrics.Space2, layout.MapStatusStrip.Y + 5f);
+        float room = layout.MapStatusStrip.Width - (UiMetrics.Space2 * 2f);
+        bool under = plot.Contains(mouse, 2f);
+        if (under)
+        {
+            string readout = this.Readout(world, archive, view.ScreenToTile(mouse), out _);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch, fonts.Ui, readout, at, room, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        }
+        else if (state.ArmedPinIcon is not null)
+        {
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch, fonts.Ui, GameText.Get("world_map.place_hint"), at, room, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        }
+
+        int tiles = ScaleBarTiles(view.PixelsPerTile);
+        RectangleF bar = ScaleBarRect(in layout, tiles * view.PixelsPerTile);
+        NineSliceUiSkin.DrawCenteredText(
+            spriteBatch,
+            fonts.Numeric,
+            _scaleText.Format("world_map.scale_bar", new TextArg("count", tiles)),
+            new RectangleF(bar.X, bar.Y - 16f, bar.Width, 14f),
+            UiPalette.TextPrimary,
+            UiPalette.TextOutline,
+            UiMetrics.CaptionScale);
+    }
+
+    /// <summary>Names the tile under the cursor: its place, the land there and, on a made world, how wild it is.</summary>
+    internal string Readout(IWorldTerrainView world, ExploredMapArchive archive, (float X, float Y) tile, out bool explored)
+    {
+        int x = (int)MathF.Floor(tile.X);
+        int y = (int)MathF.Floor(tile.Y);
+        explored = archive.TryGetExploredBiome(x, y, out BiomeKind biome);
+        bool isProc = world.ChunkWorld.Generator is ProceduralWorldGenerator;
+        byte zone = isProc ? Math.Min(world.GetZoneTier(x, y), (byte)(s_zoneKeys.Length - 1)) : (byte)0;
+        return _readout.Get(
+            (x, y, (byte)biome, zone, explored, isProc, GameText.Current.Version),
+            static k =>
+            {
+                string biomeText = k.Explored ? GameText.Get(GameText.BiomeKey((BiomeKind)k.Biome)) : GameText.Get("world_map.unexplored");
+                return k.IsProc
+                    ? GameText.Format(
+                        "world_map.cursor_readout_zone",
+                        new TextArg("x", k.X),
+                        new TextArg("y", k.Y),
+                        new TextArg("biome", biomeText),
+                        new TextArg("zone", GameText.Get(s_zoneKeys[k.Zone])))
+                    : GameText.Format("world_map.cursor_readout", new TextArg("x", k.X), new TextArg("y", k.Y), new TextArg("biome", biomeText));
+            });
+    }
+
+    // The scale bar sits in the map's bottom-left corner, just above the status strip; the side panel has the right.
+    private static RectangleF ScaleBarRect(in WorldMapLayout layout, float lengthPx) =>
+        new(layout.MapStatusStrip.X + 12f, layout.MapStatusStrip.Y - 8f, lengthPx, 4f);
+}

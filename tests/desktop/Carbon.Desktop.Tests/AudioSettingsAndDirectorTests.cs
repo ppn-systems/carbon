@@ -311,6 +311,28 @@ public sealed class AudioSettingsAndDirectorTests
         director.DesiredMusic.Should().Be("music_temperate_day");
     }
 
+    [Fact]
+    public void Director_BossGoneBeforeItsKillingBlowIsShown_PlaysTheDeathCueOnce()
+    {
+#pragma warning disable CA2000 // GameAudio owns the engine, the engine owns the backend; the GameAudio is disposed.
+        CountingAudioBackend backend = new();
+        using GameAudio audio = GameAudio.FromEngine(new AudioEngine(backend, AudioCatalog.Parse(OnlyCue("combat_boss_death")), new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.AncientForest);
+        RemoteEntityView boss = new(77, EntityKind.Monster, "boss", new Vector2(100f, 0f), Vector2.Zero, 20f, 400f, 1000f, Rank: MonsterRank.Boss);
+        StrikeImpactEvent kill = new(1, 77, boss.Position, 400f, 1000f, false, IsKilled: true, IsLocalAttacker: true, IsLocalVictim: false);
+        director.Update(frame, [boss], 0.016f);
+        director.Update(frame, [], 0.1f);
+        int before = backend.VoicesStarted;
+
+        director.OnStrikeContact(kill);
+        director.OnStrikeContact(kill);
+
+        (backend.VoicesStarted - before).Should().Be(1, "the only cue in this catalog is the boss's death");
+    }
+
     [Theory]
     [InlineData("tower", false)]
     [InlineData("rift", false)]
@@ -409,6 +431,22 @@ public sealed class AudioSettingsAndDirectorTests
         {
             Directory.Delete(overlay, recursive: true);
         }
+    }
+
+    // The shipped catalog cut down to one cue, so that a voice says which cue it was.
+    private static string OnlyCue(string id)
+    {
+        JsonObject catalog = JsonNode.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")))!.AsObject();
+        JsonArray cues = catalog["cues"]!.AsArray();
+        for (int i = cues.Count - 1; i >= 0; i--)
+        {
+            if ((string?)cues[i]!["id"] != id)
+            {
+                cues.RemoveAt(i);
+            }
+        }
+
+        return catalog.ToJsonString();
     }
 
     private static GameAudio SilentAudio()
