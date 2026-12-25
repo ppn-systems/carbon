@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 
@@ -25,7 +23,7 @@ internal static class ShrineInteraction
         candidate = default;
         if (!session.ChunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) ||
             prop.Type != MapPropKind.AncientShrine ||
-            session.Shrines.IsSpent(tileX, tileY, ShrineView.DayOf(DateTimeOffset.UtcNow)))
+            session.Shrines.IsSpent(tileX, tileY))
         {
             return false;
         }

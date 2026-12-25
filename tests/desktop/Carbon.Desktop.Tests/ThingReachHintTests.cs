@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Building.Structures;
@@ -57,6 +58,18 @@ public sealed class ThingReachHintTests
 
         OfferedAt(session, Centre(tile) - new Vector2(4f * tile, 0f)).Should().Be(InteractionKind.Shrine);
         OfferedAt(session, Centre(tile) - new Vector2((4f * tile) + 1f, 0f)).Should().Be(InteractionKind.None);
+    }
+
+    // The server sends the empty list when the day turns; until then the list is what holds, whatever the PC clock says.
+    [Fact]
+    public void Refresh_ShrineInTheServersList_IsNotOfferedWhateverTheClockSays()
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.ChunkWorld.TryGetChunk(0, 0, out Chunk2D? chunk).Should().BeTrue();
+        chunk!.AddProp(MapProp.Create(MapPropKind.AncientShrine, Tx, Ty, Centre(tile).X, Centre(tile).Y, 24f, isSolid: false, 0x818CF8FFu, 0x4338CAFFu, 1f));
+        session.Shrines = new ShrineView([Tx], [Ty]);
+
+        OfferedAt(session, Centre(tile) - new Vector2(2f * tile, 0f)).Should().Be(InteractionKind.None);
     }
 
     private static InteractionKind OfferedAt(RecordingWorldSession session, Vector2 player)

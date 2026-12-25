@@ -120,6 +120,23 @@ public sealed class ShrineWorldTests
     }
 
     [Fact]
+    public void WhenTheDayTurns_ThePlayerIsSentTheEmptyListOnce()
+    {
+        Fixture f = new();
+        f.Pray().Should().Be(OpStatus.Ok);
+        f.Step(PrayerTicks + 2);
+        f.Sink.ShrineStatuses.Clear();
+
+        f.Time.Advance(TimeSpan.FromDays(1));
+        f.Step(3);
+
+        (ulong connectionId, ShrinePhase phase, _, _, int[] tileXs, _) = f.Sink.ShrineStatuses.Should().ContainSingle().Subject;
+        connectionId.Should().Be(Conn);
+        phase.Should().Be(ShrinePhase.Snapshot);
+        tileXs.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Pray_AfterThreeShrinesToday_IsRefused_ButNotAfterThreeOfYesterday()
     {
         Fixture f = new();

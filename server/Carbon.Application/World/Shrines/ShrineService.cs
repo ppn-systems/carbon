@@ -45,6 +45,9 @@ internal sealed class ShrineService
     private readonly Func<PlayerState, bool> _isRiding;
     private readonly ushort _tickRate;
 
+    /// <summary>The UTC day the last step ran on.</summary>
+    private int _day;
+
     public ShrineService(
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -69,6 +72,7 @@ internal sealed class ShrineService
         _time = time;
         _isRiding = isRiding;
         _tickRate = tickRate;
+        _day = this.Today;
     }
 
     /// <summary>Gets the UTC day number now.</summary>
@@ -108,6 +112,8 @@ internal sealed class ShrineService
     /// <summary>Breaks disturbed prayers and blesses finished ones. Runs once per tick, after anything that heals.</summary>
     public void StepLocked()
     {
+        this.TurnDayLocked();
+
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
             PlayerState state = pair.Value;
@@ -136,6 +142,25 @@ internal sealed class ShrineService
 
     /// <summary>Tells a player which shrines they used today.</summary>
     public void SendSnapshotLocked(PlayerState state) => this.QueueStatusLocked(state, ShrinePhase.Snapshot, 0);
+
+    // The client asks no clock: on the first step of a new day, a list of another day is replaced by the empty one.
+    private void TurnDayLocked()
+    {
+        int today = this.Today;
+        if (today == _day)
+        {
+            return;
+        }
+
+        _day = today;
+        foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+        {
+            if (pair.Value.Shrines.Day != today)
+            {
+                this.SendSnapshotLocked(pair.Value);
+            }
+        }
+    }
 
     private bool IsBroken(PlayerState state, in ShrinePrayer prayer) =>
         state.IsDead ||
