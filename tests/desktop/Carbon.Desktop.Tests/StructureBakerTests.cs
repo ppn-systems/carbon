@@ -22,7 +22,7 @@ using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Tests;
 
-public sealed class SmartStructureBakerTests
+public sealed class StructureBakerTests
 {
     private static readonly StructureKind[] s_wallTypes =
     [
@@ -115,7 +115,7 @@ public sealed class SmartStructureBakerTests
     }
 
     [Fact]
-    public void SmartStructureBaker_AllWallsDoorsAndFloors_BakeCleanly()
+    public void Bakers_AllWallsDoorsAndFloors_BakeCleanly()
     {
         ChunkWorld2D world = CreateWorldWithChunk0();
         ChunkMeshBuilder builder = new();

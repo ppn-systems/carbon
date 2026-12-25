@@ -127,23 +127,6 @@ internal static class StructureTileBaker
                         VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);
                     }
                 }
-                else
-                {
-                    ColorRgba fallbackCol = structure.Category switch
-                    {
-                        StructureCategory.Floor => new ColorRgba(150, 130, 100, 255),
-                        StructureCategory.Wall => new ColorRgba(120, 115, 110, 255),
-                        StructureCategory.Door => new ColorRgba(135, 95, 60, 255),
-                        StructureCategory.Pillar => new ColorRgba(120, 125, 135, 255),
-                        StructureCategory.Station => new ColorRgba(72, 82, 98, 255),
-                        StructureCategory.Furniture => new ColorRgba(140, 100, 70, 255),
-                        StructureCategory.None or _ => default,
-                    };
-                    if (fallbackCol.A > 0)
-                    {
-                        builder.AddRectangle(new RectangleF(x + 1f, y + 1f, s - 2f, s - 2f), fallbackCol);
-                    }
-                }
 
                 break;
         }
