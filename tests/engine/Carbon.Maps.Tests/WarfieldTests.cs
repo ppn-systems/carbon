@@ -75,4 +75,13 @@ public sealed class WarfieldTests
 
         return -1;
     }
+
+    [Fact]
+    public void Centres_AreTheMiddleOfTheirTiles()
+    {
+        (int x, int y) = WarfieldLayout.GetCampTile(2, 1);
+        WarfieldLayout.GetCampCentre(2, 1, 32f).Should().Be(new System.Numerics.Vector2((x + 0.5f) * 32f, (y + 0.5f) * 32f));
+        (x, y) = WarfieldLayout.GetFlagTile(3, 2);
+        WarfieldLayout.GetFlagCentre(3, 2, 16f).Should().Be(new System.Numerics.Vector2((x + 0.5f) * 16f, (y + 0.5f) * 16f));
+    }
 }
