@@ -297,8 +297,8 @@ public sealed class MonsterRankAndBossTests
         world.Tick(new FixedTickArgs(2, 1f / 30f, 2f / 30f));
 
         effects.ProjectilesLaunched.Should().Be(3);
-        world.ReadEvents<AttackUtilityEvent>().Length.Should().Be(1);
-        AttackUtilityEvent util = world.ReadEvents<AttackUtilityEvent>()[0];
+        world.Events.Read<AttackUtilityEvent>().Length.Should().Be(1);
+        AttackUtilityEvent util = world.Events.Read<AttackUtilityEvent>()[0];
         util.SelfHealFraction.Should().BeApproximately(0.1f, 0.0001f);
         util.SummonCount.Should().Be(1);
     }

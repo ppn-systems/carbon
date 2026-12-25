@@ -151,7 +151,7 @@ internal sealed class MonsterSpawnService
     /// <summary>Gives the monsters spawned this tick their network identity, gear and reward.</summary>
     public void BindSpawned()
     {
-        ReadOnlySpan<MonsterSpawnedEvent> spawned = _simulation.ReadEvents<MonsterSpawnedEvent>();
+        ReadOnlySpan<MonsterSpawnedEvent> spawned = _simulation.Events.Read<MonsterSpawnedEvent>();
         for (int i = 0; i < spawned.Length; i++)
         {
             MonsterSpawnedEvent evt = spawned[i];
@@ -260,13 +260,13 @@ internal sealed class MonsterSpawnService
                 IsBattleMonster: isBattleMonster);
         }
 
-        _simulation.ClearEvents<MonsterSpawnedEvent>();
+        _simulation.Events.Clear<MonsterSpawnedEvent>();
     }
 
     /// <summary>Runs what attacks did besides hitting: summons and rallies.</summary>
     public void ProcessAttackUtilities()
     {
-        ReadOnlySpan<AttackUtilityEvent> events = _simulation.ReadEvents<AttackUtilityEvent>();
+        ReadOnlySpan<AttackUtilityEvent> events = _simulation.Events.Read<AttackUtilityEvent>();
         for (int i = 0; i < events.Length; i++)
         {
             AttackUtilityEvent util = events[i];
@@ -399,7 +399,7 @@ internal sealed class MonsterSpawnService
             }
         }
 
-        _simulation.ClearEvents<AttackUtilityEvent>();
+        _simulation.Events.Clear<AttackUtilityEvent>();
     }
 
     private bool CanStand(ITileWalkabilityGrid? ground, Vector2 at) =>
@@ -408,7 +408,7 @@ internal sealed class MonsterSpawnService
     /// <summary>Stages this tick's attack phases for the players who can see them.</summary>
     public void QueueAttackPhases()
     {
-        ReadOnlySpan<AttackPhaseChangedEvent> phases = _simulation.ReadEvents<AttackPhaseChangedEvent>();
+        ReadOnlySpan<AttackPhaseChangedEvent> phases = _simulation.Events.Read<AttackPhaseChangedEvent>();
         for (int i = 0; i < phases.Length; i++)
         {
             AttackPhaseChangedEvent evt = phases[i];
@@ -445,7 +445,7 @@ internal sealed class MonsterSpawnService
                     evt.VisualVfxId)));
         }
 
-        _simulation.ClearEvents<AttackPhaseChangedEvent>();
-        _simulation.ClearEvents<ProjectileLaunchedEvent>();
+        _simulation.Events.Clear<AttackPhaseChangedEvent>();
+        _simulation.Events.Clear<ProjectileLaunchedEvent>();
     }
 }

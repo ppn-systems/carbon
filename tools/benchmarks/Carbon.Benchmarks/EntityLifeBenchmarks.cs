@@ -45,7 +45,7 @@ public class EntityLifeBenchmarks
             _world.DespawnEntity(_spawned[i]);
         }
 
-        _world.ClearAllEvents();
+        _world.Events.ClearAll();
         _world.ClearAllDirtyFlags();
     }
 

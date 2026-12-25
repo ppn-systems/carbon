@@ -32,7 +32,7 @@ public sealed class EntityDestroyPathTests
         world.DespawnEntity(entity);
 
         world.SpatialGrid.EntityCount.Should().Be(0);
-        world.ReadEvents<EntityDespawnedEvent>().ToArray().Should().ContainSingle().Which.Should().Be(new EntityDespawnedEvent(entity, 77UL));
+        world.Events.Read<EntityDespawnedEvent>().ToArray().Should().ContainSingle().Which.Should().Be(new EntityDespawnedEvent(entity, 77UL));
         world.TryGetEntityByNetworkId(77UL, out _).Should().BeFalse();
         Entity next = world.SpawnEntity(new Vector2(500f, 500f));
         world.BindNetworkIdentity(next, 77UL);

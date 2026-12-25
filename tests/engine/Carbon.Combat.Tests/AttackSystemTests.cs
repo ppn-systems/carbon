@@ -316,19 +316,19 @@ public sealed class AttackSystemTests
             {
                 this.World.Tick(new FixedTickArgs(_tick, Dt, _tick * Dt));
                 int tick = (int)_tick;
-                foreach (AttackPhaseChangedEvent e in this.World.ReadEvents<AttackPhaseChangedEvent>())
+                foreach (AttackPhaseChangedEvent e in this.World.Events.Read<AttackPhaseChangedEvent>())
                 {
                     this.PhaseEvents.Add(e);
                     this.PhaseTicks.Add((tick, e.Phase));
                 }
 
-                for (int d = 0; d < this.World.ReadEvents<DamageEvent>().Length; d++)
+                for (int d = 0; d < this.World.Events.Read<DamageEvent>().Length; d++)
                 {
                     this.DamageTicks.Add(tick);
                 }
 
-                this.Launches.AddRange(this.World.ReadEvents<ProjectileLaunchedEvent>());
-                this.World.ClearAllEvents();
+                this.Launches.AddRange(this.World.Events.Read<ProjectileLaunchedEvent>());
+                this.World.Events.ClearAll();
                 _tick++;
             }
         }

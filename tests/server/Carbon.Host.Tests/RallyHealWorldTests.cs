@@ -56,7 +56,7 @@ public sealed class RallyHealWorldTests
         world.StepFixedTick();
         world.StepFixedTick();
 
-        world.Simulation.PublishEvent(new AttackUtilityEvent(knight, 0, 0f, 0));
+        world.Simulation.Events.Publish(new AttackUtilityEvent(knight, 0, 0f, 0));
         world.StepFixedTick();
         world.StepFixedTick();
 

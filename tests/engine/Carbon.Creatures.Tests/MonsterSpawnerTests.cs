@@ -389,7 +389,7 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
             tick += 15UL;
             run.Spawner.RequestScan();
             run.Spawner.Update(run.World, new Carbon.Simulation.Clock.FixedTickArgs(tick, 1f / 30f, tick / 30.0));
-            run.World.ClearAllEvents();
+            run.World.Events.ClearAll();
             run.World.ClearAllDirtyFlags();
         });
 

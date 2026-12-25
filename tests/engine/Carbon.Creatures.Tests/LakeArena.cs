@@ -78,7 +78,7 @@ internal sealed class LakeArena
 
     public void StepTick()
     {
-        this.World.ClearAllEvents();
+        this.World.Events.ClearAll();
         this.World.Tick(new FixedTickArgs(_tick, (float)TickSeconds, _tick * TickSeconds));
         _tick++;
     }

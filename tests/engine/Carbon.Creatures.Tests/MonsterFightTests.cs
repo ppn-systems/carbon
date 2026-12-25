@@ -267,7 +267,7 @@ public sealed class MonsterFightTests
         {
             for (int i = 0; i < ticks; i++)
             {
-                this.World.ClearAllEvents();
+                this.World.Events.ClearAll();
                 this.World.Tick(new FixedTickArgs(_tick, TickSeconds, _tick * TickSeconds));
                 _tick++;
             }

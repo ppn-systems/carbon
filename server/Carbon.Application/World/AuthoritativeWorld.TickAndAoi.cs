@@ -546,7 +546,7 @@ public sealed partial class AuthoritativeWorld
 
     private void ProcessDespawnedEntitiesLocked()
     {
-        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.ReadEvents<EntityDespawnedEvent>();
+        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.Events.Read<EntityDespawnedEvent>();
         for (int i = 0; i < despawns.Length; i++)
         {
             ulong netId = despawns[i].NetworkId;
@@ -558,7 +558,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        _simulation.ClearEvents<EntityDespawnedEvent>();
+        _simulation.Events.Clear<EntityDespawnedEvent>();
         _groundLoot.ForgetDeadStacks();
     }
 }

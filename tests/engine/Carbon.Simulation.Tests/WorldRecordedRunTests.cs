@@ -107,7 +107,7 @@ public sealed class WorldRecordedRunTests
                 this.Act(tick);
                 _world.Tick(new FixedTickArgs((ulong)tick, 1f / 30f, tick / 30.0));
                 this.Record(tick);
-                _world.ClearAllEvents();
+                _world.Events.ClearAll();
                 if (tick % 3 == 0)
                 {
                     _world.ClearAllDirtyFlags();
@@ -293,7 +293,7 @@ public sealed class WorldRecordedRunTests
             this.RecordPool<EntityDirtyMask>();
             this.RecordPool<HealthComponent>();
 
-            ReadOnlySpan<EntityDespawnedEvent> despawned = _world.ReadEvents<EntityDespawnedEvent>();
+            ReadOnlySpan<EntityDespawnedEvent> despawned = _world.Events.Read<EntityDespawnedEvent>();
             this.Despawns += despawned.Length;
             foreach (EntityDespawnedEvent e in despawned)
             {

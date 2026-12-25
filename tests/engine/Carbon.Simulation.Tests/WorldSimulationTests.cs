@@ -273,7 +273,7 @@ public sealed class WorldSimulationTests
 
         world.DespawnEntity(e1);
         world.TryGetEntityByNetworkId(9001UL, out _).Should().BeFalse();
-        ReadOnlySpan<EntityDespawnedEvent> despawns = world.ReadEvents<EntityDespawnedEvent>();
+        ReadOnlySpan<EntityDespawnedEvent> despawns = world.Events.Read<EntityDespawnedEvent>();
         despawns.Length.Should().Be(1);
         despawns[0].NetworkId.Should().Be(9001UL);
     }

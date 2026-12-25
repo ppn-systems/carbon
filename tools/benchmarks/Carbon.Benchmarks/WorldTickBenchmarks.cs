@@ -97,7 +97,7 @@ public class WorldTickBenchmarks
     {
         _tick++;
         _world.Tick(new FixedTickArgs(_tick, 1f / TickRate, _tick / (double)TickRate));
-        _world.ClearAllEvents();
+        _world.Events.ClearAll();
         _world.ClearAllDirtyFlags();
     }
 
@@ -108,7 +108,7 @@ public class WorldTickBenchmarks
         _tick += 15;
         _creatures.Spawner.RequestScan();
         _creatures.Spawner.Update(_world, new FixedTickArgs(_tick, 1f / TickRate, _tick / (double)TickRate));
-        _world.ClearAllEvents();
+        _world.Events.ClearAll();
         _world.ClearAllDirtyFlags();
     }
 

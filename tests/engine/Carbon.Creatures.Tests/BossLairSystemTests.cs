@@ -328,7 +328,7 @@ public sealed class BossLairSystemTests
         {
             for (uint i = 0; i < ticks; i++)
             {
-                this.World.ClearAllEvents();
+                this.World.Events.ClearAll();
                 this.World.Tick(new FixedTickArgs(_tick, (float)TickSeconds, _tick * TickSeconds));
                 _tick++;
             }
