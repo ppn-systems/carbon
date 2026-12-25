@@ -334,9 +334,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         input = _windowKeyboard.Apply(in input, _session, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.
-        if (_hudState.Chat.IsTyping && _session.LocalDeath is not null)
+        if (_hudState.Chat.InputLine.IsTyping && _session.LocalDeath is not null)
         {
-            _hudState.Chat.CancelTyping();
+            _hudState.Chat.InputLine.Cancel();
         }
 
         if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
@@ -441,7 +441,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
-            !_hudState.Chat.IsTyping && !chatUsedClick &&
+            !_hudState.Chat.InputLine.IsTyping && !chatUsedClick &&
             !this.HandleHudButtons(in input, context.WindowWidth, context.WindowHeight))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);

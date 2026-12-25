@@ -178,7 +178,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
 
     // Only that sender's line. A sender never seen has no name to go by: then every duel line, as one waits at a time.
     private void CloseInvitationLine(string sender) =>
-        _hud.State.Chat.CloseOffers(SystemNoticeKind.DuelInvite, sender.Length > 0 ? sender : null);
+        _hud.State.Chat.Offers.CloseAll(SystemNoticeKind.DuelInvite, sender.Length > 0 ? sender : null);
 
     /// <summary>Challenges the player in view named <paramref name="name"/> (<c>/duel name</c>).</summary>
     /// <param name="name">Character name, any case.</param>

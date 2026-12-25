@@ -47,7 +47,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         if (party is not null && _hud.State.Party is null)
         {
             // In a party now, so no other invitation to one can be taken.
-            _hud.State.Chat.CloseOffers(SystemNoticeKind.PartyInvite);
+            _hud.State.Chat.Offers.CloseAll(SystemNoticeKind.PartyInvite);
         }
 
         _hud.State.Party = party;

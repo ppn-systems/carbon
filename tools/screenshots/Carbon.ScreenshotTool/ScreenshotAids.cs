@@ -162,7 +162,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
                 chat.BeginTyping();
                 foreach (char c in "Bán quặng sắt, ai mua không?")
                 {
-                    _ = chat.AppendChar(c);
+                    _ = chat.InputLine.Append(c);
                 }
             }
         }
@@ -307,7 +307,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             chat.BeginTypingOnTab();
             if (preview == "chat-menu")
             {
-                chat.OpenMenu("Ann", new Vector2(150f, 420f), 11UL);
+                chat.Menu.Open("Ann", new Vector2(150f, 420f), 11UL);
             }
         }
         else if (preview == "offers")

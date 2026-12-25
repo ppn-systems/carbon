@@ -452,7 +452,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         {
             if (!IsFrom(invites, _invites[i].RequesterNetworkId))
             {
-                _hud.State.Chat.CloseOffers(SystemNoticeKind.TradeInvite, _invites[i].RequesterName);
+                _hud.State.Chat.Offers.CloseAll(SystemNoticeKind.TradeInvite, _invites[i].RequesterName);
             }
         }
 
