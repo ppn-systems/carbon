@@ -27,17 +27,34 @@ internal static class Eventually
             .Should().BeTrue("{0}, within {1} seconds", because, Limit.TotalSeconds);
 
     /// <summary>The same for a test that asserts the outcome itself: <see langword="false"/> when the limit passed.</summary>
-    public static async Task<bool> HoldsAsync(Func<bool> condition, Action? step = null, int pauseMilliseconds = 10)
+    public static Task<bool> HoldsAsync(Func<bool> condition, Action? step = null, int pauseMilliseconds = 10) =>
+        HoldsAsync(condition, () =>
+        {
+            step?.Invoke();
+            return Task.CompletedTask;
+        }, pauseMilliseconds, Limit);
+
+    /// <summary>The same as <see cref="UntilAsync(Func{bool}, string, Action?, int)"/> for work a step has to await.</summary>
+    /// <param name="condition">What is waited for.</param>
+    /// <param name="because">What it means that it did not happen.</param>
+    /// <param name="step">What drives the work, awaited once before each pause.</param>
+    /// <param name="pauseMilliseconds">How long the other side gets between two looks.</param>
+    /// <param name="limit">A shorter <see cref="Limit"/>, for a suite whose CI step has its own time budget.</param>
+    public static async Task UntilAsync(Func<bool> condition, string because, Func<Task> step, int pauseMilliseconds = 10, TimeSpan? limit = null) =>
+        (await HoldsAsync(condition, step, pauseMilliseconds, limit ?? Limit).ConfigureAwait(true))
+            .Should().BeTrue("{0}, within {1} seconds", because, (limit ?? Limit).TotalSeconds);
+
+    private static async Task<bool> HoldsAsync(Func<bool> condition, Func<Task> step, int pauseMilliseconds, TimeSpan limit)
     {
         Stopwatch waited = Stopwatch.StartNew();
         while (!condition())
         {
-            if (waited.Elapsed >= Limit)
+            if (waited.Elapsed >= limit)
             {
                 return false;
             }
 
-            step?.Invoke();
+            await step().ConfigureAwait(true);
             await Task.Delay(pauseMilliseconds).ConfigureAwait(true);
         }
 
