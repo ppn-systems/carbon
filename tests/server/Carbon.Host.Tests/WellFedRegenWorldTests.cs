@@ -36,7 +36,7 @@ public sealed class WellFedRegenWorldTests
             world.StepFixedTick();
         }
 
-        StatusEffectCatalog.LoadShippedDefaults().TryGetByKey("well_fed", out StatusEffectDefinition wellFed).Should().BeTrue();
+        StatusEffectLoader.ShippedDefaults().TryGetByKey("well_fed", out StatusEffectDefinition wellFed).Should().BeTrue();
         wellFed.Derived.Should().Be(StatusDerivation.WellFed);
         float plain = Health(world, hungry) - 10f;
         plain.Should().BePositive();

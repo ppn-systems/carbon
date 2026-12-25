@@ -33,6 +33,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Singleplayer integrated local host security, auto-provisioning, loopback isolation, and parent watchdog tests (ADR-064).
 /// </summary>
+[Collection(PacketRegistryTestGroup.Name)]
 public sealed class SingleplayerHostAuthTests
 {
     private const string EphemeralSecret = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
@@ -120,8 +121,7 @@ public sealed class SingleplayerHostAuthTests
     public async Task IdentityHandlers_SingleplayerLoopbackOnly_RejectsExternalAddressBeforeCallingAuthService()
     {
         using ObjectPoolManager pool = new();
-        ObjectPoolManager.Configure(pool);
-        PacketRegistry.Configure(ObjectPoolManager.Shared);
+        PacketRegistry.Configure(pool);
         try
         {
             IAuthService authService = Substitute.For<IAuthService>();
