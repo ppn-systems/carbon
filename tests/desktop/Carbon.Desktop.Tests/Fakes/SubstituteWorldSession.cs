@@ -53,7 +53,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
 
-    global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Quests => this.Inner.Quests;
+    global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Quests => new RecordingQuests(this);
 
     global::Carbon.Desktop.Abstractions.World.Pets.IPetSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Pets => this.Inner.Pets;
 
@@ -84,6 +84,9 @@ internal sealed class SubstituteWorldSession : IWorldSession
         this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
 
     string global::Carbon.Desktop.Abstractions.World.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
+
+    /// <summary>Gets the NPC kinds a talk goal points at; a substitute cannot answer by a set.</summary>
+    public global::System.Collections.Generic.HashSet<ushort> TalkGoals { get; } = [];
 
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
@@ -413,5 +416,19 @@ internal sealed class SubstituteWorldSession : IWorldSession
             owner.SeasonExchanges.Add((keeperNetworkId, itemId, quantity));
             return true;
         }
+    }
+
+    private sealed class RecordingQuests(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession
+    {
+        public global::Carbon.Desktop.Abstractions.World.Quests.QuestView View => owner.Inner.Quests.View;
+
+        public global::Carbon.Progression.Quests.QuestCatalog Catalog => owner.Inner.Quests.Catalog;
+
+        public bool IsGoalNpc(ushort archetypeId) => owner.TalkGoals.Contains(archetypeId) || owner.Inner.Quests.IsGoalNpc(archetypeId);
+
+        public bool TryGetMarker(out global::Carbon.Desktop.Abstractions.World.Quests.QuestMarker marker) => owner.Inner.Quests.TryGetMarker(out marker);
+
+        public bool TrySend(global::Carbon.Contracts.Items.QuestAction action, ulong npcNetworkId, bool tracked) =>
+            owner.Inner.Quests.TrySend(action, npcNetworkId, tracked);
     }
 }
