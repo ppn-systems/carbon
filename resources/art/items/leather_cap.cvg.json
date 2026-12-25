@@ -290,8 +290,9 @@
   ],
   "heldVisible": false,
   "armorVisual": {
-    "primaryColor": "#B45309",
+    "primaryColor": "#A0571F",
     "secondaryColor": "#D97706",
-    "trimColor": "#FACC15"
+    "trimColor": "#FACC15",
+    "style": "cap"
   }
 }

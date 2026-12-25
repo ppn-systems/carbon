@@ -164,6 +164,21 @@ public sealed class PetWorldTests
     }
 
     [Fact]
+    public void Kill_MonsterSharingALootTable_TheModEventNamesTheMonster()
+    {
+        Fixture f = new();
+        _ = f.GivePet();
+        Entity target = f.SpawnMonster("frost_wolf", health: 1f, maxHealth: 40f);
+        f.Hero.Companion.Attacker = target;
+        f.Hero.Companion.AttackerUntil = ulong.MaxValue;
+        f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.5f, 40f));
+
+        f.Step(6 * TickRate);
+
+        f.KilledIds.Should().Equal("frost_wolf");
+    }
+
+    [Fact]
     public void Kill_ByThePet_IsCreditedToTheOwnerOnceAndTeachesThePet()
     {
         Fixture f = new();
@@ -523,11 +538,14 @@ public sealed class PetWorldTests
     {
         public int Kills { get; private set; }
 
+        public List<string?> Ids { get; } = [];
+
         public void OnWorldEvent(in WorldLifecycleEvent worldEvent)
         {
             if (worldEvent.Kind == WorldLifecycleEventKind.MonsterKilled)
             {
                 this.Kills++;
+                this.Ids.Add(worldEvent.MonsterId);
             }
         }
     }
@@ -617,6 +635,8 @@ public sealed class PetWorldTests
         public List<Entity> Spawned { get; } = [];
 
         public int Kills => _observer.Kills;
+
+        public List<string?> KilledIds => _observer.Ids;
 
         public PlayerState Hero => this.Player(Conn);
 

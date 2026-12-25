@@ -1185,7 +1185,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 ChunkDelta domainDelta;
                 try
                 {
-                    domainDelta = ChunkDelta.Deserialize(deltas[i].Payload, _currentTick);
+                    domainDelta = ChunkDelta.Deserialize(deltas[i].Payload, _currentTick, _chunkWorld.Generator.Structures);
                 }
                 catch (FormatException ex)
                 {
@@ -1200,6 +1200,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     }
 
                     continue;
+                }
+
+                if (domainDelta.LeftOutStructureCount > 0 && _logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(
+                        "Left out {Count} stored structures of chunk ({ChunkX}, {ChunkY}): structures.json does not know their kind.",
+                        domainDelta.LeftOutStructureCount,
+                        deltas[i].ChunkX,
+                        deltas[i].ChunkY);
                 }
 
                 if (!_chunkWorld.ImportDelta(domainDelta))
@@ -1227,6 +1236,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _furnaces.RebuildLocked();
             _chests.RebuildLocked();
             _doors.CloseAutoOpenedLocked();
+
+            // Last: who is watered takes the plots, the sprinklers built again and the rights, which the host loaded before this.
+            _farming.RestoreSprinklersLocked();
         }
     }
 

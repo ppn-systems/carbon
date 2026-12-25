@@ -111,7 +111,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         int horns = 0;
         foreach (ChunkDeltaRecord record in await fresh.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
         {
-            horns += ChunkDelta.Deserialize(record.Payload, 0UL).DefenceMarks.Values.Count(m => m.IsActive || m.IsHornOwed);
+            horns += ChunkDelta.Deserialize(record.Payload, 0UL, StructureCatalog.LoadEmbedded()).DefenceMarks.Values.Count(m => m.IsActive || m.IsHornOwed);
         }
 
         return horns;
@@ -124,7 +124,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         int key = ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY));
         return (await fresh.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
             .Where(r => r.WorldId == "overworld" && r.ChunkX == Chunk2D.ToChunkCoord(tileX) && r.ChunkY == Chunk2D.ToChunkCoord(tileY))
-            .Any(r => ChunkDelta.Deserialize(r.Payload, 0UL).PropStates.TryGetValue(key, out PropDestructibility state) && state.IsDestroyed);
+            .Any(r => ChunkDelta.Deserialize(r.Payload, 0UL, StructureCatalog.LoadEmbedded()).PropStates.TryGetValue(key, out PropDestructibility state) && state.IsDestroyed);
     }
 
     public AuctionService NewAuction() =>

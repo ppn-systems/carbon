@@ -158,7 +158,11 @@ internal sealed partial class GuildVaultCommands
             }
 
             this.SendStatus(member.ConnectionId, request.Action, GuildVaultResult.Ok, vault.Slots, progress, vault.Donated, Left(config, member.Rank, withdrawn));
-            _sink.SendGuildVaultLog(member.ConnectionId, await _store.LoadLogAsync(member.GuildId, SocialLimits.GuildVaultLogLines).ConfigureAwait(false));
+            if (await this.TryLoadLogAsync(member.GuildId).ConfigureAwait(false) is { } lines)
+            {
+                _sink.SendGuildVaultLog(member.ConnectionId, lines);
+            }
+
             return;
         }
 
@@ -236,18 +240,18 @@ internal sealed partial class GuildVaultCommands
         GuildConfig config,
         long dayStart)
     {
-        // The change is saved: a failed reload must not turn the answer into "nothing moved".
+        // The change is saved: no failure from here on may reach the actor as "nothing moved".
         IReadOnlyList<GuildVaultSlotRecord>? slots = null;
-        IReadOnlyList<GuildVaultLogEntry>? log = null;
         try
         {
             slots = (await _store.LoadAsync(actor.GuildId).ConfigureAwait(false)).Slots;
-            log = await _store.LoadLogAsync(actor.GuildId, SocialLimits.GuildVaultLogLines).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogFailure(_state.Logger, actor.GuildId, ex);
         }
+
+        IReadOnlyList<GuildVaultLogEntry>? log = await this.TryLoadLogAsync(actor.GuildId).ConfigureAwait(false);
 
         List<Member> others = [];
         lock (_state.Gate)
@@ -270,14 +274,39 @@ internal sealed partial class GuildVaultCommands
 
         foreach (Member other in others)
         {
-            int withdrawn = other.Rank >= GuildRank.Officer
-                ? 0
-                : await _store.CountWithdrawalsAsync(actor.GuildId, other.CharacterId, dayStart).ConfigureAwait(false);
+            int withdrawn = 0;
+            if (other.Rank < GuildRank.Officer)
+            {
+                // Each viewer is told on its own: a count that cannot be read leaves only that viewer without the news.
+                try
+                {
+                    withdrawn = await _store.CountWithdrawalsAsync(actor.GuildId, other.CharacterId, dayStart).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    LogFailure(_state.Logger, actor.GuildId, ex);
+                    continue;
+                }
+            }
+
             this.SendStatus(other.ConnectionId, GuildVaultAction.Open, GuildVaultResult.Ok, slots, progress, donated, Left(config, other.Rank, withdrawn));
             if (log is not null)
             {
                 _sink.SendGuildVaultLog(other.ConnectionId, log);
             }
+        }
+    }
+
+    private async Task<IReadOnlyList<GuildVaultLogEntry>?> TryLoadLogAsync(Guid guildId)
+    {
+        try
+        {
+            return await _store.LoadLogAsync(guildId, SocialLimits.GuildVaultLogLines).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogFailure(_state.Logger, guildId, ex);
+            return null;
         }
     }
 

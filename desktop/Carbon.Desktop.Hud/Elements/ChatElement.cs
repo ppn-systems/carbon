@@ -30,7 +30,7 @@ public sealed class ChatElement : HudElementView
     {
         if (!_surface.State.IsBuildPaletteShown)
         {
-            _chat.DrawSkin(spriteBatch, f.Skin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
+            _chat.DrawSkin(spriteBatch, f.Skin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, _surface.Settings.ReduceMotion);
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class ChatElement : HudElementView
         }
     }
 
-    /// <summary>Drains pushed chat lines and advances the chat panel's idle fade (ADR-058).</summary>
+    /// <summary>Drains pushed chat lines and advances the chat panel (ADR-058).</summary>
     /// <param name="session">Chat session.</param>
     /// <param name="frameDt">Frame seconds.</param>
     /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>

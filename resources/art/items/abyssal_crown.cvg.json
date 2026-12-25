@@ -565,6 +565,7 @@
   "armorVisual": {
     "primaryColor": "#581C87",
     "secondaryColor": "#A855F7",
-    "trimColor": "#FACC15"
+    "trimColor": "#FACC15",
+    "style": "crown"
   }
 }

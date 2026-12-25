@@ -5,6 +5,7 @@
   "displayName": "Hoe",
   "tier": 1,
   "categoryLabel": "Tool",
+  "heldRest": "shoulder",
   "accentColor": "#A16207",
   "gripX": 0.0,
   "gripY": 0.0,

@@ -974,14 +974,7 @@ public sealed partial class AuthoritativeWorld :
     internal StructureCatalog StructureCatalog => _construction.Catalog;
 
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
-    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
-    {
-        _building.LoadBuildPermissions(grants);
-        lock (_gate)
-        {
-            _farming.RestoreSprinklersLocked();
-        }
-    }
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
 
     private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
 
