@@ -32,7 +32,7 @@ public sealed class HudColumnCardTests
             HudColumnLayout.GetClockRect(width, showMinimap: true),
             HudColumnLayout.GetStatusStripRect(width, showMinimap: true, rows: 1),
             QuestTrackerWidget.Rect(width, 300f),
-            BountyTrackerWidget.Rect(width, 300f, 0),
+            BountyTrackerWidget.Rect(width, 300f),
             TreasureTrackerWidget.Rect(width, 300f),
             WorldBossWidget.Rect(width, 300f, WorldBossPhase.Active),
         ];

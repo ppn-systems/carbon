@@ -61,7 +61,7 @@ public sealed class ToastPlacementTests
         cardTop += QuestTrackerWidget.MaxHeight + HudColumnLayout.Gap;
         for (int row = 0; row < 3; row++)
         {
-            column.Add(BountyTrackerWidget.Rect(width, cardTop, row));
+            column.Add(BountyTrackerWidget.Rect(width, cardTop + (row * (BountyTrackerWidget.CardHeight + HudColumnLayout.Gap))));
         }
 
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)

@@ -41,7 +41,7 @@ public sealed class LongNameTests
 
         float name = BountyTrackerWidget.NameWidth(ready);
 
-        float inside = BountyTrackerWidget.Rect(1280, 0f, 0).Width - 20f;
+        float inside = BountyTrackerWidget.Rect(1280, 0f).Width - 20f;
         (name + ready).Should().BeLessThan(inside);
         name.Should().BeGreaterThan(80f, "the name still says which beast it is");
     }
@@ -60,11 +60,12 @@ public sealed class LongNameTests
         world.MonsterIds.Returns([]);
         world.ResolveMonsterNameKey(1).Returns(new string('m', 60));
         HudColumnFit fit = new();
-        fit.SetBounties(1);
+        BountyTrackerWidget tracker = new();
+        fit.SetBounties(tracker.Prepare(world, spoken.Font));
         fit.Arrange(100f, 600f, cardAboveTop: 40f);
 
         sprites.Begin();
-        new BountyTrackerWidget().DrawText(sprites, spoken.Font, world, fit, 1280);
+        tracker.DrawText(sprites, spoken.Font, world, fit, 1280);
         List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(sprites);
         sprites.End();
 
