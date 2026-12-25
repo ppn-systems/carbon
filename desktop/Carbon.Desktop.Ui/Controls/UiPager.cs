@@ -42,7 +42,7 @@ internal static class UiPager
         " / ".CopyTo(text[length..]);
         length += 3;
         _ = Math.Max(1, pages).TryFormat(text[length..], out int digits, default, CultureInfo.InvariantCulture);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch, font, text[..(length + digits)], in bounds, bounds.Width - (Height * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 

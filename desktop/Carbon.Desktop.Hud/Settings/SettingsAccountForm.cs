@@ -244,7 +244,7 @@ public sealed class SettingsAccountForm
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("account.change_password"), in change, UiButton.Resolve(in change, null, pointerDown: false, !this.IsBusy));
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("account.sign_out_others"), in others, UiButton.Resolve(in others, null, pointerDown: false, !this.IsBusy));
         RectangleF status = GetAccountStatusRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch, font, GameText.Get(this.StatusKey), in status, status.Width, this.IsError ? UiPalette.DangerText : UiPalette.TextMuted,
             UiPalette.TextOutline, 1f);
     }

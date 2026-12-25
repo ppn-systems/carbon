@@ -24,7 +24,7 @@ public sealed class ChunkDeltaWireTests
         server.Props.SetPlanted(3, 4, MapPropKind.OakTree);
         StructureTile wall = TestStructures.Blueprint(StructureKind.WoodWall);
         server.Buildings.SetStructure(5, 6, in wall);
-        server.Buildings.SetSite(7, 8, new ConstructionSite(StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1, costEntries: 0)
+        server.Buildings.SetSite(7, 8, new ConstructionSite(StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1)
         {
             Stage = ConstructionStage.Frame,
             WorkDone = 37.5f,

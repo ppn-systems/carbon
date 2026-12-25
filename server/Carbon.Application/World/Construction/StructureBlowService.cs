@@ -29,7 +29,7 @@ internal sealed class StructureBlowService(ConstructionService construction, Wor
         float damage = state.IsCreative ? CreativeDamage : this.DamageOf(state, in target, in heldSlot);
         if (construction.DamageStructure(actor, tileX, tileY, damage, dropRefund: !state.IsCreative) != BuildOutcomeCode.Ok)
         {
-            this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY, in target);
+            this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY);
         }
     }
 
@@ -46,10 +46,10 @@ internal sealed class StructureBlowService(ConstructionService construction, Wor
     }
 
     // A refused blow answers as a prop that resists does, to the striker alone: the piece's state is as it was.
-    private void QueueUnchanged(ulong connectionId, int tileX, int tileY, in StructureTile tile)
+    private void QueueUnchanged(ulong connectionId, int tileX, int tileY)
     {
         int offset = outbound.Pending.Recipients.Count;
         outbound.Pending.Recipients.Add(connectionId);
-        outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, 1, tileX, tileY, (byte)tile.Type, (byte)tile.DoorState));
+        outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(construction.Buildings, offset, 1, tileX, tileY));
     }
 }

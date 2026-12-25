@@ -193,11 +193,11 @@ internal sealed class ToastFeedWidget
             ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
             float width = box.Width - TextX - TextRight;
             Vector2 at = new(box.X + TextX, box.Y + TextTop);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, toast.Place.Lines.First, at, width, color, outline, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, toast.Place.Lines.First, at, width, color, outline, 1f);
             if (toast.Place.Lines.Lines > 1)
             {
                 at.Y += _layout.LinePitch;
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, toast.Place.Lines.Second, at, width, color, outline, 1f);
+                UiText.DrawTruncatedOutlinedString(spriteBatch, font, toast.Place.Lines.Second, at, width, color, outline, 1f);
             }
         }
     }

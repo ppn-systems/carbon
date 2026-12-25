@@ -870,7 +870,7 @@ public sealed partial class AuthoritativeWorld :
 
     private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
 
-    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY) => _building.ReplicateFurnaceLit(tileX, tileY);
 
     private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
         _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);

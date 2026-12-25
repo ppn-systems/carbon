@@ -334,7 +334,7 @@ internal sealed class CraftRecipePane
         float left = cell.Right + UiMetrics.Space2;
         float wide = pane.Right - UiMetrics.CardInset - left;
         uint outId = recipe.Output.ItemId;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             _text.Title(world.Items.GetDisplayName(outId), recipe.Output.Quantity),
@@ -343,10 +343,10 @@ internal sealed class CraftRecipePane
             UiPalette.TextWarm,
             UiPalette.TextOutline,
             UiMetrics.TitleScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, _text.Owned(PlayerInventoryLayout.CountItem(slots, outId)), new Vector2(left, cell.Y + 24f), wide, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
         ColorRgba station = recipe.Station == CraftingStation.None ? UiPalette.TextMuted : _outlook.InReach ? UiPalette.SuccessText : UiPalette.DangerText;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, _text.Station(recipe.Station, _outlook.InReach), new Vector2(left, cell.Y + 42f), wide, station, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 

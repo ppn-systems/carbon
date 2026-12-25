@@ -189,11 +189,18 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
         this.StaminaStatuses.Add((connectionId, exhausted, refusalCount));
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    public List<(int X, int Y, bool NoRoof, ulong[] Recipients)> RoofMarkChanges { get; } = [];
+
+    public List<(ulong ConnectionId, OpStatus Status)> BuildRefusals { get; } = [];
+
+    public void SendBuildRefusal(ulong connectionId, OpStatus status) => this.BuildRefusals.Add((connectionId, status));
+
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
         this.StructureChanges.Add((tileX, tileY, structureType, doorState));
         this.StructureChangeRecipients.Add(recipientConnectionIds.ToArray());
         this.StructureDamageChanges.Add((tileX, tileY, structureType, doorState, isDamaged));
+        this.RoofMarkChanges.Add((tileX, tileY, noRoof, recipientConnectionIds.ToArray()));
     }
 
     public List<(int TileX, int TileY, byte StructureType, byte DoorState, bool IsDamaged)> StructureDamageChanges { get; } = [];

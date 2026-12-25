@@ -12,8 +12,7 @@ namespace Carbon.Desktop.Hud.Codex;
 internal readonly record struct CodexBestiaryLayout(CodexModalLayout Modal)
 {
     public const int Filters = 4;
-    public const int HabitatRows = 4;
-    public const int Cells = 8;
+    public const int PlaceColumns = 3;
     public const float RowHeight = 30f;
     public const float RowPitch = 32f;
     public const float PortraitSide = 128f;
@@ -47,7 +46,21 @@ internal readonly record struct CodexBestiaryLayout(CodexModalLayout Modal)
 
     public float HabitatCaptionY => this.Portrait.Bottom + UiMetrics.CardInset;
 
-    public float DropsCaptionY => this.HabitatRect(HabitatRows - 1).Bottom + UiMetrics.CardInset;
+    /// <summary>Gets where the drops begin, under the rows of <paramref name="places"/> places (one row at least).</summary>
+    public float DropsCaptionY(int places) => this.PlaceRect(Math.Max(1, places) - 1).Bottom + UiMetrics.CardInset;
+
+    /// <summary>Gets the cells of the drops, scrolled by <paramref name="range"/>.</summary>
+    public CodexCellGrid Drops(int places, ScrollRange range)
+    {
+        float top = this.DropsCaptionY(places) + CaptionHeight;
+        return new CodexCellGrid(
+            new RectangleF(
+                this.Portrait.X,
+                top,
+                this.Modal.RightPane.Width - (UiMetrics.CardInset * 2f) - UiScrollBar.Width - UiMetrics.Space1,
+                Math.Max(0f, this.Modal.RightPane.Bottom - UiMetrics.CardInset - top)),
+            range);
+    }
 
     public RectangleF FilterRect(int index)
     {
@@ -60,12 +73,14 @@ internal readonly record struct CodexBestiaryLayout(CodexModalLayout Modal)
 
     public void Fit(ScrollRange range, int total) => range.Resize(total, UiRowList.Fitting(this.ListBounds.Height, RowHeight, RowPitch));
 
-    public RectangleF HabitatRect(int index) => new(
-        this.Portrait.X,
-        this.HabitatCaptionY + CaptionHeight + (index * ItemRow.CompactPitch),
-        this.Modal.RightPane.Width - (UiMetrics.CardInset * 2f),
-        ItemRow.CompactHeight);
-
-    public RectangleF DropRect(int index) => new(
-        this.Portrait.X + (index * (ItemCell.Medium + ItemCell.Gap)), this.DropsCaptionY + CaptionHeight, ItemCell.Medium, ItemCell.Medium);
+    /// <summary>Gets the place <paramref name="index"/>: every one of them shows, three to a row.</summary>
+    public RectangleF PlaceRect(int index)
+    {
+        float width = MathF.Floor((this.Modal.RightPane.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space1 * (PlaceColumns - 1))) / PlaceColumns);
+        return new RectangleF(
+            this.Portrait.X + (index % PlaceColumns * (width + UiMetrics.Space1)),
+            this.HabitatCaptionY + CaptionHeight + (index / PlaceColumns * ItemRow.CompactPitch),
+            width,
+            ItemRow.CompactHeight);
+    }
 }

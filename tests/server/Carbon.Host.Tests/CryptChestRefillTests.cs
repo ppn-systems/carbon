@@ -143,6 +143,17 @@ public sealed class CryptChestRefillTests
         f.Hero.Inventory.CountItem(362U).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Open_WhileTheWardenLives_SaysSoWithAStatusOfItsOwn()
+    {
+        Fixture f = new();
+        _ = f.Seed();
+        _ = f.SpawnWarden();
+
+        (await f.RunAsync(f.World.Storage.SubmitChestOpenAsync(Conn, f.ChestX, f.ChestY, true)).ConfigureAwait(true))
+            .Should().Be(OpStatus.Conflict);
+    }
+
     private sealed class Fixture
     {
         private readonly CreatureContent _creatures = TestCreatures.WithoutWanderers();

@@ -179,7 +179,7 @@ internal sealed class WorldMapInputController
     /// <summary>Gives the chosen pin the name being typed, so the map shows it as it grows.</summary>
     public static void SyncDraftNameLive(WorldMapUiState state, MapPins pins)
     {
-        if (state.SelectedPinId != 0 && !string.IsNullOrWhiteSpace(state.PinName.Text))
+        if (state.SelectedPinId != 0 && state.IsNameTyped && !string.IsNullOrWhiteSpace(state.PinName.Text))
         {
             _ = pins.Rename(state.SelectedPinId, state.PinName.Text);
         }
@@ -187,7 +187,7 @@ internal sealed class WorldMapInputController
 
     public static void CommitOrRevertDraftName(WorldMapUiState state, MapPins pins)
     {
-        if (state.SelectedPinId == 0)
+        if (state.SelectedPinId == 0 || !state.IsNameTyped)
         {
             return;
         }
