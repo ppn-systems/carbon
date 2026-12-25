@@ -54,7 +54,16 @@ public sealed class WeatherPictureTests
     [Fact]
     public void NullFromTheSession_KeepsTheSkyOfTheFrameBefore()
     {
-        Atmosphere atmosphere = At(23f, WeatherKind.Rain, 0.7f);
+        Atmosphere atmosphere = At(12f, WeatherKind.Thunder, 0.7f);
+        float gloom = atmosphere.Gloom;
+        atmosphere.SyncWeather(null, null);
+        atmosphere.Update(0f);
+        for (int frame = 0; frame < 600; frame++)
+        {
+            atmosphere.Update(1f / 600f);
+        }
+
+        atmosphere.Gloom.Should().BeApproximately(gloom, 0.01f, "the storm is still overhead");
         atmosphere.SyncLunarAndEvent(MoonPhase.NewMoon, NightEventKind.BloodMoon, NightEventPhase.Active);
         atmosphere.Update(0f);
 
