@@ -25,6 +25,12 @@ public static class PetHabits
     /// <summary>The fastest a pet moves, in pixels per second.</summary>
     public const float MaxSpeed = 260f;
 
+    /// <summary>
+    /// The top speed of a pet running ahead, pixels per second: twice a walk, or it could not pass its walking owner
+    /// within the run.
+    /// </summary>
+    public const float DashMaxSpeed = 360f;
+
     /// <summary>The speed for each pixel still to go, so that a pet slows as it arrives.</summary>
     public const float SpeedPerPixel = 5f;
 
@@ -48,6 +54,21 @@ public static class PetHabits
 
     /// <summary>The seconds a distraction holds a monster.</summary>
     public const uint DistractionSeconds = 2U;
+
+    /// <summary>The farthest a pet runs ahead of its walking owner, in pixels.</summary>
+    public const float DashPixels = 64f;
+
+    /// <summary>The shortest run ahead, in pixels.</summary>
+    public const float DashShortestPixels = 44f;
+
+    /// <summary>How long a run ahead lasts, in seconds.</summary>
+    public const float DashSeconds = 1.5f;
+
+    /// <summary>How long the owner walks before the pet may run ahead, in seconds.</summary>
+    public const float DashAfterWalkSeconds = 2f;
+
+    /// <summary>The seconds in which a pet runs ahead at most once.</summary>
+    public const float DashSlotSeconds = 6f;
 
     /// <summary>Gets where a pet waits, from its owner.</summary>
     public static Vector2 Heel => new(-26f, 14f);

@@ -118,6 +118,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private RiftAutomation? _riftAutomation;
     private Task? _pendingLogoutTask;
     private float _pendingLogoutSeconds;
+    private float _autoWalked;
 
     private Vector2 _mouseScreenPosition;
     private Vector2 _mouseWorldPosition;
@@ -511,7 +512,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         Vector2 move = !listens || _hudState.IsCapturingText
             ? Vector2.Zero
-            : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
+            : (_options.AutoWalk is (float awx, float awy) ? this.AutoWalk(awx, awy, (float)dt) : input.MoveDirection);
         if (_worldCapture is not null)
         {
             move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
@@ -806,5 +807,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             _textEntry?.Press(press);
         }
+    }
+
+    private Vector2 AutoWalk(float x, float y, float seconds)
+    {
+        _autoWalked += seconds;
+        return _autoWalked <= _options.AutoWalkSeconds ? new Vector2(x, y) : Vector2.Zero;
     }
 }

@@ -46,7 +46,7 @@ internal sealed class PetFight
         Vector2 ownerPosition = _simulation.Entities.GetTransform(owner.Entity).Position;
         Entity target = pet.IsStarving ? Entity.Null : _pursuit.Choose(companion.Aim, rules, ownerPosition);
         companion.Aim.Engage(target, _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate));
-        float distance = _movement.MoveLocked(companion.Body.Entity, ownerPosition, target);
+        float distance = _movement.MoveLocked(companion, owner.Entity, target, _clock.CurrentTick);
         if (!target.IsValid)
         {
             return false;
