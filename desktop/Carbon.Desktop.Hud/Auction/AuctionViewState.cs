@@ -14,8 +14,7 @@ public sealed class AuctionViewState
     /// <summary>Digits of the highest price.</summary>
     public const int MaxDigits = 9;
 
-    /// <summary>Gets the window's cached strings.</summary>
-    public AuctionLabels Labels { get; } = new();
+    internal AuctionLabels Labels { get; } = new();
 
     /// <summary>Gets the name search box.</summary>
     public TextFieldBuffer Name { get; } = new(NameLength);

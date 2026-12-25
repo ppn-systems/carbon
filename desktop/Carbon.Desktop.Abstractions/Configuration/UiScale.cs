@@ -8,8 +8,9 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// <summary>
 /// How many screen pixels one UI layout unit covers. Layouts are designed for a 1280×720 canvas; a larger window draws
 /// that canvas larger (fonts re-baked at the scale, vector shapes scaled, nine-slice corners at whole pixels) instead of
-/// leaving 14 px text in the middle of a 1080p screen. Auto picks the largest preset whose canvas still fits the window:
-/// 720p gives 1, 1080p gives 1.5, 1440p gives 2.
+/// leaving 14 px text in the middle of a 1080p screen. Auto picks the largest scale whose canvas still fits the window:
+/// 720p gives 1, 1080p gives 1.5, 1440p gives 2. A smaller window draws the canvas smaller, down to 0.75, so no window
+/// hides a button below its edge.
 /// </summary>
 public static class UiScale
 {
@@ -24,22 +25,33 @@ public static class UiScale
 
     private static readonly float[] s_presets = [1f, 1.25f, 1.5f, 2f];
 
+    // What a window too small for the canvas is fitted with; a player cannot choose these.
+    private static readonly float[] s_reductions = [0.75f, 0.875f];
+
     /// <summary>Gets the scales a player can choose (Settings offers Auto plus these).</summary>
     public static ReadOnlySpan<float> Presets => s_presets;
 
     /// <summary>
-    /// Gets the largest preset whose 1280×720 canvas fits a <paramref name="width"/> × <paramref name="height"/> window,
-    /// or 1 when even that does not fit.
+    /// Gets the largest scale whose 1280×720 canvas fits a <paramref name="width"/> × <paramref name="height"/> window:
+    /// a preset, or 0.875 or 0.75 for a smaller window, and 0.75 when even that does not fit.
     /// </summary>
     /// <param name="width">Window width in pixels.</param>
     /// <param name="height">Window height in pixels.</param>
     /// <returns>The scale.</returns>
     public static float Fit(int width, int height)
     {
-        float best = 1f;
+        float best = s_reductions[0];
+        foreach (float reduction in s_reductions)
+        {
+            if (Fits(reduction, width, height))
+            {
+                best = reduction;
+            }
+        }
+
         foreach (float preset in s_presets)
         {
-            if (CanvasWidth * preset <= width && CanvasHeight * preset <= height)
+            if (Fits(preset, width, height))
             {
                 best = preset;
             }
@@ -47,6 +59,8 @@ public static class UiScale
 
         return best;
     }
+
+    private static bool Fits(float scale, int width, int height) => CanvasWidth * scale <= width && CanvasHeight * scale <= height;
 
     /// <summary>
     /// Resolves the scale to draw at: the player's <paramref name="choice"/>, or <see cref="Fit"/> for Auto

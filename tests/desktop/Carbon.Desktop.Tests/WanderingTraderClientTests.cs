@@ -45,8 +45,8 @@ public sealed class WanderingTraderClientTests
     {
         TraderView wanderer = new(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
 
-        TradeModalWidget.BuysFromPlayers(wanderer).Should().BeFalse();
-        TradeModalWidget.BuysFromPlayers(wanderer with { Kind = TraderKind.Merchant }).Should().BeTrue();
+        TradeWindowRules.BuysFromPlayers(wanderer).Should().BeFalse();
+        TradeWindowRules.BuysFromPlayers(wanderer with { Kind = TraderKind.Merchant }).Should().BeTrue();
     }
 
     private sealed class Traders : INpcCapabilityLookup

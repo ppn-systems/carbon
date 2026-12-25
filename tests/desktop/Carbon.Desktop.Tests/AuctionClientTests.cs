@@ -80,13 +80,13 @@ public sealed class AuctionClientTests
             [new AuctionEntry(1UL, 300L, 60, "Ann", false, ItemSlot.Empty)], [], []);
         IWorldInventoryView inventory = Substitute.For<IWorldInventoryView>();
         AuctionViewState view = new();
-        view.Labels.Refresh(contents, view, inventory, 0u, null);
+        view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null);
         Assert.Single(view.Labels.Found);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 100; i++)
         {
-            view.Labels.Refresh(contents, view, inventory, 0u, null);
+            view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null);
         }
 
         Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);

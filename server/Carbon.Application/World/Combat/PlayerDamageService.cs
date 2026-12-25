@@ -24,7 +24,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Combat;
 
@@ -38,13 +37,11 @@ internal sealed class PlayerDamageService
     private readonly CombatService _combat;
     private readonly DuelService _duels;
     private readonly EquipmentWearService _wear;
-    private readonly StatusEffectService _statusEffects;
     private readonly MonsterHitStatuses _monsterHits;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly MonsterBlowReader _blows;
     private readonly ProjectileService _projectiles;
-    private readonly ChunkWorld2D _chunkWorld;
     private readonly uint _monsterLayer;
     private readonly IWorldClock _clock;
     private readonly IPlayerFates _fates;
@@ -61,13 +58,11 @@ internal sealed class PlayerDamageService
         CombatService combat,
         DuelService duels,
         EquipmentWearService wear,
-        StatusEffectService statusEffects,
         MonsterHitStatuses monsterHits,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
         MonsterBlowReader blows,
         ProjectileService projectiles,
-        ChunkWorld2D chunkWorld,
         uint monsterLayer,
         IWorldClock clock,
         IPlayerFates fates,
@@ -80,13 +75,11 @@ internal sealed class PlayerDamageService
         _combat = combat;
         _duels = duels;
         _wear = wear;
-        _statusEffects = statusEffects;
         _monsterHits = monsterHits;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
         _blows = blows;
         _projectiles = projectiles;
-        _chunkWorld = chunkWorld;
         _monsterLayer = monsterLayer;
         _clock = clock;
         _fates = fates;
@@ -98,16 +91,13 @@ internal sealed class PlayerDamageService
     {
         if (!_simulation.TryGetNetworkIdentity(attacker, out NetworkIdentity attackerNet) ||
             !_simulation.TryGetNetworkIdentity(victim, out NetworkIdentity victimNet) ||
-            !_simulation.Entities.HasTransform(victim))
+            !_simulation.Entities.HasTransform(victim) ||
+            !_players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState))
         {
             return false;
         }
 
-        _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
-        if (victimState is not null)
-        {
-            _reactions.NoteAttacker(victimState, attacker);
-        }
+        _reactions.NoteAttacker(victimState, attacker);
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
         AttackProfileDefinition? prof = attack.Phase != AttackPhase.None &&
@@ -151,10 +141,10 @@ internal sealed class PlayerDamageService
             blow: _blows.Read(request.Owner, ownerNet.NetworkId, AttackKind.Projectile, prof));
     }
 
-    /// <summary>Hurts a player, or the entity that stands for one.</summary>
+    /// <summary>Hurts a player: <paramref name="targetEntity"/> is the entity that stands for them.</summary>
     /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
     public float Apply(
-        PlayerState? victim,
+        PlayerState victim,
         ulong attackerNetId,
         Entity targetEntity,
         ulong targetNetId,
@@ -164,62 +154,45 @@ internal sealed class PlayerDamageService
     {
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
-            victim?.IsDead == true ||
-            (victim is not null && _reactions.Spares(victim)) ||
-            victim?.IsGodMode == true ||
-            victim?.IsProtected(_clock.CurrentTick) == true ||
-            victim?.IsCreative == true)
+            victim.IsDead ||
+            _reactions.Spares(victim) ||
+            victim.IsGodMode ||
+            victim.IsProtected(_clock.CurrentTick) ||
+            victim.IsCreative)
         {
             return 0f;
         }
 
-        float monsterDamage = rawDamage;
         DamageKind kind = blow?.Kind ?? DamageKind.Physical;
-        if (victim is not null)
+        int attackerLevel = blow?.Level ?? _progression.Config.GetEquivalentStage(victim.Power);
+        float monsterDamage = _progression.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
+        if (avoided)
         {
-            int attackerLevel = blow?.Level ?? _progression.Config.GetEquivalentStage(victim.Power);
-            monsterDamage = _progression.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
-            if (avoided)
-            {
-                // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
-                _combat.QueueCombatHit(defPos, attackerNetId, targetNetId, 0f, _simulation.Entities.GetHealth(targetEntity).Current, false, false);
-                return 0f;
-            }
-
-            // ADR-084 D8: restore first, then the monster's hit counts in full.
-            _duels.CancelLocked(victim);
-            victim.LastCombatDamageTick = _clock.CurrentTick;
-            victim.IsStatsDirty = true;
-            _wear.WearArmor(victim, 0.5f);
-            _reactions.Lands(victim);
+            // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
+            _combat.QueueCombatHit(defPos, attackerNetId, targetNetId, 0f, _simulation.Entities.GetHealth(targetEntity).Current, false, false);
+            return 0f;
         }
+
+        // ADR-084 D8: restore first, then the monster's hit counts in full.
+        _duels.CancelLocked(victim);
+        victim.LastCombatDamageTick = _clock.CurrentTick;
+        victim.IsStatsDirty = true;
+        _wear.WearArmor(victim, 0.5f);
+        _reactions.Lands(victim);
 
         HealthComponent hp = _simulation.Entities.GetHealth(targetEntity);
         float nextHp = MathF.Max(0f, hp.Current - monsterDamage);
         bool killed = nextHp <= 0f;
 
-        if (killed && victim is not null)
+        if (killed)
         {
             // ADR-031: the player stays dead where they fell until they ask to respawn.
             _fates.Kill(victim, attackerNetId, defPos, DeathCause.Monster, blow?.ArchetypeId ?? 0);
         }
-        else if (killed)
-        {
-            Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
-            _simulation.Entities.SetHealth(targetEntity, new HealthComponent(hp.Max, hp.Max));
-            _simulation.EnqueueCommand(SimulationCommand.Teleport(targetEntity, sanctuaryPos));
-            if (_simulation.Entities.HasVelocity(targetEntity))
-            {
-                _simulation.Entities.SetVelocity(targetEntity, new Velocity2D(0f, 0f, 5f));
-            }
-
-            this.DropAggro(targetEntity, defPos);
-            _statusEffects.Clear(targetEntity);
-        }
         else
         {
             _simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            if (victim is not null && blow is { } landed)
+            if (blow is { } landed)
             {
                 // A shot can outlive whoever fired it: the effects still land, with nobody to name as their caster.
                 _ = _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity);
@@ -245,14 +218,14 @@ internal sealed class PlayerDamageService
                     landed.Rare.Level);
             }
 
-            if (victim is not null && kind == DamageKind.Physical && monsterDamage > 0f)
+            if (kind == DamageKind.Physical && monsterDamage > 0f)
             {
                 this.ReflectThorns(victim, attackerNetId, defPos, monsterDamage);
             }
         }
 
         _simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
-        _combat.QueueCombatHit(defPos, attackerNetId, targetNetId, monsterDamage, killed && victim is null ? hp.Max : nextHp, false, killed);
+        _combat.QueueCombatHit(defPos, attackerNetId, targetNetId, monsterDamage, nextHp, false, killed);
         return monsterDamage;
     }
 

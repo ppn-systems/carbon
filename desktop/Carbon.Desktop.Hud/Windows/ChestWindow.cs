@@ -17,6 +17,7 @@ public sealed class ChestWindow : HudWindow
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new();
+    private readonly ChestModalWidget _widget = new();
 
     internal ChestWindow(HudSurface surface) => _surface = surface;
 
@@ -27,31 +28,28 @@ public sealed class ChestWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedChest is ChestView chest)
         {
-            ChestModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
+            _widget.Render(in f, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, state.PointerDown);
             if (state.ChestDragBagSlot < 0 && state.ChestDragChestSlot < 0 && f.Mouse is { } mouse &&
-                ChestModalWidget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+                _widget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(in f, in item, in anchor, bagSlot);
             }
         }
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height)
-    {
-        int capacity = (_surface.State.DisplayedChest ?? _surface.State.Chest)?.Capacity ?? ChestLayout.SingleChestSlots;
-        (float ox, float oy) = ChestLayout.Origin(width, height, capacity);
-        return ChestLayout.CloseRect(ox, oy).Contains(mouse);
-    }
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => this.Layout(width, height).Close.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) =>
-        ChestLayout.Contains(mouse, width, height, (_surface.State.DisplayedChest ?? _surface.State.Chest)?.Capacity ?? ChestLayout.SingleChestSlots);
+    internal override bool Contains(Vector2 mouse, int width, int height) => this.Layout(width, height).Window.Contains(mouse);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        int capacity = _surface.State.Chest?.Capacity ?? ChestLayout.SingleChestSlots;
-        (float ox, float oy) = ChestLayout.Origin(width, height, capacity);
-        targets.Add(ChestLayout.TakeAllRect(ox, oy));
-        targets.Add(ChestLayout.StoreMatchingRect(ox, oy));
-        targets.Add(ChestLayout.CloseRect(ox, oy));
+        ChestLayout layout = this.Layout(width, height);
+        targets.Add(layout.TakeAll);
+        targets.Add(layout.StoreMatching);
+        targets.Add(layout.Close);
     }
+
+    // While the window closes the chest it showed is the one that sizes it.
+    private ChestLayout Layout(int width, int height) =>
+        ChestLayout.For(width, height, (_surface.State.DisplayedChest ?? _surface.State.Chest)?.Capacity ?? ChestLayout.SingleChestSlots);
 }
