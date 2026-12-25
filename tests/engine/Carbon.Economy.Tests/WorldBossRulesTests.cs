@@ -53,7 +53,7 @@ public sealed class WorldBossRulesTests
         for (ulong seed = 0UL; seed < 5_000UL; seed++)
         {
             DeterministicRandom random = new(seed);
-            WorldBossReward reward = table.Roll((int)(seed % (ulong)table.Settings.Species.Count), stage, budget, s_economy.Prices, ref random);
+            WorldBossReward reward = table.Roll(table.Settings.Species[(int)(seed % (ulong)table.Settings.Species.Count)].Monster, stage, budget, s_economy.Prices, ref random);
             reward.Gold.Should().BeLessThanOrEqualTo(WorldBossTable.MostGold(budget));
         }
     }
@@ -71,7 +71,7 @@ public sealed class WorldBossRulesTests
         const int Rolls = 20_000;
         for (int i = 0; i < Rolls; i++)
         {
-            WorldBossReward reward = table.Roll(i % table.Settings.Species.Count, stage, hunting, s_economy.Prices, ref random);
+            WorldBossReward reward = table.Roll(table.Settings.Species[i % table.Settings.Species.Count].Monster, stage, hunting, s_economy.Prices, ref random);
             total += reward.Gold;
             total += reward.MaterialCount == 0 ? 0L : s_economy.Prices.GetSellPrice(reward.MaterialId) * reward.MaterialCount;
             total += reward.BossMaterialId == 0U ? 0L : s_economy.Prices.GetSellPrice(reward.BossMaterialId);

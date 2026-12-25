@@ -47,6 +47,17 @@ public sealed class ChatElement : HudElementView
         }
     }
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        if (_surface.State.IsBuildPaletteShown)
+        {
+            return PlateKind.None;
+        }
+
+        (Vector2 point, int width, int height) = _surface.ToCanvas(mouse, windowWidth, windowHeight);
+        return _chat.Covers(point, width, height) ? PlateKind.Plate : PlateKind.None;
+    }
+
     /// <summary>Drains pushed chat lines and advances the chat panel (ADR-058).</summary>
     /// <param name="session">Chat session.</param>
     /// <param name="frameDt">Frame seconds.</param>

@@ -67,6 +67,9 @@ public sealed record SkillDefinition(
     /// <summary>Gets whether this skill is an always-on passive mastery (never assigned to the active hotbar).</summary>
     public bool IsPassive => this.EffectKind == SkillEffectKind.PassiveMastery;
 
+    /// <summary>Gets whether casting this skill moves the caster's body.</summary>
+    public bool MovesCaster => this.EffectKind == SkillEffectKind.DashStrike;
+
     /// <summary>Returns whether <paramref name="raceId"/> is permitted to learn this skill (<c>null</c>/empty = all races).</summary>
     public bool IsAllowedForRace(ushort raceId)
     {

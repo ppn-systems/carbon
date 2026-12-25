@@ -5,13 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Primitives;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Identity;
 
@@ -66,38 +60,14 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public async Task LogoutAsync(CancellationToken ct = default)
     {
-        _connection.DisableAutoReconnect();
         _avatar.CharacterId = Guid.Empty;
-        _connection.ForgetCredentials();
-
-        await _connection.AcquireConnectGateAsync(ct).ConfigureAwait(false);
-        try
-        {
-            await _connection.StopForLogoutLockedAsync().ConfigureAwait(false);
-
-            TcpSession? tcp = _connection.Tcp;
-            if (tcp is { IsConnected: true } && _connection.IsSignedIn)
+        await _connection.SignOutAsync(
+            () =>
             {
-                try
-                {
-                    RequestOptions reqOpts = RequestOptions.Default.WithTimeout(2000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-                    using PacketScope<AuthLogout> lease = PacketFactory<AuthLogout>.Acquire();
-                    using MutationResult _ = await tcp.RequestAsync<MutationResult>(lease.Value, reqOpts, MutationReplies.Logout, ct).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    // Best-effort server logout before clearing local world state.
-                }
-            }
-
-            this.ClearWorldState();
-            _connection.IsSignedIn = false;
-            _avatar.CharacterName = string.Empty;
-        }
-        finally
-        {
-            _connection.ReleaseConnectGate();
-        }
+                this.ClearWorldState();
+                _avatar.CharacterName = string.Empty;
+            },
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

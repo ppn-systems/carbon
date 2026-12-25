@@ -73,7 +73,7 @@ internal sealed class BountyBoardFixture
 
     public RecordingOutboundSink Sink { get; } = new();
 
-    public Carbon.Application.World.Loot.GroundLootService Loot => _world.GroundLoot;
+    public Carbon.Application.World.Loot.GroundLootBook Loot => _world.LyingLoot;
 
     public PlayerState Hero
     {

@@ -36,9 +36,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         browser.EnterAddMode();
         this.SubmitServerForm(browser, "Others", "others.carbon.gg:57223");
-        browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer, "what was typed is kept");
+        browser.Page.Should().BeSameAs(browser.Form, "what was typed is kept");
+        browser.Page.Title.Should().Be(GameText.Get("multiplayer.add"));
         _flow.Servers.Servers.Should().HaveCount(2, "the new one is not in the file");
-        browser.RemoveServer(_flow.Servers.Servers[^1]);
+        browser.List.Delete(_flow.Servers.Servers[^1]);
 
         _flow.Servers.Servers.Should().HaveCount(2).And.Contain(s => s.Name == "Friends");
         browser.CurrentStatusMessage.Should().Be(GameText.Get("multiplayer.status.save_failed"));
@@ -80,7 +81,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     {
         LocalWorldEntry world = new("w", "World", 1UL, default, default, "w", "w.db");
         ILocalWorldStore worlds = Substitute.For<ILocalWorldStore>();
-        worlds.List().Returns(_ => [world], _ => [world], _ => throw new IOException("gone"));
+        worlds.List().Returns(_ => [world], _ => throw new IOException("gone"));
         worlds.Update(default!, default!, default, default).ReturnsForAnyArgs(world);
         using MenuFlow flow = new MenuFlowBuilder
         {

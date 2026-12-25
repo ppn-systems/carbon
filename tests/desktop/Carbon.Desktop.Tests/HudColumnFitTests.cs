@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
 using FluentAssertions;
@@ -91,7 +92,9 @@ public sealed class HudColumnFitTests
         HudColumnFit fit = new();
         float[] heights = [Recipe, Recipe, Recipe];
         fit.SetPins(heights.AsSpan(0, pins));
-        fit.SetBounties(bounties);
+        float[] rows = new float[bounties];
+        rows.AsSpan().Fill(BountyTrackerWidget.CardHeight);
+        fit.SetBounties(rows);
         fit.Arrange(top, s_floor, cardAboveTop: 300f);
         return fit;
     }

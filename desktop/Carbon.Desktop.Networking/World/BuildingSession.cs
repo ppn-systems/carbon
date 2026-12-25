@@ -16,6 +16,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
@@ -49,7 +50,7 @@ internal sealed class BuildingSession : SessionFeature
     private readonly SyncedItemCatalog _items;
     private readonly InventorySession _inventory;
     private readonly ConstructionSession _construction;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly GameplayCommandSender _commands;
     private readonly OwnActs _acts;
     private readonly SessionFeedback _feedback;
@@ -65,7 +66,7 @@ internal sealed class BuildingSession : SessionFeature
         SyncedItemCatalog items,
         InventorySession inventory,
         ConstructionSession construction,
-        SessionTransport connection,
+        ServerConnection connection,
         GameplayCommandSender commands,
         OwnActs acts,
         SessionFeedback feedback,

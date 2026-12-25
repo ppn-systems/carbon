@@ -30,6 +30,9 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
     /// <summary>Where the top-left frames of this frame stand.</summary>
     public HudLeftColumn LeftColumn { get; } = new();
 
+    /// <summary>This frame's low-health warning, read by the screen's edge and the health bar.</summary>
+    public LowHealthWatch LowHealth { get; } = new();
+
     /// <summary>The death screen's clock, read by the veil and the dialog.</summary>
     public DeathMotion Death { get; } = new();
 

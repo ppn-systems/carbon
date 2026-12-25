@@ -64,6 +64,9 @@ internal sealed class StatusEffectState
     /// <summary>Gets the factor the effects put on stamina recovery.</summary>
     public float StaminaRegenMultiplier() => this.Fold().StaminaRegen;
 
+    /// <summary>Gets the crowd control of the effects together.</summary>
+    public CrowdControlMask ControlMask() => this.Fold().Control;
+
     /// <summary>Gets whether <paramref name="effects"/> throw the rider.</summary>
     public bool HasUnsaddled(LocalStatusEffect[] effects)
     {

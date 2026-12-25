@@ -15,6 +15,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Harvesting;
 using Carbon.Maps.Props.Growth;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
@@ -129,9 +130,7 @@ internal sealed class MapMutationApplier
             if (wasTierBlocked && heroCouldStrike)
             {
                 ItemSlot activeSlot = inventory.GetSlot(selectedSlot);
-                ToolTargetKind kind = updated.Category == PropCategory.Mineral
-                    ? ToolTargetKind.Mineral
-                    : ToolTargetKind.Flora;
+                ToolTargetKind kind = PropToolRule.TargetOf(updated.Category);
                 PropStrikeEvaluation eval = ToolUsagePolicy.EvaluatePropStrike(
                     items.Rules,
                     in activeSlot,
@@ -146,9 +145,7 @@ internal sealed class MapMutationApplier
             else if (heroCouldStrike && damageDealt > 0.5f)
             {
                 ItemSlot activeSlot = inventory.GetSlot(selectedSlot);
-                ToolTargetKind kind = updated.Category == PropCategory.Mineral
-                    ? ToolTargetKind.Mineral
-                    : ToolTargetKind.Flora;
+                ToolTargetKind kind = PropToolRule.TargetOf(updated.Category);
                 PropStrikeEvaluation eval = ToolUsagePolicy.EvaluatePropStrike(
                     items.Rules,
                     in activeSlot,

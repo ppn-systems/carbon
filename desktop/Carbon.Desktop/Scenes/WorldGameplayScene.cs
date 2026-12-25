@@ -96,6 +96,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
+    private readonly PressOwners _presses = new();
+    private PointerOverHud? _pointer;
     private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
@@ -108,6 +110,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private HotbarKeys? _hotbarKeys;
     private WindowReach? _windowReach;
     private ChatInput? _chatInput;
+    private HudButtonPresses? _hudButtons;
     private TextEntry? _textEntry;
     private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
@@ -153,6 +156,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     internal HudUiState HudState => _hudState;
 
     internal HudOverlayRenderer? HudRenderer => _hudRenderer;
+
+    // Whether the world and the HUD hear the player: not while the flight covers them.
+    private bool Listens => _hudRenderer?.FlightCoversWorld != true;
 
     // A death takes the frame back from the waiting row, so it waits for nothing then.
     bool IKeyCaptureHost.IsCapturingKey => _session.Death.View is null && _hudRenderer?.SettingsWindow.IsCapturingKey == true;
@@ -233,6 +239,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
+        _pointer = new PointerOverHud(_session, _hudRenderer);
+        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _playerTrade);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -315,8 +323,19 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.Keys.Bindings);
+        bool listens = this.Listens;
+        // Whose this frame's mouse buttons are is decided before anyone reads them.
+        KeyBindings keys = _hudRenderer.Settings.Keys.Bindings;
+        MouseSnapshot mouse = context.Input.Mouse;
+        PressShare share = _presses.Decide(mouse, keys, _pointer!.PlaceOf(mouse.Position, context.WindowWidth, context.WindowHeight));
+        if (share.DismissesMenus && listens)
+        {
+            _hudRenderer.CloseMenus();
+        }
+
+        DesktopInputFrame input = DesktopInputController.Poll(context.Input, keys, share);
         _hudState.PointerDown = input.LeftMouseDown;
+        input = listens ? input : CoveredInput.Of(in input);
         if (_worldCapture is not null)
         {
             input = _worldCapture.PinInput(in input);
@@ -331,7 +350,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldInput!.Hear(in input);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
-        if (_session.Death.View is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
+        if (listens && _session.Death.View is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
             _session.Update(dt, Vector2.Zero, sprint: false);
             this.PlaySounds(Vector2.Zero, sprint: false, dt);
@@ -408,7 +427,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _repair?.Update((float)dt, _frameCount);
-        _textEntry?.Step(context.Input.Keyboard, (float)dt);
+        if (listens)
+        {
+            _textEntry?.Step(context.Input.Keyboard, (float)dt);
+        }
+
         _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -418,7 +441,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
-            _modalRouter.HandleModsPageKeys(context.Input, context.WindowWidth, context.WindowHeight);
+            if (listens)
+            {
+                _modalRouter.HandleModsPageKeys(context.Input, context.WindowWidth, context.WindowHeight);
+            }
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
@@ -449,14 +475,15 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer?.InventoryDialog.Close();
         }
 
-        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
+        // A covered frame is nobody's: its released buttons would end a drag or a build.
+        if (listens && !_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
             !_hudState.Chat.InputLine.IsTyping && !chatUsedClick &&
-            !this.HandleHudButtons(in input, context.WindowWidth, context.WindowHeight))
+            !_hudButtons!.Handle(in input, context.WindowWidth, context.WindowHeight))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
 
-        if (_hudState.IsVisible)
+        if (listens && _hudState.IsVisible)
         {
             _modalRouter.HandleCarriedDrop(in input);
         }
@@ -477,12 +504,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _cameraRig.AdjustZoom(input.ZoomMultiplier.Value);
         }
 
-        if (_options.AutoAttackSeconds > 0f)
+        if (listens && _options.AutoAttackSeconds > 0f)
         {
             _autoAttack.Update((float)dt, _options.AutoAttackSeconds, _session, _session);
         }
 
-        Vector2 move = _hudState.IsCapturingText
+        Vector2 move = !listens || _hudState.IsCapturingText
             ? Vector2.Zero
             : (_options.AutoWalk is (float awx, float awy) ? new Vector2(awx, awy) : input.MoveDirection);
         if (_worldCapture is not null)
@@ -761,47 +788,23 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _cameraRig.SetZoom(zoom);
     }
 
-
-
     /// <summary>Gets whether an NPC archetype trades (the village and sanctuary traders, ADR-025).</summary>
     private bool IsTraderNpc(in RemoteEntityView entity) =>
         entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Trader) != 0;
 
-    private void OnCharacterReceived(char ch) => _textEntry?.Receive(ch);
-
-    private void OnEditingKeyTyped(EditingKeyPress press) => _textEntry?.Press(press);
-
-
-    // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
-    private bool HandleHudButtons(in DesktopInputFrame input, int width, int height) =>
-        _hudState.IsVisible &&
-        ((input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, input.MouseScreenPosition, width) == true) ||
-        (input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, input.MouseScreenPosition, width) == true) ||
-        (!_hudState.IsSingleplayer &&
-            (_party?.HandleHudClick(in input, width, height) == true ||
-            _guildWars?.HandleHudClick(in input, width, height) == true ||
-            _duels?.HandleHudClick(in input, width, height) == true ||
-            _playerTrade?.HandleHudClick(in input, width, height) == true)) ||
-        this.HandleTreasureClick(in input, width, height));
-
-    // The server's countdown: the ring draws itself over it.
-    // A click on the hunt's card must not also swing at the world behind it.
-    private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)
+    private void OnCharacterReceived(char ch)
     {
-        if (!input.LeftClickPressed || _hudRenderer is null || _session is null)
+        if (this.Listens)
         {
-            return false;
+            _textEntry?.Receive(ch);
         }
+    }
 
-        UiScaleState ui = _hudRenderer.UiScale;
-        ui.Resize(width, height);
-        return _treasure.HandleClick(
-            ui.ToCanvas(input.MouseScreenPosition),
-            ui.CanvasWidth,
-            _hudRenderer.GetTreasureTrackerTop(ui.CanvasWidth),
-            _session.Treasure.View,
-            _hudState.FrameTime,
-            _session.Treasure.TryDig,
-            _session.Treasure.TryGiveUp);
+    private void OnEditingKeyTyped(EditingKeyPress press)
+    {
+        if (this.Listens)
+        {
+            _textEntry?.Press(press);
+        }
     }
 }
