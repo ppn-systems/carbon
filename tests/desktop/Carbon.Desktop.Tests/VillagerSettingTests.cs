@@ -57,7 +57,7 @@ public sealed class VillagerSettingTests
                   "shapes": [ { "kind": "ring", "bone": "body", "x": 0, "y": 0, "rx": 11, "ry": 4, "thickness": 1, "color": "#FFFFFF" } ],
                   "animations": { "idle": { "duration": 1, "loop": true, "keyframes": [ { "t": 0, "bones": {} } ] } } }
                 """);
-            CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(file, "ring", 1, "#FFFFFF");
+            CompiledVectorRig rig = RigCompiler.Compile(file, "ring", 1, "#FFFFFF");
             using HeadlessGeometry geometry = new();
 
             VectorRigRenderer.DrawEntityRig(geometry.Batch, rig, new Vector2(100f, 100f), Direction8.South, "idle", 0f, isNormalized: false);

@@ -90,7 +90,7 @@ public sealed class CreatureRedrawTests
 
         foreach (string file in bosses)
         {
-            CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(file, "t", 1, "#FFFFFF");
+            CompiledVectorRig rig = RigCompiler.Compile(file, "t", 1, "#FFFFFF");
             string name = Path.GetFileName(file);
 
             rig.SecondPhaseArt.Should().NotBeNull(name);
@@ -121,7 +121,7 @@ public sealed class CreatureRedrawTests
             """);
         try
         {
-            Action compile = () => CvgBlueprintCompiler.CompileRig(path, "t", 1, "#FFFFFF");
+            Action compile = () => RigCompiler.Compile(path, "t", 1, "#FFFFFF");
 
             compile.Should().Throw<InvalidDataException>().WithMessage(shapeTag is null ? "*phasePalettes key*" : "*shape tag*");
         }
@@ -225,7 +225,7 @@ public sealed class CreatureRedrawTests
     [InlineData("gnoll_warchief")]
     public void HeadMarks_StandAboveEverythingTheBodyDraws(string id)
     {
-        CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(
+        CompiledVectorRig rig = RigCompiler.Compile(
             Path.Combine(s_artRoot.Value, "monsters", id + ".cvg.json"), "t", 1, "#FFFFFF");
         using JsonDocument doc = Read($"monsters/{id}.cvg.json");
         float highest = doc.RootElement.GetProperty("shapes").EnumerateArray()

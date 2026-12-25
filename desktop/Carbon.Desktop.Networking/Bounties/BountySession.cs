@@ -10,8 +10,10 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Bounties;
 
@@ -20,10 +22,10 @@ namespace Carbon.Desktop.Networking.Bounties;
 /// <see cref="BountyStatusSync"/> snapshot, with the reason when it refused. A <see cref="SystemNoticeKind.WalletFull"/>
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class BountySession(PacketOutbox outbox) : SessionFeature, IBountySession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private Snapshot _snapshot = new(BountyBoardView.Empty);
     private volatile bool _walletFull;
 
@@ -149,7 +151,7 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
         return true;
     }
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private static async Task SendActionAsync(TcpSession session, BountyActionKind action, byte slotIndex, int tileX, int tileY)
     {
@@ -169,4 +171,17 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
     }
 
     private sealed record Snapshot(BountyBoardView View);
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<BountyStatusSync>(this.OnStatus));
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

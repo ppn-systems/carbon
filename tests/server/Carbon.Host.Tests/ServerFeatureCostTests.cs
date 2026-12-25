@@ -17,6 +17,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -39,9 +40,10 @@ public sealed class ServerFeatureCostTests
         WorldSimulation simulation = new(30) { WorldPhysics = chunks };
         simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody()));
         Dictionary<ulong, NpcActorProfile> actors = [];
-        SettlementNpcSpawner spawner = new(simulation, chunks, actors, new NetworkIds(100UL), 32f, 7f, 4U);
+        VillagerRest rest = new(simulation, chunks, 32f);
+        VillagerSpawner spawner = new(simulation, actors, new NetworkIds(100UL), NpcCatalog.Embedded, rest, 32f, new VillagerBody(7f, 4U));
         Vector2 home = chunks.SpawnWorldPosition;
-        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
+        _ = spawner.Spawn(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
         generator.Samples = 0;
 
@@ -60,7 +62,7 @@ public sealed class ServerFeatureCostTests
         {
             for (ulong tick = first; tick < first + (ulong)ticks; tick++)
             {
-                spawner.RestUnloadedVillagers();
+                rest.RestUnloaded();
                 simulation.Tick(new FixedTickArgs(tick, 1f / 30f, tick / 30f));
             }
         }

@@ -22,6 +22,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -94,7 +95,7 @@ public sealed class OfferClosingTests
     [Fact]
     public void Notice_IsStampedWhenItArrives()
     {
-        ChatSession session = new(static () => null);
+        ChatSession session = new(Outbox.Offline);
         using SystemNotice notice = new() { Kind = SystemNoticeKind.PartyInvite, NoticeId = 4U, Args = ["Bo"] };
         DateTimeOffset before = DateTimeOffset.UtcNow;
 
@@ -255,7 +256,7 @@ public sealed class OfferClosingTests
 
         public void War(GuildWarPhase phase, bool incoming)
         {
-            GuildWarSession wars = new(static () => null);
+            GuildWarSession wars = new(Outbox.Offline);
             using GuildWarStatus status = new() { Phase = phase, Incoming = incoming };
             wars.OnStatus(status);
             this.Session.GuildWars.Current.Returns(wars.Current);

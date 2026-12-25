@@ -16,8 +16,11 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Text;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Mail;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -27,9 +30,9 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.ScreenshotTool;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -48,7 +51,7 @@ public sealed class QuietFrameAllocationTests
             MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
-                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
                 ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
@@ -71,7 +74,7 @@ public sealed class QuietFrameAllocationTests
                         MaxHealth = 50f,
                         Level = 1,
                     };
-                    session.OnEntitySpawn(spawn);
+                    session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
                 }
 
                 int seen = 0;
@@ -120,7 +123,7 @@ public sealed class QuietFrameAllocationTests
             new TransportOptions { Address = "127.0.0.1", Port = (ushort)((IPEndPoint)silent.LocalEndpoint).Port },
             null);
         await tcp.ConnectAsync().ConfigureAwait(true);
-        MailSession mail = new(() => tcp);
+        MailSession mail = new(Outbox.Over(tcp));
         bool sent = false;
 
         // What the transport costs for a send is its own affair. A page the player asks for names its page, so it is

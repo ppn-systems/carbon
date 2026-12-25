@@ -5,23 +5,24 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Social;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
@@ -50,7 +51,7 @@ public sealed class WindowWheelTests : IDisposable
 
     public WindowWheelTests()
     {
-        _config.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "monsters", "progression"));
+        _config.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "monsters", "progression"));
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
     }

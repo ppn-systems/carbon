@@ -5,12 +5,15 @@ using System.Threading;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>Follows the server's pushes about the own treasure hunt (ADR-088 D8).</summary>
 /// <param name="answered">Shows the localization key of an answer to the player.</param>
-public sealed class TreasureSession(Action<string> answered)
+internal sealed class TreasureSession(Action<string> answered) : SessionFeature
 {
     private readonly Action<string> _answered = answered ?? throw new ArgumentNullException(nameof(answered));
     private readonly Lock _gate = new();
@@ -80,4 +83,16 @@ public sealed class TreasureSession(Action<string> answered)
         TreasureEvent.NoSite => "treasure.no_site",
         TreasureEvent.None or _ => null,
     };
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TreasureStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }
