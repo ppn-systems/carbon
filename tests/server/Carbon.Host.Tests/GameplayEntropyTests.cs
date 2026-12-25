@@ -19,6 +19,7 @@ using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -228,15 +229,13 @@ public sealed class GameplayEntropyTests
         using PersistenceStores stores = database.Open();
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
         GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            TickRate,
-            stores.ChunkDeltas,
-            database.Characters,
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: entropy);
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            TickRate = TickRate,
+            ChunkDeltaStore = stores.ChunkDeltas,
+            CharacterStore = database.Characters,
+            Entropy = entropy,
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Leaky", 1, default, world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
         EnterWorldOutcome entered = world.TryEnterWorld(7UL, hero);

@@ -28,7 +28,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -414,16 +413,11 @@ public sealed class WeatherWorldTests
             GameEconomy economy = GameEconomy.Load(
                 Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
 
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldSeed = seed,
-                TileSize = 32f,
-                Frequency = 0.0008f,
                 TickRate = TickRate,
                 WorldKind = kind,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = economy,
                 Entropy = this.Entropy,
                 Time = this.Clock,
@@ -456,7 +450,7 @@ public sealed class WeatherWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public int HeroTileX { get; }
 

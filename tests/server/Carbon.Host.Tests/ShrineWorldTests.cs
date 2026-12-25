@@ -17,8 +17,8 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -197,17 +197,12 @@ public sealed class ShrineWorldTests
     {
         public Fixture()
         {
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.Sink = new RecordingOutboundSink();
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldId = "skyhaven",
                 WorldKind = WorldKind.TownHub,
                 GeneratorKind = "skyhaven",
-                WorldSeed = 1337UL,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Creatures = TestCreatures.WithoutWanderers(),
                 Entropy = TestGameplayEntropy.Create(127UL),
                 Time = this.Time,
@@ -229,7 +224,7 @@ public sealed class ShrineWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public SettableTimeProvider Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 
