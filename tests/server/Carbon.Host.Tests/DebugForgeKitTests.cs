@@ -30,7 +30,7 @@ public sealed class DebugForgeKitTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(1_000))
+            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher())
             {
                 DebugKit = new DebugStarterKit { ForgeKit = enabled },
             };

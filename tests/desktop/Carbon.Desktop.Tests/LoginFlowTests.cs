@@ -242,7 +242,7 @@ public sealed class LoginFlowTests : IDisposable
             using AuthService authService = new(
                 new SqliteAccountStore(dbFactory),
                 characters,
-                new Pbkdf2PasswordHasher(1_000),
+                new Pbkdf2PasswordHasher(),
                 rememberTokens: new SqliteRememberTokenStore(dbFactory));
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);

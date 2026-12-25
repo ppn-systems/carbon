@@ -236,7 +236,7 @@ public sealed class CharacterLookTests : IDisposable
     }
 
     private AuthService CreateAuth(RaceCatalog races) =>
-        new(new SqliteAccountStore(_factory), _characters, new Pbkdf2PasswordHasher(1_000), races: () => races);
+        new(new SqliteAccountStore(_factory), _characters, new Pbkdf2PasswordHasher(), races: () => races);
 
     private async Task<AuthoritativeWorld> CreateWorldAsync(AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, RaceCatalog races)
     {

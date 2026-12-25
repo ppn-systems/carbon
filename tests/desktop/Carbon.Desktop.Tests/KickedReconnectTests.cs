@@ -87,7 +87,7 @@ public sealed class KickedReconnectTests
         await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
         SqliteCharacterStore characters = new(database);
         SqliteAccountStore accounts = new(database);
-        using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher(1_000));
+        using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions options = new()
