@@ -105,7 +105,7 @@ internal sealed class LiveHero : IAsyncDisposable
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
         LiveHero hero = new(dbPath, database, auth, world, app, client);
         (await client.RegisterAsync("127.0.0.1", tcpPort, "player", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
-        (bool created, _) = await client.CreateCharacterAsync("hero", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+        bool created = (await client.CreateCharacterAsync("hero", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded;
         created.Should().BeTrue();
         Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
 

@@ -390,7 +390,7 @@ internal sealed class WorldLoadingScene : MenuScene
             if (!auth.Succeeded)
             {
                 await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-                return new LaunchOutcome(false, null, auth.Message, false);
+                return new LaunchOutcome(false, null, SignInWording.Of(in auth), false);
             }
 
             _phaseCode = (int)LoadingPhase.EnteringWorld;

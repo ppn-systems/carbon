@@ -739,17 +739,17 @@ internal sealed class ServerJoinScene : MenuScene
                 _busy = false;
                 if (_form.Mode is ServerJoinMode.Connecting)
                 {
-                    this.Fail(result.Message);
+                    this.Fail(SignInWording.Of(in result));
                     return false;
                 }
 
-                if (_form.Mode == ServerJoinMode.Register && string.Equals(result.Message, GameText.Get("auth.username_exists"), StringComparison.Ordinal))
+                if (_form.Mode == ServerJoinMode.Register && result.Status == AuthenticationStatus.AccountExists)
                 {
                     this.OpenChangeName(canReturn: false, GameText.Format("server_join.error.name_taken", new TextArg("name", _profileName)), isError: true);
                     return false;
                 }
 
-                this.SetStatus(result.Message, isError: true);
+                this.SetStatus(SignInWording.Of(in result), isError: true);
                 return false;
             }
 

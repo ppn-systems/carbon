@@ -280,7 +280,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(true, string.Empty)));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn)));
 
         SingleplayerWorldScene.ResolveSeed("4242").Should().Be(4242UL);
         SingleplayerWorldScene.ResolveSeed("carbon-seed").Should().Be(SingleplayerWorldScene.ResolveSeed("carbon-seed"));
@@ -364,7 +364,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         TaskCompletionSource<LocalWorldEndpoint> hostGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _localWorld.StartAsync(world, Arg.Any<CancellationToken>()).Returns(hostGate.Task);
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(true, string.Empty)));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn)));
 
         using WorldLoadingScene loading = new(_flow, world);
         loading.Enter(_context);

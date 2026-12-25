@@ -347,11 +347,10 @@ internal sealed class MenuFlow : IDisposable
         string name = CharacterNameRules.IsValid(profile.CharacterName)
             ? profile.CharacterName
             : UiSettings.DefaultCharacterName;
-        (bool created, string createMsg) = await this.Session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
-        if (!created)
+        CharacterCreationOutcome created = await this.Session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
+        if (!created.Succeeded)
         {
-            bool nameTaken = string.Equals(createMsg, GameText.Get("auth.name_taken"), StringComparison.Ordinal);
-            return new WorldEntryOutcome(false, createMsg, nameTaken);
+            return new WorldEntryOutcome(false, SignInWording.Of(in created, name), created.Status == CharacterCreationStatus.NameTaken);
         }
 
         IReadOnlyList<CharacterRosterEntry> updated = await this.Session.ListCharactersAsync(ct).ConfigureAwait(false);
