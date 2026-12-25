@@ -42,9 +42,9 @@ public sealed class ShorelineFoamTests
 
         baker.Bake(new ChunkMeshBuilder(), chunk!, world, art);
 
-        List<ChunkTerrainRenderer.RippleSpot> shore = [.. baker.Ripples.Where(spot => spot.IsShore)];
+        List<ChunkTerrainRenderer.ShoreSpot> shore = [.. baker.ShoreSpots];
         shore.Should().NotBeEmpty("a wading spot is framed by a shore");
-        foreach (ChunkTerrainRenderer.RippleSpot spot in shore)
+        foreach (ChunkTerrainRenderer.ShoreSpot spot in shore)
         {
             GroundEdge edge = spot.Shore.Edge;
             edge.ToLand.Length().Should().BeApproximately(1f, 1e-4f);
@@ -84,7 +84,7 @@ public sealed class ShorelineFoamTests
 
         static int Foam(ShoreFoamSpot shore, float time, Span<(RectangleF Area, ColorRgba Color)> rects, out int wet)
         {
-            ChunkTerrainRenderer.RippleSpot spot = new(new Vector2(16f, 16f), 77, false) { Shore = shore };
+            ChunkTerrainRenderer.ShoreSpot spot = new(new Vector2(16f, 16f), 77, shore);
             int count = ShoreFoamRenderer.Rects(in spot, time, 32f, still: false, rects);
             int foam = 0;
             for (int i = 0; i < count; i++)

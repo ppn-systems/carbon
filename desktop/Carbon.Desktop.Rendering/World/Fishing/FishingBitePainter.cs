@@ -8,7 +8,10 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
-/// <summary>The mark of a bite, in cells above the float: it pops at 1.3 times its size and settles.</summary>
+/// <summary>
+/// The mark of a bite, in cells above the float: a bar of two by five, a gap and a dot of two by two, outlined. It pops
+/// at 1.3 times its size and settles.
+/// </summary>
 internal static class FishingBitePainter
 {
     public const float Pop = 1.3f;
@@ -23,7 +26,6 @@ internal static class FishingBitePainter
 
     private static readonly ColorRgba s_outline = new(20, 24, 36, 255);
     private static readonly ColorRgba s_brass = new(224, 202, 152, 255);
-    private static readonly ColorRgba s_deep = new(214, 122, 62, 255);
 
     /// <summary>Gets the size of the mark <paramref name="age"/> seconds after the bite.</summary>
     public static float Scale(float age) => age < PopSeconds
@@ -38,19 +40,16 @@ internal static class FishingBitePainter
     {
         float cell = PixelGround.Pixel(batch) * (still ? 1f : Scale(age));
         Vector2 foot = point + new Vector2(0f, -Rise);
-        float clear = FigureHalfWidth + (3f * cell);
-        if (MathF.Abs(foot.X - fisher.X) < clear && foot.Y + cell > fisher.Y - FigureHeight && foot.Y - (7f * cell) < fisher.Y + FigureBelow)
+        float clear = FigureHalfWidth + (2f * cell);
+        if (MathF.Abs(foot.X - fisher.X) < clear && foot.Y + cell > fisher.Y - FigureHeight && foot.Y - (9f * cell) < fisher.Y + FigureBelow)
         {
             foot.X = fisher.X + (foot.X < fisher.X ? -clear : clear);
         }
-        // Ink first, one cell around every part, then the parts: a head tapering to the dot.
-        Cells(batch, foot, cell, -2.5f, -7f, 5f, 4f, s_outline);
-        Cells(batch, foot, cell, -1.5f, -4f, 3f, 3f, s_outline);
-        Cells(batch, foot, cell, -1.5f, -1f, 3f, 2f, s_outline);
-        Cells(batch, foot, cell, -1.5f, -6f, 3f, 2f, s_brass);
-        Cells(batch, foot, cell, -1.5f, -5f, 3f, 1f, s_deep);
-        Cells(batch, foot, cell, -0.5f, -4f, 1f, 2f, s_brass);
-        Cells(batch, foot, cell, -0.5f, -1f, 1f, 1f, s_brass);
+        // Ink first, one cell around both parts, then the parts.
+        Cells(batch, foot, cell, -2f, -9f, 4f, 7f, s_outline);
+        Cells(batch, foot, cell, -2f, -3f, 4f, 4f, s_outline);
+        Cells(batch, foot, cell, -1f, -8f, 2f, 5f, s_brass);
+        Cells(batch, foot, cell, -1f, -2f, 2f, 2f, s_brass);
     }
 
     private static void Cells(GeometryBatch batch, Vector2 foot, float cell, float column, float row, float columns, float rows, ColorRgba color) =>

@@ -19,6 +19,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -63,12 +64,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// Draws the wakes on the water, under every actor. The boats prepared after this call count as near or far from
     /// <paramref name="viewer"/>.
     /// </summary>
-    public void DrawWakes(GeometryBatch batch, Vector2 viewer, ImpactFeelOptions feel, float animTime)
+    public void DrawWakes(GeometryBatch batch, ChunkWorld2D world, Vector2 viewer, ImpactFeelOptions feel, float animTime)
     {
         _boats.Wake.Viewer = viewer;
         if (batch.MinLineThickness > 0f)
         {
-            BoatWakePainter.Draw(batch, _boats.Wake, animTime, feel.ReduceMotion);
+            BoatWakePainter.Draw(batch, _boats.Wake, world, animTime, feel.ReduceMotion);
         }
     }
 

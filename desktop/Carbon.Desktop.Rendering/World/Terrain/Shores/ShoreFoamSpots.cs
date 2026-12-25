@@ -17,13 +17,12 @@ internal static class ShoreFoamSpots
 
     private const int MostSpots = 4;
 
-    /// <summary>Adds the spots of the tile (<paramref name="lx"/>, <paramref name="ly"/>); returns whether it has a shore.</summary>
-    public static bool Collect(
-        List<ChunkTerrainRenderer.RippleSpot> spots, ShoreEdges edges, int lx, int ly, Vector2 centre, int seed, bool deep)
+    /// <summary>Adds the spots of the tile (<paramref name="lx"/>, <paramref name="ly"/>).</summary>
+    public static void Collect(
+        List<ChunkTerrainRenderer.ShoreSpot> spots, ShoreEdges edges, int lx, int ly, Vector2 centre, int seed)
     {
         Span<ShoreFoamSpot> found = stackalloc ShoreFoamSpot[MostSpots];
         int count = 0;
-        bool shore = false;
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
@@ -36,7 +35,6 @@ internal static class ShoreFoamSpots
                         continue;
                     }
 
-                    shore = true;
                     if (count < MostSpots && TryBreakOn(in record, out ShoreFoamSpot spot))
                     {
                         found[count++] = spot;
@@ -47,13 +45,8 @@ internal static class ShoreFoamSpots
 
         for (int i = 0; i < count; i++)
         {
-            spots.Add(new ChunkTerrainRenderer.RippleSpot(centre, seed + i, deep)
-            {
-                Shore = found[i] with { Rects = RectsPerTile / count },
-            });
+            spots.Add(new ChunkTerrainRenderer.ShoreSpot(centre, seed + i, found[i] with { Rects = RectsPerTile / count }));
         }
-
-        return shore;
     }
 
     private static bool TryBreakOn(in ShoreEdgeRecord record, out ShoreFoamSpot spot)

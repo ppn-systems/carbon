@@ -88,7 +88,7 @@ internal sealed class Wilds
         _plants.Draw(batch, world, tileSize, lights, frame.Time, steadyLights);
         if (!frame.Submerged)
         {
-            _pools.Collect(lights, still ? 0f : frame.Time, min, max, poolIntensity);
+            _pools.Collect(lights, still ? 0f : frame.Time, min, max, poolIntensity, world);
         }
     }
 
