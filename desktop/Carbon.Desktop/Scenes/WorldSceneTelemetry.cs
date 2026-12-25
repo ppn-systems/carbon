@@ -37,11 +37,10 @@ internal sealed class WorldSceneTelemetry
         ChunkWorld2D chunkWorld = terrain.ChunkWorld;
         MapTile currentTile = chunkWorld.GetTileAtWorld(ptx, pty);
 
-        string biomeDisplayName = art?.GetBiomeDisplayName((byte)currentTile.Biome) ?? currentTile.Biome.ToString();
-
         if (currentTile.Biome != _lastBiome)
         {
             _lastBiome = currentTile.Biome;
+            string biomeDisplayName = GameText.Get(GameText.BiomeKey(currentTile.Biome));
             Console.WriteLine($"[Biome] Entered: {biomeDisplayName,-16} (Speed: {currentTile.MoveSpeedMultiplier * 100:F0}%)");
         }
 
