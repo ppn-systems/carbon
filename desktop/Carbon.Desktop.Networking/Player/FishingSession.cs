@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Fishing;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -33,7 +34,7 @@ internal sealed class FishingSession(
     Func<Task<OpStatus>> sendReel,
     Action<string> refused,
     Func<ItemSlot[]>? bag = null,
-    Func<uint, int>? maxStack = null) : SessionFeature
+    Func<uint, int>? maxStack = null) : SessionFeature, IFishingSession
 {
     private const string OutOfReachKey = "fishing.out_of_reach";
     private const string RefusedKey = "fishing.refused";

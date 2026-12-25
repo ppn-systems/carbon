@@ -33,7 +33,7 @@ internal sealed class FarmRepeat(IWorldSession session)
     {
         this.Stop();
         if (target.Kind is not (InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmHarvest) ||
-            _session.FarmPlots is not { } plots)
+            _session.Farming.Plots is not { } plots)
         {
             return;
         }
@@ -62,7 +62,7 @@ internal sealed class FarmRepeat(IWorldSession session)
             return;
         }
 
-        if (!held || _session.FarmPlots is not { } plots || plots.RefusedActions != _refusedBefore)
+        if (!held || _session.Farming.Plots is not { } plots || plots.RefusedActions != _refusedBefore)
         {
             this.Stop();
             return;
@@ -91,7 +91,7 @@ internal sealed class FarmRepeat(IWorldSession session)
             _kind == InteractionKind.FarmWater ? FarmActionKind.Water : FarmActionKind.Harvest;
 
         // With nothing in reach the hold goes on: walking brings the next plot.
-        if (next.Exists && _session.TryFarm(action, next.TileX, next.TileY))
+        if (next.Exists && _session.Farming.TryFarm(action, next.TileX, next.TileY))
         {
             _ = _done.Add((next.TileX, next.TileY));
             _answersDue++;

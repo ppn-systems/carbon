@@ -1,19 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Bosses;
-using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Travel;
-using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Economy.Seasons;
 using Carbon.Progression.Quests;
 
@@ -31,24 +27,6 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) =>
         this.IsReady && _connection.IsConnected && _death.TryRequestRespawn(mode);
-
-    /// <inheritdoc/>
-    public FishingView LocalFishing => _fishing.View;
-
-    /// <inheritdoc/>
-    public TreasureView LocalTreasure => _treasure.View;
-
-    /// <inheritdoc/>
-    public bool TryDigTreasure() => _treasureRequests.TrySend(TreasureAction.Dig);
-
-    /// <inheritdoc/>
-    public bool TryGiveUpTreasure() => _treasureRequests.TrySend(TreasureAction.GiveUp);
-
-    /// <inheritdoc/>
-    public FarmPlotStore? FarmPlots => _farming.Plots;
-
-    /// <inheritdoc/>
-    public bool TryFarm(FarmActionKind action, int tileX, int tileY) => _farming.TryFarm(action, tileX, tileY);
 
     /// <inheritdoc/>
     public QuestView Quest => _quests.View;
@@ -87,9 +65,6 @@ public sealed partial class MultiplayerSession
     public bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1) => _season.TryExchange(keeperNetworkId, itemId, quantity);
 
     /// <inheritdoc/>
-    public DefenceView LocalDefence => _defence.View;
-
-    /// <inheritdoc/>
     public RiftView Rift => _rift.View;
 
     /// <inheritdoc/>
@@ -115,12 +90,6 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) =>
         this.IsReady && _tower.TrySend(action, npcNetworkId, floor);
-
-    /// <inheritdoc/>
-    public int CopyLightning(Span<LightningView> destination) => _lightning.Copy(destination);
-
-    /// <inheritdoc/>
-    public (uint Count, Vector2 Position) LandedStrikes => _lightning.Landed();
 
     /// <inheritdoc/>
     public bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount) => _anvil.TrySpinLuckyWheel(npcNetworkId, spinCount);
@@ -169,7 +138,4 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public WaterView LocalWater => _locomotion.Water;
-
-    /// <inheritdoc/>
-    public WorldBossView WorldBoss => _worldBoss.View;
 }

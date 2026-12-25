@@ -40,7 +40,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// inventory command it receives, in order. Members input code has no business touching throw, so a test fails
 /// loudly if a controller starts reaching into networking, rendering state or the simulation.
 /// </summary>
-internal sealed class RecordingWorldSession : IWorldSession
+internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession
 {
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -141,6 +141,20 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     /// <summary>Gets or sets the farm plots (null: no farming).</summary>
     public FarmPlotStore? FarmPlots { get; set; }
+
+    FarmPlotStore? IFarmingSession.Plots => this.FarmPlots;
+
+    public IFarmingSession Farming => this;
+
+    public Carbon.Desktop.Abstractions.World.Fishing.IFishingSession Fishing => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession Treasure => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Defence.IDefenceSession Defence => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
     public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
 

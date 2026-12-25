@@ -56,12 +56,6 @@ public interface IGameplayController : IQuestActions
     /// <summary>Gets storage chests (ADR-072).</summary>
     IChestSession Storage { get; }
 
-    /// <summary>Asks to dig where the player stands during a treasure hunt (ADR-088).</summary>
-    bool TryDigTreasure() => false;
-
-    /// <summary>Asks to give the running treasure hunt up.</summary>
-    bool TryGiveUpTreasure() => false;
-
     /// <summary>Gets daily bounty board commands (ADR-077).</summary>
     IBountySession Bounties { get; }
 
@@ -243,7 +237,4 @@ public interface IGameplayController : IQuestActions
     /// </summary>
     System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         System.Threading.Tasks.Task.CompletedTask;
-
-    /// <summary>Asks the server to plant, water, harvest or clear a farm plot (ADR-103).</summary>
-    bool TryFarm(Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => false;
 }

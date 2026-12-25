@@ -16,14 +16,14 @@ internal sealed class DefenceBannerElement(HudSurface surface) : HudElementView,
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.Defence;
-        return _widget.GetVisibleBottom(world.LocalDefence);
+        return _widget.GetVisibleBottom(world.Defence.View);
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         _widget.Top = surface.TopStack.Defence;
-        _widget.DrawSkin(spriteBatch, f.Skin, f.World.LocalDefence, f.ViewportWidth);
+        _widget.DrawSkin(spriteBatch, f.Skin, f.World.Defence.View, f.ViewportWidth);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.World.LocalDefence, f.ViewportWidth);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.World.Defence.View, f.ViewportWidth);
 }

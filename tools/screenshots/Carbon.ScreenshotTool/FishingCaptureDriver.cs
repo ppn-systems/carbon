@@ -50,7 +50,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
             return;
         }
 
-        FishingPhase phase = session.LocalFishing.Phase;
+        FishingPhase phase = session.Fishing.View.Phase;
         _still = Vector2.DistanceSquared(_last, session.LocalPlayerInterpolatedPosition) < 0.01f ? _still + 1 : 0;
         _last = session.LocalPlayerInterpolatedPosition;
         // Something that walks into the angler calls the cast off: cast again once they stand still.

@@ -26,7 +26,7 @@ public sealed class TreasureClientTests
     public void OnStatus_AnswersOfAHunt_KeepTheCircleAndTellThePlayer()
     {
         List<string> told = [];
-        TreasureSession session = new(told.Add);
+        TreasureSession session = new(static () => null, told.Add, static _ => { });
 
         Apply(session, TreasureEvent.Searching);
         session.View.IsShown.Should().BeTrue();
@@ -45,7 +45,7 @@ public sealed class TreasureClientTests
     public void OnStatus_TheHuntIsOver_DropsTheCircle(TreasureEvent ending, string key)
     {
         List<string> told = [];
-        TreasureSession session = new(told.Add);
+        TreasureSession session = new(static () => null, told.Add, static _ => { });
         Apply(session, TreasureEvent.Circle, 2, 10, 20, 24);
 
         Apply(session, ending);

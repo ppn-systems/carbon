@@ -31,7 +31,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession
 {
     private const float Tile = 32f;
     private const int HeroTileX = 12;
@@ -119,6 +119,20 @@ internal sealed class StillWorld : IWorldReadModel
     public byte LocalPlayerRestState => 0;
     public RestMode LocalPlayerRestMode { get; set; }
     public FishingView LocalFishing { get; set; }
+
+    FishingView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.View => this.LocalFishing;
+
+    public Carbon.Desktop.Abstractions.World.Fishing.IFishingSession Fishing => this;
+
+    public Carbon.Desktop.Abstractions.World.Farming.IFarmingSession Farming => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession Treasure => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Defence.IDefenceSession Defence => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
     public bool IsLocalPlayerCreativeFlying { get; set; }
     public float GetSkillCooldown(ushort skillId) => 0f;
     public HeroArchetypeClass LocalPlayerClass => default;

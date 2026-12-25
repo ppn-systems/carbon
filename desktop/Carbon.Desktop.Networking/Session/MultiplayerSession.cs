@@ -1,5 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Abstractions.World.Lightning;
+using Carbon.Desktop.Abstractions.World.Defence;
+using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Fishing;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -87,7 +93,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
     private readonly TreasureSession _treasure;
-    private readonly TreasureRequests _treasureRequests;
     private readonly DefenceSession _defence;
     private readonly FarmingSession _farming;
     private readonly QuestSession _quests;
@@ -145,6 +150,24 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly ReplicatedWorld _world = new();
     private readonly SessionFeatures _features;
     private int _disposedFlag;
+
+    /// <inheritdoc/>
+    public IFishingSession Fishing => _fishing;
+
+    /// <inheritdoc/>
+    public IFarmingSession Farming => _farming;
+
+    /// <inheritdoc/>
+    public ITreasureSession Treasure => _treasure;
+
+    /// <inheritdoc/>
+    public IDefenceSession Defence => _defence;
+
+    /// <inheritdoc/>
+    public ILightningSession Lightning => _lightning;
+
+    /// <inheritdoc/>
+    public IWorldBossSession WorldBoss => _worldBoss;
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -248,8 +271,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             },
             id => _gameData.Items.Rules.GetMaxStackSize(id));
         void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
-        _treasure = new TreasureSession(Answer);
-        _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer, ActHere);
+        _treasure = new TreasureSession(Tcp, Answer, ActHere);
         _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
         _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
         void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);

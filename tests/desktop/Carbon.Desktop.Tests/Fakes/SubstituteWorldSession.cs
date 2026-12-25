@@ -42,7 +42,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
     public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
 
-    global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalTreasure => this.Treasure;
+    global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Treasure => new RecordingHunt(this);
 
     /// <summary>Gets the digs asked for.</summary>
     public int Digs { get; private set; }
@@ -50,9 +50,15 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the hunts given up.</summary>
     public int GivenUp { get; private set; }
 
-    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDigTreasure() => ++this.Digs > 0;
+    global::Carbon.Desktop.Abstractions.World.Fishing.IFishingSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Fishing => this.Inner.Fishing;
 
-    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryGiveUpTreasure() => ++this.GivenUp > 0;
+    global::Carbon.Desktop.Abstractions.World.Farming.IFarmingSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Farming => this.Inner.Farming;
+
+    global::Carbon.Desktop.Abstractions.World.Defence.IDefenceSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Defence => this.Inner.Defence;
+
+    global::Carbon.Desktop.Abstractions.World.Lightning.ILightningSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Lightning => this.Inner.Lightning;
+
+    global::Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
 
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
@@ -404,4 +410,13 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
 
     global::System.Threading.Tasks.ValueTask global::System.IAsyncDisposable.DisposeAsync() => this.Inner.DisposeAsync();
+
+    private sealed class RecordingHunt(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession
+    {
+        public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView View => owner.Treasure;
+
+        public bool TryDig() => ++owner.Digs > 0;
+
+        public bool TryGiveUp() => ++owner.GivenUp > 0;
+    }
 }

@@ -385,7 +385,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             }
 
             bool planted = this.World.Chunks.Buildings.TryGetStructure(this.Plot.X, this.Plot.Y, out _);
-            bool clientPlot = this.Client.FarmPlots!.TryGet(this.Plot.X, this.Plot.Y, 0d, out FarmPlotView view);
+            bool clientPlot = this.Client.Farming.Plots!.TryGet(this.Plot.X, this.Plot.Y, 0d, out FarmPlotView view);
             if (planted != clientPlot)
             {
                 differences += $"crop: server plot {planted}, client plot {clientPlot} {view.Crop}; ";

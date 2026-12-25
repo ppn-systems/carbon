@@ -124,7 +124,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_farming", "OnPlotSync", plots);
             }),
         ["FishingSession"] = new(
-            static c => c.LocalFishing,
+            static c => c.Fishing.View,
             static c =>
             {
                 using FishingStatus status = new() { Phase = FishingPhase.Waiting, TileX = 1, TileY = 1 };
@@ -226,7 +226,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_travel", "OnShrineStatus", status);
             }),
         ["TreasureSession"] = new(
-            static c => c.LocalTreasure,
+            static c => c.Treasure.View,
             static c =>
             {
                 using TreasureStatus status = new() { Event = TreasureEvent.Circle, RadiusTiles = 8 };

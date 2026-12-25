@@ -1,5 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Nalix.Codec.Pooling;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Common;
+using System.Threading.Tasks;
 using System;
 using System.Threading;
 using Carbon.Contracts.Items;
@@ -12,10 +17,14 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>Follows the server's pushes about the own treasure hunt (ADR-088 D8).</summary>
+/// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="answered">Shows the localization key of an answer to the player.</param>
-internal sealed class TreasureSession(Action<string> answered) : SessionFeature
+/// <param name="began">Starts the player's own act where they stand.</param>
+internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answered, Action<PlayerAct> began) : SessionFeature, ITreasureSession
 {
     private readonly Action<string> _answered = answered ?? throw new ArgumentNullException(nameof(answered));
+    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Action<PlayerAct> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly Lock _gate = new();
     private TreasureView _view;
 
@@ -32,6 +41,39 @@ internal sealed class TreasureSession(Action<string> answered) : SessionFeature
     }
 
     /// <summary>Applies one push (network thread).</summary>
+    /// <inheritdoc/>
+    public bool TryDig() => this.TryRequest(TreasureAction.Dig);
+
+    /// <inheritdoc/>
+    public bool TryGiveUp() => this.TryRequest(TreasureAction.GiveUp);
+
+    private bool TryRequest(TreasureAction action)
+    {
+        if (!this.View.IsHunting)
+        {
+            return false;
+        }
+
+        if (action == TreasureAction.Dig)
+        {
+            _began(PlayerAct.Dig);
+        }
+
+        _ = this.SendAsync(action);
+        return true;
+    }
+
+    // What happens next arrives as a push; only a request sent too fast is worth a word of its own.
+    private async Task SendAsync(TreasureAction action)
+    {
+        using PacketScope<TreasureDig> lease = PacketFactory<TreasureDig>.Acquire();
+        lease.Value.Action = action;
+        if (await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.TreasureDig).ConfigureAwait(false) == OpStatus.RateLimited)
+        {
+            _answered(RequestRejections.TooFastKey);
+        }
+    }
+
     public void OnStatus(TreasureStatus packet)
     {
         ArgumentNullException.ThrowIfNull(packet);

@@ -782,9 +782,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             ui.ToCanvas(input.MouseScreenPosition),
             ui.CanvasWidth,
             _hudRenderer.GetTreasureTrackerTop(ui.CanvasWidth),
-            _session.LocalTreasure,
+            _session.Treasure.View,
             _hudState.FrameTime,
-            _session.TryDigTreasure,
-            _session.TryGiveUpTreasure);
+            _session.Treasure.TryDig,
+            _session.Treasure.TryGiveUp);
     }
 }

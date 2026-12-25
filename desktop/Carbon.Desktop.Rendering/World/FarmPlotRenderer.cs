@@ -24,7 +24,7 @@ internal static class FarmPlotRenderer
     /// <summary>Draws the plots whose tiles lie in the given world rectangle.</summary>
     public static void Draw(GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, float minX, float minY, float maxX, float maxY, float time)
     {
-        if (world.FarmPlots is { } plots)
+        if (world.Farming.Plots is { } plots)
         {
             Draw(batch, plots, chunks, new RectangleF(minX, minY, maxX - minX, maxY - minY), Stopwatch.GetElapsedTime(0).TotalSeconds, time);
         }

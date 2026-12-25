@@ -107,7 +107,7 @@ internal sealed class WorldMapMarkerPainter
             MapPinGlyphs.DrawActorMarker(batch, kind, p, scale: 1.32f);
         }
 
-        if (world.WorldBoss is { IsOnMap: true } boss)
+        if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
             Vector2 spot = view.ProjectWorld(boss.Position, tileSize);
             if (plot.Contains(spot, 8f))
@@ -116,7 +116,7 @@ internal sealed class WorldMapMarkerPainter
             }
         }
 
-        if (world.LocalTreasure is { IsHunting: true } hunt)
+        if (world.Treasure.View is { IsHunting: true } hunt)
         {
             RectangleF area = plot.Area;
             TreasureCircle.Draw(batch, view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f), hunt.RadiusTiles * view.PixelsPerTile, in area);

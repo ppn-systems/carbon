@@ -42,7 +42,7 @@ internal sealed class WorldMapLabelPainter
         in WorldMapPlot plot,
         IReadOnlyList<PartyPingView> pings)
     {
-        if (world.WorldBoss is { IsOnMap: true } boss)
+        if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
             float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
             Under(spriteBatch, font, GameText.Get(boss.NameKey), view.Project(boss.Position.X / tile, boss.Position.Y / tile), 14f, WorldBossMarker.Color, in plot);
@@ -59,7 +59,7 @@ internal sealed class WorldMapLabelPainter
             Under(spriteBatch, font, _questText.Describe(in quest), view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f), 12f, QuestGoalGlyph.Color, in plot);
         }
 
-        if (world.LocalTreasure is { IsHunting: true } hunt)
+        if (world.Treasure.View is { IsHunting: true } hunt)
         {
             Vector2 top = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f - hunt.RadiusTiles);
             Under(spriteBatch, font, GameText.Get("treasure.map_label"), top, -18f, TreasureCircle.Color, in plot);

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Lightning;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -18,7 +19,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 /// <param name="time">Clock of the countdown.</param>
 /// <param name="clock">The server time a warning is counted from.</param>
-internal sealed class LightningSession(TimeProvider time, ServerClock clock) : SessionFeature
+internal sealed class LightningSession(TimeProvider time, ServerClock clock) : SessionFeature, ILightningSession
 {
     /// <summary>How long a landed strike stays on screen, in seconds.</summary>
     public const float BoltSeconds = 0.35f;

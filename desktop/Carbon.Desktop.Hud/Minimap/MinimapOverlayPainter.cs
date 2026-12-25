@@ -47,7 +47,7 @@ internal sealed class MinimapOverlayPainter
         WayMarker? way,
         float animTime)
     {
-        if (world.LocalTreasure is { IsHunting: true } hunt)
+        if (world.Treasure.View is { IsHunting: true } hunt)
         {
             Vector2 centre = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f);
             float half = map.Width * 0.5f * 0.7f; // the square inside the round map
@@ -62,7 +62,7 @@ internal sealed class MinimapOverlayPainter
             }
         }
 
-        if (world.WorldBoss is { IsOnMap: true } boss)
+        if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
             Vector2 spot = view.Project(boss.Position.X / MathF.Max(1f, world.ChunkWorld.TileSize), boss.Position.Y / MathF.Max(1f, world.ChunkWorld.TileSize));
             Vector2 offset = spot - map.Center;

@@ -103,10 +103,10 @@ internal sealed class WorldSoundProbe
             RepairSerial = session.Repair.ResultSerial,
             RepairSucceeded = session.Repair.LastResult.IsOk,
             LocalVisualEffects = localVfx,
-            Fishing = session.LocalFishing,
-            FloatPosition = new Vector2((session.LocalFishing.TileX + 0.5f) * tileSize, (session.LocalFishing.TileY + 0.5f) * tileSize),
+            Fishing = session.Fishing.View,
+            FloatPosition = new Vector2((session.Fishing.View.TileX + 0.5f) * tileSize, (session.Fishing.View.TileY + 0.5f) * tileSize),
         };
-        (frame.LandedStrikes, frame.StrikePosition) = session.LandedStrikes;
+        (frame.LandedStrikes, frame.StrikePosition) = session.Lightning.Landed();
 
         frame.DoorsMoved = _doors.Look(buildings, ptx, pty, tileSize, frame.WorldId);
         ScanStructures(buildings, ptx, pty, tileSize, ref frame);
