@@ -25,7 +25,6 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Host.Tests;
 
 /// <summary>Base defence through the authoritative world (ADR-096).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class DefenceWorldTests
 {
     [Fact]

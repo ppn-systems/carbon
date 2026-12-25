@@ -27,7 +27,6 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Host.Tests;
 
 /// <summary>The challenge tower end to end (ADR-095).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class TowerWorldTests
 {
     [Fact]

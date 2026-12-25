@@ -9,7 +9,6 @@ using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
 namespace Carbon.Host.Tests;
 
 /// <summary>A party journey takes those who are there.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldJourneyPartyTests
 {
     [Fact]

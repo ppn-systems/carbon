@@ -25,7 +25,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>Build rights and cave deaths hold across the worlds of one server.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class RightsAcrossWorldsTests
 {
     private const ulong Owner = 9501UL;

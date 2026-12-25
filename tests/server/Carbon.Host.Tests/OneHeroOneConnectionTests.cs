@@ -26,7 +26,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>One hero is played by one connection (ADR-138): what the world, its observers and the chat evidence see.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class OneHeroOneConnectionTests
 {
     private const ulong First = 1UL;

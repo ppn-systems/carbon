@@ -31,7 +31,6 @@ using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
 namespace Carbon.Host.Tests;
 
 /// <summary>Party rifts end to end (ADR-106).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class RiftWorldTests
 {
     [Fact]

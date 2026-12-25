@@ -36,7 +36,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>Every death of a monster counts the same, and a fight reaches only what it can reach (prompt 228).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class FairFightWorldTests
 {
     private const ulong Hero = 228UL;

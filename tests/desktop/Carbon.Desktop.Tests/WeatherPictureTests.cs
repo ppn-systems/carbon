@@ -256,11 +256,13 @@ public sealed class WeatherPictureTests
         Vector2 tundra = new(x * TileSize, y * TileSize);
         Precipitation snow = new();
         Precipitation rain = new();
+        ChunkWorld2D frozen = World(tundra);
+        ChunkWorld2D mild = World(Vector2.Zero);
 
         for (int frame = 0; frame < 180; frame++)
         {
-            snow.AdvanceTo((frame + 1) / 60f, World(tundra), tundra);
-            rain.AdvanceTo((frame + 1) / 60f, World(Vector2.Zero), Vector2.Zero);
+            snow.AdvanceTo((frame + 1) / 60f, frozen, tundra);
+            rain.AdvanceTo((frame + 1) / 60f, mild, Vector2.Zero);
         }
 
         snow.SnowShare.Should().Be(1f);

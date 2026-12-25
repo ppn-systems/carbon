@@ -29,7 +29,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>A password change over the wire of the real host: which connections stay signed in (ADR-127 D5 to D7).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class PasswordChangeHostTests
 {
     private const string Name = "passwordowner";

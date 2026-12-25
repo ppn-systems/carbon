@@ -30,7 +30,6 @@ using F = Carbon.Host.Tests.SaveAtomicityFixture;
 namespace Carbon.Host.Tests;
 
 /// <summary>Prompt 99: a character is never saved without what it exchanged items with, and never lives twice.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class SaveAtomicityTests
 {
     private const ulong ConnA = 9901UL;

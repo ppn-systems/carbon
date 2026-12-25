@@ -33,7 +33,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Weather through a real world (ADR-091): the schedule, the rain effects, lightning and the shelters.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WeatherWorldTests
 {
     private const ulong Conn = 91UL;

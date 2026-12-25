@@ -33,6 +33,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Singleplayer integrated local host security, auto-provisioning, loopback isolation, and parent watchdog tests (ADR-064).
 /// </summary>
+[Collection(PacketRegistryTestGroup.Name)]
 public sealed class SingleplayerHostAuthTests
 {
     private const string EphemeralSecret = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";

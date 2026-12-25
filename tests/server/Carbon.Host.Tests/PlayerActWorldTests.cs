@@ -25,7 +25,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Those who know a player are told what that player does, and nobody else (ADR-135).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class PlayerActWorldTests
 {
     private const float TileSize = 32f;

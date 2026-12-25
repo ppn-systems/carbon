@@ -52,7 +52,6 @@ namespace Carbon.Host.Tests;
 /// the life of the server. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
 /// this test on both.
 /// </summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
     private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);

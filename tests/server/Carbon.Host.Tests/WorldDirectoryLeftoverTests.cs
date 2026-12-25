@@ -32,7 +32,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>World boss claims paid across worlds (ADR-102 D6) and the transfer save that fails with unsaved plots.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldDirectoryLeftoverTests
 {
     private const ulong Killer = 1UL;

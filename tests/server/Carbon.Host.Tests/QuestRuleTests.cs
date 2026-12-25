@@ -25,7 +25,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>The rules of the quest chain (ADR-107): what counts, when rewards are paid and what is kept.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class QuestRuleTests
 {
     private const ulong Conn = QuestWorldFixture.Conn;

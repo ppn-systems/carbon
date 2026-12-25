@@ -28,7 +28,6 @@ using Climber = Carbon.Host.Tests.TowerWorldFixture.Climber;
 namespace Carbon.Host.Tests;
 
 /// <summary>The bosses of the rift and tower bands fight inside a closed arena, and what they call belongs to it.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ArenaBossTests
 {
     private const float Tile = 32f;

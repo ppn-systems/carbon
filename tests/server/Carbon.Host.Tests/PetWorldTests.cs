@@ -28,7 +28,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Pets through a real world (ADR-104): taming, the fight, growth, hiding, knock out and the saved stable.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class PetWorldTests
 {
     private const ulong Conn = PetWorldFixture.Conn;

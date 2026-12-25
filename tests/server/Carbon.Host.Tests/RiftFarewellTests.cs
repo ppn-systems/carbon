@@ -19,7 +19,6 @@ using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
 namespace Carbon.Host.Tests;
 
 /// <summary>The last blow of a room and of a rift is seen: the pause after a room and the farewell after the boss.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class RiftFarewellTests
 {
     private const int TickRate = RiftWorldFixture.TickRate;

@@ -23,7 +23,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>A portal packet names the tile and the target; both come from the client and neither is taken on trust.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldDirectoryPortalTests
 {
     private const ulong Conn = 71UL;

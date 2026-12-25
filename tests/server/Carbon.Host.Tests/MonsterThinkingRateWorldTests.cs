@@ -23,7 +23,6 @@ using Conn = Carbon.Host.Tests.DefenceWorldFixture;
 namespace Carbon.Host.Tests;
 
 /// <summary>ADR-112 in a real world: which actors may think less often, and who counts as near.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class MonsterThinkingRateWorldTests
 {
     // The view radius is 24 tiles and ADR-112 D1 adds 8.

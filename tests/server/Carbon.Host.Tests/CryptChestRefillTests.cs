@@ -31,7 +31,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>The crypt chest fills again after its warden dies (ADR-126).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class CryptChestRefillTests
 {
     private const ulong Conn = 126UL;

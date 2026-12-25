@@ -18,7 +18,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>Nobody can be walled in where players arrive.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ArrivalGroundTests
 {
     private const ulong Connection = 9601UL;

@@ -18,7 +18,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>What a server run starts with, and where a journey asked for by packet may start.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldDirectoryEntryFaultTests
 {
     private const ulong Conn = 91UL;

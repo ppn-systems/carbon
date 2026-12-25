@@ -30,7 +30,6 @@ using Xunit.Abstractions;
 namespace Carbon.Host.Tests;
 
 /// <summary>The scheduled world boss through a real world (ADR-102).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldBossWorldTests(ITestOutputHelper output)
 {
     [Fact]
