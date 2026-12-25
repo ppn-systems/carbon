@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -12,9 +11,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -42,7 +38,6 @@ internal sealed class PlacementGhostRenderer
     private int _ghostX;
     private int _ghostY;
     private int _ghostWidth;
-    private int _ghostHeight;
     private int _batchCount = 1;
     private int _batchHave;
     private int _batchNeed;
@@ -62,7 +57,7 @@ internal sealed class PlacementGhostRenderer
     /// Draws the placement ghost when a placeable kit is selected on the hotbar or in the Architect Build Palette.
     /// </summary>
     /// <returns><c>true</c> when a ghost was drawn (the caller then skips the plain tile highlight).</returns>
-    public bool TryDrawPlacementGhost(
+    public bool TryDraw(
         GeometryBatch batch,
         IWorldReadModel world,
         IVectorArtLibrary? art,
@@ -71,7 +66,7 @@ internal sealed class PlacementGhostRenderer
         int tileY,
         BuildPaletteState? palette = null)
     {
-        if (!TryResolveActiveBlueprint(world, palette, out StructureKind type))
+        if (!BlueprintInHand.TryResolve(world, palette, out StructureKind type))
         {
             return false;
         }
@@ -101,7 +96,6 @@ internal sealed class PlacementGhostRenderer
                 _ghostX = tx;
                 _ghostY = ty;
                 _ghostWidth = width;
-                _ghostHeight = height;
             }
 
             bool valid = code == BuildOutcomeCode.Ok;
@@ -153,7 +147,7 @@ internal sealed class PlacementGhostRenderer
         {
             MaterialCost first = definition.Cost[0];
             _batchNeed = first.Quantity * _batchCount;
-            _batchHave = CountBagItem(world, first.ItemId);
+            _batchHave = BlueprintInHand.CountInBag(world, first.ItemId);
         }
 
         return true;
@@ -178,46 +172,5 @@ internal sealed class PlacementGhostRenderer
             Vector2 top = new((_ghostX + (_ghostWidth * 0.5f)) * tileSize, _ghostY * tileSize);
             FootprintArt.DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 16f);
         }
-    }
-
-    private static bool TryResolveActiveBlueprint(IWorldInventoryView world, BuildPaletteState? palette, out StructureKind type)
-    {
-        if (palette is { ToolMode: BuildToolMode.Place, SelectedStructure: not StructureKind.None })
-        {
-            type = palette.SelectedStructure;
-            return true;
-        }
-
-        return TryGetHeldBlueprint(world, out type);
-    }
-
-    private static int CountBagItem(IWorldInventoryView world, string itemCode)
-    {
-        if (!world.Items.Rules.ItemCatalog.TryGetByCode(itemCode, out ItemCatalogEntry? entry))
-        {
-            return 0;
-        }
-
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        return PlayerInventoryLayout.CountItem(slots, entry.Id);
-    }
-
-    private static bool TryGetHeldBlueprint(IWorldInventoryView world, out StructureKind type)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        ItemSlot held = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
-        if (!held.IsEmpty &&
-            world.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? archetype) &&
-            archetype.Category == ItemCategory.Placeable &&
-            archetype.PlaceableStructureType != 0)
-        {
-            type = (StructureKind)archetype.PlaceableStructureType;
-            return true;
-        }
-
-        type = StructureKind.None;
-        return false;
     }
 }

@@ -515,7 +515,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             VectorPropRenderer.DrawDestroyedRemnant(_geometryBatch, in remnant, _art);
         }
 
-        if (aim.HasTile && !_placementGhost.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aim.TileX, aim.TileY, buildPalette))
+        if (aim.HasTile && !_placementGhost.TryDraw(_geometryBatch, world, _art, tileSize, aim.TileX, aim.TileY, buildPalette))
         {
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aim.TileX, aim.TileY);
         }
