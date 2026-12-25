@@ -126,7 +126,7 @@ internal sealed class HudSayingPreview
         const string Sentence = "Bán quặng sắt giá rẻ ở chợ Skyhaven, ai mua thì nhắn mình nhé. ";
         for (int i = 0; i < ChatLimits.MaxTextLength - 8; i++)
         {
-            _ = hud.State.Chat.InputLine.Append(Sentence[i % Sentence.Length]);
+            _ = hud.State.Chat.InputLine.Insert(Sentence[i % Sentence.Length]);
         }
     }
 }

@@ -253,7 +253,7 @@ public sealed class ChatRecordingTests
             _state.BeginTyping();
             foreach (char c in text)
             {
-                _ = _state.InputLine.Append(c);
+                _ = _state.InputLine.Insert(c);
             }
         }
 

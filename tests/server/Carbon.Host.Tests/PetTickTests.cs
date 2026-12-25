@@ -62,7 +62,7 @@ public sealed class PetTickTests(ITestOutputHelper output)
 
         double[] milliseconds = new double[MeasuredTicks];
         double total = 0d;
-        long bytesBefore = GC.GetAllocatedBytesForCurrentThread();
+        AllocationWindow window = AllocationProbe.Start();
         for (int i = 0; i < MeasuredTicks; i++)
         {
             long start = Stopwatch.GetTimestamp();
@@ -71,7 +71,7 @@ public sealed class PetTickTests(ITestOutputHelper output)
             total += milliseconds[i];
         }
 
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - bytesBefore;
+        long bytes = window.Stop(MeasuredTicks).Bytes;
         Array.Sort(milliseconds);
         string line = string.Create(
             CultureInfo.InvariantCulture,

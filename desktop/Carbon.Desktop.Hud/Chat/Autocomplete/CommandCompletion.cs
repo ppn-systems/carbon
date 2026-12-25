@@ -69,13 +69,17 @@ internal static class CommandCompletion
         }
     }
 
-    /// <summary>Gets the line with <paramref name="suggestion"/> in place of the word being typed.</summary>
-    public static string Apply(string currentInput, in CommandSuggestion suggestion)
+    /// <summary>
+    /// Gets the line with <paramref name="suggestion"/> in place of the whole word the caret is in, and the caret after
+    /// that word and its space. The rest of the line stays.
+    /// </summary>
+    public static (string Line, int Caret) Apply(string line, int caret, in CommandSuggestion suggestion)
     {
-        int lastSpace = string.IsNullOrEmpty(currentInput) || currentInput[0] != '/' ? -1 : currentInput.LastIndexOf(' ');
-        return lastSpace <= 0
-            ? "/" + suggestion.Token + " "
-            : string.Concat(currentInput.AsSpan(0, lastSpace + 1), suggestion.Token, " ");
+        int start = ChatWords.Start(line, caret);
+        ReadOnlySpan<char> rest = line.AsSpan(ChatWords.End(line, caret));
+        string word = start == 0 ? "/" + suggestion.Token : suggestion.Token;
+        string completed = string.Concat(line.AsSpan(0, start), word, rest.IsEmpty ? " " : rest);
+        return (completed, start + word.Length + 1);
     }
 
     private static CommandTreeEntry? FindServerCommand(string typed, IReadOnlyList<CommandTreeEntry> serverCommands)

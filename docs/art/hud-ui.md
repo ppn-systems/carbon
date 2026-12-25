@@ -46,6 +46,16 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 
 A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. While a control has the focus, windows take the pointer to be at its centre, so hover looks and item cards follow the keyboard until the pointer moves. The audio sliders take their value from where they are clicked, so Tab skips them. The Mods page of the pause menu is a picker of two lists and moves its own focus, as the menu lists do ([menu-ui.md](menu-ui.md), rule 6).
 
+### The chat line
+
+The line has a caret (`ChatDraft`); it has no selection and no clipboard. Other text fields have no caret to move: they take Backspace only.
+
+1. **Left** and **Right** move by one letter, its marks included; **Ctrl** with them moves by words between spaces. **Home** and **End** go to the ends.
+2. Typing, **Backspace** and **Delete** work at the caret. A held key repeats as Backspace does. The length limit counts the whole line.
+3. A line put into the field leaves the caret at its end: history, opening with `/`, a refused line.
+4. **Tab** completes what fits the line up to the caret: it replaces the whole word the caret is in, keeps the rest, adds no second space and puts the caret after the word and its space. A completion that would not fit changes nothing.
+5. The caret is one art pixel wide, as tall as the letters, in the box's ember. It blinks, and stands lit while keys are pressed; with Reduce Motion it does not blink. A line longer than the box shows the part that holds the caret.
+
 ## Key bindings
 
 Every key is one table, `KeyBindings`: the input controller polls it, the Controls page edits it, and hints, keycaps and slot corners name keys from it.

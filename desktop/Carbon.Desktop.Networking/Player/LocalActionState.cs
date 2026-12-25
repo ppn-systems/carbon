@@ -13,9 +13,19 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class LocalActionState
 {
     private AttackComboCounter _combo;
+    private ActionState _running = ActionState.None;
+    private ActRun _run;
 
     /// <summary>Gets the running action.</summary>
-    public ActionState Action { get; set; } = ActionState.None;
+    public ActionState Action
+    {
+        get => _running;
+        set
+        {
+            _running = value;
+            _run = ActRun.Of(value.Kind);
+        }
+    }
 
     /// <summary>Gets the seconds since the session started; combo chains and swings are timed by it.</summary>
     public float Clock { get; private set; }
@@ -58,15 +68,24 @@ internal sealed class LocalActionState
         }
     }
 
-    /// <summary>Runs the current action down by one frame.</summary>
-    public void TickAction(float fdt)
+    /// <summary>Runs the current action down by one frame (<see cref="ActRun"/>).</summary>
+    /// <param name="fdt">The frame's seconds.</param>
+    /// <param name="walking">Whether the player is drawn walking.</param>
+    public void TickAction(float fdt, bool walking)
     {
-        if (this.Action.IsActive)
+        if (!_running.IsActive)
         {
-            float rem = this.Action.RemainingSeconds - fdt;
-            this.Action = rem > 0f
-                ? this.Action with { RemainingSeconds = rem }
-                : ActionState.None;
+            return;
+        }
+
+        float left = _run.Advance(_running.Kind, _running.RemainingSeconds, _running.DurationSeconds, fdt, walking);
+        if (left > 0f)
+        {
+            _running = _running with { RemainingSeconds = left };
+        }
+        else
+        {
+            this.Action = ActionState.None;
         }
     }
 

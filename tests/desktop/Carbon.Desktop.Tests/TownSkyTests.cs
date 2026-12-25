@@ -13,6 +13,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -156,18 +157,9 @@ public sealed class TownSkyTests
         TownSky sky = new();
         using GeometryCapture capture = new();
         List<PointLight> lights = new(64);
-        for (int frame = 0; frame < 8; frame++)
-        {
-            Frame(sky, capture, world, lights, frame);
-        }
+        AllocationResult window = AllocationProbe.Measure(8, warmupIterations: 60, frame => Frame(sky, capture, world, lights, frame));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int frame = 0; frame < 8; frame++)
-        {
-            Frame(sky, capture, world, lights, frame);
-        }
-
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Fact]

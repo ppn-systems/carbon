@@ -195,25 +195,13 @@ public sealed partial class TraderWorldTests
             sink.Spawns.Should().NotContain(s => s.Snapshot.ArchetypeId == WanderingTraderNpc.ArchetypeId);
 
             // Sites are cached now: an update with no visit near anyone allocates nothing.
-            long quiet = 0;
             while (AnyVisitInRange(fx, fy, time.GetUtcNow().ToUnixTimeSeconds()))
             {
                 time.Advance(TimeSpan.FromSeconds(Window));
             }
 
-            for (int i = 0; i < 3; i++)
-            {
-                world.Wanderer.UpdateLocked((ulong)i);
-            }
-
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 1_000; i++)
-            {
-                world.Wanderer.UpdateLocked((ulong)i);
-            }
-
-            quiet = GC.GetAllocatedBytesForCurrentThread() - before;
-            quiet.Should().Be(0);
+            AllocationResult quiet = AllocationProbe.Measure(1_000, warmupIterations: 100, i => world.Wanderer.UpdateLocked((ulong)i));
+            quiet.Bytes.Should().Be(0, quiet.ToString());
         }
         finally
         {

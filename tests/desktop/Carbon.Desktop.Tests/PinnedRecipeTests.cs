@@ -88,8 +88,8 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     [Fact]
     public void PinButton_PinsTheSelectedRecipe()
     {
-        CraftingModalWidget widget = new() { Marks = _marks };
-        widget.Select(1);
+        CraftingModalWidget widget = new(marks: _marks);
+        widget.Browser.Select(1);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
 
         this.Click(widget, CraftingModalLayout.GetPinRect(in layout));
@@ -104,13 +104,13 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         CraftingRecipe MadeBy(uint item) => recipes.FirstOrDefault(r => r.Output.ItemId == item && r.Station != CraftingStation.Furnace)!;
         CraftingRecipe parent = recipes.First(r => r.Station != CraftingStation.Furnace && MadeBy(r.Ingredients[0].ItemId) is not null);
         CraftingRecipe child = MadeBy(parent.Ingredients[0].ItemId);
-        CraftingModalWidget widget = new() { Marks = _marks };
+        CraftingModalWidget widget = new(marks: _marks);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
-        widget.Select((ushort)parent.Id);
+        widget.Browser.Select((ushort)parent.Id);
 
         this.Click(widget, CraftingModalLayout.GetIngredientRect(in layout, 0));
 
-        widget.SelectedRecipeId.Should().Be((ushort)child.Id);
+        widget.Pane.RecipeId.Should().Be((ushort)child.Id);
     }
 
     [Fact]

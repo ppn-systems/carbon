@@ -533,7 +533,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         const int Measured = 200;
         int maxSearches = 0;
         int deferred = 0;
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        AllocationWindow window = AllocationProbe.Start();
         Stopwatch sw = Stopwatch.StartNew();
         for (int i = 0; i < Measured; i++)
         {
@@ -543,9 +543,9 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         }
 
         sw.Stop();
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        AllocationResult allocated = window.Stop(Measured);
         double msPerTick = sw.Elapsed.TotalMilliseconds / Measured;
-        output.WriteLine($"{monsters.Count} monsters / 50 players: {msPerTick:F3} ms per tick, max {maxSearches} A* per tick, {deferred} deferred, {allocated} B allocated");
+        output.WriteLine($"{monsters.Count} monsters / 50 players: {msPerTick:F3} ms per tick, max {maxSearches} A* per tick, {deferred} deferred, {allocated.Bytes} B allocated");
 
         maxSearches.Should().BeLessThanOrEqualTo(arena.Ai.MaxPathSearchesPerTick, "A* searches are capped per tick");
         msPerTick.Should().BeLessThan(33.3, "500 monsters must fit comfortably inside a 30 Hz tick even on a slow CI runner");

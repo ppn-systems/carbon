@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -143,16 +143,11 @@ public sealed class MonsterDeathTests
             }
         }
 
-        Frame();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 600; i++)
-        {
-            Frame();
-        }
+        // A frame's squares are flushed by the next one's Clear. The first two flushes of a process run BlendState's
+        // equality for the first time, which allocates once each (prompt 269): the warm-up is far past them.
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, _ => Frame());
 
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        allocated.Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
 
         geometry.VertexCount.Should().Be(DeathCellPainter.FrameBudget * 4);
         DeathCellPainter.FrameBudget.Should().Be(160);

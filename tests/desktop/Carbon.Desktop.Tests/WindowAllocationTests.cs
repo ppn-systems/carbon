@@ -326,7 +326,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void Crafting_WithAHoveredItem_AllocatesNothing(bool overAnIngredient)
     {
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
-        _crafting.Select((ushort)recipe.Id);
+        _crafting.Browser.Select((ushort)recipe.Id);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 1);
         Vector2 mouse = CraftingModalLayout.Center(in target);
@@ -389,11 +389,12 @@ public sealed class WindowAllocationTests : IDisposable
         long unchanged = this.Allocated(() => this.DrawCodex(state));
 
         this.Discover(101U);
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        AllocationWindow window = AllocationProbe.Start();
         this.DrawCodex(state);
+        AllocationResult changed = window.Stop(1);
 
         unchanged.Should().Be(0L);
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BePositive("the row and the kill count are written again");
+        changed.Bytes.Should().BePositive("the row and the kill count are written again");
     }
 
     [Fact]
@@ -642,7 +643,7 @@ public sealed class WindowAllocationTests : IDisposable
             widget.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
-            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High, _font);
+            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
             widget.DrawText(_sprites, _skin, _fonts!, _world, Width, Height, mouse);
@@ -651,11 +652,15 @@ public sealed class WindowAllocationTests : IDisposable
         }).Should().Be(0L);
     }
 
-    [Fact]
-    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing()
+    [Theory]
+    [InlineData("")]
+    [InlineData("iron ")]
+    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing(string search)
     {
         HudUiState state = new() { IsCreativeMode = true };
-        CreativeCatalogPanel panel = new(state);
+        state.CreativeCatalog.SearchInput.SetText(search);
+        CreativeCatalogPanel panel = new(state.CreativeCatalog);
+        CatalogPointerCard card = new(panel);
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
         RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, 2);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
@@ -667,12 +672,12 @@ public sealed class WindowAllocationTests : IDisposable
             panel.DrawSkin(_sprites, _skin, _world, in layout, mouse);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
-            _ = panel.DrawGeometry(_geometry, _world, null, in layout, 1f, GraphicsQuality.High);
+            panel.DrawGeometry(_geometry, _world, null, in layout, 1f, GraphicsQuality.High);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
-            panel.DrawText(_sprites, _skin, _font, _font, in layout, UiPalette.TextOutline);
+            panel.DrawText(_sprites, _skin, _fonts!, in layout);
             _sprites.End();
-            panel.DrawCard(in frame, in layout);
+            card.Draw(in frame, in layout);
         }).Should().Be(0L);
     }
 
@@ -935,28 +940,8 @@ public sealed class WindowAllocationTests : IDisposable
         codex.OnStatus(status);
     }
 
-    // The smallest of several runs of frames: a runtime tier-up may allocate once on the measuring thread.
-    private long Allocated(Action frame)
-    {
-        for (int i = 0; i < 20; i++)
-        {
-            frame();
-        }
-
-        long smallest = long.MaxValue;
-        for (int round = 0; round < 5; round++)
-        {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++)
-            {
-                frame();
-            }
-
-            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
-        return smallest;
-    }
+    // What 50 frames allocate once the window is in steady state.
+    private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 
     private void DrawCodex(CodexModalState state) =>
         _codex.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, _world, null, state, Width, Height, null, 0f);

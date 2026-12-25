@@ -5459,6 +5459,1878 @@
           }
         }
       ]
+    },
+    "reach_side": {
+      "duration": 0.3,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.4, "travelEnd": 0.4, "activeEnd": 0.55 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.2,
+          "ease": "out",
+          "bones": {
+            "body": { "rotDeg": -3.0 },
+            "head": {},
+            "headgear": {},
+            "armFront": { "rotDeg": 12.0 },
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.4,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.4, "rotDeg": 9.0 },
+            "head": { "dx": 1.2, "dy": 0.3 },
+            "headgear": { "dx": 1.2, "dy": 0.3 },
+            "armFront": { "dx": 1.6, "dy": 0.4, "rotDeg": -90.0, "scaleY": 1.12 },
+            "armBack": { "rotDeg": 22.0 },
+            "legLeft": { "rotDeg": 12.0 },
+            "legRight": { "rotDeg": -18.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.68,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 1.2, "rotDeg": 8.0 },
+            "head": { "dx": 1.0 },
+            "headgear": { "dx": 1.0 },
+            "armFront": { "dx": 1.4, "rotDeg": -84.0, "scaleY": 1.08 },
+            "armBack": { "rotDeg": 18.0 },
+            "legLeft": { "rotDeg": 9.0 },
+            "legRight": { "rotDeg": -14.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "reach": {
+      "duration": 0.3,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.4, "travelEnd": 0.4, "activeEnd": 0.55 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.2,
+          "ease": "out",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": { "rotDeg": -14.0 },
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.4,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 0.8, "scaleX": 1.04, "scaleY": 0.96 },
+            "head": { "dy": 1.0 },
+            "headgear": { "dy": 1.0 },
+            "armFront": { "dx": -1.2, "dy": -1.4, "rotDeg": 62.0, "scaleY": 1.05 },
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.68,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 0.6 },
+            "head": { "dy": 0.8 },
+            "headgear": { "dy": 0.8 },
+            "armFront": { "dx": -1.0, "dy": -1.2, "rotDeg": 56.0 },
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "reach_both_side": {
+      "duration": 0.3,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.4, "travelEnd": 0.4, "activeEnd": 0.55 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.2,
+          "ease": "out",
+          "bones": {
+            "body": { "rotDeg": -3.0 },
+            "head": {},
+            "headgear": {},
+            "armFront": { "rotDeg": 14.0 },
+            "armBack": { "rotDeg": 14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.4,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.4, "dy": 1.2, "rotDeg": 17.0 },
+            "head": { "dx": 2.0, "dy": 1.6 },
+            "headgear": { "dx": 2.0, "dy": 1.6 },
+            "armFront": { "dx": 1.8, "dy": 1.2, "rotDeg": -62.0, "scaleY": 1.12 },
+            "armBack": { "dx": 3.2, "dy": 1.2, "rotDeg": -70.0, "scaleY": 1.12 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -14.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.68,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 1.2, "dy": 1.0, "rotDeg": 14.0 },
+            "head": { "dx": 1.8, "dy": 1.3 },
+            "headgear": { "dx": 1.8, "dy": 1.3 },
+            "armFront": { "dx": 1.6, "dy": 0.6, "rotDeg": -72.0 },
+            "armBack": { "dx": 3.0, "dy": 0.6, "rotDeg": -80.0 },
+            "legLeft": { "rotDeg": 8.0 },
+            "legRight": { "rotDeg": -11.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "reach_both": {
+      "duration": 0.3,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.4, "travelEnd": 0.4, "activeEnd": 0.55 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.2,
+          "ease": "out",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": { "rotDeg": -20.0 },
+            "armBack": { "rotDeg": 20.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.4,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 1.8, "scaleX": 1.05, "scaleY": 0.94 },
+            "head": { "dy": 2.2 },
+            "headgear": { "dy": 2.2 },
+            "armFront": { "dx": -0.8, "dy": 1.4, "rotDeg": 44.0 },
+            "armBack": { "dx": 0.8, "dy": 1.4, "rotDeg": -44.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.68,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 1.2 },
+            "head": { "dy": 1.5 },
+            "headgear": { "dy": 1.5 },
+            "armFront": { "dy": 0.0, "rotDeg": 40.0 },
+            "armBack": { "dy": 0.0, "rotDeg": -40.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "hammer_side": {
+      "duration": 0.42,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.43, "travelEnd": 0.43, "activeEnd": 0.58 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.28,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": -0.8, "dy": -1.0, "rotDeg": -10.0 },
+            "head": { "dy": -0.8, "rotDeg": -8.0 },
+            "headgear": { "dy": -0.8, "rotDeg": -8.0 },
+            "armFront": { "dy": -1.4, "rotDeg": -165.0 },
+            "armBack": { "rotDeg": -30.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -10.0 },
+            "cape": { "rotDeg": -8.0 }
+          }
+        },
+        {
+          "t": 0.43,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.8, "dy": 1.8, "rotDeg": 15.0, "scaleX": 1.05, "scaleY": 0.94 },
+            "head": { "dx": 1.8, "dy": 1.8, "rotDeg": 10.0 },
+            "headgear": { "dx": 1.8, "dy": 1.8, "rotDeg": 10.0 },
+            "armFront": { "dx": 1.4, "dy": 1.8, "rotDeg": -58.0 },
+            "armBack": { "rotDeg": 24.0 },
+            "legLeft": { "rotDeg": 14.0 },
+            "legRight": { "rotDeg": -16.0 },
+            "cape": { "rotDeg": 14.0 }
+          }
+        },
+        {
+          "t": 0.62,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 1.2, "dy": 1.0, "rotDeg": 10.0 },
+            "head": { "dx": 1.0, "dy": 0.8 },
+            "headgear": { "dx": 1.0, "dy": 0.8 },
+            "armFront": { "dx": 1.0, "dy": 0.6, "rotDeg": -84.0 },
+            "armBack": { "rotDeg": 14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "hammer": {
+      "duration": 0.42,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.43, "travelEnd": 0.43, "activeEnd": 0.58 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.28,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": -1.2, "scaleX": 0.97, "scaleY": 1.04 },
+            "head": { "dy": -1.0 },
+            "headgear": { "dy": -1.0 },
+            "armFront": { "dy": -2.0, "rotDeg": -158.0 },
+            "armBack": { "rotDeg": 22.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -4.0 }
+          }
+        },
+        {
+          "t": 0.43,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 2.0, "scaleX": 1.08, "scaleY": 0.92 },
+            "head": { "dy": 2.6 },
+            "headgear": { "dy": 2.6 },
+            "armFront": { "dx": -1.6, "dy": 1.6, "rotDeg": 34.0 },
+            "armBack": { "dy": 1.0, "rotDeg": -6.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": 3.0 }
+          }
+        },
+        {
+          "t": 0.62,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 1.0 },
+            "head": { "dy": 1.2 },
+            "headgear": { "dy": 1.2 },
+            "armFront": { "dy": 0.4, "rotDeg": -20.0 },
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "hammer_quick_side": {
+      "duration": 0.42,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.3, "travelEnd": 0.3, "activeEnd": 0.45 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "in",
+          "bones": {
+            "body": { "dx": -0.8, "dy": -1.0, "rotDeg": -10.0 },
+            "head": { "dy": -0.8, "rotDeg": -8.0 },
+            "headgear": { "dy": -0.8, "rotDeg": -8.0 },
+            "armFront": { "dy": -1.4, "rotDeg": -165.0 },
+            "armBack": { "rotDeg": -30.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -10.0 },
+            "cape": { "rotDeg": -8.0 }
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.8, "dy": 1.8, "rotDeg": 15.0, "scaleX": 1.05, "scaleY": 0.94 },
+            "head": { "dx": 1.8, "dy": 1.8, "rotDeg": 10.0 },
+            "headgear": { "dx": 1.8, "dy": 1.8, "rotDeg": 10.0 },
+            "armFront": { "dx": 1.4, "dy": 1.8, "rotDeg": -58.0 },
+            "armBack": { "rotDeg": 24.0 },
+            "legLeft": { "rotDeg": 14.0 },
+            "legRight": { "rotDeg": -16.0 },
+            "cape": { "rotDeg": 14.0 }
+          }
+        },
+        {
+          "t": 0.55,
+          "ease": "in",
+          "bones": {
+            "body": { "dx": -0.8, "dy": -1.0, "rotDeg": -10.0 },
+            "head": { "dy": -0.8, "rotDeg": -8.0 },
+            "headgear": { "dy": -0.8, "rotDeg": -8.0 },
+            "armFront": { "dy": -1.4, "rotDeg": -165.0 },
+            "armBack": { "rotDeg": -30.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -10.0 },
+            "cape": { "rotDeg": -8.0 }
+          }
+        },
+        {
+          "t": 0.75,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.8, "dy": 1.8, "rotDeg": 15.0, "scaleX": 1.05, "scaleY": 0.94 },
+            "head": { "dx": 1.8, "dy": 1.8, "rotDeg": 10.0 },
+            "headgear": { "dx": 1.8, "dy": 1.8, "rotDeg": 10.0 },
+            "armFront": { "dx": 1.4, "dy": 1.8, "rotDeg": -58.0 },
+            "armBack": { "rotDeg": 24.0 },
+            "legLeft": { "rotDeg": 14.0 },
+            "legRight": { "rotDeg": -16.0 },
+            "cape": { "rotDeg": 14.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "hammer_quick": {
+      "duration": 0.42,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.3, "travelEnd": 0.3, "activeEnd": 0.45 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "in",
+          "bones": {
+            "body": { "dy": -1.2, "scaleX": 0.97, "scaleY": 1.04 },
+            "head": { "dy": -1.0 },
+            "headgear": { "dy": -1.0 },
+            "armFront": { "dy": -2.0, "rotDeg": -158.0 },
+            "armBack": { "rotDeg": 22.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -4.0 }
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 2.0, "scaleX": 1.08, "scaleY": 0.92 },
+            "head": { "dy": 2.6 },
+            "headgear": { "dy": 2.6 },
+            "armFront": { "dx": -1.6, "dy": 1.6, "rotDeg": 34.0 },
+            "armBack": { "dy": 1.0, "rotDeg": -6.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": 3.0 }
+          }
+        },
+        {
+          "t": 0.55,
+          "ease": "in",
+          "bones": {
+            "body": { "dy": -1.2, "scaleX": 0.97, "scaleY": 1.04 },
+            "head": { "dy": -1.0 },
+            "headgear": { "dy": -1.0 },
+            "armFront": { "dy": -2.0, "rotDeg": -158.0 },
+            "armBack": { "rotDeg": 22.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -4.0 }
+          }
+        },
+        {
+          "t": 0.75,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 2.0, "scaleX": 1.08, "scaleY": 0.92 },
+            "head": { "dy": 2.6 },
+            "headgear": { "dy": 2.6 },
+            "armFront": { "dx": -1.6, "dy": 1.6, "rotDeg": 34.0 },
+            "armBack": { "dy": 1.0, "rotDeg": -6.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": 3.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "fell_side": {
+      "duration": 0.48,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.46, "travelEnd": 0.46, "activeEnd": 0.61 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "in",
+          "bones": {
+            "body": { "dx": -1.6, "rotDeg": -14.0 },
+            "head": { "dx": -1.2, "rotDeg": -5.0 },
+            "headgear": { "dx": -1.2, "rotDeg": -5.0 },
+            "armFront": { "dx": -0.6, "dy": -1.0, "rotDeg": 72.0 },
+            "armBack": { "dx": 2.4, "dy": -1.0, "rotDeg": 64.0 },
+            "legLeft": { "rotDeg": 14.0 },
+            "legRight": { "rotDeg": -14.0 },
+            "cape": { "rotDeg": -14.0 }
+          }
+        },
+        {
+          "t": 0.46,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 2.4, "dy": 1.4, "rotDeg": 15.0, "scaleX": 1.05, "scaleY": 0.95 },
+            "head": { "dx": 2.2, "dy": 1.2, "rotDeg": 8.0 },
+            "headgear": { "dx": 2.2, "dy": 1.2, "rotDeg": 8.0 },
+            "armFront": { "dx": 1.8, "rotDeg": -86.0 },
+            "armBack": { "dx": 3.2, "rotDeg": -78.0 },
+            "legLeft": { "rotDeg": 16.0 },
+            "legRight": { "rotDeg": -22.0 },
+            "cape": { "rotDeg": 22.0 }
+          }
+        },
+        {
+          "t": 0.64,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 2.0, "dy": 1.0, "rotDeg": 12.0 },
+            "head": { "dx": 1.8, "dy": 0.9 },
+            "headgear": { "dx": 1.8, "dy": 0.9 },
+            "armFront": { "dx": 1.2, "rotDeg": -128.0 },
+            "armBack": { "dx": 3.0, "rotDeg": -112.0 },
+            "legLeft": { "rotDeg": 13.0 },
+            "legRight": { "rotDeg": -18.0 },
+            "cape": { "rotDeg": 12.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "fell": {
+      "duration": 0.48,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.46, "travelEnd": 0.46, "activeEnd": 0.61 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "in",
+          "bones": {
+            "body": { "dx": -1.6, "rotDeg": -9.0 },
+            "head": { "dx": -1.4, "rotDeg": -6.0 },
+            "headgear": { "dx": -1.4, "rotDeg": -6.0 },
+            "armFront": { "dx": -1.0, "dy": 0.4, "rotDeg": 78.0 },
+            "armBack": { "dy": 0.4, "rotDeg": 88.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -6.0 }
+          }
+        },
+        {
+          "t": 0.46,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.8, "dy": 1.4, "rotDeg": 8.0, "scaleX": 1.06, "scaleY": 0.94 },
+            "head": { "dx": 1.6, "dy": 1.6, "rotDeg": 5.0 },
+            "headgear": { "dx": 1.6, "dy": 1.6, "rotDeg": 5.0 },
+            "armFront": { "dx": 0.6, "dy": 0.6, "rotDeg": -88.0 },
+            "armBack": { "dx": 1.2, "dy": 0.6, "rotDeg": -82.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": 8.0 }
+          }
+        },
+        {
+          "t": 0.64,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 1.2, "dy": 0.8, "rotDeg": 6.0 },
+            "head": { "dx": 1.0, "dy": 1.0 },
+            "headgear": { "dx": 1.0, "dy": 1.0 },
+            "armFront": { "dy": 0.2, "rotDeg": -108.0 },
+            "armBack": { "rotDeg": -60.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "till_side": {
+      "duration": 0.55,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.45, "travelEnd": 0.45, "activeEnd": 0.6 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "in",
+          "bones": {
+            "body": { "dy": -1.0, "rotDeg": -12.0 },
+            "head": { "dy": -0.8, "rotDeg": -8.0 },
+            "headgear": { "dy": -0.8, "rotDeg": -8.0 },
+            "armFront": { "dy": -1.4, "rotDeg": -188.0 },
+            "armBack": { "dx": 2.4, "dy": -1.0, "rotDeg": -158.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -10.0 },
+            "cape": { "rotDeg": -10.0 }
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 2.0, "dy": 2.8, "rotDeg": 27.0 },
+            "head": { "dx": 3.0, "dy": 3.2, "rotDeg": 12.0 },
+            "headgear": { "dx": 3.0, "dy": 3.2, "rotDeg": 12.0 },
+            "armFront": { "dx": 2.2, "dy": 2.6, "rotDeg": -52.0 },
+            "armBack": { "dx": 3.8, "dy": 2.6, "rotDeg": -58.0 },
+            "legLeft": { "rotDeg": 18.0 },
+            "legRight": { "rotDeg": -20.0 },
+            "cape": { "rotDeg": 18.0 }
+          }
+        },
+        {
+          "t": 0.72,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": -0.6, "dy": 2.2, "rotDeg": 14.0 },
+            "head": { "dx": 0.8, "dy": 2.4 },
+            "headgear": { "dx": 0.8, "dy": 2.4 },
+            "armFront": { "dy": 2.0, "rotDeg": -14.0 },
+            "armBack": { "dx": 2.0, "dy": 2.0, "rotDeg": -22.0 },
+            "legLeft": { "rotDeg": 12.0 },
+            "legRight": { "rotDeg": -14.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "till": {
+      "duration": 0.55,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.45, "travelEnd": 0.45, "activeEnd": 0.6 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "in",
+          "bones": {
+            "body": { "dy": -1.6, "scaleX": 0.96, "scaleY": 1.05 },
+            "head": { "dy": -1.6 },
+            "headgear": { "dy": -1.6 },
+            "armFront": { "dx": -1.0, "dy": -2.4, "rotDeg": -168.0 },
+            "armBack": { "dx": 1.0, "dy": -2.4, "rotDeg": 168.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -5.0 }
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 3.2, "scaleX": 1.09, "scaleY": 0.89 },
+            "head": { "dy": 4.4 },
+            "headgear": { "dy": 4.4 },
+            "armFront": { "dx": -1.4, "dy": 3.0, "rotDeg": 38.0 },
+            "armBack": { "dx": 1.4, "dy": 3.0, "rotDeg": -38.0 },
+            "legLeft": { "rotDeg": 8.0 },
+            "legRight": { "rotDeg": -8.0 },
+            "cape": { "rotDeg": 6.0 }
+          }
+        },
+        {
+          "t": 0.72,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 2.2, "scaleX": 1.04, "scaleY": 0.95 },
+            "head": { "dy": 3.0 },
+            "headgear": { "dy": 3.0 },
+            "armFront": { "dy": 2.2, "rotDeg": 22.0, "scaleY": 0.82 },
+            "armBack": { "dy": 2.2, "rotDeg": -22.0, "scaleY": 0.82 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "sow_side": {
+      "duration": 0.45,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.45, "travelEnd": 0.45, "activeEnd": 0.6 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.24,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": -0.6, "rotDeg": -8.0 },
+            "head": { "rotDeg": 4.0 },
+            "headgear": { "rotDeg": 4.0 },
+            "armFront": { "dy": 0.8, "rotDeg": 42.0 },
+            "armBack": { "rotDeg": -18.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.2, "rotDeg": 8.0 },
+            "head": { "dx": 1.0, "dy": -0.2 },
+            "headgear": { "dx": 1.0, "dy": -0.2 },
+            "armFront": { "dx": 1.4, "rotDeg": -78.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 24.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -14.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.68,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 1.0, "rotDeg": 6.0 },
+            "head": { "dx": 0.8 },
+            "headgear": { "dx": 0.8 },
+            "armFront": { "dx": 1.0, "dy": -0.8, "rotDeg": -132.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 18.0 },
+            "legLeft": { "rotDeg": 8.0 },
+            "legRight": { "rotDeg": -10.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "sow": {
+      "duration": 0.45,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.45, "travelEnd": 0.45, "activeEnd": 0.6 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.24,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 0.6, "rotDeg": 6.0 },
+            "head": { "rotDeg": 5.0 },
+            "headgear": { "rotDeg": 5.0 },
+            "armFront": { "dx": -1.4, "dy": 1.0, "rotDeg": 52.0 },
+            "armBack": { "rotDeg": 14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "out",
+          "bones": {
+            "body": { "rotDeg": -3.0 },
+            "head": { "rotDeg": -3.0 },
+            "headgear": { "rotDeg": -3.0 },
+            "armFront": { "dy": -0.6, "rotDeg": -62.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 18.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.68,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": -0.8, "rotDeg": -7.0 },
+            "head": { "rotDeg": -6.0 },
+            "headgear": { "rotDeg": -6.0 },
+            "armFront": { "dy": -1.4, "rotDeg": -128.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 12.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "pour_side": {
+      "duration": 0.8,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.25, "travelEnd": 0.25, "activeEnd": 0.81 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.25,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 0.8, "dy": 1.2, "rotDeg": 11.0 },
+            "head": { "dx": 1.6, "dy": 1.8, "rotDeg": 12.0 },
+            "headgear": { "dx": 1.6, "dy": 1.8, "rotDeg": 12.0 },
+            "armFront": { "dx": 3.4, "dy": 1.0, "rotDeg": -88.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 20.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -12.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.5,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 0.8, "dy": 1.2, "rotDeg": 11.0 },
+            "head": { "dx": 1.6, "dy": 1.8, "rotDeg": 12.0 },
+            "headgear": { "dx": 1.6, "dy": 1.8, "rotDeg": 12.0 },
+            "armFront": { "dx": 3.4, "dy": 1.0, "rotDeg": -80.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 20.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -12.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.8,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 0.8, "dy": 1.2, "rotDeg": 11.0 },
+            "head": { "dx": 1.6, "dy": 1.8, "rotDeg": 12.0 },
+            "headgear": { "dx": 1.6, "dy": 1.8, "rotDeg": 12.0 },
+            "armFront": { "dx": 3.4, "dy": 1.0, "rotDeg": -86.0, "scaleY": 1.1 },
+            "armBack": { "rotDeg": 20.0 },
+            "legLeft": { "rotDeg": 10.0 },
+            "legRight": { "rotDeg": -12.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "pour": {
+      "duration": 0.8,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.25, "travelEnd": 0.25, "activeEnd": 0.81 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.25,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 1.4, "scaleX": 1.04, "scaleY": 0.96 },
+            "head": { "dy": 2.6 },
+            "headgear": { "dy": 2.6 },
+            "armFront": { "dx": 0.4, "dy": 0.4, "rotDeg": -28.0, "scaleY": 1.0 },
+            "armBack": { "dy": 1.0, "rotDeg": -14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.5,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 1.4, "scaleX": 1.04, "scaleY": 0.96 },
+            "head": { "dy": 2.6 },
+            "headgear": { "dy": 2.6 },
+            "armFront": { "dx": 0.4, "dy": 0.4, "rotDeg": -20.0, "scaleY": 1.0 },
+            "armBack": { "dy": 1.0, "rotDeg": -14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.8,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 1.4, "scaleX": 1.04, "scaleY": 0.96 },
+            "head": { "dy": 2.6 },
+            "headgear": { "dy": 2.6 },
+            "armFront": { "dx": 0.4, "dy": 0.4, "rotDeg": -26.0, "scaleY": 1.0 },
+            "armBack": { "dy": 1.0, "rotDeg": -14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "pluck_side": {
+      "duration": 0.4,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.42, "travelEnd": 0.42, "activeEnd": 0.57 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.42,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.0, "dy": 4.0, "rotDeg": 44.0 },
+            "head": { "dx": 5.0, "dy": 6.2, "rotDeg": 16.0 },
+            "headgear": { "dx": 5.0, "dy": 6.2, "rotDeg": 16.0 },
+            "armFront": { "dx": 4.6, "dy": 5.4, "rotDeg": -30.0, "scaleY": 1.12 },
+            "armBack": { "dx": 3.0, "dy": 3.0, "rotDeg": 46.0 },
+            "legLeft": { "dy": 1.4, "rotDeg": 22.0, "scaleY": 0.86 },
+            "legRight": { "dy": 1.4, "rotDeg": -22.0, "scaleY": 0.86 },
+            "cape": { "rotDeg": 26.0 }
+          }
+        },
+        {
+          "t": 0.58,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 0.8, "dy": 3.6, "rotDeg": 38.0 },
+            "head": { "dx": 4.4, "dy": 5.4, "rotDeg": 12.0 },
+            "headgear": { "dx": 4.4, "dy": 5.4, "rotDeg": 12.0 },
+            "armFront": { "dx": 4.2, "dy": 4.8, "rotDeg": -34.0 },
+            "armBack": { "dx": 2.6, "dy": 2.6, "rotDeg": 40.0 },
+            "legLeft": { "dy": 1.2, "rotDeg": 20.0, "scaleY": 0.88 },
+            "legRight": { "dy": 1.2, "rotDeg": -20.0, "scaleY": 0.88 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.8,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 0.6, "rotDeg": 6.0 },
+            "head": { "dx": 0.6, "dy": 0.6 },
+            "headgear": { "dx": 0.6, "dy": 0.6 },
+            "armFront": { "dy": 0.4, "rotDeg": 26.0 },
+            "armBack": { "rotDeg": 6.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "pluck": {
+      "duration": 0.4,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.42, "travelEnd": 0.42, "activeEnd": 0.57 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.42,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 5.0, "scaleX": 1.12, "scaleY": 0.82 },
+            "head": { "dy": 7.2, "rotDeg": 6.0 },
+            "headgear": { "dy": 7.2, "rotDeg": 6.0 },
+            "armFront": { "dx": -1.0, "dy": 6.0, "rotDeg": 30.0, "scaleY": 1.1 },
+            "armBack": { "dy": 4.0, "rotDeg": 30.0 },
+            "legLeft": { "dy": 2.9, "rotDeg": 16.0, "scaleY": 0.72 },
+            "legRight": { "dy": 2.9, "rotDeg": -16.0, "scaleY": 0.72 },
+            "cape": { "rotDeg": 4.0 }
+          }
+        },
+        {
+          "t": 0.58,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 4.4, "scaleX": 1.1, "scaleY": 0.84 },
+            "head": { "dy": 6.4 },
+            "headgear": { "dy": 6.4 },
+            "armFront": { "dx": -1.0, "dy": 5.2, "rotDeg": 32.0 },
+            "armBack": { "dy": 3.6, "rotDeg": 26.0 },
+            "legLeft": { "dy": 2.6, "rotDeg": 14.0, "scaleY": 0.74 },
+            "legRight": { "dy": 2.6, "rotDeg": -14.0, "scaleY": 0.74 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.8,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 0.8 },
+            "head": { "dy": 0.8 },
+            "headgear": { "dy": 0.8 },
+            "armFront": { "dx": -2.0, "dy": 0.6, "rotDeg": 30.0, "scaleY": 0.75 },
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "dig_side": {
+      "duration": 0.7,
+      "loop": true,
+      "blendIn": 0.08,
+      "phaseMarks": { "windupEnd": 0.34, "travelEnd": 0.34, "activeEnd": 0.49 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 0.4, "rotDeg": 6.0 },
+            "head": { "dx": 0.8, "dy": 0.6 },
+            "headgear": { "dx": 0.8, "dy": 0.6 },
+            "armFront": { "dy": 0.4, "rotDeg": -64.0 },
+            "armBack": { "dx": 2.6, "rotDeg": -56.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.22,
+          "ease": "in",
+          "bones": {
+            "body": { "dy": -0.8, "rotDeg": 2.0 },
+            "head": { "dy": -0.6 },
+            "headgear": { "dy": -0.6 },
+            "armFront": { "dx": 0.6, "dy": -1.0, "rotDeg": -108.0 },
+            "armBack": { "dx": 3.0, "dy": -1.0, "rotDeg": -96.0 },
+            "legLeft": {},
+            "legRight": { "dy": -1.6, "rotDeg": -42.0, "scaleY": 0.9 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.34,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": 1.8, "dy": 2.8, "rotDeg": 26.0 },
+            "head": { "dx": 2.8, "dy": 3.2, "rotDeg": 12.0 },
+            "headgear": { "dx": 2.8, "dy": 3.2, "rotDeg": 12.0 },
+            "armFront": { "dx": 2.0, "dy": 3.0, "rotDeg": -40.0 },
+            "armBack": { "dx": 3.8, "dy": 3.0, "rotDeg": -46.0 },
+            "legLeft": { "rotDeg": 14.0 },
+            "legRight": { "dy": 1.0, "rotDeg": -24.0, "scaleY": 0.84 },
+            "cape": { "rotDeg": 16.0 }
+          }
+        },
+        {
+          "t": 0.52,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dx": 1.4, "dy": 2.4, "rotDeg": 22.0 },
+            "head": { "dx": 2.4, "dy": 2.6 },
+            "headgear": { "dx": 2.4, "dy": 2.6 },
+            "armFront": { "dx": 1.6, "dy": 2.6, "rotDeg": -34.0 },
+            "armBack": { "dx": 3.4, "dy": 2.6, "rotDeg": -40.0 },
+            "legLeft": { "rotDeg": 12.0 },
+            "legRight": { "rotDeg": -16.0 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.72,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": -1.6, "dy": -0.6, "rotDeg": -15.0 },
+            "head": { "dx": -1.4, "rotDeg": -8.0 },
+            "headgear": { "dx": -1.4, "rotDeg": -8.0 },
+            "armFront": { "dy": -1.0, "rotDeg": -142.0 },
+            "armBack": { "dx": 2.2, "dy": -1.0, "rotDeg": -126.0 },
+            "legLeft": { "rotDeg": 8.0 },
+            "legRight": { "rotDeg": -8.0 },
+            "cape": { "rotDeg": -12.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 0.4, "rotDeg": 6.0 },
+            "head": { "dx": 0.8, "dy": 0.6 },
+            "headgear": { "dx": 0.8, "dy": 0.6 },
+            "armFront": { "dy": 0.4, "rotDeg": -64.0 },
+            "armBack": { "dx": 2.6, "rotDeg": -56.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "dig": {
+      "duration": 0.7,
+      "loop": true,
+      "blendIn": 0.08,
+      "phaseMarks": { "windupEnd": 0.34, "travelEnd": 0.34, "activeEnd": 0.49 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 0.6 },
+            "head": { "dy": 1.0 },
+            "headgear": { "dy": 1.0 },
+            "armFront": { "dy": 0.4, "rotDeg": 34.0 },
+            "armBack": { "dy": 0.4, "rotDeg": -34.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.22,
+          "ease": "in",
+          "bones": {
+            "body": { "dy": -1.2, "scaleY": 1.03 },
+            "head": { "dy": -1.2 },
+            "headgear": { "dy": -1.2 },
+            "armFront": { "dx": -1.6, "dy": -3.2, "rotDeg": 52.0, "scaleY": 0.85 },
+            "armBack": { "dx": 1.6, "dy": -3.2, "rotDeg": -52.0, "scaleY": 0.85 },
+            "legLeft": {},
+            "legRight": { "dy": -2.6, "rotDeg": -6.0, "scaleY": 0.8 },
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.34,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 3.6, "scaleX": 1.09, "scaleY": 0.88 },
+            "head": { "dy": 4.8 },
+            "headgear": { "dy": 4.8 },
+            "armFront": { "dx": -1.2, "dy": 4.0, "rotDeg": 30.0 },
+            "armBack": { "dx": 1.2, "dy": 4.0, "rotDeg": -30.0 },
+            "legLeft": {},
+            "legRight": { "dy": 1.8, "scaleY": 0.8 },
+            "cape": { "rotDeg": 4.0 }
+          }
+        },
+        {
+          "t": 0.52,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 3.0, "scaleX": 1.06, "scaleY": 0.92 },
+            "head": { "dy": 4.0 },
+            "headgear": { "dy": 4.0 },
+            "armFront": { "dx": -1.0, "dy": 3.2, "rotDeg": 30.0 },
+            "armBack": { "dx": 1.0, "dy": 3.2, "rotDeg": -30.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.72,
+          "ease": "out",
+          "bones": {
+            "body": { "dx": -2.0, "dy": -0.8, "rotDeg": -12.0 },
+            "head": { "dx": -1.8, "dy": -0.6, "rotDeg": -8.0 },
+            "headgear": { "dx": -1.8, "dy": -0.6, "rotDeg": -8.0 },
+            "armFront": { "dx": -2.0, "dy": -1.4, "rotDeg": 92.0 },
+            "armBack": { "dy": -1.4, "rotDeg": 132.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -8.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 0.6 },
+            "head": { "dy": 1.0 },
+            "headgear": { "dy": 1.0 },
+            "armFront": { "dy": 0.4, "rotDeg": 34.0 },
+            "armBack": { "dy": 0.4, "rotDeg": -34.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "kneel_side": {
+      "duration": 1.2,
+      "loop": false,
+      "blendIn": 0.08,
+      "phaseMarks": { "windupEnd": 0.35, "travelEnd": 0.35, "activeEnd": 0.5 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 5.4, "rotDeg": 8.0 },
+            "head": { "dx": 2.0, "dy": 7.2, "rotDeg": 24.0 },
+            "headgear": { "dx": 2.0, "dy": 7.2, "rotDeg": 24.0 },
+            "armFront": { "dx": 1.4, "dy": 5.0, "rotDeg": -52.0, "scaleY": 0.85 },
+            "armBack": { "dx": 3.2, "dy": 5.0, "rotDeg": -62.0, "scaleY": 0.85 },
+            "legLeft": { "dx": -0.6, "dy": 8.0, "rotDeg": 84.0, "scaleY": 1.0 },
+            "legRight": { "dx": 3.4, "dy": 5.2, "rotDeg": -10.0, "scaleY": 0.5 },
+            "cape": { "rotDeg": 16.0 }
+          }
+        },
+        {
+          "t": 0.78,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 5.4, "rotDeg": 8.0 },
+            "head": { "dx": 2.0, "dy": 7.2, "rotDeg": 24.0 },
+            "headgear": { "dx": 2.0, "dy": 7.2, "rotDeg": 24.0 },
+            "armFront": { "dx": 1.4, "dy": 5.0, "rotDeg": -52.0, "scaleY": 0.85 },
+            "armBack": { "dx": 3.2, "dy": 5.0, "rotDeg": -62.0, "scaleY": 0.85 },
+            "legLeft": { "dx": -0.6, "dy": 8.0, "rotDeg": 84.0, "scaleY": 1.0 },
+            "legRight": { "dx": 3.4, "dy": 5.2, "rotDeg": -10.0, "scaleY": 0.5 },
+            "cape": { "rotDeg": 16.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "kneel": {
+      "duration": 1.2,
+      "loop": false,
+      "blendIn": 0.08,
+      "phaseMarks": { "windupEnd": 0.35, "travelEnd": 0.35, "activeEnd": 0.5 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": 5.0, "scaleX": 1.02, "scaleY": 0.98 },
+            "head": { "dy": 7.8 },
+            "headgear": { "dy": 7.8 },
+            "armFront": { "dx": -1.6, "dy": 4.6, "rotDeg": 50.0, "scaleY": 0.75 },
+            "armBack": { "dx": 1.6, "dy": 4.6, "rotDeg": -50.0, "scaleY": 0.75 },
+            "legLeft": { "dx": -1.0, "dy": 5.2, "scaleY": 0.5 },
+            "legRight": { "dx": 1.0, "dy": 7.4, "rotDeg": -78.0, "scaleY": 0.6 },
+            "cape": { "rotDeg": 2.0 }
+          }
+        },
+        {
+          "t": 0.78,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": 5.0, "scaleX": 1.02, "scaleY": 0.98 },
+            "head": { "dy": 7.8 },
+            "headgear": { "dy": 7.8 },
+            "armFront": { "dx": -1.6, "dy": 4.6, "rotDeg": 50.0, "scaleY": 0.75 },
+            "armBack": { "dx": 1.6, "dy": 4.6, "rotDeg": -50.0, "scaleY": 0.75 },
+            "legLeft": { "dx": -1.0, "dy": 5.2, "scaleY": 0.5 },
+            "legRight": { "dx": 1.0, "dy": 7.4, "rotDeg": -78.0, "scaleY": 0.6 },
+            "cape": { "rotDeg": 2.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "drink_side": {
+      "duration": 0.6,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.35, "travelEnd": 0.35, "activeEnd": 0.5 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "body": { "dy": -0.4, "rotDeg": -6.0 },
+            "head": { "dx": -0.6, "dy": -0.4, "rotDeg": -16.0 },
+            "headgear": { "dx": -0.6, "dy": -0.4, "rotDeg": -16.0 },
+            "armFront": { "dy": -2.6, "rotDeg": -112.0, "scaleY": 0.82 },
+            "armBack": { "rotDeg": 14.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.55,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": -0.6, "rotDeg": -9.0 },
+            "head": { "dx": -1.2, "dy": -0.4, "rotDeg": -26.0 },
+            "headgear": { "dx": -1.2, "dy": -0.4, "rotDeg": -26.0 },
+            "armFront": { "dy": -3.2, "rotDeg": -132.0, "scaleY": 0.82 },
+            "armBack": { "rotDeg": 20.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -6.0 }
+          }
+        },
+        {
+          "t": 0.74,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": -0.6, "rotDeg": -9.0 },
+            "head": { "dx": -1.1, "dy": -0.4, "rotDeg": -24.0 },
+            "headgear": { "dx": -1.1, "dy": -0.4, "rotDeg": -24.0 },
+            "armFront": { "dy": -3.0, "rotDeg": -130.0, "scaleY": 0.82 },
+            "armBack": { "rotDeg": 18.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
+    },
+    "drink": {
+      "duration": 0.6,
+      "loop": false,
+      "blendIn": 0.06,
+      "phaseMarks": { "windupEnd": 0.35, "travelEnd": 0.35, "activeEnd": 0.5 },
+      "tracks": [
+        {
+          "t": 0.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "out",
+          "bones": {
+            "body": {},
+            "head": { "dy": -1.0 },
+            "headgear": { "dy": -1.0 },
+            "armFront": { "dx": -1.0, "dy": -1.6, "rotDeg": 138.0, "scaleY": 0.72 },
+            "armBack": { "rotDeg": 12.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 0.55,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": -0.8, "scaleY": 1.03 },
+            "head": { "dy": -2.0, "rotDeg": -7.0 },
+            "headgear": { "dy": -2.0, "rotDeg": -7.0 },
+            "armFront": { "dx": -1.4, "dy": -2.6, "rotDeg": 152.0, "scaleY": 0.72 },
+            "armBack": { "rotDeg": 24.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": { "rotDeg": -3.0 }
+          }
+        },
+        {
+          "t": 0.74,
+          "ease": "inOut",
+          "bones": {
+            "body": { "dy": -0.7, "scaleY": 1.02 },
+            "head": { "dy": -1.8, "rotDeg": -6.0 },
+            "headgear": { "dy": -1.8, "rotDeg": -6.0 },
+            "armFront": { "dx": -1.4, "dy": -2.4, "rotDeg": 150.0, "scaleY": 0.72 },
+            "armBack": { "rotDeg": 22.0 },
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        },
+        {
+          "t": 1.0,
+          "ease": "inOut",
+          "bones": {
+            "body": {},
+            "head": {},
+            "headgear": {},
+            "armFront": {},
+            "armBack": {},
+            "legLeft": {},
+            "legRight": {},
+            "cape": {}
+          }
+        }
+      ]
     }
   },
   "supportsModularHuman": true

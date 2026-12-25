@@ -24,7 +24,8 @@ internal sealed class ChatAutocompleteController
 
     private IReadOnlyList<CommandTreeEntry> _availableCommands = [];
     private IReadOnlyList<CommandTreeEntry>? _lastSuggestedCommands;
-    private string _lastSuggestedInput = string.Empty;
+    private string? _lastSuggestedInput;
+    private int _lastSuggestedCaret;
     private int _lastCommandCount = -1;
     private int _lastSourcesVersion = -1;
     private int _selectedIndex;
@@ -58,13 +59,14 @@ internal sealed class ChatAutocompleteController
         {
             _suggestions.Clear();
             _hint.Clear();
-            _lastSuggestedInput = string.Empty;
+            _lastSuggestedInput = null;
             _selectedIndex = 0;
             _scrollOffset = 0;
             return;
         }
 
-        if (string.Equals(_lastSuggestedInput, state.Draft.Text, StringComparison.Ordinal) &&
+        bool sameInput = _lastSuggestedCaret == state.Draft.Caret && string.Equals(_lastSuggestedInput, state.Draft.Text, StringComparison.Ordinal);
+        if (sameInput &&
             ReferenceEquals(_lastSuggestedCommands, _availableCommands) &&
             _lastCommandCount == _availableCommands.Count &&
             _lastSourcesVersion == _sources.Version)
@@ -72,15 +74,16 @@ internal sealed class ChatAutocompleteController
             return;
         }
 
-        if (!string.Equals(_lastSuggestedInput, state.Draft.Text, StringComparison.Ordinal))
+        if (!sameInput)
         {
             _selectedIndex = 0;
             _scrollOffset = 0;
         }
 
         CommandCompletionContext context = _sources.Context;
-        CommandCompletion.Populate(state.Draft.Text, _availableCommands, in context, _suggestions, _hint);
+        CommandCompletion.Populate(state.Draft.Text[..state.Draft.Caret], _availableCommands, in context, _suggestions, _hint);
         _lastSuggestedInput = state.Draft.Text;
+        _lastSuggestedCaret = state.Draft.Caret;
         _lastSuggestedCommands = _availableCommands;
         _lastCommandCount = _availableCommands.Count;
         _lastSourcesVersion = _sources.Version;
@@ -187,12 +190,12 @@ internal sealed class ChatAutocompleteController
             return;
         }
 
-        string updated = CommandCompletion.Apply(state.Draft.Text, _suggestions[index]);
-        state.InputLine.Replace(updated);
+        (string line, int caret) = CommandCompletion.Apply(state.Draft.Text, state.Draft.Caret, _suggestions[index]);
+        state.InputLine.Complete(line, caret);
         state.History.ResetNavigation();
         _selectedIndex = 0;
         _scrollOffset = 0;
-        _lastSuggestedInput = string.Empty;
+        _lastSuggestedInput = null;
         this.RefreshIfNeeded(state);
     }
 

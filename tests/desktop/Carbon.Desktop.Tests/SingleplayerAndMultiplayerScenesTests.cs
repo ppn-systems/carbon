@@ -670,7 +670,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     {
         for (int i = 0; i < 128; i++)
         {
-            _input.BackspaceTyped += Raise.Event<Action>();
+            _input.EditingKeyTyped += Raise.Event<Action<EditingKeyPress>>(new EditingKeyPress(EditingKey.Backspace));
         }
 
         foreach (char ch in text)

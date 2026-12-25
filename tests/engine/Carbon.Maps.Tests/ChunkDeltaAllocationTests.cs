@@ -43,19 +43,5 @@ public sealed class ChunkDeltaAllocationTests
     private static ChunkDelta EverySection() =>
         ChunkDelta.Deserialize(Convert.FromHexString(StoredFormatTests.ChunkWithEverySection), 100UL, TestStructures.Shipped);
 
-    private static long Allocated(Action action)
-    {
-        for (int i = 0; i < WarmUp; i++)
-        {
-            action();
-        }
-
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < Rounds; i++)
-        {
-            action();
-        }
-
-        return GC.GetAllocatedBytesForCurrentThread() - before;
-    }
+    private static long Allocated(Action action) => AllocationProbe.Measure(Rounds, WarmUp, _ => action()).Bytes;
 }

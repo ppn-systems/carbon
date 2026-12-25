@@ -19,6 +19,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -88,15 +89,15 @@ public sealed class ActorsAndLootTests
         LootDropTracker tracker = new();
         List<RemoteEntityView> drops = [.. Enumerable.Range(1, 64).Select(i => Drop((ulong)i, new Vector2(i * 3f, 0f)))];
         tracker.Observe([], Vector2.Zero, 0f);
-        long allocated = -1L;
+        AllocationResult allocated = default;
+        int pass = 0;
 
         _ = capture.Draw(batch =>
         {
             batch.MinLineThickness = Pixel;
-            for (int pass = 0; pass < 2; pass++) // the first pass warms the art and the statics up
+            allocated = AllocationProbe.Measure(1, warmupIterations: 60, _ =>
             {
-                long before = GC.GetAllocatedBytesForCurrentThread();
-                tracker.Observe(drops, Vector2.Zero, 5f + pass);
+                tracker.Observe(drops, Vector2.Zero, 5f + Math.Min(pass++, 1));
                 for (int i = 0; i < drops.Count; i++)
                 {
                     RemoteEntityView drop = drops[i];
@@ -104,12 +105,10 @@ public sealed class ActorsAndLootTests
                     LootDropRenderer.DrawGround(batch, in drop, in look);
                     LootDropRenderer.Draw(batch, s_art, in drop, in look);
                 }
-
-                allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            }
+            });
         });
 
-        allocated.Should().Be(0L);
+        allocated.Bytes.Should().Be(0L, allocated.ToString());
     }
 
     [Theory]
