@@ -137,6 +137,9 @@ menu_start_out     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=start
 menu_login         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login
 menu_register      | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=register
 menu_server        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=server
+menu_profile       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile
+menu_options       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=options
+menu_worlds        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=singleplayer
 
 # --- status effects (ADR-029): strip under the minimap and clock, hover tooltip, details panel, poison vignette ---
 status_strip       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:2
@@ -300,6 +303,9 @@ tip_armor          | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=2:0 CARBON
 notice_furnace     | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=102x20,6x14,248x6,250x4,252x2,254x5,105x12,256x10,4x15,247x3,249x2,251x2,253x1,255x2 | CARBON_OPEN_FURNACE=1 CARBON_WEATHER=clear CARBON_CAPTURE_STEPS=furnace-take
 notice_craft       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=20 CARBON_DEBUG_STARTER_ITEMS=104x5 | CARBON_WEATHER=clear CARBON_CAPTURE_STEPS=craft:30
 notice_bag_full    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=1:0 CARBON_DEBUG_STARTER_ITEMS=3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3 | CARBON_WEATHER=clear CARBON_CAPTURE_STEPS=bag-full
+
+# --- the closed chat (prompt 139): fresh lines over the world and the unread chip ---
+chat_quiet         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-quiet
 
 # --- storage chest and auction window (ADR-072, ADR-086): the capture tool places or asks for them with ordinary requests ---
 chest_window       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=219,101x20,4x40,5x12 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=chest
