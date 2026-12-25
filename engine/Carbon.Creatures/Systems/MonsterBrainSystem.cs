@@ -3,16 +3,13 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.AI.Steering;
 using Carbon.AI.Systems;
-using Carbon.AI.Tactics;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Fighting;
 using Carbon.Creatures.Scaling;
-using Carbon.Physics.Obstacles;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
@@ -32,16 +29,13 @@ namespace Carbon.Creatures.Systems;
 /// </summary>
 public sealed class MonsterBrainSystem : ISimulationSystem
 {
-    private const float RetreatProbeDistance = 24f;
     private const float SlotHoldSpeedFactor = 0.5f;
-    private const float SlotArrivalDistance = 4f;
-    private const int MaxSlotNeighbors = 16;
-    private const float CrowdRadiusFactor = 2.2f;
 
     private readonly MonsterCatalog _catalog;
     private readonly AttackSystem _attacks;
     private readonly FightReadiness _readiness;
     private readonly FighterReader _fighters;
+    private readonly PackSpreading _pack;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MonsterBrainSystem"/> class.
@@ -63,6 +57,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         _attacks = attacks;
         _readiness = new FightReadiness(attacks);
         _fighters = new FighterReader(catalog);
+        _pack = new PackSpreading();
     }
 
     /// <inheritdoc/>
@@ -77,8 +72,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         ComponentPool<MonsterComponent> pool = entities.GetPool<MonsterComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         ReadOnlySpan<MonsterComponent> monsters = pool.AsSpan();
-        IWorldPhysics2D? physics = world.WorldPhysics;
-        Span<Entity> slotScratch = stackalloc Entity[MaxSlotNeighbors];
 
         for (int i = 0; i < slots.Length; i++)
         {
@@ -101,10 +94,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             Fighter fighter = _fighters.Read(world, entity, in monsters[i], in brain, in condition, tick.TickIndex);
             MonsterComponent monster = fighter.Monster;
             MonsterDefinition def = fighter.Definition;
-            Vector2 pos = fighter.Position;
-            Vector2 targetPos = fighter.TargetPosition;
             float dist = fighter.Distance;
-            uint terrainMask = fighter.TerrainMask;
             float speed = fighter.Speed;
             Vector2 dir = fighter.Direction;
             MonsterBehaviorDefinition behavior = fighter.Behavior;
@@ -122,15 +112,13 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
             bool holdFire = range.HoldsFire();
 
-            // Crowded melee monsters spread around a closer/lower-id ally unless trapped by terrain/walls.
-            bool surround = behavior.Role == MonsterRole.Melee && behavior.SurroundRadius > 0f;
-            float distSq = dist * dist;
-            if (surround && IsCrowded(world, entity, pos, in brain, targetPos, distSq, slotScratch))
+            bool surround = PackSpreading.Surrounds(behavior);
+            if (surround)
             {
-                Vector2 slotVelocity = SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, Vector2.Zero);
-                if (slotVelocity != Vector2.Zero)
+                Vector2 spread = _pack.MakeRoom(world, in fighter);
+                if (spread != Vector2.Zero)
                 {
-                    world.SetLinearVelocity(entity, slotVelocity);
+                    world.SetLinearVelocity(entity, spread);
                     continue;
                 }
             }
@@ -195,9 +183,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             Vector2 velocity;
             if (needCloser)
             {
-                velocity = surround
-                    ? SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, dir)
-                    : dir * speed;
+                velocity = surround ? _pack.TowardsPlace(world, in fighter, speed, dir) : dir * speed;
             }
             else if (needFarther)
             {
@@ -210,7 +196,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             else if (surround)
             {
                 // Waiting on cooldown: drift to a free slot so the pack spreads instead of stacking on one side.
-                velocity = SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed * SlotHoldSpeedFactor, slotScratch, Vector2.Zero);
+                velocity = _pack.TowardsPlace(world, in fighter, speed * SlotHoldSpeedFactor, Vector2.Zero);
             }
             else
             {
@@ -219,39 +205,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
             world.SetLinearVelocity(entity, velocity);
         }
-    }
-
-    private static bool IsCrowded(
-        WorldSimulation world,
-        Entity entity,
-        Vector2 pos,
-        in AiBrainComponent brain,
-        Vector2 targetPos,
-        float selfDistSq,
-        Span<Entity> scratch)
-    {
-        EntityRegistry entities = world.Entities;
-        float radius = entities.HasCollider(entity) ? entities.GetCollider(entity).Radius : 8f;
-        world.OverlapCircle(pos, radius * CrowdRadiusFactor, scratch, out int count);
-        for (int i = 0; i < count; i++)
-        {
-            Entity other = scratch[i];
-            if (other == entity ||
-                !entities.HasTransform(other) ||
-                !entities.TryGetComponent(other, out AiBrainComponent otherBrain) ||
-                otherBrain.TargetEntity != brain.TargetEntity)
-            {
-                continue;
-            }
-
-            float otherDistSq = Vector2.DistanceSquared(entities.GetTransform(other).Position, targetPos);
-            if (otherDistSq < selfDistSq - 4f || (MathF.Abs(otherDistSq - selfDistSq) <= 4f && other.Id < entity.Id))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static float ScoreAttackProfile(in AttackProfile profile, float dist, float hpFraction)
@@ -273,36 +226,5 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         }
 
         return score;
-    }
-
-    private static Vector2 SteerToSlot(
-        WorldSimulation world,
-        IWorldPhysics2D? physics,
-        uint terrainMask,
-        Entity entity,
-        Vector2 pos,
-        in AiBrainComponent brain,
-        Vector2 targetPos,
-        float ringRadius,
-        float speed,
-        Span<Entity> scratch,
-        Vector2 fallback)
-    {
-        Vector2 slot = AiSteering.ComputeSurroundPoint(world, entity, pos, brain.TargetEntity, targetPos, ringRadius, scratch);
-        Vector2 toSlot = slot - pos;
-        float lenSq = toSlot.LengthSquared();
-        if (lenSq <= SlotArrivalDistance * SlotArrivalDistance)
-        {
-            return fallback == Vector2.Zero ? Vector2.Zero : fallback * speed;
-        }
-
-        Vector2 desiredDir = toSlot / MathF.Sqrt(lenSq);
-        float side = ((entity.Id & 1) == 0) ? 1f : -1f;
-        if (OpenDirection.TryFind(world, pos, desiredDir, RetreatProbeDistance, side, new PassableGround(physics, terrainMask), out Vector2 openDir))
-        {
-            return openDir * speed;
-        }
-
-        return fallback == Vector2.Zero ? Vector2.Zero : fallback * speed;
     }
 }
