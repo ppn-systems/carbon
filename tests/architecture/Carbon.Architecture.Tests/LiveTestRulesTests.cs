@@ -100,17 +100,16 @@ public sealed partial class LiveTestRulesTests
         string[] steps = job.Split("\n      - ");
         int rest = Array.FindIndex(steps, static s => s.StartsWith("name: Test desktop\n", StringComparison.Ordinal));
 
-        job.Should().Contain("\n        job: [1, 2]\n", "every job of the run makes others wait, so the desktop tests take two");
+        job.Should().NotContain("matrix:", "parallel jobs are what CI waits for, so the desktop tests are one job");
         steps[rest].Should().Contain("run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx ")
             .And.Contain("--exclude Carbon.Desktop.Tests.Live. ");
         steps[rest + 1].Should().StartWith("name: Test two live clients\n")
             .And.Contain(Run + "\"FullyQualifiedName~Carbon.Desktop.Tests.Live.\"")
             .And.Contain("timeout-minutes: 3\n")
-            .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' && matrix.job == 2 }}",
-                "it runs once, when the step before it failed too");
+            .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}", "it runs when the step before it failed");
         steps[rest + 2].Should().Contain("tools/ci/trx.py check")
             .And.Contain("=${{ steps.test.outcome }}")
-            .And.Contain("steps.live.outcome");
+            .And.Contain("=${{ steps.live.outcome }}");
     }
 
     private static HashSet<string> ClaimedSends(IEnumerable<SyntaxTree> trees) =>

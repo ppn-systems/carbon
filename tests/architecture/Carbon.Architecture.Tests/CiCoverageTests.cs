@@ -132,18 +132,26 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
-    public void PlannedJobs_AreAllStartedAndRunWhatTheyLeaveOut()
+    public void PlannedSuites_StartEveryJobAndRunWhatTheyLeaveOut()
     {
         KeyValuePair<string, string>[] planned = [.. CiJobs().Where(job => job.Value.Contains("shards.py run ", StringComparison.Ordinal))];
 
         planned.Select(job => job.Key).Should().Contain(["test-desktop", "test-host"]);
         foreach ((string id, string job) in planned)
         {
-            int jobs = int.Parse(PlannedJob().Match(job).Groups["jobs"].Value, CultureInfo.InvariantCulture);
-            job.Should().Contain($"\n        job: [{string.Join(", ", Enumerable.Range(1, jobs))}]\n", "{0} must start every job of its plan", id);
+            Match shared = PlannedJob().Match(job);
+            if (shared.Success)
+            {
+                int jobs = int.Parse(shared.Groups["jobs"].Value, CultureInfo.InvariantCulture);
+                job.Should().Contain($"\n        job: [{string.Join(", ", Enumerable.Range(1, jobs))}]\n", "{0} must start every job of its plan", id);
+            }
+            else
+            {
+                job.Should().NotContain("--job ", "{0} must take its job from the matrix, or a part of the plan never runs", id);
+            }
+
             foreach (string prefix in Excluded().Matches(job).Select(match => match.Groups["prefix"].Value))
             {
-                job.Should().Contain($"&& matrix.job == {jobs} }}}}", "the planner leaves the last job room for what {0} leaves out", id);
                 job.Should().Contain($"--filter \"FullyQualifiedName~{prefix}\"", "another step of {0} runs what the plan leaves out", id);
             }
         }

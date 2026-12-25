@@ -360,18 +360,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # The long suites run as two jobs of several processes each: tools/ci/shards.py deals their classes by the seconds
-  # in tools/ci/test-seconds.json, so a new class is always in and none runs twice.
+  # The long suites run in several processes of one job each: tools/ci/shards.py deals their classes by the seconds in
+  # tools/ci/test-seconds.json, so a new class is always in and none runs twice.
   test-desktop:
-    name: Test desktop (${{ matrix.job }})
+    name: Test desktop
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        job: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -380,26 +376,22 @@ jobs:
           restore: tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
         id: test
-        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --job ${{ matrix.job }}/2 --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
-      # Two clients on one server over loopback: a step of its own in the last job, where nothing runs beside them.
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
+      # Two clients on one server over loopback: a step of its own, so it has its own limit and runs after a failure too.
       - name: Test two live clients
         id: live
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && matrix.job == 2 }}
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         timeout-minutes: 3
         run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter "FullyQualifiedName~Carbon.Desktop.Tests.Live." --logger "trx" --results-directory artifacts/test-results/desktop-live
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        env:
-          SUITES: >-
-            desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}
-            ${{ matrix.job == 2 && format('desktop-live=artifacts/test-results/desktop-live={0}', steps.live.outcome) || '' }}
-        run: python3 -I tools/ci/trx.py check $SUITES
+        run: python3 -I tools/ci/trx.py check "desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}" "desktop-live=artifacts/test-results/desktop-live=${{ steps.live.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-desktop-${{ matrix.job }}
+          name: test-results-desktop
           path: |
             artifacts/test-results/desktop
             artifacts/test-results/desktop-live
@@ -407,15 +399,11 @@ jobs:
           retention-days: 1
 
   test-host:
-    name: Test server (${{ matrix.job }})
+    name: Test server
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        job: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -424,16 +412,16 @@ jobs:
           restore: tests/Carbon.Host.Tests.slnx
       - name: Test server
         id: test
-        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --job ${{ matrix.job }}/2 --results artifacts/test-results/host
-      - name: Name the job if it failed or ran no test
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --results artifacts/test-results/host
+      - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "server-${{ matrix.job }}=artifacts/test-results/host=${{ steps.test.outcome }}"
+        run: python3 -I tools/ci/trx.py check "server=artifacts/test-results/host=${{ steps.test.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-host-${{ matrix.job }}
+          name: test-results-host
           path: artifacts/test-results/host
           if-no-files-found: ignore
           retention-days: 1

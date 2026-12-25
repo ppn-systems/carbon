@@ -39,13 +39,19 @@ SECONDS_PER_TEST = 0.3
 
 # How many processes a job runs, and how many test threads each, per suite; measured on 4 cores (prompt 298).
 SHAPES = {
-    "Carbon.Desktop.Tests": (3, 2),
+    "Carbon.Desktop.Tests": (4, 1),
     "Carbon.Host.Tests": (3, 2),
 }
 DEFAULT_SHAPE = (1, 0)
 
-# Classes that time real processes, with the reason: they run after the parts, with nothing beside them.
-QUIET = {}
+# Classes that depend on real time, with the reason: they run after the parts, with nothing beside them.
+QUIET = {
+    "Carbon.Desktop.Tests.RequestRejectionTests": "asserts that a refusal arrives at once, by the wall clock",
+    "Carbon.Host.Tests.ShutdownSaveTests": "asserts the seconds a shutdown takes",
+    "Carbon.Host.Tests.WorldBossWorldTests": "asserts the milliseconds of a tick",
+    "Carbon.Host.Tests.WorldMessageStreamTests": "its treasure search on the thread pool must land before its ready "
+                                                 "tick; beside busy processes two runs differed",
+}
 
 
 class PlanError(Exception):
