@@ -5,6 +5,7 @@ using System.Globalization;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Ui.Controls;
 
 namespace Carbon.Desktop.Hud.Storage;
 
@@ -87,5 +88,9 @@ public static class GuildVaultText
         GuildVaultResult.Invalid or GuildVaultResult.Ok or _ => "guild_vault.error.invalid",
     });
 
-    private static string Number(long value) => value.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
+    private static string Number(long value)
+    {
+        Span<char> buffer = stackalloc char[32];
+        return new string(MoneyText.Format(value, buffer));
+    }
 }

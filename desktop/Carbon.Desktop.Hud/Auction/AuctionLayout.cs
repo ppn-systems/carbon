@@ -3,233 +3,208 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.Auction;
 
-/// <summary>Layout of the auction window (ADR-086), shared by drawing and hit testing.</summary>
-public static class AuctionLayout
+/// <summary>Where the parts of the auction window are (ADR-086), for drawing, hit testing and keyboard focus.</summary>
+internal readonly record struct AuctionLayout(Vector2 Origin)
 {
-    /// <summary>Window width.</summary>
-    public const float PanelW = 660f;
-
-    /// <summary>Window height.</summary>
-    public const float PanelH = 600f;
-
-    /// <summary>Own listings the window has rows for.</summary>
+    public const float Width = 660f;
+    public const float Height = 688f;
+    public const int TabCount = 3;
     public const int MineRows = 10;
-
-    /// <summary>Claims in one column of the claim box.</summary>
     public const int ClaimRows = AuctionLimits.MaxClaimsShown / 2;
 
-    /// <summary>Where the seller, the time and the right edge of the price sit in a listing row, and what words get.</summary>
-    internal const float ItemX = 8f;
-    internal const float ItemWidth = 186f;
-    internal const float SellerX = 202f;
-    internal const float SellerWidth = 90f;
-    internal const float TimeX = 298f;
-    internal const float AmountRight = 524f;
+    // Columns of a listing row, from its left edge.
+    public const float NameWidth = 214f;
+    public const float NameRight = 246f;
+    public const float AmountRight = 286f;
+    public const float SellerX = 292f;
+    public const float SellerWidth = 78f;
+    public const float TimeX = 374f;
+    public const float MineTimeX = 298f;
 
-    /// <summary>Width of an item name in the claim box, left of its button.</summary>
-    internal const float ClaimItemWidth = 220f;
+    private const float InnerWidth = Width - (2f * UiMetrics.WindowInset);
+    private const float LineTop = UiMetrics.WindowContentTop + UiTabStrip.Height + UiMetrics.Space2;
+    private const float ListTop = LineTop + UiTextField.Height + UiMetrics.Space2;
+    private const float MinePitch = 34f;
+    private const float MineTop = LineTop + 20f;
+    private const float LowerTop = Height - UiMetrics.WindowInset - 210f;
+    private const float SaleWidth = 240f;
+    private const float ClaimWidth = (InnerWidth - UiMetrics.Space2) * 0.5f;
 
-    private const int Columns = PlayerInventoryLayout.HotbarCount;
-    private const float Slot = 34f;
-    private const float Gap = 4f;
-    private const float Row = 22f;
-    private const float SearchTop = 112f;
-    private const float MineTop = 96f;
-    private const float BagTop = 326f;
-    private const float ClaimTop = 100f;
+    public RectangleF Window => new(this.Origin.X, this.Origin.Y, Width, Height);
 
-    /// <summary>Gets the window's top-left corner, centred.</summary>
-    public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
+    public RectangleF Close => UiWindowFrame.CloseRect(this.Window);
 
-    /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(Window(ox, oy));
+    public RectangleF Tabs => new(this.Left, this.Origin.Y + UiMetrics.WindowContentTop, InnerWidth, UiTabStrip.Height);
 
-    /// <summary>Gets the window itself.</summary>
-    public static RectangleF Window(float ox, float oy) => new(ox, oy, PanelW, PanelH);
+    public RectangleF Name => new(this.Left, this.Origin.Y + LineTop, 200f, UiTextField.Height);
 
-    /// <summary>Gets tab <paramref name="index"/>.</summary>
-    public static RectangleF TabRect(float ox, float oy, int index) => new(ox + 16f + (index * 160f), oy + 40f, 154f, 26f);
+    public RectangleF Category => this.After(this.Name, 160f);
 
-    /// <summary>Gets the name search box.</summary>
-    public static RectangleF NameRect(float ox, float oy) => new(ox + 16f, oy + 76f, 220f, 28f);
+    public RectangleF Tier => this.After(this.Category, 90f);
 
-    /// <summary>Gets the category filter.</summary>
-    public static RectangleF CategoryRect(float ox, float oy) => new(ox + 242f, oy + 76f, 160f, 28f);
+    public RectangleF Sort => this.After(this.Tier, this.Left + InnerWidth - this.Tier.Right - UiMetrics.Space2);
 
-    /// <summary>Gets the tier filter.</summary>
-    public static RectangleF TierRect(float ox, float oy) => new(ox + 408f, oy + 76f, 90f, 28f);
+    public RectangleF Pager => new(
+        this.Left + MathF.Floor((InnerWidth - 140f) * 0.5f), this.Origin.Y + Height - UiMetrics.WindowInset - UiPager.Height,
+        140f, UiPager.Height);
 
-    /// <summary>Gets the order button.</summary>
-    public static RectangleF SortRect(float ox, float oy) => new(ox + 504f, oy + 76f, 140f, 28f);
+    public RectangleF MineCaption => new(this.Left, this.Origin.Y + LineTop - 4f, InnerWidth, 20f);
 
-    /// <summary>Gets search row <paramref name="row"/>.</summary>
-    public static RectangleF FoundRow(float ox, float oy, int row) => new(ox + 16f, oy + SearchTop + (row * Row), PanelW - 32f, Row - 2f);
+    public BagPane Bag => new(this.Origin + new Vector2(UiMetrics.WindowInset, LowerTop), ItemCellSize.Small);
 
-    /// <summary>Gets the buy button of search row <paramref name="row"/>.</summary>
-    public static RectangleF BuyRect(float ox, float oy, int row) => new(ox + PanelW - 112f, oy + SearchTop + (row * Row), 96f, Row - 2f);
+    public RectangleF SaleCard => new(this.Left + InnerWidth - SaleWidth, this.Origin.Y + LowerTop, SaleWidth, 210f);
 
-    /// <summary>Gets the previous page button.</summary>
-    public static RectangleF PreviousRect(float ox, float oy) => new(ox + 16f, oy + 562f, 90f, 26f);
+    public RectangleF SaleCell => new(this.SaleCard.X + UiMetrics.CardInset, this.SaleCard.Y + UiMetrics.CardInset, ItemCell.Small, ItemCell.Small);
 
-    /// <summary>Gets the next page button.</summary>
-    public static RectangleF NextRect(float ox, float oy) => new(ox + PanelW - 106f, oy + 562f, 90f, 26f);
+    public RectangleF Price => new(this.SaleCell.X, this.SaleCard.Y + 56f, SaleWidth - (2f * UiMetrics.CardInset), UiTextField.Height);
 
-    /// <summary>Gets own listing row <paramref name="row"/>.</summary>
-    public static RectangleF MineRow(float ox, float oy, int row) => new(ox + 16f, oy + MineTop + (row * Row), PanelW - 32f, Row - 2f);
+    public RectangleF SaleReason => new(this.SaleCell.X, this.Sell.Y - 20f, this.Price.Width, 18f);
 
-    /// <summary>Gets the cancel button of own listing row <paramref name="row"/>.</summary>
-    public static RectangleF CancelRect(float ox, float oy, int row) => new(ox + PanelW - 112f, oy + MineTop + (row * Row), 96f, Row - 2f);
+    public RectangleF Sell => new(this.SaleCell.X, this.SaleCard.Bottom - UiMetrics.CardInset - 32f, this.Price.Width, 32f);
 
-    /// <summary>Gets bag slot <paramref name="index"/> of the sell panel (hotbar row first).</summary>
-    public static RectangleF BagRect(float ox, float oy, int index) =>
-        new(ox + 16f + (index % Columns * (Slot + Gap)), oy + BagTop + (index / Columns * (Slot + Gap)), Slot, Slot);
+    private float Left => this.Origin.X + UiMetrics.WindowInset;
 
-    /// <summary>Gets the price box.</summary>
-    public static RectangleF PriceRect(float ox, float oy) => new(ox + 380f, oy + BagTop + 20f, 264f, 28f);
+    public static AuctionLayout For(int viewportWidth, int viewportHeight) =>
+        new(new Vector2(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Floor((viewportHeight - Height) * 0.5f)));
 
-    /// <summary>Gets line <paramref name="line"/> of the sell panel: fee, tax, proceeds.</summary>
-    public static RectangleF SellLine(float ox, float oy, int line) => new(ox + 380f, oy + BagTop + 56f + (line * 20f), 264f, 18f);
+    /// <summary>Fee, tax and proceeds, top to bottom.</summary>
+    public RectangleF SaleLine(int line) => new(this.Price.X, this.Price.Bottom + 6f + (line * 18f), this.Price.Width, 18f);
 
-    /// <summary>Gets the sell button.</summary>
-    public static RectangleF SellRect(float ox, float oy) => new(ox + 380f, oy + BagTop + 120f, 264f, 30f);
+    public RectangleF FoundRow(int row) => new(this.Left, this.Origin.Y + ListTop + (row * ItemRow.CompactPitch), InnerWidth, ItemRow.CompactHeight);
 
-    /// <summary>Gets claim entry <paramref name="index"/>: two columns, filled top to bottom.</summary>
-    public static RectangleF ClaimRect(float ox, float oy, int index) =>
-        new(ox + 16f + (index / ClaimRows * 318f), oy + ClaimTop + (index % ClaimRows * Row), 310f, Row - 2f);
-
-    /// <summary>Gets the button of claim entry <paramref name="index"/>.</summary>
-    public static RectangleF ClaimButton(float ox, float oy, int index)
+    public RectangleF Buy(int row)
     {
-        RectangleF entry = ClaimRect(ox, oy, index);
-        return new RectangleF(entry.Right - 72f, entry.Y, 72f, entry.Height);
+        RectangleF line = this.FoundRow(row);
+        return new RectangleF(line.Right - 64f, line.Y, 64f, line.Height);
     }
 
-    /// <summary>Gets whether <paramref name="point"/> is inside the window.</summary>
-    public static bool Contains(Vector2 point, int viewportWidth, int viewportHeight)
+    public RectangleF MineRow(int row) => new(this.Left, this.Origin.Y + MineTop + (row * MinePitch), InnerWidth, MinePitch - 2f);
+
+    public RectangleF Cancel(int row)
     {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return new RectangleF(ox, oy, PanelW, PanelH).Contains(point);
+        RectangleF line = this.MineRow(row);
+        return new RectangleF(line.Right - 84f, line.Y + 2f, 80f, line.Height - 4f);
     }
 
-    /// <summary>Gets what is at <paramref name="point"/> on <paramref name="tab"/>.</summary>
-    /// <param name="point">Screen point.</param>
-    /// <param name="viewportWidth">Viewport width.</param>
-    /// <param name="viewportHeight">Viewport height.</param>
-    /// <param name="tab">Tab shown.</param>
-    /// <param name="index">Row, slot or tab index.</param>
-    /// <returns>The target.</returns>
-    public static AuctionTarget HitTest(Vector2 point, int viewportWidth, int viewportHeight, AuctionTab tab, out int index)
+    /// <summary>Claim entry <paramref name="index"/>: two columns, filled top to bottom.</summary>
+    public RectangleF ClaimRow(int index) => new(
+        this.Left + (index / ClaimRows * (ClaimWidth + UiMetrics.Space2)),
+        this.Origin.Y + LineTop + (index % ClaimRows * ItemRow.CompactPitch), ClaimWidth, ItemRow.CompactHeight);
+
+    public RectangleF Claim(int index)
     {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
+        RectangleF entry = this.ClaimRow(index);
+        return new RectangleF(entry.Right - 68f, entry.Y, 64f, entry.Height);
+    }
+
+    /// <summary>What is at <paramref name="point"/> on <paramref name="tab"/>; <paramref name="index"/> is the row, slot or tab.</summary>
+    public AuctionTarget HitTest(Vector2 point, AuctionTab tab, out int index)
+    {
         index = 0;
-        if (CloseRect(ox, oy).Contains(point))
+        if (this.Close.Contains(point))
         {
             return AuctionTarget.Close;
         }
 
-        for (int i = 0; i < 3; i++)
+        int hit = UiTabStrip.HitTest(this.Tabs, TabCount, point);
+        if (hit >= 0)
         {
-            if (TabRect(ox, oy, i).Contains(point))
+            index = hit;
+            return AuctionTarget.Tab;
+        }
+
+        return tab switch
+        {
+            AuctionTab.Search => this.HitSearch(point, out index),
+            AuctionTab.Mine => this.HitMine(point, out index),
+            AuctionTab.Claims or _ => this.HitClaims(point, out index),
+        };
+    }
+
+    private RectangleF After(RectangleF previous, float width) => new(previous.Right + UiMetrics.Space2, previous.Y, width, previous.Height);
+
+    private AuctionTarget HitSearch(Vector2 point, out int index)
+    {
+        index = 0;
+        if (this.Name.Contains(point))
+        {
+            return AuctionTarget.Name;
+        }
+
+        if (this.Category.Contains(point))
+        {
+            return AuctionTarget.Category;
+        }
+
+        if (this.Tier.Contains(point))
+        {
+            return AuctionTarget.Tier;
+        }
+
+        if (this.Sort.Contains(point))
+        {
+            return AuctionTarget.Sort;
+        }
+
+        if (UiPager.PreviousRect(this.Pager).Contains(point))
+        {
+            return AuctionTarget.Previous;
+        }
+
+        if (UiPager.NextRect(this.Pager).Contains(point))
+        {
+            return AuctionTarget.Next;
+        }
+
+        for (int i = 0; i < AuctionLimits.PageSize; i++)
+        {
+            if (this.Buy(i).Contains(point))
             {
                 index = i;
-                return AuctionTarget.Tab;
+                return AuctionTarget.Buy;
             }
         }
 
-        switch (tab)
+        return AuctionTarget.None;
+    }
+
+    private AuctionTarget HitMine(Vector2 point, out int index)
+    {
+        for (index = 0; index < MineRows; index++)
         {
-            case AuctionTab.Search:
-                if (NameRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Name;
-                }
-
-                if (CategoryRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Category;
-                }
-
-                if (TierRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Tier;
-                }
-
-                if (SortRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Sort;
-                }
-
-                if (PreviousRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Previous;
-                }
-
-                if (NextRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Next;
-                }
-
-                for (int i = 0; i < AuctionLimits.PageSize; i++)
-                {
-                    if (BuyRect(ox, oy, i).Contains(point))
-                    {
-                        index = i;
-                        return AuctionTarget.Buy;
-                    }
-                }
-
-                break;
-            case AuctionTab.Mine:
-                for (int i = 0; i < MineRows; i++)
-                {
-                    if (CancelRect(ox, oy, i).Contains(point))
-                    {
-                        index = i;
-                        return AuctionTarget.Cancel;
-                    }
-                }
-
-                for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-                {
-                    if (BagRect(ox, oy, i).Contains(point))
-                    {
-                        index = i;
-                        return AuctionTarget.BagSlot;
-                    }
-                }
-
-                if (PriceRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Price;
-                }
-
-                if (SellRect(ox, oy).Contains(point))
-                {
-                    return AuctionTarget.Sell;
-                }
-
-                break;
-            case AuctionTab.Claims:
-            default:
-                for (int i = 0; i < AuctionLimits.MaxClaimsShown; i++)
-                {
-                    if (ClaimButton(ox, oy, i).Contains(point))
-                    {
-                        index = i;
-                        return AuctionTarget.Claim;
-                    }
-                }
-
-                break;
+            if (this.Cancel(index).Contains(point))
+            {
+                return AuctionTarget.Cancel;
+            }
         }
 
+        if (this.Bag.TryHit(point, out index))
+        {
+            return AuctionTarget.BagSlot;
+        }
+
+        index = 0;
+        return this.Price.Contains(point) ? AuctionTarget.Price : this.Sell.Contains(point) ? AuctionTarget.Sell : AuctionTarget.None;
+    }
+
+    private AuctionTarget HitClaims(Vector2 point, out int index)
+    {
+        for (index = 0; index < AuctionLimits.MaxClaimsShown; index++)
+        {
+            if (this.Claim(index).Contains(point))
+            {
+                return AuctionTarget.Claim;
+            }
+        }
+
+        index = 0;
         return AuctionTarget.None;
     }
 }

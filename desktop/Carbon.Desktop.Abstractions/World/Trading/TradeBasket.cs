@@ -45,9 +45,6 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
     /// <summary>Gets the first basket line the window shows (it may exceed the last page after lines leave).</summary>
     public int SellScroll { get; private set; }
 
-    /// <summary>Gets the first cart line the window shows.</summary>
-    public int BuyScroll { get; private set; }
-
     /// <summary>Gets the gold the basket would fetch.</summary>
     public long SellTotal => Total(_sell);
 
@@ -164,9 +161,6 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
     /// <summary>Moves the basket's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
     public void ScrollSell(int delta, int visible) => this.SellScroll = Scrolled(this.SellScroll, delta, _sell.Count - visible);
 
-    /// <summary>Moves the cart's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
-    public void ScrollBuy(int delta, int visible) => this.BuyScroll = Scrolled(this.BuyScroll, delta, _buy.Count - visible);
-
     // Lines removed since the last scroll leave the stored value past the last page.
     private static int Scrolled(int stored, int delta, int last) => Math.Clamp(Math.Clamp(stored, 0, Math.Max(0, last)) + delta, 0, Math.Max(0, last));
 
@@ -241,11 +235,15 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
         return true;
     }
 
-    /// <summary>Changes a cart line by <paramref name="delta"/> units, within <c>0..</c> the units left (0 removes it).</summary>
-    public bool AdjustBuy(int lineIndex, int delta, TraderView trader)
+    /// <summary>
+    /// Changes what is in the cart of stock slot <paramref name="stockSlot"/> by <paramref name="delta"/> units, within
+    /// <c>0..</c> the units left (0 removes its line).
+    /// </summary>
+    public bool AdjustBuy(int stockSlot, int delta, TraderView trader)
     {
         ArgumentNullException.ThrowIfNull(trader);
-        if (this.IsBuyPending || (uint)lineIndex >= (uint)_buy.Count)
+        int lineIndex = IndexOf(_buy, stockSlot);
+        if (this.IsBuyPending || lineIndex < 0)
         {
             return false;
         }
@@ -285,7 +283,6 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
         if (!this.IsBuyPending)
         {
             _buy.Clear();
-            this.BuyScroll = 0;
             _buyAsk.Reset();
             this.BuyPricesChanged = false;
         }
@@ -298,7 +295,6 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
         _buy.Clear();
         _pricedBy = null;
         this.SellScroll = 0;
-        this.BuyScroll = 0;
         _enhancedSubject = null;
         _favoriteSubject = null;
         _sellAsk.Reset();
