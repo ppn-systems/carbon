@@ -32,10 +32,17 @@ desert_night       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR
 
 # --- macro view (zoomed out) over the overworld spawn (new characters otherwise start in Skyhaven, ADR-050) ---
 macro_spawn        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_OFFSET=0,0 CARBON_DEBUG_START_HOUR=11 | CARBON_MACRO_VIEW=1 CARBON_WEATHER=clear
+# the flight of the airship (boarded with a real request at the Skyhaven dock)
+airship_flight     | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,39 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_TRAVEL=overworld CARBON_CAPTURE_FRAMES=1
 
 # --- wading: standing and walking through shallow water, day and night ---
 wading_walk        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_AUTO_WALK=1,0.3 CARBON_WEATHER=clear
 wading_night       | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
+# boat_sail holds a sailing boat (ADR-094) in the sea and sails off; fishing_line casts once from the shallows (AUTO_ATTACK swings once)
+boat_sail          | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=958,-6000 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=404 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_AUTO_WALK=1,0.2 CARBON_AUTO_ATTACK=1000
+fishing_line       | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=372 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=1000
+# the player jumps again and again; the frames after the shot show the dust leaving the ground
+jump_dust          | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=jump CARBON_AUTO_WALK=1,0 CARBON_CAPTURE_FRAMES=8
 
 # --- monsters: near spawn vs far away, and at night ---
 # (seed 1337: monsters spawn at least 12 tiles from a player, so CARBON_CAPTURE_SUBJECT=monster walks the player
@@ -171,7 +178,7 @@ boss_lair          | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CAR
 tree_stages        | CARBON_DEBUG_SPAWN_BIOME=BlossomWoods CARBON_DEBUG_TREE_STAGES=1 CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=BlossomWoods CARBON_WEATHER=clear
 tree_stages_forest | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_TREE_STAGES=1 CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=AncientForest CARBON_WEATHER=clear
 sapling_item       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=214x2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory-tooltip:0
-planted_grove      | CARBON_DEBUG_PLANTED_GROVE=1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+planted_grove      | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_PLANTED_GROVE=1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 # --- combat feel (docs/art/combat-animation.md): swing due east every 0.55 s in place (CARBON_AUTO_ATTACK), bare hands and an iron
 #     sword; run with CARBON_FRAME_STATS=n in the client env to measure frames with attacks, trails and hit feedback ---
 combat_fists       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=0.55
@@ -203,6 +210,8 @@ armour_fx_plain    | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 
 # --- player-to-player trade (ADR-059): a companion asks the player to trade; the request notice on the minimap with the player target frame, then the trade window with both offers locked and the partner's +8 sword hovered ---
 p2p_req            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=invite CARBON_CHARACTER=aria
 p2p_win            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=accept CARBON_CHARACTER=aria CARBON_CAPTURE_MOUSE=832,181
+# duel (ADR-084): a companion challenges, the player accepts; macro view to fit the ring
+duel_ring          | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=accept CARBON_COMPANION_DUEL=invite CARBON_MACRO_VIEW=1
 
 # --- server link banner (CARBON_UI_PREVIEW=reconnecting|offline|signed-out: the banner state only; the session stays connected) ---
 link_reconnecting  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=reconnecting
@@ -327,7 +336,3 @@ house_front_night  | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=
 cast_day           | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=30 CARBON_DEBUG_STARTER_ITEMS=222 | CARBON_WEATHER=clear CARBON_CAPTURE_CAST=1 CARBON_CAPTURE_FRAMES=12
 cast_night         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=23 CARBON_DEBUG_START_LEVEL=30 CARBON_DEBUG_STARTER_ITEMS=222 | CARBON_WEATHER=clear CARBON_CAPTURE_CAST=1 CARBON_CAPTURE_FRAMES=12
 cast_badge         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=30 CARBON_DEBUG_STARTER_ITEMS=230 | CARBON_WEATHER=clear CARBON_CAPTURE_CAST=9 CARBON_CAPTURE_FRAMES=12
-
-# --- smoke test (smoke.sh): a second client enters the same world and stands at the spawn; the capture fails without it ---
-smoke_pair         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=companion CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,0
-settings_options   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=options

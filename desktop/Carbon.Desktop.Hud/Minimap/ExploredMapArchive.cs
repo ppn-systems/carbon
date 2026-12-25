@@ -160,12 +160,16 @@ public sealed class ExploredMapArchive
         _isBound = true;
         if (this.ResolveSavePath() is { } path)
         {
-            _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
+            this.BeginLoad(path, worldSeed);
         }
 
         this.BindVersion++;
         this.Revision++;
     }
+
+    // Its own method so the closure is made only when a map is read: BindWorld runs twice a frame.
+    private void BeginLoad(string path, ulong worldSeed) =>
+        _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
 
     // Hands the bound map to the worker to be written and starts an empty one.
     private void LeaveMap()
