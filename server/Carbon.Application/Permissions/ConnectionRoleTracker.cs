@@ -30,7 +30,7 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _singleplayerAllowCheats = singleplayerAllowCheats ? 1 : 0;
-        _ownerUsernames = ParseOwnerAccounts(ownerAccountsCsv);
+        _ownerUsernames = OwnerAccountList.Parse(ownerAccountsCsv).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
         _privilegeSink = privilegeSink;
     }
 
@@ -161,26 +161,6 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
         }
 
         return count;
-    }
-
-    private static FrozenSet<string> ParseOwnerAccounts(string? csv)
-    {
-        if (string.IsNullOrWhiteSpace(csv))
-        {
-            return FrozenSet<string>.Empty;
-        }
-
-        HashSet<string> set = new(StringComparer.OrdinalIgnoreCase);
-        string[] parts = csv.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (parts[i].Length > 0)
-            {
-                _ = set.Add(parts[i]);
-            }
-        }
-
-        return set.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     }
 
     private sealed record TrackedSession(Guid AccountId, string Username, string PersistedRoleId);

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -30,7 +31,7 @@ public sealed class DebugForgeKitTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher())
+            using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher())
             {
                 DebugKit = new DebugStarterKit { ForgeKit = enabled },
             };

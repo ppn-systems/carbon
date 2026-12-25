@@ -6,8 +6,6 @@ using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Infrastructure.Persistence.Postgres;
 using Npgsql;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
@@ -37,13 +35,13 @@ public sealed class PostgresDatabase : SqlDatabase
     public override object TimeValue(DateTimeOffset value) => value;
 
     /// <inheritdoc/>
-    public override async Task ExecuteRowsAsync(
+    public override async Task<int> ExecuteRowsAsync(
         DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (rows.Count == 0)
         {
-            return;
+            return 0;
         }
 
         NpgsqlBatch batch = new((NpgsqlConnection)conn, (NpgsqlTransaction)tx);
@@ -60,7 +58,7 @@ public sealed class PostgresDatabase : SqlDatabase
             batch.BatchCommands.Add(item);
         }
 
-        _ = await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -71,10 +69,8 @@ public sealed class PostgresDatabase : SqlDatabase
     }
 
     /// <inheritdoc/>
-    public override string Larger(string first, string second) => $"GREATEST({first}, {second})";
+    public override string InsertionOrder(string otherwise) => otherwise;
 
     /// <inheritdoc/>
-    protected override Task UpdateCharacterRowsAsync(
-        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
-        PostgresCharacterStore.WriteBatchAsync((NpgsqlConnection)conn, (NpgsqlTransaction)tx, characters, requireRows, ct);
+    public override string Larger(string first, string second) => $"GREATEST({first}, {second})";
 }

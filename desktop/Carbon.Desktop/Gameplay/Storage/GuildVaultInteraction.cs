@@ -10,6 +10,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
+using Carbon.Desktop.Ui.Controls;
 
 namespace Carbon.Desktop.Gameplay.Storage;
 
@@ -82,16 +83,17 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
             return;
         }
 
-        if (this.View.ShowLog && input.ScrollSlotDelta != 0)
+        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        Vector2 mouse = canvas.Mouse;
+        GuildVaultLayout layout = GuildVaultLayout.For(canvas.Width, canvas.Height);
+        if (this.View.ShowLog && this.ScrollLog(vault, input, mouse, layout))
         {
-            int last = Math.Max(0, vault.Log.Count - GuildVaultLayout.LogRows);
-            this.View.LogScroll = Math.Clamp(this.View.LogScroll + (Math.Sign(input.ScrollSlotDelta) * 3), 0, last);
+            return;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
         bool released = _wasDown && !input.LeftMouseDown;
         _wasDown = input.LeftMouseDown;
-        GuildVaultTarget target = GuildVaultLayout.HitTest(mouse, width, height, this.View.ShowLog, out int index);
+        GuildVaultTarget target = layout.HitTest(mouse, this.View.ShowLog, this.View.ConfirmDonate, out int index);
         // Right click on a bag stack puts one unit in the vault, with Shift half of it; taking out stays whole (ADR-085 D3).
         if (input.RightClickPressed)
         {
@@ -107,7 +109,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
 
         if (input.LeftClickPressed)
         {
-            this.Press(vault, target, index, mouse, width, height);
+            this.Press(vault, target, index, mouse, layout);
             return;
         }
 
@@ -130,18 +132,22 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
         }
     }
 
-    private void Press(GuildVaultContents vault, GuildVaultTarget target, int index, Vector2 mouse, int width, int height)
+    private void Press(GuildVaultContents vault, GuildVaultTarget target, int index, Vector2 mouse, GuildVaultLayout layout)
     {
         int confirming = this.View.ConfirmDonate;
         this.View.ConfirmDonate = -1;
-        if (target == GuildVaultTarget.Close || !GuildVaultLayout.Contains(mouse, width, height))
+        if (target == GuildVaultTarget.Close || !layout.Window.Contains(mouse))
         {
             _hud.State.GuildVault = null;
             this.ResetPress();
             return;
         }
 
-        if (target == GuildVaultTarget.Tab)
+        if (target == GuildVaultTarget.Cancel)
+        {
+            _donate.Reset();
+        }
+        else if (target == GuildVaultTarget.Tab)
         {
             this.View.ShowLog = index == 1;
             this.View.LogScroll = 0;
@@ -179,6 +185,18 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
             _pressedVaultSlot = index;
             _pressedAt = mouse;
         }
+    }
+
+    // The wheel moves the log three lines; its scroll bar pages or drags and keeps the pointer while it does.
+    private bool ScrollLog(GuildVaultContents vault, DesktopInputFrame input, Vector2 mouse, GuildVaultLayout layout)
+    {
+        ScrollRange range = this.View.LogRange;
+        range.Resize(vault.Log.Count, GuildVaultLayout.LogRows);
+        _ = range.MoveTo(this.View.LogScroll);
+        _ = range.Step(Math.Sign(input.ScrollSlotDelta) * 3);
+        bool taken = this.View.LogBar.HandlePointer(layout.LogTrack, range, mouse, input.LeftClickPressed, input.LeftMouseDown);
+        this.View.LogScroll = range.First;
+        return taken;
     }
 
     private void Release(GuildVaultContents vault, GuildVaultTarget target, int index)

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -48,6 +49,26 @@ public sealed class ClientResetTests : IAsyncDisposable
 
         _client.LocalDeath.Should().BeNull();
         _client.Duels.Current.Should().BeNull();
+    }
+
+    [Fact]
+    public void ZoneTransfer_DuringDeath_EndsTheDeath()
+    {
+        using PlayerDeath death = new();
+        this.Feed("_death", "OnPlayerDeath", death);
+
+        using WorldZoneTransfer home = new()
+        {
+            PlayerNetworkId = 10UL,
+            WorldId = "skyhaven",
+            WorldKind = WorldKind.TownHub,
+            GeneratorKind = "skyhaven",
+            WorldSeed = 50501UL,
+            Frequency = 0.02f,
+        };
+        _client.OnWorldZoneTransfer(home);
+
+        _client.LocalDeath.Should().BeNull();
     }
 
     [Fact]

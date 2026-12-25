@@ -12,6 +12,14 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// <summary>The world's terrain settings in SQL (table <c>world_settings</c>, ADR-128).</summary>
 public sealed class SqlWorldSettingsStore : IWorldSettingsStore
 {
+    private const string InsertIfAbsentSql = """
+        INSERT INTO world_settings (id, seed, frequency, tile_size, created_at_utc)
+        VALUES (1, @seed, @frequency, @tile, @created)
+        ON CONFLICT (id) DO NOTHING;
+        """;
+
+    private const string SelectSql = "SELECT seed, frequency, tile_size FROM world_settings WHERE id = 1;";
+
     private readonly SqlDatabase _database;
 
     /// <summary>Initializes a new instance of the <see cref="SqlWorldSettingsStore"/> class.</summary>
@@ -23,7 +31,7 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
     {
         ArgumentNullException.ThrowIfNull(candidate);
         _ = await _database.ExecuteAsync(
-            PersistenceStoreSql.WorldSettingsInsertIfAbsentSql,
+            InsertIfAbsentSql,
             ct,
             ("@seed", unchecked((long)candidate.Seed)),
             ("@frequency", (double)candidate.Frequency),
@@ -32,7 +40,7 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
 
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, PersistenceStoreSql.WorldSettingsSelectSql);
+        DbCommand cmd = SqlStatements.Command(conn, null, SelectSql);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);

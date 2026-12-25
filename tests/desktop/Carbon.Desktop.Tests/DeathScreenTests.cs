@@ -19,6 +19,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 
@@ -84,7 +85,7 @@ public sealed class DeathScreenTests : IDisposable
     [Fact]
     public void GetText_NoDiamonds_ExplainsWhyReviveIsOffAndWhereDiamondsComeFrom()
     {
-        DeathView death = new(DeathCause.Monster, 40, "monster.wild_slime.name");
+        DeathView death = new(DeathCause.Monster, 40, "monster.wild_slime.name", ReviveDiamonds: 1);
         DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false, diamonds: 0);
         text.DiamondsLine.Should().Be(GameText.Get("death.no_diamonds"), "a greyed Revive needs a reason");
     }
@@ -149,6 +150,52 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
+    public void TryRequestRespawn_AnsweredOkForAnEarlierDeath_KeepsTheNewOne()
+    {
+        TaskCompletionSource<OpStatus> answer = new();
+        DeathSession death = Dead(_ => answer.Task);
+        death.TryRequestRespawn().Should().BeTrue();
+        using PlayerDeath again = new() { Cause = DeathCause.Drowning };
+        death.OnPlayerDeath(again);
+
+        CompleteHere(answer, OpStatus.Ok);
+
+        death.Death!.Value.Cause.Should().Be(DeathCause.Drowning);
+        death.IsRespawnPending.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(0, 0L, false)]
+    [InlineData(1, 1L, true)]
+    [InlineData(3, 2L, false)]
+    [InlineData(3, 3L, true)]
+    public void Text_SaysThePriceOfTheDeath(int price, long diamonds, bool affords)
+    {
+        DeathView death = new(DeathCause.Starvation, 0, ReviveDiamonds: price);
+
+        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false, diamonds);
+
+        death.AffordsRevival(diamonds).Should().Be(affords || price == 0);
+        text.ReviveHereSubtext.Should().Be(price == 0
+            ? GameText.Get("death.revive_here_free")
+            : GameText.Plural("death.revive_here_cost", price, new TextArg("count", price)));
+        text.DiamondsLine.Should().Be(price == 0 ? string.Empty
+            : affords ? GameText.Format("death.your_diamonds", new TextArg("count", diamonds))
+            : GameText.Get("death.no_diamonds"));
+    }
+
+    [Fact]
+    public void OnPlayerDeath_KeepsThePriceTheServerSent()
+    {
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null);
+        using PlayerDeath packet = new() { Cause = DeathCause.Starvation, ReviveDiamonds = 5 };
+
+        session.OnPlayerDeath(packet);
+
+        session.Death!.Value.ReviveDiamonds.Should().Be(5);
+    }
+
+    [Fact]
     public void TryRequestRespawn_WhileAlive_SendsNothing()
     {
         int sent = 0;
@@ -173,6 +220,7 @@ public sealed class DeathScreenTests : IDisposable
         });
         RecordingWorldSession session = new() { LocalDeath = death.Death, RespawnHandler = death.TryRequestRespawn };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        this.Wake(session);
 
         for (int frame = 0; frame < 3; frame++)
         {
@@ -188,6 +236,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Starvation, 0) };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        this.Wake(session);
         RectangleF button = _hud.DeathScreenPanel.GetRespawnButtonRect(Width, Height);
 
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, new Vector2(10f, 10f), Width, Height).Should().BeTrue();
@@ -199,17 +248,18 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_ClickOnReviveInPlaceButton_RequiresAtLeastOneDiamond()
+    public async Task Handle_ClickOnReviveInPlaceButton_RequiresThePriceOfTheDeath()
     {
-        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40), LocalPlayerDiamonds = 0 };
+        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40, ReviveDiamonds: 3), LocalPlayerDiamonds = 2 };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        this.Wake(session);
         RectangleF reviveBtn = _hud.DeathScreenPanel.GetReviveInPlaceButtonRect(Width, Height);
         Vector2 center = new(reviveBtn.X + (reviveBtn.Width * 0.5f), reviveBtn.Y + (reviveBtn.Height * 0.5f));
 
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
-        session.Commands.Should().BeEmpty("revive in place must stay blocked with 0 diamonds");
+        session.Commands.Should().BeEmpty("revive in place must stay blocked short of the price");
 
-        session.LocalPlayerDiamonds = 1;
+        session.LocalPlayerDiamonds = 3;
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
         session.Commands.Should().Equal("Respawn(InPlaceWithDiamond)");
     }
@@ -223,6 +273,17 @@ public sealed class DeathScreenTests : IDisposable
         DeathScreenInput.Handle(session, _hud, confirmPressed: true, leftClickPressed: true, Vector2.Zero, Width, Height).Should().BeFalse();
 
         session.Commands.Should().BeEmpty();
+    }
+
+    // The screen listens half a second after the HUD first showed it.
+    private void Wake(RecordingWorldSession session)
+    {
+        foreach (float frameDt in (float[])[1f / 60f, DeathScreenWake.Seconds])
+        {
+            _hud.DeathScreenPanel.Step(new HudStep(session, frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+        }
+
+        _hud.DeathScreenPanel.IsAwake.Should().BeTrue();
     }
 
     // Completes the server's answer so the session's continuation runs here, at once. Under xUnit's AsyncTestSyncContext,

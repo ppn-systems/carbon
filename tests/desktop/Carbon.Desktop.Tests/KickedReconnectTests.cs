@@ -86,8 +86,8 @@ public sealed class KickedReconnectTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
         using SqliteConnectionFactory database = new($"Data Source={dbPath}");
         await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqliteCharacterStore characters = new(database);
-        SqliteAccountStore accounts = new(database);
+        SqlCharacterStore characters = new(new SqliteDatabase(database));
+        SqlAccountStore accounts = new(new SqliteDatabase(database));
         using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
@@ -138,7 +138,8 @@ public sealed class KickedReconnectTests
             chat: chat,
             roleTracker: roles,
             commandDispatcher: commands,
-            commandRoster: chat);
+            commandRoster: chat,
+            commandAnswers: new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
         try

@@ -2,7 +2,7 @@
 
 - **Date**: 2026-11-27
 - **Status**: Accepted
-- **Amended by**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) D7 (`PlayerDeath` carries only `Cause` and `KillerArchetypeId`), [ADR-084](ADR-084-consensual-duels.md) (D8: a duel never drops gold), [ADR-122](ADR-122-way-finding-death-loot-and-party-pings.md) D1, D2 (`PlayerDeath` carries the dropped gold again and the death screen says it)
+- **Amended by**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) D7 (`PlayerDeath` carries only `Cause` and `KillerArchetypeId`), [ADR-084](ADR-084-consensual-duels.md) (D8: a duel never drops gold), [ADR-122](ADR-122-way-finding-death-loot-and-party-pings.md) D1, D2 (`PlayerDeath` carries the dropped gold again and the death screen says it; 2026-12-25 note below: the price of a revival travels with the news of the death, and a respawn asked while standing is answered `Ok`)
 - **Scope**: `contracts/Carbon.Contracts.Common`, `contracts/Carbon.Contracts.Items`, `engine/Carbon.Economy`, `engine/Carbon.Primitives`, `server/`, `resources/config/economy.json`, `desktop/`, `resources/localization/`, `tests/`
 - **Builds on**: [ADR-012](ADR-012-server-authoritative-wallet-persistence-and-sync.md), [ADR-017](ADR-017-tick-queued-world-commands.md), [ADR-019](ADR-019-ground-currency-pickups-and-kill-loot-protection.md), [ADR-026](ADR-026-server-secret-gameplay-entropy.md)
 
@@ -35,3 +35,9 @@ Previously, lethal player damage refilled vitals and teleported to the sanctuary
   - `0x4079` C2S `RespawnRequest`: empty payload, answered with `MutationResult`.
   - `DeathCause : byte` (`Unknown = 0`, `Monster = 1`, `Starvation = 2`).
 - **Persistence**: None; uses existing `CurrentHealth ≤ 0` and ADR-012 wallet columns.
+
+## Note (2026-12-25, prompt #235)
+
+- `PlayerDeath` carries `ReviveDiamonds` (`int`), the Diamonds this death asks to revive in place, 0 for free. The server reads `deathPenalty.inPlaceReviveDiamonds` for it and for the debit, and the death screen says and offers that price instead of one of its own.
+- A `RespawnRequest` of a player who stands is not an error: it is answered `Ok`, moves nobody and takes nothing. The client ends its death screen on that answer and on a change of world, because own health arrives unordered with the death.
+

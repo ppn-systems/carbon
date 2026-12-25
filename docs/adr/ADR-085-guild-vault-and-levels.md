@@ -21,6 +21,8 @@ Bang hội có thành viên, cấp bậc và chat, nhưng không có tài sản 
   | 4 | 60.000 | 45 |
   | 5 | 150.000 | 54 |
 
+  Số ô là luật của engine, không phải cấu hình: cấp 1 có hai hàng 9 ô, mỗi cấp mở thêm một hàng (`GuildVaultRules.Rooms`), nhờ đó client biết cấp nào mở một ô mà không cần bảng của server. Host từ chối `guild.vaultLevels` có số ô khác; số vàng mỗi cấp vẫn đổi được.
+
 - **D2 — Chỉ mở thêm ô kho.** Không cộng chỉ số chiến đấu, SM hay vàng, để người không vào bang không bị thiệt sức mạnh. Giới hạn 50 thành viên giữ nguyên.
 - **D3 — Quyền.** Ai cũng gửi đồ và góp vàng được. Trưởng bang và phó bang rút không giới hạn. Thành viên rút tối đa **5 chồng mỗi ngày**, và chỉ sau khi vào bang **24 giờ**. Người rời hoặc bị đuổi mất quyền ngay.
 - **D4 — Kho giữ đồ, không giữ vàng.** Món đồ giữ nguyên cấp rèn, độ bền, phù phép và độ tươi. Mở kho tại rương bang ở quảng trường Skyhaven.
