@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Social;
 
 namespace Carbon.Abstractions.Social;
 
@@ -13,6 +14,6 @@ namespace Carbon.Abstractions.Social;
 public sealed record FriendRecord(
     Guid FriendId,
     string FriendName,
-    ulong Power = 100UL,
+    ulong Power = CharacterPower.Floor,
     byte ClassId = 255,
     long LastOnlineUnixSeconds = 0L);

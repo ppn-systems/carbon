@@ -54,7 +54,7 @@ public sealed class UiScaleTests : IDisposable
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
     private readonly IGameWindow _window = Substitute.For<IGameWindow>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly List<IScene> _changes = [];
     private readonly List<IDisposable> _owned = [];
     private readonly SceneContext _context;

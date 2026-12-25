@@ -154,7 +154,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     internal HudOverlayRenderer? HudRenderer => _hudRenderer;
 
     // A death takes the frame back from the waiting row, so it waits for nothing then.
-    bool IKeyCaptureHost.IsCapturingKey => _session.LocalDeath is null && _hudRenderer?.SettingsWindow.IsCapturingKey == true;
+    bool IKeyCaptureHost.IsCapturingKey => _session.Death.View is null && _hudRenderer?.SettingsWindow.IsCapturingKey == true;
 
     /// <summary>Gets the HUD's UI settings (tests).</summary>
     internal UiSettings Settings => _hudRenderer!.Settings;
@@ -330,7 +330,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldInput!.Hear(in input);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
-        if (_session.LocalDeath is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
+        if (_session.Death.View is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
             _session.Update(dt, Vector2.Zero, sprint: false);
             this.PlaySounds(Vector2.Zero, sprint: false, dt);
@@ -340,7 +340,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         input = _windowKeyboard.Apply(in input, _session, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.
-        if (_hudState.Chat.InputLine.IsTyping && _session.LocalDeath is not null)
+        if (_hudState.Chat.InputLine.IsTyping && _session.Death.View is not null)
         {
             _hudState.Chat.InputLine.Cancel();
         }
@@ -565,7 +565,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.QualityInUse = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
-        _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
+        _hudState.InteractPrompt = _session.Death.View is null ? _interaction.BuildPrompt(_worldToScreen) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
         if (_hudRenderer.LinkState is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_signedOutMenuOpened)
@@ -587,7 +587,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
             _worldRenderer.RainIntensity,
-            _worldRenderer.NightDepth);
+            _worldRenderer.NightDepth,
+            _cameraRig.Camera.Zoom);
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
@@ -609,7 +610,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
                 _session.RemoteEntities,
                 _session.LocalWater,
                 _worldToScreen,
-                _session.LocalDeath is not null);
+                _session.Death.View is not null);
         }
 
 #if DEBUG
@@ -773,8 +774,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
     private bool HandleHudButtons(in DesktopInputFrame input, int width, int height) =>
         _hudState.IsVisible &&
-        ((input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, width) == true) ||
-        (input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, width) == true) ||
+        ((input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, input.MouseScreenPosition, width) == true) ||
+        (input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, input.MouseScreenPosition, width) == true) ||
         (!_hudState.IsSingleplayer &&
             (_party?.HandleHudClick(in input, width, height) == true ||
             _guildWars?.HandleHudClick(in input, width, height) == true ||
@@ -797,10 +798,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             ui.ToCanvas(input.MouseScreenPosition),
             ui.CanvasWidth,
             _hudRenderer.GetTreasureTrackerTop(ui.CanvasWidth),
-            _session.LocalTreasure,
+            _session.Treasure.View,
             _hudState.FrameTime,
-            _session.TryDigTreasure,
-            _session.TryGiveUpTreasure);
+            _session.Treasure.TryDig,
+            _session.Treasure.TryGiveUp);
     }
 
     private Vector2 AutoWalk(float x, float y, float seconds)

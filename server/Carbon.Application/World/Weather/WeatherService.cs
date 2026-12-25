@@ -58,7 +58,7 @@ internal sealed class WeatherService : IRain
     private readonly IWorldClock _clock;
     private readonly AreaOfInterest _viewers;
     private readonly WorldBossService _boss;
-    private readonly TreasureService _treasure;
+    private readonly TreasureGuards _treasureGuards;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
 
@@ -81,9 +81,9 @@ internal sealed class WeatherService : IRain
         IWorldClock clock,
         AreaOfInterest viewers,
         WorldBossService boss,
-        TreasureService treasure)
+        TreasureGuards treasureGuards)
     {
-        _treasure = treasure;
+        _treasureGuards = treasureGuards;
         _weatherRules = weatherRules;
         _players = players;
         _simulation = simulation;
@@ -274,7 +274,7 @@ internal sealed class WeatherService : IRain
         }
 
         float radius = LightningWarning.RadiusTiles * _tileSize;
-        _simulation.OverlapCircle(position, radius, _strikeScratch, out int count, _strikeLayers);
+        _simulation.Overlaps.Circle(position, radius, _strikeScratch, out int count, _strikeLayers);
         for (int i = 0; i < count; i++)
         {
             Entity target = _strikeScratch[i];
@@ -298,7 +298,7 @@ internal sealed class WeatherService : IRain
             }
             else if (hp.Current > 0f && _simulation.TryGetNetworkIdentity(target, out NetworkIdentity monster))
             {
-                float floor = _treasure.IsTreasureGuardLocked(target) ? MathF.Min(1f, hp.Current) : 0f;
+                float floor = _treasureGuards.IsGuardLocked(target) ? MathF.Min(1f, hp.Current) : 0f;
                 float left = MathF.Max(floor, hp.Current - damage);
                 _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
                 _simulation.MarkDirty(target, Carbon.Simulation.Networking.EntityDirtyMask.Health);

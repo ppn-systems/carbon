@@ -55,8 +55,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
 
-    // The zoom a new camera rests at (CameraRig2D).
-    private const float RestingZoom = 1.95f;
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -233,6 +231,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _feel = value;
             _sky.Feel = value;
             _effects.ReduceMotion = value.ReduceMotion;
+            _effects.ReduceFlashes = value.ReduceFlashes;
             _houses?.Renderer.ReduceMotion = value.ReduceMotion;
         }
     }
@@ -478,7 +477,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion)
             {
                 // The island is shaped for the zoom the camera rests at, not the one it is easing through.
-                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, RestingZoom) : SkyView.DefaultCell,
+                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, CameraRig2D.RestingZoom) : SkyView.DefaultCell,
             });
         }
 
@@ -568,7 +567,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
-        RiftView rift = world.Rift;
+        _effects.DrawGround(_geometryBatch, world, this.Quality, _lights, frameDt);
+        RiftView rift = world.Rift.View;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
@@ -670,7 +670,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
     {
-        (uint landed, Vector2 strike) = world.LandedStrikes;
+        (uint landed, Vector2 strike) = world.Lightning.Landed();
         float trauma = _lightningImpulse.Step(frameDt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, this.Feel.ReduceFlashes);
         _sky.Scene.StrikeBoost = _lightningImpulse.Boost;
         if (trauma > 0f && this.Feel.ScreenShake)
@@ -689,7 +689,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawLightning(IWorldReadModel world, in Matrix4x4 viewProj, float tileSize)
     {
         Span<LightningView> strikes = stackalloc LightningView[16];
-        int count = world.CopyLightning(strikes);
+        int count = world.Lightning.Copy(strikes);
         if (count == 0)
         {
             return;
@@ -707,7 +707,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
     {
         // Pass 1: Static cached terrain VBO chunks
-        _terrainRenderer.DrawSpecks = this.Quality != GraphicsQuality.Low;
+        _terrainRenderer.DrawsSeamDetail = this.Quality != GraphicsQuality.Low;
         _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _sky.Scene.Light.Rain), _geometryBatch.MinLineThickness);
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
@@ -780,7 +780,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
     {
         if (prop.Type == MapPropKind.AncientShrine &&
-            world.Shrines.IsSpent(
+            world.Travel.Shrines.IsSpent(
                 (int)MathF.Floor(prop.WorldPositionX / tileSize),
                 (int)MathF.Floor(prop.WorldPositionY / tileSize)))
         {

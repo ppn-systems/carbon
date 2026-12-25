@@ -42,13 +42,13 @@ public sealed class DeathScreenTests : IDisposable
     [Fact]
     public void OnPlayerDeath_MonsterKill_OpensTheDeathScreenWithTheKiller()
     {
-        DeathSession death = new(_ => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null);
-        death.Death.Should().BeNull("a living player sees no death screen");
+        DeathSession death = new(_ => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null, static () => true);
+        death.View.Should().BeNull("a living player sees no death screen");
 
         using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
         death.OnPlayerDeath(packet);
 
-        death.Death.Should().Be(new DeathView(DeathCause.Monster, 40, "monster.wild_slime.name"));
+        death.View.Should().Be(new DeathView(DeathCause.Monster, 40, "monster.wild_slime.name"));
     }
 
     [Theory]
@@ -57,10 +57,10 @@ public sealed class DeathScreenTests : IDisposable
     public void GetText_DeathThatDropped1250Gold_SaysHowMuchAndCountsDown(bool pending)
     {
         ManualClock clock = new();
-        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, clock);
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, static () => true, clock);
         using PlayerDeath packet = new() { Cause = DeathCause.Starvation, GoldDropped = 1250L, LootLifetimeSeconds = 300 };
         session.OnPlayerDeath(packet);
-        DeathView death = session.Death!.Value;
+        DeathView death = session.View!.Value;
         DeathScreenWidget widget = new();
 
         widget.GetText(in death, pending).LootLine.Should().Be(GameText.Format("death.gold_dropped", new TextArg("gold", 1250L), new TextArg("time", "5:00")));
@@ -75,10 +75,10 @@ public sealed class DeathScreenTests : IDisposable
     [InlineData(0L, (ushort)0)]
     public void GetText_DeathThatDroppedNothing_SaysNothingAboutGold(long gold, ushort lifetime)
     {
-        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null);
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, static () => true);
         using PlayerDeath packet = new() { Cause = DeathCause.Starvation, GoldDropped = gold, LootLifetimeSeconds = lifetime };
         session.OnPlayerDeath(packet);
-        DeathView death = session.Death!.Value;
+        DeathView death = session.View!.Value;
 
         new DeathScreenWidget().GetText(in death, pending: false).LootLine.Should().BeEmpty();
     }
@@ -117,7 +117,7 @@ public sealed class DeathScreenTests : IDisposable
         sent.Should().Be(1);
         death.IsRespawnPending.Should().BeTrue();
         CompleteHere(answer, OpStatus.Ok);
-        death.Death.Should().BeNull("the server accepted the respawn, so the death screen closes");
+        death.View.Should().BeNull("the server accepted the respawn, so the death screen closes");
         death.IsRespawnPending.Should().BeFalse();
     }
 
@@ -133,7 +133,7 @@ public sealed class DeathScreenTests : IDisposable
 
         death.TryRequestRespawn().Should().BeTrue();
         SpinWait.SpinUntil(() => !death.IsRespawnPending, TimeSpan.FromSeconds(5)).Should().BeTrue();
-        death.Death.Should().NotBeNull("only the server decides the player is alive again");
+        death.View.Should().NotBeNull("only the server decides the player is alive again");
         death.TryRequestRespawn().Should().BeTrue("a refused request may be retried");
 
         sent.Should().Be(2);
@@ -161,7 +161,7 @@ public sealed class DeathScreenTests : IDisposable
 
         CompleteHere(answer, OpStatus.Ok);
 
-        death.Death!.Value.Cause.Should().Be(DeathCause.Drowning);
+        death.View!.Value.Cause.Should().Be(DeathCause.Drowning);
         death.IsRespawnPending.Should().BeFalse();
     }
 
@@ -188,12 +188,12 @@ public sealed class DeathScreenTests : IDisposable
     [Fact]
     public void OnPlayerDeath_KeepsThePriceTheServerSent()
     {
-        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null);
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, static () => true);
         using PlayerDeath packet = new() { Cause = DeathCause.Starvation, ReviveDiamonds = 5 };
 
         session.OnPlayerDeath(packet);
 
-        session.Death!.Value.ReviveDiamonds.Should().Be(5);
+        session.View!.Value.ReviveDiamonds.Should().Be(5);
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class DeathScreenTests : IDisposable
         {
             sent++;
             return Task.FromResult(OpStatus.Ok);
-        }, _ => null);
+        }, _ => null, static () => true);
 
         death.TryRequestRespawn().Should().BeFalse();
         sent.Should().Be(0);
@@ -219,7 +219,7 @@ public sealed class DeathScreenTests : IDisposable
             sent++;
             return new TaskCompletionSource<OpStatus>().Task;
         });
-        RecordingWorldSession session = new() { LocalDeath = death.Death, RespawnHandler = death.TryRequestRespawn };
+        RecordingWorldSession session = new() { LocalDeath = death.View, RespawnHandler = death.TryRequestRespawn };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         this.Wake(session);
 
@@ -276,15 +276,30 @@ public sealed class DeathScreenTests : IDisposable
         session.Commands.Should().BeEmpty();
     }
 
-    // The screen listens half a second after the HUD first showed it.
+    [Fact]
+    public async Task MoveFocus_DuringTheFall_FindsNoButtonUntilTheWindowStands()
+    {
+        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40) };
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        _hud.DeathScreenPanel.Step(new HudStep(session, 1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+
+        _hud.Input.MoveFocus(session, backwards: false, Width, Height);
+        _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeFalse("no button is shown yet");
+
+        this.Wake(session);
+        _hud.Input.MoveFocus(session, backwards: false, Width, Height);
+        _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeTrue();
+    }
+
+    // The screen takes a press once the hero has fallen and the window stands.
     private void Wake(RecordingWorldSession session)
     {
-        foreach (float frameDt in (float[])[1f / 60f, DeathScreenWake.Seconds])
+        foreach (float frameDt in (float[])[1f / 60f, DeathMotion.FallSeconds + DeathMotion.RiseSeconds])
         {
             _hud.DeathScreenPanel.Step(new HudStep(session, frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
         }
 
-        _hud.DeathScreenPanel.IsAwake.Should().BeTrue();
+        _hud.DeathScreenPanel.TakesConfirm.Should().BeTrue();
     }
 
     // Completes the server's answer so the session's continuation runs here, at once. Under xUnit's AsyncTestSyncContext,
@@ -306,7 +321,7 @@ public sealed class DeathScreenTests : IDisposable
 
     private static DeathSession Dead(Func<RespawnMode, Task<OpStatus>> send)
     {
-        DeathSession death = new(send, _ => null);
+        DeathSession death = new(send, _ => null, static () => true);
         using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
         death.OnPlayerDeath(packet);
         return death;

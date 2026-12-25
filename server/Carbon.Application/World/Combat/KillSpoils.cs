@@ -9,11 +9,11 @@ using Carbon.Application.World.Treasure;
 namespace Carbon.Application.World.Combat;
 
 /// <summary>What a kill leaves besides its loot table. Call under the world lock.</summary>
-internal sealed class KillSpoils(TreasureService treasure, SeasonService seasons)
+internal sealed class KillSpoils(MapSources maps, SeasonService seasons)
 {
     /// <summary>Rolls for a treasure map.</summary>
     public void TryDropTreasureMap(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        treasure.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+        maps.TryDropKillMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
     /// <summary>Rolls for a season token.</summary>
     public void TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>

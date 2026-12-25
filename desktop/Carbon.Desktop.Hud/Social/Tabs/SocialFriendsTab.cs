@@ -209,24 +209,8 @@ internal sealed class SocialFriendsTab : ISocialPage
         this.DrawChosen(spriteBatch, fonts, in frame, in layout);
     }
 
-    internal static bool CanInviteToGuild(ISocialSession social, string playerName)
-    {
-        SocialSnapshot snapshot = social.Snapshot;
-        if (!snapshot.InGuild || !GuildPermissions.CanInvite(snapshot.MyRank) || social.GetGuildTag(playerName).Length > 0)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < snapshot.Members.Count; i++)
-        {
-            if (string.Equals(snapshot.Members[i].Name, playerName, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    internal static bool CanInviteToGuild(ISocialSession social, string playerName) =>
+        GuildMemberRights.MayInvite(social.Snapshot, playerName, social.GetGuildTag(playerName));
 
     private void DrawRows(SpriteBatch spriteBatch, GameFontSet fonts, in SocialFrame frame, in FriendsLayout layout)
     {

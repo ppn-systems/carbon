@@ -19,7 +19,7 @@ public sealed class LevelUpBannerTests
         banner.IsVisible.Should().BeFalse();
 
         banner.Show(8, "dreadlord_of_dusk");
-        banner.Step(LevelUpBannerWidget.ShowSeconds - 0.1f);
+        banner.Step(LevelUpBannerWidget.DelaySeconds + LevelUpBannerWidget.ShowSeconds - 0.1f);
         banner.IsVisible.Should().BeTrue();
         banner.Title.Should().Contain(GameText.PowerRealmName("dreadlord_of_dusk"));
 
@@ -28,11 +28,24 @@ public sealed class LevelUpBannerTests
     }
 
     [Fact]
+    public void Show_LetsTheMomentAtTheHeroStartFirst()
+    {
+        LevelUpBannerWidget banner = new();
+        banner.Show(3, "ironblood_wanderer");
+
+        banner.Step(LevelUpBannerWidget.DelaySeconds - 0.1f);
+        banner.IsVisible.Should().BeFalse();
+
+        banner.Step(0.2f);
+        banner.IsVisible.Should().BeTrue();
+    }
+
+    [Fact]
     public void Show_HeldAgainEveryFrame_DoesNotRestartTheTimeline()
     {
         LevelUpBannerWidget banner = new();
         banner.Show(3, "ironblood_wanderer", hold: true);
-        banner.Step(0.5f);
+        banner.Step(LevelUpBannerWidget.DelaySeconds + 0.5f);
 
         banner.Show(3, "ironblood_wanderer", hold: true);
 

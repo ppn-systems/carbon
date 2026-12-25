@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -112,7 +113,7 @@ public sealed class HudRegistrationTests : IDisposable
     [Fact]
     public void LevelUpBanner_GeometryPass_DrawsNothingOfTheBountyTracker()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         HudFrame frame = default(HudFrame) with { World = world, ViewportWidth = 1280, ViewportHeight = 720 };
 
         _hud.Elements[HudElement.LevelUpBanner].DrawGeometry(in frame);

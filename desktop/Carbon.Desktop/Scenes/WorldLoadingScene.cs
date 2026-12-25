@@ -418,7 +418,7 @@ internal sealed class WorldLoadingScene : MenuScene
             }
 
             _phaseCode = (int)LoadingPhase.EnteringWorld;
-            WorldEntryOutcome entry = await this.Flow.Hero.EnterAsync(ct).ConfigureAwait(false);
+            WorldEntryOutcome entry = await this.Flow.Hero.EnterAsync(this.Flow.Files.Heroes.Profile.Name, ct).ConfigureAwait(false);
             if (!entry.Succeeded)
             {
                 _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);

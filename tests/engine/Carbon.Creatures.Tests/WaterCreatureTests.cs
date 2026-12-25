@@ -197,7 +197,7 @@ public sealed class WaterCreatureTests
         for (int i = 0; i < 2000; i++)
         {
             _ = world.Update(1.0 / 30.0);
-            foreach (MonsterSpawnedEvent e in world.ReadEvents<MonsterSpawnedEvent>())
+            foreach (MonsterSpawnedEvent e in world.Events.Read<MonsterSpawnedEvent>())
             {
                 spawns.Add(e);
             }

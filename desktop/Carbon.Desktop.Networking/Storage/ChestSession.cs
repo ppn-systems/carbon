@@ -10,8 +10,6 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -222,11 +220,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         byte[] indices = pkt.SlotIndices;
         ushort[] itemIds = pkt.ItemIds;
         int[] quantities = pkt.Quantities;
-        float[] durabilities = pkt.Durabilities;
-        byte[] upgradeLevels = pkt.UpgradeLevels;
-        float[] freshnessSeconds = pkt.FreshnessSeconds;
-        ulong[] enchantLines = pkt.EnchantLines;
-        byte[] enchantCounts = pkt.EnchantCounts;
+        ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets, pkt.FreshnessSeconds);
 
         int count = indices.Length;
         for (int i = 0; i < count; i++)
@@ -239,28 +233,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
                 continue;
             }
 
-            ushort itemId = itemIds[i];
-            int qty = quantities[i];
-            if (itemId == 0 || qty <= 0)
-            {
-                continue;
-            }
-
-            float durability = i < durabilities.Length ? durabilities[i] : 0f;
-            byte upgrade = i < upgradeLevels.Length ? upgradeLevels[i] : (byte)0;
-            float freshness = i < freshnessSeconds.Length ? freshnessSeconds[i] : 0f;
-            ulong lines = i < enchantLines.Length ? enchantLines[i] : 0UL;
-            byte enchantCount = i < enchantCounts.Length ? enchantCounts[i] : (byte)0;
-
-            slots[slotIndex] = new ItemSlot(
-                itemId,
-                qty,
-                InstanceId: 0UL,
-                Durability: durability,
-                UpgradeLevel: upgrade,
-                FreshnessSeconds: freshness,
-                Enchantments: new ItemEnchantments(lines, enchantCount),
-                Sockets: new ItemSockets(i < pkt.Sockets.Length ? pkt.Sockets[i] : (ushort)0));
+            slots[slotIndex] = columns.Read(i, itemIds[i], quantities[i]);
         }
 
         Volatile.Write(ref _active, new ChestView(pkt.TileX, pkt.TileY, capacity, slots));

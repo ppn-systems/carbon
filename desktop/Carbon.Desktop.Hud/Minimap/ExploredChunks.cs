@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
@@ -80,6 +81,24 @@ internal sealed class ExploredChunks
     /// <summary>Returns whether chunk <c>(chunkX, chunkY)</c> has been explored.</summary>
     public bool IsExplored(int chunkX, int chunkY) => _map.Chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
 
+    /// <summary>Returns which of the eight chunks around <c>(chunkX, chunkY)</c> are explored.</summary>
+    public ExploredNeighbours ExploredAround(int chunkX, int chunkY)
+    {
+        ExploredNeighbours explored = ExploredNeighbours.None;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if ((dx != 0 || dy != 0) && this.IsExplored(chunkX + dx, chunkY + dy))
+                {
+                    explored |= ExploredNeighbourOrder.At(dx, dy);
+                }
+            }
+        }
+
+        return explored;
+    }
+
     /// <summary>Returns the biome of an already-explored tile, if available.</summary>
     public bool TryGetBiome(int tileX, int tileY, out BiomeKind biome)
     {
@@ -147,7 +166,7 @@ internal sealed class ExploredChunks
 
                 byte[] pixels = new byte[ExploredChunkSnapshot.PixelByteCount];
                 byte[] biomes = new byte[ExploredChunkSnapshot.BiomeByteCount];
-                MinimapPalette.BakeChunk(chunk, world, art, pixels, biomes);
+                ChunkBaker.Bake(chunk, world, art, pixels, biomes);
                 _map.Chunks[key] = new ExploredChunkSnapshot(cx, cy, pixels, biomes) { BakeVersion = (existing?.BakeVersion ?? 0) + 1 };
 
                 this.RecordLandmarks(chunk, world);

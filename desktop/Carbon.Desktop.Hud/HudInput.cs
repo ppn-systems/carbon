@@ -172,9 +172,13 @@ public sealed class HudInput
             return 0;
         }
 
-        if (world.LocalDeath is not null)
+        if (world.Death.View is not null)
         {
-            DeathScreenElement.CollectFocus(_focusTargets, world, width, height);
+            // No button takes the focus before the window stands: Enter would answer what is not shown.
+            if (_surface.Death.IsWindowStanding)
+            {
+                DeathScreenElement.CollectFocus(_focusTargets, world, width, height);
+            }
         }
         else
         {

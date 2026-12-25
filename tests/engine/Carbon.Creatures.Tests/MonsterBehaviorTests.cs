@@ -34,7 +34,7 @@ public sealed class MonsterBehaviorTests
         for (int i = 0; i < 150; i++)
         {
             arena.Step();
-            launches += arena.World.ReadEvents<ProjectileLaunchedEvent>().Length;
+            launches += arena.World.Events.Read<ProjectileLaunchedEvent>().Length;
         }
 
         float dist = arena.Distance(skeleton, player);
@@ -71,7 +71,7 @@ public sealed class MonsterBehaviorTests
         for (int i = 0; i < 150; i++)
         {
             arena.Step();
-            foreach (AttackPhaseChangedEvent e in arena.World.ReadEvents<AttackPhaseChangedEvent>())
+            foreach (AttackPhaseChangedEvent e in arena.World.Events.Read<AttackPhaseChangedEvent>())
             {
                 sawMelee |= e.Attacker == orc && e.Kind == AttackKind.Melee && e.Phase == AttackPhase.Active;
             }
@@ -101,7 +101,7 @@ public sealed class MonsterBehaviorTests
         for (int i = 0; i < 3; i++)
         {
             arena.Step();
-            foreach (AttackPhaseChangedEvent e in arena.World.ReadEvents<AttackPhaseChangedEvent>())
+            foreach (AttackPhaseChangedEvent e in arena.World.Events.Read<AttackPhaseChangedEvent>())
             {
                 interrupted |= e.Attacker == orc && e.Phase == AttackPhase.None && e.Interrupted;
             }
@@ -178,7 +178,7 @@ public sealed class MonsterBehaviorTests
 
         public void StepTick()
         {
-            this.World.ClearAllEvents();
+            this.World.Events.ClearAll();
             this.World.Tick(new FixedTickArgs(_tick, (float)TickSeconds, _tick * TickSeconds));
             _tick++;
         }

@@ -15,6 +15,16 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
 10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
 
+## Moments
+
+What happens at a figure is shown around it, never on its body, in cells of the world grid. Each moment is a function of its age and the player's settings (`Effects/Moments`, `FireworkShape`, `CastFlash`); a painter only draws it.
+
+1. **A realm breakthrough** plays at the hero and at every player in sight whose realm rises: cells are drawn to the feet for a quarter of a second, a ring of cells opens to 2.5 tiles and is gone at 0.7 s, motes rise beside the figure until 1.6 s, and a light of the realm's colour dies away by 1.2 s. At most four play at once. `ReduceMotion` leaves out the draw-in and the ring; `ReduceFlashes` drops the light and halves the cells; Low draws no motes and no light.
+2. **A skill cast** flashes at the hand: a star of seven cells for 90 ms with a small light of the skill's colour. A sprite sheet that would land on the caster is heard and not drawn.
+3. **A firework** rises as a trail of five cells and bursts into 28 sparks with tails that fall and go out in clusters; the burst lights the ground for 0.4 s. `ReduceFlashes` halves the sparks and drops the light; Low has no light.
+
+Captures, before on the left and after on the right: [death](../screenshots/282-a-fall-and-a-breakthrough/death_screen.jpg), [death at night](../screenshots/282-a-fall-and-a-breakthrough/death_screen_night.jpg), [breakthrough banner](../screenshots/282-a-fall-and-a-breakthrough/levelup_banner.jpg), [achievement](../screenshots/282-a-fall-and-a-breakthrough/achievement_banner.jpg), [rift room](../screenshots/282-a-fall-and-a-breakthrough/rift_room.jpg), [rift boss](../screenshots/282-a-fall-and-a-breakthrough/rift_boss.jpg), [fallen in a rift](../screenshots/282-a-fall-and-a-breakthrough/rift_fallen.jpg), [skill cast by day](../screenshots/282-a-fall-and-a-breakthrough/skill_cast_day.jpg), [by night](../screenshots/282-a-fall-and-a-breakthrough/skill_cast_night.jpg), [firework](../screenshots/282-a-fall-and-a-breakthrough/season_firework.jpg). New: [the fall](../screenshots/282-a-fall-and-a-breakthrough/fall_first.jpg), [breakthrough at 0.3 s](../screenshots/282-a-fall-and-a-breakthrough/break_early.jpg), [at 1.0 s](../screenshots/282-a-fall-and-a-breakthrough/break_late.jpg).
+
 ## Words
 
 One thing has one name on every screen: the catalogue's, in both languages ([quests.md](../quests.md#words)).
@@ -26,6 +36,27 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 ## Roofs
 
 A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
+
+## Shores and seams
+
+Where two grounds or ground and water meet, the drawn line is not the tile edge. Both are drawn in art pixels on a grid fixed to the world, so a line is the same across chunks, after a rebake and in any order of baking. All of it is cosmetic: walking and wading follow the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Terrain/Shores` and `Seams`.
+
+The waterline is one function of world position (`ShoreLine`): two waves of about four tiles and one and a half, and a jitter, at most 3 art pixels into land or water, never a step of more than one. A convex corner that is not cut is rounded inside the same bound, and by deep water the line never leaves the land. The land's bands, the water's and the foam all ask it. The inner end of a wide band and the outer end of the shallows swing on longer waves of their own.
+
+| Land | Bank | Water | Extras | Foam |
+| :--- | :--- | :--- | :--- | :--- |
+| Sand (beach, desert) | wet 2 to 4, damp 3 to 10; no bank, no lip | clear shallows 4 to 10 | none | yes, leaving the wet band darker |
+| Grass (plains, savanna, blossom, forest, jungle) | where the water lies south, turf hangs 1 to 2 over an earth face 3 over 1; else a sunlit rim 1 to 2 wide in clumps of 3 to 6 with gaps | shade under the face; else clear shallows 2 to 6, half as strong as at sand | turf clumps, blades over the water | thin, half strength |
+| Swamp | mud 3 to 9, no edge line | murky | puddles, scum, reeds | none |
+| Snow and ice | white lip 2, blue shade 1 | ice rim 2 to 5 | cracks, a few floes | none |
+| Rock (mesa, cavern) | ledge pieces 9 to 14 in the cliff colours with a lit top and a dark side, on every other tile | dark foot | stones in the water in twos and threes before a ledge | at the stones |
+| Volcanic | basalt 3 to 8, lit crust | dark, no turquoise | rare ember cracks | grey, sparse |
+
+`ShoreStyles` is that table. Every lip, stone and floe takes its light from the upper left. Foam is a broken line one art pixel wide, at most 8 rectangles a tile a frame, one wave travelling along the coast; on `Low` and with `ReduceMotion` it lies still and sparser.
+
+A seam between two land biomes at one height goes up to 7 art pixels into either side (`SeamLine`); `SeamStrength` says which lies on top. Beyond it lie loose patches of the other ground, three to seven together within 10 pixels, with bare stretches of at least a tile between, and each side's own flora reaches over in clusters. `Low` keeps the line alone.
+
+Captures, before above and after below: [sand](../screenshots/263-a-shore-worth-walking-along/sand.jpg), [grass](../screenshots/263-a-shore-worth-walking-along/grass.jpg), [swamp](../screenshots/263-a-shore-worth-walking-along/swamp.jpg), [snow](../screenshots/263-a-shore-worth-walking-along/snow.jpg), [rock](../screenshots/263-a-shore-worth-walking-along/rock.jpg), [volcanic](../screenshots/263-a-shore-worth-walking-along/volcanic.jpg), [diagonal coast](../screenshots/263-a-shore-worth-walking-along/diagonal.jpg), [islet](../screenshots/263-a-shore-worth-walking-along/islet.jpg), [river](../screenshots/263-a-shore-worth-walking-along/river.jpg), [grass seam](../screenshots/263-a-shore-worth-walking-along/seam_grass.jpg), [snow seam](../screenshots/263-a-shore-worth-walking-along/seam_snow.jpg), [night, rain and Low](../screenshots/263-a-shore-worth-walking-along/sand_conditions.jpg), [wading](../screenshots/263-a-shore-worth-walking-along/wading.jpg), [eight foam frames](../screenshots/263-a-shore-worth-walking-along/foam_frames.jpg), [grass, diagonal and rock at dusk](../screenshots/263-a-shore-worth-walking-along/dusk.jpg).
 
 ## The smithy's stage
 

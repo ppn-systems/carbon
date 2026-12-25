@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal sealed class WindowReach(IWorldSession session, HudUiState hudState, DesktopOptions options)
 {
     // What the session counted before the world was shown is old news; only a later prompt opens the window.
-    private uint _riftPrompt = session.Rift.Prompt;
+    private uint _riftPrompt = session.Rift.View.Prompt;
 
     public void Update()
     {
@@ -74,7 +74,7 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
     // ADR-106: an offer and a result bring the window up by themselves; a run or walking away from the keeper puts it away.
     private void FollowRift()
     {
-        RiftView rift = session.Rift;
+        RiftView rift = session.Rift.View;
         if (rift.Prompt != _riftPrompt)
         {
             _riftPrompt = rift.Prompt;

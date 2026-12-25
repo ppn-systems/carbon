@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Simulation.Spatial;
@@ -19,13 +18,9 @@ public sealed class SpatialHashGrid2D
 
     private readonly float _cellSize;
     private readonly float _invCellSize;
-    // Both dictionaries are keyed by HashKey, not CellCoord.Key: the default hash of a ulong is the XOR of its halves,
-    // which puts every cell of a diagonal in one bucket (40,000 cells around the origin share 256 hash codes).
+    // The cells and the occupancy words are keyed by CellCoord.HashKey.
     private readonly Dictionary<ulong, List<int>> _cells = new(1024);
-
-    // Which cells of a row are occupied, one bit per cell in words of 64 cells, so a region query visits only the cells
-    // that hold something. Keyed by the HashKey of (cell X >> 6, cell Y); a word is removed once it is empty.
-    private readonly Dictionary<ulong, ulong> _occupancy = new(512);
+    private readonly CellOccupancy _occupancy = new();
     private readonly Dictionary<int, (CellCoord Min, CellCoord Max)> _entityBounds = new(2048);
     private readonly Stack<List<int>> _bucketPool = new(256);
 
@@ -33,11 +28,6 @@ public sealed class SpatialHashGrid2D
     /// Gets the dimension size of each cell in world units.
     /// </summary>
     public float CellSize => _cellSize;
-
-    /// <summary>
-    /// Gets the total number of non-empty cells currently managed in the grid.
-    /// </summary>
-    internal int ActiveCellCount => _cells.Count;
 
     /// <summary>
     /// Gets the total number of tracked entities in the grid.
@@ -71,52 +61,13 @@ public sealed class SpatialHashGrid2D
     private static int ToCell(float cells) => float.IsNaN(cells) ? 0 : (int)Math.Clamp(MathF.Floor(cells), -MaxCell, MaxCell);
 
     /// <summary>
-    /// Inserts an entity into the grid at the specified world position.
-    /// </summary>
-    /// <param name="entityId">Unique integer entity identifier.</param>
-    /// <param name="position">World position.</param>
-    public void Insert(int entityId, Vector2 position)
-    {
-        CellCoord coord = this.WorldToCell(position);
-        _ = this.UpdateBounds(entityId, coord, coord);
-    }
-
-    /// <summary>
-    /// Inserts an entity into all spatial grid cells overlapped by <paramref name="worldBounds"/>.
-    /// </summary>
-    /// <param name="entityId">Unique integer entity identifier.</param>
-    /// <param name="worldBounds">World-space AABB bounds of the entity.</param>
-    public void Insert(int entityId, in Aabb2D worldBounds)
-    {
-        CellCoord min = this.WorldToCell(worldBounds.Min);
-        CellCoord max = this.WorldToCell(worldBounds.Max);
-        _ = this.UpdateBounds(entityId, min, max);
-    }
-
-    /// <summary>
-    /// Updates an entity's cell assignment if it has crossed a cell boundary.
-    /// </summary>
-    /// <param name="entityId">Unique integer entity identifier.</param>
-    /// <param name="newPosition">New continuous world position.</param>
-    /// <returns><see langword="true"/> if the entity migrated to a different cell; otherwise, <see langword="false"/>.</returns>
-    public bool Update(int entityId, Vector2 newPosition)
-    {
-        CellCoord newCoord = this.WorldToCell(newPosition);
-        return this.UpdateBounds(entityId, newCoord, newCoord);
-    }
-
-    /// <summary>
-    /// Updates an entity's multi-cell assignment when its world-space AABB moves across cell boundaries.
+    /// Puts an entity into every cell its world-space bounds overlap, and takes it out of those it left.
     /// </summary>
     /// <param name="entityId">Unique integer entity identifier.</param>
     /// <param name="worldBounds">Current world-space AABB bounds.</param>
     /// <returns><see langword="true"/> if any occupied cell changed; otherwise, <see langword="false"/>.</returns>
-    public bool Update(int entityId, in Aabb2D worldBounds)
-    {
-        CellCoord min = this.WorldToCell(worldBounds.Min);
-        CellCoord max = this.WorldToCell(worldBounds.Max);
-        return this.UpdateBounds(entityId, min, max);
-    }
+    public bool Update(int entityId, in Aabb2D worldBounds) =>
+        this.UpdateBounds(entityId, this.WorldToCell(worldBounds.Min), this.WorldToCell(worldBounds.Max));
 
     /// <summary>
     /// Removes an entity from the grid.
@@ -156,103 +107,6 @@ public sealed class SpatialHashGrid2D
         CellCoord minCell = new(centerCell.X - cellRadius, centerCell.Y - cellRadius);
         CellCoord maxCell = new(centerCell.X + cellRadius, centerCell.Y + cellRadius);
         this.QueryRegion(in minCell, in maxCell, resultsBuffer, out count);
-    }
-
-    /// <summary>
-    /// Computes which entities entered or exited an observer's Area of Interest (AoI) when moving from
-    /// <paramref name="previousCell"/> to <paramref name="currentCell"/>. Zero heap allocation.
-    /// </summary>
-    /// <param name="previousCell">Observer's previous cell coordinate.</param>
-    /// <param name="currentCell">Observer's current cell coordinate.</param>
-    /// <param name="cellRadius">AoI Chebyshev radius in cells.</param>
-    /// <param name="enteredBuffer">Output buffer receiving entity IDs that newly entered the AoI.</param>
-    /// <param name="enteredCount">Total number of entered entity IDs written.</param>
-    /// <param name="exitedBuffer">Output buffer receiving entity IDs that left the AoI.</param>
-    /// <param name="exitedCount">Total number of exited entity IDs written.</param>
-    public void QueryAoiDiff(
-        in CellCoord previousCell,
-        in CellCoord currentCell,
-        int cellRadius,
-        Span<int> enteredBuffer,
-        out int enteredCount,
-        Span<int> exitedBuffer,
-        out int exitedCount)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(cellRadius);
-
-        enteredCount = 0;
-        exitedCount = 0;
-
-        if (previousCell == currentCell)
-        {
-            return;
-        }
-
-        int maxEntered = enteredBuffer.Length;
-        for (int dy = -cellRadius; dy <= cellRadius && enteredCount < maxEntered; dy++)
-        {
-            for (int dx = -cellRadius; dx <= cellRadius && enteredCount < maxEntered; dx++)
-            {
-                CellCoord cell = new(currentCell.X + dx, currentCell.Y + dy);
-                if (cell.ChebyshevDistance(in previousCell) <= cellRadius)
-                {
-                    continue;
-                }
-
-                if (_cells.TryGetValue(HashKey(cell), out List<int>? bucket) && bucket is not null)
-                {
-                    int bucketCount = bucket.Count;
-                    for (int i = 0; i < bucketCount && enteredCount < maxEntered; i++)
-                    {
-                        int id = bucket[i];
-                        if (_entityBounds.TryGetValue(id, out (CellCoord Min, CellCoord Max) bounds) &&
-                            bounds.Min != bounds.Max)
-                        {
-                            if (IntersectsChebyshevWindow(in bounds, in previousCell, cellRadius) ||
-                                ContainsId(enteredBuffer[..enteredCount], id))
-                            {
-                                continue;
-                            }
-                        }
-
-                        enteredBuffer[enteredCount++] = id;
-                    }
-                }
-            }
-        }
-
-        int maxExited = exitedBuffer.Length;
-        for (int dy = -cellRadius; dy <= cellRadius && exitedCount < maxExited; dy++)
-        {
-            for (int dx = -cellRadius; dx <= cellRadius && exitedCount < maxExited; dx++)
-            {
-                CellCoord cell = new(previousCell.X + dx, previousCell.Y + dy);
-                if (cell.ChebyshevDistance(in currentCell) <= cellRadius)
-                {
-                    continue;
-                }
-
-                if (_cells.TryGetValue(HashKey(cell), out List<int>? bucket) && bucket is not null)
-                {
-                    int bucketCount = bucket.Count;
-                    for (int i = 0; i < bucketCount && exitedCount < maxExited; i++)
-                    {
-                        int id = bucket[i];
-                        if (_entityBounds.TryGetValue(id, out (CellCoord Min, CellCoord Max) bounds) &&
-                            bounds.Min != bounds.Max)
-                        {
-                            if (IntersectsChebyshevWindow(in bounds, in currentCell, cellRadius) ||
-                                ContainsId(exitedBuffer[..exitedCount], id))
-                            {
-                                continue;
-                            }
-                        }
-
-                        exitedBuffer[exitedCount++] = id;
-                    }
-                }
-            }
-        }
     }
 
     /// <summary>
@@ -302,7 +156,7 @@ public sealed class SpatialHashGrid2D
         {
             for (int word = minWord; word <= maxWord; word++)
             {
-                if (!_occupancy.TryGetValue(HashKey(new CellCoord(word, cy)), out ulong occupied))
+                if (!_occupancy.TryGetWord(word, cy, out ulong occupied))
                 {
                     continue;
                 }
@@ -320,7 +174,7 @@ public sealed class SpatialHashGrid2D
                 for (; occupied != 0UL; occupied &= occupied - 1UL)
                 {
                     int cx = (word << 6) + BitOperations.TrailingZeroCount(occupied);
-                    List<int> bucket = _cells[HashKey(new CellCoord(cx, cy))];
+                    List<int> bucket = _cells[new CellCoord(cx, cy).HashKey];
                     int bucketCount = bucket.Count;
                     for (int i = 0; i < bucketCount; i++)
                     {
@@ -414,25 +268,14 @@ public sealed class SpatialHashGrid2D
     private static bool ContainsCell(in CellCoord min, in CellCoord max, int x, int y) =>
         x >= min.X && x <= max.X && y >= min.Y && y <= max.Y;
 
-    private static bool IntersectsChebyshevWindow(in (CellCoord Min, CellCoord Max) bounds, in CellCoord center, int radius) =>
-        bounds.Max.X >= center.X - radius &&
-        bounds.Min.X <= center.X + radius &&
-        bounds.Max.Y >= center.Y - radius &&
-        bounds.Min.Y <= center.Y + radius;
-
-    private static bool ContainsId(ReadOnlySpan<int> span, int id) => span.IndexOf(id) >= 0;
-
-    // An odd multiplier is a bijection, so distinct cells keep distinct keys while their hash codes spread out.
-    internal static ulong HashKey(CellCoord cell) => cell.Key * 0x9E3779B97F4A7C15UL;
-
     private void AddEntityToCell(CellCoord cell, int entityId)
     {
-        ulong key = HashKey(cell);
+        ulong key = cell.HashKey;
         if (!_cells.TryGetValue(key, out List<int>? bucket))
         {
             bucket = _bucketPool.Count > 0 ? _bucketPool.Pop() : new List<int>(16);
             _cells[key] = bucket;
-            CollectionsMarshal.GetValueRefOrAddDefault(_occupancy, HashKey(new CellCoord(cell.X >> 6, cell.Y)), out _) |= 1UL << (cell.X & 63);
+            _occupancy.Occupy(cell);
         }
 
         bucket.Add(entityId);
@@ -440,7 +283,7 @@ public sealed class SpatialHashGrid2D
 
     private void RemoveEntityFromCell(CellCoord cell, int entityId)
     {
-        ulong key = HashKey(cell);
+        ulong key = cell.HashKey;
         if (_cells.TryGetValue(key, out List<int>? bucket))
         {
             _ = bucket.Remove(entityId);
@@ -449,17 +292,7 @@ public sealed class SpatialHashGrid2D
                 _ = _cells.Remove(key);
                 bucket.Clear();
                 _bucketPool.Push(bucket);
-
-                ulong wordKey = HashKey(new CellCoord(cell.X >> 6, cell.Y));
-                ulong remaining = _occupancy[wordKey] & ~(1UL << (cell.X & 63));
-                if (remaining == 0UL)
-                {
-                    _ = _occupancy.Remove(wordKey);
-                }
-                else
-                {
-                    _occupancy[wordKey] = remaining;
-                }
+                _occupancy.Vacate(cell);
             }
         }
     }

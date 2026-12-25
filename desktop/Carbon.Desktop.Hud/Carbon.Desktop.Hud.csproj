@@ -25,6 +25,7 @@
         <ProjectReference Include="..\..\engine\Carbon.Progression\Carbon.Progression.csproj" />
         <ProjectReference Include="..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
         <ProjectReference Include="..\..\engine\Carbon.Survival\Carbon.Survival.csproj" />
+        <ProjectReference Include="..\..\engine\Carbon.Social\Carbon.Social.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Animation\Carbon.Graphics.Animation.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />

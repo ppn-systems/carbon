@@ -67,7 +67,7 @@ internal sealed class DamageVignetteWidget
     internal (ColorRgba Color, float Alpha) Follow(IWorldCombatView world, float animTime, bool inMenu, bool reduceFlashes)
     {
         _lowHealth = LowHealthWarning.IsActive(
-            _lowHealth, world.LocalPlayerHealth, world.LocalPlayerMaxHealth, world.LocalDeath is not null, inMenu);
+            _lowHealth, world.LocalPlayerHealth, world.LocalPlayerMaxHealth, world.Death.View is not null, inMenu);
         return Resolve(world, animTime, _lowHealth, reduceFlashes);
     }
 

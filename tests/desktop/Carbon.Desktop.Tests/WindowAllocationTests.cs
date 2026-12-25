@@ -52,7 +52,6 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Social;
@@ -243,7 +242,7 @@ public sealed class WindowAllocationTests : IDisposable
         _wheel.OnOpened(_world);
         this.DrawWheel();
         byte[] wedges = new byte[spins];
-        this.Private<AnvilSession>("_anvil").LuckyWheel.ApplyReply(new LuckyWheelOutcomeView(OpStatus.Ok, LuckyWheelError.None, (byte)spins, wedges));
+        this.Private<LuckyWheelSession>("_luckyWheel").ApplyReply(new LuckyWheelOutcomeView(OpStatus.Ok, LuckyWheelError.None, (byte)spins, wedges));
         this.DrawWheel();
         _wheel.HandleEscape(_world).Should().BeTrue("the running spin is skipped");
         _wheel.IsShowcaseOpen.Should().BeTrue();

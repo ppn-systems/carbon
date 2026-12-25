@@ -60,7 +60,7 @@ public sealed class LuckyWheelWindow : HudWindow
             out byte spinCount);
         if (action is LuckyWheelModalWidget.ActionKind.SpinSingle or LuckyWheelModalWidget.ActionKind.SpinMulti && spinCount > 0)
         {
-            _ = p.Controller.TrySpinLuckyWheel(_surface.State.LuckyWheelNpcNetworkId, spinCount);
+            _ = p.World.LuckyWheel.TrySpin(_surface.State.LuckyWheelNpcNetworkId, spinCount);
         }
 
         return true;

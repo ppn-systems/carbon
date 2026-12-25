@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -29,7 +30,7 @@ public sealed class DeathLootTrailTests
     {
         WorldExplorationTracker tracker = new(string.Empty);
         IWorldReadModel world = World("overworld", new Vector2(100f, 200f) * Tile);
-        world.LocalDeath.Returns(new DeathView(DeathCause.Starvation, 0, null, 500L, this.Countdown()));
+        world.Death.View.Returns(new DeathView(DeathCause.Starvation, 0, null, 500L, this.Countdown()));
         tracker.FollowDeath(world);
 
         // The respawn moves the player before the death screen closes.
@@ -37,7 +38,7 @@ public sealed class DeathLootTrailTests
         tracker.FollowDeath(world);
         tracker.Map.Way.LootTrail.Should().BeNull("a dead player is not being led anywhere yet");
 
-        world.LocalDeath.Returns((DeathView?)null);
+        world.Death.View.Returns((DeathView?)null);
         tracker.FollowDeath(world);
 
         tracker.Map.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
@@ -49,9 +50,9 @@ public sealed class DeathLootTrailTests
     {
         WorldExplorationTracker tracker = new(string.Empty);
         IWorldReadModel world = World("overworld", new Vector2(100f, 200f) * Tile);
-        world.LocalDeath.Returns(new DeathView(DeathCause.Starvation, 0));
+        world.Death.View.Returns(new DeathView(DeathCause.Starvation, 0));
         tracker.FollowDeath(world);
-        world.LocalDeath.Returns((DeathView?)null);
+        world.Death.View.Returns((DeathView?)null);
         tracker.FollowDeath(world);
 
         tracker.Map.Way.LootTrail.Should().BeNull();
@@ -143,7 +144,7 @@ public sealed class DeathLootTrailTests
 
     private static IWorldReadModel World(string worldId, Vector2 position)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldId.Returns(worldId);
         world.ActiveCharacterName.Returns("Hero");
         world.LocalPlayerInterpolatedPosition.Returns(position);

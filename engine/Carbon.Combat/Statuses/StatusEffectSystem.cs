@@ -97,13 +97,13 @@ public sealed class StatusEffectSystem : ISimulationSystem
                     }
                 }
 
-                world.PublishEvent(pulse with { Applied = applied });
+                world.Events.Publish(pulse with { Applied = applied });
                 if (applied > 0f)
                 {
-                    world.PublishEvent(new DamageEvent(pulse.Caster, entity, applied, IsCritical: false));
+                    world.Events.Publish(new DamageEvent(pulse.Caster, entity, applied, IsCritical: false));
                     if (killed)
                     {
-                        world.PublishEvent(new EntityKilledEvent(pulse.Caster, entity));
+                        world.Events.Publish(new EntityKilledEvent(pulse.Caster, entity));
                     }
                 }
             }

@@ -50,7 +50,7 @@ public sealed class PlayerFrameTests
     public void Gauge_BeforeTheRealmsAreSynced_IsEmpty()
     {
         PlayerFrameWidget frame = new();
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.Progression.Returns(new SyncedProgressionConfig());
 
         frame.Step(world, 0.016f);
@@ -79,7 +79,7 @@ public sealed class PlayerFrameTests
 
     private static IWorldReadModel World(ulong power)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         SyncedProgressionConfig progression = new();
         progression.Apply(ShippedConfig.Catalog("progression")).Should().BeTrue();
         world.Progression.Returns(progression);

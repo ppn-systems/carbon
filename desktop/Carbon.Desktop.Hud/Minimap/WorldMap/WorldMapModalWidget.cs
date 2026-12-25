@@ -24,7 +24,8 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 internal sealed class WorldMapModalWidget : IDisposable
 {
     private readonly WorldMapTerrainPainter _terrain;
-    private readonly WorldMapMarkerPainter _markers = new();
+    private readonly WorldMapMarkCollector _collector = new();
+    private readonly MapMarkList _marks = new();
     private readonly WorldMapLabelPainter _labels = new();
     private readonly WorldMapStatusPainter _status = new();
     private readonly WorldMapSidePanelPainter _side = new();
@@ -91,7 +92,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         int viewportHeight,
         Vector2 mouse,
         bool pointerDown = false,
-        float backdropFade = 1f)
+        MapLook look = default)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
         if (!state.HasInitializedView)
@@ -104,30 +105,33 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         WorldMapPlot plot = WorldMapPlot.For(in layout, in panel, state);
         double now = this.Now;
+        state.OpenedAt ??= look.Seconds;
+        float sinceOpened = look.Seconds - state.OpenedAt.Value;
+        _collector.Collect(_marks, new MapSources(world, chunks, pins, way, state, this.Pings, this.Party), in view, in plot);
         _terrain.Prepare(chunks, world.ChunkWorld, in view);
 
         // The map and what stands on it.
         batch.Begin(screenProj);
-        UiWindowFrame.DrawScrim(batch, viewportWidth, viewportHeight, backdropFade);
+        UiWindowFrame.DrawScrim(batch, viewportWidth, viewportHeight, look.Fade);
         batch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         UiWindowFrame.Draw(spriteBatch, skin, in layout.Window, UiButton.Resolve(in layout.CloseButton, mouse, pointerDown));
         WorldMapToolbar.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
-        _terrain.DrawSkin(spriteBatch, skin, world.ChunkWorld, in layout, in view);
+        _terrain.DrawSkin(spriteBatch, skin, in layout, in view, chunks, look.Motion);
         spriteBatch.End();
 
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
-        WorldMapTerrainPainter.DrawGeometry(batch, chunks, in layout, in view);
-        _markers.Draw(batch, world, chunks, pins, way, state, in view, in plot, this.Pings, this.Party);
-        WorldMapMarkerPainter.DrawGhost(batch, state, in plot, mouse);
-        batch.DrawRectangle(in layout.MapViewport, UiPalette.Hairline, 1f);
+        WorldMapMarkPainter.DrawAreas(batch, world, in view, in plot);
+        WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened);
+        WorldMapGhostPin.Draw(batch, state, in plot, mouse);
+        MapRim.Around(batch, in layout.MapViewport);
         batch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        _labels.Draw(spriteBatch, fonts.Ui, world, chunks, pins, way, state, in view, in plot, this.Pings);
+        _labels.Draw(spriteBatch, fonts.Ui, _marks.Marks, in plot);
         spriteBatch.End();
 
         // What lies over the map.

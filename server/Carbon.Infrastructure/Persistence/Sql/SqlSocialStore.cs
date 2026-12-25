@@ -8,6 +8,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
+using Carbon.Social;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -132,7 +134,7 @@ public sealed class SqlSocialStore : ISocialStore
     {
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        Dictionary<Guid, List<GuildMemberRecord>> members = [];
+        Dictionary<Guid, List<GuildMember>> members = [];
         DbCommand memberCmd = SqlStatements.Command(conn, null, MembersLoadSql);
         await using (ConfiguredAsyncDisposable memberScope = memberCmd.ConfigureAwait(false))
         {
@@ -141,14 +143,14 @@ public sealed class SqlSocialStore : ISocialStore
             while (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 Guid guildId = SqlStatements.ReadId(reader, 0);
-                if (!members.TryGetValue(guildId, out List<GuildMemberRecord>? list))
+                if (!members.TryGetValue(guildId, out List<GuildMember>? list))
                 {
                     list = [];
                     members[guildId] = list;
                 }
 
                 (ulong power, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 4, 5, 6, ct).ConfigureAwait(false);
-                list.Add(new GuildMemberRecord(SqlStatements.ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec, Convert.ToInt64(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) / 1000L));
+                list.Add(new GuildMember(SqlStatements.ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec, Convert.ToInt64(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) / 1000L));
             }
         }
 
@@ -162,7 +164,7 @@ public sealed class SqlSocialStore : ISocialStore
             Guid id = SqlStatements.ReadId(guildReader, 0);
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(guildReader.GetInt64(3));
             string notice = await guildReader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? string.Empty : guildReader.GetString(4);
-            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMemberRecord>? list) ? list : [], notice, Convert.ToInt32(guildReader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture)));
+            guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMember>? list) ? list : [], notice, Convert.ToInt32(guildReader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         return guilds;
@@ -181,7 +183,7 @@ public sealed class SqlSocialStore : ISocialStore
         await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         for (int i = 0; i < guild.Members.Count; i++)
         {
-            GuildMemberRecord m = guild.Members[i];
+            GuildMember m = guild.Members[i];
             await SqlStatements.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", _database.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
         }
 
@@ -218,8 +220,8 @@ public sealed class SqlSocialStore : ISocialStore
         {
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3));
             ulong power = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false)
-                ? 100UL
-                : (ulong)Math.Max(100L, Convert.ToInt64(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture));
+                ? CharacterPower.Floor
+                : (ulong)Math.Max((long)CharacterPower.Floor, Convert.ToInt64(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture));
             byte classId = await reader.IsDBNullAsync(5, ct).ConfigureAwait(false)
                 ? (byte)255
                 : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
@@ -276,8 +278,8 @@ public sealed class SqlSocialStore : ISocialStore
         CancellationToken ct)
     {
         ulong power = await reader.IsDBNullAsync(powerOrd, ct).ConfigureAwait(false)
-            ? 100UL
-            : (ulong)Math.Max(100L, Convert.ToInt64(reader.GetValue(powerOrd), System.Globalization.CultureInfo.InvariantCulture));
+            ? CharacterPower.Floor
+            : (ulong)Math.Max((long)CharacterPower.Floor, Convert.ToInt64(reader.GetValue(powerOrd), System.Globalization.CultureInfo.InvariantCulture));
         byte classId = await reader.IsDBNullAsync(classOrd, ct).ConfigureAwait(false)
             ? (byte)255
             : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(classOrd), System.Globalization.CultureInfo.InvariantCulture), 0, 255);

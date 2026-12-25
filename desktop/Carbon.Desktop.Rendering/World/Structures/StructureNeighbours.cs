@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
@@ -90,7 +90,7 @@ internal static class StructureNeighbours
         }
 
         MapTile tile = world.PeekTileAtWorld(tx, ty);
-        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeKind.SkyAbyss;
+        return !WaterWading.IsWater(tile.Biome) && tile.Biome != BiomeKind.SkyAbyss;
     }
 
     /// <summary>Counts the bridge tiles that follow one another from a tile in a direction, at most 16.</summary>

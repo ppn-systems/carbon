@@ -62,6 +62,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 
@@ -80,13 +81,24 @@ public sealed partial class AuthoritativeWorld :
     private readonly FastTravelService _fastTravel;
     private readonly TravelRules _travel;
 
-    private readonly LuckyWheelService _luckyWheel;
+    private readonly LuckyWheelQueue _luckyWheel;
 
     private readonly WeatherService _weather;
 
-    private readonly FishingService _fishing;
+    private readonly FishingLines _fishingLines;
+    private readonly FishingCast _cast;
+    private readonly FishingReel _reel;
 
-    private readonly TreasureService _treasure;
+    private readonly TreasureGuards _treasureGuards;
+    private readonly RunningHunts _hunts;
+    private readonly HuntFlush _huntFlush;
+    private readonly HuntLoads _huntLoads;
+    private readonly MapStudy _mapStudy;
+    private readonly MapUse _mapUse;
+    private readonly TreasureRequests _treasureRequests;
+    private readonly HuntStep _huntStep;
+    private readonly PrizeDrop _prizeDrop;
+    private readonly MapSources _mapSources;
 
     private readonly ArenaGrounds _arenas;
 
@@ -161,14 +173,20 @@ public sealed partial class AuthoritativeWorld :
     private readonly FarmFields? _fields;
     private readonly Persistence.OwedCharacters _owed;
 
-    private readonly BaseDefenceService _baseDefence;
+    private readonly WarHorn _warHorn;
+    private readonly RaidRound _raidRound;
+    private readonly RaidRecovery _raidRecovery;
+    private readonly RaidMonsters _raidMonsters;
 
     /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
     private readonly DefenceGrounds _defence;
 
     private readonly AchievementRecorder _achievementRecorder;
 
-    private readonly QuestService _questService;
+    private readonly QuestRequests _questRequests;
+    private readonly QuestGoals _questGoals;
+    private readonly QuestStoredBest _questBest;
+    private readonly QuestEntry _questEntry;
 
     private readonly WorldChatService _chat;
 
@@ -214,15 +232,27 @@ public sealed partial class AuthoritativeWorld :
 
     internal WorldBossService WorldBoss => _worldBoss;
 
-    internal LuckyWheelService LuckyWheel => _luckyWheel;
-
     internal Commerce.PlayerWalletService Wallets => _wallets;
 
     internal Replication.ChunkDeltaServer ChunkDeltas => _chunkDeltas;
 
     internal Construction.BuildingService Building => _building;
 
-    internal TreasureService Treasure => _treasure;
+    internal RunningHunts Hunts => _hunts;
+
+    internal MapSources MapSources => _mapSources;
+
+    /// <summary>Tests: waits for the hunt loads and site searches that are still running.</summary>
+    internal async Task WaitForTreasureWorkAsync()
+    {
+        Task[] work;
+        lock (_gate)
+        {
+            work = [.. _hunts.PendingLoads, .. _mapStudy.PendingSearches];
+        }
+
+        await Task.WhenAll(work).ConfigureAwait(false);
+    }
 
     internal GroundLootService GroundLoot => _groundLoot;
 
@@ -311,8 +341,8 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
         _commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
 
-    /// <inheritdoc cref="TreasureService.TryTreasureAction"/>
-    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _treasure.TryTreasureAction(connectionId, action);
+    /// <inheritdoc cref="TreasureRequests.TryTreasureAction"/>
+    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _treasureRequests.TryTreasureAction(connectionId, action);
 
     /// <summary>Tests: the item of every stack on the ground.</summary>
     internal IEnumerable<uint> GroundLootItemIds
@@ -342,11 +372,11 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
         _commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
 
-    /// <inheritdoc cref="FishingService.TryFishingCast"/>
-    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _fishing.TryFishingCast(connectionId, tileX, tileY);
+    /// <inheritdoc cref="FishingCast.TryFishingCast"/>
+    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _cast.TryFishingCast(connectionId, tileX, tileY);
 
-    /// <inheritdoc cref="FishingService.TryFishingReel"/>
-    public OpStatus TryFishingReel(ulong connectionId) => _fishing.TryFishingReel(connectionId);
+    /// <inheritdoc cref="FishingReel.TryFishingReel"/>
+    public OpStatus TryFishingReel(ulong connectionId) => _reel.TryFishingReel(connectionId);
 
     // Weather.
 
@@ -368,7 +398,7 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        _luckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
+        _luckyWheel.SubmitAsync(connectionId, npcNetworkId, spinCount);
 
     // Fast travel.
 
@@ -386,10 +416,21 @@ public sealed partial class AuthoritativeWorld :
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
 
     /// <inheritdoc/>
+    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _fastTravel.IsHomeBed(ownerId, tileX, tileY);
+
+    /// <inheritdoc cref="FastTravelService.TryFindArrivalBeside"/>
+    internal bool TryFindArrivalBeside(int tileX, int tileY, out Vector2 position) =>
+        _fastTravel.TryFindArrivalBeside(tileX, tileY, out position);
+
+    /// <inheritdoc/>
     public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _fastTravel.CollectWaystones(ownerId, results);
 
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) => _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
+        _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+
+    /// <inheritdoc cref="FastTravelService.HomeOf"/>
+    public CharacterHome HomeOf(ulong connectionId) => _fastTravel.HomeOf(connectionId);
 
     /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
     public bool TryValidateStructureAccess(
@@ -1001,11 +1042,11 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
         _commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
 
-    /// <inheritdoc cref="QuestService.TrySkipQuest"/>
-    public OpStatus TrySkipQuest(ulong connectionId) => _questService.TrySkipQuest(connectionId);
+    /// <inheritdoc cref="QuestRequests.TrySkip"/>
+    public OpStatus TrySkipQuest(ulong connectionId) => _questRequests.TrySkip(connectionId);
 
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
-    internal Task QuestBestRead => _questService.BestRead;
+    internal Task QuestBestRead => _questBest.LastRead;
 
     /// <summary>Gets the bests this world holds itself.</summary>
     internal IStoredBests OwnBests => _storedBests;
@@ -1013,7 +1054,7 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
     internal IStoredBests StoredBests
     {
-        set => _questService.Bests = value;
+        set => _questBest.Source = value;
     }
 
     /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>
@@ -1025,14 +1066,14 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc cref="QuestService.TryAcceptQuest"/>
-    public OpStatus TryAcceptQuest(ulong connectionId) => _questService.TryAcceptQuest(connectionId);
+    /// <inheritdoc cref="QuestRequests.TryAccept"/>
+    public OpStatus TryAcceptQuest(ulong connectionId) => _questRequests.TryAccept(connectionId);
 
-    /// <inheritdoc cref="QuestService.TryTurnInQuest"/>
-    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questService.TryTurnInQuest(connectionId, npcNetworkId);
+    /// <inheritdoc cref="QuestRequests.TryTurnIn"/>
+    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questRequests.TryTurnIn(connectionId, npcNetworkId);
 
-    /// <inheritdoc cref="QuestService.TryTrackQuest"/>
-    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questService.TryTrackQuest(connectionId, tracked);
+    /// <inheritdoc cref="QuestRequests.TryTrack"/>
+    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questRequests.TryTrack(connectionId, tracked);
 
     // Construction reports no builder: the finished structure's owner is the player who did it.
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
@@ -1047,7 +1088,7 @@ public sealed partial class AuthoritativeWorld :
         {
             if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
             {
-                _questService.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
+                _questGoals.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;
             }
         }

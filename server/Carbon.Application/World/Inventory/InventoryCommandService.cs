@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
 using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
@@ -14,12 +15,12 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Codex;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Streaming;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.Fishing;
 
 namespace Carbon.Application.World.Inventory;
@@ -42,7 +43,7 @@ internal sealed class InventoryCommandService
     private readonly CodexDiscoveries _codex;
     private readonly PowerAwardService _power;
     private readonly PlayerDeeds _deeds;
-    private readonly FishingService _fishing;
+    private readonly FishingLines _fishingLines;
     private readonly float _tileSize;
     private readonly bool _isArena;
     private readonly ChestService _storage;
@@ -62,7 +63,7 @@ internal sealed class InventoryCommandService
         CodexDiscoveries codex,
         PowerAwardService power,
         PlayerDeeds deeds,
-        FishingService fishing,
+        FishingLines fishingLines,
         float tileSize,
         bool isArena,
         ChestService storage)
@@ -80,7 +81,7 @@ internal sealed class InventoryCommandService
         _codex = codex;
         _power = power;
         _deeds = deeds;
-        _fishing = fishing;
+        _fishingLines = fishingLines;
         _tileSize = tileSize;
         _isArena = isArena;
         _storage = storage;
@@ -129,7 +130,7 @@ internal sealed class InventoryCommandService
 
             if (state.Session.SelectedHotbarSlot != slotIndex)
             {
-                _fishing.CancelCastLocked(state);
+                _fishingLines.EndLocked(state, FishingPhase.Cancelled);
             }
 
             byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);

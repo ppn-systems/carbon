@@ -27,7 +27,7 @@ namespace Carbon.Desktop.Networking.World;
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="feedback">Where a refusal is told.</param>
 /// <param name="began">Starts the player's own act on a tile.</param>
-internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedback, Action<PlayerAct, int, int> began) : SessionFeature
+internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedback, Action<PlayerAct, int, int> began) : SessionFeature, IFarmingSession
 {
     private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));

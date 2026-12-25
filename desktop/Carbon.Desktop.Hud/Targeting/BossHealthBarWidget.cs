@@ -58,7 +58,7 @@ internal sealed class BossHealthBarWidget
     private CompiledVectorRig? _rig;
 
     /// <summary>Gets or sets where the bar starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.TargetTop;
+    public float Top { get; set; } = HudTopStack.TopMargin;
 
     /// <summary>Gets the bar's place in the top stack.</summary>
     public TopCard Card => _motion.IsVisible ? new TopCard(BarW, PanelH) : default;

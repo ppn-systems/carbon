@@ -14,14 +14,17 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
-/// The realm breakthrough moment: a band at the top centre with the new realm's name in its colour and the key that opens
-/// the character sheet. Shown for <see cref="ShowSeconds"/> after the realm rises; <see cref="RealmBannerMotion"/> is its
-/// timeline.
+/// The banner of a realm breakthrough: a band at the top centre with the new realm's name in its colour and the key that
+/// opens the character sheet. It comes <see cref="DelaySeconds"/> after the realm rises, once the moment at the hero's feet
+/// has opened, and stays <see cref="ShowSeconds"/>; <see cref="RealmBannerMotion"/> is its timeline.
 /// </summary>
 internal sealed class LevelUpBannerWidget
 {
     /// <summary>Seconds the banner stays.</summary>
     public const float ShowSeconds = 4f;
+
+    /// <summary>Seconds between the rise and the banner.</summary>
+    public const float DelaySeconds = 0.5f;
 
     internal const float Height = 72f;
     internal const float LineWidth = 460f;
@@ -38,7 +41,7 @@ internal sealed class LevelUpBannerWidget
 
     private readonly CachedText _title = new();
     private readonly CachedText _points = new();
-    private float _remaining;
+    private bool _live;
     private byte _realmTier = 1;
     private string _realmCode = "forsaken_stray";
     private bool _held;
@@ -53,17 +56,17 @@ internal sealed class LevelUpBannerWidget
     /// <summary>Gets the seconds since the banner appeared.</summary>
     internal float Age => _age;
 
-    private RealmBannerMotion Motion => new(_age, _remaining, _held, this.ReduceMotion);
+    private RealmBannerMotion Motion => new(_age, ShowSeconds - _age, _held, this.ReduceMotion);
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.LevelUpTop;
+    public float Top { get; set; } = HudTopStack.TopMargin;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>
         this.IsVisible ? new TopCard(this.Box(font, viewportWidth).Width, Height) : default;
 
     /// <summary>Gets whether the banner shows.</summary>
-    public bool IsVisible => _remaining > 0f || _held;
+    public bool IsVisible => _live && _age >= 0f;
 
     /// <summary>Gets the bottom edge of the banner, or <c>0</c> while it is hidden.</summary>
     public float VisibleBottom => this.IsVisible ? this.Top + Height : 0f;
@@ -72,30 +75,36 @@ internal sealed class LevelUpBannerWidget
     public void Show(byte realmTier, string realmCode, bool hold = false)
     {
         // A held banner is shown again every frame (previews); its timeline runs on.
-        if (!(hold && _held && realmTier == _realmTier))
+        if (!(hold && _live && _held && realmTier == _realmTier))
         {
-            _age = 0f;
+            _age = -DelaySeconds;
         }
 
         _realmTier = realmTier;
         _realmCode = string.IsNullOrEmpty(realmCode) ? "forsaken_stray" : realmCode;
-        _remaining = ShowSeconds;
+        _live = true;
         _held = hold;
     }
+
+    /// <summary>Gives the place up: another banner waited long enough for it.</summary>
+    public void Dismiss() => _live = false;
 
     /// <summary>Advances the banner's time. Behind a window it waits, and keeps its full time for later.</summary>
     public void Step(float frameDt, bool covered = false)
     {
+        if (!_live)
+        {
+            return;
+        }
+
         if (covered)
         {
-            _remaining = _remaining > 0f ? ShowSeconds : 0f;
             _age = 0f;
             return;
         }
 
         _age += MathF.Max(0f, frameDt);
-
-        _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
+        _live = _held || _age < ShowSeconds;
     }
 
     /// <summary>Gets the title line.</summary>

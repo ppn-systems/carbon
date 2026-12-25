@@ -8,13 +8,13 @@ using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -62,9 +62,9 @@ public sealed partial class AuthoritativeWorld
                 _seasons.UpdateLocked(_clock.CurrentTick);
             }
 
-            _luckyWheel.DrainSpinsLocked();
+            _luckyWheel.DrainLocked();
             _furnaces.DrainLocked();
-            _furnaces.TickLocked(_clock.CurrentTick);
+            _furnaceRound.TickLocked(_clock.CurrentTick);
             _chests.DrainLocked();
             _chests.TickLocked(_clock.CurrentTick);
             _guildVault.Commits.DrainLocked();
@@ -126,8 +126,10 @@ public sealed partial class AuthoritativeWorld
                 _survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             _monsterSpawns.ProcessAttackUtilities();
-            _treasure.StepTreasureLocked();
-            _baseDefence.StepDefenceLocked();
+            _mapStudy.StepLocked();
+            _huntStep.StepLocked();
+            _prizeDrop.StepLocked();
+            _raidRound.TickLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();
@@ -151,7 +153,7 @@ public sealed partial class AuthoritativeWorld
             _siege.Step();
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
-            _fishing.StepLocked();
+            _fishingLines.StepLocked();
             _fields?.Pace?.Step();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
@@ -176,7 +178,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastCodexTileY = obsTileY;
                     BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
                     _codex.RecordBiomeLocked(observer, biome);
-                    _questService.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
+                    _questGoals.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
@@ -407,7 +409,6 @@ public sealed partial class AuthoritativeWorld
                 state.Entity,
                 state.PendingDirection,
                 speed,
-                state.LastClientTick,
                 pendingJump,
                 hullSpeed));
             state.HasPendingInput = false;
@@ -532,7 +533,7 @@ public sealed partial class AuthoritativeWorld
 
     private void ProcessDespawnedEntitiesLocked()
     {
-        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.ReadEvents<EntityDespawnedEvent>();
+        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.Events.Read<EntityDespawnedEvent>();
         for (int i = 0; i < despawns.Length; i++)
         {
             ulong netId = despawns[i].NetworkId;
@@ -544,7 +545,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        _simulation.ClearEvents<EntityDespawnedEvent>();
+        _simulation.Events.Clear<EntityDespawnedEvent>();
         _groundLoot.ForgetDeadStacks();
     }
 }

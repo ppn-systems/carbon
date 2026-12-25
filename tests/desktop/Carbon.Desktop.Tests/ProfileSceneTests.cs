@@ -35,7 +35,7 @@ public sealed class ProfileSceneTests : IDisposable
     private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"carbon-profile-{Guid.NewGuid():N}.ini");
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly List<IScene> _changes = [];
     private readonly SceneContext _context;
     private readonly MenuFlow _flow;
@@ -175,7 +175,7 @@ public sealed class ProfileSceneTests : IDisposable
         _session.EnterWorldAsync(heroId, firstLook, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult((true, "entered")));
 
-        bool firstOk = (await _flow.Hero.EnterAsync().ConfigureAwait(true)).Succeeded;
+        bool firstOk = (await _flow.Hero.EnterAsync(_flow.Files.Heroes.Profile.Name).ConfigureAwait(true)).Succeeded;
         firstOk.Should().BeTrue();
         await _session.Received(1).CreateCharacterAsync("solstice", firstLook, Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _session.Received(1).EnterWorldAsync(heroId, firstLook, Arg.Any<CancellationToken>()).ConfigureAwait(true);
@@ -189,7 +189,7 @@ public sealed class ProfileSceneTests : IDisposable
         _session.EnterWorldAsync(heroId, updatedLook, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult((true, "entered")));
 
-        bool secondOk = (await _flow.Hero.EnterAsync().ConfigureAwait(true)).Succeeded;
+        bool secondOk = (await _flow.Hero.EnterAsync(_flow.Files.Heroes.Profile.Name).ConfigureAwait(true)).Succeeded;
         secondOk.Should().BeTrue();
         await _session.DidNotReceive().CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _session.Received(1).EnterWorldAsync(heroId, updatedLook, Arg.Any<CancellationToken>()).ConfigureAwait(true);

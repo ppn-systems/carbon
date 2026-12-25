@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Physics.Shapes;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.World;
 using Carbon.AI.Navigation;
@@ -124,7 +125,8 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
         SpatialHashGrid2D grid = simulation.SpatialGrid;
         for (int i = 0; i < SpareCells * CrowdPerCell; i++)
         {
-            grid.Insert(FirstSpareId + i, new Vector2((1_000 + (i / CrowdPerCell)) * grid.CellSize, -100_000f));
+            Vector2 corner = new((1_000 + (i / CrowdPerCell)) * grid.CellSize, -100_000f);
+            _ = grid.Update(FirstSpareId + i, new Aabb2D(corner, corner));
         }
 
         for (int i = 0; i < SpareCells * CrowdPerCell; i++)

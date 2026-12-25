@@ -101,7 +101,7 @@ public sealed class GuildVaultTests
             (await f.SendAsync(Bob, GuildVaultAction.Withdraw, vaultSlot: i).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.Ok);
         }
 
-        await f.Social.GuildAsync(Bob, GuildAction.Leave, null).ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Bob, GuildAction.Leave, null).ConfigureAwait(true);
         await f.InviteAsync(Ann, Bob, "Bob").ConfigureAwait(true);
         (await f.SendAsync(Bob, GuildVaultAction.Withdraw, vaultSlot: 5).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.JoinedTooRecently);
 
@@ -120,7 +120,7 @@ public sealed class GuildVaultTests
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
         (await f.SendAsync(Bob, GuildVaultAction.Open).ConfigureAwait(true)).Slots.Should().ContainSingle();
 
-        await f.Social.GuildAsync(Ann, GuildAction.Kick, "Bob").ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Ann, GuildAction.Kick, "Bob").ConfigureAwait(true);
         int before = f.Sink.Statuses.Count(s => s.Connection == Bob);
 
         foreach (GuildVaultAction action in new[] { GuildVaultAction.Deposit, GuildVaultAction.Withdraw, GuildVaultAction.Donate, GuildVaultAction.Open })
@@ -184,13 +184,13 @@ public sealed class GuildVaultTests
         foreach (GuildAction action in new[] { GuildAction.Disband, GuildAction.Leave })
         {
             f.Lines.Sent.Clear();
-            await f.Social.GuildAsync(Ann, action, null).ConfigureAwait(true);
+            await f.Social.Requests.GuildAsync(Ann, action, null).ConfigureAwait(true);
             f.Lines.Sent.Should().Equal((Ann, SystemNoticeKind.GuildVaultNotEmpty));
             f.Social.GuildCount.Should().Be(1);
         }
 
         await f.SendAsync(Ann, GuildVaultAction.Withdraw, vaultSlot: 0).ConfigureAwait(true);
-        await f.Social.GuildAsync(Ann, GuildAction.Leave, null).ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Ann, GuildAction.Leave, null).ConfigureAwait(true);
         f.Social.GuildCount.Should().Be(0);
     }
 
@@ -370,7 +370,7 @@ public sealed class GuildVaultTests
         f.Enter(Cid, await f.CreateCharacterAsync(Guid.NewGuid(), "Cid", 0L).ConfigureAwait(true), second);
         second.StepFixedTick();
         await f.FoundAsync(Ann, (Cid, "Cid")).ConfigureAwait(true);
-        await f.Social.GuildAsync(Ann, GuildAction.Promote, "Cid").ConfigureAwait(true);
+        await f.Social.Requests.GuildAsync(Ann, GuildAction.Promote, "Cid").ConfigureAwait(true);
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0, other: second).ConfigureAwait(true);
 
         Task mine = f.Start(Ann, GuildVaultAction.Withdraw, vaultSlot: 0);

@@ -77,7 +77,7 @@ public sealed class LuckyWheelHudTests
         await using (world.ConfigureAwait(true))
         {
             world.Inner.Items.Returns(items);
-            world.Inner.LuckyWheelResultSerial.Returns(0U);
+            world.Inner.LuckyWheel.ResultSerial.Returns(0U);
 
             LuckyWheelModalWidget widget = new();
             widget.OnOpened(world);

@@ -36,7 +36,7 @@ internal sealed class AttackStrikes(IAttackEffects effects)
         float radius)
     {
         Span<Entity> candidates = stackalloc Entity[MaxAreaTargets];
-        world.OverlapCircle(center, radius, candidates, out int count, state.TargetLayerMask);
+        world.Overlaps.Circle(center, radius, candidates, out int count, state.TargetLayerMask);
         return this.Hit(world, attacker, in state, center, candidates[..count]);
     }
 

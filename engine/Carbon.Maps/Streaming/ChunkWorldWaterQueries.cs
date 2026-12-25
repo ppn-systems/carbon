@@ -85,8 +85,11 @@ internal sealed class ChunkWorldWaterQueries
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        return this.IsBridgeAtWorld(tx, ty) ? WaterDepthTier.Dry : WaterDepth.TierOf(_world.PeekTileAtWorld(tx, ty));
+        return this.GetWaterTierAt(tx, ty);
     }
+
+    public WaterDepthTier GetWaterTierAt(int tileX, int tileY) =>
+        this.IsBridgeAtWorld(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_world.PeekTileAtWorld(tileX, tileY));
 
     public SwimState GetSwimStateAt(Vector2 worldPosition) => WaterRules.SwimStateOf(this.GetWaterTierAt(worldPosition));
 

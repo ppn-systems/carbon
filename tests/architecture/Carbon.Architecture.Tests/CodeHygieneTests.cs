@@ -41,9 +41,8 @@ public sealed class CodeHygieneTests
     {
         // --- Accepted by design ---
         // Process-wide generic type-id counters (Interlocked); ids are per-type, not per-world state.
-        "Carbon.Simulation.ECS.EntityRegistry.s_nextAttachmentTypeId",
-        "Carbon.Simulation.ECS.EntityRegistry.s_nextComponentTypeId",
-        "Carbon.Simulation.World.WorldSimulation.s_nextEventTypeId",
+        "Carbon.Simulation.ECS.EntityStorage.s_nextTypeId",
+        "Carbon.Simulation.Events.SimulationEvents.s_nextTypeId",
 
         // [ThreadStatic] per-thread scratch buffers for world generation (no cross-thread sharing; s_ prefix enforced by .editorconfig IDE1006).
         "Carbon.Maps.Building.Rooms.RoomDetector.s_enclosureScratch",
