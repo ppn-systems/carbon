@@ -6,7 +6,7 @@ namespace Carbon.Maps.Building.Furnaces;
 /// What one placed furnace holds and how far its current smelt has come (ADR-053): an input stack, a fuel stack, an
 /// output stack, the fuel already burned and not yet spent, and the progress of the smelt in ticks. Item ids are
 /// catalog ids; the rules that advance it live in <c>Carbon.Items.Smelting.FurnaceSmelter</c>. Persisted with the
-/// chunk the furnace stands in (<see cref="Streaming.ChunkDelta.Furnaces"/>), keyed by the furnace tile.
+/// chunk the furnace stands in (<see cref="Streaming.Changes.ChunkContents.Furnaces"/>), keyed by the furnace tile.
 /// </summary>
 public struct FurnaceState
 {

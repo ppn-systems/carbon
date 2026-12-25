@@ -36,7 +36,7 @@ internal sealed class ChunkDeltaRecorder
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
             if (structure.IsOccupied)
             {
-                delta.SetStructure(lx, ly, in structure);
+                delta.Buildings.SetStructure(lx, ly, in structure);
                 if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
                 {
                     int propIdx = chunk.FindPropIndexAt(lx, ly);
@@ -48,7 +48,7 @@ internal sealed class ChunkDeltaRecorder
             }
             else
             {
-                delta.RemoveStructure(lx, ly);
+                delta.Buildings.RemoveStructure(lx, ly);
             }
         }
     }
@@ -65,11 +65,11 @@ internal sealed class ChunkDeltaRecorder
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
             if (site is null)
             {
-                delta.RemoveSite(lx, ly);
+                delta.Buildings.RemoveSite(lx, ly);
             }
             else
             {
-                delta.SetSite(lx, ly, site);
+                delta.Buildings.SetSite(lx, ly, site);
             }
         }
     }
@@ -86,11 +86,11 @@ internal sealed class ChunkDeltaRecorder
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
             if (record is { } value)
             {
-                delta.SetStructureRecord(lx, ly, value);
+                delta.Buildings.SetStructureRecord(lx, ly, value);
             }
             else
             {
-                delta.RemoveStructureRecord(lx, ly);
+                delta.Buildings.RemoveStructureRecord(lx, ly);
             }
         }
     }
@@ -106,7 +106,7 @@ internal sealed class ChunkDeltaRecorder
         {
             if (_deltas.TryGet(cx, cy, out ChunkDelta? delta) && delta is not null)
             {
-                delta.RefreshStructureConnectivity(lx, ly, connectivity);
+                delta.Buildings.RefreshStructureConnectivity(lx, ly, connectivity);
             }
         }
     }
@@ -121,7 +121,7 @@ internal sealed class ChunkDeltaRecorder
         lock (_gate)
         {
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            delta.SetNoRoof(lx, ly, noRoof);
+            delta.Buildings.SetNoRoof(lx, ly, noRoof);
         }
     }
 }
