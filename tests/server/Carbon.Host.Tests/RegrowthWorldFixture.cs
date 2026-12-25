@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -20,7 +21,6 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Maps.Props.Growth;
 
@@ -74,7 +74,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         ICharacterStore characters = database.Characters;
         DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
         Guid accountId = Guid.NewGuid();
-        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "grower", "GROWER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
+        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "grower", "GROWER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
 
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = CreateWorld(stores, database, rules, sink);

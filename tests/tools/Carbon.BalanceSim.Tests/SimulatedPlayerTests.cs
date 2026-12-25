@@ -17,8 +17,10 @@ public sealed class SimulatedPlayerTests
     private static readonly Lazy<SimulationResult> s_run = new(() => new ProgressionSimulator(s_content.Value, BalanceProfile.Fast).Run());
 
     [Theory]
-    [InlineData("enchant_scroll_greater", 40L)]
-    [InlineData("enchant_scroll_ancient", 8L)]
+    // Species that go on into the far lands share the kills with the harpies and salamanders, whose parts the scrolls
+    // are scribed from: storm feathers and ember shards fall by about half.
+    [InlineData("enchant_scroll_greater", 36L)]
+    [InlineData("enchant_scroll_ancient", 3L)]
     [InlineData("blessed_forge_scroll", 32L)]
     public void Run_StocksScrolls_PastTheFirstHeldUnit(string code, long atLeast)
     {

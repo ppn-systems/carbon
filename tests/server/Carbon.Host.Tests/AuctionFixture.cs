@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Auction;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -24,7 +25,6 @@ using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Tests;
 
@@ -103,7 +103,7 @@ internal sealed class AuctionFixture : IDisposable
         if (await this.Stores.Accounts.FindByIdAsync(accountId).ConfigureAwait(true) is null)
         {
             string login = "a" + accountId.ToString("N")[..20];
-            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
                 .ConfigureAwait(true)).Should().BeTrue();
         }
 

@@ -32,7 +32,6 @@ using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;
 using Nalix.Framework.Injection;
@@ -330,12 +329,12 @@ public sealed class SharedAddressLiveTests
 
         public int Verifications => Volatile.Read(ref _verifications);
 
-        public void HashPassword(string password, out Bytes32 hash, out byte[] salt) => _inner.HashPassword(password, out hash, out salt);
+        public PasswordVerifier Hash(string password) => _inner.Hash(password);
 
-        public bool Verify(string password, in Bytes32 expectedHash, ReadOnlySpan<byte> salt)
+        public PasswordCheck Verify(string password, PasswordVerifier verifier)
         {
             _ = Interlocked.Increment(ref _verifications);
-            return _inner.Verify(password, expectedHash, salt);
+            return _inner.Verify(password, verifier);
         }
     }
 }

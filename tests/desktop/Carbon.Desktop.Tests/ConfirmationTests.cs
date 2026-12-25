@@ -71,7 +71,7 @@ public sealed class ConfirmationTests : IDisposable
             [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
             [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []);
         (float ox, float oy) = AuctionLayout.Origin(Width, Height);
-        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height, 0.016f);
+        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height);
 
         this.DoubleClick(() => Click(AuctionLayout.BuyRect(ox, oy, 0)));
         _state.AuctionView.Tab = AuctionTab.Mine;
@@ -100,10 +100,10 @@ public sealed class ConfirmationTests : IDisposable
         (float ox, float oy) = AuctionLayout.Origin(Width, Height);
         _state.AuctionView.Price.SetText("40");
 
-        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height, 0.016f);
+        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height);
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         _state.AuctionView.Price.SetText("400");
-        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height, 0.016f);
+        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height);
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
         _state.AuctionView.ConfirmSell.Should().BeTrue();
@@ -118,7 +118,7 @@ public sealed class ConfirmationTests : IDisposable
         _state.MailView.Recipient.SetText("Ann");
         _state.MailView.Gold.SetText("10");
         (float ox, float oy) = MailLayout.Origin(Width, Height);
-        void Click() => mail.HandleWindowInput(At(MailLayout.SendRect(ox, oy)), Width, Height, 0.016f);
+        void Click() => mail.HandleWindowInput(At(MailLayout.SendRect(ox, oy)), Width, Height);
 
         this.DoubleClick(Click);
         _state.MailView.Gold.SetText("1000");

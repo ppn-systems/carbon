@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
@@ -27,7 +28,6 @@ using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Tests;
 
@@ -125,7 +125,7 @@ internal sealed class GuildWarFixture : IDisposable
         ulong connection = ++_nextConnection;
         Guid accountId = Guid.NewGuid();
         _ = await _database.Accounts
-            .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false))
+            .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false))
             .ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, this.Item("copper_sword"));

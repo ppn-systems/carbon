@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Persistence.Sql;
@@ -18,7 +19,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -111,7 +111,7 @@ public sealed class ItemBreakWorldTests
             SqliteCharacterStore characters = new(factory);
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
-            _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "breaker", "BREAKER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
+            _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "breaker", "BREAKER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
 
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with

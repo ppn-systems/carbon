@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -29,7 +30,6 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Tests;
 
@@ -94,7 +94,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     {
         Guid accountId = Guid.NewGuid();
         IAccountStore accounts = _database.Accounts;
-        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", Bytes32.Zero, [3], ManualClock.DefaultStart, false)).ConfigureAwait(false);
+        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(false);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (horns > 0)
         {

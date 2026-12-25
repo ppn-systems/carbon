@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -24,7 +25,6 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -628,7 +628,7 @@ public sealed class ChestServiceTests
         {
             if (!_accountCreated)
             {
-                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, "chesttester", "CHESTTESTER", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
+                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, "chesttester", "CHESTTESTER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                     .Should().BeTrue();
                 _accountCreated = true;
             }

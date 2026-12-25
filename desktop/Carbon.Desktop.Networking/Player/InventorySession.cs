@@ -21,7 +21,6 @@ using Carbon.Items.Sockets;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -300,22 +299,10 @@ internal sealed class InventorySession
 
         lock (_world.Gate)
         {
-            int bagCap = Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity);
             for (int rIdx = 0; rIdx < recipe.Ingredients.Count; rIdx++)
             {
                 RecipeIngredient ing = recipe.Ingredients[rIdx];
-                int needed = ing.Quantity * quantity;
-                int avail = 0;
-                for (int s = 0; s < bagCap; s++)
-                {
-                    ItemSlot cur = this.Container.GetSlot(s);
-                    if (cur.ItemId == ing.ItemId && cur.Quantity > 0 && cur.UpgradeLevel == 0)
-                    {
-                        avail += cur.Quantity;
-                    }
-                }
-
-                if (avail < needed)
+                if (PlayerInventoryLayout.CountItem(this.Container.Slots, ing.ItemId) < ing.Quantity * quantity)
                 {
                     return false;
                 }
@@ -398,7 +385,7 @@ internal sealed class InventorySession
         try
         {
             using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
-            await foreach (InventorySlotItem item in tcp.StreamAsync<InventorySlotItem>(
+            await foreach (InventorySlotItem item in tcp.StreamAnsweredAsync<InventorySlotItem>(
                 lease.Value,
                 reqOpts,
                 ct).ConfigureAwait(false))

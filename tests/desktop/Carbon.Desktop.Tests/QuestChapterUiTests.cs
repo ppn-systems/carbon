@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Social;
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -98,7 +99,7 @@ public sealed class QuestChapterUiTests
         QuestWindow window = hud.QuestWindow;
         window.Time = clock;
         RectangleF panel = QuestWindowLayout.Panel(1280, 720);
-        HudPointer press = new(world, controller, Substitute.For<ITraderSession>(), QuestWindowLayout.Skip(in panel).Center, 1280, 720);
+        HudPointer press = new(world, controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), QuestWindowLayout.Skip(in panel).Center, 1280, 720);
 
         _ = window.HandlePointer(in press);
         clock.Advance(TimeSpan.FromSeconds(0.1));

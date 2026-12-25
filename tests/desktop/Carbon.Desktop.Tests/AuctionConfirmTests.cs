@@ -84,6 +84,5 @@ public sealed class AuctionConfirmTests : IDisposable
             LeftClickPressed = true,
         },
         Width,
-        Height,
-        0.016f);
+        Height);
 }

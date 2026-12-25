@@ -8,6 +8,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
@@ -200,9 +201,9 @@ public sealed class CommandDispatcherTests
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();
             Guid ownerAcctId = Guid.NewGuid();
-            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", Bytes32.Zero, [1], ManualClock.DefaultStart, false, "player")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", Bytes32.Zero, [1], ManualClock.DefaultStart, false, "moderator")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", Bytes32.Zero, [1], ManualClock.DefaultStart, false, "owner")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "player")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "moderator")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "owner")).GetAwaiter().GetResult();
 
             chat.OnPlayerEntered(10UL, Guid.NewGuid(), "NormalGuy", 1001UL);
             chat.OnPlayerEntered(11UL, Guid.NewGuid(), "ModGuy", 1002UL);

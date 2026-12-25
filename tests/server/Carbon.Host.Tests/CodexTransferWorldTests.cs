@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players;
@@ -15,7 +16,6 @@ using Carbon.Items.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -106,7 +106,7 @@ public sealed class CodexTransferWorldTests
     private static async Task<CharacterRecord> CharacterAsync(TestDatabase database)
     {
         Guid account = Guid.NewGuid();
-        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "traveller", "TRAVELLER", Bytes32.Zero, [1], ManualClock.DefaultStart, false))
+        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "traveller", "TRAVELLER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false))
             .ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord record = new(
             Guid.NewGuid(), account, "Traveller", 1UL, default, 0f, 0f, 100f, 100f, 0,

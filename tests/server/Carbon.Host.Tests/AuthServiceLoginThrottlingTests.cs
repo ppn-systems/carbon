@@ -12,7 +12,6 @@ using Carbon.Contracts.Identity;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -257,12 +256,12 @@ public sealed class AuthServiceLoginThrottlingTests
                 Guid.NewGuid(),
                 Username,
                 Username.ToUpperInvariant(),
-                Bytes32.Zero,
-                [2],
+                new PasswordVerifier(string.Empty),
                 this.Time.GetUtcNow(),
                 IsBanned: false);
             this.Accounts.FindByUsernameAsync(Username.ToUpperInvariant(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<AccountRecord?>(account));
+            this.Accounts.FindStoredByIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(account));
             this.Accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).ReturnsForAnyArgs(Task.FromResult(true));
         }
 
@@ -286,17 +285,16 @@ public sealed class AuthServiceLoginThrottlingTests
 
         public int VerifyCalls => Volatile.Read(ref _verifyCalls);
 
-        public void HashPassword(string password, out Bytes32 hash, out byte[] salt)
+        public PasswordVerifier Hash(string password)
         {
             _ = Interlocked.Increment(ref _hashCalls);
-            hash = Bytes32.Zero;
-            salt = [2];
+            return new PasswordVerifier(string.Empty);
         }
 
-        public bool Verify(string password, in Bytes32 expectedHash, ReadOnlySpan<byte> salt)
+        public PasswordCheck Verify(string password, PasswordVerifier verifier)
         {
             _ = Interlocked.Increment(ref _verifyCalls);
-            return password == Password;
+            return password == Password ? PasswordCheck.Right : PasswordCheck.Wrong;
         }
     }
 }

@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
@@ -25,7 +26,6 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Tests;
 
@@ -132,7 +132,7 @@ internal sealed class GuildVaultFixture : IDisposable
     {
         if (await this.Stores.Accounts.FindByIdAsync(_account).ConfigureAwait(true) is null)
         {
-            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(_account, "vault", "VAULT", Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(_account, "vault", "VAULT", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
                 .ConfigureAwait(true)).Should().BeTrue();
         }
 

@@ -92,7 +92,7 @@ public sealed class RememberTokenTests
         Harness h = new();
         using AuthService auth = h.CreateService();
         RememberTokenIssue issued = await auth.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
-        h.Accounts.FindByIdAsync(h.Account.Id, Arg.Any<CancellationToken>())
+        h.Accounts.FindStoredByIdAsync(h.Account.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AccountRecord?>(h.Account with { IsBanned = true }));
 
         AuthOutcome outcome = await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
@@ -210,8 +210,8 @@ public sealed class RememberTokenTests
     {
         public Harness()
         {
-            this.Account = new AccountRecord(Guid.NewGuid(), "hero", "HERO", Bytes32.Zero, [2], this.Time.GetUtcNow(), IsBanned: false);
-            this.Accounts.FindByIdAsync(this.Account.Id, Arg.Any<CancellationToken>())
+            this.Account = new AccountRecord(Guid.NewGuid(), "hero", "HERO", new PasswordVerifier(string.Empty), this.Time.GetUtcNow(), IsBanned: false);
+            this.Accounts.FindStoredByIdAsync(this.Account.Id, Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<AccountRecord?>(this.Account));
         }
 

@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Mail;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -108,7 +109,7 @@ internal sealed class MailFixture : IDisposable
     {
         Guid accountId = Guid.NewGuid();
         string login = "a" + accountId.ToString("N")[..20];
-        (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), Nalix.Abstractions.Primitives.Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+        (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
             .ConfigureAwait(true)).Should().BeTrue();
         InventoryContainer container = new(PlayerInventoryLayout.TotalCapacity);
         foreach ((int slot, ItemSlot item) in bag)

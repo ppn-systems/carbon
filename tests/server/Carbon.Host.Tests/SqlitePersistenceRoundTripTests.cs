@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -120,7 +121,7 @@ public sealed class SqlitePersistenceRoundTripTests
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         Guid accountId = Guid.NewGuid();
-        (await accounts.TryCreateAsync(new AccountRecord(accountId, "owner", "OWNER", Bytes32.Zero, [1, 2], ManualClock.DefaultStart, false)).ConfigureAwait(true))
+        (await accounts.TryCreateAsync(new AccountRecord(accountId, "owner", "OWNER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
             .Should().BeTrue();
 
         CharacterRecord first = new(Guid.NewGuid(), accountId, "Alice", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
