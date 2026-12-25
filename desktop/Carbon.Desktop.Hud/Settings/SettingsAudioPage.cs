@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
@@ -129,27 +129,15 @@ internal static class SettingsAudioPage
         {
             RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
             bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
+            UiRow.Draw(spriteBatch, skin, in rect, hover);
             if (TryGetToggle(idx, settings, out bool on))
             {
-                SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in rect, on, hover);
-                continue;
+                SettingsOptionRow.DrawSwitch(spriteBatch, skin, in rect, on, hover);
             }
-
-            skin.DrawButton(
-                spriteBatch,
-                in rect,
-                hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-                hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
-            if (idx < AudioSliderCount)
+            else if (idx < AudioSliderCount)
             {
-                float trackW = rect.Width - (2f * SliderPadX);
-                RectangleF track = new(rect.X + SliderPadX, rect.Bottom - 11f, trackW, 5f);
-                RectangleF fill = new(track.X, track.Y, MathF.Round(trackW * GetSliderValue(idx, settings) / 100f), track.Height);
-                skin.DrawInset(spriteBatch, in track, UiPalette.SlotFill, UiPalette.BorderSubtle);
-                if (fill.Width > 0f)
-                {
-                    skin.DrawInset(spriteBatch, in fill, SettingsOptionLabels.ToggleOnHoverFill, UiPalette.ConfirmBorder);
-                }
+                RectangleF track = new(rect.X + SliderPadX, rect.Bottom - 8f, rect.Width - (2f * SliderPadX), UiGauge.Thin);
+                UiGauge.Draw(spriteBatch, skin, in track, GetSliderValue(idx, settings) / 100f, UiPalette.Ember);
             }
         }
     }
@@ -162,29 +150,16 @@ internal static class SettingsAudioPage
         float oy,
         ColorRgba outline)
     {
-        Span<char> valueScratch = stackalloc char[128];
         for (int idx = 0; idx < AudioOptionCount; idx++)
         {
             RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
-            bool isToggle = TryGetToggle(idx, settings, out bool on);
-            ReadOnlySpan<char> valueText = idx < AudioSliderCount
+            ReadOnlySpan<char> value = idx < AudioSliderCount
                 ? SettingsOptionLabels.PercentText[Math.Clamp(GetSliderValue(idx, settings), 0, 100)]
-                : isToggle
-                    ? SettingsOptionLabels.ToggleOnOffText(on)
+                : TryGetToggle(idx, settings, out _)
+                    ? default
                     : string.IsNullOrEmpty(settings.AudioDevice) ? GameText.Get("settings.audio.device_default") : ReadableDeviceName(settings.AudioDevice);
-            ColorRgba labelColor = isToggle && !on ? UiPalette.TextMuted : UiPalette.TextPrimary;
-            ColorRgba valueColor = isToggle ? (on ? SettingsOptionLabels.ToggleOnValueText : UiPalette.TextMuted) : UiPalette.TextWarm;
-            float lift = idx < AudioSliderCount ? 5f : 0f;
-
-            string labelText = GameText.Get(AudioLabelKey(idx));
-            TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
-            float maxValueW = (rect.Width * 0.5f) - SliderPadX;
-            ReadOnlySpan<char> shownValue = NineSliceUiSkin.TruncateToWidth(font, valueText, maxValueW, valueScratch, out TextMeasureOutcome valMeasure, 1f);
-            float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f) - lift;
-            float valueX = rect.Right - SliderPadX - valMeasure.Width;
-            float maxLabelW = MathF.Max(0f, valueX - (rect.X + SliderPadX) - 10f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, labelText, new Vector2(rect.X + SliderPadX, textY), maxLabelW, labelColor, outline, 1f);
-            spriteBatch.DrawOutlinedString(font, shownValue, new Vector2(valueX, textY), valueColor, outline, 1, 1f);
+            float lift = idx < AudioSliderCount ? 4f : 0f;
+            SettingsOptionRow.DrawText(spriteBatch, font, in rect, GameText.Get(AudioLabelKey(idx)), value, outline, lift: lift);
         }
     }
 

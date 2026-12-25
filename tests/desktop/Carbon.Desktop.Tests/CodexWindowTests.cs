@@ -1,0 +1,359 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Atlases;
+using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Items.Definitions;
+using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using Carbon.Maps.Biomes;
+using Carbon.Progression.Achievements;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The codex: its wheel, its secrets and its steady frames (prompt 178).</summary>
+[Collection("GameText")]
+public sealed class CodexWindowTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    // Short enough that every list of the codex has more than it shows.
+    private const int LowHeight = 330;
+
+    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
+    private readonly SpriteBatch _sprites;
+    private readonly GeometryBatch _geometry;
+    private readonly NineSliceUiSkin _skin;
+    private readonly Texture2D _atlasTexture;
+    private readonly BitmapFont _font;
+    private readonly GameFontSet _fonts;
+    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly CodexModalWidget _codex = new();
+    private readonly ILocalizer _previous = GameText.Current;
+    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+
+    public CodexWindowTests()
+    {
+        _ = _localizer.SetLanguage("en");
+        GameText.Current = _localizer;
+        _sprites = new SpriteBatch(_device);
+        _geometry = new GeometryBatch(_device);
+        _skin = NineSliceUiSkin.Load(_device);
+        _atlasTexture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
+        BitmapFontAtlas atlas = new(_atlasTexture);
+        for (char c = ' '; c <= '~'; c++)
+        {
+            atlas.AddGlyph(new FontGlyph(c, new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
+        }
+
+        _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
+        _fonts = new GameFontSet(_font);
+        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
+    }
+
+    public void Dispose()
+    {
+        GameText.Current = _previous;
+        _fonts.Dispose();
+        _font.Dispose();
+        _atlasTexture.Dispose();
+        _skin.Dispose();
+        _geometry.Dispose();
+        _sprites.Dispose();
+        _device.Dispose();
+        _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Theory]
+    [InlineData(CodexModalTab.Bestiary)]
+    [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Compendium)]
+    [InlineData(CodexModalTab.Achievements)]
+    public void Wheel_TowardsThePlayer_ShowsLaterRowsAndStopsAtBothEnds(CodexModalTab tab)
+    {
+        CodexModalState state = new() { ActiveTab = tab, SelectedBiomeIndex = this.MostPeopledBiome(), SelectedAchievementGroup = AchievementGroup.Combat };
+        ScrollRange range = ListOf(state);
+
+        this.Wheel(state, 1);
+        range.First.Should().Be(1);
+        this.Wheel(state, -1);
+        range.First.Should().Be(0);
+        this.Wheel(state, -1);
+        range.First.Should().Be(0);
+
+        for (int i = 0; i < 400; i++)
+        {
+            this.Wheel(state, 1);
+        }
+
+        range.First.Should().Be(range.Max).And.BePositive();
+    }
+
+    [Theory]
+    [InlineData(CodexModalTab.Bestiary)]
+    [InlineData(CodexModalTab.Compendium)]
+    public void Filter_Another_StartsAtTheTop(CodexModalTab tab)
+    {
+        CodexModalState state = new() { ActiveTab = tab };
+        this.Wheel(state, 1);
+        ListOf(state).First.Should().Be(1);
+        CodexModalLayout layout = CodexModalLayout.Compute(Width, LowHeight);
+        RectangleF chip = tab == CodexModalTab.Bestiary
+            ? new CodexBestiaryLayout(layout).FilterRect(0)
+            : new CodexCompendiumLayout(layout).FilterRect(0);
+
+        _ = _codex.HandleClick(Centre(chip), state, _world, Width, LowHeight);
+
+        ListOf(state).First.Should().Be(0);
+    }
+
+    [Fact]
+    public void UndiscoveredItem_GivesNeitherNameNorRarityNorFacts()
+    {
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
+        uint id = recipe.Output.ItemId;
+        CodexModalState state = Compendium(id);
+
+        this.Draw(state);
+        ItemCellState cell = CodexCompendiumPage.CellState(_world, id);
+
+        cell.Empty.Should().BeTrue();
+        cell.ItemId.Should().Be(0U);
+        cell.Rarity.Should().Be(default(ColorRgba));
+        _codex.Compendium.Detail.IsEmpty.Should().BeTrue();
+        _codex.Compendium.Uses.IngredientCount.Should().Be(0);
+        _codex.Compendium.Uses.SourceNames.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void DiscoveredItem_TellsWhatItsCardTells_AndItsSourcesOnlyOnce()
+    {
+        this.Discover();
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
+        uint id = recipe.Output.ItemId;
+        ItemCard card = new();
+        ItemSlot item = CodexItemDetail.Sample(_world, id);
+        card.Fill(_world.Items, _world.Foods, in item, -1, default, heldSlot: -1);
+
+        this.Draw(Compendium(id));
+
+        List<string> shown = Lines(_codex.Compendium.Detail);
+        List<string> expected = Lines(card.Content);
+        shown.Should().NotBeEmpty();
+        shown.Should().BeSubsetOf(expected);
+        expected.Except(shown).Should().HaveCountLessThanOrEqualTo(1, "only the line of sources stands beside the card");
+        _codex.Compendium.Uses.IngredientCount.Should().BePositive();
+    }
+
+    [Fact]
+    public void DiscoveredItemWithSources_NamesThemBesideTheCardOnly()
+    {
+        this.Discover();
+        ItemCatalogEntry item = _world.Items.Rules.ItemCatalog.All.ToArray().First(static i => ItemSources.All.ContainsKey(i.Code));
+
+        this.Draw(Compendium(item.Id));
+
+        _codex.Compendium.Uses.SourceNames.Should().NotBeEmpty();
+        Lines(_codex.Compendium.Detail).Should().NotContain(ItemSources.Line(item.Code));
+    }
+
+    [Fact]
+    public void NeverEnteredBiome_HasNoName()
+    {
+        CodexDiscovery.BiomeNameKey(_world, BiomeKind.Cavern).Should().Be("codex.unknown_entry");
+
+        this.Discover();
+
+        CodexDiscovery.BiomeNameKey(_world, BiomeKind.Cavern).Should().Be(CodexBiomeNames.Key(BiomeKind.Cavern));
+    }
+
+    [Theory]
+    [InlineData(0U, false, false, false, false)]
+    [InlineData(1U, false, true, false, false)]
+    [InlineData(5U, false, true, true, false)]
+    [InlineData(10U, false, true, true, true)]
+    [InlineData(1U, true, true, true, true)]
+    public void MonsterKnowledge_GrowsWithKills(uint kills, bool boss, bool seen, bool traits, bool drops)
+    {
+        CodexMonsterKnowledge knows = new(kills, boss, Creative: false);
+
+        (knows.Seen, knows.Traits, knows.Drops).Should().Be((seen, traits, drops));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void CodexTexts_TellNoRate(string language)
+    {
+        _localizer.SetLanguage(language).Should().BeTrue();
+        string[] keys = ["codex.drops_header", "codex.drops_none", "codex.tier3_locked", "codex.sources_header", "codex.places_header"];
+
+        foreach (string key in keys)
+        {
+            GameText.Get(key).Should().NotBe(key).And.NotContain("%");
+        }
+    }
+
+    [Fact]
+    public void BestiaryDrop_Clicked_OpensItInTheCompendium()
+    {
+        this.Discover();
+        CodexModalState state = new() { ActiveTab = CodexModalTab.Bestiary };
+        CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
+        this.Draw(state);
+
+        _ = _codex.HandleClick(Centre(new CodexBestiaryLayout(layout).DropRect(0)), state, _world, Width, Height);
+
+        state.ActiveTab.Should().Be(CodexModalTab.Compendium);
+        state.SelectedCompendiumItemId.Should().Be((ushort)_world.Items.Rules.Recipes.All[0].Output.ItemId);
+    }
+
+    [Theory]
+    [InlineData(CodexModalTab.Bestiary)]
+    [InlineData(CodexModalTab.Biomes)]
+    [InlineData(CodexModalTab.Compendium)]
+    [InlineData(CodexModalTab.Achievements)]
+    public void HoveredRow_SteadyFrames_AllocateNothing(CodexModalTab tab)
+    {
+        this.Discover();
+        CodexModalState state = new() { ActiveTab = tab, SelectedBiomeIndex = this.MostPeopledBiome() };
+        CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
+        Vector2 mouse = Centre(tab switch
+        {
+            CodexModalTab.Bestiary => new CodexBestiaryLayout(layout).Rows(Sized()).TryGetRect(0, out RectangleF row) ? row : default,
+            CodexModalTab.Biomes => new CodexAtlasLayout(layout).TileRect(0),
+            CodexModalTab.Compendium => new CodexCompendiumLayout(layout).CellRect(0),
+            CodexModalTab.Achievements or _ => new CodexAchievementsLayout(layout).GroupRect(0),
+        });
+
+        this.Allocated(() => this.Draw(state, mouse)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void HoveredIngredientAndDrop_WithTheirCards_AllocateNothing()
+    {
+        this.Discover();
+        CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
+        CodexModalState compendium = Compendium(_world.Items.Rules.Recipes.All[0].Output.ItemId);
+        CodexModalState bestiary = new() { ActiveTab = CodexModalTab.Bestiary };
+
+        this.Allocated(() => this.Draw(compendium, Centre(new CodexCompendiumLayout(layout).IngredientRect(0)))).Should().Be(0L);
+        this.Allocated(() => this.Draw(bestiary, Centre(new CodexBestiaryLayout(layout).DropRect(0)))).Should().Be(0L);
+    }
+
+    private static ScrollRange Sized()
+    {
+        ScrollRange range = new();
+        range.Resize(1, 1);
+        return range;
+    }
+
+    private static ScrollRange ListOf(CodexModalState state) => state.ActiveTab switch
+    {
+        CodexModalTab.Bestiary => state.BestiaryScroll,
+        CodexModalTab.Biomes => state.AtlasScroll,
+        CodexModalTab.Compendium => state.CompendiumScroll,
+        CodexModalTab.Achievements or _ => state.AchievementScroll,
+    };
+
+    private static CodexModalState Compendium(uint itemId) =>
+        new() { ActiveTab = CodexModalTab.Compendium, SelectedCompendiumItemId = (ushort)itemId };
+
+    private static List<string> Lines(ItemCardContent content)
+    {
+        List<UiTextLine> lines = [];
+        content.CopyLines(lines);
+        return lines.ConvertAll(static line => line.Text);
+    }
+
+    private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+
+    private int MostPeopledBiome()
+    {
+        int[] count = new int[CodexBiomeNames.Count];
+        foreach (MonsterDefinition monster in _world.Monsters.Current.Definitions)
+        {
+            foreach (BiomeKind biome in monster.PreferredBiomes.Distinct())
+            {
+                count[(int)biome]++;
+            }
+        }
+
+        return Array.IndexOf(count, count.Max());
+    }
+
+    private void Wheel(CodexModalState state, int notches) =>
+        _codex.HandleScroll(notches, new Vector2(Width * 0.5f, LowHeight * 0.5f), state, _world, Width, LowHeight);
+
+    private void Draw(CodexModalState state, Vector2? mouse = null) =>
+        _codex.Render(_sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, _world, null, state, Width, Height, mouse, 0f);
+
+    // Every monster known in full with one drop, every biome entered and every item found.
+    private void Discover()
+    {
+        CodexSession codex = (CodexSession)typeof(MultiplayerSession)
+            .GetField("_codex", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
+        ushort[] species = [.. _world.Monsters.Current.Definitions.ToArray().Select(m => m.ArchetypeId)];
+        ushort drop = (ushort)_world.Items.Rules.Recipes.All[0].Output.ItemId;
+        using CodexStatusSync status = new()
+        {
+            DiscoveredBiomeMask = ushort.MaxValue,
+            MonsterArchetypeIds = species,
+            MonsterKillCounts = [.. species.Select(static _ => 100U)],
+            DiscoveredItemIds = [.. _world.Items.Rules.ItemCatalog.All.ToArray().Select(i => (ushort)i.Id)],
+            DropOwnerArchetypeIds = species,
+            DropItemIds = [.. species.Select(_ => drop)],
+        };
+        codex.OnStatus(status);
+    }
+
+    // The smallest of several runs of frames: a runtime tier-up may allocate once on the measuring thread.
+    private long Allocated(Action frame)
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            frame();
+        }
+
+        long smallest = long.MaxValue;
+        for (int round = 0; round < 5; round++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10; i++)
+            {
+                frame();
+            }
+
+            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return smallest;
+    }
+}

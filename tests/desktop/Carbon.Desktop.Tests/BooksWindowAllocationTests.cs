@@ -1,0 +1,299 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Numerics;
+using System.Reflection;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Pets;
+using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Tower;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Pets;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Atlases;
+using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// The quest book, bounty board, tower, rift, pet and settings windows draw a frame nothing changed in without
+/// allocating, with the pointer resting on a row.
+/// </summary>
+[Collection("GameText")]
+public sealed class BooksWindowAllocationTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
+    private readonly SpriteBatch _sprites;
+    private readonly GeometryBatch _geometry;
+    private readonly NineSliceUiSkin _skin;
+    private readonly Texture2D _atlasTexture;
+    private readonly BitmapFont _font;
+    private readonly GameFontSet _fonts;
+    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"carbon-books-{Guid.NewGuid():N}.ini");
+
+    private readonly ILocalizer _previous = GameText.Current;
+    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+
+    public BooksWindowAllocationTests()
+    {
+        _ = _localizer.SetLanguage("en");
+        GameText.Current = _localizer;
+        _sprites = new SpriteBatch(_device);
+        _geometry = new GeometryBatch(_device);
+        _skin = NineSliceUiSkin.Load(_device);
+        _atlasTexture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
+        BitmapFontAtlas atlas = new(_atlasTexture);
+        for (char c = ' '; c <= '~'; c++)
+        {
+            atlas.AddGlyph(new FontGlyph(c, new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
+        }
+
+        _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
+        _fonts = new GameFontSet(_font);
+        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
+    }
+
+    public void Dispose()
+    {
+        GameText.Current = _previous;
+        _fonts.Dispose();
+        _font.Dispose();
+        _atlasTexture.Dispose();
+        _skin.Dispose();
+        _geometry.Dispose();
+        _sprites.Dispose();
+        _device.Dispose();
+        _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        File.Delete(_settingsPath);
+    }
+
+    [Fact]
+    public void QuestBook_WithAHoveredRow_AllocatesNothing()
+    {
+        using QuestStatus status = new() { Completed = 3, Accepted = true, Progress = 1, Tracked = true };
+        this.Private<QuestSession>("_quests").OnStatus(status);
+        QuestLog log = new();
+        QuestModalWidget widget = new();
+        RectangleF panel = QuestWindowLayout.Panel(Width, Height);
+        RectangleF list = QuestWindowLayout.List(in panel);
+        HudWindowFrame frame = this.Frame(new Vector2(list.X + 20f, list.Y + 12f));
+
+        this.Allocated(() => widget.Render(in frame, log, 0UL, pointerDown: false, askingToSkip: false)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void BountyBoard_WithAHoveredCard_AllocatesNothing()
+    {
+        using BountyStatusSync status = new()
+        {
+            DayNumber = 12,
+            SlotIndices = [0, 1],
+            ObjectiveKinds = [1, 1],
+            SlotStates = [0, (byte)BountySlotState.Completed],
+            TargetIds = [0, 101],
+            RequiredCounts = [0, 8],
+            CurrentCounts = [0, 8],
+            RewardGolds = [40, 90],
+            DailyTurnsUsed = 3,
+            MaxDailyTurns = 10,
+        };
+        this.Private<BountySession>("_bounties").OnStatus(status);
+        BountyBoardModalWidget widget = new();
+        (float ox, float oy) = BountyBoardLayout.Origin(Width, Height);
+        RectangleF card = BountyBoardLayout.CardRect(ox, oy, 1);
+        Vector2 mouse = new(card.X + 20f, card.Y + 20f);
+
+        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, Matrix4x4.Identity, _world, Width, Height, mouse)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Tower_WithAHoveredRow_AllocatesNothing()
+    {
+        using TowerStatus status = new()
+        {
+            IsReply = true,
+            HighestFloor = 12,
+            ClaimedMask = 1,
+            RewardGolds = [200, 500],
+            RewardItemIds = [1, 0, 1, 1],
+            RewardItemCounts = [5, 0, 4, 10],
+        };
+        _world.OnTowerStatus(status);
+        TowerModalWidget widget = new();
+        RectangleF panel = TowerWindowLayout.Panel(Width, Height);
+        RectangleF row = TowerWindowLayout.Row(in panel, 1);
+        HudWindowFrame frame = this.Frame(new Vector2(row.X + 20f, row.Y + 12f));
+
+        this.Allocated(() => widget.Render(in frame, pointerDown: false)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Rift_WithTheOffer_AllocatesNothing()
+    {
+        using RiftStatus offer = Offer();
+        _world.OnRiftStatus(offer);
+        RiftModalWidget widget = new();
+        RectangleF panel = RiftWindowLayout.Panel(Width, Height);
+        RectangleF member = RiftWindowLayout.Member(in panel, 1);
+        HudWindowFrame frame = this.Frame(new Vector2(member.X + 20f, member.Y + 8f));
+
+        _world.Rift.Phase.Should().Be(RiftPhase.Offer);
+        this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Rift_WithTheRewardOfAClearedRun_AllocatesNothing()
+    {
+        using RiftStatus offer = Offer();
+        using RiftStatus run = new() { Phase = RiftPhase.Run, Room = 1, MemberCount = 2, Member0 = "An", Member1 = "Binh" };
+        using RiftStatus end = new() { Phase = RiftPhase.Ended, EndReason = RiftEndReason.Completed, Gold = 195, Shards = 5, Scrolls = 1 };
+        _world.OnRiftStatus(offer);
+        _world.OnRiftStatus(run);
+        _world.OnRiftStatus(end);
+        RiftModalWidget widget = new();
+        RectangleF panel = RiftWindowLayout.Panel(Width, Height);
+        RectangleF reward = RiftWindowLayout.Reward(in panel);
+        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 8f, reward.Center.Y));
+
+        (_world.Rift.Phase, _world.Rift.Shards).Should().Be((RiftPhase.Ended, 5));
+        this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Pets_WithAHoveredRow_AllocatesNothing()
+    {
+        using PetStatus status = new()
+        {
+            Presence = PetPresence.Following,
+            ActiveSlot = 0,
+            Species = new ushort[] { 101, 103 },
+            Traits = "\u0001\u0004"u8.ToArray(),
+            Levels = "\u0002\u000b"u8.ToArray(),
+            Experience = new uint[] { 0, 5 },
+            ExperienceToNext = new uint[] { 80, 440 },
+            Fullness = "d("u8.ToArray(),
+            Health = "ZZ"u8.ToArray(),
+            KnockedOutMs = new uint[] { 0, 0 },
+        };
+        this.Private<PetSession>("_pets").OnStatus(status);
+        PetWindowWidget widget = new();
+        widget.OnOpened(_world);
+        RectangleF row = PetWindowLayout.Row(Width, Height, 1);
+        Vector2 mouse = new(row.X + 20f, row.Y + 20f);
+
+        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, Matrix4x4.Identity, _world, null, Width, Height, mouse, 0f, false))
+            .Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(SettingsPage.Options)]
+    [InlineData(SettingsPage.Audio)]
+    [InlineData(SettingsPage.Controls)]
+    [InlineData(SettingsPage.Menu)]
+    public void Settings_WithAHoveredRow_AllocatesNothing(SettingsPage page)
+    {
+        UiSettings settings = UiSettings.LoadOrDefault(_settingsPath);
+        SettingsModalWidget widget = new();
+        widget.SelectTab(page);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(page, Width, Height);
+        Vector2 mouse = new(ox + 60f, oy + 100f);
+        SettingsModalContext context = new(InWorld: true);
+
+        this.Allocated(() =>
+        {
+            _sprites.Begin(DepthSortMode.Immediate);
+            widget.DrawSkin(_sprites, _skin, settings, Width, Height, mouse, context);
+            widget.DrawText(_sprites, _font, settings, Width, Height, context);
+            _sprites.End();
+        }).Should().Be(0L);
+    }
+
+    // A card opens its own sprite batches and only after its fade, so a frame at time zero never shows a batch left open.
+    [Fact]
+    public void RewardCard_FadedIn_IsDrawnOutsideTheWindowsBatches()
+    {
+        using TowerStatus status = new()
+        {
+            IsReply = true,
+            HighestFloor = 12,
+            RewardGolds = [200],
+            RewardItemIds = [1, 0],
+            RewardItemCounts = [5, 0],
+        };
+        _world.OnTowerStatus(status);
+        TowerModalWidget widget = new();
+        RectangleF panel = TowerWindowLayout.Panel(Width, Height);
+        RectangleF row = TowerWindowLayout.Row(in panel, 0);
+        RewardCells cells = new();
+        cells.Begin(TowerWindowLayout.Reward(in row), ItemCellSize.Small);
+        cells.Add(1, 5);
+        Vector2 mouse = cells.CellRect(0).Center;
+
+        for (float time = 0f; time < 1f; time += 0.1f)
+        {
+            HudWindowFrame frame = this.Frame(mouse) with { AnimTime = time };
+            widget.Render(in frame, pointerDown: false);
+        }
+    }
+
+    private static RiftStatus Offer() =>
+        new() { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, SecondsLeft = 30, MemberCount = 2, Member0 = "An", Member1 = "Binh", AgreedMask = 1 };
+
+    private HudWindowFrame Frame(Vector2 mouse) =>
+        new(_world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f);
+
+    private T Private<T>(string field) =>
+        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
+
+    // The smallest of several runs of frames: a runtime tier-up may allocate once on the measuring thread.
+    private long Allocated(Action frame)
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            frame();
+        }
+
+        long smallest = long.MaxValue;
+        for (int round = 0; round < 5; round++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 10; i++)
+            {
+                frame();
+            }
+
+            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return smallest;
+    }
+}

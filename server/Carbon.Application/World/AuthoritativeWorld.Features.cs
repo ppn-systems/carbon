@@ -46,7 +46,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Quests;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Tower;
@@ -157,7 +156,14 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly Enchanting.EnchantingService _enchanting;
 
-    private readonly PetService _pets;
+    private readonly PetStep _petStep;
+    private readonly PetSpawner _petSpawner;
+    private readonly PetStable _petStable;
+    private readonly TameClaims _tameClaims;
+    private readonly PetAttention _petAttention;
+    private readonly PetGrowth _petGrowth;
+    private readonly PetTaming _petTaming;
+    private readonly PetIdentities _petIdentities;
 
     private readonly PropRegrowthService _propRegrowth;
 
@@ -221,8 +227,6 @@ public sealed partial class AuthoritativeWorld :
     internal Combat.MonsterDeathService Deaths => _deaths;
 
     internal WorldBossService WorldBoss => _worldBoss;
-
-    internal PetService Pets => _pets;
 
     internal LuckyWheelService LuckyWheel => _luckyWheel;
 
@@ -566,15 +570,10 @@ public sealed partial class AuthoritativeWorld :
 
     private (int Offset, int Count) AppendTileRecipientsLocked(int tileX, int tileY) => _area.AppendTileRecipients(tileX, tileY);
 
-    void IKillClaims.NoteBlow(PlayerState attacker, ulong monsterNetworkId) => this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
-
     bool IKillClaims.TryTakeBlow(PlayerState attacker, ulong monsterNetworkId, float damage) =>
         _worldBoss.TryRecordBlowLocked(attacker, monsterNetworkId, damage);
 
     bool IKillClaims.IsUnpaid(ulong monsterNetworkId) => this.IsTreasureGuardLocked(monsterNetworkId);
-
-    NpcActorProfile IKillSharing.NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
-        this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
 
     PartyShare IKillSharing.Collect(PlayerState actor, Vector2 centre) => this.CollectPartyShareLocked(actor, centre);
 
@@ -587,8 +586,6 @@ public sealed partial class AuthoritativeWorld :
 
     void IKillSpoils.TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
         this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
-
-    void IKillSpoils.GrowPet(PlayerState owner, int monsterLevel) => this.GrowPetLocked(owner, monsterLevel);
 
     private bool ApplyMonsterHitsFromScratchLocked(
         PlayerState attacker,
@@ -613,8 +610,6 @@ public sealed partial class AuthoritativeWorld :
         this.UnsaddleOnHitLocked(victim);
         _survival.InterruptMealOnDamageLocked(victim);
     }
-
-    void IMonsterBlowReactions.NoteAttacker(PlayerState victim, Entity attacker) => this.NotePetOwnerAttackerLocked(victim, attacker);
 
     void IMonsterBlowReactions.Struck(Entity attacker, float dealt) => this.OnRiftMonsterHit(attacker, dealt);
 
@@ -1108,7 +1103,7 @@ public sealed partial class AuthoritativeWorld :
             return true;
         }
 
-        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner.TryUseTamingTreatLocked(state, itemId);
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner._petTaming.TryUseTreatLocked(state, itemId);
 
         public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
 
@@ -1132,26 +1127,9 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
         _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
 
-    /// <inheritdoc cref="PetService.TryPetCommand"/>
+    /// <inheritdoc cref="PetStable.TryCommand"/>
     public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _pets.TryPetCommand(connectionId, action, slot, bagSlot);
-
-    private bool TryUseTamingTreatLocked(PlayerState state, uint itemId) => _pets.TryUseTamingTreatLocked(state, itemId);
-
-    private NpcActorProfile NoteTameDamageLocked(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
-        _pets.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
-
-    private void NotePetOwnerTargetLocked(PlayerState owner, ulong monsterNetworkId) => _pets.NotePetOwnerTargetLocked(owner, monsterNetworkId);
-
-    private void NotePetOwnerAttackerLocked(PlayerState owner, Entity attacker) => _pets.NotePetOwnerAttackerLocked(owner, attacker);
-
-    private void GrowPetLocked(PlayerState owner, int monsterLevel) => _pets.GrowPetLocked(owner, monsterLevel);
-
-    private void StepPetsLocked(float dt) => _pets.StepPetsLocked(dt);
-
-    private void RemovePetLocked(PlayerState state) => _pets.RemovePetLocked(state);
-
-    private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity) => _pets.TryResolvePetIdentity(networkId, out identity);
+        _petStable.TryCommand(connectionId, action, slot, bagSlot);
 
     // Prop regrowth.
 

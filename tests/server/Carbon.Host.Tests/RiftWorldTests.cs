@@ -6,7 +6,6 @@ using Carbon.Progression.Achievements;
 using Carbon.Progression.Quests;
 using Carbon.Application.World.Players;
 using Carbon.Application.World;
-using Carbon.Application.World.Pets;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -100,7 +99,7 @@ public sealed class RiftWorldTests
                 await f.SendAsync(party[1], RiftAction.Decline);
                 break;
             case "disbanded":
-                f.Parties.Command(party[0].Connection, PartyAction.Disband, null);
+                f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
                 f.Step(1);
                 break;
             default:
@@ -189,9 +188,9 @@ public sealed class RiftWorldTests
 
         if (how == "new-companion")
         {
-            f.Parties.Command(party[0].Connection, PartyAction.Disband, null);
+            f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
             companion = f.Join("Chi");
-            f.Parties.Command(party[0].Connection, PartyAction.Invite, "Chi");
+            f.Parties.Service.Command(party[0].Connection, PartyAction.Invite, "Chi");
             f.Notices.Answer(companion.Connection, accept: true);
         }
 
@@ -310,7 +309,7 @@ public sealed class RiftWorldTests
                 f.Step(3);
                 break;
             case "disbanded":
-                f.Parties.Command(party[0].Connection, PartyAction.Disband, null);
+                f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
                 f.Step(3);
                 break;
             case "disconnect":
@@ -410,7 +409,7 @@ public sealed class RiftWorldTests
         f.Time.Now = f.Time.Now.AddSeconds(301); // Past the party's held seat: two-member parties dissolve.
         f.StepSeconds(3);
 
-        f.Parties.TryGetPartyId(party[0].Record.Id, out _).Should().BeFalse();
+        f.Parties.Roster.TryGetPartyId(party[0].Record.Id, out _).Should().BeFalse();
         f.WorldOf(party[0]).Should().BeSameAs(f.Rift, "ADR-106 D7: the others go on");
         f.Win();
         f.State(party[0]).Wallet.Gold.Should().BeGreaterThan(gold);
@@ -448,7 +447,7 @@ public sealed class RiftWorldTests
         Hero[] party = f.Party("An", "Binh", "Chi");
         await f.StartAsync(party);
         long[] gold = [.. party.Select(h => f.State(h).Wallet.Gold)];
-        f.Parties.Command(party[0].Connection, PartyAction.Kick, "Chi"); // ADR-106: a run's members are fixed.
+        f.Parties.Service.Command(party[0].Connection, PartyAction.Kick, "Chi"); // ADR-106: a run's members are fixed.
         f.Step(2);
         f.WorldOf(party[2]).Should().BeSameAs(f.Rift, "a kick cannot take a member's reward away");
 
@@ -570,8 +569,11 @@ public sealed class RiftWorldTests
         WorldProbe.OnPlayerDeed(f.WorldOf(party[0]), state, PlayerDeed.Sleep, 0U, 1);
 
         // Pets stay outside (ADR-106 D7): the same rule that hides them also refuses taming.
-        PetService pets = WorldProbe.Pets(f.WorldOf(party[0]));
-        pets.IsPetHiddenLocked(state).Should().BeTrue();
+        state.Pets.TryAdd(101).Should().BeTrue();
+        state.Pets.TryChoose(0).Should().BeTrue();
+        f.WorldOf(party[0]).StepFixedTick();
+        state.Companion.News.Presence.Should().Be(PetPresence.Hidden);
+        state.Companion.Body.Record.Should().BeNull();
         state.Quest.Progress.Should().Be(0);
         (await probe.CountAsync(id, AchievementCounter.Trades)).Should().Be(0U);
     }
@@ -832,7 +834,7 @@ public sealed class RiftWorldTests
         Hero[] party = all[..members];
         for (int i = 1; i < members; i++)
         {
-            f.Parties.Command(party[0].Connection, PartyAction.Invite, party[i].Record.Name);
+            f.Parties.Service.Command(party[0].Connection, PartyAction.Invite, party[i].Record.Name);
             f.Notices.Answer(party[i].Connection, accept: true);
         }
 

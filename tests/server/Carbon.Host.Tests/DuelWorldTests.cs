@@ -234,11 +234,11 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
         foreach (ulong blocker in new[] { ConnA, ConnB })
         {
-            f.World.Notices = new Blocking(blocker);
+            f.World.BlockList = new Blocking(blocker);
             (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Blocked);
         }
 
-        f.World.Notices = null;
+        f.World.BlockList = null;
         f.World.DuelRules.Count.Should().Be(0, "a refused invitation creates nothing");
     }
 
@@ -561,19 +561,9 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
     private readonly record struct Vitals(float Health, float Mana, float Stamina);
 
-    private sealed class Blocking(ulong blocker) : ISystemNoticeService, IChatBlockList
+    private sealed class Blocking(ulong blocker) : IChatBlockList
     {
         public bool IsBlocking(ulong connectionId, string name) => connectionId == blocker;
-
-        public void Notify(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, params string[] args)
-        {
-        }
-
-        public void Announce(string text)
-        {
-        }
-
-        public uint Offer(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args) => 0U;
     }
 
     [Fact]

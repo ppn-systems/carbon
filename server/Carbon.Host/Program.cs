@@ -207,10 +207,9 @@ public static class Program
 
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
         ChatEvidenceLog chatEvidence = new();
-        ChatService chat = new(
+        ChatParts chat = new(
             chatRules,
             outboundSink,
-            world,
             stores.ChatModeration,
             () => world.CurrentTick,
             logger: logger,
@@ -222,11 +221,11 @@ public static class Program
         using SocialService social = new(
             new SocialRules(),
             outboundSink,
-            chat,
+            chat.Notices,
             nameMask,
             stores.Social,
             () => world.DefaultWorld.GuildCreateGold,
-            blocks: chat,
+            blocks: chat.BlockLists,
             gold: world,
             logger: logger,
             vault: stores.GuildVault,
@@ -240,8 +239,13 @@ public static class Program
         await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
 
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
-        Carbon.Application.Parties.PartyService party = new(new Carbon.Application.Parties.PartyRules(), outboundSink, chat, blocks: chat);
-        world.AttachParties(party);
+        Carbon.Application.Parties.PartyParts party = new(
+            new Carbon.Application.Parties.PartyRules(),
+            outboundSink,
+            chat.Notices,
+            connectionId => world.ResolveForConnection(connectionId).WorldId,
+            chat.BlockLists);
+        world.AttachParties(party.Roster, party.Heartbeat);
 
         // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
         Carbon.Application.Auction.AuctionService auction = new(
@@ -256,7 +260,7 @@ public static class Program
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
         AchievementBook achievementBook = new(achievementCatalog);
-        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat, social);
+        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat.Notices, social);
         AchievementStorage achievementStorage = new(
             achievementBook,
             achievementAnnouncer,
@@ -278,17 +282,17 @@ public static class Program
             stores.ChatModeration,
             chatRules.MaskedWords,
             () => world.DefaultWorld.MailTerms,
-            name => chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
+            name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             logger);
         world.AttachSystemMail(mail);
 
-        world.Notices = chat;
-        chat.GuildChannel = social;
-        chat.Parties = party;
-        world.Presence = new PlayerPresenceFanout(chat, social, achievements, party);
+        world.Notices = chat.Notices;
+        world.BlockList = chat.BlockLists;
+        ChatRouter chatRouter = chat.Router(world, social, party.Roster);
+        world.Presence = new PlayerPresenceFanout(chat.Presence, social, achievements, party.Presence);
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
 
-        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, entropy, logger);
+        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
@@ -373,7 +377,7 @@ public static class Program
         };
         ServerTexts texts = ServerTexts.Load();
         StopCountdown countdown = new(
-            line => chat.BroadcastAnnouncement(string.Empty, line),
+            line => chat.Moderator.BroadcastAnnouncement(string.Empty, line),
             cts.Cancel,
             doors,
             texts.Lines("server.stop_in"),
@@ -391,7 +395,7 @@ public static class Program
             () =>
             {
                 List<Carbon.Abstractions.Commands.OnlinePlayerEntry> players = [];
-                chat.CollectOnlinePlayers(players);
+                chat.Roster.CollectOnlinePlayers(players);
                 return players.Count;
             },
             () => transportRegistry.ResolveHub()?.Count ?? 0,
@@ -440,7 +444,7 @@ public static class Program
             backups,
             chatEvidence);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
-        HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, FixedTickClock.WorldTickRate, logger);
+        HostModdingComposition.BindHotReload(config, modding, world, chat.Roster, commandDispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
@@ -464,13 +468,13 @@ public static class Program
             logger,
             config,
             cts.Token,
-            chat,
+            new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers),
             social,
             roleTracker,
             commandDispatcher,
-            chat,
+            chat.Roster,
             auction,
-            party,
+            party.Service,
             mail,
             passwords: passwords,
             commandAnswers: outboundSink);
