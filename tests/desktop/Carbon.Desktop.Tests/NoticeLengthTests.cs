@@ -10,7 +10,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
@@ -48,9 +47,11 @@ public sealed partial class NoticeLengthTests
             {
                 // The repeat count joins the last line.
                 string said = $"{Longest(key, GameText.Get(key))}\u00A0×99";
-                HudTwoLineText lines = new();
-                lines.Fit(font, said, LineWidth, 1f, keepCompany: true);
-                if (font.MeasureString(lines.Second, TextLayoutOptions.Default, 1f).Width > LineWidth)
+                ToastFeedWidget toasts = new();
+                toasts.Push(said);
+                toasts.Arrange(font);
+                (string first, string second) = toasts.Lines(0);
+                if (Width(font, first) > LineWidth || Width(font, second) > LineWidth)
                 {
                     cut.Add($"{key}: {said}");
                 }
@@ -63,6 +64,8 @@ public sealed partial class NoticeLengthTests
             _ = GameText.Current.SetLanguage(previous);
         }
     }
+
+    private static float Width(BitmapFont font, string line) => font.MeasureString(line, TextLayoutOptions.Default, 1f).Width;
 
     private static HashSet<string> LocaleKeys()
     {
