@@ -54,7 +54,7 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
 
         if (spec.Channel == ChatChannel.Whisper)
         {
-            return ParseWhisper(rest);
+            return ParseWhisper(rest, spec.MessageStart(rest));
         }
 
         if (spec.Kind == ChatCommandKind.SwitchChannel)
@@ -95,11 +95,10 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
         return new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, text);
     }
 
-    private static ChatCommand ParseWhisper(string rest)
+    private static ChatCommand ParseWhisper(string rest, int message)
     {
-        int nameEnd = rest.IndexOf(' ', StringComparison.Ordinal);
-        string name = nameEnd < 0 ? rest : rest[..nameEnd];
-        string body = nameEnd < 0 ? string.Empty : rest[(nameEnd + 1)..].Trim();
+        string name = message < 0 ? rest : rest[..message].TrimEnd(' ');
+        string body = message < 0 ? string.Empty : rest[message..].Trim();
         if (name.Length == 0)
         {
             return new ChatCommand(ChatCommandKind.Invalid, ChatChannel.Whisper, string.Empty, string.Empty);

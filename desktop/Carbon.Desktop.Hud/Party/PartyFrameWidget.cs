@@ -30,7 +30,8 @@ internal sealed class PartyFrameWidget
     private const float ButtonWidth = 52f;
     private const float ButtonHeight = 14f;
     private const float ButtonGap = 3f;
-    private const float StatusWidth = 56f;
+    // Wide enough for the longest state word of either language; a longer world name is shortened.
+    internal const float MaxStatusWidth = 96f;
     private const float TileSize = 32f;
 
     private static readonly ColorRgba s_shade = new(255, 255, 255, 14);
@@ -89,7 +90,7 @@ internal sealed class PartyFrameWidget
         RectangleF row = RowRect(index, in at);
         float right = buttons && at.IsCompact ? PromoteRect(index, in at).X - 4f : row.Right - Pad;
         float y = buttons && !at.IsCompact ? RealmTop(index, in at) : row.Y + 1f;
-        float shown = MathF.Min(width, StatusWidth);
+        float shown = MathF.Min(width, MaxStatusWidth);
         return new RectangleF(right - shown, y, shown, ButtonHeight);
     }
 
@@ -180,7 +181,7 @@ internal sealed class PartyFrameWidget
 
             if (!at.IsCompact)
             {
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), row.Width - (Pad * 2f) - (buttons ? StatusWidth + 4f : 0f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), row.Width - (Pad * 2f) - (buttons && statusWidth > 0f ? MathF.Min(statusWidth, MaxStatusWidth) + 4f : 0f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             }
 
             if (buttons)

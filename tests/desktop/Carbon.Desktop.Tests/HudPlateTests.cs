@@ -62,6 +62,7 @@ public sealed class HudPlateTests : IDisposable
 
         // Read the quads before End hands them to the device.
         List<RectangleF> drawn = BatchContents.SpriteBounds(_sprites);
+
         _sprites.End();
         return drawn;
     }

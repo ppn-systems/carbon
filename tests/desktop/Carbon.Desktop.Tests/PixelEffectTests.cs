@@ -99,7 +99,7 @@ public sealed class PixelEffectTests
     [InlineData(ActionAnimationKind.StaffCast)]
     public void Paint_MovesFifteenStepsASecond(ActionAnimationKind kind)
     {
-        float step = 1f / (CastFrame.StepsPerSecond * CastFrame.At(Vector2.Zero, Vector2.UnitX, kind, 0f).Duration);
+        float step = 1f / (CastFrame.StepsPerSecond * CastFrame.At(Vector2.Zero, Vector2.UnitX, kind, 0f, reduceMotion: false).Duration);
 
         PixelQuad[] early = Cast(kind, step * 1.1f);
         PixelQuad[] late = Cast(kind, step * 1.8f);
@@ -134,7 +134,7 @@ public sealed class PixelEffectTests
     [Fact]
     public void Paint_OnLow_GathersHalfTheMotes()
     {
-        CastFrame frame = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, 0f);
+        CastFrame frame = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, 0f, reduceMotion: false);
         PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
         PixelSurface high = new(record, ArtPixel);
         PixelSurface low = new(record, 0f);
@@ -150,7 +150,7 @@ public sealed class PixelEffectTests
     {
         static int Motes(float seconds)
         {
-            CastFrame frame = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, seconds / ActionDurations.Seconds(ActionAnimationKind.SpinSlash));
+            CastFrame frame = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, seconds / ActionDurations.Seconds(ActionAnimationKind.SpinSlash), reduceMotion: false);
             PixelSurface surface = new(new PixelQuad[PixelSurface.MaxQuads], ArtPixel);
             CastMotesPainter.Paint(ref surface, in frame, new ColorRgba(255, 255, 255));
             return surface.Quads;

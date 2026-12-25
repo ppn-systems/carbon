@@ -51,4 +51,18 @@ internal static class BatchContents
 
         return bounds;
     }
+
+    /// <summary>Where each queued sprite lies and the colour of its top-left corner, to tell texts apart.</summary>
+    public static List<(RectangleF Bounds, uint Color)> TintedSprites(SpriteBatch batch)
+    {
+        List<RectangleF> bounds = SpriteBounds(batch);
+        List<(RectangleF, uint)> tinted = new(bounds.Count);
+        ReadOnlySpan<SpriteBatchItem> items = batch.PendingItems;
+        for (int i = 0; i < bounds.Count; i++)
+        {
+            tinted.Add((bounds[i], items[i].VertexTL.Color));
+        }
+
+        return tinted;
+    }
 }

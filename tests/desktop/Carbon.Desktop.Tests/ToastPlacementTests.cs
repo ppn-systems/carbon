@@ -42,6 +42,8 @@ public sealed class ToastPlacementTests
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
 
         (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), width);
+        using BitmapFont font = Bake();
+        ToastFeedWidget feed = TallestFeed(font);
 
         List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap), MailIconWidget.Rect(HudColumnLayout.GetClockRect(width, showMinimap))];
         if (showMinimap)
@@ -64,7 +66,7 @@ public sealed class ToastPlacementTests
 
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
         {
-            RectangleF toast = ToastFeedWidget.BoxRect(width * 0.4f, right, top, i);
+            RectangleF toast = feed.Box(i, right, top);
             toast.X.Should().BeGreaterThanOrEqualTo(0f);
             toast.Bottom.Should().BeLessThan(height);
             foreach (RectangleF panel in column)
@@ -124,15 +126,32 @@ public sealed class ToastPlacementTests
     private static void AssertToastsClear(HudOverlayRenderer hud, IWorldReadModel world, int width, int height, params RectangleF[] banners)
     {
         (float right, float top) = hud.GetToastAnchor(world, width);
+        using BitmapFont font = Bake();
+        ToastFeedWidget feed = TallestFeed(font);
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
         {
-            RectangleF toast = ToastFeedWidget.BoxRect(width * 0.4f, right, top, i);
+            RectangleF toast = feed.Box(i, right, top);
             toast.Bottom.Should().BeLessThan(height);
             foreach (RectangleF banner in banners)
             {
                 toast.Intersects(banner).Should().BeFalse("toast {0} must not lie on {1}", i, banner);
             }
         }
+    }
+
+    // Five toasts of two lines each: the most the stack can take.
+    private static ToastFeedWidget TallestFeed(BitmapFont font)
+    {
+        ToastFeedWidget feed = new();
+        for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
+        {
+            feed.Push($"{i} {string.Join(' ', Enumerable.Repeat("notice", 16))}");
+        }
+
+        feed.Step(ToastFeedWidget.EnterSeconds);
+        feed.Arrange(font);
+        feed.Box(0, 1000f, 0f).Height.Should().BeGreaterThan(ToastFeedWidget.BoxHeight, "each takes two lines");
+        return feed;
     }
 
     private static RectangleF LongestWorldEventBox(BitmapFont font, int width) =>

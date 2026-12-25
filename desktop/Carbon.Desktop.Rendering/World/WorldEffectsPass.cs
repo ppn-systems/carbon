@@ -32,6 +32,9 @@ internal sealed class WorldEffectsPass
     /// <summary>Forgets the biome of the world left behind.</summary>
     public void Reset() => _biomeParticles.Fade.Forget();
 
+    /// <summary>Gets or sets whether cast effects hold their shape and only fade (the player's Reduce Motion).</summary>
+    public bool ReduceMotion { get; set; }
+
     public void Draw(
         GeometryBatch batch,
         IWorldReadModel world,
@@ -66,7 +69,7 @@ internal sealed class WorldEffectsPass
         this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, atmosphere, lights, roofs, frameDt, animTime, minX, minY, maxX, maxY);
 
         feedback.DrawDebrisParticles(batch);
-        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos);
+        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, stillFigures || quality == GraphicsQuality.Low, steadyFlames);
         FishingLineRenderer.Draw(batch, world.LocalFishing, playerPos, tileSize, animTime);
