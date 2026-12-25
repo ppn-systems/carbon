@@ -14,6 +14,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Building;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -29,7 +30,7 @@ public sealed class TraderRestockTests : IDisposable
     private readonly ITraderSession _trading = Substitute.For<ITraderSession>();
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
-    private readonly SteppedTime _time = new();
+    private readonly ManualClock _time = new();
     private readonly TradeInteraction _interaction;
 
     public TraderRestockTests()
@@ -109,7 +110,7 @@ public sealed class TraderRestockTests : IDisposable
     }
 
     private static TraderView Stock(TraderKind kind, long epoch, int secondsLeft, ushort itemId = 1) =>
-        new(Trader, kind, epoch, DateTimeOffset.UtcNow.AddSeconds(secondsLeft), [itemId], [5], [10], [10], [], [], CanRepair: false);
+        new(Trader, kind, epoch, ManualClock.DefaultStart.AddSeconds(secondsLeft), [itemId], [5], [10], [10], [], [], CanRepair: false);
 
     private void Stand(float distance) => _session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2(distance, 0f));
 
@@ -117,19 +118,5 @@ public sealed class TraderRestockTests : IDisposable
     {
         _trading.ActiveTrader.Returns(view);
         _interaction.Sync(0);
-    }
-
-    private sealed class SteppedTime : TimeProvider
-    {
-        private TimeSpan _passed;
-        private readonly DateTimeOffset _start = DateTimeOffset.UtcNow;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => _passed.Ticks;
-
-        public override DateTimeOffset GetUtcNow() => _start + _passed;
-
-        public void Advance(TimeSpan step) => _passed += step;
     }
 }

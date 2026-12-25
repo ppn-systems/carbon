@@ -248,7 +248,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.WorldId.Returns("overworld");
         this.Frame();
 
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300)));
+        ManualClock clock = new();
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
         this.Frame();
         _session.LocalDeath.Returns((DeathView?)null);
         this.Frame();
@@ -686,7 +687,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
 
-        RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();
@@ -716,7 +717,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
 
         PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        RectangleF backBtn = ClassSkillsModalWidget.GetBackToInventoryButtonRectForTesting(in skillsLayout);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in skillsLayout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();

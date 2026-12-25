@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;

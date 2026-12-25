@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Social;
+using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -10,7 +11,7 @@ using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Quests;
@@ -106,13 +107,13 @@ public sealed class QuestChapterUiTests
         HudPointer press = new(world, controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), QuestWindowLayout.Skip(in panel).Center, 1280, 720);
 
         _ = window.HandlePointer(in press);
-        clock.Advance(0.1);
+        clock.Advance(TimeSpan.FromSeconds(0.1));
         _ = window.HandlePointer(in press);
 
         controller.DidNotReceiveWithAnyArgs().TrySendQuestCommand(default, default, default);
         window.IsAskingToSkip(world).Should().BeTrue();
 
-        clock.Advance(1.0);
+        clock.Advance(TimeSpan.FromSeconds(1.0));
         _ = window.HandlePointer(in press);
 
         controller.Received(1).TrySendQuestCommand(QuestAction.Skip, 0UL, false);

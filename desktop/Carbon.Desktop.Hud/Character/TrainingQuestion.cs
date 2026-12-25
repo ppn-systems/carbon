@@ -1,0 +1,117 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Formatting;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Progression.Config;
+using Carbon.Progression.Skills;
+
+namespace Carbon.Desktop.Hud.Character;
+
+/// <summary>
+/// The one question the Skill Master asks before a training is cancelled or finished with diamonds: it names what is lost or
+/// spent. It closes by itself when the training it asks about ends.
+/// </summary>
+internal sealed class TrainingQuestion
+{
+    private readonly SpendDialog _dialog = new();
+    private readonly CachedText _body = new();
+    private readonly DerivedTextCache _skillNames = new("skill.", ".name");
+
+    public bool IsOpen => _dialog.IsOpen;
+
+    /// <summary>Gets the operation the open dialog asks about.</summary>
+    public SkillTrainingOp Operation { get; private set; }
+
+    /// <summary>Gets the skill whose training the open dialog asks about.</summary>
+    public ushort SkillId { get; private set; }
+
+    public void Open(SkillTrainingOp operation, ushort skillId, double now)
+    {
+        this.Operation = operation;
+        this.SkillId = skillId;
+        _dialog.Open(now);
+    }
+
+    public void Close() => _dialog.Close();
+
+    /// <returns>Whether the player confirmed <see cref="Operation"/>.</returns>
+    public bool Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
+    {
+        if (world.LocalTrainingSkillId != this.SkillId)
+        {
+            _dialog.Close();
+            return false;
+        }
+
+        if (_dialog.Click(mouse, viewportWidth, viewportHeight, now) != UiDialogPart.Confirm || !this.CanConfirm(world))
+        {
+            return false;
+        }
+
+        _dialog.Close();
+        return true;
+    }
+
+    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight) =>
+        _dialog.CollectFocus(targets, viewportWidth, viewportHeight);
+
+    public void Draw(in HudWindowFrame f, bool pointerDown)
+    {
+        if (!_dialog.IsVisible)
+        {
+            return;
+        }
+
+        UiDialogContent content = default;
+        if (_dialog.IsOpen)
+        {
+            if (f.World.LocalTrainingSkillId == this.SkillId && f.World.Skills.Current.TryGet(this.SkillId, out SkillDefinition? skill))
+            {
+                content = this.Ask(f.World, skill);
+            }
+            else
+            {
+                _dialog.Close();
+            }
+        }
+
+        _dialog.Draw(in f, in content, default, pointerDown);
+    }
+
+    /// <summary>Gets the Potential the running training cost when it started; a cancel does not return it.</summary>
+    internal static ulong SpentPotential(IWorldReadModel world, SkillDefinition skill)
+    {
+        ProgressionConfig? cfg = world.Progression?.Current;
+        return cfg is not null && cfg.SkillTraining.TryGetScaled(world.LocalTrainingTargetRank, skill.TrainingTier, out _, out ulong potential, out _, out _, out _)
+            ? potential
+            : 0UL;
+    }
+
+    private UiDialogContent Ask(IWorldReadModel world, SkillDefinition skill)
+    {
+        bool skipping = this.Operation == SkillTrainingOp.SkipWithDiamonds;
+        TextArg name = new("name", _skillNames.Text(skill.Code, skill.DisplayName));
+        TextArg rank = new("rank", world.LocalTrainingTargetRank);
+        string body = skipping
+            ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillMasterModalWidget.SkipCost(world)))
+            : _body.Format("skill_master.cancel_confirm_body", name, rank, new TextArg("tn", PowerNumberFormatter.FormatCompact(SpentPotential(world, skill))));
+        return new UiDialogContent(
+            GameText.Get(skipping ? "skill_master.skip_confirm_title" : "skill_master.cancel_confirm_title"),
+            string.Empty,
+            UiPalette.TextWarm,
+            body,
+            GameText.Get("skill_master.confirm_btn"),
+            GameText.Get("skill_master.back_btn"),
+            skipping ? UiButtonKind.Primary : UiButtonKind.Danger,
+            ConfirmDisabled: !this.CanConfirm(world));
+    }
+
+    private bool CanConfirm(IWorldReadModel world) =>
+        this.Operation != SkillTrainingOp.SkipWithDiamonds || SkillMasterModalWidget.CanPaySkip(world);
+}

@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -50,11 +49,6 @@ internal static class MountPresenter
 
     private static void DrawRig(GeometryBatch batch, CompiledVectorRig rig, in MountScene scene)
     {
-        if (scene.Alpha == 0)
-        {
-            return;
-        }
-
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         scene.Bones.CopyTo(bones);
         for (int i = 0; i < bones.Length; i++)
@@ -62,23 +56,6 @@ internal static class MountPresenter
             bones[i].TiltRadians = scene.Tilt;
         }
 
-        float scale = rig.WorldHeight / rig.DesignHeight;
-        RigShapePainter.DrawPassShapes(
-            batch,
-            rig,
-            rig.Shapes,
-            in bones,
-            scene.Origin,
-            scene.Mirrored ? -scale : scale,
-            scale * scene.HeightScale,
-            isSouth: scene.View == RigView.Front,
-            isSide: scene.View == RigView.Side,
-            isNorth: scene.View == RigView.Back,
-            capePass: false,
-            hitFlash: 0f,
-            default,
-            supportsModularHuman: false,
-            scene.Alpha,
-            RigOverlay.None);
+        RidePainter.Draw(batch, rig, bones, scene.Origin, scene.View, scene.Mirrored, scene.HeightScale, scene.Alpha);
     }
 }

@@ -1,76 +1,80 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Ui.Controls;
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.LuckyWheel;
-using Carbon.Desktop.Hud.Smelting;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Networking.Commerce;
-using Carbon.Economy.Seasons;
-using Carbon.Desktop.Hud.Festivals;
-using Carbon.Desktop.Hud.Mail;
-using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Crafting;
-using Carbon.Items.Enchanting;
-using Carbon.Items.LuckyWheel;
-using System.Numerics;
-using Carbon.Items.Catalog;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Items.Containers;
 using System.Collections.Generic;
-using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
-using Carbon.Desktop.Networking.Codex;
-using Carbon.Creatures.Definitions;
-using Carbon.Contracts.Items.S2C;
+using System.Numerics;
 using System.Reflection;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
+using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Festivals;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Seasons;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Batching;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
+using Carbon.Items.LuckyWheel;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
@@ -83,6 +87,8 @@ namespace Carbon.Desktop.Tests;
 [Collection("GameText")]
 public sealed class WindowAllocationTests : IDisposable
 {
+    // Long after the card has faded in, so it is drawn.
+    private const float CardShown = 1f;
     private const int Width = 1280;
     private const int Height = 720;
 
@@ -97,6 +103,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();
     private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly CraftingModalWidget _crafting = new();
 
     private readonly ILocalizer _previous = GameText.Current;
     private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
@@ -262,6 +269,66 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.ResolveTargetSlot(_world).Should().Be(0);
 
         this.Allocated(this.DrawForge).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData((int)ForgeTab.Enhance)]
+    [InlineData((int)ForgeTab.Enchant)]
+    [InlineData((int)ForgeTab.Gems)]
+    public void Forge_WithAHoveredItem_AllocatesNothing(int tab)
+    {
+        this.Put(0, StarterGameCatalog.IronSword, 1);
+        _forge.Tab = (ForgeTab)tab;
+        _ = _forge.ResolveTargetSlot(_world);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        RectangleF row = ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0);
+        Vector2 mouse = ForgeAnvilLayout.Center(in row);
+
+        this.Allocated(() =>
+        {
+            this.DrawForge(mouse);
+            HudWindowFrame first = this.Frame(mouse);
+            _forge.DrawCard(in first);
+            HudWindowFrame later = this.Frame(mouse, CardShown);
+            _forge.DrawCard(in later);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Repair_WithAHoveredRow_AllocatesNothing()
+    {
+        using InventorySlotChanged change = new() { SlotIndex = 0, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+        RepairModalWidget repair = new();
+        RepairWindowState state = new();
+        state.Open(RepairVenue.Station);
+        (float ox, float oy) = RepairLayout.Origin(Width, Height);
+        RectangleF row = RepairLayout.ItemRowRect(ox, oy, 0);
+        Vector2 mouse = CraftingModalLayout.Center(in row);
+        _fonts ??= new GameFontSet(_font);
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame first = this.Frame(mouse);
+            repair.Render(in first, state, _world, pointerDown: false);
+            HudWindowFrame later = this.Frame(mouse, CardShown);
+            repair.Render(in later, state, _world, pointerDown: false);
+        }).Should().Be(0L);
+        state.SelectedSlot.Should().Be(0, "the damaged sword is shown");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Crafting_WithAHoveredItem_AllocatesNothing(bool overAnIngredient)
+    {
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
+        _crafting.Select((ushort)recipe.Id);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
+        RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 1);
+        Vector2 mouse = CraftingModalLayout.Center(in target);
+
+        this.Allocated(() => this.DrawCrafting(mouse)).Should().Be(0L);
     }
 
     [Fact]
@@ -613,15 +680,83 @@ public sealed class WindowAllocationTests : IDisposable
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, AnimTime: 5f, TransitionAlpha: 1f);
     }
 
-    [Fact]
-    public void AttributeQuestion_AllocatesNothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CharacterSheetQuestions_AllocateNothing(bool respec)
     {
-        _sheet.OpenUpgradePopup(PrimaryAttributeId.MaxHealth);
         _fonts ??= new GameFontSet(_font);
+        AttributeQuestion attribute = new();
+        RespecQuestion reset = new();
+        if (respec)
+        {
+            this.Private<LocalPlayerState>("_local").Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
+            reset.Open(now: 0.0);
+        }
+        else
+        {
+            attribute.Open(PrimaryAttributeId.MaxHealth, now: 0.0);
+        }
 
-        this.Allocated(() => _sheet.DrawTopOverlay(_sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, _world, Width, Height, null))
-            .Should().Be(0L);
-        _sheet.UpgradePopupAttribute.Should().NotBeNull("the question was drawn");
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = this.Frame(default);
+            attribute.Draw(in frame, pointerDown: false);
+            reset.Draw(in frame, pointerDown: false);
+        }).Should().Be(0L);
+        (respec ? reset.IsOpen : attribute.Attribute.HasValue).Should().BeTrue("the question was drawn");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SkillWindows_WithAHoveredSkill_AllocateNothing(bool master)
+    {
+        _fonts ??= new GameFontSet(_font);
+        ClassSkillsModalWidget skills = new();
+        SkillMasterModalWidget trainer = new();
+        RectangleF card = ClassSkillsLayout.GetCardRect(PlayerModalTabs.ComputeSkillsLayout(Width, Height), 0);
+        Vector2 mouse = new(card.X + 8f, card.Y + 8f);
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = this.Frame(mouse);
+            if (master)
+            {
+                trainer.Render(in frame, pointerDown: false);
+            }
+            else
+            {
+                skills.Render(in frame, pointerDown: false);
+            }
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(StructureCategory.Wall)]
+    [InlineData(StructureCategory.Furniture)]
+    public void BuildPalette_WithAHoveredPiece_AllocatesNothing(StructureCategory category)
+    {
+        _fonts ??= new GameFontSet(_font);
+        BuildPaletteWidget palette = new();
+        BuildPaletteState state = new() { IsOpen = true };
+        state.SelectCategory(category);
+        RectangleF panel = BuildPaletteWidget.ComputePanelBounds(Width, Height);
+        RectangleF card = BuildPaletteLayout.GetCardRect(in panel, 0);
+        Vector2 mouse = new(card.X + 8f, card.Y + 8f);
+
+        this.Allocated(() =>
+        {
+            _sprites.Begin(DepthSortMode.Immediate);
+            palette.DrawSkin(_sprites, _skin, _world, _world, state, Width, Height, mouse);
+            _sprites.End();
+            _geometry.Begin(Matrix4x4.Identity);
+            palette.DrawGeometry(_geometry, null, state, Width, Height);
+            _geometry.End();
+            _sprites.Begin(DepthSortMode.Immediate);
+            palette.DrawText(_sprites, _fonts.Ui, _world, state, Width, Height);
+            _sprites.End();
+        }).Should().Be(0L);
     }
 
     private static ChatLine Offer(SystemNoticeKind kind, uint id, params string[] args) =>
@@ -736,18 +871,39 @@ public sealed class WindowAllocationTests : IDisposable
         _wheel.Render(in frame, pointerDown: false);
     }
 
-    private void DrawForge()
+    private void DrawForge() => this.DrawForge(null);
+
+    private void DrawForge(Vector2? mouse)
     {
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawSkin(_sprites, _skin, _world, _world, Width, Height, null);
+        _forge.DrawSkin(_sprites, _skin, _world, _world, Width, Height, mouse);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
         _forge.DrawGeometry(_geometry, _world, null, Width, Height);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawText(_sprites, _font, _world, _world, Width, Height, null);
+        _forge.DrawText(_sprites, _skin, _fonts ??= new GameFontSet(_font), _world, _world, Width, Height, mouse);
         _sprites.End();
     }
+
+    private void DrawCrafting(Vector2 mouse)
+    {
+        _fonts ??= new GameFontSet(_font);
+        _sprites.Begin(DepthSortMode.Immediate);
+        _crafting.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+        _sprites.End();
+        _geometry.Begin(Matrix4x4.Identity);
+        _crafting.DrawGeometry(_geometry, _world, null, Width, Height);
+        _geometry.End();
+        _sprites.Begin(DepthSortMode.Immediate);
+        _crafting.DrawText(_sprites, _skin, _fonts, _world, Width, Height, mouse);
+        _sprites.End();
+        _crafting.DrawCard(this.Frame(mouse));
+        _crafting.DrawCard(this.Frame(mouse, CardShown));
+    }
+
+    private HudWindowFrame Frame(Vector2 mouse, float time = 0f) =>
+        new(_world, null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, time, 1f);
 
     private T Private<T>(string field) =>
         (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
@@ -804,15 +960,9 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void DrawSheet()
     {
-        _sprites.Begin(DepthSortMode.Immediate);
-        _sheet.DrawSkin(_sprites, _skin, _world, Width, Height, null);
-        _sprites.End();
-        _geometry.Begin(Matrix4x4.Identity);
-        _sheet.DrawGeometry(_geometry, _world, Width, Height);
-        _geometry.End();
-        _sprites.Begin(DepthSortMode.Immediate);
-        _sheet.DrawText(_sprites, _fonts ??= new GameFontSet(_font), _world, Width, Height);
-        _sprites.End();
+        _fonts ??= new GameFontSet(_font);
+        HudWindowFrame frame = this.Frame(default);
+        _sheet.Render(in frame, pointerDown: false);
     }
 
     private GameFontSet? _fonts;

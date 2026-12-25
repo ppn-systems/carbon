@@ -5,6 +5,7 @@ using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -36,14 +37,15 @@ public sealed class FailedPlayerFileWriteTests : IDisposable
     [Fact]
     public void WorldMetadata_WriteThatFails_ThrowsAndLeavesNoFileBesideIt()
     {
-        HookedClock clock = new();
+        ManualClock clock = new(DateTimeOffset.UnixEpoch);
         FileLocalWorldStore store = new(_dir, clock);
         LocalWorldEntry world = store.Create("Realm", 7UL);
         string target = Path.Combine(world.WorldDirectory, "world.ini");
 
         // Between the read and the write of an update.
-        clock.Next = () =>
+        clock.Reading = () =>
         {
+            clock.Reading = null;
             File.Delete(target);
             _ = Occupy(target);
         };
@@ -77,18 +79,5 @@ public sealed class FailedPlayerFileWriteTests : IDisposable
     {
         File.ReadAllText(Path.Combine(target, "kept")).Should().Be("old");
         Directory.GetFiles(_dir, "*.tmp", SearchOption.AllDirectories).Should().BeEmpty();
-    }
-
-    private sealed class HookedClock : TimeProvider
-    {
-        public Action? Next { get; set; }
-
-        public override DateTimeOffset GetUtcNow()
-        {
-            Action? hook = this.Next;
-            this.Next = null;
-            hook?.Invoke();
-            return DateTimeOffset.UnixEpoch;
-        }
     }
 }

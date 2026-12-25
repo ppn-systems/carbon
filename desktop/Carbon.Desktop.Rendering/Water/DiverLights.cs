@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -75,7 +75,7 @@ internal sealed class DiverLights
                 (other.MaxHealth > 0f && other.CurrentHealth <= 0f) ||
                 !Reaches(in view, other.Position, Radius) ||
                 terrain.GetWaterDepthAt(other.Position) < WaterDepth.DeepFrom ||
-                BoatRenderer.Resolve(world, in other).IsAboard)
+                BoatAboard.Is(world, in other))
             {
                 continue;
             }

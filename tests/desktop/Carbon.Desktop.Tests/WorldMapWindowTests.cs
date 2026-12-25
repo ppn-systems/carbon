@@ -9,7 +9,6 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -17,6 +16,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -117,7 +117,7 @@ public sealed class WorldMapWindowTests : IDisposable
         this.Click(button);
         this.Click(button);
         this.Explored.Pins.All.Should().HaveCount(2, "a double-click does not confirm");
-        _clock.Advance(1);
+        _clock.Advance(TimeSpan.FromSeconds(1));
         this.Click(button);
         this.Explored.Pins.Find(first.Id).Should().BeNull();
 
@@ -125,7 +125,7 @@ public sealed class WorldMapWindowTests : IDisposable
         Vector2 cross = WorldMapSidePanel.RowDelete(in row).Center;
         this.Click(cross);
         this.Explored.Pins.Find(second.Id).Should().NotBeNull();
-        _clock.Advance(1);
+        _clock.Advance(TimeSpan.FromSeconds(1));
         this.Click(cross);
         this.Explored.Pins.All.Should().BeEmpty();
     }
@@ -139,7 +139,7 @@ public sealed class WorldMapWindowTests : IDisposable
 
         this.Click(button);
         this.Explored.Way.LastDeathTile.Should().NotBeNull();
-        _clock.Advance(1);
+        _clock.Advance(TimeSpan.FromSeconds(1));
         this.Click(button);
 
         this.Explored.Way.LastDeathTile.Should().BeNull();

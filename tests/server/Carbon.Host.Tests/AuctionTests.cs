@@ -12,6 +12,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -311,7 +312,7 @@ public sealed class AuctionTests
     [OnEachProvider]
     public async Task ListingThatExpiredWhileTheServerWasOff_IsInTheClaimBoxAfterTheRestart(DatabaseProvider provider)
     {
-        GuildVaultFixture.Clock clock = new();
+        ManualClock clock = new(GuildVaultFixture.ClockStart);
         using AuctionFixture first = await AuctionFixture.CreateAsync(provider, time: clock).ConfigureAwait(true);
         CharacterRecord ann = await first.JoinAsync(Ann, "Ann", 100L, (0, Fancy(first))).ConfigureAwait(true);
         (await first.ListAsync(Ann, 0, 100L).ConfigureAwait(true)).Should().Be(Ok);

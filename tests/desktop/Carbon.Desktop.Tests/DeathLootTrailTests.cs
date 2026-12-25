@@ -1,15 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -94,7 +95,7 @@ public sealed class DeathLootTrailTests
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
-        _clock.Advance(300);
+        _clock.Advance(TimeSpan.FromSeconds(300));
         archive.Way.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse();
 
         archive.Way.LootTrail.Should().BeNull();
