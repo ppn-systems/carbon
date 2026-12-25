@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Scenes;
 
 /// <summary>
 /// Direct multiplayer join &amp; in-world profile authentication gate (ADR-075):
-/// probes the selected server with the player's local <c>[profile]</c> name over encrypted TCP,
+/// probes the selected server with the name of the player's hero over encrypted TCP,
 /// enters automatically on a matching Remember-Me token, or shows a compact floating Register / Login /
 /// Change Name dialog directly over the title scene.
 /// </summary>
@@ -55,7 +55,7 @@ internal sealed class ServerJoinScene : MenuScene
     private readonly CancellationTokenSource _cts = new();
 
     private GameServer _server;
-    private string _profileName = UiSettings.DefaultCharacterName;
+    private string _profileName = HeroProfile.DefaultName;
     private RememberedAccount? _remembered;
     private ServerJoinMode _modeBeforeChangeName = ServerJoinMode.Login;
     private bool _canReturnFromChangeName;
@@ -136,10 +136,7 @@ internal sealed class ServerJoinScene : MenuScene
         this.AttachSounds(_view.ContinueButton, _view.ForgetButton, _view.ChangeNameButton, _view.PrimaryButton, _view.BackButton);
 
         _server = this.Flow.Target.SelectedServer;
-        UiSettings profile = this.Flow.LoadProfileSettings();
-        _profileName = CharacterNameRules.IsValid(profile.CharacterName)
-            ? profile.CharacterName
-            : UiSettings.DefaultCharacterName;
+        _profileName = this.Flow.Files.Heroes.Profile.Name;
         _remembered = this.Flow.Accounts.LoadForServer(_server.Host, _server.Port);
         if (_remembered is { } acc)
         {
@@ -446,7 +443,7 @@ internal sealed class ServerJoinScene : MenuScene
     }
 
     // Everybody starts with the same name: registering it, or being asked for its owner's password, helps nobody.
-    private static bool IsDefaultName(string name) => string.Equals(name, UiSettings.DefaultCharacterName, StringComparison.OrdinalIgnoreCase);
+    private static bool IsDefaultName(string name) => string.Equals(name, HeroProfile.DefaultName, StringComparison.OrdinalIgnoreCase);
 
     private void AskForName()
     {
@@ -545,9 +542,9 @@ internal sealed class ServerJoinScene : MenuScene
                 return;
             }
 
-            UiSettings settings = this.Flow.LoadProfileSettings();
-            settings.CharacterName = normalized;
-            settings.Save();
+            HeroStore heroes = this.Flow.Files.Heroes;
+            heroes.Profile.Name = normalized;
+            heroes.Save(heroes.Profile);
             _profileName = normalized;
             _canReturnFromChangeName = false;
             this.BeginInitialJoin();

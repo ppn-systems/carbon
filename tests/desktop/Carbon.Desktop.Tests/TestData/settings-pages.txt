@@ -1,0 +1,694 @@
+== menu Controls
+stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40]
+skin 104 44B34AEC1D1E9211
+shapes 0 E3B0C44298FC1C14
+text 1358 0AA067D44FEBDEB2
+  952,208 Skill 2
+  900,232 Ctrl+3 Skill 3
+  899,256 Ctrl+4 Skill 4
+  900,280 Ctrl+5 Skill 5
+  900,304 Ctrl+6 Skill 6
+  900,328 Ctrl+7 Skill 7
+  900,352 Ctrl+8 Skill 8
+  900,376 Ctrl+9 Skill 9
+  446,552 Clicka row, then press a key · Esc cancels · Delete clears
+  278,592 Reset to defaults
+  621,592 Done
+click [228,178,236,22] page=Controls scenes=0 saved: window:
+click [228,202,236,22] page=Controls scenes=0 saved: window:
+click [228,226,236,22] page=Controls scenes=0 saved: window:
+click [228,250,236,22] page=Controls scenes=0 saved: window:
+click [228,274,236,22] page=Controls scenes=0 saved: window:
+click [228,298,236,22] page=Controls scenes=0 saved: window:
+click [228,322,236,22] page=Controls scenes=0 saved: window:
+click [228,346,236,22] page=Controls scenes=0 saved: window:
+click [228,370,236,22] page=Controls scenes=0 saved: window:
+click [228,394,236,22] page=Controls scenes=0 saved: window:
+click [228,418,236,22] page=Controls scenes=0 saved: window:
+click [228,442,236,22] page=Controls scenes=0 saved: window:
+click [228,466,236,22] page=Controls scenes=0 saved: window:
+click [228,490,236,22] page=Controls scenes=0 saved: window:
+click [228,514,236,22] page=Controls scenes=0 saved: window:
+click [472,178,236,22] page=Controls scenes=0 saved: window:
+click [472,202,236,22] page=Controls scenes=0 saved: window:
+click [472,226,236,22] page=Controls scenes=0 saved: window:
+click [472,250,236,22] page=Controls scenes=0 saved: window:
+click [472,274,236,22] page=Controls scenes=0 saved: window:
+click [472,298,236,22] page=Controls scenes=0 saved: window:
+click [472,322,236,22] page=Controls scenes=0 saved: window:
+click [472,346,236,22] page=Controls scenes=0 saved: window:
+click [472,370,236,22] page=Controls scenes=0 saved: window:
+click [472,394,236,22] page=Controls scenes=0 saved: window:
+click [472,418,236,22] page=Controls scenes=0 saved: window:
+click [472,442,236,22] page=Controls scenes=0 saved: window:
+click [472,466,236,22] page=Controls scenes=0 saved: window:
+click [472,490,236,22] page=Controls scenes=0 saved: window:
+click [472,514,236,22] page=Controls scenes=0 saved: window:
+click [716,178,164,22] page=Controls scenes=0 saved: window:
+click [716,202,164,22] page=Controls scenes=0 saved: window:
+click [716,226,164,22] page=Controls scenes=0 saved: window:
+click [716,250,164,22] page=Controls scenes=0 saved: window:
+click [716,274,164,22] page=Controls scenes=0 saved: window:
+click [716,298,164,22] page=Controls scenes=0 saved: window:
+click [716,322,164,22] page=Controls scenes=0 saved: window:
+click [716,346,164,22] page=Controls scenes=0 saved: window:
+click [716,370,164,22] page=Controls scenes=0 saved: window:
+click [888,178,164,22] page=Controls scenes=0 saved: window:
+click [888,202,164,22] page=Controls scenes=0 saved: window:
+click [888,226,164,22] page=Controls scenes=0 saved: window:
+click [888,250,164,22] page=Controls scenes=0 saved: window:
+click [888,274,164,22] page=Controls scenes=0 saved: window:
+click [888,298,164,22] page=Controls scenes=0 saved: window:
+click [888,322,164,22] page=Controls scenes=0 saved: window:
+click [888,346,164,22] page=Controls scenes=0 saved: window:
+click [888,370,164,22] page=Controls scenes=0 saved: window:
+click [216,578,250,40] page=Controls scenes=0 saved: window:
+click [510,578,260,40] page=Hub scenes=0 saved: window:
+== menu hub
+tile [310,132,320,44] Zoom: Close
+tile [650,132,320,44] Graphics: High
+tile [310,210,320,44] Display & Interface...
+tile [650,210,320,44] Music & Sounds...
+tile [310,268,320,44] Controls...
+tile [650,268,320,44] Language...
+tile [310,326,320,44] UI Scale: Auto
+tile [650,326,320,44] Pixel Art: On
+tile [310,384,660,44] Mods & Resource Packs...
+click [310,132,320,44] page=Hub scenes=0 saved:zoom=0 window: tiles:Zoom: Wide|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+click [650,132,320,44] page=Hub scenes=0 saved:quality=Low window: tiles:Zoom: Close|Graphics: Low|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+click [310,210,320,44] page=Options scenes=0 saved: window: tiles:
+click [650,210,320,44] page=Audio scenes=0 saved: window: tiles:
+click [310,268,320,44] page=Controls scenes=0 saved: window: tiles:
+click [650,268,320,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+click [310,326,320,44] page=Hub scenes=0 saved:ui_scale=1 window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: 1×|Pixel Art: On|Mods & Resource Packs...
+click [650,326,320,44] page=Hub scenes=0 saved:pixel_art=False window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: Off|Mods & Resource Packs...
+click [310,384,660,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphics: High|Display & Interface...|Music & Sounds...|Controls...|Language...|UI Scale: Auto|Pixel Art: On|Mods & Resource Packs...
+== world Mods solo=True run=False
+stops 
+skin 28 DC94E2D89400A84B
+shapes 79 93B37A584EE12224
+text 1206 FD3A396195D9718F
+  217,120 Mods & Resource Packs
+  384,166 Available (0)
+  813,166 Selected (1)
+  290,231 Drop .zip, .cpack, or mod folders into mods/.
+  719,210 Carbon Default
+  720,234 Built-in base textures, audio &configs
+  995,240 BASE
+  621,575 Done
+== menu Options
+stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40]
+skin 106 CEB4CA58FF044171
+shapes 0 E3B0C44298FC1C14
+text 1620 D10B1B8839CD6834
+  339,204 Minimap
+  656,204 Combat Numbers
+  338,244 Screen Shake
+  657,244 Reduce Flashes
+  339,284 Reduce Motion
+  905,284 Close
+  656,284 Zoom
+  594,324 High
+  338,324 Graphics
+  911,324 Auto
+  657,324 UI Scale
+  577,364 English
+  339,364 Language
+  657,364 Pixel Art
+  593,404 Auto
+  339,404 Pixel Scale
+  657,404 Realm Titles
+  553,444 Windowed
+  338,444 Window Mode
+  656,444 VSync
+  563,484 Unlimited
+  339,484 Frame Cap
+  621,533 Done
+click [326,191,310,36] page=Options scenes=0 saved:minimap=False window:
+click [644,191,310,36] page=Options scenes=0 saved:combat_numbers=False window:
+click [326,231,310,36] page=Options scenes=0 saved:screen_shake=False window:
+click [644,231,310,36] page=Options scenes=0 saved:reduce_flashes=True window:
+click [326,271,310,36] page=Options scenes=0 saved:reduce_motion=True window:
+click [644,271,310,36] page=Options scenes=0 saved:zoom=0 window:
+click [326,311,310,36] page=Options scenes=0 saved:quality=Low window:
+click [644,311,310,36] page=Options scenes=0 saved:ui_scale=1 window:
+click [326,351,310,36] page=Options scenes=0 saved:language=vi language_shown=vi window:
+click [644,351,310,36] page=Options scenes=0 saved:pixel_art=False window:
+click [326,391,310,36] page=Options scenes=0 saved:pixel_scale=2 window:
+click [644,391,310,36] page=Options scenes=0 saved:realm_titles=False window:
+click [326,431,310,36] page=Options scenes=0 saved: window:
+click [644,431,310,36] page=Options scenes=0 saved: window:
+click [326,471,310,36] page=Options scenes=0 saved: window:
+click [510,519,260,40] page=Hub scenes=0 saved: window:
+== world Options solo=True run=False
+stops [326,171,310,36] [644,171,310,36] [326,211,310,36] [644,211,310,36] [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [326,451,310,36] [326,491,310,36] [644,491,310,36] [510,539,260,40] [932,131,30,30]
+skin 133 A520B2BE86CA3EA7
+shapes 8 D0C0371805099EA3
+text 1926 B390E516ABF1A058
+  326,140 Options
+  339,184 Minimap
+  656,184 Combat Numbers
+  338,224 Screen Shake
+  657,224 Reduce Flashes
+  339,264 Reduce Motion
+  905,264 Close
+  656,264 Zoom
+  594,304 High
+  338,304 Graphics
+  911,304 Auto
+  657,304 UI Scale
+  577,344 English
+  339,344 Language
+  657,344 Pixel Art
+  593,384 Auto
+  339,384 Pixel Scale
+  657,384 Realm Titles
+  553,424 Windowed
+  338,424 Window Mode
+  656,424 VSync
+  563,464 Unlimited
+  339,464 Frame Cap
+  338,504 Allow Cheats
+  889,504 Survival
+  656,504 Game Mode
+  621,553 Done
+click [326,171,310,36] SettingChanged page=Options  now:minimap=False saved:minimap=False window:
+click [644,171,310,36] SettingChanged page=Options  now:combat_numbers=False saved:combat_numbers=False window:
+click [326,211,310,36] SettingChanged page=Options  now:screen_shake=False saved:screen_shake=False window:
+click [644,211,310,36] SettingChanged page=Options  now:reduce_flashes=True saved:reduce_flashes=True window:
+click [326,251,310,36] SettingChanged page=Options  now:reduce_motion=True saved:reduce_motion=True window:
+click [644,251,310,36] ZoomChanged page=Options  now:zoom=0 saved:zoom=0 window:
+click [326,291,310,36] SettingChanged page=Options  now:quality=Low saved:quality=Low window:
+click [644,291,310,36] SettingChanged page=Options  now:ui_scale=1 saved:ui_scale=1 window:
+click [326,331,310,36] SettingChanged page=Options  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [644,331,310,36] SettingChanged page=Options  now:pixel_art=False saved:pixel_art=False window:
+click [326,371,310,36] SettingChanged page=Options  now:pixel_scale=2 saved:pixel_scale=2 window:
+click [644,371,310,36] SettingChanged page=Options  now:realm_titles=False saved:realm_titles=False window:
+click [326,411,310,36] SettingChanged page=Options  now: saved: window:DisplayMode=Borderless
+click [644,411,310,36] SettingChanged page=Options  now: saved: window:IsVSyncEnabled=False
+click [326,451,310,36] SettingChanged page=Options  now: saved: window:FrameCap=60
+click [326,491,310,36] SettingChanged page=Options cheats now: saved: window:
+skin 133 A520B2BE86CA3EA7
+shapes 8 D0C0371805099EA3
+text 3295 EFFC5083C918FCEC
+  326,140 Options
+  339,184 Minimap
+  656,184 Combat Numbers
+  338,224 Screen Shake
+  657,224 Reduce Flashes
+  339,264 Reduce Motion
+  905,264 Close
+  656,264 Zoom
+  594,304 High
+  338,304 Graphics
+  911,304 Auto
+  657,304 UI Scale
+  577,344 English
+  339,344 Language
+  657,344 Pixel Art
+  593,384 Auto
+  339,384 Pixel Scale
+  657,384 Realm Titles
+  553,424 Windowed
+  338,424 Window Mode
+  656,424 VSync
+  563,464 Unlimited
+  339,464 Frame Cap
+  338,504 Allow Cheats
+  889,504 Survival
+  656,504 Game Mode
+  621,553 Done
+  455,300 Activate Cheats?
+  456,300 Activate Cheats?
+  457,300 Activate Cheats?
+  455,302 Activate Cheats?
+  457,302 Activate Cheats?
+  455,302 Activate Cheats?
+  456,302 Activate Cheats?
+  457,302 Activate Cheats?
+  456,302 Activate Cheats?
+  456,336 Enabling cheats unlocks commands such as /tp, /give,
+  455,352 /time, /weather, and /god. Once activated, this world
+  455,373 will be marked as having used cheats.
+  457,336 Enabling cheats unlocks commands such as /tp, /give,
+  456,352 /time, /weather, and /god. Once activated, this world
+  456,373 will be marked as having used cheats.
+  458,336 Enabling cheats unlocks commands such as /tp, /give,
+  457,352 /time, /weather, and /god. Once activated, this world
+  457,373 will be marked as having used cheats.
+  456,336 Enabling cheats unlocks commands such as /tp, /give,
+  455,353 /time, /weather, and /god. Once activated, this world
+  455,374 will be marked as having used cheats.
+  458,336 Enabling cheats unlocks commands such as /tp, /give,
+  457,353 /time, /weather, and /god. Once activated, this world
+  457,374 will be marked as having used cheats.
+  456,338 Enabling cheats unlocks commands such as /tp, /give,
+  455,354 /time, /weather, and /god. Once activated, this world
+  455,375 will be marked as having used cheats.
+  457,338 Enabling cheats unlocks commands such as /tp, /give,
+  456,354 /time, /weather, and /god. Once activated, this world
+  456,375 will be marked as having used cheats.
+  458,338 Enabling cheats unlocks commands such as /tp, /give,
+  457,354 /time, /weather, and /god. Once activated, this world
+  457,375 will be marked as having used cheats.
+  457,336 Enabling cheats unlocks commands such as /tp, /give,
+  456,353 /time, /weather, and /god. Once activated, this world
+  456,374 will be marked as having used cheats.
+  515,414 Continue
+  516,414 Continue
+  517,414 Continue
+  515,416 Continue
+  517,416 Continue
+  515,416 Continue
+  516,416 Continue
+  517,416 Continue
+  516,416 Continue
+  710,414 Cancel
+  711,414 Cancel
+  712,414 Cancel
+  710,416 Cancel
+  712,416 Cancel
+  710,416 Cancel
+  711,416 Cancel
+  712,416 Cancel
+  711,416 Cancel
+click [644,491,310,36] LockedGameModeAttempt page=Options  now: saved: window:
+click [510,539,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,131,30,30] SettingChanged page=Menu  now: saved: window:
+== world Menu solo=False run=False
+stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,440,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
+skin 47 1FBA867020F75421
+shapes 8 447D083C2555C6A8
+text 1098 68C17A7EC66EB299
+  426,186 Game Menu
+  588,242 Back to Game
+  490,295 Options...
+  686,295 Music &Sounds...
+  488,347 Controls...
+  685,347 Language: English
+  543,399 Mods & Resource Packs...
+  565,454 Back to Title Screen
+  495,506 Account
+  720,506 Sign Out
+click [420,227,440,42] Resume page=Menu  now: saved: window:
+click [420,281,214,40] SettingChanged page=Options  now: saved: window:
+click [646,281,214,40] SettingChanged page=Audio  now: saved: window:
+click [420,333,214,40] SettingChanged page=Controls  now: saved: window:
+click [646,333,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [420,385,440,40] SettingChanged page=Mods  now: saved: window:
+click [420,439,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [420,491,214,42] SettingChanged page=Account  now: saved: window:
+click [646,491,214,42] SignOut page=Menu  now: saved: window:
+click [832,177,30,30] Resume page=Menu  now: saved: window:
+== world Mods solo=False run=False
+stops 
+skin 28 DC94E2D89400A84B
+shapes 79 93B37A584EE12224
+text 1206 FD3A396195D9718F
+  217,120 Mods & Resource Packs
+  384,166 Available (0)
+  813,166 Selected (1)
+  290,231 Drop .zip, .cpack, or mod folders into mods/.
+  719,210 Carbon Default
+  720,234 Built-in base textures, audio &configs
+  995,240 BASE
+  621,575 Done
+== world Options solo=False run=False
+stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40] [932,151,30,30]
+skin 126 119E66EFB7E8F4DA
+shapes 8 280891B4DD24E7ED
+text 1683 8CC334EDC25312AE
+  326,160 Options
+  339,204 Minimap
+  656,204 Combat Numbers
+  338,244 Screen Shake
+  657,244 Reduce Flashes
+  339,284 Reduce Motion
+  905,284 Close
+  656,284 Zoom
+  594,324 High
+  338,324 Graphics
+  911,324 Auto
+  657,324 UI Scale
+  577,364 English
+  339,364 Language
+  657,364 Pixel Art
+  593,404 Auto
+  339,404 Pixel Scale
+  657,404 Realm Titles
+  553,444 Windowed
+  338,444 Window Mode
+  656,444 VSync
+  563,484 Unlimited
+  339,484 Frame Cap
+  621,533 Done
+click [326,191,310,36] SettingChanged page=Options  now:minimap=False saved:minimap=False window:
+click [644,191,310,36] SettingChanged page=Options  now:combat_numbers=False saved:combat_numbers=False window:
+click [326,231,310,36] SettingChanged page=Options  now:screen_shake=False saved:screen_shake=False window:
+click [644,231,310,36] SettingChanged page=Options  now:reduce_flashes=True saved:reduce_flashes=True window:
+click [326,271,310,36] SettingChanged page=Options  now:reduce_motion=True saved:reduce_motion=True window:
+click [644,271,310,36] ZoomChanged page=Options  now:zoom=0 saved:zoom=0 window:
+click [326,311,310,36] SettingChanged page=Options  now:quality=Low saved:quality=Low window:
+click [644,311,310,36] SettingChanged page=Options  now:ui_scale=1 saved:ui_scale=1 window:
+click [326,351,310,36] SettingChanged page=Options  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [644,351,310,36] SettingChanged page=Options  now:pixel_art=False saved:pixel_art=False window:
+click [326,391,310,36] SettingChanged page=Options  now:pixel_scale=2 saved:pixel_scale=2 window:
+click [644,391,310,36] SettingChanged page=Options  now:realm_titles=False saved:realm_titles=False window:
+click [326,431,310,36] SettingChanged page=Options  now: saved: window:DisplayMode=Borderless
+click [644,431,310,36] SettingChanged page=Options  now: saved: window:IsVSyncEnabled=False
+click [326,471,310,36] SettingChanged page=Options  now: saved: window:FrameCap=60
+click [510,519,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,151,30,30] SettingChanged page=Menu  now: saved: window:
+== world Controls solo=False run=False
+stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40] [1042,92,30,30]
+skin 124 FE28192C7B4EC4CE
+shapes 8 471A05B8CF51D587
+text 1430 BE56A32792AF631B
+  900,208 Ctrl+2 Skill 2
+  900,232 Ctrl+3 Skill 3
+  899,256 Ctrl+4 Skill 4
+  900,280 Ctrl+5 Skill 5
+  900,304 Ctrl+6 Skill 6
+  900,328 Ctrl+7 Skill 7
+  900,352 Ctrl+8 Skill 8
+  900,376 Ctrl+9 Skill 9
+  446,552 Clicka row, then press a key · Esc cancels · Delete clears
+  278,592 Reset to defaults
+  621,592 Done
+click [228,178,236,22] None page=Controls  now: saved: window:
+click [228,202,236,22] None page=Controls  now: saved: window:
+click [228,226,236,22] None page=Controls  now: saved: window:
+click [228,250,236,22] None page=Controls  now: saved: window:
+click [228,274,236,22] None page=Controls  now: saved: window:
+click [228,298,236,22] None page=Controls  now: saved: window:
+click [228,322,236,22] None page=Controls  now: saved: window:
+click [228,346,236,22] None page=Controls  now: saved: window:
+click [228,370,236,22] None page=Controls  now: saved: window:
+click [228,394,236,22] None page=Controls  now: saved: window:
+click [228,418,236,22] None page=Controls  now: saved: window:
+click [228,442,236,22] None page=Controls  now: saved: window:
+click [228,466,236,22] None page=Controls  now: saved: window:
+click [228,490,236,22] None page=Controls  now: saved: window:
+click [228,514,236,22] None page=Controls  now: saved: window:
+click [472,178,236,22] None page=Controls  now: saved: window:
+click [472,202,236,22] None page=Controls  now: saved: window:
+click [472,226,236,22] None page=Controls  now: saved: window:
+click [472,250,236,22] None page=Controls  now: saved: window:
+click [472,274,236,22] None page=Controls  now: saved: window:
+click [472,298,236,22] None page=Controls  now: saved: window:
+click [472,322,236,22] None page=Controls  now: saved: window:
+click [472,346,236,22] None page=Controls  now: saved: window:
+click [472,370,236,22] None page=Controls  now: saved: window:
+click [472,394,236,22] None page=Controls  now: saved: window:
+click [472,418,236,22] None page=Controls  now: saved: window:
+click [472,442,236,22] None page=Controls  now: saved: window:
+click [472,466,236,22] None page=Controls  now: saved: window:
+click [472,490,236,22] None page=Controls  now: saved: window:
+click [472,514,236,22] None page=Controls  now: saved: window:
+click [716,178,164,22] None page=Controls  now: saved: window:
+click [716,202,164,22] None page=Controls  now: saved: window:
+click [716,226,164,22] None page=Controls  now: saved: window:
+click [716,250,164,22] None page=Controls  now: saved: window:
+click [716,274,164,22] None page=Controls  now: saved: window:
+click [716,298,164,22] None page=Controls  now: saved: window:
+click [716,322,164,22] None page=Controls  now: saved: window:
+click [716,346,164,22] None page=Controls  now: saved: window:
+click [716,370,164,22] None page=Controls  now: saved: window:
+click [888,178,164,22] None page=Controls  now: saved: window:
+click [888,202,164,22] None page=Controls  now: saved: window:
+click [888,226,164,22] None page=Controls  now: saved: window:
+click [888,250,164,22] None page=Controls  now: saved: window:
+click [888,274,164,22] None page=Controls  now: saved: window:
+click [888,298,164,22] None page=Controls  now: saved: window:
+click [888,322,164,22] None page=Controls  now: saved: window:
+click [888,346,164,22] None page=Controls  now: saved: window:
+click [888,370,164,22] None page=Controls  now: saved: window:
+click [216,578,250,40] SettingChanged page=Controls  now: saved: window:
+click [510,578,260,40] SettingChanged page=Menu  now: saved: window:
+click [1042,92,30,30] SettingChanged page=Menu  now: saved: window:
+== menu Audio
+stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40]
+skin 67 559708640FA491C4
+shapes 0 E3B0C44298FC1C14
+text 954 806A68EA3B34481D
+  600,260 100
+  339,260 Master
+  925,260 70
+  657,260 Music Vol.
+  606,300 80
+  339,300 Effects
+  925,300 70
+  656,300 Ambience
+  607,340 70
+  339,340 Interface
+  657,344 Music
+  339,384 Mute All
+  657,384 Mute in Background
+  338,424 Combat Music
+  895,424 Default
+  656,424 Output
+  621,473 Done
+click [326,251,310,36] page=Audio scenes=0 saved:master=50 window:
+click [644,251,310,36] page=Audio scenes=0 saved:music_volume=50 window:
+click [326,291,310,36] page=Audio scenes=0 saved:sfx=50 window:
+click [644,291,310,36] page=Audio scenes=0 saved:ambience=50 window:
+click [326,331,310,36] page=Audio scenes=0 saved:ui_volume=50 window:
+click [644,331,310,36] page=Audio scenes=0 saved:music=False window:
+click [326,371,310,36] page=Audio scenes=0 saved:mute_all=True window:
+click [644,371,310,36] page=Audio scenes=0 saved:mute_unfocused=False window:
+click [326,411,310,36] page=Audio scenes=0 saved:combat_music=False window:
+click [644,411,310,36] page=Audio scenes=0 saved: window:
+click [510,459,260,40] page=Hub scenes=0 saved: window:
+left on stop 0 saved:master=95
+left on stop 1 saved:music_volume=65
+left on stop 2 saved:sfx=75
+left on stop 3 saved:ambience=65
+left on stop 4 saved:ui_volume=65
+== world Menu solo=True run=False
+stops [420,253,440,42] [420,307,214,40] [646,307,214,40] [420,359,214,40] [646,359,214,40] [420,411,440,40] [420,465,440,42] [832,203,30,30]
+skin 41 7DEFD1C2A3775C0F
+shapes 8 81FCBECCFC8911D9
+text 981 BFDCE777B108D0BA
+  426,212 Game Menu
+  588,268 Back to Game
+  490,321 Options...
+  686,321 Music &Sounds...
+  488,373 Controls...
+  685,373 Language: English
+  543,425 Mods & Resource Packs...
+  559,480 Save and Quitto Title
+click [420,253,440,42] Resume page=Menu  now: saved: window:
+click [420,307,214,40] SettingChanged page=Options  now: saved: window:
+click [646,307,214,40] SettingChanged page=Audio  now: saved: window:
+click [420,359,214,40] SettingChanged page=Controls  now: saved: window:
+click [646,359,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [420,411,440,40] SettingChanged page=Mods  now: saved: window:
+click [420,465,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [832,203,30,30] Resume page=Menu  now: saved: window:
+== world Menu solo=False run=True
+stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
+skin 50 DEAC267988CF18CA
+shapes 8 447D083C2555C6A8
+text 1170 2F9B7FEF52DCD080
+  426,186 Game Menu
+  588,242 Back to Game
+  490,295 Options...
+  686,295 Music &Sounds...
+  488,347 Controls...
+  685,347 Language: English
+  430,399 Mods & Resource Packs...
+  716,399 Leave run
+  565,454 Back to Title Screen
+  495,506 Account
+  720,506 Sign Out
+click [420,227,440,42] Resume page=Menu  now: saved: window:
+click [420,281,214,40] SettingChanged page=Options  now: saved: window:
+click [646,281,214,40] SettingChanged page=Audio  now: saved: window:
+click [420,333,214,40] SettingChanged page=Controls  now: saved: window:
+click [646,333,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [420,385,214,40] SettingChanged page=Mods  now: saved: window:
+click [646,385,214,40] None page=Menu  now: saved: window:
+click [420,439,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [420,491,214,42] SettingChanged page=Account  now: saved: window:
+click [646,491,214,42] SignOut page=Menu  now: saved: window:
+click [832,177,30,30] Resume page=Menu  now: saved: window:
+== world Menu solo=True run=True
+stops [420,253,440,42] [420,307,214,40] [646,307,214,40] [420,359,214,40] [646,359,214,40] [420,411,214,40] [646,411,214,40] [420,465,440,42] [832,203,30,30]
+skin 44 446AB7DA03B60E68
+shapes 8 81FCBECCFC8911D9
+text 1053 D05AF423BA6F7B8B
+  426,212 Game Menu
+  588,268 Back to Game
+  490,321 Options...
+  686,321 Music &Sounds...
+  488,373 Controls...
+  685,373 Language: English
+  430,425 Mods & Resource Packs...
+  716,425 Leave run
+  559,480 Save and Quitto Title
+click [420,253,440,42] Resume page=Menu  now: saved: window:
+click [420,307,214,40] SettingChanged page=Options  now: saved: window:
+click [646,307,214,40] SettingChanged page=Audio  now: saved: window:
+click [420,359,214,40] SettingChanged page=Controls  now: saved: window:
+click [646,359,214,40] SettingChanged page=Menu  now:language=vi language_shown=vi saved:language=vi language_shown=vi window:
+click [420,411,214,40] SettingChanged page=Mods  now: saved: window:
+click [646,411,214,40] None page=Menu  now: saved: window:
+click [420,465,440,42] ReturnToTitle page=Menu  now: saved: window:
+click [832,203,30,30] Resume page=Menu  now: saved: window:
+== world Audio solo=True run=False
+stops [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
+skin 87 DFD62C37F44716AB
+shapes 8 9F4523829F4F4D96
+text 999 5AD7D4E0A9DF129C
+  326,220 Audio
+  600,260 100
+  339,260 Master
+  925,260 70
+  657,260 Music Vol.
+  606,300 80
+  339,300 Effects
+  925,300 70
+  656,300 Ambience
+  607,340 70
+  339,340 Interface
+  657,344 Music
+  339,384 Mute All
+  657,384 Mute in Background
+  338,424 Combat Music
+  895,424 Default
+  656,424 Output
+  621,473 Done
+click [326,251,310,36] SettingChanged page=Audio  now:master=50 saved:master=50 window:
+click [644,251,310,36] SettingChanged page=Audio  now:music_volume=50 saved:music_volume=50 window:
+click [326,291,310,36] SettingChanged page=Audio  now:sfx=50 saved:sfx=50 window:
+click [644,291,310,36] SettingChanged page=Audio  now:ambience=50 saved:ambience=50 window:
+click [326,331,310,36] SettingChanged page=Audio  now:ui_volume=50 saved:ui_volume=50 window:
+click [644,331,310,36] SettingChanged page=Audio  now:music=False saved:music=False window:
+click [326,371,310,36] SettingChanged page=Audio  now:mute_all=True saved:mute_all=True window:
+click [644,371,310,36] SettingChanged page=Audio  now:mute_unfocused=False saved:mute_unfocused=False window:
+click [326,411,310,36] SettingChanged page=Audio  now:combat_music=False saved:combat_music=False window:
+click [644,411,310,36] SettingChanged page=Audio  now:device=OpenAL Soft on Speakers saved:device=OpenAL Soft on Speakers window:
+click [510,459,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,211,30,30] SettingChanged page=Menu  now: saved: window:
+== world Controls solo=True run=False
+stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40] [1042,92,30,30]
+skin 124 FE28192C7B4EC4CE
+shapes 8 471A05B8CF51D587
+text 1430 BE56A32792AF631B
+  900,208 Ctrl+2 Skill 2
+  900,232 Ctrl+3 Skill 3
+  899,256 Ctrl+4 Skill 4
+  900,280 Ctrl+5 Skill 5
+  900,304 Ctrl+6 Skill 6
+  900,328 Ctrl+7 Skill 7
+  900,352 Ctrl+8 Skill 8
+  900,376 Ctrl+9 Skill 9
+  446,552 Clicka row, then press a key · Esc cancels · Delete clears
+  278,592 Reset to defaults
+  621,592 Done
+click [228,178,236,22] None page=Controls  now: saved: window:
+click [228,202,236,22] None page=Controls  now: saved: window:
+click [228,226,236,22] None page=Controls  now: saved: window:
+click [228,250,236,22] None page=Controls  now: saved: window:
+click [228,274,236,22] None page=Controls  now: saved: window:
+click [228,298,236,22] None page=Controls  now: saved: window:
+click [228,322,236,22] None page=Controls  now: saved: window:
+click [228,346,236,22] None page=Controls  now: saved: window:
+click [228,370,236,22] None page=Controls  now: saved: window:
+click [228,394,236,22] None page=Controls  now: saved: window:
+click [228,418,236,22] None page=Controls  now: saved: window:
+click [228,442,236,22] None page=Controls  now: saved: window:
+click [228,466,236,22] None page=Controls  now: saved: window:
+click [228,490,236,22] None page=Controls  now: saved: window:
+click [228,514,236,22] None page=Controls  now: saved: window:
+click [472,178,236,22] None page=Controls  now: saved: window:
+click [472,202,236,22] None page=Controls  now: saved: window:
+click [472,226,236,22] None page=Controls  now: saved: window:
+click [472,250,236,22] None page=Controls  now: saved: window:
+click [472,274,236,22] None page=Controls  now: saved: window:
+click [472,298,236,22] None page=Controls  now: saved: window:
+click [472,322,236,22] None page=Controls  now: saved: window:
+click [472,346,236,22] None page=Controls  now: saved: window:
+click [472,370,236,22] None page=Controls  now: saved: window:
+click [472,394,236,22] None page=Controls  now: saved: window:
+click [472,418,236,22] None page=Controls  now: saved: window:
+click [472,442,236,22] None page=Controls  now: saved: window:
+click [472,466,236,22] None page=Controls  now: saved: window:
+click [472,490,236,22] None page=Controls  now: saved: window:
+click [472,514,236,22] None page=Controls  now: saved: window:
+click [716,178,164,22] None page=Controls  now: saved: window:
+click [716,202,164,22] None page=Controls  now: saved: window:
+click [716,226,164,22] None page=Controls  now: saved: window:
+click [716,250,164,22] None page=Controls  now: saved: window:
+click [716,274,164,22] None page=Controls  now: saved: window:
+click [716,298,164,22] None page=Controls  now: saved: window:
+click [716,322,164,22] None page=Controls  now: saved: window:
+click [716,346,164,22] None page=Controls  now: saved: window:
+click [716,370,164,22] None page=Controls  now: saved: window:
+click [888,178,164,22] None page=Controls  now: saved: window:
+click [888,202,164,22] None page=Controls  now: saved: window:
+click [888,226,164,22] None page=Controls  now: saved: window:
+click [888,250,164,22] None page=Controls  now: saved: window:
+click [888,274,164,22] None page=Controls  now: saved: window:
+click [888,298,164,22] None page=Controls  now: saved: window:
+click [888,322,164,22] None page=Controls  now: saved: window:
+click [888,346,164,22] None page=Controls  now: saved: window:
+click [888,370,164,22] None page=Controls  now: saved: window:
+click [216,578,250,40] SettingChanged page=Controls  now: saved: window:
+click [510,578,260,40] SettingChanged page=Menu  now: saved: window:
+click [1042,92,30,30] SettingChanged page=Menu  now: saved: window:
+== world Audio solo=False run=False
+stops [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
+skin 87 DFD62C37F44716AB
+shapes 8 9F4523829F4F4D96
+text 999 5AD7D4E0A9DF129C
+  326,220 Audio
+  600,260 100
+  339,260 Master
+  925,260 70
+  657,260 Music Vol.
+  606,300 80
+  339,300 Effects
+  925,300 70
+  656,300 Ambience
+  607,340 70
+  339,340 Interface
+  657,344 Music
+  339,384 Mute All
+  657,384 Mute in Background
+  338,424 Combat Music
+  895,424 Default
+  656,424 Output
+  621,473 Done
+click [326,251,310,36] SettingChanged page=Audio  now:master=50 saved:master=50 window:
+click [644,251,310,36] SettingChanged page=Audio  now:music_volume=50 saved:music_volume=50 window:
+click [326,291,310,36] SettingChanged page=Audio  now:sfx=50 saved:sfx=50 window:
+click [644,291,310,36] SettingChanged page=Audio  now:ambience=50 saved:ambience=50 window:
+click [326,331,310,36] SettingChanged page=Audio  now:ui_volume=50 saved:ui_volume=50 window:
+click [644,331,310,36] SettingChanged page=Audio  now:music=False saved:music=False window:
+click [326,371,310,36] SettingChanged page=Audio  now:mute_all=True saved:mute_all=True window:
+click [644,371,310,36] SettingChanged page=Audio  now:mute_unfocused=False saved:mute_unfocused=False window:
+click [326,411,310,36] SettingChanged page=Audio  now:combat_music=False saved:combat_music=False window:
+click [644,411,310,36] SettingChanged page=Audio  now:device=OpenAL Soft on Speakers saved:device=OpenAL Soft on Speakers window:
+click [510,459,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,211,30,30] SettingChanged page=Menu  now: saved: window:
+== world Account solo=False run=False
+stops [440,195,400,40] [440,271,400,40] [440,347,400,40] [440,405,400,40] [440,453,400,40] [510,541,260,40] [932,129,30,30]
+skin 32 A5AE1B0E3E9CD58F
+shapes 125 8ACEBC3CF94E2807
+text 1233 7F013872E62923FB
+  326,138 Account
+  440,176 Current password
+  441,252 New password
+  441,328 New password again
+  580,420 Change password
+  566,468 Sign out other devices
+  411,505 Signing outother devices needs only your current password.
+  621,555 Done
+click [440,195,400,40] None page=Account  now: saved: window:
+click [440,271,400,40] None page=Account  now: saved: window:
+click [440,347,400,40] None page=Account  now: saved: window:
+click [440,405,400,40] None page=Account  now: saved: window:
+click [440,453,400,40] None page=Account  now: saved: window:
+click [510,541,260,40] SettingChanged page=Menu  now: saved: window:
+click [932,129,30,30] SettingChanged page=Menu  now: saved: window:

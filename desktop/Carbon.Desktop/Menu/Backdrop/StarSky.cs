@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -35,7 +36,7 @@ internal sealed class StarSky : IScenePainting
                 continue;
             }
 
-            Draw(canvas, x, y, i, 1f);
+            StarCells.Draw(canvas, x, y, i, 1f);
         }
     }
 
@@ -61,30 +62,6 @@ internal sealed class StarSky : IScenePainting
         bool behindMoon = (moonX * moonX) + (moonY * moonY) < 26 * 26;
         bool calm = x >= layout.CalmLeft - 1 && x <= layout.CalmRight && y >= layout.CalmTop - 1 && y < layout.CalmBottom;
         return y >= 1 && !behindMoon && !calm;
-    }
-
-    /// <summary>Draws star <paramref name="i"/> at a brightness of 0 to 1.</summary>
-    public static void Draw(ICellCanvas canvas, int x, int y, int i, float brightness)
-    {
-        float kind = CellHash.Value(i, 6);
-        byte a = (byte)(255f * brightness);
-        if (kind > 0.9f)
-        {
-            canvas.Dot(x, y, new ColorRgba(235, 242, 255, a));
-            ColorRgba arm = new(150, 170, 226, (byte)(190f * brightness));
-            canvas.Dot(x - 1, y, arm);
-            canvas.Dot(x + 1, y, arm);
-            canvas.Dot(x, y - 1, arm);
-            canvas.Dot(x, y + 1, arm);
-        }
-        else if (kind > 0.62f)
-        {
-            canvas.Dot(x, y, i % 4 == 0 ? new ColorRgba(255, 226, 190, a) : new ColorRgba(206, 220, 255, a));
-        }
-        else
-        {
-            canvas.Dot(x, y, new ColorRgba(126, 142, 196, (byte)(200f * brightness)));
-        }
     }
 
     // A slanting river of single cells from the lower left up to the right, thickest in its middle line.

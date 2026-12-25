@@ -32,6 +32,7 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | 4 | The database has another schema version |
 | 5 | The database holds a world with another seed, frequency or tile size |
 | 6 | The final save failed |
+| 7 | A TCP, UDP or WebSocket port is taken; the log names it and its setting |
 
 ## Docker
 
