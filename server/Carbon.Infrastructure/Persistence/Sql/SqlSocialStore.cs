@@ -8,21 +8,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>
 /// Friend lists and guilds over plain ADO.NET (ADR-060; tables <c>friends</c>, <c>guilds</c>, <c>guild_members</c>). The SQL is the same on SQLite and PostgreSQL; the providers differ only in
 /// how a connection opens and how a character id is stored.
 /// </summary>
-public abstract class SqlSocialStore : ISocialStore
+public sealed class SqlSocialStore : ISocialStore
 {
     private readonly SqlDatabase _database;
-
-    /// <summary>Initializes a new instance of the <see cref="SqlSocialStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlSocialStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     private const string FriendsLoadSql = """
         SELECT f.friend_id, f.friend_name, c.power, c.class_id, c.last_online_utc
@@ -85,6 +80,10 @@ public abstract class SqlSocialStore : ISocialStore
     private const string ApplicationsDeleteByCharacterSql = "DELETE FROM guild_applications WHERE character_id = @character;";
 
     private const string ApplicationsDeleteByGuildSql = "DELETE FROM guild_applications WHERE guild_id = @guild;";
+
+    /// <summary>Initializes a new instance of the <see cref="SqlSocialStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlSocialStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default)
