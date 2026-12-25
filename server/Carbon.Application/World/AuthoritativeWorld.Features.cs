@@ -235,8 +235,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
-    // What the features ask of the world.
-
     // Tower and the arenas it shares with the rifts.
 
     /// <summary>Gets whether this world is the challenge tower.</summary>
@@ -1229,10 +1227,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="PartyRewards.TryReadPartyVitals"/>
     internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _partyRewards.TryReadPartyVitals(connectionId, out vitals);
 
-    // Boats.
-
-    // Mounts.
-
     // Survival.
 
     /// <inheritdoc/>
@@ -1253,8 +1247,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
-
-    // Status effects.
 
     // Duels and bouts.
 
@@ -1385,5 +1377,4 @@ public sealed partial class AuthoritativeWorld :
         string? worldId = null,
         CancellationToken ct = default) =>
         _admin.SubmitAdminActionAsync(request, worldId, ct);
-
 }
