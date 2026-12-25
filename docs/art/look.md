@@ -37,6 +37,14 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 
 A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
 
+A house keeps its roof on (`RoofOpacity`): whole from the street, 35 % over a hero who stands behind it, gone for the building he stands in, in 180 ms (at once with reduced motion). The roof and front are sorted with whoever stands there by their foot lines, so a figure before a house is drawn over it. Light of a room and its stove reaches the night only as far as the roof is open; light from a door or window stays. From inside, the yard is dimmed with `#0F172A` to alpha 150 in three half-tile steps out from the walls (one tone on Low), never black.
+
+## Lamps, floors and shade
+
+- **A lantern** lights its own place: `#FFB766`, radius 112, strength 0.55, at its glass, at most 24 in a view, nearest first. Past dusk (gloom above 0.35) glass and core are drawn again over the light map, so they shine. On Low two lanterns of a stall share one light and no glass shines; with reduced flashes the light holds still.
+- **Contact shade** follows the art: as wide as its opaque foot less one art pixel each side, two rows of `#121628` and a paler one; a round foot steps in row by row.
+- **Paving** comes in patches of 4 to 7 slabs of one of three hues (`#7E8490`, `#868078`, `#747A88`), a warm ring `#8E8271` around a waystone, and cracks or moss in groups of 2 to 4 slabs, about one group to forty slabs. A door without a floor of its own stands on the floor of the room it opens into.
+
 ## Shores and seams
 
 Where two grounds or ground and water meet, the drawn line is not the tile edge. Both are drawn in art pixels on a grid fixed to the world, so a line is the same across chunks, after a rebake and in any order of baking. All of it is cosmetic: walking and wading follow the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Terrain/Shores` and `Seams`.
