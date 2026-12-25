@@ -304,6 +304,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _mouseScreenPosition = input.MouseScreenPosition;
         }
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
+        _worldInput!.Hear(in input);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
         if (_session.LocalDeath is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))

@@ -54,6 +54,10 @@ public sealed partial class WorldGameplaySceneInputTests
         }
 
         this.Strikes().Should().Be(strikes ? 3 : 0);
+        if (on == PressedOn.ChatTab)
+        {
+            this.Hud.Chat.ActiveTab.Should().Be(ChatTab.Whisper, "the chat took the press");
+        }
     }
 
     [Fact]
@@ -155,8 +159,13 @@ public sealed partial class WorldGameplaySceneInputTests
             case PressedOn.HudButton:
                 return this.FindPoint(p => _scene.HudRenderer!.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressedOn.ChatTab:
-                RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
-                return Centre(ChatPanelLayout.GetTabRect(in panel, ChatTab.Guild));
+                // The closed chat takes no click; the pointer over it brings its box and tabs.
+                RectangleF full = ChatPanelLayout.GetPanelRect(1280, 720);
+                RectangleF box = ChatPanelLayout.GetBoxRect(in full, 0f);
+                Vector2 tab = Centre(ChatPanelLayout.GetTabRect(in box, ChatTab.Whisper));
+                this.Move(new Vector2(box.X + 40f, full.Bottom - 3f));
+                this.Move(tab);
+                return tab;
             default:
                 throw new ArgumentOutOfRangeException(nameof(on), on, null);
         }

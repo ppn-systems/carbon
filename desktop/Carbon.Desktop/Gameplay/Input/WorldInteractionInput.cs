@@ -41,6 +41,7 @@ internal sealed class WorldInteractionInput
     private readonly Func<bool> _openForge;
     private readonly Func<int, int, bool>? _openBountyBoard;
     private readonly List<(int X, int Y)> _dragTiles = new(32);
+    private readonly PressOwner _press = new();
     private Vector2 _lastMoveDirection = Vector2.UnitX;
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
@@ -73,6 +74,10 @@ internal sealed class WorldInteractionInput
             _lastMoveDirection = Vector2.Normalize(move);
         }
     }
+
+    /// <summary>Hears of every frame's input, whoever takes it (<see cref="PressOwner"/>).</summary>
+    /// <param name="input">This frame's input.</param>
+    public void Hear(in DesktopInputFrame input) => _press.Hear(input.AttackPressed, input.AttackDown);
 
     /// <summary>Handles one frame of world input; call only while no window is open.</summary>
     /// <param name="input">This frame's input.</param>
@@ -291,12 +296,12 @@ internal sealed class WorldInteractionInput
                     }
                     else if (input.AttackPressed)
                     {
-                        this.Strike(aimWorld);
+                        this.StrikeWithThePress(aimWorld);
                     }
                 }
             }
         }
-        else if (input.AttackDown && !input.AttackPressed && !input.PingHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
+        else if (_press.IsTheWorlds && input.AttackDown && !input.AttackPressed && !input.PingHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
             if (!hudShown ||
@@ -328,7 +333,7 @@ internal sealed class WorldInteractionInput
         // An attack bound away from the left button strikes on its own press; the click above is then only a click.
         if (input.AttackPressed && !input.LeftClickPressed && !palette.HasActiveTool)
         {
-            this.Strike(mouseWorld);
+            this.StrikeWithThePress(mouseWorld);
         }
 
         if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
@@ -430,6 +435,13 @@ internal sealed class WorldInteractionInput
         {
             this.TryPickCreativeBlock(mouseWorld, palette);
         }
+    }
+
+    // A press that strikes is the world's until it is let go, so holding it strikes again.
+    private void StrikeWithThePress(Vector2 aimWorld)
+    {
+        _press.TakeForTheWorld();
+        this.Strike(aimWorld);
     }
 
     // The server says nothing when it will not use an item, so the reason is said here and nothing is sent or played.
