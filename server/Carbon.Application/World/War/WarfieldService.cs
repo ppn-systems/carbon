@@ -109,7 +109,7 @@ internal sealed class WarfieldService
         if (store is not null)
         {
             long now = _time.GetUtcNow().ToUnixTimeMilliseconds();
-            war.LoadResults(await store.LoadResultsSinceAsync(now - (now % 86_400_000L)).ConfigureAwait(false));
+            war.LoadResults(await store.LoadResultsSinceAsync(GuildWarDayBook.DayStartUnixMs(now)).ConfigureAwait(false));
         }
 
         lock (_gate)

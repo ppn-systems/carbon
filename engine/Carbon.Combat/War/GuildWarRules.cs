@@ -66,6 +66,31 @@ public static class GuildWarRules
     /// <summary>Wars a guild can earn renown from per UTC day.</summary>
     public const int ScoredWarsPerDay = 3;
 
+    /// <summary>Seconds between two attempts to send a fighter home.</summary>
+    public const int ReturnRetrySeconds = 5;
+
+    /// <summary>Seconds an ended war still waits for a fighter who is on the way.</summary>
+    public const int ArrivalWaitSeconds = 60;
+
+    /// <summary>Gets whether a rank speaks for its guild: declares, answers and is offered the answer.</summary>
+    public static bool MayLead(GuildRank rank) => rank is GuildRank.Leader or GuildRank.Officer;
+
+    /// <summary>Gets the first of <paramref name="arenas"/> arenas that no war has taken, or -1.</summary>
+    /// <param name="taken">Bit per taken arena.</param>
+    /// <param name="arenas">How many arenas there are.</param>
+    public static int FreeArena(ulong taken, int arenas)
+    {
+        for (int arena = 0; arena < arenas; arena++)
+        {
+            if ((taken & (1UL << arena)) == 0UL)
+            {
+                return arena;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>Gets whether a member who joined at <paramref name="joinedUnixSeconds"/> may fight.</summary>
     public static bool HasWaited(long joinedUnixSeconds, long nowUnixSeconds) =>
         nowUnixSeconds - joinedUnixSeconds >= JoinWaitHours * 3600L;
