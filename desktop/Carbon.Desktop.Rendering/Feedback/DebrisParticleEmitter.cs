@@ -153,7 +153,7 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
         {
             int pick = i % 5 == 4 ? 2 : i % 2;
             ColorRgba colour = impact.WasTierBlocked ? s_spark
-                : impact.Category == PropCategory.Structure ? PropChipColors.OfStructure(impact.Structure, pick)
+                : impact.Category == PropCategory.Structure ? PropChipColors.OfStructure(impact.Material, pick)
                 : colors.Of(impact.PropType, pick);
             float way = (Next(ref seed) * 2f) - 1f;
             this.Add(new DebrisParticle(

@@ -209,7 +209,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             return;
         }
 
-        _audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType, impact.Structure), impact.WorldPosition);
+        _audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType, impact.Material), impact.WorldPosition);
 
         // A felled tree is heard to break when it meets the ground.
         if (impact.IsDestroyed && !(MapProp.IsTree(impact.PropType) && impact.Previous.IsFullStage))

@@ -18,16 +18,14 @@ internal sealed class PropChipColors(IVectorArtLibrary? art)
     private const int Picks = 3;
     private const byte FaintAlpha = 160;
 
-    private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
     private static readonly ColorRgba s_plain = new(148, 163, 184, 255);
 
     private readonly ColorRgba[] _colours = new ColorRgba[256 * Picks];
     private readonly bool[] _known = new bool[256];
 
     /// <summary>Gets one of the three colours of a wall or other structure, by what it is built of.</summary>
-    public static ColorRgba OfStructure(StructureKind structure, int pick)
+    public static ColorRgba OfStructure(StructureMaterial material, int pick)
     {
-        StructureMaterial material = s_structures.TryGet(structure, out StructureDefinition definition) ? definition.Material : StructureMaterial.Wood;
         ColorRgba body = material switch
         {
             StructureMaterial.Stone => new ColorRgba(132, 140, 152, 255),

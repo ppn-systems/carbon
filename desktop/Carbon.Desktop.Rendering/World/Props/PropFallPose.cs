@@ -17,13 +17,13 @@ internal readonly record struct PropFallPose(float Radians, float ScaleY, float 
     /// <summary>Pictures a second a falling tree is drawn at.</summary>
     public const float Pictures = 15f;
 
-    private const float CrackSeconds = 0.133f;
+    private const int CrackPictures = 2;
     private const float ThudAt = 0.6f;
     private const float LieSeconds = 0.133f;
     private const float FadeSeconds = 0.134f;
     private const float CrackDegrees = 5f;
     private const float DownDegrees = 88f;
-    private const float ToppleSteps = 7f;
+    private const int ToppleSteps = 7;
     private const float YoungShare = 2f / 3f;
     private const float PressSeconds = 0.08f;
     private const float PressedScaleY = 0.4f;
@@ -82,22 +82,22 @@ internal readonly record struct PropFallPose(float Radians, float ScaleY, float 
             case PropFallKind.Tree:
             case PropFallKind.YoungTree:
             default:
-                return Topple(MathF.Floor(t * Pictures) / Pictures / (kind == PropFallKind.YoungTree ? YoungShare : 1f), t / (kind == PropFallKind.YoungTree ? YoungShare : 1f));
+                float stretch = kind == PropFallKind.YoungTree ? YoungShare : 1f;
+                return Topple((int)MathF.Floor(MathF.Floor(t * Pictures) / stretch), t / stretch);
         }
     }
 
-    // `held` is the time of the picture shown, `t` the true time, which the fade follows.
-    private static PropFallPose Topple(float held, float t)
+    // The angle is that of the picture shown, one step each; the thud and the fade follow the true time.
+    private static PropFallPose Topple(int picture, float t)
     {
         float degrees = CrackDegrees;
         if (t >= ThudAt)
         {
             degrees = DownDegrees;
         }
-        else if (held > CrackSeconds)
+        else if (picture >= CrackPictures)
         {
-            float share = KeyframeEasing.Apply(KeyframeEase.In, (held - CrackSeconds) / (ThudAt - CrackSeconds));
-            float step = MathF.Ceiling(share * ToppleSteps) / ToppleSteps;
+            float step = KeyframeEasing.Apply(KeyframeEase.In, Math.Min(picture - CrackPictures + 1, ToppleSteps) / (float)ToppleSteps);
             degrees = CrackDegrees + ((DownDegrees - CrackDegrees) * step);
         }
 

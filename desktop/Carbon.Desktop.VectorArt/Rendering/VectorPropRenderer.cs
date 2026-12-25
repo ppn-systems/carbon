@@ -22,7 +22,7 @@ internal static class VectorPropRenderer
     public const float YoungTreeScale = 0.6f;
 
     // Lean of a prop about to give way: none when whole, six degrees at no health.
-    private const float DamageLeanRadians = 6f * MathF.PI / 180f;
+    private const float FullLeanRadians = 6f * MathF.PI / 180f;
     private const float CellUnits = 1.5f;
 
     // The notch of an axe in whole cells, (into the trunk, down), for three quarters, half and a quarter of the health.
@@ -153,7 +153,7 @@ internal static class VectorPropRenderer
     public static float DamageLean(in MapProp prop)
     {
         float health = HealthOf(in prop);
-        return health < 0.99f ? (1f - health) * ((Seed(in prop) & 1u) == 0 ? DamageLeanRadians : -DamageLeanRadians) : 0f;
+        return health < 0.99f ? (1f - health) * ((Seed(in prop) & 1u) == 0 ? FullLeanRadians : -FullLeanRadians) : 0f;
     }
 
     /// <summary>Gets how much damage is painted on a prop: 0 to 3, at three quarters, half and a quarter of its health.</summary>

@@ -13,6 +13,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 
@@ -43,7 +44,9 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     private const float FallenCrownUnits = 34f;
     private const float LeafStepSeconds = 0.0667f;
     private const float CrackSeconds = 0.133f;
-    private const ulong TreeLootKey = 0x8000000000000000UL;
+
+    // Tree falls share the loot tracker's notes with monster deaths; the high bit keeps their ids apart.
+    private static readonly ulong s_felled = 1UL << 63;
 
     private static readonly ColorRgba s_dust = new(200, 184, 148, 255);
     private static readonly ColorRgba s_dustShade = new(143, 127, 98, 255);
@@ -92,9 +95,10 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         _drained.Clear();
         combat.DrainPropImpactEvents(_drained);
         ActionState action = combat.CurrentAction;
+        StructureCatalog? structures = combat.StructureDefinitions;
         for (int i = 0; i < _drained.Count; i++)
         {
-            PropImpactEvent impact = _drained[i];
+            PropImpactEvent impact = BuiltOf(_drained[i], structures);
             bool own = this.Claims(in impact, combat, terrain);
             float wait = own ? ContactQueue<PropImpactEvent>.SecondsUntilContact(in action, ownBlow: true) : 0f;
             if (impact.IsDestroyed)
@@ -241,7 +245,7 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         if (tree)
         {
             // The logs start their arc when the tree meets the ground.
-            loot.NoteDeath(TreeLootKey | (ulong)Key(impact.TileX, impact.TileY), prop.WorldPosition, animTime + wait + PropFallPose.ThudSeconds(kind));
+            loot.NoteDeath(s_felled | (ulong)Key(impact.TileX, impact.TileY), prop.WorldPosition, animTime + wait + PropFallPose.ThudSeconds(kind));
         }
 
         if (_feel.ReduceMotion)
@@ -305,6 +309,11 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
             swing.AddTrauma(ThudTrauma);
         }
     }
+
+    private static PropImpactEvent BuiltOf(in PropImpactEvent impact, StructureCatalog? structures) =>
+        structures is not null && impact.Structure != StructureKind.None && structures.TryGet(impact.Structure, out StructureDefinition definition)
+            ? impact with { Material = definition.Material }
+            : impact;
 
     // The ground line under a prop's middle, where its dust, chunks and leaves come down.
     private static Vector2 GroundOf(in MapProp prop) => prop.WorldPosition + new Vector2(0f, prop.Radius * 0.5f);

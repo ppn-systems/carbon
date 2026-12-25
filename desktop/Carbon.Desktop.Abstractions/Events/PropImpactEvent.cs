@@ -22,6 +22,7 @@ namespace Carbon.Desktop.Abstractions.Events;
 /// <param name="WasTierBlocked">Whether the equipped tool tier was too low to damage the prop.</param>
 /// <param name="Previous">The prop as it stood before the blow, what a felled tree falls as; default for a structure.</param>
 /// <param name="Structure">The structure that was struck, known only before a demolition; none for a prop.</param>
+/// <param name="Material">What that structure is built of, filled in from the server's catalog; wood when unknown.</param>
 public readonly record struct PropImpactEvent(
     int TileX,
     int TileY,
@@ -35,4 +36,5 @@ public readonly record struct PropImpactEvent(
     bool IsDestroyed,
     bool WasTierBlocked,
     MapProp Previous = default,
-    StructureKind Structure = StructureKind.None);
+    StructureKind Structure = StructureKind.None,
+    StructureMaterial Material = StructureMaterial.Wood);

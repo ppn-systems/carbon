@@ -1,0 +1,348 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A felled tree topples away from the hero and lands once, a rock breaks, a struck prop gives way in whole cells.</summary>
+public sealed class PropFallTests
+{
+    private static readonly Vector2 s_fromWest = new(32f, 0f);
+    private static readonly Vector2 s_fromEast = new(-32f, 0f);
+
+    [Theory]
+    [InlineData(32f, 0f, 1)]
+    [InlineData(-32f, 0f, -1)]
+    [InlineData(23f, 23f, 1)]
+    [InlineData(23f, -23f, 1)]
+    [InlineData(-23f, 23f, -1)]
+    [InlineData(-23f, -23f, -1)]
+    public void Side_StruckFromASide_FallsAwayFromTheHero(float x, float y, int side)
+    {
+        FallingProps.SideFor(new Vector2(x, y), wallLeft: false, wallRight: false, hash: 0u).Should().Be(side);
+        FallingProps.SideFor(new Vector2(x, y), wallLeft: false, wallRight: false, hash: 1u).Should().Be(side);
+    }
+
+    [Theory]
+    [InlineData(0f, 32f)]
+    [InlineData(0f, -32f)]
+    [InlineData(0f, 0f)]
+    public void Side_StruckFromNorthOrSouthOrBySomebodyElse_IsTheTreesOwnEveryTime(float x, float y)
+    {
+        FallingProps.SideFor(new Vector2(x, y), false, false, 10u).Should().Be(1);
+        FallingProps.SideFor(new Vector2(x, y), false, false, 11u).Should().Be(-1);
+    }
+
+    [Fact]
+    public void Side_WallOnOneSide_FallsToTheOtherWhoeverStrikes()
+    {
+        FallingProps.SideFor(s_fromEast, wallLeft: true, wallRight: false, hash: 1u).Should().Be(1);
+        FallingProps.SideFor(s_fromWest, wallLeft: false, wallRight: true, hash: 0u).Should().Be(-1);
+        FallingProps.SideFor(s_fromWest, wallLeft: true, wallRight: true, hash: 0u).Should().Be(1, "with walls on both sides the blow decides");
+    }
+
+    [Fact]
+    public void Tree_CracksAndLeansThenTopplesInSevenStepsAndLiesDownAtTheThud()
+    {
+        Degrees(PropFallKind.Tree, 0.05f).Should().BeApproximately(5f, 0.01f, "it cracks first");
+        HashSet<int> steps = [];
+        for (float t = 0.14f; t < 0.6f; t += 1f / 120f)
+        {
+            steps.Add((int)MathF.Round(Degrees(PropFallKind.Tree, t)));
+        }
+
+        steps.Count.Should().BeInRange(5, 7, "15 pictures a second over seven steps");
+        Degrees(PropFallKind.Tree, 0.6f).Should().BeApproximately(88f, 0.01f);
+        PropFallPose.ThudSeconds(PropFallKind.Tree).Should().Be(0.6f);
+    }
+
+    [Fact]
+    public void Tree_LiesThenLeavesInTwoAlphaStepsBy867()
+    {
+        PropFallPose.Sample(PropFallKind.Tree, 0.7f, false).Opacity.Should().Be(1f);
+        PropFallPose.Sample(PropFallKind.Tree, 0.76f, false).Opacity.Should().Be(0.66f);
+        PropFallPose.Sample(PropFallKind.Tree, 0.83f, false).Opacity.Should().Be(0.33f);
+        PropFallPose.Sample(PropFallKind.Tree, 0.87f, false).Opacity.Should().Be(0f);
+        PropFallPose.EndSeconds(PropFallKind.YoungTree).Should().BeLessThan(PropFallPose.EndSeconds(PropFallKind.Tree));
+    }
+
+    [Fact]
+    public void Bush_IsPressedToTwoFifthsIn80Ms()
+    {
+        PropFallPose.Sample(PropFallKind.Pressed, 0.08f, false).ScaleY.Should().BeApproximately(0.4f, 0.001f);
+        PropFallPose.Sample(PropFallKind.Pressed, 0.08f, false).Radians.Should().Be(0f);
+    }
+
+    [Fact]
+    public void ReducedMotion_NothingTiltsOrIsPressed_ItFadesAtTheEnd()
+    {
+        foreach (PropFallKind kind in (PropFallKind[])[PropFallKind.Tree, PropFallKind.YoungTree, PropFallKind.Pressed])
+        {
+            float end = PropFallPose.EndSeconds(kind);
+            for (float t = 0f; t < end; t += 0.02f)
+            {
+                PropFallPose pose = PropFallPose.Sample(kind, t, reduceMotion: true);
+                pose.Radians.Should().Be(0f);
+                pose.ScaleY.Should().Be(1f);
+            }
+
+            PropFallPose.Sample(kind, end - 0.02f, true).Opacity.Should().BeInRange(0f, 0.2f);
+        }
+    }
+
+    [Fact]
+    public void StruckTrunk_IsTwoCellsAwayIn30Ms_SwingsOneBack_AndRestsBy150()
+    {
+        PropStrikeMotion.TrunkCells(0.03f).Should().Be(2);
+        PropStrikeMotion.TrunkCells(0.09f).Should().Be(-1);
+        PropStrikeMotion.TrunkCells(0.15f).Should().Be(0);
+        PropStrikeMotion.CrownCells(0.06f).Should().Be(3, "the crown goes a cell further, 30 ms later");
+        PropStrikeMotion.CrownCells(0.02f).Should().Be(0);
+        PropStrikeMotion.RockCells(0.05f).Should().Be(1);
+        PropStrikeMotion.RockCells(0.07f).Should().Be(0);
+        PropStrikeMotion.BushScaleY(0.1f).Should().Be(0.9f);
+        PropStrikeMotion.BushScaleY(0.13f).Should().Be(1f);
+    }
+
+    [Fact]
+    public void Falls_TheNinthTakesTheOldestsPlace_AndEachTreeThudsOnce()
+    {
+        FallingProps falls = new();
+        for (int i = 0; i < FallingProps.Capacity + 1; i++)
+        {
+            falls.Add(Tree(), i, 0, PropFallKind.Tree, 1);
+        }
+
+        falls.Count.Should().Be(8);
+        falls[0].TileX.Should().Be(1);
+        falls.Update(0.61f);
+        int thuds = 0;
+        while (falls.TryTakeThud(out _))
+        {
+            thuds++;
+        }
+
+        falls.Update(0.1f);
+        falls.TryTakeThud(out _).Should().BeFalse();
+        thuds.Should().Be(8);
+        falls.Update(1f);
+        falls.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public void Rock_HidesItsRubbleUntilItBreaks()
+    {
+        FallingProps falls = new();
+        falls.Add(Tree(), 3, 4, PropFallKind.Rock, 1);
+
+        falls.Hides(3, 4).Should().BeTrue();
+        falls.Update(0.07f);
+        falls.Hides(3, 4).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ChipColors_EveryKindOfPropGivesThree()
+    {
+        PropChipColors colors = new(VectorArtLibrary.LoadOrDefault());
+        foreach (MapPropKind kind in Enum.GetValues<MapPropKind>())
+        {
+            if (kind == MapPropKind.None)
+            {
+                continue;
+            }
+
+            for (int pick = 0; pick < 3; pick++)
+            {
+                colors.Of(kind, pick).A.Should().BeGreaterThan(150, $"{kind} colour {pick}");
+            }
+
+            colors.Of(kind, 0).Should().NotBe(colors.Of(kind, 1), $"{kind} has more than one colour");
+        }
+
+        colors.Of(MapPropKind.OakTree, 0).Should().NotBe(colors.Of(MapPropKind.IronVein, 0));
+    }
+
+    [Fact]
+    public void LastBlowOnATree_HoldsItsLogsUntilTheThudAndShakesTheViewThen()
+    {
+        PropScene scene = new();
+        scene.Fell(TreeGrowthStage.Mature);
+        scene.Step(0.3f);
+
+        scene.Loot.Observe(scene.Logs, scene.Foot, 1.3f);
+        scene.Presenter.Falls.Count.Should().Be(1);
+        scene.Loot.IsHeld(PropScene.Log).Should().BeTrue("the tree is still in the air");
+        scene.Impact.Trauma.Should().Be(0f);
+        scene.Sink.DidNotReceive().OnTreeLanded(Arg.Any<Vector2>());
+
+        scene.Step(0.4f);
+        scene.Loot.Observe(scene.Logs, scene.Foot, 1.7f);
+        scene.Loot.IsHeld(PropScene.Log).Should().BeFalse();
+        scene.Impact.Trauma.Should().BeApproximately(0.18f, 0.001f);
+        scene.Sink.Received(1).OnTreeLanded(Arg.Any<Vector2>());
+    }
+
+    [Fact]
+    public void LastBlowOnATreeOnLow_ShowsNoFallAndIsHeardAtOnce()
+    {
+        PropScene scene = new();
+        scene.Fell(TreeGrowthStage.Mature, low: true);
+
+        scene.Presenter.Falls.Count.Should().Be(0);
+        scene.Sink.Received(1).OnTreeLanded(Arg.Any<Vector2>());
+    }
+
+    [Fact]
+    public void EightFallsAndTheirChips_AllocateNothingOverSixHundredFrames()
+    {
+        PropScene scene = new();
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        HeadlessGeometry geometry = new(1.5f);
+        void Frame()
+        {
+            geometry.Rewind();
+            scene.Feedback.Debris.Update(1f / 60f);
+            scene.Presenter.Falls.Update(1f / 60f);
+            while (scene.Presenter.Falls.TryTakeThud(out _))
+            {
+            }
+
+            scene.Feedback.DrawDebrisParticles(geometry.Batch);
+            for (int k = 0; k < scene.Presenter.Falls.Count; k++)
+            {
+                FallingProp fallen = scene.Presenter.Falls[k];
+                PropFallPose pose = PropFallPose.Sample(fallen.Kind, fallen.Age, false);
+                VectorPropRenderer.DrawFalling(geometry.Batch, fallen.Prop, art, pose.Radians, pose.ScaleY, 255);
+            }
+        }
+
+        // Once through to warm up, then the same eight again.
+        long before = 0L;
+        for (int round = 0; round < 2; round++)
+        {
+            for (int i = 0; i < FallingProps.Capacity; i++)
+            {
+                scene.Fell(TreeGrowthStage.Mature, dx: i);
+            }
+
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 600; i++)
+            {
+                Frame();
+            }
+        }
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(StructureMaterial.Stone, "harvest_mine")]
+    [InlineData(StructureMaterial.Metal, "harvest_mine")]
+    [InlineData(StructureMaterial.Wood, "harvest_chop")]
+    public void Wall_SoundsLikeWhatItIsBuiltOf(StructureMaterial material, string cue) =>
+        WorldSoundCues.HarvestCue(PropCategory.Structure, MapPropKind.None, material).Should().Be(cue);
+
+    [Fact]
+    public void StruckWall_IsToldWhatItIsBuiltOfByTheServersCatalog()
+    {
+        PropScene scene = new(StructureCatalog.LoadEmbedded());
+
+        scene.StrikeWall(StructureKind.StoneWall);
+
+        scene.Sink.Received(1).OnPropImpact(Arg.Is<PropImpactEvent>(hit => hit.Material == StructureMaterial.Stone), false);
+    }
+
+    private static float Degrees(PropFallKind kind, float t) => PropFallPose.Sample(kind, t, false).Radians * 180f / MathF.PI;
+
+    // A hero one tile west of the tree felled, in a real world.
+    private sealed class PropScene
+    {
+        public const ulong Log = 900UL;
+
+        private readonly IWorldReadModel _model;
+        private readonly List<PropImpactEvent> _pending = [];
+        private float _time = 1f;
+
+        public PropScene(StructureCatalog? structures = null)
+        {
+            SubstituteWorldSession session = new();
+            _model = session;
+            ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+            session.Inner.ChunkWorld.Returns(world);
+            session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2(80f, 144f));
+            session.Inner.CurrentAction.Returns(ActionState.None);
+            session.Inner.StructureDefinitions.Returns(structures);
+            session.Inner.When(x => x.DrainPropImpactEvents(Arg.Any<List<PropImpactEvent>>())).Do(call =>
+            {
+                call.Arg<List<PropImpactEvent>>().AddRange(_pending);
+                _pending.Clear();
+            });
+            this.Presenter = new PropImpactPresenter(this.Feedback, this.Impact, null, this.Loot) { SoundSink = this.Sink };
+
+            // Seen once before, so that a drop first seen later is not one that lay here already.
+            this.Loot.Observe([], this.Foot, -5f);
+        }
+
+        public Vector2 Foot { get; } = new(112f, 144f);
+
+        public IReadOnlyList<RemoteEntityView> Logs =>
+            [new RemoteEntityView { NetworkId = Log, Kind = EntityKind.LootDrop, Position = this.Foot }];
+
+        public CombatFeedbackTracker Feedback { get; } = new();
+
+        public ImpactPresenter Impact { get; } = new();
+
+        public LootDropTracker Loot { get; } = new();
+
+        public PropImpactPresenter Presenter { get; }
+
+        public IWorldSoundSink Sink { get; } = Substitute.For<IWorldSoundSink>();
+
+        public void Fell(TreeGrowthStage stage, bool low = false, int dx = 0)
+        {
+            MapProp tree = MapProp.Create(MapPropKind.OakTree, 3, 4, this.Foot.X + (dx * 32f), this.Foot.Y, 14f, true, 0u, 0u) with { GrowthStage = stage };
+            _pending.Add(new PropImpactEvent(
+                3 + dx, 4, tree.WorldPosition, MapPropKind.OakTree, PropCategory.Flora, 40f, 0f, 620f, 1,
+                IsDestroyed: true, WasTierBlocked: false, Previous: tree));
+            this.Step(0f, low);
+        }
+
+        public void StrikeWall(StructureKind wall)
+        {
+            _pending.Add(new PropImpactEvent(
+                3, 4, this.Foot, MapPropKind.None, PropCategory.Structure, 40f, 100f, 400f, 1,
+                IsDestroyed: false, WasTierBlocked: false, Structure: wall));
+            this.Step(0f);
+        }
+
+        public void Step(float dt, bool low = false)
+        {
+            _time += dt;
+            this.Presenter.Update(_model, _model, dt, _time, new ImpactFeelOptions(ScreenShake: true), low);
+        }
+    }
+
+    private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);
+}
