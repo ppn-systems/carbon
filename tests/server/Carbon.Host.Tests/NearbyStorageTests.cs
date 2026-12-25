@@ -9,12 +9,15 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Storage;
@@ -63,6 +66,25 @@ public sealed class NearbyStorageTests
         f.World.TryCraftRecipe(Owner, Plank, 2).Should().Be(OpStatus.Ok);
 
         f.InChest(2, 0, f.Log).Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Craft_AnEnchantedPieceInTheBag_StaysThere_AndTheChestPays()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint lantern = f.Id("iron_lantern");
+        ItemSlot enchanted = new(lantern, 1, Enchantments: new ItemEnchantments(0x0101UL, 1));
+        await f.EnterAsync(Owner, "Owner", (BagSlot + 1, f.Id("ectoplasm"), 2), (BagSlot + 2, f.Id("mana_crystal"), 2)).ConfigureAwait(true);
+        f.Give(Owner, BagSlot, enchanted);
+        f.PlaceChest(2, 0, (lantern, 1));
+        f.World.Chunks.Buildings.ForcePlaceStructure(f.X + 1, f.Y, StructureKind.AlchemyBench);
+        f.World.ItemRules.RecipeCatalog.TryGetByCode("craft_soul_lantern", out CraftingRecipe? recipe).Should().BeTrue();
+
+        f.World.TryCraftRecipe(Owner, (ushort)recipe!.Id, 1).Should().Be(OpStatus.Ok);
+
+        f.InChest(2, 0, lantern).Should().Be(0);
+        f.Count(Owner, lantern).Should().Be(1, "the enchanted lantern is never an ingredient");
+        f.Count(Owner, f.Id("soul_lantern")).Should().Be(1);
     }
 
     [Fact]
@@ -157,19 +179,21 @@ public sealed class NearbyStorageTests
     [InlineData("forged")]
     [InlineData("enchanted")]
     [InlineData("socketed")]
+    [InlineData("identified")]
     public async Task Totals_CountOnlyPlainStacks(string what)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         await f.EnterAsync(Owner, "Owner").ConfigureAwait(true);
         ushort sword = (ushort)f.Id("wood_sword");
         float full = f.Economy.ItemRules.Items.TryGet(sword, out ItemArchetype? def) ? def.MaxDurability : 0f;
-        StoredItemSlot plain = new(sword, 1, 1UL, full, 0, 0f, 0UL, 0);
+        StoredItemSlot plain = new(sword, 1, 0UL, full, 0, 0f, 0UL, 0);
         StoredItemSlot other = what switch
         {
             "damaged" => plain with { Durability = full - 1f },
             "forged" => plain with { UpgradeLevel = 1 },
             "enchanted" => plain with { EnchantLines = 0x0101UL, EnchantCount = 1 },
-            _ => plain with { Sockets = 1 },
+            "socketed" => plain with { Sockets = 1 },
+            _ => plain with { InstanceId = 1UL },
         };
         f.PlaceChest(2, 0);
         f.PutSlot(2, 0, 0, plain);
@@ -461,6 +485,13 @@ public sealed class NearbyStorageTests
             outcome.Status.Should().Be(OpStatus.Ok);
             _networkIds[connection] = outcome.PlayerNetworkId;
             this.Step(4);
+        }
+
+        /// <summary>Puts one exact stack in a slot of the player's bag.</summary>
+        public void Give(ulong connection, int slot, ItemSlot stack)
+        {
+            this.World.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
+            state!.Inventory.SetSlot(slot, in stack);
         }
 
         /// <summary>An ownerless wooden chest at an offset from the spawn tile.</summary>
