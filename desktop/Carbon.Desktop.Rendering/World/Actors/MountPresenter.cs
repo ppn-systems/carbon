@@ -19,24 +19,15 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// </summary>
 internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates)
 {
-    /// <summary>The clip of the front and back views of a rider.</summary>
-    internal const string RideClip = "ride";
-
-    /// <summary>The clip of a rider seen from the side.</summary>
-    internal const string RideSideClip = "ride_side";
-
-    private const string SitClip = "sit";
     private const string IdleClip = "idle";
     private const string WalkClip = "walk";
     private const string RunClip = "run";
 
     // The rider bounces with the animal's back this much later.
     private const float BounceLag = 0.04f;
-    private const float BounceSlack = 0.9f;
     private const float SinkDepth = 3f;
     private const float RearRadians = 22f * MathF.PI / 180f;
     private const float RearLift = 5f;
-    private const float ThrowBack = 6f;
 
     private readonly MountChange _changes = new();
     private readonly BonePose[] _bones = new BonePose[(int)VectorBoneId.Count];
@@ -73,19 +64,7 @@ internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTrack
         CompiledVectorRig rig = mount.Behind;
         bool fleeing = thrown && change.Run > 0f;
 
-        string clipName = IdleClip;
-        float time = animTime + (rider.Key % 7 * 0.13f);
-        if (fleeing)
-        {
-            clipName = RunClip;
-            time = animTime;
-        }
-        else if (moving && !thrown)
-        {
-            LocomotionSample stride = animStates.Locomote(key, rig, rider.Velocity, animTime);
-            (clipName, time) = (stride.Clip, stride.Time);
-        }
-
+        (string clipName, float time) = this.ClipFor(in rider, key, rig, moving, thrown, fleeing, animTime);
         bool standing = clipName == IdleClip;
         bool still = standing && feel.ReduceMotion;
         time = still ? 0f : time;
@@ -116,25 +95,16 @@ internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTrack
         bool galloping = clipName == RunClip && !fleeing;
         bool carries = rider.Ridden is not null;
 
-        // The rider follows the back a moment late, but never comes further than a unit off the seat.
-        float under = _bones[(int)VectorBoneId.Body].Dy * scale;
-        float late = BodyBounce(clip!, time, sink > 0f ? MountStride.Sink(since - BounceLag) : 0f) * scale;
-        float back = Math.Clamp(late, under - BounceSlack, under + BounceSlack);
-        float lean = carries && galloping && view == RigView.Side ? sign * RiderSeat.GallopLean : 0f;
-        Vector2 seat = rider.Foot + (RiderSeat.Of(mount, view, mirrored) * scale) + new Vector2(0f, back + (changing ? change.Dip : 0f));
-        Vector2 saddled = RiderSeat.FootUnder(seat, lean);
-        float seated = changing ? change.Seated : (carries ? 1f : 0f);
-        Vector2 riderFoot = Vector2.Lerp(rider.Foot, saddled, seated) - new Vector2(0f, changing ? change.Hop : 0f);
-        if (thrown)
-        {
-            riderFoot.X -= sign * ThrowBack * MathF.Sin(MathF.PI * (1f - change.Seated));
-        }
-
-        string? riderClip = seated > 0f ? (view == RigView.Side ? RideSideClip : RideClip) : null;
-        if (thrown && change.Sitting)
-        {
-            riderClip = SitClip;
-        }
+        RiderPlace place = RiderPlace.Of(new RiderPlaceInput(
+            mount,
+            view,
+            mirrored,
+            rider.Foot,
+            _bones[(int)VectorBoneId.Body].Dy * scale,
+            BodyBounce(clip!, time, sink > 0f ? MountStride.Sink(since - BounceLag) : 0f) * scale,
+            carries,
+            galloping,
+            changing ? change : null));
 
         bool dusty = detailed && !feel.ReduceMotion;
         float phase = clip!.Duration > 0f ? time / clip.Duration : 0f;
@@ -146,9 +116,9 @@ internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTrack
             changing ? change.Height : 1f,
             tilt,
             changing ? (byte)MathF.Round(change.Alpha * 255f) : (byte)255,
-            riderFoot,
-            riderClip,
-            lean,
+            place.Foot,
+            place.Clip,
+            place.Tilt,
             !carries,
             dusty && galloping && carries ? MountStride.DustAge(phase, MountStride.HindLanding) : -1f,
             dusty && galloping && carries ? MountStride.DustAge(phase, MountStride.FrontLanding) : -1f,
@@ -223,6 +193,23 @@ internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTrack
             supportsModularHuman: false,
             scene.Alpha,
             RigOverlay.None);
+    }
+
+    // The clip the animal plays and how far into it: it flees at a run, strides while moving, else stands.
+    private (string Clip, float Time) ClipFor(in RiderMoment rider, ulong key, CompiledVectorRig rig, bool moving, bool thrown, bool fleeing, float animTime)
+    {
+        if (fleeing)
+        {
+            return (RunClip, animTime);
+        }
+
+        if (moving && !thrown)
+        {
+            LocomotionSample stride = animStates.Locomote(key, rig, rider.Velocity, animTime);
+            return (stride.Clip, stride.Time);
+        }
+
+        return (IdleClip, animTime + (rider.Key % 7 * 0.13f));
     }
 
     // Getting on, getting off and being thrown, seen from the change of the ridden item of someone already on screen.
