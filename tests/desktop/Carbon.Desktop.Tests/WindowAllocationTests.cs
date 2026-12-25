@@ -191,6 +191,29 @@ public sealed class WindowAllocationTests : IDisposable
     }
 
     [Theory]
+    [InlineData((int)ForgeTab.Enhance)]
+    [InlineData((int)ForgeTab.Enchant)]
+    [InlineData((int)ForgeTab.Gems)]
+    public void Forge_WithAHoveredItem_AllocatesNothing(int tab)
+    {
+        this.Put(0, StarterGameCatalog.IronSword, 1);
+        _forge.Tab = (ForgeTab)tab;
+        _ = _forge.ResolveTargetSlot(_world);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, 0);
+        Vector2 mouse = ForgeAnvilLayout.Center(in row);
+
+        this.Allocated(() =>
+        {
+            this.DrawForge(mouse);
+            HudWindowFrame frame = this.Frame(mouse);
+            _sprites.Begin(DepthSortMode.Immediate);
+            _forge.DrawCard(in frame);
+            _sprites.End();
+        }).Should().Be(0L);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Crafting_WithAHoveredItem_AllocatesNothing(bool overAnIngredient)
@@ -441,16 +464,18 @@ public sealed class WindowAllocationTests : IDisposable
     private void DrawWheel() =>
         _wheel.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), null, Matrix4x4.Identity, _world, Width, Height, null, 0f);
 
-    private void DrawForge()
+    private void DrawForge() => this.DrawForge(null);
+
+    private void DrawForge(Vector2? mouse)
     {
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawSkin(_sprites, _skin, _world, _world, Width, Height, null);
+        _forge.DrawSkin(_sprites, _skin, _world, _world, Width, Height, mouse);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
         _forge.DrawGeometry(_geometry, _world, null, Width, Height);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawText(_sprites, _skin, _fonts ??= new GameFontSet(_font), _world, _world, Width, Height, null);
+        _forge.DrawText(_sprites, _skin, _fonts ??= new GameFontSet(_font), _world, _world, Width, Height, mouse);
         _sprites.End();
     }
 

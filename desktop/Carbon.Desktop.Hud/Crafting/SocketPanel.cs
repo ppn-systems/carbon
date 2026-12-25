@@ -270,7 +270,7 @@ internal sealed class SocketPanel
     }
 
     private ItemCellState GemState(ItemRules rules, byte code) =>
-        ItemCellState.OfStack(rules, new Gem(code).ItemId, _owned[code]) with { SetAside = _owned[code] == 0 };
+        ItemCellState.OfStack(rules, new Gem(code).ItemId, _owned[code]) with { Refused = _owned[code] == 0 };
 
     // Rebuilds what the tab shows and can do when the item, the pick, the bag, the gold or the language changed.
     private void Refresh(IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot)

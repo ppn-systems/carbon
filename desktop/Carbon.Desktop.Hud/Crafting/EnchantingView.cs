@@ -167,7 +167,7 @@ internal sealed class EnchantingView
         return false;
     }
 
-    // A scroll not carried is set aside; one too weak for the item is refused.
+    // A scroll not carried, or too weak for the item, is dim.
     private static ItemCellState ChoiceState(IWorldInventoryView inventory, in ItemSlot target, int choice)
     {
         ItemRules rules = inventory.Items.Rules;
@@ -175,8 +175,7 @@ internal sealed class EnchantingView
         int carried = EnchantingPanel.Carried(inventory, scroll);
         return ItemCellState.OfStack(rules, scroll, carried) with
         {
-            SetAside = carried == 0,
-            Refused = choice <= 2 && !target.IsEmpty && !rules.Enchantments.ScrollReachesTier(scroll, rules.GetItemTier(target.ItemId)),
+            Refused = carried == 0 || (choice <= 2 && !target.IsEmpty && !rules.Enchantments.ScrollReachesTier(scroll, rules.GetItemTier(target.ItemId))),
         };
     }
 

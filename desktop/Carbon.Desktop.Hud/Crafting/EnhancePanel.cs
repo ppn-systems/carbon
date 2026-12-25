@@ -250,7 +250,7 @@ internal sealed class EnhancePanel
             RectangleF chip = GetProtectionRect(ox, oy, i, table.Protections.Length);
             if (art.TryGetItem(table.Protections[i].ItemId, out CompiledItemVectorArt? scroll))
             {
-                GearIcon.Draw(batch, scroll, new Vector2(chip.X + 14f, chip.Y + (chip.Height * 0.5f)), 18f, 0, default, time, quality);
+                GearIcon.Draw(batch, scroll, new Vector2(chip.X + MathF.Floor(chip.Width * 0.5f) - 14f, chip.Y + (chip.Height * 0.5f)), 18f, 0, default, time, quality);
             }
         }
     }
@@ -434,7 +434,9 @@ internal sealed class EnhancePanel
             string label = i < 0
                 ? GameText.Get("forge.scroll.none")
                 : _scrollChoices[i].Format("forge.scroll.choice", new TextArg("count", InventoryContainer.CountItem(slots, table.Protections[i].ItemId)));
-            RectangleF text = i < 0 ? chip : new RectangleF(chip.X + 20f, chip.Y, chip.Width - 20f, chip.Height);
+            // The scroll's picture and its count stand together in the middle of the chip.
+            float half = MathF.Floor(chip.Width * 0.5f);
+            RectangleF text = i < 0 ? chip : new RectangleF(chip.X + half - 4f, chip.Y, 32f, chip.Height);
             ColorRgba color = !CanPickProtection(table, step, slots, i) ? UiPalette.TextDisabled
                 : i == _protectionChoice ? UiPalette.TextPrimary
                 : UiPalette.TextMuted;

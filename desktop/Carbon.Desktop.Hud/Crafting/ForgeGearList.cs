@@ -127,7 +127,7 @@ internal sealed class ForgeGearList
         NineSliceUiSkin.DrawCenteredTruncatedText(
             spriteBatch,
             fonts.Ui,
-            _count.Format("forge.gear_count", new TextArg("count", _eligible.Count)),
+            _count.Format(_eligible.Count == 1 ? "forge.gear_count.one" : "forge.gear_count.other", new TextArg("count", _eligible.Count)),
             in count,
             count.Width - UiMetrics.Space4,
             UiPalette.TextMuted,
