@@ -83,8 +83,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
                 throw new InvalidOperationException("Failed to start local Carbon.Host process.");
             }
 
-            LocalHostRun run = new(world.WorldDirectory) { Process = process };
-            Interlocked.Exchange(ref _run, run)?.Process.Dispose();
+            LocalHostRun run = this.Adopt(process, world.WorldDirectory);
             if (Volatile.Read(ref _disposed) != 0)
             {
                 _ = await this.StopAsync().ConfigureAwait(false);
@@ -124,6 +123,14 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         }
 
         throw new InvalidOperationException("Failed to start local Carbon.Host process.");
+    }
+
+    /// <summary>Takes over a started host: it is the one that stopping and disposing end (tests hand in a script).</summary>
+    internal LocalHostRun Adopt(Process process, string worldDirectory)
+    {
+        LocalHostRun run = new(worldDirectory) { Process = process };
+        Interlocked.Exchange(ref _run, run)?.Process.Dispose();
+        return run;
     }
 
     /// <inheritdoc/>

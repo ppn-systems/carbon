@@ -17,9 +17,18 @@ internal sealed class SentPackets : IPacketMiddleware<IPacket>
 
     public bool Contains(Type packet) => _seen.ContainsKey(packet);
 
+    /// <summary>Gets or sets which packets never reach their handler, so the client gets no answer.</summary>
+    public Func<Type, bool>? Swallows { get; set; }
+
     public ValueTask InvokeAsync(IPacketContext<IPacket> context, Func<CancellationToken, ValueTask> next)
     {
-        _ = _seen.TryAdd(context.Packet.GetType(), 0);
+        Type type = context.Packet.GetType();
+        _ = _seen.TryAdd(type, 0);
+        if (this.Swallows?.Invoke(type) == true)
+        {
+            return ValueTask.CompletedTask;
+        }
+
         return next(context.CancellationToken);
     }
 }

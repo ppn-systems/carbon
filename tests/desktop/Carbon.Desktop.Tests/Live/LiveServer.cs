@@ -26,6 +26,7 @@ using Carbon.Infrastructure.Security;
 using Carbon.Maps.Worlds;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Abstractions.Networking;
 using Nalix.Hosting;
 using Carbon.Testing;
 
@@ -57,6 +58,15 @@ internal sealed class LiveServer : IAsyncDisposable
     public GameEconomy Economy { get; private set; } = null!;
 
     public ICharacterStore Characters => _characters;
+
+    /// <summary>Closes every connection from the server's side, as a lost line does.</summary>
+    public void DropConnections()
+    {
+        foreach (IConnection connection in _transports.ResolveHub()!.ListConnections())
+        {
+            _transports.DisconnectSession(_transports.ResolveLogicalConnectionId(connection), "test_drop");
+        }
+    }
 
     public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
 

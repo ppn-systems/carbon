@@ -53,7 +53,10 @@ internal sealed class LiveWorld : IAsyncDisposable
 
     public GameEconomy Economy => _server.Economy;
 
-    public static async Task<LiveWorld> StartAsync() => new(await LiveServer.StartAsync().ConfigureAwait(true));
+    public static async Task<LiveWorld> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null) =>
+        new(await LiveServer.StartAsync(characters).ConfigureAwait(true));
+
+    public LiveServer Server => _server;
 
     public AuthoritativeWorld World(string worldId)
     {
@@ -120,6 +123,20 @@ internal sealed class LiveWorld : IAsyncDisposable
             .Succeeded.Should().BeTrue();
         _devices.Add(device);
         return device.Client;
+    }
+
+    /// <summary>Signs in to the account of the hero that joined <paramref name="index"/>th and enters as that hero.</summary>
+    public async Task<LiveHeroClient> EnterAgainAsync(int index)
+    {
+        MultiplayerSession client = await this.SignInAgainAsync(index).ConfigureAwait(true);
+        LiveHeroClient device = _devices[^1];
+        Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
+        (bool entered, string message) = await client.EnterWorldAsync(id).ConfigureAwait(true);
+        entered.Should().BeTrue(message);
+        _ = _devices.Remove(device);
+        _heroes.Add(device);
+        await this.UntilAsync(() => client.IsReady && client.TryGetChunkWorld() is not null, $"{device.Name} is in the world").ConfigureAwait(true);
+        return device;
     }
 
     /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds; fails after 10 seconds.</summary>
