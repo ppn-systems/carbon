@@ -36,8 +36,8 @@ internal sealed class ItemCardContent
 
     public IReadOnlyList<(string Key, string Label)> Actions => _actions;
 
-    /// <summary>Gets whether a stat row carries a difference column.</summary>
-    public bool Compares { get; set; }
+    /// <summary>Gets whether a stat row carries a difference, so the card keeps a column for it.</summary>
+    public bool Compares { get; private set; }
 
     /// <summary>Gets a number that changes whenever the card was filled again.</summary>
     public int Version { get; private set; }
@@ -112,8 +112,11 @@ internal sealed class ItemCardContent
 
     public void Text(string text, ColorRgba color) => this.Add(new ItemCardRow(ItemCardRowKind.Text, text, color));
 
-    public void Stat(string label, string value, ColorRgba color, string delta = "", int sign = 0, bool better = false) =>
+    public void Stat(string label, string value, ColorRgba color, string delta = "", int sign = 0, bool better = false)
+    {
+        this.Compares |= sign != 0;
         this.Add(new ItemCardRow(ItemCardRowKind.Stat, label, color, value, delta, sign, better));
+    }
 
     public void Action(string key, string label)
     {

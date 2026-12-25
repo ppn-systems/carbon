@@ -27,7 +27,10 @@ internal sealed class PinnedTrackerElement(HudSurface surface, HudColumn column,
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawSkin(spriteBatch, f.Skin, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth));
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.BackgroundMouse, f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth));
+
+    internal override void DrawGeometry(in HudFrame f) =>
+        _widget.DrawGeometry(f.Geometry, f.Art, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth), f.AnimTime, surface.QualityInUse);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _widget.DrawText(spriteBatch, f.Font, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth));

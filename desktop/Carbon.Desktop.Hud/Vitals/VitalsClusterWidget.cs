@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
@@ -21,11 +22,13 @@ internal sealed class VitalsClusterWidget
     /// <summary>Height of the vitals row.</summary>
     internal const float RowHeight = 30f;
 
-    /// <summary>Under this share of health the rim of the bar turns red and beats.</summary>
-    internal const float LowRimShare = 0.3f;
-
     private static readonly ColorRgba s_hitFlash = new(255, 240, 232);
     private static readonly ColorRgba s_lowRim = new(255, 59, 48);
+    private static readonly ColorRgba s_lowFill = new(255, 214, 206);
+
+    /// <summary>The most the low-health beat lays over the fill, and the rim's alpha between and at the top of a beat.</summary>
+    private const float FillGlow = 90f;
+    private const float RimRest = 120f;
 
     private readonly NeedTilePainter _tiles = new();
     private float _shake;
@@ -42,7 +45,7 @@ internal sealed class VitalsClusterWidget
         CombatFeedbackTracker? feedback,
         float startX,
         float barsY,
-        float time,
+        float lowHealth,
         bool reduceMotion,
         bool reduceFlashes)
     {
@@ -58,11 +61,14 @@ internal sealed class VitalsClusterWidget
         RectangleF health = r.Hp;
         health = new RectangleF(health.X + _shake, health.Y, health.Width, health.Height);
         ColorRgba ghost = !reduceFlashes && hitAge < MeterSmoothing.HitFlashSeconds ? s_hitFlash : UiPalette.BorderActive;
-        bool low = raw.Hp < LowRimShare && world.LocalPlayerHealth > 0f;
-        ColorRgba rim = !low ? MeterPainter.Rim : s_lowRim with { A = reduceFlashes ? (byte)230 : MeterSmoothing.DoubleBeatAlpha(time) };
+        bool low = lowHealth > 0f;
+        float rise = LowHealthBeat.Rise(lowHealth);
+        ColorRgba rim = !low ? MeterPainter.Rim : s_lowRim with { A = (byte)(RimRest + ((255f - RimRest) * rise)) };
         MeterPainter.Draw(batch, in health, hp, display is null ? hp : Math.Max(display.HpGhost, hp), ghost, in MeterColors.Health, MeterPainter.NotchShare(world.LocalPlayerMaxHealth), rim);
         if (low)
         {
+            float fill = MathF.Round(health.Width * Math.Clamp(hp, 0f, 1f));
+            batch.FillRectangle(new RectangleF(health.X, health.Y, fill, health.Height), s_lowFill with { A = (byte)(FillGlow * rise) });
             batch.DrawRectangle(new RectangleF(health.X - 2f, health.Y - 2f, health.Width + 4f, health.Height + 4f), rim, 1f);
         }
 
