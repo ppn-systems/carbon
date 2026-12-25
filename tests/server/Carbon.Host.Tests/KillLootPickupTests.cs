@@ -29,6 +29,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -57,7 +58,7 @@ public sealed class KillLootPickupTests
         h.Killer.Wallet.Gold.Should().Be(0L, "kill gold now lies on the ground until it is picked up");
         h.Killer.Wallet.Sequence.Should().Be(0UL);
         h.Outbound.Pending.WalletSyncs.Should().BeEmpty("nothing was credited, so there is no balance to sync");
-        GroundLootEntry gold = h.SingleGoldPile();
+        GroundDrop gold = h.SingleGoldPile();
         gold.CurrencyAmount.Should().BePositive();
         gold.OwnerCharacterId.Should().Be(h.Killer.Session.CharacterId);
         gold.OwnerNetworkId.Should().Be(h.Killer.Session.PlayerNetworkId);
@@ -72,7 +73,7 @@ public sealed class KillLootPickupTests
 
         h.Kill().Should().BeTrue();
 
-        List<GroundLootEntry> items = [.. h.Entries().Where(e => !e.IsCurrency)];
+        List<GroundDrop> items = [.. h.Entries().Where(e => !e.IsCurrency)];
         items.Should().NotBeEmpty("the slime table has a guaranteed drop");
         items.Should().OnlyContain(e => e.OwnerCharacterId == h.Killer.Session.CharacterId && e.LifetimeTicks == LifetimeTicks);
     }
@@ -82,7 +83,7 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        (ulong goldId, GroundLootEntry gold) = h.SingleGoldPileWithId();
+        (ulong goldId, GroundDrop gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + 30UL;
 
         h.Pickup.TryPickup(h.Killer, goldId, PickupRangeSq).Should().BeTrue();
@@ -91,7 +92,7 @@ public sealed class KillLootPickupTests
         h.Outbound.Pending.WalletSyncs.Should().ContainSingle().Which.Should().Be(
             new OutboundWalletSync(h.Killer.Session.ConnectionId, gold.CurrencyAmount, 0L, h.Killer.Wallet.Sequence));
         h.DirtyMarks[h.Killer].Should().Be(1, "the new balance must be persisted");
-        h.GroundLoot.TryGet(goldId, out _).Should().BeFalse("the whole pile was taken");
+        h.Book.TryGet(goldId, out _).Should().BeFalse("the whole pile was taken");
     }
 
     [Fact]
@@ -99,13 +100,13 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        (ulong goldId, GroundLootEntry gold) = h.SingleGoldPileWithId();
+        (ulong goldId, GroundDrop gold) = h.SingleGoldPileWithId();
 
         h.Tick = KillTick + ProtectionTicks - 1UL;
         h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeFalse("the killer still owns the pile");
         h.Bystander.Wallet.Gold.Should().Be(0L);
         h.Outbound.Pending.WalletSyncs.Should().BeEmpty();
-        h.GroundLoot.TryGet(goldId, out _).Should().BeTrue();
+        h.Book.TryGet(goldId, out _).Should().BeTrue();
 
         h.Tick = KillTick + ProtectionTicks;
         h.Pickup.TryPickup(h.Bystander, goldId, PickupRangeSq).Should().BeTrue("protection is over, anyone may take it");
@@ -118,7 +119,7 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        ulong itemId = h.Ids().First(id => h.GroundLoot.TryGet(id, out GroundLootEntry e) && !e.IsCurrency);
+        ulong itemId = h.Ids().First(id => h.Book.TryGet(id, out GroundDrop e) && !e.IsCurrency);
         h.Tick = KillTick + 30UL;
 
         h.Pickup.TryPickup(h.Bystander, itemId, PickupRangeSq).Should().BeFalse();
@@ -132,7 +133,7 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        (ulong goldId, GroundLootEntry gold) = h.SingleGoldPileWithId();
+        (ulong goldId, GroundDrop gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + 300UL;
 
         PlayerState reconnected = h.ReconnectKiller();
@@ -152,11 +153,11 @@ public sealed class KillLootPickupTests
         ulong killedAs = h.Killer.Session.PlayerNetworkId;
 
         _ = h.OnlineNetworkIds.Remove(h.Killer.Session.CharacterId);
-        h.GroundLoot.TryGetSpawnIdentity(goldId, TickRate, out SpawnIdentity offline).Should().BeTrue();
+        h.Identity.TryResolve(goldId, out SpawnIdentity offline).Should().BeTrue();
         offline.LootOwnerNetworkId.Should().Be(killedAs, "an offline owner keeps the pile locked for everyone else");
 
         PlayerState reconnected = h.ReconnectKiller();
-        h.GroundLoot.TryGetSpawnIdentity(goldId, TickRate, out SpawnIdentity online).Should().BeTrue();
+        h.Identity.TryResolve(goldId, out SpawnIdentity online).Should().BeTrue();
         online.LootOwnerNetworkId.Should().Be(reconnected.Session.PlayerNetworkId, "the reconnected owner's client must see the pile as its own");
     }
 
@@ -165,7 +166,7 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        (_, GroundLootEntry gold) = h.SingleGoldPileWithId();
+        (_, GroundDrop gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + 30UL;
 
         h.Pickup.CollectNearbyGroundLoot(h.Bystander, Vector2.Zero);
@@ -190,8 +191,8 @@ public sealed class KillLootPickupTests
 
         expiry.Update(h.Simulation, new FixedTickArgs(KillTick + LifetimeTicks, 1f / TickRate, 0d));
         h.Simulation.Entities.IsAlive(pile).Should().BeFalse();
-        h.GroundLoot.ForgetDeadStacks();
-        h.GroundLoot.TryGet(goldId, out _).Should().BeFalse();
+        h.Book.ForgetDeadStacks();
+        h.Book.TryGet(goldId, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -199,10 +200,10 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        (ulong goldId, GroundLootEntry gold) = h.SingleGoldPileWithId();
+        (ulong goldId, GroundDrop gold) = h.SingleGoldPileWithId();
         h.Tick = KillTick + (10UL * TickRate);
 
-        h.GroundLoot.TryGetSpawnIdentity(goldId, TickRate, out SpawnIdentity identity).Should().BeTrue();
+        h.Identity.TryResolve(goldId, out SpawnIdentity identity).Should().BeTrue();
 
         identity.Kind.Should().Be(EntityKind.LootDrop);
         identity.LootCurrency.Should().Be(LootCurrency.Gold);
@@ -211,7 +212,7 @@ public sealed class KillLootPickupTests
         identity.LootProtectionMs.Should().Be(50_000U);
 
         h.Tick = KillTick + ProtectionTicks;
-        h.GroundLoot.TryGetSpawnIdentity(goldId, TickRate, out identity).Should().BeTrue();
+        h.Identity.TryResolve(goldId, out identity).Should().BeTrue();
         identity.LootOwnerNetworkId.Should().Be(0UL, "nobody owns it any more");
         identity.LootProtectionMs.Should().Be(0U);
     }
@@ -221,12 +222,12 @@ public sealed class KillLootPickupTests
     {
         Harness h = new();
         h.Kill();
-        GroundLootEntry killStack = h.Entries().First(e => !e.IsCurrency);
-        int before = h.GroundLoot.Count;
+        GroundDrop killStack = h.Entries().First(e => !e.IsCurrency);
+        int before = h.Book.Count;
 
         h.GroundLoot.Spawn(Vector2.Zero, killStack.Item with { Quantity = 1 });
 
-        h.GroundLoot.Count.Should().Be(before + 1, "a free drop must not top up, and so unlock, a reserved stack");
+        h.Book.Count.Should().Be(before + 1, "a free drop must not top up, and so unlock, a reserved stack");
     }
 
     [Fact]
@@ -261,13 +262,11 @@ public sealed class KillLootPickupTests
         {
             GameEconomy economy = s_alwaysGold;
             WorldTables tables = TestTables.Of(economy.ItemRules, economy);
-            this.GroundLoot = new GroundLootService(
-                this.Simulation,
-                tables,
-                _ids,
-                this.Clock,
-                _ => { },
-                characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId));
+            GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock);
+            this.GroundLoot = loot.Drops;
+            this.Book = loot.Book;
+            this.Identity = new LootSpawnIdentity(
+                loot.Book, tables, this.Clock, characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId), TickRate);
             this.Inventory = new InventoryService(
                 this.Simulation,
                 new BuildingGrid(TestStructures.Shipped),
@@ -279,7 +278,14 @@ public sealed class KillLootPickupTests
                 this.GroundLoot,
                 this.Outbound,
                 state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1, static (_, _) => true);
+            this.Pickup = new GroundLootPickupService(
+                this.Simulation,
+                loot.Book,
+                loot.Walkover,
+                this.Clock,
+                static (_, _) => true,
+                new BagPickup(tables, loot.Book, this.Outbound, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
+                new WalletPickup(loot.Book, this.Outbound, this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static (_, _, amount) => amount));
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -298,6 +304,10 @@ public sealed class KillLootPickupTests
         public OutboundTickBuffer Outbound { get; } = new();
 
         public GroundLootService GroundLoot { get; }
+
+        public GroundLootBook Book { get; }
+
+        public LootSpawnIdentity Identity { get; }
 
         public InventoryService Inventory { get; }
 
@@ -324,19 +334,19 @@ public sealed class KillLootPickupTests
 
         public bool Kill() => this.Commerce.TryRollLoot(this.Killer, "slime", 3, 77UL, Vector2.Zero);
 
-        public IEnumerable<ulong> Ids() => this.LootIds().Where(id => this.GroundLoot.TryGet(id, out _));
+        public IEnumerable<ulong> Ids() => this.LootIds().Where(id => this.Book.TryGet(id, out _));
 
-        public IEnumerable<GroundLootEntry> Entries() =>
-            this.Ids().Select(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) ? e : default);
+        public IEnumerable<GroundDrop> Entries() =>
+            this.Ids().Select(id => this.Book.TryGet(id, out GroundDrop e) ? e : default);
 
-        public GroundLootEntry SingleGoldPile() => this.SingleGoldPileWithId().Entry;
+        public GroundDrop SingleGoldPile() => this.SingleGoldPileWithId().Entry;
 
-        public (ulong Id, GroundLootEntry Entry) SingleGoldPileWithId()
+        public (ulong Id, GroundDrop Entry) SingleGoldPileWithId()
         {
-            List<(ulong Id, GroundLootEntry Entry)> piles =
+            List<(ulong Id, GroundDrop Entry)> piles =
             [
                 .. this.Ids()
-                    .Select(id => (id, this.GroundLoot.TryGet(id, out GroundLootEntry e) ? e : default))
+                    .Select(id => (id, this.Book.TryGet(id, out GroundDrop e) ? e : default))
                     .Where(x => x.Item2.Currency == CurrencyKind.Gold),
             ];
             piles.Should().ContainSingle("one kill drops one gold pile");

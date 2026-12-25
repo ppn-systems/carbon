@@ -51,7 +51,7 @@ internal static class VectorArtCatalogLoader
         }
 
         string catalogPath = Path.Combine(artDirectory, CatalogFileName);
-        if (ArtDocument.ReadIfAny(catalogPath, CvgJsonContext.Default.CvgCatalogDto) is { } catalog)
+        if (ArtDocument.ReadIfAny(catalogPath, ArtKind.Catalog, CvgJsonContext.Default.CvgCatalogDto) is { } catalog)
         {
             ApplyCatalog(target, artDirectory, catalog);
         }
@@ -76,7 +76,7 @@ internal static class VectorArtCatalogLoader
     }
 
     private static CvgRideCatalogDto? ReadRides(string artDirectory, string folder) =>
-        ArtDocument.ReadIfAny(Path.Combine(artDirectory, folder, CatalogFileName), CvgJsonContext.Default.CvgRideCatalogDto);
+        ArtDocument.ReadIfAny(Path.Combine(artDirectory, folder, CatalogFileName), ArtKind.Catalog, CvgJsonContext.Default.CvgRideCatalogDto);
 
     private static void ApplyCatalog(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
     {

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Inventory;
-using Carbon.Application.World.Loot;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -12,6 +11,7 @@ using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -90,7 +90,7 @@ public sealed class InventorySlotCommandTests
 
         h.Player.Inventory.GetSlot(9).IsEmpty.Should().BeTrue();
         modified.Should().Equal((9, ItemSlot.Empty));
-        h.GroundLoot.Count.Should().Be(0, "destroyed items never reach the ground");
+        h.Book.Count.Should().Be(0, "destroyed items never reach the ground");
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class InventorySlotCommandTests
             .Should().Be(OpStatus.Conflict);
 
         h.Player.Inventory.GetSlot(9).ItemId.Should().Be(StarterGameCatalog.CrystalCrown, "the rare crown stays in the bag");
-        h.GroundLoot.Count.Should().Be(0);
+        h.Book.Count.Should().Be(0);
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public sealed class InventorySlotCommandTests
 
         for (ulong id = 7001UL; id <= h.LastLootNetworkId; id++)
         {
-            if (h.GroundLoot.TryGet(id, out GroundLootEntry loot))
+            if (h.Book.TryGet(id, out GroundDrop loot))
             {
                 totals[loot.Item.ItemId] = totals.GetValueOrDefault(loot.Item.ItemId) + loot.Item.Quantity;
             }
