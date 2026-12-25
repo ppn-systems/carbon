@@ -846,7 +846,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Pets.PetFight petFight = new(
             _simulation,
             new Pets.PetPursuit(_simulation, livingMonsters, _combat, _clock, this.TileSize),
-            new Pets.PetMovement(_simulation),
+            new Pets.PetMovement(_simulation, _chunkWorld, this.TickRate),
             new Pets.PetWounds(_simulation, _worldBoss, petVitals, _petSpawner, _time, _clock, this.TickRate),
             new Pets.PetBite(_combat, _tables, new Pets.PetSlow(_statusEffects, livingMonsters, _worldBoss), _clock, this.TickRate),
             _clock, this.TickRate);
@@ -2212,6 +2212,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (overrides.UseFarmField)
             {
                 _fields?.Debug.Plant(spawnX, spawnY);
+            }
+
+            if (overrides.UseMeeting)
+            {
+                DebugMeeting.Stage(_villagerSpawner, spawnX, spawnY);
             }
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
