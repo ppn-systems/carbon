@@ -31,37 +31,29 @@ internal sealed class ServerJoinScene : MenuScene
 
     private readonly JoinState _state;
     private readonly JoinRunner _runner;
-    private readonly JoinCardFrame _frame = new();
-    private readonly WaitingJoinCard _waiting;
-    private readonly FailedJoinCard _failed;
-    private readonly ChangeNameJoinCard _changeName;
-    private readonly SignInJoinCard _signIn;
-    private ServerJoinMode? _openStep;
+    private readonly JoinCards _cards;
 
     public ServerJoinScene(MenuFlow flow)
         : base(nameof(ServerJoinScene), flow, "server_join")
     {
         _state = new JoinState(flow.Target.SelectedServer);
         _runner = new JoinRunner(flow, _state);
-        _waiting = new WaitingJoinCard(_state, _frame);
-        _failed = new FailedJoinCard(_state, _frame);
-        _changeName = new ChangeNameJoinCard(_state, _frame);
-        _signIn = new SignInJoinCard(_state, _frame);
+        _cards = new JoinCards(_state);
     }
 
     internal ServerJoinMode Mode => _state.Display.Step;
 
     internal ServerJoinFocus Focus => _state.Display.Form.Focus;
 
-    internal MenuTextField NameField => _changeName.NameField;
+    internal MenuTextField NameField => _cards.ChangeName.NameField;
 
-    internal MenuTextField PasswordField => _signIn.PasswordField;
+    internal MenuTextField PasswordField => _cards.SignIn.Secrets.Password;
 
-    internal MenuTextField ConfirmField => _signIn.ConfirmField;
+    internal MenuTextField ConfirmField => _cards.SignIn.Secrets.Confirm;
 
-    internal RectangleF PrimaryButtonBounds => _frame.PrimaryButton.Bounds;
+    internal RectangleF PrimaryButtonBounds => _cards.Frame.PrimaryButton.Bounds;
 
-    internal RectangleF BackButtonBounds => _frame.BackButton.Bounds;
+    internal RectangleF BackButtonBounds => _cards.Frame.BackButton.Bounds;
 
     internal System.Threading.Tasks.Task PendingTask => _runner.PendingTask;
 
@@ -81,15 +73,7 @@ internal sealed class ServerJoinScene : MenuScene
     protected override string? FooterHint => null;
 
     /// <inheritdoc/>
-    protected override string? Header => this.Card.Title;
-
-    private JoinCard Card => this.Mode switch
-    {
-        ServerJoinMode.Login or ServerJoinMode.Register => _signIn,
-        ServerJoinMode.ChangeName => _changeName,
-        ServerJoinMode.Error => _failed,
-        ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld or _ => _waiting,
-    };
+    protected override string? Header => _cards.Current.Title;
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -98,14 +82,14 @@ internal sealed class ServerJoinScene : MenuScene
         string? fileWarning = this.Flow.Notice.Take();
         base.Enter(context);
         this.AttachSounds(
-            _signIn.RememberedRow.ContinueButton,
-            _signIn.RememberedRow.ForgetButton,
-            _signIn.Identity.ChangeNameButton,
-            _frame.PrimaryButton,
-            _frame.BackButton);
+            _cards.SignIn.RememberedRow.ContinueButton,
+            _cards.SignIn.RememberedRow.ForgetButton,
+            _cards.SignIn.Identity.ChangeNameButton,
+            _cards.Frame.PrimaryButton,
+            _cards.Frame.BackButton);
 
         GameServer server = this.Flow.Target.SelectedServer;
-        _openStep = null;
+        _cards.Close();
         _ = this.Run(_state.Entered(
             server,
             this.Flow.Files.Heroes.Profile.Name,
@@ -132,27 +116,27 @@ internal sealed class ServerJoinScene : MenuScene
     }
 
     /// <inheritdoc/>
-    protected override RectangleF Layout(int width, int height) => _frame.Layout(width, height, this.StatusMessage.Length > 0, this.Card);
+    protected override RectangleF Layout(int width, int height) => _cards.Frame.Layout(width, height, this.StatusMessage.Length > 0, _cards.Current);
 
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
-        _frame.DrawSkins(spriteBatch, skin);
-        this.Card.DrawSkins(spriteBatch, skin);
+        _cards.Frame.DrawSkins(spriteBatch, skin);
+        _cards.Current.DrawSkins(spriteBatch, skin);
     }
 
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
-        _frame.DrawGeometry(geometry);
-        this.Card.DrawGeometry(geometry, font, this.Elapsed);
+        _cards.Frame.DrawGeometry(geometry);
+        _cards.Current.DrawGeometry(geometry, font, this.Elapsed);
     }
 
     /// <inheritdoc/>
     protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
-        _frame.DrawTexts(spriteBatch, font, _state.Server);
-        this.Card.DrawTexts(spriteBatch, font);
+        _cards.Frame.DrawTexts(spriteBatch, font, _state.Server);
+        _cards.Current.DrawTexts(spriteBatch, font);
     }
 
     /// <inheritdoc/>
@@ -191,10 +175,10 @@ internal sealed class ServerJoinScene : MenuScene
             Enter: kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter),
             Space: kb.IsKeyPressed(Key.Space),
             this.CapsLock.IsOn);
-        JoinCard card = this.Card;
+        JoinCard card = _cards.Current;
         card.SyncFocus();
 
-        MenuButton back = _frame.BackButton;
+        MenuButton back = _cards.Frame.BackButton;
         back.IsEnabled = canGoBack;
         if (back.Update(input.Pointer, input.LeftDown, input.LeftPressed, dt) ||
             (input.Activate && back.IsEnabled && form.Focus == ServerJoinFocus.Back))
@@ -211,7 +195,7 @@ internal sealed class ServerJoinScene : MenuScene
     {
         if (!_state.Busy)
         {
-            this.Card.Type(ch);
+            _cards.Current.Type(ch);
         }
     }
 
@@ -220,7 +204,7 @@ internal sealed class ServerJoinScene : MenuScene
     {
         if (!_state.Busy)
         {
-            this.Card.Backspace();
+            _cards.Current.Backspace();
         }
     }
 
@@ -231,16 +215,7 @@ internal sealed class ServerJoinScene : MenuScene
             return;
         }
 
-        ServerJoinEntry entry = card.Entry;
-        _ = this.Run(action switch
-        {
-            JoinCardAction.Submit => _state.Submit(in entry),
-            JoinCardAction.Retry => _state.Retry(),
-            JoinCardAction.ChangeName => _state.ChangeName(),
-            JoinCardAction.ContinueAs => _state.ContinueAs(),
-            JoinCardAction.Forget => _state.Forget(),
-            JoinCardAction.None or _ => JoinRequest.None,
-        });
+        _ = this.Run(_cards.Ask(card, action));
 
         // A send that left the card in place shows at once what is wrong with its fields.
         if (action == JoinCardAction.Submit && _state.Display.Form.SubmitAttempted)
@@ -265,29 +240,10 @@ internal sealed class ServerJoinScene : MenuScene
         return exit;
     }
 
-    // Brings the screen up to what the state shows: its fields, status line, button words and focus.
+    // Brings the screen up to what the state shows.
     private void Sync()
     {
-        JoinDisplay display = _state.Display;
-        JoinFieldsChange change = display.TakeFieldsChange();
-        if (change.ClearSecrets)
-        {
-            _signIn.ClearSecrets();
-        }
-
-        if (change.Name is { } name)
-        {
-            _changeName.NameField.Text = name;
-        }
-
-        this.SetStatus(display.Status, display.StatusIsError);
-        JoinCard card = this.Card;
-        if (_openStep != display.Step)
-        {
-            _openStep = display.Step;
-            card.Open();
-        }
-
-        card.SyncFocus();
+        this.SetStatus(_state.Display.Status, _state.Display.StatusIsError);
+        _cards.Sync();
     }
 }

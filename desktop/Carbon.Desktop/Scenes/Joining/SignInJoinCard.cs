@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Ui.Menu.Forms;
@@ -17,16 +16,10 @@ namespace Carbon.Desktop.Scenes.Joining;
 /// <summary>Sign in and register: registering adds the confirm field, the strength meter and its own words.</summary>
 internal sealed class SignInJoinCard : JoinCard
 {
-    private readonly CachedText _strengthText = new();
-
     public SignInJoinCard(JoinState state, JoinCardFrame frame)
-        : base(state, frame)
-    {
-    }
+        : base(state, frame) => this.Secrets = new SecretFields(state);
 
-    public MenuTextField PasswordField { get; } = SecretField(GameText.Get("login.field.password"), GameText.Get("login.hint.password"));
-
-    public MenuTextField ConfirmField { get; } = SecretField(GameText.Get("login.field.confirm"), string.Empty);
+    public SecretFields Secrets { get; }
 
     public MenuCheckbox RememberBox { get; } = new(GameText.Get("login.remember_me"))
     {
@@ -46,7 +39,7 @@ internal sealed class SignInJoinCard : JoinCard
         (this.State.OtherAccount is null ? 0f : RememberedAccountRow.Height) + (this.Registers ? 340f : 252f);
 
     public override ServerJoinEntry Entry =>
-        new(this.State.Name, this.PasswordField.Text, this.ConfirmField.Text, this.RememberBox.IsChecked);
+        new(this.State.Name, this.Secrets.Password.Text, this.Secrets.Confirm.Text, this.RememberBox.IsChecked);
 
     public override void Place(float panelX, float x, float y, float width)
     {
@@ -62,14 +55,7 @@ internal sealed class SignInJoinCard : JoinCard
 
         this.Identity.Place(x, y, width);
         y += 66f;
-        this.PasswordField.Bounds = new RectangleF(x, y, width, 38f);
-        this.ConfirmField.Bounds = default;
-        if (this.Registers)
-        {
-            y += 88f;
-            this.ConfirmField.Bounds = new RectangleF(x, y, width, 38f);
-        }
-
+        y = this.Secrets.Place(x, y, width);
         y += 64f;
         this.RememberBox.Bounds = new RectangleF(x, y, width, 40f);
         y += 54f;
@@ -87,21 +73,11 @@ internal sealed class SignInJoinCard : JoinCard
         }
     }
 
-    /// <summary>Empties both passwords and hides them again.</summary>
-    public void ClearSecrets()
-    {
-        this.PasswordField.Text = string.Empty;
-        this.ConfirmField.Text = string.Empty;
-        this.PasswordField.IsRevealed = false;
-        this.ConfirmField.IsRevealed = false;
-    }
-
     public override void SyncFocus()
     {
         base.SyncFocus();
         ServerJoinFocus focus = this.Form.Focus;
-        this.PasswordField.IsFocused = focus == ServerJoinFocus.Password;
-        this.ConfirmField.IsFocused = this.Registers && focus == ServerJoinFocus.Confirm;
+        this.Secrets.SyncFocus(focus);
         this.RememberBox.IsFocused = focus == ServerJoinFocus.RememberMe;
         this.Identity.SyncFocus(focus);
         this.RememberedRow.SyncFocus(focus);
@@ -117,12 +93,7 @@ internal sealed class SignInJoinCard : JoinCard
 
         this.PressPointed(in input, busy);
         this.SyncFocus();
-        this.PasswordField.Update(input.Dt, input.Pointer, leftPressed: false);
-        if (this.Registers)
-        {
-            this.ConfirmField.Update(input.Dt, input.Pointer, leftPressed: false);
-        }
-
+        this.Secrets.Update(in input);
         this.Refresh(input.CapsLockOn);
         JoinCardAction asked = this.Identity.Update(in input, this.Form.Focus, busy);
         if (asked == JoinCardAction.None && this.State.OtherAccount is not null)
@@ -133,60 +104,11 @@ internal sealed class SignInJoinCard : JoinCard
         return asked == JoinCardAction.None ? this.Send(in input, busy) : asked;
     }
 
-    public override void Refresh(bool capsLockOn)
-    {
-        string password = this.PasswordField.Text;
-        this.PasswordField.IsCapsLockOn = capsLockOn;
-        this.ConfirmField.IsCapsLockOn = capsLockOn;
-        if (this.Form.VisiblePasswordError(password) is { } passwordError)
-        {
-            this.PasswordField.SetFeedback(FieldFeedback.Error, GameText.Get(passwordError));
-        }
-        else if (this.Registers && password.Length > 0)
-        {
-            string word = GameText.Get(PasswordStrength.LabelKey(PasswordStrength.Evaluate(password, this.State.Name)));
-            this.PasswordField.SetFeedback(FieldFeedback.Hint, _strengthText.Format("login.strength.label", new TextArg("level", word)));
-        }
-        else
-        {
-            this.PasswordField.SetFeedback(FieldFeedback.None, string.Empty);
-        }
+    public override void Refresh(bool capsLockOn) => this.Secrets.Refresh(capsLockOn);
 
-        if (!this.Registers)
-        {
-            return;
-        }
+    public override void Type(char ch) => this.Secrets.Type(ch);
 
-        string confirm = this.ConfirmField.Text;
-        if (this.Form.VisibleConfirmError(password, confirm) is { } confirmError)
-        {
-            this.ConfirmField.SetFeedback(FieldFeedback.Error, GameText.Get(confirmError));
-        }
-        else
-        {
-            this.ConfirmField.SetFeedback(
-                ServerJoinForm.PasswordsMatch(password, confirm) ? FieldFeedback.Success : FieldFeedback.None,
-                GameText.Get("login.passwords_match"));
-        }
-    }
-
-    public override void Type(char ch)
-    {
-        _ = this.PasswordField.AppendChar(ch);
-        if (this.Registers)
-        {
-            _ = this.ConfirmField.AppendChar(ch);
-        }
-    }
-
-    public override void Backspace()
-    {
-        this.PasswordField.Backspace();
-        if (this.Registers)
-        {
-            this.ConfirmField.Backspace();
-        }
-    }
+    public override void Backspace() => this.Secrets.Backspace();
 
     public override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
@@ -196,11 +118,7 @@ internal sealed class SignInJoinCard : JoinCard
         }
 
         this.Identity.DrawSkins(spriteBatch, skin);
-        this.PasswordField.DrawSkin(spriteBatch, skin);
-        if (this.Registers)
-        {
-            this.ConfirmField.DrawSkin(spriteBatch, skin);
-        }
+        this.Secrets.DrawSkins(spriteBatch, skin);
 
         this.RememberBox.DrawSkin(spriteBatch, skin);
         this.Frame.PrimaryButton.DrawSkin(spriteBatch, skin);
@@ -214,18 +132,7 @@ internal sealed class SignInJoinCard : JoinCard
         }
 
         this.Identity.DrawGeometry(geometry);
-        this.PasswordField.DrawCursorGeometry(geometry, font);
-        if (this.Registers)
-        {
-            this.ConfirmField.DrawCursorGeometry(geometry, font);
-            if (this.ShowsMeter())
-            {
-                PasswordStrengthMeter.Draw(
-                    geometry, this.PasswordField.Bounds, PasswordStrength.Evaluate(this.PasswordField.Text, this.State.Name));
-            }
-        }
-
-        this.DrawRevealFocusRing(geometry, elapsed);
+        this.Secrets.DrawGeometry(geometry, font, elapsed);
         this.RememberBox.DrawGeometry(geometry);
         this.Frame.PrimaryButton.DrawOverlay(geometry);
     }
@@ -239,22 +146,11 @@ internal sealed class SignInJoinCard : JoinCard
 
         string subtitle = this.Registers ? "server_join.register_subtitle" : "server_join.login_subtitle";
         this.Identity.DrawTexts(spriteBatch, font, subtitle, this.State.Name);
-        this.PasswordField.DrawText(spriteBatch, font);
-        if (this.Registers)
-        {
-            this.ConfirmField.DrawText(spriteBatch, font);
-        }
+        this.Secrets.DrawTexts(spriteBatch, font);
 
         this.RememberBox.DrawText(spriteBatch, font);
         this.Frame.PrimaryButton.DrawText(spriteBatch, font);
     }
-
-    private static MenuTextField SecretField(string label, string placeholder) =>
-        new(label, placeholder, string.Empty, isPassword: true, maxLength: PasswordRules.MaxLength)
-        {
-            Icon = MenuFieldIcon.Lock,
-            CapsLockMessage = GameText.Get("login.caps_lock_on"),
-        };
 
     // Enter or Space on "Remember me" or the eye. Returns whether the eye took the frame.
     private bool PressFocused(in JoinCardInput input)
@@ -270,7 +166,7 @@ internal sealed class SignInJoinCard : JoinCard
         }
         else if (this.Form.Focus == ServerJoinFocus.ShowPassword)
         {
-            this.ToggleReveal();
+            this.Secrets.ToggleReveal();
             return true;
         }
 
@@ -286,24 +182,7 @@ internal sealed class SignInJoinCard : JoinCard
 
         if (input.LeftPressed)
         {
-            if (this.PasswordField.RevealBounds.Contains(input.Pointer))
-            {
-                this.ToggleReveal();
-                this.Form.Focus = ServerJoinFocus.Password;
-            }
-            else if (this.Registers && this.ConfirmField.RevealBounds.Contains(input.Pointer))
-            {
-                this.ToggleReveal();
-                this.Form.Focus = ServerJoinFocus.Confirm;
-            }
-            else if (this.PasswordField.Bounds.Contains(input.Pointer))
-            {
-                this.Form.Focus = ServerJoinFocus.Password;
-            }
-            else if (this.Registers && this.ConfirmField.Bounds.Contains(input.Pointer))
-            {
-                this.Form.Focus = ServerJoinFocus.Confirm;
-            }
+            this.Secrets.Press(input.Pointer);
         }
 
         if (this.RememberBox.Update(input.Pointer, input.LeftPressed, input.Dt))
@@ -324,33 +203,12 @@ internal sealed class SignInJoinCard : JoinCard
         }
 
         if (clicked || (input.Space && this.Form.Focus == ServerJoinFocus.Submit) ||
-            (input.Enter && this.Form.Enter(this.ConfirmField.Text) == FormEnterOutcome.Submit))
+            (input.Enter && this.Form.Enter(this.Secrets.Confirm.Text) == FormEnterOutcome.Submit))
         {
             return JoinCardAction.Submit;
         }
 
         this.SyncFocus();
         return JoinCardAction.None;
-    }
-
-    private void ToggleReveal()
-    {
-        this.PasswordField.ToggleReveal();
-        if (this.Registers)
-        {
-            this.ConfirmField.IsRevealed = this.PasswordField.IsRevealed;
-        }
-    }
-
-    private bool ShowsMeter() => this.PasswordField.Length > 0 && this.PasswordField.Feedback != FieldFeedback.Error
-        && !this.PasswordField.ShowsCapsLockWarning;
-
-    private void DrawRevealFocusRing(GeometryBatch geometry, float elapsed)
-    {
-        if (this.Form.Focus == ServerJoinFocus.ShowPassword)
-        {
-            RectangleF eye = this.PasswordField.RevealBounds;
-            MenuButton.DrawFocusRing(geometry, new RectangleF(eye.X + 3f, eye.Y + 3f, eye.Width - 6f, eye.Height - 6f), elapsed);
-        }
     }
 }

@@ -27,6 +27,7 @@ using Carbon.Testing;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Silk.NET.Input;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -34,6 +35,7 @@ namespace Carbon.Desktop.Tests;
 /// The join screen with a scripted server, a real account file and hand-made input. Texts are keys
 /// (<see cref="KeyLocalizer"/>), so a record does not move with the wording.
 /// </summary>
+[Collection("GameText")]
 public abstract class JoinTestsStage : IDisposable
 {
     private protected const string Host = "127.0.0.1";
