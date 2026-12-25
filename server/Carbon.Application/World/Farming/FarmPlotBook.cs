@@ -138,7 +138,7 @@ internal sealed class FarmPlotBook
         List<(int TileX, int TileY)> removed = new(_removed.Count);
         foreach (long key in _removed)
         {
-            removed.Add(((int)(key >> 32), (int)(uint)key));
+            removed.Add(TileKey.Unpack(key));
         }
 
         _dirty.Clear();

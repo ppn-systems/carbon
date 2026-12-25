@@ -60,7 +60,7 @@ public sealed class StackRoomTableTests
         InventoryContainer pocket = Bag(slot);
         (offered.Quantity - StackTransfer.PutInBag(pocket, in offered, 0, max)).Should().Be(named, name);
 
-        foreach (int vaultSlot in (int[])[0, GuildVaultRules.AnySlot])
+        foreach (int vaultSlot in (int[])[0, StackTransfer.AnySlot])
         {
             InventoryContainer source = Bag(offered);
             ItemSlot[] rooms = [slot];

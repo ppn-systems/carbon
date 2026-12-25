@@ -11,6 +11,9 @@ namespace Carbon.Items.Containers;
 /// </summary>
 public static class StackTransfer
 {
+    /// <summary>Slot meaning "anywhere": of the bag, or of the guild vault.</summary>
+    public const int AnySlot = -1;
+
     /// <summary>Gets how many units of <paramref name="incoming"/> the slot <paramref name="target"/> takes.</summary>
     /// <param name="target">What the slot holds.</param>
     /// <param name="incoming">The stack offered; its quantity is not looked at.</param>
@@ -67,7 +70,7 @@ public static class StackTransfer
     /// </summary>
     /// <param name="bag">The bag, changed in place.</param>
     /// <param name="stack">The stack to place.</param>
-    /// <param name="bagSlot">Preferred slot; a slot outside the bag names none.</param>
+    /// <param name="bagSlot">Preferred slot; <see cref="AnySlot"/>, like any slot outside the bag, names none.</param>
     /// <param name="maxStack">Largest stack of the item.</param>
     /// <returns>Units that did not fit.</returns>
     public static int PutInBag(InventoryContainer bag, in ItemSlot stack, int bagSlot, int maxStack)

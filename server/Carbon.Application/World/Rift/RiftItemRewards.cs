@@ -8,7 +8,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -119,7 +118,7 @@ internal sealed class RiftItemRewards(
         for (int i = 0; i < stacks.Length; i++)
         {
             int max = items.GetMaxStack(stacks[i].ItemId);
-            if (StackTransfer.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, max) != 0)
+            if (StackTransfer.PutInBag(bag, in stacks[i], StackTransfer.AnySlot, max) != 0)
             {
                 for (int slot = 0; slot < before.Length; slot++)
                 {

@@ -73,15 +73,15 @@ public sealed class FurnaceSlotRulesTests
     }
 
     [Theory]
-    [InlineData(FurnaceSlot.Input, "coal")]
-    [InlineData(FurnaceSlot.Input, "copper_ingot")]
-    [InlineData(FurnaceSlot.Fuel, "copper_ore")]
-    [InlineData(FurnaceSlot.Output, "coal")]
-    public void Put_AnItemTheSlotDoesNotUse_IsRefused(FurnaceSlot slot, string item)
+    [InlineData(FurnaceSlot.Input, "coal", FurnaceSlotCheck.NotSmeltable)]
+    [InlineData(FurnaceSlot.Input, "copper_ingot", FurnaceSlotCheck.NotSmeltable)]
+    [InlineData(FurnaceSlot.Fuel, "copper_ore", FurnaceSlotCheck.NotFuel)]
+    [InlineData(FurnaceSlot.Output, "coal", FurnaceSlotCheck.OutputOnly)]
+    public void Put_AnItemTheSlotDoesNotUse_IsRefused(FurnaceSlot slot, string item, FurnaceSlotCheck expected)
     {
         FurnaceState furnace = default;
 
-        FurnaceSlotRules.Put(ref furnace, slot, Id(item), 1, MaxStack, s_table, out int moved).Should().NotBe(FurnaceSlotCheck.Ok);
+        FurnaceSlotRules.Put(ref furnace, slot, Id(item), 1, MaxStack, s_table, out int moved).Should().Be(expected);
         moved.Should().Be(0);
         furnace.Should().Be(default(FurnaceState));
     }

@@ -15,9 +15,6 @@ namespace Carbon.Economy.Vault;
 /// </summary>
 public static class GuildVaultRules
 {
-    /// <summary>Bag or vault slot meaning "anywhere".</summary>
-    public const int AnySlot = -1;
-
     /// <summary>Rooms of the whole vault: six rows.</summary>
     public const int MaxRooms = 6 * RoomsPerRow;
 
@@ -98,7 +95,7 @@ public static class GuildVaultRules
     /// <param name="vault">Vault slots, changed in place on success.</param>
     /// <param name="capacity">Slots that accept items.</param>
     /// <param name="bagSlot">Source bag slot.</param>
-    /// <param name="vaultSlot">Target vault slot or <see cref="AnySlot"/>.</param>
+    /// <param name="vaultSlot">Target vault slot or <see cref="StackTransfer.AnySlot"/>.</param>
     /// <param name="quantity">Units to move.</param>
     /// <param name="maxStack">Largest stack of the item.</param>
     /// <returns>The stack that moved; empty when the vault has no room.</returns>
@@ -109,7 +106,7 @@ public static class GuildVaultRules
         int wanted = quantity <= 0 || !source.IsStackable ? source.Quantity : Math.Min(quantity, source.Quantity);
         int remaining = wanted;
         capacity = Math.Min(capacity, vault.Length);
-        if (vaultSlot != AnySlot)
+        if (vaultSlot != StackTransfer.AnySlot)
         {
             if (vaultSlot < capacity)
             {
