@@ -26,11 +26,11 @@ internal static class SelfTest
         CSharpCompilation tests = Compile("Audit.Tests", [engine.ToMetadataReference()],
             (Path.Combine(root, "tests/Tests.cs"), SelfTestSources.Tests));
 
-        (string report, _) = Program.Analyze(root,
+        string report = DeadCodeAudit.Run(new SourcePaths(root),
         [
-            (engine, "engine/Audit.Engine.csproj", "Audit.Engine"),
-            (tests, "tests/Audit.Tests.csproj", "Audit.Tests"),
-        ]);
+            new AuditProject(engine, "engine/Audit.Engine.csproj", "Audit.Engine"),
+            new AuditProject(tests, "tests/Audit.Tests.csproj", "Audit.Tests"),
+        ]).Tsv;
 
         HashSet<string> rows = [.. report.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1)
             .Select(static line => line.Split('\t'))
