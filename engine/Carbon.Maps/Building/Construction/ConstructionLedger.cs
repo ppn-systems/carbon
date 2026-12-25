@@ -101,7 +101,8 @@ public sealed class ConstructionLedger
         _records.TryGetValue((worldTileX, worldTileY), out record);
 
     /// <summary>
-    /// Finds the first intact structure anchor owned by <paramref name="ownerId"/> matching <paramref name="kind"/>.
+    /// Finds the intact structure anchor owned by <paramref name="ownerId"/> matching <paramref name="kind"/> that has the
+    /// lowest row and, in that row, the lowest column, whatever order the structures were built or loaded in (ADR-139).
     /// Caller must hold the world lock.
     /// </summary>
     /// <param name="ownerId">Owner player or faction identifier.</param>
@@ -110,26 +111,29 @@ public sealed class ConstructionLedger
     /// <param name="tileX">Resolved anchor world tile X.</param>
     /// <param name="tileY">Resolved anchor world tile Y.</param>
     /// <returns><see langword="true"/> when a matching intact structure anchor was found.</returns>
-    public bool TryFindFirstOwnedAnchor(ulong ownerId, BuildingGrid buildings, StructureKind kind, out int tileX, out int tileY)
+    public bool TryFindLowestOwnedAnchor(ulong ownerId, BuildingGrid buildings, StructureKind kind, out int tileX, out int tileY)
     {
         ArgumentNullException.ThrowIfNull(buildings);
-
-        if (_anchorsByOwner.TryGetValue(ownerId, out HashSet<(int X, int Y)>? anchors))
+        tileX = 0;
+        tileY = 0;
+        bool found = false;
+        if (!_anchorsByOwner.TryGetValue(ownerId, out HashSet<(int X, int Y)>? anchors))
         {
-            foreach ((int x, int y) in anchors)
+            return false;
+        }
+
+        foreach ((int x, int y) in anchors)
+        {
+            if (buildings.TryGetStructure(x, y, out StructureTile st) && st.IsOccupied && !st.IsDestroyed && st.Type == kind &&
+                (!found || y < tileY || (y == tileY && x < tileX)))
             {
-                if (buildings.TryGetStructure(x, y, out StructureTile st) && st.IsOccupied && !st.IsDestroyed && st.Type == kind)
-                {
-                    tileX = x;
-                    tileY = y;
-                    return true;
-                }
+                tileX = x;
+                tileY = y;
+                found = true;
             }
         }
 
-        tileX = 0;
-        tileY = 0;
-        return false;
+        return found;
     }
 
     /// <summary>

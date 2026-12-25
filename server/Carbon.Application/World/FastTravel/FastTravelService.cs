@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.World.Construction;
@@ -42,6 +44,8 @@ internal sealed class FastTravelService
     private readonly ChatProfanityMask? _nameMask;
     private readonly Action<int, int> _markChunkDirty;
     private readonly TravelRules _travel;
+    private readonly HomeBedRule _homeBeds;
+    private readonly ArrivalSpot _arrival;
     private readonly Action<PendingRecall> _returnScrollLocked;
     private readonly OutboundTickBuffer _outbound;
     private readonly ILogger _logger;
@@ -56,6 +60,7 @@ internal sealed class FastTravelService
         ChatProfanityMask? nameMask,
         Action<int, int> markChunkDirty,
         TravelRules travel,
+        HomeBedRule homeBeds,
         Action<PendingRecall> returnScrollLocked,
         OutboundTickBuffer outbound,
         ILogger logger)
@@ -64,6 +69,8 @@ internal sealed class FastTravelService
         _nameMask = nameMask;
         _markChunkDirty = markChunkDirty;
         _travel = travel;
+        _homeBeds = homeBeds;
+        _arrival = new ArrivalSpot(chunkWorld, tileSize);
         _returnScrollLocked = returnScrollLocked;
         _outbound = outbound;
         _gate = gate;
@@ -77,12 +84,30 @@ internal sealed class FastTravelService
     public void SetHomeRecallCallback(Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>> callback) =>
         _onHomeRecallRequested = callback ?? throw new ArgumentNullException(nameof(callback));
 
+    /// <inheritdoc cref="IWaystoneWorldEndpoint.IsHomeBed"/>
+    public bool IsHomeBed(ulong ownerId, int tileX, int tileY)
+    {
+        lock (_gate)
+        {
+            return _homeBeds.TryResolve(ownerId, tileX, tileY, out int anchorX, out int anchorY) && anchorX == tileX && anchorY == tileY;
+        }
+    }
+
+    /// <summary>Gets where a traveller to the bed or waystone on the tile is put down.</summary>
+    public bool TryFindArrivalBeside(int tileX, int tileY, out Vector2 position)
+    {
+        lock (_gate)
+        {
+            return _arrival.TryFind(tileX, tileY, out position);
+        }
+    }
+
     /// <inheritdoc/>
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY)
     {
         lock (_gate)
         {
-            return _chunkWorld.Construction.TryFindFirstOwnedAnchor(
+            return _chunkWorld.Construction.TryFindLowestOwnedAnchor(
                 ownerId,
                 _chunkWorld.Buildings,
                 StructureKind.WoodBed,
@@ -180,7 +205,9 @@ internal sealed class FastTravelService
         return _nameMask is null || string.Equals(_nameMask.Apply(name), name, StringComparison.Ordinal);
     }
 
-    /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
+    /// <summary>
+    /// Gets the structure owner id of the player bound to <paramref name="connectionId"/>.
+    /// </summary>
     public bool TryGetOwnerId(ulong connectionId, out ulong ownerId)
     {
         lock (_gate)
@@ -194,6 +221,17 @@ internal sealed class FastTravelService
 
         ownerId = 0UL;
         return false;
+    }
+
+    /// <summary>
+    /// Gets the home of the player bound to <paramref name="connectionId"/>; unset for nobody.
+    /// </summary>
+    public CharacterHome HomeOf(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) ? state.Home : default;
+        }
     }
 
     /// <summary>

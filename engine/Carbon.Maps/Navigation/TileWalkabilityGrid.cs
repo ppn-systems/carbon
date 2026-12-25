@@ -83,6 +83,22 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     }
 
     /// <inheritdoc/>
+    public bool IsClearToStandOn(int worldTileX, int worldTileY) =>
+        this.IsWalkable(worldTileX, worldTileY) && this.LeavesRoomToStand(worldTileX, worldTileY);
+
+    private bool LeavesRoomToStand(int worldTileX, int worldTileY) =>
+        this.HoldsNothingButFloor(worldTileX, worldTileY) && !this.HoldsAThing(worldTileX, worldTileY - 1);
+
+    // A fire, a stall, a table: what a figure drawn just south of it would cover. A wall is meant to be stood before.
+    private bool HoldsAThing(int worldTileX, int worldTileY) =>
+        _world.Buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+        structure.Category is StructureCategory.Station or StructureCategory.Furniture;
+
+    private bool HoldsNothingButFloor(int worldTileX, int worldTileY) =>
+        !_world.Buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) ||
+        structure.Category == StructureCategory.Floor;
+
+    /// <inheritdoc/>
     public float GetMoveCost(int worldTileX, int worldTileY)
     {
         TileWalkability walkability = this.GetWalkability(worldTileX, worldTileY);
@@ -222,6 +238,9 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
         public bool IsWalkable(int worldTileX, int worldTileY) =>
             grid.IsOpen(worldTileX, worldTileY, terrainMask);
+
+        public bool IsClearToStandOn(int worldTileX, int worldTileY) =>
+            this.IsWalkable(worldTileX, worldTileY) && grid.LeavesRoomToStand(worldTileX, worldTileY);
 
         public byte GetHeightLevel(int worldTileX, int worldTileY) => grid.GetHeightLevel(worldTileX, worldTileY);
 

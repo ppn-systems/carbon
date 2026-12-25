@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Survival.Stamina;
 
@@ -34,6 +35,7 @@ internal sealed class PlayerState
         this.Entity = entity;
         this.SourceCharacter = sourceCharacter;
         this.Quest = sourceCharacter.Quest;
+        this.Home = sourceCharacter.Home;
         this.Inventory = inventory;
         this.Wallet = new(session.PlayerNetworkId);
         this.ForgetSent();
@@ -45,6 +47,9 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the place in the quest chain (ADR-107); the persistence snapshot writes it back.</summary>
     public CharacterQuest Quest { get; set; }
+
+    /// <summary>Gets or sets the bed called home (ADR-139); the persistence snapshot writes it back.</summary>
+    public CharacterHome Home { get; set; }
 
     /// <summary>Gets or sets the shrines used today (ADR-126); the persistence snapshot writes it back.</summary>
     public CharacterShrines Shrines { get; set; }

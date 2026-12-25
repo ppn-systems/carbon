@@ -1,6 +1,7 @@
 # Waystones, crypt chests and shrines
 
-The design and its reasons are in [ADR-126](adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md).
+The design and its reasons are in [ADR-126](adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md); the home bed and the
+place of arrival in [ADR-139](adr/ADR-139-home-is-where-you-slept.md).
 
 ## Waystones
 
@@ -10,6 +11,11 @@ The design and its reasons are in [ADR-126](adr/ADR-126-waystone-choice-crypt-re
   standing, and you cannot leave from combat or a duel.
 - The window also names the stone you used: at most 24 lower case letters and digits, checked by the chat word
   filter. Only its owner can rename it; an empty name clears it.
+- Your home bed is the one you slept in last: your own, or one in the house of a player who gave you the right to it. It
+  is saved with your character, and you are told when it changes. When it is gone or the right is taken back, home is your own bed with the lowest world,
+  row and column.
+- A traveller to a bed or a waystone arrives on the nearest free tile beside it that no wall or door hides, at most three
+  tiles away. With no such tile they arrive in Skyhaven.
 - The home recall scroll goes to the home bed, or else to a waystone, or else to Skyhaven. It stays in the bag while
   the character cannot travel (a commit holds it, another world still owes its save, a duel or a guild war), and comes
   back, to the bag or to the player's feet as their own, when the journey is refused after it was read. Either way the player is told why.
