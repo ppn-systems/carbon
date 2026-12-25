@@ -6,6 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
@@ -50,6 +51,24 @@ public sealed class WorldCommandExecutorTests
         (await rest.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         (await point.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         queue.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Drain_BountyCommands_DecodeTheSlotTileAndDay_AndAFrozenBagRefusesOnlyTheClaim()
+    {
+        RecordingHandlers handlers = new() { Frozen = true };
+        WorldCommandExecutor executor = new(handlers);
+        WorldCommandQueue queue = new();
+
+        Task<WorldMutationOutcome> accept = queue.SubmitTileSlotAsync(WorldCommandKind.BountyAccept, Connection, 3, -4, 5, 9).AsTask();
+        Task<WorldMutationOutcome> abandon = queue.SubmitTileSlotAsync(WorldCommandKind.BountyAbandon, Connection, 0, 0, 2, 9).AsTask();
+        Task<WorldMutationOutcome> claim = queue.SubmitTileSlotAsync(WorldCommandKind.BountyClaim, Connection, 3, -4, 5, 9).AsTask();
+        executor.Drain(queue);
+
+        handlers.Calls.Should().Equal("Bounty 42 Accept 5 3 -4 9", "Bounty 42 Abandon 2 0 0 9");
+        (await accept.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await abandon.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await claim.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden, "a claim changes the bag (ADR-059)");
     }
 
     [Fact]
@@ -284,6 +303,9 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
 
         public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => this.Slot($"FishingCast {connectionId} {tileX} {tileY}");
+
+        public OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber) =>
+            this.Slot($"Bounty {connectionId} {action} {slotIndex} {tileX} {tileY} {dayNumber}");
 
         public OpStatus TryAcceptQuest(ulong connectionId) => this.Slot($"AcceptQuest {connectionId}");
 

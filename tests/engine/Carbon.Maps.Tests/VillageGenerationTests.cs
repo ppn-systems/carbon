@@ -5,16 +5,17 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using Xunit;
 using Xunit.Abstractions;
-using Carbon.Maps.Settlements.Buildings;
-using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 
@@ -36,16 +37,16 @@ public sealed class VillageGenerationTests
         static string Doc(string temperate, string desert = Ok) =>
             "{ \"styles\": { \"temperate\": " + temperate + ", \"desert\": " + desert + ", \"snow\": " + Ok + ", \"swamp\": " + Ok + " } }";
 
-        Assert.NotNull(VillageBuildingCatalog.Parse(Doc(Ok)));
-        Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse(Doc("""{ "wall": "WoodFloor", "door": "WoodDoor", "floor": "WoodFloor" }""")));
-        Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse(Doc("""{ "wall": "Nope", "door": "WoodDoor", "floor": "WoodFloor" }""")));
-        Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse("""{ "styles": { "temperate": { "wall": "WoodWall", "door": "WoodDoor", "floor": "WoodFloor" } } }"""));
+        Assert.NotNull(VillageBuildingCatalog.Parse(Doc(Ok), TestStructures.Shipped));
+        Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse(Doc("""{ "wall": "WoodFloor", "door": "WoodDoor", "floor": "WoodFloor" }"""), TestStructures.Shipped));
+        Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse(Doc("""{ "wall": "Nope", "door": "WoodDoor", "floor": "WoodFloor" }"""), TestStructures.Shipped));
+        Assert.Throws<FormatException>(() => VillageBuildingCatalog.Parse("""{ "styles": { "temperate": { "wall": "WoodWall", "door": "WoodDoor", "floor": "WoodFloor" } } }""", TestStructures.Shipped));
     }
 
     [Fact]
     public void Catalog_Default_HasExpectedStylePorches()
     {
-        VillageBuildingCatalog catalog = VillageBuildingCatalog.Default;
+        VillageBuildingCatalog catalog = TestStructures.Villages;
         Assert.Equal(StructureKind.WoodFloor, catalog.Palette(VillageStyle.Temperate).Porch);
         Assert.Equal(StructureKind.StoneFloor, catalog.Palette(VillageStyle.Desert).Porch);
         Assert.Equal(StructureKind.WoodFloor, catalog.Palette(VillageStyle.Snow).Porch);
@@ -446,7 +447,7 @@ public sealed class VillageGenerationTests
             foreach (VillagePlot plot in layout.Plots)
             {
                 placements.Clear();
-                VillageBlueprint.Expand(VillageBuildingCatalog.Default, catalog, plot, placements);
+                VillageBlueprint.Expand(TestStructures.Villages, catalog, plot, placements);
                 HashSet<(int, int)> walls = [];
                 foreach (VillagePlacement p in placements)
                 {
@@ -584,7 +585,7 @@ public sealed class VillageGenerationTests
     }
 
     internal static VillageMaterializer NewMaterializer(ChunkWorld2D world) =>
-        new(world, VillageBuildingCatalog.Default, StructureCatalog.LoadEmbedded());
+        new(world, TestStructures.Villages, StructureCatalog.LoadEmbedded());
 
     internal static IEnumerable<(ProceduralWorldGenerator Generator, PointOfInterest Poi, LandmarkLayout Layout)> Villages(ulong seed)
     {

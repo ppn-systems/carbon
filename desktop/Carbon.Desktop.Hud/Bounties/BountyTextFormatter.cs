@@ -46,6 +46,14 @@ internal static class BountyTextFormatter
         BountyTier.Mythic or _ => GameText.Get("bounty.tier.mythic"),
     };
 
+    /// <summary>The words for a refusal; <see cref="BountyRefusal.None"/> has none and is not asked.</summary>
+    public static string RefusalText(BountyRefusal refusal) => GameText.Get(refusal switch
+    {
+        BountyRefusal.TooFar => "bounty.error.too_far",
+        BountyRefusal.NoRoom => "bounty.error.no_room",
+        BountyRefusal.NotPossible or BountyRefusal.None or _ => "bounty.error.not_possible",
+    });
+
     public static string FormatObjective(CachedText cache, IWorldReadModel world, in BountyContractView contract)
     {
         string target = ResolveTargetName(world, contract.ObjectiveKind, contract.TargetId);
