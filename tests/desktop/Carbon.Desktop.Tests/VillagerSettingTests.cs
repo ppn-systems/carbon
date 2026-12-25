@@ -58,7 +58,7 @@ public sealed class VillagerSettingTests
                   "animations": { "idle": { "duration": 1, "loop": true, "keyframes": [ { "t": 0, "bones": {} } ] } } }
                 """);
             CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(file, "ring", 1, "#FFFFFF");
-            HeadlessGeometry geometry = new();
+            using HeadlessGeometry geometry = new();
 
             VectorRigRenderer.DrawEntityRig(geometry.Batch, rig, new Vector2(100f, 100f), Direction8.South, "idle", 0f, isNormalized: false);
 

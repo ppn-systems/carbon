@@ -155,7 +155,6 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         }
 
         _stateCache.SetBlendState(BlendState.NonPremultiplied);
-        _stateCache.SetDepthStencilState(DepthStencilState.None);
         _hasBegun = true;
     }
 

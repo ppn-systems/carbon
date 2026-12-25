@@ -102,7 +102,7 @@ public sealed class AtmosphereClockTests : IDisposable
         Atmosphere atmosphere = new(11f, 1440f, forcedRain: true);
         using GeometryCapture capture = new();
         WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        Vector3[] before = Shade(capture, atmosphere);
+        Vector2[] before = Shade(capture, atmosphere);
 
         for (int frame = 0; frame < 600; frame++)
         {
@@ -157,6 +157,6 @@ public sealed class AtmosphereClockTests : IDisposable
         noonLights.Should().BeEmpty("no lantern by day");
     }
 
-    private static Vector3[] Shade(GeometryCapture capture, Atmosphere atmosphere) =>
+    private static Vector2[] Shade(GeometryCapture capture, Atmosphere atmosphere) =>
         [.. capture.Draw(batch => atmosphere.DrawCloudShadows(batch, -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
 }
