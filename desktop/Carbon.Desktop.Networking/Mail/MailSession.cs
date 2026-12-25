@@ -263,7 +263,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
             return false;
         }
 
-        _ = SendAsync(session, populate);
+        _ = SendAsync<MailQuery>(session, populate);
         return true;
     }
 
