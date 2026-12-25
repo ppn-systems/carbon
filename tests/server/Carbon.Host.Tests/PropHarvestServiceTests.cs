@@ -100,7 +100,7 @@ public sealed class PropHarvestServiceTests
 
         last.Prop.Destructibility.IsDestroyed.Should().BeTrue();
         h.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty), out ChunkDelta? delta).Should().BeTrue();
-        bool scheduled = delta!.TryGetRespawnTick(Chunk2D.ToLocalCoord(tx), Chunk2D.ToLocalCoord(ty), out ulong at);
+        bool scheduled = delta!.Props.TryGetRespawnTick(Chunk2D.ToLocalCoord(tx), Chunk2D.ToLocalCoord(ty), out ulong at);
         scheduled.Should().Be(comesBack, "the regrowth delay comes from props.json, 0 meaning never");
         if (comesBack)
         {

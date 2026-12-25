@@ -20,16 +20,16 @@ internal static class ChunkDeltaCodec
         ArgumentNullException.ThrowIfNull(delta);
 
         int size = HeaderSize +
-            PropSection.SizeOf(delta) +
-            StructureSection.SizeOf(delta) +
-            SiteSection.SizeOf(delta) +
-            RecordSection.SizeOf(delta) +
-            PlantedSection.SizeOf(delta) +
-            NoRoofSection.SizeOf(delta) +
-            FurnaceSection.SizeOf(delta) +
-            ChestSection.SizeOf(delta) +
-            NameSection.SizeOf(delta) +
-            DefenceSection.SizeOf(delta);
+            PropSection.SizeOf(delta.Props) +
+            StructureSection.SizeOf(delta.Buildings) +
+            SiteSection.SizeOf(delta.Buildings) +
+            RecordSection.SizeOf(delta.Buildings) +
+            PlantedSection.SizeOf(delta.Props) +
+            NoRoofSection.SizeOf(delta.Buildings) +
+            FurnaceSection.SizeOf(delta.Contents) +
+            ChestSection.SizeOf(delta.Contents) +
+            NameSection.SizeOf(delta.Contents) +
+            DefenceSection.SizeOf(delta.Battle);
 
         byte[] buffer = new byte[size];
         ChunkWriter writer = new(buffer);
@@ -39,16 +39,16 @@ internal static class ChunkDeltaCodec
         writer.Int32(delta.ChunkY);
         writer.UInt32(delta.Revision);
 
-        PropSection.Write(ref writer, delta, currentTick);
-        StructureSection.Write(ref writer, delta);
-        SiteSection.Write(ref writer, delta);
-        RecordSection.Write(ref writer, delta);
-        PlantedSection.Write(ref writer, delta);
-        NoRoofSection.Write(ref writer, delta);
-        FurnaceSection.Write(ref writer, delta);
-        ChestSection.Write(ref writer, delta);
-        NameSection.Write(ref writer, delta);
-        DefenceSection.Write(ref writer, delta, currentTick);
+        PropSection.Write(ref writer, delta.Props, currentTick);
+        StructureSection.Write(ref writer, delta.Buildings);
+        SiteSection.Write(ref writer, delta.Buildings);
+        RecordSection.Write(ref writer, delta.Buildings);
+        PlantedSection.Write(ref writer, delta.Props);
+        NoRoofSection.Write(ref writer, delta.Buildings);
+        FurnaceSection.Write(ref writer, delta.Contents);
+        ChestSection.Write(ref writer, delta.Contents);
+        NameSection.Write(ref writer, delta.Contents);
+        DefenceSection.Write(ref writer, delta.Battle, currentTick);
         return buffer;
     }
 
@@ -73,21 +73,21 @@ internal static class ChunkDeltaCodec
         uint revision = reader.UInt32();
         ChunkDelta delta = ChunkDelta.CreateDeserialized(chunkX, chunkY, generatorVersion);
 
-        PropSection.Read(ref reader, delta, currentTick);
-        StructureSection.Read(ref reader, delta, structures);
-        SiteSection.Read(ref reader, delta);
-        RecordSection.Read(ref reader, delta);
-        PlantedSection.Read(ref reader, delta);
-        NoRoofSection.Read(ref reader, delta);
-        FurnaceSection.Read(ref reader, delta);
-        ChestSection.Read(ref reader, delta);
-        NameSection.Read(ref reader, delta);
+        PropSection.Read(ref reader, delta.Props, currentTick);
+        StructureSection.Read(ref reader, delta.Buildings, structures);
+        SiteSection.Read(ref reader, delta.Buildings);
+        RecordSection.Read(ref reader, delta.Buildings);
+        PlantedSection.Read(ref reader, delta.Props);
+        NoRoofSection.Read(ref reader, delta.Buildings);
+        FurnaceSection.Read(ref reader, delta.Contents);
+        ChestSection.Read(ref reader, delta.Contents);
+        NameSection.Read(ref reader, delta.Contents);
         if (!reader.IsAtEnd)
         {
-            DefenceSection.Read(ref reader, delta, currentTick);
+            DefenceSection.Read(ref reader, delta.Battle, currentTick);
         }
 
-        delta.DropLeftOutRecords();
+        delta.Buildings.DropLeftOutRecords();
         delta.RestoreRevision(revision);
         return delta;
     }

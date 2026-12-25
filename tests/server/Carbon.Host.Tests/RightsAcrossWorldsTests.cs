@@ -135,7 +135,7 @@ public sealed class RightsAcrossWorldsTests
     {
         world.Chunks.Buildings.ForcePlaceStructure(tileX, tileY, StructureKind.WoodChest);
         world.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta).Should().BeTrue();
-        delta!.SetStructureRecord(
+        delta!.Buildings.SetStructureRecord(
             Chunk2D.ToLocalCoord(tileX),
             Chunk2D.ToLocalCoord(tileY),
             new StructureRecord(ConstructionService.OwnerIdOf(owner), 0, 0, StructureRotation.North, StructureKind.WoodFloor));

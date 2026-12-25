@@ -105,7 +105,7 @@ internal sealed class DoorService
         for (int d = 0; d < deltas.Length; d++)
         {
             ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, StructureTile> kvp in delta.Structures)
+            foreach (KeyValuePair<int, StructureTile> kvp in delta.Buildings.Structures)
             {
                 if (kvp.Value.Category == StructureCategory.Door && kvp.Value.DoorState == DoorState.Open)
                 {
