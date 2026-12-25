@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Biomes;
-using Carbon.Maps.Biomes;
 using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.VectorArt;
@@ -139,12 +138,6 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     /// <inheritdoc/>
     public bool TryGetStructure(byte structureType, [NotNullWhen(true)] out CompiledStructureArt? structureArt) =>
         _structures.TryGet(structureType, out structureArt);
-
-    /// <inheritdoc/>
-    public string GetBiomeDisplayName(byte biomeId) =>
-        this.TryGetBiome(biomeId, out CompiledBiomeArt? biome)
-            ? biome.DisplayName
-            : ((BiomeKind)biomeId).ToString();
 
     private static string NormalizeRigPath(string file) => file.Replace('\\', '/').TrimStart('.', '/');
 }

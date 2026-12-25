@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -21,8 +22,7 @@ public sealed class TreasureTrackerWidget
     /// <summary>Card height.</summary>
     public const float Height = 78f;
 
-    private const float Width = 252f;
-    private const float MarginRight = 14f;
+    private const float Width = HudColumnLayout.ColumnWidth;
     private const float ButtonHeight = 24f;
 
     private readonly CachedText _title = new();
@@ -31,7 +31,7 @@ public sealed class TreasureTrackerWidget
     private readonly CachedText _giveUp = new();
 
     /// <summary>Gets the card.</summary>
-    public static RectangleF Rect(int viewportWidth, float top) => new(viewportWidth - Width - MarginRight, top, Width, Height);
+    public static RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, Height);
 
     /// <summary>Gets the Dig button.</summary>
     public static RectangleF DigRect(int viewportWidth, float top)
@@ -52,7 +52,8 @@ public sealed class TreasureTrackerWidget
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        skin.DrawCard(spriteBatch, Rect(viewportWidth, top), UiPalette.BorderActive, bodyAlpha: 224);
+        RectangleF card = Rect(viewportWidth, top);
+        HudPlate.Draw(spriteBatch, skin, in card, edge: HudCardColors.Brass);
         if (!hunt.IsHunting)
         {
             return;

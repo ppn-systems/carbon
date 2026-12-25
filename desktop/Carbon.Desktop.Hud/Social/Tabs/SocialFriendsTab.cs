@@ -480,7 +480,7 @@ internal sealed class SocialFriendsTab
                 string statusText = entry.Online
                     ? GameText.Get("social.online")
                     : (r < CachedRowCapacity
-                        ? _rowSeen[r].Get((SocialTimeFormatter.LastOnlineBucket(entry.LastOnlineUnixSeconds, nowUtc), localeVer), _ => SocialTimeFormatter.FormatLastOnline(entry.LastOnlineUnixSeconds, nowUtc))
+                        ? _rowSeen[r].Get((SocialTimeFormatter.LastOnlineBucket(entry.LastOnlineUnixSeconds, nowUtc), localeVer), static k => SocialTimeFormatter.FormatBucket(k.Bucket))
                         : SocialTimeFormatter.FormatLastOnline(entry.LastOnlineUnixSeconds, nowUtc));
                 ColorRgba statusColor = entry.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted;
 
@@ -544,7 +544,7 @@ internal sealed class SocialFriendsTab
 
             string activity = selected.Online
                 ? GameText.Get("social.online")
-                : _selSeen.Get((SocialTimeFormatter.LastOnlineBucket(selected.LastOnlineUnixSeconds, nowUtc), localeVer), _ => GameText.Format("social.last_seen_label", new TextArg("time", SocialTimeFormatter.FormatLastOnline(selected.LastOnlineUnixSeconds, nowUtc))));
+                : _selSeen.Get((SocialTimeFormatter.LastOnlineBucket(selected.LastOnlineUnixSeconds, nowUtc), localeVer), static k => GameText.Format("social.last_seen_label", new TextArg("time", SocialTimeFormatter.FormatBucket(k.Bucket))));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, activity.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 64f)), dw, selected.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
             bool canInvite = CanInviteToGuild(social, selected.Name);

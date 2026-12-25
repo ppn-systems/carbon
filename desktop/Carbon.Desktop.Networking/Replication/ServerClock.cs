@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Threading;
 
 namespace Carbon.Desktop.Networking.Replication;
@@ -15,6 +16,12 @@ internal sealed class ServerClock
         get => Volatile.Read(ref _time);
         set => Volatile.Write(ref _time, value);
     }
+
+    /// <summary>
+    /// Takes the time a packet of the running world carries, which never sets the clock back: packets arrive out of
+    /// order. The caller holds the world lock. Entering a world sets <see cref="Time"/> instead.
+    /// </summary>
+    public void Advance(double time) => this.Time = Math.Max(this.Time, time);
 
     /// <summary>Gets or sets the server's ticks per second.</summary>
     public ushort TickRate { get; set; } = 30;
