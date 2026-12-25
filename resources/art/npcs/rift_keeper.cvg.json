@@ -3,1717 +3,191 @@
   "id": "rift_keeper",
   "designHeight": 34.0,
   "worldHeight": 35.0,
-  "headTopOffset": 31.0,
+  "headTopOffset": 35.0,
   "accentColor": "#8B5CF6",
-  "weaponGrip": {
-    "south": {
-      "x": 8.4,
-      "y": -10.8
-    },
-    "side": {
-      "x": 7.6,
-      "y": -11.2
-    },
-    "north": {
-      "x": 8.0,
-      "y": -14.5
-    }
-  },
+  "weaponGrip": {"south": {"x": 8.4, "y": -10.8}, "side": {"x": 7.6, "y": -11.2}, "north": {"x": 8.0, "y": -14.5}},
   "bonePivots": {
-    "root": {
-      "x": 0.0,
-      "y": 0.0
-    },
-    "cape": {
-      "x": 0.0,
-      "y": -21.0
-    },
-    "legLeft": {
-      "x": -3.0,
-      "y": -10.4
-    },
-    "legRight": {
-      "x": 3.0,
-      "y": -10.4
-    },
-    "body": {
-      "x": 0.0,
-      "y": -15.0
-    },
-    "armBack": {
-      "x": -6.2,
-      "y": -19.5
-    },
-    "armFront": {
-      "x": 6.2,
-      "y": -19.5
-    },
-    "head": {
-      "x": 0.0,
-      "y": -22.5
-    },
-    "headgear": {
-      "x": 0.0,
-      "y": -28.0
-    },
-    "aura": {
-      "x": 0.0,
-      "y": -24.0
-    }
+    "root": {"x": 0.0, "y": 0.0},
+    "cape": {"x": 0.0, "y": -21.0},
+    "tail": {"x": 0.0, "y": -12.0},
+    "legLeft": {"x": -3.0, "y": -10.4},
+    "legRight": {"x": 3.0, "y": -10.4},
+    "body": {"x": 0.0, "y": -15.0},
+    "armBack": {"x": -6.0, "y": -19.5},
+    "armFront": {"x": 6.0, "y": -19.5},
+    "head": {"x": 0.0, "y": -22.5},
+    "headgear": {"x": 0.0, "y": -28.0},
+    "aura": {"x": 0.0, "y": -18.0}
   },
   "palette": {
-    "outline": "#120A24",
-    "primary": "#5B21B6",
-    "primaryLight": "#7C3AED",
-    "primaryDark": "#4C1D95",
-    "cloak": "#1F2937",
-    "cloakLight": "#374151",
-    "cloakDark": "#111827",
-    "secondary": "#D6D3D1",
-    "accent": "#8B5CF6",
-    "glow": "#C4B5FD",
+    "outline": "#0F172A",
     "skin": "#F5C6A5",
-    "skinShadow": "#D49B78",
-    "hair": "#D1D5DB",
-    "boot": "#292524",
-    "belt": "#4338CA"
+    "robe": "#34295A",
+    "robeShade": "#241C40",
+    "collar": "#5A3E8E",
+    "mask": "#C9D2E3",
+    "glow": "#E9B8FF",
+    "shard": "#B068E2",
+    "gauntlet": "#5A3E8E",
+    "boot": "#201A30"
   },
   "shapes": [
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": 0.0,
-      "y": 0.2,
-      "rx": 8.2,
-      "ry": 3.0,
-      "color": "#0A0E1782"
-    },
-    {
-      "kind": "polygon",
-      "bone": "cape",
-      "facing": "notNorth",
-      "points": [
-        [
-          -5.6,
-          -21.0
-        ],
-        [
-          5.6,
-          -21.0
-        ],
-        [
-          7.8,
-          -4.5
-        ],
-        [
-          -7.8,
-          -4.5
-        ]
-      ],
-      "color": "$cloakDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.1
-    },
-    {
-      "kind": "polygon",
-      "bone": "cape",
-      "facing": "notNorth",
-      "points": [
-        [
-          -4.0,
-          -20.5
-        ],
-        [
-          4.0,
-          -20.5
-        ],
-        [
-          5.5,
-          -6.0
-        ],
-        [
-          -5.5,
-          -6.0
-        ]
-      ],
-      "color": "$cloak"
-    },
-    {
-      "kind": "polygon",
-      "bone": "cape",
-      "facing": "north",
-      "points": [
-        [
-          -6.4,
-          -21.5
-        ],
-        [
-          6.4,
-          -21.5
-        ],
-        [
-          8.6,
-          -4.0
-        ],
-        [
-          -8.6,
-          -4.0
-        ]
-      ],
-      "color": "$cloak",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.2
-    },
-    {
-      "kind": "polygon",
-      "bone": "cape",
-      "facing": "north",
-      "points": [
-        [
-          -3.8,
-          -21.0
-        ],
-        [
-          3.8,
-          -21.0
-        ],
-        [
-          5.0,
-          -5.0
-        ],
-        [
-          -5.0,
-          -5.0
-        ]
-      ],
-      "color": "$cloakLight"
-    },
-    {
-      "kind": "line",
-      "bone": "cape",
-      "facing": "north",
-      "x": 0.0,
-      "y": -20.0,
-      "x2": 0.0,
-      "y2": -5.5,
-      "thickness": 1.1,
-      "color": "$cloakDark"
-    },
-    {
-      "kind": "capsule",
-      "bone": "legLeft",
-      "facing": "south",
-      "x": -3.0,
-      "y": -10.2,
-      "x2": -3.4,
-      "y2": -2.0,
-      "thickness": 3.8,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "legLeft",
-      "facing": "south",
-      "x": -3.4,
-      "y": -1.2,
-      "rx": 2.7,
-      "ry": 1.7,
-      "color": "$boot",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "rect",
-      "bone": "legLeft",
-      "facing": "south",
-      "x": -4.7,
-      "y": -5.2,
-      "w": 2.6,
-      "h": 1.3,
-      "color": "$belt"
-    },
-    {
-      "kind": "capsule",
-      "bone": "legRight",
-      "facing": "south",
-      "x": 3.0,
-      "y": -10.2,
-      "x2": 3.4,
-      "y2": -2.0,
-      "thickness": 3.8,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "legRight",
-      "facing": "south",
-      "x": 3.4,
-      "y": -1.2,
-      "rx": 2.7,
-      "ry": 1.7,
-      "color": "$boot",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "rect",
-      "bone": "legRight",
-      "facing": "south",
-      "x": 2.1,
-      "y": -5.2,
-      "w": 2.6,
-      "h": 1.3,
-      "color": "$belt"
-    },
-    {
-      "kind": "capsule",
-      "bone": "legLeft",
-      "facing": "north",
-      "x": -3.0,
-      "y": -10.2,
-      "x2": -3.3,
-      "y2": -2.0,
-      "thickness": 3.8,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "legLeft",
-      "facing": "north",
-      "x": -3.3,
-      "y": -1.2,
-      "rx": 2.6,
-      "ry": 1.6,
-      "color": "$boot",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "capsule",
-      "bone": "legRight",
-      "facing": "north",
-      "x": 3.0,
-      "y": -10.2,
-      "x2": 3.3,
-      "y2": -2.0,
-      "thickness": 3.8,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "legRight",
-      "facing": "north",
-      "x": 3.3,
-      "y": -1.2,
-      "rx": 2.6,
-      "ry": 1.6,
-      "color": "$boot",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "capsule",
-      "bone": "legLeft",
-      "facing": "side",
-      "x": -1.4,
-      "y": -10.2,
-      "x2": -2.2,
-      "y2": -2.0,
-      "thickness": 3.7,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "legLeft",
-      "facing": "side",
-      "x": -1.8,
-      "y": -1.2,
-      "rx": 2.8,
-      "ry": 1.6,
-      "color": "$boot",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "capsule",
-      "bone": "legRight",
-      "facing": "side",
-      "x": 1.6,
-      "y": -10.2,
-      "x2": 2.3,
-      "y2": -2.0,
-      "thickness": 3.7,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "legRight",
-      "facing": "side",
-      "x": 2.6,
-      "y": -1.2,
-      "rx": 2.9,
-      "ry": 1.6,
-      "color": "$boot",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "capsule",
-      "bone": "armBack",
-      "facing": "south",
-      "x": -6.2,
-      "y": -19.2,
-      "x2": -7.8,
-      "y2": -11.8,
-      "thickness": 3.3,
-      "color": "$primary",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armBack",
-      "facing": "south",
-      "x": -8.0,
-      "y": -11.2,
-      "rx": 2.1,
-      "ry": 2.1,
-      "color": "$skin",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armBack",
-      "facing": "south",
-      "x": -6.2,
-      "y": -19.5,
-      "rx": 2.9,
-      "ry": 2.2,
-      "color": "$secondary",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "capsule",
-      "bone": "armBack",
-      "facing": "side",
-      "x": -2.2,
-      "y": -19.2,
-      "x2": -4.4,
-      "y2": -12.0,
-      "thickness": 3.2,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armBack",
-      "facing": "side",
-      "x": -4.6,
-      "y": -11.4,
-      "rx": 2.0,
-      "ry": 2.0,
-      "color": "$skinShadow",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "capsule",
-      "bone": "armBack",
-      "facing": "north",
-      "x": -6.2,
-      "y": -19.2,
-      "x2": -7.6,
-      "y2": -12.0,
-      "thickness": 3.2,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "polygon",
-      "bone": "body",
-      "facing": "any",
-      "points": [
-        [
-          -5.6,
-          -10.6
-        ],
-        [
-          5.6,
-          -10.6
-        ],
-        [
-          7.0,
-          -7.2
-        ],
-        [
-          -7.0,
-          -7.2
-        ]
-      ],
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "polygon",
-      "bone": "body",
-      "facing": "any",
-      "points": [
-        [
-          -6.5,
-          -21.2
-        ],
-        [
-          6.5,
-          -21.2
-        ],
-        [
-          5.4,
-          -10.4
-        ],
-        [
-          -5.4,
-          -10.4
-        ]
-      ],
-      "color": "$primary",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.2
-    },
-    {
-      "kind": "polygon",
-      "bone": "body",
-      "facing": "notNorth",
-      "points": [
-        [
-          -4.8,
-          -20.2
-        ],
-        [
-          4.8,
-          -20.2
-        ],
-        [
-          3.8,
-          -13.0
-        ],
-        [
-          -3.8,
-          -13.0
-        ]
-      ],
-      "color": "$primaryLight"
-    },
-    {
-      "kind": "polygon",
-      "bone": "body",
-      "facing": "notNorth",
-      "points": [
-        [
-          -3.6,
-          -21.2
-        ],
-        [
-          3.6,
-          -21.2
-        ],
-        [
-          1.8,
-          -17.2
-        ],
-        [
-          -1.8,
-          -17.2
-        ]
-      ],
-      "color": "$secondary",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.8
-    },
-    {
-      "kind": "rect",
-      "bone": "body",
-      "facing": "any",
-      "x": -5.5,
-      "y": -11.8,
-      "w": 11.0,
-      "h": 2.4,
-      "color": "$belt",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.8
-    },
-    {
-      "kind": "rect",
-      "bone": "body",
-      "facing": "notNorth",
-      "x": -1.8,
-      "y": -12.1,
-      "w": 3.6,
-      "h": 2.9,
-      "color": "$accent",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.8
-    },
-    {
-      "kind": "ellipse",
-      "bone": "body",
-      "facing": "notNorth",
-      "x": 0.0,
-      "y": -16.2,
-      "rx": 2.1,
-      "ry": 2.1,
-      "color": "$accent",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.8
-    },
-    {
-      "kind": "ellipse",
-      "bone": "body",
-      "facing": "notNorth",
-      "x": -0.4,
-      "y": -16.6,
-      "rx": 0.8,
-      "ry": 0.8,
-      "color": "$glow"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "any",
-      "x": 0.0,
-      "y": -26.8,
-      "rx": 6.9,
-      "ry": 6.4,
-      "color": "$skin",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.2
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": 0.0,
-      "y": -23.0,
-      "rx": 5.2,
-      "ry": 2.1,
-      "color": "$skinShadow"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": -3.9,
-      "y": -24.8,
-      "rx": 1.3,
-      "ry": 0.8,
-      "color": "#A78BFA66"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": 3.9,
-      "y": -24.8,
-      "rx": 1.3,
-      "ry": 0.8,
-      "color": "#A78BFA66"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "side",
-      "x": -1.4,
-      "y": -26.5,
-      "rx": 1.6,
-      "ry": 2.0,
-      "color": "$skinShadow"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": -2.5,
-      "y": -26.1,
-      "rx": 1.35,
-      "ry": 1.65,
-      "color": "#F8FAFC",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.6
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": 2.5,
-      "y": -26.1,
-      "rx": 1.35,
-      "ry": 1.65,
-      "color": "#F8FAFC",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.6
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": -2.4,
-      "y": -26.0,
-      "rx": 0.9,
-      "ry": 1.25,
-      "color": "$outline"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": 2.4,
-      "y": -26.0,
-      "rx": 0.9,
-      "ry": 1.25,
-      "color": "$outline"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": -2.7,
-      "y": -26.6,
-      "rx": 0.45,
-      "ry": 0.45,
-      "color": "#7C3AED"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "south",
-      "x": 2.1,
-      "y": -26.6,
-      "rx": 0.45,
-      "ry": 0.45,
-      "color": "#7C3AED"
-    },
-    {
-      "kind": "line",
-      "bone": "head",
-      "facing": "south",
-      "x": -3.8,
-      "y": -28.1,
-      "x2": -1.2,
-      "y2": -27.9,
-      "thickness": 0.9,
-      "color": "$hair"
-    },
-    {
-      "kind": "line",
-      "bone": "head",
-      "facing": "south",
-      "x": 1.2,
-      "y": -27.9,
-      "x2": 3.8,
-      "y2": -28.1,
-      "thickness": 0.9,
-      "color": "$hair"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "side",
-      "x": 3.4,
-      "y": -26.1,
-      "rx": 1.2,
-      "ry": 1.55,
-      "color": "#F8FAFC",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.6
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "side",
-      "x": 3.7,
-      "y": -26.0,
-      "rx": 0.85,
-      "ry": 1.15,
-      "color": "$outline"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "side",
-      "x": 3.3,
-      "y": -26.6,
-      "rx": 0.4,
-      "ry": 0.4,
-      "color": "#7C3AED"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "north",
-      "x": 0.0,
-      "y": -27.2,
-      "rx": 7.1,
-      "ry": 6.6,
-      "color": "$hair",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.1
-    },
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "south",
-      "points": [
-        [
-          -6.5,
-          -28.8
-        ],
-        [
-          6.5,
-          -28.8
-        ],
-        [
-          5.2,
-          -32.2
-        ],
-        [
-          -5.2,
-          -32.2
-        ]
-      ],
-      "color": "$hair",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "side",
-      "points": [
-        [
-          -6.4,
-          -28.5
-        ],
-        [
-          5.2,
-          -28.8
-        ],
-        [
-          3.2,
-          -32.5
-        ],
-        [
-          -5.6,
-          -31.8
-        ]
-      ],
-      "color": "$hair",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "ring",
-      "bone": "aura",
-      "facing": "any",
-      "x": 0.0,
-      "y": -2.5,
-      "rx": 11.2,
-      "ry": 3.6,
-      "thickness": 1.2,
-      "color": "$glow"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "headgear",
-      "facing": "any",
-      "x": 0.0,
-      "y": -30.6,
-      "rx": 7.6,
-      "ry": 2.1,
-      "color": "$cloak",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "polygon",
-      "bone": "headgear",
-      "facing": "any",
-      "points": [
-        [
-          -2.0,
-          -31.6
-        ],
-        [
-          2.0,
-          -31.6
-        ],
-        [
-          0.0,
-          -36.2
-        ]
-      ],
-      "color": "$accent",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "ellipse",
-      "bone": "headgear",
-      "facing": "any",
-      "x": 0.0,
-      "y": -33.4,
-      "rx": 1.4,
-      "ry": 1.4,
-      "color": "$glow"
-    },
-    {
-      "kind": "capsule",
-      "bone": "armFront",
-      "facing": "south",
-      "x": 6.2,
-      "y": -19.2,
-      "x2": 8.2,
-      "y2": -11.4,
-      "thickness": 3.4,
-      "color": "$primaryLight",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armFront",
-      "facing": "south",
-      "x": 8.4,
-      "y": -10.8,
-      "rx": 2.2,
-      "ry": 2.2,
-      "color": "$skin",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armFront",
-      "facing": "south",
-      "x": 6.2,
-      "y": -19.6,
-      "rx": 3.1,
-      "ry": 2.3,
-      "color": "$secondary",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "capsule",
-      "bone": "armFront",
-      "facing": "side",
-      "x": 2.0,
-      "y": -19.2,
-      "x2": 7.2,
-      "y2": -11.8,
-      "thickness": 3.4,
-      "color": "$primaryLight",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armFront",
-      "facing": "side",
-      "x": 7.6,
-      "y": -11.2,
-      "rx": 2.2,
-      "ry": 2.2,
-      "color": "$skin",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armFront",
-      "facing": "side",
-      "x": 2.2,
-      "y": -19.6,
-      "rx": 3.3,
-      "ry": 2.4,
-      "color": "$secondary",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    },
-    {
-      "kind": "capsule",
-      "bone": "armFront",
-      "facing": "north",
-      "x": 6.2,
-      "y": -19.2,
-      "x2": 7.8,
-      "y2": -14.2,
-      "thickness": 3.3,
-      "color": "$primary",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "armFront",
-      "facing": "north",
-      "x": 8.0,
-      "y": -14.5,
-      "rx": 2.0,
-      "ry": 2.0,
-      "color": "$skinShadow",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.9
-    }
+    {"kind": "rect", "bone": "legLeft", "facing": "south", "x": -4.2, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legLeft", "facing": "south", "x": -4.8, "y": -2.8, "w": 4.4, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legLeft", "facing": "north", "x": -4.2, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legLeft", "facing": "north", "x": -4.8, "y": -2.8, "w": 4.4, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legLeft", "facing": "side", "x": -3.1, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legLeft", "facing": "side", "x": -3.1, "y": -2.8, "w": 5.2, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legRight", "facing": "south", "x": 1.0, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legRight", "facing": "south", "x": 0.4, "y": -2.8, "w": 4.4, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legRight", "facing": "north", "x": 1.0, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legRight", "facing": "north", "x": 0.4, "y": -2.8, "w": 4.4, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legRight", "facing": "side", "x": -0.1, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "legRight", "facing": "side", "x": -0.1, "y": -2.8, "w": 5.2, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "armBack", "facing": "south", "points": [[-7.0, -20.4], [-4.2, -20.4], [-6.3, -12.0], [-9.7, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "bone": "armBack", "facing": "south", "x": -9.5, "y": -12.2, "w": 3.0, "h": 3.0, "color": "$gauntlet", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "armBack", "facing": "north", "points": [[-7.0, -20.4], [-4.2, -20.4], [-6.3, -12.0], [-9.7, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "bone": "armBack", "facing": "north", "x": -9.5, "y": -12.2, "w": 3.0, "h": 3.0, "color": "$gauntlet", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "armBack", "facing": "side", "points": [[-3.4, -20.2], [0.4, -20.2], [-2.4, -12.0], [-5.6, -12.4]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-11.6, -29.0], [-5.0, -23.0], [-2.0, -19.4], [-8.6, -19.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[11.6, -29.0], [8.6, -19.0], [2.0, -19.4], [5.0, -23.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-5.6, -21.4], [5.6, -21.4], [8.4, -1.8], [-8.4, -1.8]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "north", "points": [[-5.6, -21.4], [5.6, -21.4], [8.4, -1.8], [-8.4, -1.8]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "side", "points": [[-4.0, -21.4], [3.8, -21.4], [6.4, -1.8], [-6.8, -1.8]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-2.0, -20.0], [2.0, -20.0], [0.0, -3.4]], "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[0.0, -19.6], [1.8, -17.4], [0.0, -15.2], [-1.8, -17.4]], "color": "$shard", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "body", "facing": "north", "points": [[-11.6, -29.0], [-5.0, -23.0], [-2.0, -19.4], [-8.6, -19.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "north", "points": [[11.6, -29.0], [8.6, -19.0], [2.0, -19.4], [5.0, -23.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "side", "points": [[-9.4, -29.0], [-3.0, -22.6], [-1.0, -19.4], [-6.0, -19.2]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "bone": "body", "facing": "south", "x": 4.2, "y": -9.4, "w": 4.5, "h": 6.8, "color": "#FF9A3C", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "south", "x": 5.5, "y": -7.2, "w": 1.9, "h": 2.9, "color": "#FFF1C2", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "south", "x": 4.2, "y": -9.4, "w": 4.5, "h": 1.2, "color": "#8A4A22", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "south", "x": 5.7, "y": -10.8, "w": 1.5, "h": 1.4, "color": "#3A2A1E", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "north", "x": 4.2, "y": -9.4, "w": 4.5, "h": 6.8, "color": "#FF9A3C", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "north", "x": 5.5, "y": -7.2, "w": 1.9, "h": 2.9, "color": "#FFF1C2", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "north", "x": 4.2, "y": -9.4, "w": 4.5, "h": 1.2, "color": "#8A4A22", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "north", "x": 5.7, "y": -10.8, "w": 1.5, "h": 1.4, "color": "#3A2A1E", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "side", "x": 0.4, "y": -9.4, "w": 4.5, "h": 6.8, "color": "#FF9A3C", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "side", "x": 1.7, "y": -7.2, "w": 1.9, "h": 2.9, "color": "#FFF1C2", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "side", "x": 0.4, "y": -9.4, "w": 4.5, "h": 1.2, "color": "#8A4A22", "shade": 0},
+    {"kind": "rect", "bone": "body", "facing": "side", "x": 1.9, "y": -10.8, "w": 1.5, "h": 1.4, "color": "#3A2A1E", "shade": 0},
+    {"kind": "ellipse", "bone": "head", "facing": "any", "x": 0.0, "y": -26.8, "rx": 6.9, "ry": 6.4, "color": "$skin", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "head", "facing": "side", "points": [[5.8, -27.2], [8.0, -24.8], [5.8, -24.2]], "color": "$skin", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "armFront", "facing": "south", "points": [[4.2, -20.4], [7.0, -20.4], [9.7, -12.0], [6.3, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "bone": "armFront", "facing": "south", "x": 6.5, "y": -12.2, "w": 3.0, "h": 3.0, "color": "$gauntlet", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "armFront", "facing": "north", "points": [[4.2, -20.4], [7.0, -20.4], [9.7, -12.0], [6.3, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "bone": "armFront", "facing": "north", "x": 6.5, "y": -12.2, "w": 3.0, "h": 3.0, "color": "$gauntlet", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "armFront", "facing": "side", "points": [[-0.4, -20.4], [3.4, -20.4], [7.8, -12.6], [5.0, -10.4]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "rect", "bone": "armFront", "facing": "side", "x": 6.2, "y": -13.2, "w": 3.0, "h": 3.0, "color": "$gauntlet", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[-6.6, -31.4], [-3.8, -34.6], [3.8, -34.6], [6.6, -31.4], [5.4, -23.4], [0.0, -19.8], [-5.4, -23.4]], "color": "$mask", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[-4.8, -28.0], [-1.2, -26.8], [-1.6, -25.2], [-4.4, -26.0]], "color": "$glow", "shade": 0},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[1.2, -26.8], [4.8, -28.0], [4.4, -26.0], [1.6, -25.2]], "color": "$glow", "shade": 0},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[-1.0, -33.6], [4.6, -33.4], [8.0, -28.4], [7.0, -22.8], [3.0, -20.2], [0.4, -23.0]], "color": "$mask", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[3.4, -27.6], [7.0, -27.8], [6.6, -25.8], [3.8, -26.0]], "color": "$glow", "shade": 0},
+    {"kind": "polygon", "bone": "headgear", "facing": "any", "points": [[-7.6, -30.4], [-6.6, -34.4], [-2.6, -36.4], [2.6, -36.4], [6.6, -34.4], [7.6, -30.4]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[-9.4, -38.0], [-6.4, -35.6], [-4.2, -33.0], [-7.4, -31.4]], "color": "$mask", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "headgear", "facing": "south", "points": [[9.4, -38.0], [7.4, -31.4], [4.2, -33.0], [6.4, -35.6]], "color": "$mask", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "polygon", "bone": "headgear", "facing": "north", "points": [[-7.6, -31.0], [7.6, -31.0], [6.0, -23.0], [0.0, -20.0], [-6.0, -23.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "headgear", "facing": "side", "points": [[-8.0, -31.0], [0.0, -31.0], [-0.6, -23.0], [-5.0, -21.6], [-8.2, -25.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "aura", "facing": "any", "points": [[6.71, -32.89], [8.51, -30.29], [6.71, -27.69], [4.91, -30.29]], "color": "$shard", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "aura", "facing": "any", "x": 6.11, "y": -31.19, "w": 1.2, "h": 1.8, "color": "$glow", "shade": 0},
+    {"kind": "polygon", "bone": "aura", "facing": "any", "points": [[7.28, -8.64], [9.08, -6.04], [7.28, -3.44], [5.48, -6.04]], "color": "$shard", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "aura", "facing": "any", "x": 6.68, "y": -6.94, "w": 1.2, "h": 1.8, "color": "$glow", "shade": 0},
+    {"kind": "polygon", "bone": "aura", "facing": "any", "points": [[-14.0, -20.27], [-12.2, -17.67], [-14.0, -15.07], [-15.8, -17.67]], "color": "$shard", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
+    {"kind": "rect", "bone": "aura", "facing": "any", "x": -14.6, "y": -18.57, "w": 1.2, "h": 1.8, "color": "$glow", "shade": 0}
   ],
+  "lights": [{"offsetX": 6.5, "offsetY": -6.0, "radius": 64.0, "color": "#FFC440", "intensity": 0.45}],
+  "animationsFrom": "village_merchant.cvg.json",
   "animations": {
     "idle": {
-      "duration": 1.4,
+      "duration": 12.0,
       "loop": true,
       "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "cape": {
-              "rotDeg": 1.5,
-              "scaleX": 1.0,
-              "scaleY": 1.0
-            },
-            "body": {
-              "dy": 0.0,
-              "scaleX": 1.0,
-              "scaleY": 1.0
-            },
-            "head": {
-              "dy": 0.0,
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "dy": 0.0,
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 3.0
-            },
-            "armFront": {
-              "rotDeg": -4.0
-            }
-          }
-        },
-        {
-          "t": 0.5,
-          "bones": {
-            "cape": {
-              "rotDeg": -4.0,
-              "scaleX": 1.03,
-              "scaleY": 1.02
-            },
-            "body": {
-              "dy": 0.85,
-              "scaleX": 1.02,
-              "scaleY": 0.98
-            },
-            "head": {
-              "dy": 0.95,
-              "rotDeg": 1.5
-            },
-            "headgear": {
-              "dy": 1.1,
-              "rotDeg": 2.0
-            },
-            "armBack": {
-              "dy": 0.9,
-              "rotDeg": -2.0
-            },
-            "armFront": {
-              "dy": 0.9,
-              "rotDeg": 3.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "cape": {
-              "rotDeg": 1.5,
-              "scaleX": 1.0,
-              "scaleY": 1.0
-            },
-            "body": {
-              "dy": 0.0,
-              "scaleX": 1.0,
-              "scaleY": 1.0
-            },
-            "head": {
-              "dy": 0.0,
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "dy": 0.0,
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 3.0
-            },
-            "armFront": {
-              "rotDeg": -4.0
-            }
-          }
-        }
-      ]
-    },
-    "walk": {
-      "duration": 0.48,
-      "loop": true,
-      "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "cape": {
-              "rotDeg": 8.0,
-              "dx": -0.6
-            },
-            "body": {
-              "dy": -0.7,
-              "rotDeg": 3.0
-            },
-            "head": {
-              "dy": -0.8,
-              "rotDeg": 1.5
-            },
-            "headgear": {
-              "dy": -0.9,
-              "rotDeg": 2.5
-            },
-            "legLeft": {
-              "rotDeg": -24.0,
-              "dy": -0.4
-            },
-            "legRight": {
-              "rotDeg": 24.0,
-              "dy": 0.2
-            },
-            "armBack": {
-              "rotDeg": 22.0
-            },
-            "armFront": {
-              "rotDeg": -22.0
-            }
-          }
-        },
-        {
-          "t": 0.25,
-          "bones": {
-            "cape": {
-              "rotDeg": 3.0
-            },
-            "body": {
-              "dy": 0.4,
-              "rotDeg": 0.0
-            },
-            "head": {
-              "dy": 0.4,
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "dy": 0.6,
-              "rotDeg": 0.0
-            },
-            "legLeft": {
-              "rotDeg": 0.0
-            },
-            "legRight": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            }
-          }
-        },
-        {
-          "t": 0.5,
-          "bones": {
-            "cape": {
-              "rotDeg": 10.0,
-              "dx": -0.8
-            },
-            "body": {
-              "dy": -0.7,
-              "rotDeg": -3.0
-            },
-            "head": {
-              "dy": -0.8,
-              "rotDeg": -1.5
-            },
-            "headgear": {
-              "dy": -0.9,
-              "rotDeg": -2.5
-            },
-            "legLeft": {
-              "rotDeg": 24.0,
-              "dy": 0.2
-            },
-            "legRight": {
-              "rotDeg": -24.0,
-              "dy": -0.4
-            },
-            "armBack": {
-              "rotDeg": -22.0
-            },
-            "armFront": {
-              "rotDeg": 22.0
-            }
-          }
-        },
-        {
-          "t": 0.75,
-          "bones": {
-            "cape": {
-              "rotDeg": 3.0
-            },
-            "body": {
-              "dy": 0.4,
-              "rotDeg": 0.0
-            },
-            "head": {
-              "dy": 0.4,
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "dy": 0.6,
-              "rotDeg": 0.0
-            },
-            "legLeft": {
-              "rotDeg": 0.0
-            },
-            "legRight": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "cape": {
-              "rotDeg": 8.0,
-              "dx": -0.6
-            },
-            "body": {
-              "dy": -0.7,
-              "rotDeg": 3.0
-            },
-            "head": {
-              "dy": -0.8,
-              "rotDeg": 1.5
-            },
-            "headgear": {
-              "dy": -0.9,
-              "rotDeg": 2.5
-            },
-            "legLeft": {
-              "rotDeg": -24.0,
-              "dy": -0.4
-            },
-            "legRight": {
-              "rotDeg": 24.0,
-              "dy": 0.2
-            },
-            "armBack": {
-              "rotDeg": 22.0
-            },
-            "armFront": {
-              "rotDeg": -22.0
-            }
-          }
-        }
-      ]
-    },
-    "attack": {
-      "duration": 0.26,
-      "loop": false,
-      "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "body": {
-              "rotDeg": -8.0,
-              "dx": -0.8
-            },
-            "head": {
-              "rotDeg": -4.0
-            },
-            "armBack": {
-              "rotDeg": 18.0
-            },
-            "armFront": {
-              "rotDeg": -72.0
-            },
-            "cape": {
-              "rotDeg": -10.0
-            }
-          }
-        },
-        {
-          "t": 0.45,
-          "bones": {
-            "body": {
-              "rotDeg": 11.0,
-              "dx": 2.0,
-              "dy": 0.9
-            },
-            "head": {
-              "rotDeg": 5.0,
-              "dx": 1.5,
-              "dy": 0.8
-            },
-            "headgear": {
-              "rotDeg": 7.0,
-              "dx": 1.5,
-              "dy": 0.9
-            },
-            "armBack": {
-              "rotDeg": -24.0
-            },
-            "armFront": {
-              "rotDeg": 48.0,
-              "dx": 1.2,
-              "dy": 0.6
-            },
-            "legLeft": {
-              "rotDeg": -14.0
-            },
-            "legRight": {
-              "rotDeg": 18.0
-            },
-            "cape": {
-              "rotDeg": 16.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "body": {
-              "rotDeg": 0.0
-            },
-            "head": {
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            },
-            "legLeft": {
-              "rotDeg": 0.0
-            },
-            "legRight": {
-              "rotDeg": 0.0
-            },
-            "cape": {
-              "rotDeg": 0.0
-            }
-          }
-        }
-      ]
-    },
-    "slash": {
-      "duration": 0.26,
-      "loop": false,
-      "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "body": {
-              "rotDeg": -8.0,
-              "dx": -0.8
-            },
-            "head": {
-              "rotDeg": -4.0
-            },
-            "armBack": {
-              "rotDeg": 18.0
-            },
-            "armFront": {
-              "rotDeg": -72.0
-            },
-            "cape": {
-              "rotDeg": -10.0
-            }
-          }
-        },
-        {
-          "t": 0.45,
-          "bones": {
-            "body": {
-              "rotDeg": 11.0,
-              "dx": 2.0,
-              "dy": 0.9
-            },
-            "head": {
-              "rotDeg": 5.0,
-              "dx": 1.5,
-              "dy": 0.8
-            },
-            "headgear": {
-              "rotDeg": 7.0,
-              "dx": 1.5,
-              "dy": 0.9
-            },
-            "armBack": {
-              "rotDeg": -24.0
-            },
-            "armFront": {
-              "rotDeg": 48.0,
-              "dx": 1.2,
-              "dy": 0.6
-            },
-            "legLeft": {
-              "rotDeg": -14.0
-            },
-            "legRight": {
-              "rotDeg": 18.0
-            },
-            "cape": {
-              "rotDeg": 16.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "body": {
-              "rotDeg": 0.0
-            },
-            "head": {
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            },
-            "legLeft": {
-              "rotDeg": 0.0
-            },
-            "legRight": {
-              "rotDeg": 0.0
-            },
-            "cape": {
-              "rotDeg": 0.0
-            }
-          }
-        }
-      ]
-    },
-    "cast": {
-      "duration": 0.34,
-      "loop": false,
-      "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "body": {
-              "dy": 1.0,
-              "rotDeg": -6.0
-            },
-            "armFront": {
-              "rotDeg": -45.0,
-              "dy": -1.5
-            },
-            "armBack": {
-              "rotDeg": 45.0,
-              "dy": -1.5
-            },
-            "cape": {
-              "rotDeg": -8.0
-            }
-          }
-        },
-        {
-          "t": 0.45,
-          "bones": {
-            "body": {
-              "dy": -1.8,
-              "rotDeg": 4.0
-            },
-            "head": {
-              "dy": -1.6
-            },
-            "headgear": {
-              "dy": -1.6
-            },
-            "armFront": {
-              "rotDeg": -125.0,
-              "dy": -2.0
-            },
-            "armBack": {
-              "rotDeg": 125.0,
-              "dy": -2.0
-            },
-            "cape": {
-              "rotDeg": 18.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "body": {
-              "dy": 0.0,
-              "rotDeg": 0.0
-            },
-            "head": {
-              "dy": 0.0
-            },
-            "headgear": {
-              "dy": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "cape": {
-              "rotDeg": 0.0
-            }
-          }
-        }
-      ]
-    },
-    "chop": {
-      "duration": 0.3,
-      "loop": false,
-      "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "body": {
-              "rotDeg": -12.0,
-              "dy": -1.2
-            },
-            "head": {
-              "rotDeg": -7.0,
-              "dy": -1.0
-            },
-            "headgear": {
-              "rotDeg": -8.0,
-              "dy": -1.0
-            },
-            "armFront": {
-              "rotDeg": -95.0,
-              "dy": -1.0
-            },
-            "armBack": {
-              "rotDeg": -35.0
-            },
-            "cape": {
-              "rotDeg": -12.0
-            }
-          }
-        },
-        {
-          "t": 0.5,
-          "bones": {
-            "body": {
-              "rotDeg": 14.0,
-              "dx": 2.2,
-              "dy": 1.4
-            },
-            "head": {
-              "rotDeg": 7.0,
-              "dx": 1.8,
-              "dy": 1.2
-            },
-            "headgear": {
-              "rotDeg": 9.0,
-              "dx": 1.8,
-              "dy": 1.2
-            },
-            "armFront": {
-              "rotDeg": 44.0,
-              "dx": 1.4,
-              "dy": 1.2
-            },
-            "armBack": {
-              "rotDeg": 24.0
-            },
-            "legLeft": {
-              "rotDeg": -12.0
-            },
-            "legRight": {
-              "rotDeg": 14.0
-            },
-            "cape": {
-              "rotDeg": 18.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "body": {
-              "rotDeg": 0.0
-            },
-            "head": {
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "rotDeg": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "legLeft": {
-              "rotDeg": 0.0
-            },
-            "legRight": {
-              "rotDeg": 0.0
-            },
-            "cape": {
-              "rotDeg": 0.0
-            }
-          }
-        }
-      ]
-    },
-    "mine": {
-      "duration": 0.3,
-      "loop": false,
-      "tracks": [
-        {
-          "t": 0.0,
-          "bones": {
-            "body": {
-              "rotDeg": -15.0,
-              "dy": -1.5
-            },
-            "head": {
-              "rotDeg": -8.0,
-              "dy": -1.4
-            },
-            "headgear": {
-              "rotDeg": -10.0,
-              "dy": -1.4
-            },
-            "armFront": {
-              "rotDeg": -112.0,
-              "dy": -1.2
-            },
-            "armBack": {
-              "rotDeg": -68.0,
-              "dy": -1.0
-            },
-            "cape": {
-              "rotDeg": -14.0
-            }
-          }
-        },
-        {
-          "t": 0.52,
-          "bones": {
-            "body": {
-              "rotDeg": 18.0,
-              "dx": 2.0,
-              "dy": 2.2
-            },
-            "head": {
-              "rotDeg": 10.0,
-              "dx": 1.6,
-              "dy": 2.0
-            },
-            "headgear": {
-              "rotDeg": 12.0,
-              "dx": 1.6,
-              "dy": 2.0
-            },
-            "armFront": {
-              "rotDeg": 52.0,
-              "dx": 1.5,
-              "dy": 1.6
-            },
-            "armBack": {
-              "rotDeg": 32.0,
-              "dx": 1.0,
-              "dy": 1.2
-            },
-            "legLeft": {
-              "rotDeg": -16.0
-            },
-            "legRight": {
-              "rotDeg": 16.0
-            },
-            "cape": {
-              "rotDeg": 20.0
-            }
-          }
-        },
-        {
-          "t": 1.0,
-          "bones": {
-            "body": {
-              "rotDeg": 0.0
-            },
-            "head": {
-              "rotDeg": 0.0
-            },
-            "headgear": {
-              "rotDeg": 0.0
-            },
-            "armFront": {
-              "rotDeg": 0.0
-            },
-            "armBack": {
-              "rotDeg": 0.0
-            },
-            "legLeft": {
-              "rotDeg": 0.0
-            },
-            "legRight": {
-              "rotDeg": 0.0
-            },
-            "cape": {
-              "rotDeg": 0.0
-            }
-          }
-        }
+        {"t": 0.0, "ease": "linear", "bones": {"head": {"dy": -0.036}, "headgear": {"dy": -0.036}}},
+        {"t": 0.01, "ease": "linear", "bones": {"body": {"dy": -0.036}, "armBack": {"dy": -0.036}, "armFront": {"dy": -0.036}, "cape": {"dy": -0.036}, "tail": {"dy": -0.036}, "aura": {"dy": -0.036, "rotDeg": 10.8}}},
+        {"t": 0.0375, "ease": "linear", "bones": {"body": {"dy": -0.415}, "armBack": {"dy": -0.415}, "armFront": {"dy": -0.415}, "cape": {"dy": -0.415}, "tail": {"dy": -0.415}, "aura": {"dy": -0.415, "rotDeg": 40.5}, "head": {"dy": -0.24}, "headgear": {"dy": -0.24}}},
+        {"t": 0.0475, "ease": "linear", "bones": {"body": {"dy": -0.615}, "armBack": {"dy": -0.615}, "armFront": {"dy": -0.615}, "cape": {"dy": -0.615}, "tail": {"dy": -0.615}, "aura": {"dy": -0.615, "rotDeg": 51.3}, "head": {"dy": -0.415}, "headgear": {"dy": -0.415}}},
+        {"t": 0.05558, "ease": "linear", "bones": {"body": {"dy": -0.786}, "armBack": {"dy": -0.786}, "armFront": {"dy": -0.786}, "cape": {"dy": -0.786}, "tail": {"dy": -0.786}, "aura": {"dy": -0.786, "rotDeg": 60.03}, "head": {"dy": -0.575}, "headgear": {"dy": -0.575}}},
+        {"t": 0.075, "ease": "linear", "bones": {"body": {"dy": -1.185}, "armBack": {"dy": -1.185}, "armFront": {"dy": -1.185}, "cape": {"dy": -1.185}, "tail": {"dy": -1.185}, "aura": {"dy": -1.185, "rotDeg": 81.0}, "head": {"dy": -0.985}, "headgear": {"dy": -0.985}}},
+        {"t": 0.085, "ease": "linear", "bones": {"body": {"dy": -1.36}, "armBack": {"dy": -1.36}, "armFront": {"dy": -1.36}, "cape": {"dy": -1.36}, "tail": {"dy": -1.36}, "aura": {"dy": -1.36, "rotDeg": 91.8}, "head": {"dy": -1.185}, "headgear": {"dy": -1.185}}},
+        {"t": 0.11108, "ease": "linear", "bones": {"body": {"dy": -1.599}, "armBack": {"dy": -1.599}, "armFront": {"dy": -1.599}, "cape": {"dy": -1.599}, "tail": {"dy": -1.599}, "aura": {"dy": -1.599, "rotDeg": 119.97}, "head": {"dy": -1.554}, "headgear": {"dy": -1.554}}},
+        {"t": 0.1125, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 121.5}, "head": {"dy": -1.564}, "headgear": {"dy": -1.564}}},
+        {"t": 0.1225, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 132.3}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.1375, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 148.5}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.1475, "ease": "linear", "bones": {"body": {"dy": -1.564}, "armBack": {"dy": -1.564}, "armFront": {"dy": -1.564}, "cape": {"dy": -1.564}, "tail": {"dy": -1.564}, "aura": {"dy": -1.564, "rotDeg": 159.3}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.16667, "ease": "linear", "bones": {"body": {"dy": -1.333}, "armBack": {"dy": -1.333}, "armFront": {"dy": -1.333}, "cape": {"dy": -1.333}, "tail": {"dy": -1.333}, "aura": {"dy": -1.333, "rotDeg": 180.0}, "head": {"dy": -1.476}, "headgear": {"dy": -1.476}}},
+        {"t": 0.175, "ease": "linear", "bones": {"body": {"dy": -1.185}, "armBack": {"dy": -1.185}, "armFront": {"dy": -1.185}, "cape": {"dy": -1.185}, "tail": {"dy": -1.185}, "aura": {"dy": -1.185, "rotDeg": 189.0}, "head": {"dy": -1.36}, "headgear": {"dy": -1.36}}},
+        {"t": 0.185, "ease": "linear", "bones": {"body": {"dy": -0.985}, "armBack": {"dy": -0.985}, "armFront": {"dy": -0.985}, "cape": {"dy": -0.985}, "tail": {"dy": -0.985}, "aura": {"dy": -0.985, "rotDeg": 199.8}, "head": {"dy": -1.185}, "headgear": {"dy": -1.185}}},
+        {"t": 0.2125, "ease": "linear", "bones": {"body": {"dy": -0.415}, "armBack": {"dy": -0.415}, "armFront": {"dy": -0.415}, "cape": {"dy": -0.415}, "tail": {"dy": -0.415}, "aura": {"dy": -0.415, "rotDeg": 229.5}, "head": {"dy": -0.615}, "headgear": {"dy": -0.615}}},
+        {"t": 0.22225, "ease": "linear", "bones": {"body": {"dy": -0.244}, "armBack": {"dy": -0.244}, "armFront": {"dy": -0.244}, "cape": {"dy": -0.244}, "tail": {"dy": -0.244}, "aura": {"dy": -0.244, "rotDeg": 240.03}, "head": {"dy": -0.42}, "headgear": {"dy": -0.42}}},
+        {"t": 0.2225, "ease": "linear", "bones": {"body": {"dy": -0.24}, "armBack": {"dy": -0.24}, "armFront": {"dy": -0.24}, "cape": {"dy": -0.24}, "tail": {"dy": -0.24}, "aura": {"dy": -0.24, "rotDeg": 240.3}, "head": {"dy": -0.415}, "headgear": {"dy": -0.415}}},
+        {"t": 0.25, "ease": "linear", "bones": {"aura": {"rotDeg": 270.0}, "head": {"dy": -0.036}, "headgear": {"dy": -0.036}}},
+        {"t": 0.26, "ease": "linear", "bones": {"body": {"dy": -0.036}, "armBack": {"dy": -0.036}, "armFront": {"dy": -0.036}, "cape": {"dy": -0.036}, "tail": {"dy": -0.036}, "aura": {"dy": -0.036, "rotDeg": 280.8}}},
+        {"t": 0.27775, "ease": "linear", "bones": {"body": {"dy": -0.244}, "armBack": {"dy": -0.244}, "armFront": {"dy": -0.244}, "cape": {"dy": -0.244}, "tail": {"dy": -0.244}, "aura": {"dy": -0.244, "rotDeg": 299.97}, "head": {"dy": -0.107}, "headgear": {"dy": -0.107}}},
+        {"t": 0.2875, "ease": "linear", "bones": {"body": {"dy": -0.415}, "armBack": {"dy": -0.415}, "armFront": {"dy": -0.415}, "cape": {"dy": -0.415}, "tail": {"dy": -0.415}, "aura": {"dy": -0.415, "rotDeg": 310.5}, "head": {"dy": -0.24}, "headgear": {"dy": -0.24}}},
+        {"t": 0.2975, "ease": "linear", "bones": {"body": {"dy": -0.615}, "armBack": {"dy": -0.615}, "armFront": {"dy": -0.615}, "cape": {"dy": -0.615}, "tail": {"dy": -0.615}, "aura": {"dy": -0.615, "rotDeg": 321.3}, "head": {"dy": -0.415}, "headgear": {"dy": -0.415}}},
+        {"t": 0.325, "ease": "linear", "bones": {"body": {"dy": -1.185}, "armBack": {"dy": -1.185}, "armFront": {"dy": -1.185}, "cape": {"dy": -1.185}, "tail": {"dy": -1.185}, "aura": {"dy": -1.185, "rotDeg": 351.0}, "head": {"dy": -0.985}, "headgear": {"dy": -0.985}}},
+        {"t": 0.33333, "ease": "linear", "bones": {"body": {"dy": -1.333}, "armBack": {"dy": -1.333}, "armFront": {"dy": -1.333}, "cape": {"dy": -1.333}, "tail": {"dy": -1.333}, "aura": {"dy": -1.333, "rotDeg": 360.0}, "head": {"dy": -1.153}, "headgear": {"dy": -1.153}}},
+        {"t": 0.335, "ease": "linear", "bones": {"body": {"dy": -1.36}, "armBack": {"dy": -1.36}, "armFront": {"dy": -1.36}, "cape": {"dy": -1.36}, "tail": {"dy": -1.36}, "aura": {"dy": -1.36, "rotDeg": 361.8}, "head": {"dy": -1.185}, "headgear": {"dy": -1.185}}},
+        {"t": 0.3625, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 391.5}, "head": {"dy": -1.564}, "headgear": {"dy": -1.564}}},
+        {"t": 0.3725, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 402.3}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.38333, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 414.0}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.3875, "ease": "linear", "bones": {"body": {"dy": -1.6, "dx": 0.008}, "armBack": {"dy": -1.6, "dx": 0.008}, "armFront": {"dy": -1.6, "dx": 0.008}, "cape": {"dy": -1.6, "dx": 0.008}, "tail": {"dy": -1.6, "dx": 0.008}, "aura": {"dy": -1.6, "dx": 0.008, "rotDeg": 418.5}, "head": {"dy": -1.6, "dx": 0.008}, "headgear": {"dy": -1.6, "dx": 0.008}}},
+        {"t": 0.38892, "ease": "linear", "bones": {"body": {"dy": -1.599, "dx": 0.014}, "armBack": {"dy": -1.599, "dx": 0.014}, "armFront": {"dy": -1.599, "dx": 0.014}, "cape": {"dy": -1.599, "dx": 0.014}, "tail": {"dy": -1.599, "dx": 0.014}, "aura": {"dy": -1.599, "dx": 0.014, "rotDeg": 420.03}, "head": {"dy": -1.6, "dx": 0.014}, "headgear": {"dy": -1.6, "dx": 0.014}}},
+        {"t": 0.3975, "ease": "linear", "bones": {"body": {"dy": -1.564, "dx": 0.082}, "armBack": {"dy": -1.564, "dx": 0.082}, "armFront": {"dy": -1.564, "dx": 0.082}, "cape": {"dy": -1.564, "dx": 0.082}, "tail": {"dy": -1.564, "dx": 0.082}, "aura": {"dy": -1.564, "dx": 0.082, "rotDeg": 429.3}, "head": {"dy": -1.6, "dx": 0.082}, "headgear": {"dy": -1.6, "dx": 0.082}}},
+        {"t": 0.425, "ease": "linear", "bones": {"body": {"dy": -1.185, "dx": 0.564}, "armBack": {"dy": -1.185, "dx": 0.564}, "armFront": {"dy": -1.185, "dx": 0.564}, "cape": {"dy": -1.185, "dx": 0.564}, "tail": {"dy": -1.185, "dx": 0.564}, "aura": {"dy": -1.185, "dx": 0.564, "rotDeg": 459.0}, "head": {"dy": -1.36, "dx": 0.564}, "headgear": {"dy": -1.36, "dx": 0.564}}},
+        {"t": 0.43333, "ease": "linear", "bones": {"body": {"dy": -1.02, "dx": 0.75}, "armBack": {"dy": -1.02, "dx": 0.75}, "armFront": {"dy": -1.02, "dx": 0.75}, "cape": {"dy": -1.02, "dx": 0.75}, "tail": {"dy": -1.02, "dx": 0.75}, "aura": {"dy": -1.02, "dx": 0.75, "rotDeg": 468.0}, "head": {"dy": -1.216, "dx": 0.75}, "headgear": {"dy": -1.216, "dx": 0.75}}},
+        {"t": 0.435, "ease": "linear", "bones": {"body": {"dy": -0.985, "dx": 0.787}, "armBack": {"dy": -0.985, "dx": 0.787}, "armFront": {"dy": -0.985, "dx": 0.787}, "cape": {"dy": -0.985, "dx": 0.787}, "tail": {"dy": -0.985, "dx": 0.787}, "aura": {"dy": -0.985, "dx": 0.787, "rotDeg": 469.8}, "head": {"dy": -1.185, "dx": 0.787}, "headgear": {"dy": -1.185, "dx": 0.787}}},
+        {"t": 0.44442, "ease": "linear", "bones": {"body": {"dy": -0.786, "dx": 0.995}, "armBack": {"dy": -0.786, "dx": 0.995}, "armFront": {"dy": -0.786, "dx": 0.995}, "cape": {"dy": -0.786, "dx": 0.995}, "tail": {"dy": -0.786, "dx": 0.995}, "aura": {"dy": -0.786, "dx": 0.995, "rotDeg": 479.97}, "head": {"dy": -0.997, "dx": 0.995}, "headgear": {"dy": -0.997, "dx": 0.995}}},
+        {"t": 0.4625, "ease": "linear", "bones": {"body": {"dy": -0.415, "dx": 1.332}, "armBack": {"dy": -0.415, "dx": 1.332}, "armFront": {"dy": -0.415, "dx": 1.332}, "cape": {"dy": -0.415, "dx": 1.332}, "tail": {"dy": -0.415, "dx": 1.332}, "aura": {"dy": -0.415, "dx": 1.332, "rotDeg": 499.5}, "head": {"dy": -0.615, "dx": 1.332}, "headgear": {"dy": -0.615, "dx": 1.332}}},
+        {"t": 0.4725, "ease": "linear", "bones": {"body": {"dy": -0.24, "dx": 1.451}, "armBack": {"dy": -0.24, "dx": 1.451}, "armFront": {"dy": -0.24, "dx": 1.451}, "cape": {"dy": -0.24, "dx": 1.451}, "tail": {"dy": -0.24, "dx": 1.451}, "aura": {"dy": -0.24, "dx": 1.451, "rotDeg": 510.3}, "head": {"dy": -0.415, "dx": 1.451}, "headgear": {"dy": -0.415, "dx": 1.451}}},
+        {"t": 0.48333, "ease": "linear", "bones": {"body": {"dy": -0.095, "dx": 1.5}, "armBack": {"dy": -0.095, "dx": 1.5}, "armFront": {"dy": -0.095, "dx": 1.5}, "cape": {"dy": -0.095, "dx": 1.5}, "tail": {"dy": -0.095, "dx": 1.5}, "aura": {"dy": -0.095, "dx": 1.5, "rotDeg": 522.0}, "head": {"dy": -0.227, "dx": 1.5}, "headgear": {"dy": -0.227, "dx": 1.5}}},
+        {"t": 0.5, "ease": "linear", "bones": {"body": {"dx": 1.5}, "armBack": {"dx": 1.5}, "armFront": {"dx": 1.5}, "cape": {"dx": 1.5}, "tail": {"dx": 1.5}, "aura": {"dx": 1.5, "rotDeg": 540.0}, "head": {"dy": -0.036, "dx": 1.5}, "headgear": {"dy": -0.036, "dx": 1.5}}},
+        {"t": 0.51, "ease": "linear", "bones": {"body": {"dy": -0.036, "dx": 1.5}, "armBack": {"dy": -0.036, "dx": 1.5}, "armFront": {"dy": -0.036, "dx": 1.5}, "cape": {"dy": -0.036, "dx": 1.5}, "tail": {"dy": -0.036, "dx": 1.5}, "aura": {"dy": -0.036, "dx": 1.5, "rotDeg": 550.8}, "head": {"dx": 1.583}, "headgear": {"dx": 1.583}}},
+        {"t": 0.525, "ease": "linear", "bones": {"body": {"dy": -0.202, "dx": 1.5}, "armBack": {"dy": -0.202, "dx": 1.5}, "armFront": {"dy": -0.202, "dx": 1.5}, "cape": {"dy": -0.202, "dx": 1.5}, "tail": {"dy": -0.202, "dx": 1.5}, "aura": {"dy": -0.202, "dx": 1.5, "rotDeg": 567.0}, "head": {"dy": -0.078, "dx": 1.9}, "headgear": {"dy": -0.078, "dx": 1.9}}},
+        {"t": 0.5375, "ease": "linear", "bones": {"body": {"dy": -0.415, "dx": 1.5}, "armBack": {"dy": -0.415, "dx": 1.5}, "armFront": {"dy": -0.415, "dx": 1.5}, "cape": {"dy": -0.415, "dx": 1.5}, "tail": {"dy": -0.415, "dx": 1.5}, "aura": {"dy": -0.415, "dx": 1.5, "rotDeg": 580.5}, "head": {"dy": -0.24, "dx": 2.175}, "headgear": {"dy": -0.24, "dx": 2.175}}},
+        {"t": 0.5475, "ease": "linear", "bones": {"body": {"dy": -0.615, "dx": 1.5}, "armBack": {"dy": -0.615, "dx": 1.5}, "armFront": {"dy": -0.615, "dx": 1.5}, "cape": {"dy": -0.615, "dx": 1.5}, "tail": {"dy": -0.615, "dx": 1.5}, "aura": {"dy": -0.615, "dx": 1.5, "rotDeg": 591.3}, "head": {"dy": -0.415, "dx": 2.294}, "headgear": {"dy": -0.415, "dx": 2.294}}},
+        {"t": 0.55, "ease": "linear", "bones": {"body": {"dy": -0.667, "dx": 1.5}, "armBack": {"dy": -0.667, "dx": 1.5}, "armFront": {"dy": -0.667, "dx": 1.5}, "cape": {"dy": -0.667, "dx": 1.5}, "tail": {"dy": -0.667, "dx": 1.5}, "aura": {"dy": -0.667, "dx": 1.5, "rotDeg": 594.0}, "head": {"dy": -0.463, "dx": 2.3}, "headgear": {"dy": -0.463, "dx": 2.3}}},
+        {"t": 0.55558, "ease": "linear", "bones": {"body": {"dy": -0.786, "dx": 1.5}, "armBack": {"dy": -0.786, "dx": 1.5}, "armFront": {"dy": -0.786, "dx": 1.5}, "cape": {"dy": -0.786, "dx": 1.5}, "tail": {"dy": -0.786, "dx": 1.5}, "aura": {"dy": -0.786, "dx": 1.5, "rotDeg": 600.03}, "head": {"dy": -0.575, "dx": 2.3}, "headgear": {"dy": -0.575, "dx": 2.3}}},
+        {"t": 0.55833, "ease": "linear", "bones": {"body": {"dy": -0.844, "dx": 1.5}, "armBack": {"dy": -0.844, "dx": 1.5}, "armFront": {"dy": -0.844, "dx": 1.5}, "cape": {"dy": -0.844, "dx": 1.5}, "tail": {"dy": -0.844, "dx": 1.5}, "aura": {"dy": -0.844, "dx": 1.5, "rotDeg": 603.0}, "head": {"dy": -0.632, "dx": 2.3}, "headgear": {"dy": -0.632, "dx": 2.3}}},
+        {"t": 0.575, "ease": "linear", "bones": {"body": {"dy": -1.185, "dx": 1.5}, "armBack": {"dy": -1.185, "dx": 1.5}, "armFront": {"dy": -1.185, "dx": 1.5}, "cape": {"dy": -1.185, "dx": 1.5}, "tail": {"dy": -1.185, "dx": 1.5}, "aura": {"dy": -1.185, "dx": 1.5, "rotDeg": 621.0}, "head": {"dy": -0.985, "dx": 2.3}, "headgear": {"dy": -0.985, "dx": 2.3}}},
+        {"t": 0.585, "ease": "linear", "bones": {"body": {"dy": -1.36, "dx": 1.5}, "armBack": {"dy": -1.36, "dx": 1.5}, "armFront": {"dy": -1.36, "dx": 1.5}, "cape": {"dy": -1.36, "dx": 1.5}, "tail": {"dy": -1.36, "dx": 1.5}, "aura": {"dy": -1.36, "dx": 1.5, "rotDeg": 631.8}, "head": {"dy": -1.185, "dx": 2.3}, "headgear": {"dy": -1.185, "dx": 2.3}}},
+        {"t": 0.60833, "ease": "linear", "bones": {"body": {"dy": -1.594, "dx": 1.5}, "armBack": {"dy": -1.594, "dx": 1.5}, "armFront": {"dy": -1.594, "dx": 1.5}, "cape": {"dy": -1.594, "dx": 1.5}, "tail": {"dy": -1.594, "dx": 1.5}, "aura": {"dy": -1.594, "dx": 1.5, "rotDeg": 657.0}, "head": {"dy": -1.53, "dx": 2.3}, "headgear": {"dy": -1.53, "dx": 2.3}}},
+        {"t": 0.61108, "ease": "linear", "bones": {"body": {"dy": -1.599, "dx": 1.5}, "armBack": {"dy": -1.599, "dx": 1.5}, "armFront": {"dy": -1.599, "dx": 1.5}, "cape": {"dy": -1.599, "dx": 1.5}, "tail": {"dy": -1.599, "dx": 1.5}, "aura": {"dy": -1.599, "dx": 1.5, "rotDeg": 659.97}, "head": {"dy": -1.554, "dx": 2.3}, "headgear": {"dy": -1.554, "dx": 2.3}}},
+        {"t": 0.6125, "ease": "linear", "bones": {"body": {"dy": -1.6, "dx": 1.5}, "armBack": {"dy": -1.6, "dx": 1.5}, "armFront": {"dy": -1.6, "dx": 1.5}, "cape": {"dy": -1.6, "dx": 1.5}, "tail": {"dy": -1.6, "dx": 1.5}, "aura": {"dy": -1.6, "dx": 1.5, "rotDeg": 661.5}, "head": {"dy": -1.564, "dx": 2.3}, "headgear": {"dy": -1.564, "dx": 2.3}}},
+        {"t": 0.6225, "ease": "linear", "bones": {"body": {"dy": -1.6, "dx": 1.5}, "armBack": {"dy": -1.6, "dx": 1.5}, "armFront": {"dy": -1.6, "dx": 1.5}, "cape": {"dy": -1.6, "dx": 1.5}, "tail": {"dy": -1.6, "dx": 1.5}, "aura": {"dy": -1.6, "dx": 1.5, "rotDeg": 672.3}, "head": {"dy": -1.6, "dx": 2.3}, "headgear": {"dy": -1.6, "dx": 2.3}}},
+        {"t": 0.63333, "ease": "linear", "bones": {"body": {"dy": -1.6, "dx": 1.5}, "armBack": {"dy": -1.6, "dx": 1.5}, "armFront": {"dy": -1.6, "dx": 1.5}, "cape": {"dy": -1.6, "dx": 1.5}, "tail": {"dy": -1.6, "dx": 1.5}, "aura": {"dy": -1.6, "dx": 1.5, "rotDeg": 684.0}, "head": {"dy": -1.6, "dx": 2.3}, "headgear": {"dy": -1.6, "dx": 2.3}}},
+        {"t": 0.6375, "ease": "linear", "bones": {"body": {"dy": -1.6, "dx": 1.492}, "armBack": {"dy": -1.6, "dx": 1.492}, "armFront": {"dy": -1.6, "dx": 1.492}, "cape": {"dy": -1.6, "dx": 1.492}, "tail": {"dy": -1.6, "dx": 1.492}, "aura": {"dy": -1.6, "dx": 1.492, "rotDeg": 688.5}, "head": {"dy": -1.6, "dx": 2.292}, "headgear": {"dy": -1.6, "dx": 2.292}}},
+        {"t": 0.6475, "ease": "linear", "bones": {"body": {"dy": -1.564, "dx": 1.418}, "armBack": {"dy": -1.564, "dx": 1.418}, "armFront": {"dy": -1.564, "dx": 1.418}, "cape": {"dy": -1.564, "dx": 1.418}, "tail": {"dy": -1.564, "dx": 1.418}, "aura": {"dy": -1.564, "dx": 1.418, "rotDeg": 699.3}, "head": {"dy": -1.6, "dx": 2.218}, "headgear": {"dy": -1.6, "dx": 2.218}}},
+        {"t": 0.66667, "ease": "linear", "bones": {"body": {"dy": -1.333, "dx": 1.111}, "armBack": {"dy": -1.333, "dx": 1.111}, "armFront": {"dy": -1.333, "dx": 1.111}, "cape": {"dy": -1.333, "dx": 1.111}, "tail": {"dy": -1.333, "dx": 1.111}, "aura": {"dy": -1.333, "dx": 1.111, "rotDeg": 720.0}, "head": {"dy": -1.476, "dx": 1.911}, "headgear": {"dy": -1.476, "dx": 1.911}}},
+        {"t": 0.675, "ease": "linear", "bones": {"body": {"dy": -1.185, "dx": 0.936}, "armBack": {"dy": -1.185, "dx": 0.936}, "armFront": {"dy": -1.185, "dx": 0.936}, "cape": {"dy": -1.185, "dx": 0.936}, "tail": {"dy": -1.185, "dx": 0.936}, "aura": {"dy": -1.185, "dx": 0.936, "rotDeg": 729.0}, "head": {"dy": -1.36, "dx": 1.677}, "headgear": {"dy": -1.36, "dx": 1.677}}},
+        {"t": 0.68333, "ease": "linear", "bones": {"body": {"dy": -1.02, "dx": 0.75}, "armBack": {"dy": -1.02, "dx": 0.75}, "armFront": {"dy": -1.02, "dx": 0.75}, "cape": {"dy": -1.02, "dx": 0.75}, "tail": {"dy": -1.02, "dx": 0.75}, "aura": {"dy": -1.02, "dx": 0.75, "rotDeg": 738.0}, "head": {"dy": -1.216, "dx": 1.343}, "headgear": {"dy": -1.216, "dx": 1.343}}},
+        {"t": 0.685, "ease": "linear", "bones": {"body": {"dy": -0.985, "dx": 0.713}, "armBack": {"dy": -0.985, "dx": 0.713}, "armFront": {"dy": -0.985, "dx": 0.713}, "cape": {"dy": -0.985, "dx": 0.713}, "tail": {"dy": -0.985, "dx": 0.713}, "aura": {"dy": -0.985, "dx": 0.713, "rotDeg": 739.8}, "head": {"dy": -1.185, "dx": 1.269}, "headgear": {"dy": -1.185, "dx": 1.269}}},
+        {"t": 0.69167, "ease": "linear", "bones": {"body": {"dy": -0.844, "dx": 0.564}, "armBack": {"dy": -0.844, "dx": 0.564}, "armFront": {"dy": -0.844, "dx": 0.564}, "cape": {"dy": -0.844, "dx": 0.564}, "tail": {"dy": -0.844, "dx": 0.564}, "aura": {"dy": -0.844, "dx": 0.564, "rotDeg": 747.0}, "head": {"dy": -1.054, "dx": 0.964}, "headgear": {"dy": -1.054, "dx": 0.964}}},
+        {"t": 0.7125, "ease": "linear", "bones": {"body": {"dy": -0.415, "dx": 0.168}, "armBack": {"dy": -0.415, "dx": 0.168}, "armFront": {"dy": -0.415, "dx": 0.168}, "cape": {"dy": -0.415, "dx": 0.168}, "tail": {"dy": -0.415, "dx": 0.168}, "aura": {"dy": -0.415, "dx": 0.168, "rotDeg": 769.5}, "head": {"dy": -0.615, "dx": 0.184}, "headgear": {"dy": -0.615, "dx": 0.184}}},
+        {"t": 0.71667, "ease": "linear", "bones": {"body": {"dy": -0.338, "dx": 0.111}, "armBack": {"dy": -0.338, "dx": 0.111}, "armFront": {"dy": -0.338, "dx": 0.111}, "cape": {"dy": -0.338, "dx": 0.111}, "tail": {"dy": -0.338, "dx": 0.111}, "aura": {"dy": -0.338, "dx": 0.111, "rotDeg": 774.0}, "head": {"dy": -0.529, "dx": 0.111}, "headgear": {"dy": -0.529, "dx": 0.111}}},
+        {"t": 0.72225, "ease": "linear", "bones": {"body": {"dy": -0.244, "dx": 0.051}, "armBack": {"dy": -0.244, "dx": 0.051}, "armFront": {"dy": -0.244, "dx": 0.051}, "cape": {"dy": -0.244, "dx": 0.051}, "tail": {"dy": -0.244, "dx": 0.051}, "aura": {"dy": -0.244, "dx": 0.051, "rotDeg": 780.03}, "head": {"dy": -0.42, "dx": 0.051}, "headgear": {"dy": -0.42, "dx": 0.051}}},
+        {"t": 0.7225, "ease": "linear", "bones": {"body": {"dy": -0.24, "dx": 0.049}, "armBack": {"dy": -0.24, "dx": 0.049}, "armFront": {"dy": -0.24, "dx": 0.049}, "cape": {"dy": -0.24, "dx": 0.049}, "tail": {"dy": -0.24, "dx": 0.049}, "aura": {"dy": -0.24, "dx": 0.049, "rotDeg": 780.3}, "head": {"dy": -0.415, "dx": 0.049}, "headgear": {"dy": -0.415, "dx": 0.049}}},
+        {"t": 0.73333, "ease": "linear", "bones": {"body": {"dy": -0.095}, "armBack": {"dy": -0.095}, "armFront": {"dy": -0.095}, "cape": {"dy": -0.095}, "tail": {"dy": -0.095}, "aura": {"dy": -0.095, "rotDeg": 792.0}, "head": {"dy": -0.227}, "headgear": {"dy": -0.227}}},
+        {"t": 0.75, "ease": "linear", "bones": {"aura": {"rotDeg": 810.0}, "head": {"dy": -0.036}, "headgear": {"dy": -0.036}}},
+        {"t": 0.76, "ease": "linear", "bones": {"body": {"dy": -0.036}, "armBack": {"dy": -0.036}, "armFront": {"dy": -0.036}, "cape": {"dy": -0.036}, "tail": {"dy": -0.036}, "aura": {"dy": -0.036, "rotDeg": 820.8}}},
+        {"t": 0.77775, "ease": "linear", "bones": {"body": {"dy": -0.244}, "armBack": {"dy": -0.244}, "armFront": {"dy": -0.244}, "cape": {"dy": -0.244}, "tail": {"dy": -0.244}, "aura": {"dy": -0.244, "rotDeg": 839.97}, "head": {"dy": -0.107}, "headgear": {"dy": -0.107}}},
+        {"t": 0.7875, "ease": "linear", "bones": {"body": {"dy": -0.415}, "armBack": {"dy": -0.415}, "armFront": {"dy": -0.415}, "cape": {"dy": -0.415}, "tail": {"dy": -0.415}, "aura": {"dy": -0.415, "rotDeg": 850.5}, "head": {"dy": -0.24}, "headgear": {"dy": -0.24}}},
+        {"t": 0.7975, "ease": "linear", "bones": {"body": {"dy": -0.615}, "armBack": {"dy": -0.615}, "armFront": {"dy": -0.615}, "cape": {"dy": -0.615}, "tail": {"dy": -0.615}, "aura": {"dy": -0.615, "rotDeg": 861.3}, "head": {"dy": -0.415}, "headgear": {"dy": -0.415}}},
+        {"t": 0.825, "ease": "linear", "bones": {"body": {"dy": -1.185}, "armBack": {"dy": -1.185}, "armFront": {"dy": -1.185}, "cape": {"dy": -1.185}, "tail": {"dy": -1.185}, "aura": {"dy": -1.185, "rotDeg": 891.0}, "head": {"dy": -0.985}, "headgear": {"dy": -0.985}}},
+        {"t": 0.83333, "ease": "linear", "bones": {"body": {"dy": -1.333}, "armBack": {"dy": -1.333}, "armFront": {"dy": -1.333}, "cape": {"dy": -1.333}, "tail": {"dy": -1.333}, "aura": {"dy": -1.333, "rotDeg": 900.0}, "head": {"dy": -1.153}, "headgear": {"dy": -1.153}}},
+        {"t": 0.835, "ease": "linear", "bones": {"body": {"dy": -1.36}, "armBack": {"dy": -1.36}, "armFront": {"dy": -1.36}, "cape": {"dy": -1.36}, "tail": {"dy": -1.36}, "aura": {"dy": -1.36, "rotDeg": 901.8}, "head": {"dy": -1.185}, "headgear": {"dy": -1.185}}},
+        {"t": 0.8625, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 931.5}, "head": {"dy": -1.564}, "headgear": {"dy": -1.564}}},
+        {"t": 0.8725, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 942.3}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.8875, "ease": "linear", "bones": {"body": {"dy": -1.6}, "armBack": {"dy": -1.6}, "armFront": {"dy": -1.6}, "cape": {"dy": -1.6}, "tail": {"dy": -1.6}, "aura": {"dy": -1.6, "rotDeg": 958.5}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.88892, "ease": "linear", "bones": {"body": {"dy": -1.599}, "armBack": {"dy": -1.599}, "armFront": {"dy": -1.599}, "cape": {"dy": -1.599}, "tail": {"dy": -1.599}, "aura": {"dy": -1.599, "rotDeg": 960.03}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.8975, "ease": "linear", "bones": {"body": {"dy": -1.564}, "armBack": {"dy": -1.564}, "armFront": {"dy": -1.564}, "cape": {"dy": -1.564}, "tail": {"dy": -1.564}, "aura": {"dy": -1.564, "rotDeg": 969.3}, "head": {"dy": -1.6}, "headgear": {"dy": -1.6}}},
+        {"t": 0.925, "ease": "linear", "bones": {"body": {"dy": -1.185}, "armBack": {"dy": -1.185}, "armFront": {"dy": -1.185}, "cape": {"dy": -1.185}, "tail": {"dy": -1.185}, "aura": {"dy": -1.185, "rotDeg": 999.0}, "head": {"dy": -1.36}, "headgear": {"dy": -1.36}}},
+        {"t": 0.935, "ease": "linear", "bones": {"body": {"dy": -0.985}, "armBack": {"dy": -0.985}, "armFront": {"dy": -0.985}, "cape": {"dy": -0.985}, "tail": {"dy": -0.985}, "aura": {"dy": -0.985, "rotDeg": 1009.8}, "head": {"dy": -1.185}, "headgear": {"dy": -1.185}}},
+        {"t": 0.94442, "ease": "linear", "bones": {"body": {"dy": -0.786}, "armBack": {"dy": -0.786}, "armFront": {"dy": -0.786}, "cape": {"dy": -0.786}, "tail": {"dy": -0.786}, "aura": {"dy": -0.786, "rotDeg": 1019.97}, "head": {"dy": -0.997}, "headgear": {"dy": -0.997}}},
+        {"t": 0.9625, "ease": "linear", "bones": {"body": {"dy": -0.415}, "armBack": {"dy": -0.415}, "armFront": {"dy": -0.415}, "cape": {"dy": -0.415}, "tail": {"dy": -0.415}, "aura": {"dy": -0.415, "rotDeg": 1039.5}, "head": {"dy": -0.615}, "headgear": {"dy": -0.615}}},
+        {"t": 0.9725, "ease": "linear", "bones": {"body": {"dy": -0.24}, "armBack": {"dy": -0.24}, "armFront": {"dy": -0.24}, "cape": {"dy": -0.24}, "tail": {"dy": -0.24}, "aura": {"dy": -0.24, "rotDeg": 1050.3}, "head": {"dy": -0.415}, "headgear": {"dy": -0.415}}},
+        {"t": 1.0, "ease": "linear", "bones": {"aura": {"rotDeg": 1080.0}, "head": {"dy": -0.036}, "headgear": {"dy": -0.036}}}
       ]
     }
   }

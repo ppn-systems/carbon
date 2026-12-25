@@ -23,6 +23,8 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Races;
+using Nalix.SDK.Options;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Menu;
@@ -357,6 +359,23 @@ internal sealed class MenuFlow : IDisposable
     /// Enters the authoritative world from the saved profile and reports whether creation hit a name conflict (ADR-075).
     /// </summary>
     internal async Task<WorldEntryOutcome> EnterWorldFromProfileAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            return await this.EnterProfileCharacterAsync(ct).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            // The character list is a stream; entering and creating report their own silence.
+            return new WorldEntryOutcome(false, GameText.Get("auth.no_answer"));
+        }
+        catch (RequestRejectedException ex)
+        {
+            return new WorldEntryOutcome(false, RequestRejections.EnterFailureText(ex));
+        }
+    }
+
+    private async Task<WorldEntryOutcome> EnterProfileCharacterAsync(CancellationToken ct)
     {
         UiSettings profile = this.LoadProfileSettings();
         RaceCatalog? races = this.Session.Races.Current;

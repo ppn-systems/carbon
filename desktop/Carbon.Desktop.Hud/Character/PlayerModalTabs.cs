@@ -25,14 +25,11 @@ internal static class PlayerModalTabs
     private const float BaseHotbarGap = 18f;
     private const float BaseBottomPad = 20f;
 
-    private const float CompactSlotSize = 56f;
-    private const float CompactSlotGap = 5f;
-    private const float CompactSidePad = 18f;
-    private const float CompactHeaderBandH = 38f;
-    private const float CompactDollStageH = 192f;
-    private const float CompactSectionGap = 10f;
-    private const float CompactHotbarGap = 14f;
-    private const float CompactBottomPad = 16f;
+    private const float CharacterPanelW = 580f;
+    private const float CharacterPanelH = 504f;
+    private const float CharacterSidePad = 18f;
+    private const float CharacterHeaderBandH = 38f;
+    private const float CharacterBottomPad = 16f;
 
     private const float CraftingPanelW = 640f;
     private const float CraftingPanelH = 496f;
@@ -91,71 +88,9 @@ internal static class PlayerModalTabs
             contentH);
     }
 
+    /// <summary>Computes the character window layout.</summary>
     public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight) =>
-        ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: false);
-
-    /// <summary>
-    /// Computes the Bag/Armor window layout, expanding cleanly (<c>644x504</c> unscaled) in Creative Mode for the
-    /// right-hand scrollbar and Destroy-Item gutter while keeping <see cref="PlayerModalLayout.ContentW"/> fixed
-    /// for all 9 hotbar/catalog columns and reserving top headroom for protruding Minecraft tabs (ADR-078).
-    /// </summary>
-    public static PlayerModalLayout ComputeInventoryLayout(int viewportWidth, int viewportHeight, bool showCreativeCatalog)
-    {
-        const float unscaledLeftContentW = (9f * CompactSlotSize) + (8f * CompactSlotGap); // 544
-        float unscaledPanelW = showCreativeCatalog
-            ? (CompactSidePad * 2f) + unscaledLeftContentW + Inventory.CreativeCatalogLayout.BaseRightGutter // 644
-            : unscaledLeftContentW + (CompactSidePad * 2f); // 580
-        const float unscaledBagH = (3f * CompactSlotSize) + (2f * CompactSlotGap); // 178
-        const float unscaledContentH = CompactDollStageH + CompactSectionGap + unscaledBagH + CompactHotbarGap + CompactSlotSize; // 450
-        const float unscaledPanelH = CompactHeaderBandH + unscaledContentH + CompactBottomPad; // 504
-        float unscaledTotalH = showCreativeCatalog
-            ? unscaledPanelH + Inventory.CreativeCatalogLayout.BaseTabProtrude
-            : unscaledPanelH;
-
-        float fitW = viewportWidth > 0 ? MathF.Max(0.45f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
-        float fitH = viewportHeight > 0 ? MathF.Max(0.45f, (viewportHeight - 32f) / unscaledTotalH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
-        const float textScale = 1.0f;
-        const float titleScale = 1.15f;
-
-        float slotSize = MathF.Round(CompactSlotSize * scale);
-        float slotGap = MathF.Round(CompactSlotGap * scale);
-        float contentW = (9f * slotSize) + (8f * slotGap);
-        float sidePad = MathF.Round(CompactSidePad * scale);
-        float panelW = showCreativeCatalog
-            ? contentW + (sidePad * 2f) + MathF.Round(Inventory.CreativeCatalogLayout.BaseRightGutter * scale)
-            : contentW + (sidePad * 2f);
-
-        float headerBandH = MathF.Round(CompactHeaderBandH * scale);
-        float dollH = MathF.Round(CompactDollStageH * scale);
-        float sectionGap = MathF.Round(CompactSectionGap * scale);
-        float bagH = (3f * slotSize) + (2f * slotGap);
-        float hotbarGap = MathF.Round(CompactHotbarGap * scale);
-        float contentH = dollH + sectionGap + bagH + hotbarGap + slotSize;
-        float bottomPad = MathF.Round(CompactBottomPad * scale);
-        float panelH = headerBandH + contentH + bottomPad;
-
-        float ox = MathF.Floor((viewportWidth - panelW) * 0.5f);
-        float minTop = showCreativeCatalog
-            ? MathF.Round((Inventory.CreativeCatalogLayout.BaseTabProtrude + 8f) * scale)
-            : 8f;
-        float oy = showCreativeCatalog
-            ? MathF.Max(minTop, MathF.Floor((viewportHeight - panelH + minTop) * 0.5f))
-            : MathF.Max(8f, MathF.Floor((viewportHeight - panelH) * 0.5f));
-
-        return new PlayerModalLayout(
-            scale,
-            textScale,
-            titleScale,
-            ox,
-            oy,
-            panelW,
-            panelH,
-            ox + sidePad,
-            oy + headerBandH,
-            contentW,
-            contentH);
-    }
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CharacterPanelW, CharacterPanelH, CharacterSidePad, CharacterHeaderBandH, CharacterBottomPad);
 
     internal static PlayerModalLayout ComputeLayout(int viewportWidth, int viewportHeight)
     {

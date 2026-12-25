@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +12,6 @@ using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Xunit;
 
@@ -68,11 +68,25 @@ public sealed class AuthServiceParallelAttemptTests
     private static AuthService CreateService(IPasswordHasher hasher)
     {
         IAccountStore accounts = Substitute.For<IAccountStore>();
+        Dictionary<Guid, AccountRecord> found = [];
         _ = accounts.FindByUsernameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             string name = call.Arg<string>();
-            return Task.FromResult<AccountRecord?>(
-                new AccountRecord(new Guid(int.Parse(name.AsSpan(4), System.Globalization.CultureInfo.InvariantCulture) + 1, 0, 0, new byte[8]), name, name, Bytes32.Zero, [2], default, IsBanned: false));
+            Guid id = new(int.Parse(name.AsSpan(4), System.Globalization.CultureInfo.InvariantCulture) + 1, 0, 0, new byte[8]);
+            AccountRecord account = new(id, name, name, new PasswordVerifier(string.Empty), default, IsBanned: false);
+            lock (found)
+            {
+                found[id] = account;
+            }
+
+            return Task.FromResult<AccountRecord?>(account);
+        });
+        _ = accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            lock (found)
+            {
+                return Task.FromResult(found.GetValueOrDefault(call.Arg<Guid>()));
+            }
         });
         return new AuthService(accounts, Substitute.For<ICharacterStore>(), hasher);
     }
@@ -86,13 +100,9 @@ public sealed class AuthServiceParallelAttemptTests
 
         public int VerifyCalls => Volatile.Read(ref _verifyCalls);
 
-        public void HashPassword(string password, out Bytes32 hash, out byte[] salt)
-        {
-            hash = Bytes32.Zero;
-            salt = [2];
-        }
+        public PasswordVerifier Hash(string password) => new(string.Empty);
 
-        public bool Verify(string password, in Bytes32 expectedHash, ReadOnlySpan<byte> salt)
+        public PasswordCheck Verify(string password, PasswordVerifier verifier)
         {
             _ = Interlocked.Increment(ref _verifyCalls);
             if (release is null)
@@ -104,7 +114,7 @@ public sealed class AuthServiceParallelAttemptTests
                 release.Wait(TimeSpan.FromSeconds(30));
             }
 
-            return password == Password;
+            return password == Password ? PasswordCheck.Right : PasswordCheck.Wrong;
         }
     }
 }

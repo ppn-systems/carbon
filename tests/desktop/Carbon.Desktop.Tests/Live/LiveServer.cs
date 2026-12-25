@@ -46,6 +46,8 @@ internal sealed class LiveServer : IAsyncDisposable
     private SocialService _social = null!;
     private NetworkApplication _app = null!;
     private ChatService _chat = null!;
+    private readonly SessionTransportRegistry _transports = new();
+    private ICharacterStore _characters = null!;
 
     private LiveServer()
     {
@@ -55,7 +57,9 @@ internal sealed class LiveServer : IAsyncDisposable
 
     public GameEconomy Economy { get; private set; } = null!;
 
-    public ICharacterStore Characters => _stores.Characters;
+    public ICharacterStore Characters => _characters;
+
+    public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
 
     public ushort TcpPort { get; private set; }
 
@@ -68,10 +72,11 @@ internal sealed class LiveServer : IAsyncDisposable
     /// <summary>Gets the packets that reached a handler.</summary>
     public SentPackets Sent { get; } = new();
 
-    public static async Task<LiveServer> StartAsync()
+    /// <summary>Starts the server; <paramref name="characters"/> may stand in front of the character store.</summary>
+    public static async Task<LiveServer> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null)
     {
         LiveServer server = new();
-        await server.BuildAsync().ConfigureAwait(true);
+        await server.BuildAsync(characters).ConfigureAwait(true);
         return server;
     }
 
@@ -111,11 +116,12 @@ internal sealed class LiveServer : IAsyncDisposable
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
 
-    private async Task BuildAsync()
+    private async Task BuildAsync(Func<ICharacterStore, ICharacterStore>? characters)
     {
         _stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={_dbPath}");
         await _stores.Schema.EnsureAsync().ConfigureAwait(true);
-        SessionTransportRegistry transports = new();
+        _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
+        SessionTransportRegistry transports = _transports;
         WorldOutboundSink sink = new(transports, NullLogger<WorldOutboundSink>.Instance);
         this.TcpPort = FreeTcpPort();
         HostRuntimeOptions options = new()
@@ -143,7 +149,7 @@ internal sealed class LiveServer : IAsyncDisposable
             TileSize = TileSize,
             TickRate = options.TickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
-            CharacterStore = _stores.Characters,
+            CharacterStore = _characters,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,
@@ -201,7 +207,7 @@ internal sealed class LiveServer : IAsyncDisposable
         Pbkdf2PasswordHasher hasher = new();
         LoginAttemptGate attempts = new(new LoginRateLimiter(), TimeProvider.System);
         _auth = new AuthService(
-            _stores.Accounts, _stores.Characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
+            _stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
         PasswordChangeService passwords = new(
             _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
         _app = Startup.Build(

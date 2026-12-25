@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -246,7 +247,7 @@ internal sealed class BuildPaletteWidget
                     _hoveredOrderTool = s_orderTools[i];
                 }
 
-                UiSurface.DrawSlot(spriteBatch, skin, in rect, empty: false, hovered, active ? UiPalette.Ember : default);
+                UiRow.Draw(spriteBatch, skin, in rect, hovered, active);
             }
         }
         else if (construction.StructureDefinitions is { } catalog)
@@ -265,8 +266,11 @@ internal sealed class BuildPaletteWidget
                 bool selected = state.ToolMode == BuildToolMode.Place && state.SelectedStructure == def.Type;
                 bool hovered = mousePos is { } mp && Contains(card, mp);
                 bool hasHammer = i < _cardHasHammer.Length && _cardHasHammer[i];
-                ColorRgba accent = selected ? UiPalette.Ember : (hasHammer ? default : UiPalette.DangerHoverFill);
-                UiSurface.DrawSlot(spriteBatch, skin, in card, empty: false, hovered, accent);
+                UiRow.Draw(spriteBatch, skin, in card, hovered, selected);
+                if (!selected && !hasHammer)
+                {
+                    skin.DrawEdge(spriteBatch, in card, UiSide.Left, UiRow.ChosenBarWidth, UiPalette.DangerHoverFill);
+                }
             }
 
             if (_pageCount > 1)

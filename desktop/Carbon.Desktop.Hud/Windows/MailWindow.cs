@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
@@ -29,8 +30,8 @@ public sealed class MailWindow : HudWindow
         f.DrawScrim(138);
         if (state.DisplayedMail is MailContents mail)
         {
-            MailModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
-            _tooltip.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+            MailModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown, f.AnimTime, f.Quality);
+            _tooltip.Render(in f, mail, state.MailView, f.Mouse);
         }
     }
 
@@ -41,6 +42,15 @@ public sealed class MailWindow : HudWindow
     }
 
     internal override bool Contains(Vector2 mouse, int width, int height) => MailLayout.Contains(mouse, width, height);
+
+    internal override TextFieldBuffer? TextField
+    {
+        get
+        {
+            MailViewState view = _surface.State.MailView;
+            return view.Recipient.IsFocused ? view.Recipient : view.Message.IsFocused ? view.Message : view.Gold;
+        }
+    }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Persistence.Sql;
@@ -16,7 +17,6 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Testing;
 
@@ -35,7 +35,7 @@ public sealed class SavedToolCompatibilityTests
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", Bytes32.Zero, [2], DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Before this tier the wood axe had 120 durability; saves keep the raw id and durability.
             InventoryContainer oldBag = new(PlayerInventoryLayout.TotalCapacity);

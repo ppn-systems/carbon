@@ -1,0 +1,42 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Items;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.Abstractions.Configuration;
+
+namespace Carbon.Desktop.Hud.ItemCells;
+
+/// <summary>The stack under the pointer while it is carried: its icon and its amount.</summary>
+internal static class DragGhost
+{
+    public const float IconSide = 44f;
+    public const byte Alpha = 230;
+
+    public static void DrawIcon(GeometryBatch batch, IVectorArtLibrary? art, in ItemCellState item, Vector2 pointer, float time, GraphicsQuality quality)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (!item.Empty && art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? icon))
+        {
+            GearIcon.Draw(batch, icon, pointer, IconSide, item.Level, item.Glow, time, quality, Alpha);
+        }
+    }
+
+    public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, int amount, Vector2 pointer)
+    {
+        if (amount <= 1)
+        {
+            return;
+        }
+
+        Span<char> text = stackalloc char[12];
+        _ = amount.TryFormat(text, out int length, default, CultureInfo.InvariantCulture);
+        spriteBatch.DrawOutlinedString(font, text[..length], pointer + new Vector2(8f, 5f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
+    }
+}
