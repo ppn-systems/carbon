@@ -690,7 +690,8 @@ internal sealed class BuildPaletteWidget
                 _hoveredStructure = def.Type;
             }
 
-            _cardHasHammer[i] = inventory.IsCreativeBuildMode || inventory.Items.Rules.HasBuildToolForTier(slots, def.ToolTier);
+            _cardHasHammer[i] = inventory.Items.Rules.CanPlaceStructure(
+                slots, inventory.SelectedHotbarSlot, def.Type, def.ToolTier, inventory.IsCreativeBuildMode);
             _cardHasMaterials[i] = inventory.IsCreativeBuildMode || HasAllMaterials(inventory, slots, def.Cost);
         }
 

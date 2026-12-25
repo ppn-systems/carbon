@@ -71,6 +71,7 @@ internal sealed class ServerJoinScene : MenuScene
     private Task? _pendingLeave;
     private bool _signedIn;
     private string? _fileWarning;
+    private string? _refusal;
 
     public ServerJoinScene(MenuFlow flow)
         : base(nameof(ServerJoinScene), flow, "server_join")
@@ -585,18 +586,8 @@ internal sealed class ServerJoinScene : MenuScene
         else
         {
             this.SetStatus(GameText.Get("login.status.signing_in"), isError: false);
-            _pendingAuth = this.SignInWithOptionalForgetAsync(_server, _profileName, _form.Password, _form.RememberMe);
+            _pendingAuth = this.Flow.Session.LoginAsync(_server.Host, _server.Port, _profileName, _form.Password, _cts.Token);
         }
-    }
-
-    private async Task<AuthenticationOutcome> SignInWithOptionalForgetAsync(GameServer server, string username, string password, bool remember)
-    {
-        if (!remember)
-        {
-            await this.Flow.ForgetSignInAsync(server).ConfigureAwait(false);
-        }
-
-        return await this.Flow.Session.LoginAsync(server.Host, server.Port, username, password, _cts.Token).ConfigureAwait(false);
     }
 
     private bool CompletePending(SceneContext context)
@@ -624,6 +615,8 @@ internal sealed class ServerJoinScene : MenuScene
         {
             _pendingStatus = null;
             _busy = false;
+            string? refusal = _refusal;
+            _refusal = null;
             if (statusTask.IsCanceled)
             {
                 this.Fail(GameText.Get("auth.server_unreachable"));
@@ -659,7 +652,7 @@ internal sealed class ServerJoinScene : MenuScene
                     _view.ConfirmField.IsRevealed = false;
                     _form.ResetForMode(ServerJoinMode.Register);
                     _view.SyncFocus();
-                    this.ShowFileWarning();
+                    this.ShowCardNotice(refusal);
                     return false;
 
                 case ProfileAvailability.Registered:
@@ -668,7 +661,7 @@ internal sealed class ServerJoinScene : MenuScene
                     _view.PasswordField.IsRevealed = false;
                     _form.ResetForMode(ServerJoinMode.Login);
                     _view.SyncFocus();
-                    this.ShowFileWarning();
+                    this.ShowCardNotice(refusal);
                     return false;
 
                 case ProfileAvailability.ProtocolMismatch:
@@ -713,6 +706,10 @@ internal sealed class ServerJoinScene : MenuScene
                 {
                     this.BeginProfileProbe();
                 }
+                else if (wasManualToken)
+                {
+                    this.ProbeAfterRefusal(GameText.Get("login.status.auth_error"));
+                }
 
                 return false;
             }
@@ -731,8 +728,13 @@ internal sealed class ServerJoinScene : MenuScene
                         return false;
                     }
 
-                    _busy = false;
-                    this.SetStatus(GameText.Get("login.status.remembered_expired"), isError: true);
+                    this.ProbeAfterRefusal(GameText.Get("login.status.remembered_expired"));
+                    return false;
+                }
+
+                if (wasManualToken)
+                {
+                    this.ProbeAfterRefusal(SignInWording.Of(in result));
                     return false;
                 }
 
@@ -754,6 +756,13 @@ internal sealed class ServerJoinScene : MenuScene
             }
 
             _signedIn = true;
+            // A password sign-in without "Remember me" ends the stored one, now that the password has proven right.
+            if (!wasAutoToken && !wasManualToken && _form.Mode == ServerJoinMode.Login && !_form.RememberMe)
+            {
+                _pendingRevoke = this.Flow.ForgetSignInAsync(_server);
+                _remembered = null;
+            }
+
             _view.PasswordField.Text = string.Empty;
             _view.ConfirmField.Text = string.Empty;
             _view.PasswordField.IsRevealed = false;
@@ -845,7 +854,18 @@ internal sealed class ServerJoinScene : MenuScene
         this.SetStatus(message, isError: true);
     }
 
-    private void ShowFileWarning() => this.SetStatus(_fileWarning ?? string.Empty, isError: _fileWarning is not null);
+    // "Continue as" changed the name, so the card for it (sign in or register) is asked of the server again.
+    private void ProbeAfterRefusal(string refusal)
+    {
+        _refusal = refusal;
+        this.BeginProfileProbe();
+    }
+
+    private void ShowCardNotice(string? refusal)
+    {
+        string? notice = refusal ?? _fileWarning;
+        this.SetStatus(notice ?? string.Empty, isError: notice is not null);
+    }
 
     private void StartWorldEntry()
     {
