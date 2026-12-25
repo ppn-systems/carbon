@@ -99,7 +99,7 @@ public sealed class CommandUxTests
         Populate("/teleport B", serverCommands, context, suggestions, hint);
         suggestions.ConvertAll(static s => s.Token).Should().Equal("Bob");
 
-        string applied = CommandCompletion.Apply("/teleport B", suggestions[0]);
+        (string applied, _) = CommandCompletion.Apply("/teleport B", "/teleport B".Length, suggestions[0]);
         applied.Should().Be("/teleport Bob ");
     }
 

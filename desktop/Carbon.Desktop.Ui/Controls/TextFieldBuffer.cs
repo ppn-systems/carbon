@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Text;
 
 namespace Carbon.Desktop.Ui.Controls;
@@ -96,14 +95,7 @@ public sealed class TextFieldBuffer(int maxLength, TextLetterFilter? filter = nu
             return false;
         }
 
-        int lastStart = 0;
-        TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(_text);
-        while (enumerator.MoveNext())
-        {
-            lastStart = enumerator.ElementIndex;
-        }
-
-        _buffer.Length = lastStart;
+        _buffer.Length = LetterBoundaries.Before(_text, _text.Length);
         _caretTimer = 0f;
         this.Publish(_buffer.ToString());
         this.Typed?.Invoke();

@@ -15,6 +15,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
+using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -58,10 +59,12 @@ public sealed class HeldBackspaceTests : IDisposable
         TextEntry entry = new(_world, _state, _hud.Input, new UiSettings());
 
         entry.Press(new EditingKeyPress(EditingKey.Backspace));
-        entry.Step(backspacePressed: true, backspaceDown: true, dt: 0.016f);
+        bool[] down = new bool[512];
+        down[(int)Key.Backspace] = true;
+        entry.Step(new KeyboardSnapshot(down, new bool[512]), 0.016f);
         for (float held = 0f; held < KeyRepeat.Delay * 2f; held += 0.016f)
         {
-            entry.Step(backspacePressed: false, backspaceDown: true, dt: 0.016f);
+            entry.Step(new KeyboardSnapshot(down, down), 0.016f);
         }
 
         buffer.Text.Length.Should().BeLessThan(4);
