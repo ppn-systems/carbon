@@ -32,6 +32,9 @@ internal sealed class RainSplashes
     // The turn each place was chosen for; no turn is negative, so zero marks a place never chosen.
     private readonly int[] _chosen = new int[Places];
 
+    // The tiles whose roofs the world has already been asked about, and for which buildings.
+    private (ChunkWorld2D? World, int Revision, int Left, int Top, int Right, int Bottom) _asked;
+
     /// <summary>Gets where place <paramref name="i"/> is now and how old its drop is, in seconds.</summary>
     public (Vector2 At, float Age) PlaceOf(int i, float time, in RectangleF window)
     {
@@ -62,6 +65,11 @@ internal sealed class RainSplashes
         int count = (int)MathF.Round(Places * Math.Clamp(amount, 0f, 1f));
         float cell = WildPixels.Of(batch);
         float tileSize = chunkWorld.TileSize;
+        if (count > 0)
+        {
+            this.AskRoofs(chunkWorld, in view);
+        }
+
         for (int i = 0; i < count; i++)
         {
             (Vector2 at, float age) = this.PlaceOf(i, time, in view);
@@ -80,6 +88,33 @@ internal sealed class RainSplashes
             else if (age < LandSeconds)
             {
                 DrawDrop(batch, origin, age / LandSeconds, cell);
+            }
+        }
+    }
+
+    // The world remembers each answer and allocates to do so. A drop lands on a new tile every turn, so all the tiles in
+    // view are asked at once when the view or the buildings change, and a still view allocates nothing afterwards.
+    private void AskRoofs(ChunkWorld2D chunkWorld, in RectangleF view)
+    {
+        float tileSize = chunkWorld.TileSize;
+        (ChunkWorld2D, int, int, int, int, int) now = (
+            chunkWorld,
+            chunkWorld.Buildings.Revision,
+            (int)MathF.Floor(view.X / tileSize),
+            (int)MathF.Floor(view.Y / tileSize),
+            (int)MathF.Floor((view.X + view.Width) / tileSize),
+            (int)MathF.Floor((view.Y + view.Height) / tileSize));
+        if (now == _asked)
+        {
+            return;
+        }
+
+        _asked = now;
+        for (int ty = _asked.Top; ty <= _asked.Bottom; ty++)
+        {
+            for (int tx = _asked.Left; tx <= _asked.Right; tx++)
+            {
+                _ = chunkWorld.Buildings.IsRoofedAt(tx, ty);
             }
         }
     }
