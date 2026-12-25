@@ -38,7 +38,8 @@ public sealed class SkillMasterWindow : HudWindow
         _lastAlpha = f.TransitionAlpha;
         f.DrawScrim(138);
         Vector2? mouse = _confirm.IsOpen ? null : f.Mouse;
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, mouse, _surface.State.PointerDown);
+        HudWindowFrame behind = f with { Mouse = mouse };
+        _widget.Render(in behind, _surface.State.PointerDown);
         _confirm.Draw(in f, _surface.State.PointerDown);
     }
 
@@ -105,23 +106,12 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(width, height);
         if (_confirm.IsOpen)
         {
             _confirm.CollectFocus(targets, width, height);
             return;
         }
 
-        targets.Add(ClassSkillsLayout.GetTabRect(in layout, 0));
-        targets.Add(ClassSkillsLayout.GetTabRect(in layout, 1));
-        for (int i = 0; i < ClassSkillsLayout.MaxRenderedCards; i++)
-        {
-            targets.Add(ClassSkillsLayout.GetTrainButtonRect(in layout, i));
-        }
-
-        targets.Add(SkillMasterModalWidget.GetShopButtonRect(in layout));
-        targets.Add(SkillMasterModalWidget.GetCancelButtonRect(in layout));
-        targets.Add(SkillMasterModalWidget.GetSkipButtonRect(in layout));
-        targets.Add(SkillMasterModalWidget.GetCloseRect(in layout));
+        SkillMasterModalWidget.CollectFocus(targets, width, height);
     }
 }

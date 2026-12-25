@@ -39,14 +39,14 @@ public sealed class CharacterSkillNightGlassTests
     }
 
     [Fact]
-    public void SkillMasterTrainButtons_SitUnderTheTextRowsAndTheCardsClearTheStrip()
+    public void SkillMasterTrainButtons_SitBesideTheNameAndTheCardsClearTheStrip()
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF card = ClassSkillsLayout.GetCardRect(in layout, 0);
         RectangleF button = ClassSkillsLayout.GetTrainButtonRect(in layout, 0);
 
-        button.Y.Should().BeGreaterThanOrEqualTo(card.Y + 38f, "the name and summary rows use the card's whole width");
-        button.Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
+        button.Y.Should().BeGreaterThanOrEqualTo(card.Y);
+        button.Bottom.Should().BeLessThanOrEqualTo(card.Y + 28f, "the summary and requirement rows below use the card's whole width");
         button.Right.Should().BeLessThanOrEqualTo(card.Right);
         ClassSkillsLayout.GetCardRect(in layout, ClassSkillsLayout.MaxRenderedCards - 1).Bottom
             .Should().BeLessThanOrEqualTo(ClassSkillsLayout.GetBarStripRect(in layout).Y);

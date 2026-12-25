@@ -25,9 +25,9 @@ public sealed class SkillTooltipTests
 
         tooltip.Update(skill, 1, 200f, 100f, progression).Should().BeTrue();
 
-        tooltip.Lines.Should().HaveCount(7);
+        tooltip.Lines.Should().HaveCount(8);
         tooltip.Lines[0].Text.Should().Be(GameText.Get("skill." + skill.Code + ".name"));
-        tooltip.Lines[0].FontRole.Should().Be(GameFontRole.Arcane);
+        tooltip.Lines[0].FontRole.Should().Be(GameFontRole.Ui);
         tooltip.Lines[1].Text.Should().Be(GameText.Format("hud.skills.tip_kind_active", new TextArg("rank", 1), new TextArg("max", skill.MaxRank)));
         tooltip.Lines[1].Color.Should().Be(UiPalette.TextMuted);
         tooltip.Lines[2].FontRole.Should().Be(GameFontRole.Numeric);

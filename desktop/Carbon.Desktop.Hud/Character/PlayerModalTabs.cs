@@ -40,7 +40,7 @@ internal static class PlayerModalTabs
 
     /// <summary>Computes the compact Class Skills window layout harmonized with Inventory and Crafting.</summary>
     public static PlayerModalLayout ComputeSkillsLayout(int viewportWidth, int viewportHeight) =>
-        ComputeFixedPanelLayout(viewportWidth, viewportHeight, SkillsPanelW, SkillsPanelH, 14f, 36f, 14f);
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, SkillsPanelW, SkillsPanelH, UiMetrics.WindowInset, UiMetrics.WindowContentTop, UiMetrics.WindowInset);
 
     private static PlayerModalLayout ComputeFixedPanelLayout(
         int viewportWidth,

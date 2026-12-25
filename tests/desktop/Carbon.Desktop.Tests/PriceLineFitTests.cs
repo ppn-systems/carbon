@@ -241,15 +241,14 @@ public sealed class PriceLineFitTests
 
         ProgressionConfig config = ProgressionConfig.LoadShippedDefaults();
         config.SkillTraining.TryGetScaled(7, 2, out ulong power, out ulong potential, out int seconds, out _, out _).Should().BeTrue();
-        RectangleF card = ClassSkillsLayout.GetCardRect(in skills, 0);
-        float left = card.X + 52f + 14f;
+        RectangleF text = ClassSkillsLayout.GetCardTextRect(in skills, 0);
         yield return (
             GameText.Format(
                 "skill_master.req_line",
                 new TextArg("power", PowerNumberFormatter.FormatCompact(power)),
                 new TextArg("tn", PowerNumberFormatter.FormatCompact(potential)),
                 new TextArg("time", PowerNumberFormatter.FormatDuration(seconds))),
-            ClassSkillsLayout.GetTrainButtonRect(in skills, 0).X - left - 4f,
+            text.Width,
             Small);
     }
 
