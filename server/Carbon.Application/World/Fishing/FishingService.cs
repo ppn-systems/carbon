@@ -264,9 +264,6 @@ internal sealed class FishingService
                 FishingDriftTolerance * FishingDriftTolerance;
     }
 
-    /// <inheritdoc/>
-    public void CancelCast(PlayerState state) => this.EndLocked(state, FishingPhase.Cancelled);
-
     /// <summary>Ends a cast that something broke. Call under the world lock.</summary>
     public void CancelCastLocked(PlayerState state) => this.EndLocked(state, FishingPhase.Cancelled);
 

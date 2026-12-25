@@ -352,9 +352,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Discovered = (state, deed, subject) => this.OnAchievementDeedLocked(state, deed, subject),
         };
-        Hosting.Late<Persistence.CharacterPersistenceService> persistence = new();
+        _needs = new NeedsService(
+            _simulation,
+            _chunkWorld.Buildings,
+            this.TileSize,
+            _tables,
+            dependencies.NeedsConfig,
+            dependencies.FoodCatalog,
+            _entropy);
+        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
+        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         Hosting.Late<Quests.QuestService> questLog = new();
-        _changes = new Persistence.CharacterChanges(persistence, _codex, questLog);
+        _changes = new Persistence.CharacterChanges(_persistence, _codex, questLog);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -387,6 +396,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // The rewards are built further down, so these bind when they run.
             (attacker, monster, position) => _rewards!.OnKilled(attacker, monster, position), _clock, _enchantHooks,
             (attacker, monster, damage, killed) => _rewards!.OnDamaged(attacker, monster, damage, killed));
+        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, _clock, this.TickRate, _tables);
+        _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, _clock, this);
+        _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, _tables, _clock);
+        _power = new Progression.PowerAwardService(_simulation, _progressionService, _updates);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
             _tables, _outbound, _flusher.MarkTileDirty, this.AppendTileRecipientsLocked, this.IsWithinInteractRangeLocked, _clock, _changes);
@@ -411,8 +424,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _wear.WearActiveTool,
             (state, xp) =>
             {
-                // Power awards are built further down, so this binds when it runs.
-                _power!.Grant(state, xp);
+                _power.Grant(state, xp);
                 _changes.MarkDirty(state, inventoryChanged: false);
             })
         {
@@ -420,16 +432,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, _ids, new ProjectileHits(this));
 
-        _needs = new NeedsService(
-            _simulation,
-            _chunkWorld.Buildings,
-            this.TileSize,
-            _tables,
-            dependencies.NeedsConfig,
-            dependencies.FoodCatalog,
-            _entropy);
         _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
-        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, _clock);
         _linger = new Players.LingerService(
             _players, this, !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
@@ -456,12 +459,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _playerEntry = new PlayerEntryService(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
-        _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, _clock, this.TickRate, _tables);
-        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
-        persistence.Set(_persistence);
-        _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, _clock, this);
-        _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, _tables, _clock);
-        _power = new Progression.PowerAwardService(_simulation, _progressionService, _updates);
         _commandExecutor = new WorldCommandExecutor(this);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, _clock, _tables, _outbound, this.OnPlayerTradedLocked, _logger,
@@ -591,10 +588,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _luckyWheel = new LuckyWheel.LuckyWheelService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _tables, _entropy, _outbound, _outboundSink,
             _clock, _changes, this, _updates);
-        Hosting.Late<WorldBoss.WorldBossService> boss = new();
+        _worldBoss = new WorldBoss.WorldBossService(
+            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
+            _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
+            this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, this,
+            this, _power, () => this.Notices, _chat, _area)
+        {
+            CountedAsKind = this.CountBossKindLocked,
+        };
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
-            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, this, boss, this);
+            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, this, _worldBoss, this);
         _arenas = new Arenas.ArenaGrounds(
             _actorsByNetworkId, _simulation, _creatures, _creatureCatalog, this.TileSize, WorldLayers.Monster, WorldLayers.Player, this);
         _tower = new Tower.TowerService(
@@ -630,15 +634,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Doors = _shutdownDoors,
         };
-        _worldBoss = new WorldBoss.WorldBossService(
-            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
-            _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
-            this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, this,
-            this, _power, () => this.Notices, _chat, _area)
-        {
-            CountedAsKind = this.CountBossKindLocked,
-        };
-        boss.Set(_worldBoss);
         _pets = new Pets.PetService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
             _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, _tables, _ids, _entropy, _outbound,

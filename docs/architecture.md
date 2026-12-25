@@ -12,7 +12,7 @@ A feature that needs what one class owns takes that class. A narrow interface in
 
 | Interface | What it does | Served by |
 | :--- | :--- | :--- |
-| `IWorldClock` | Reads the current tick and whether commands are draining | world |
+| `IWorldClock` | Reads the current tick and whether commands are draining | `WorldTickClock` |
 | `ICharacterChanges` | Marks a character changed | `CharacterChanges` |
 | `IBagLocks` | Says whether a bag is frozen | world |
 | `IPlayerDeeds` | Counts deeds for achievements and quests | world |
