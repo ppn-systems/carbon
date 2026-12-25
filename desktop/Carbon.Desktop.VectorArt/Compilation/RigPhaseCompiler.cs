@@ -27,9 +27,9 @@ internal sealed class RigPhaseCompiler
         _filePath = filePath;
         foreach (CvgShapeDto shape in rig.Shapes)
         {
-            if (shape.Tag is not (null or SecondKey or RageKey or IntactTag))
+            if (shape.Tag is not (null or SecondKey or RageKey or IntactTag or RigNightCompiler.SparkTag or RigNightCompiler.DayTag))
             {
-                throw new InvalidDataException($"Rig '{rig.Id}' shape tag '{shape.Tag}' must be {SecondKey}, {RageKey} or {IntactTag} in {filePath}");
+                throw new InvalidDataException($"Rig '{rig.Id}' shape tag '{shape.Tag}' must be {SecondKey}, {RageKey}, {IntactTag}, {RigNightCompiler.SparkTag} or {RigNightCompiler.DayTag} in {filePath}");
             }
         }
 
@@ -50,7 +50,7 @@ internal sealed class RigPhaseCompiler
     {
         Dictionary<string, string>? swaps = null;
         _ = _rig.PhasePalettes?.TryGetValue(phase == RigPhase.Rage ? RageKey : SecondKey, out swaps);
-        if (swaps is null && !_rig.Shapes.Exists(static s => s.Tag is not null))
+        if (swaps is null && !_rig.Shapes.Exists(static s => s.Tag is SecondKey or RageKey or IntactTag))
         {
             return null;
         }

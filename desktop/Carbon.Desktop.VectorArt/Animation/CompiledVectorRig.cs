@@ -18,6 +18,7 @@ namespace Carbon.Desktop.VectorArt.Animation;
 /// </summary>
 public sealed class CompiledVectorRig
 {
+    private CompiledVectorShape[]? _lowShapes;
     private readonly Vector2[] _bonePivots;
     private readonly Dictionary<string, CompiledVectorAnimation> _animations;
 
@@ -91,6 +92,7 @@ public sealed class CompiledVectorRig
 
         CompiledVectorRig copy = (CompiledVectorRig)this.MemberwiseClone();
         copy.Shapes = [.. kept];
+        copy._lowShapes = null;
         copy.SouthPortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.South, copy.DesignHeight);
         copy.SidePortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.Side, copy.DesignHeight);
         copy.NorthPortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.North, copy.DesignHeight);
@@ -136,6 +138,16 @@ public sealed class CompiledVectorRig
 
     /// <summary>Ordered vector primitives composing the rig.</summary>
     public CompiledVectorShape[] Shapes { get; private set; }
+
+    /// <summary>Gets the calm shapes without the passing ones (sparks), which the Low preset draws.</summary>
+    public CompiledVectorShape[] LowShapes
+    {
+        get => _lowShapes ?? this.Shapes;
+        init => _lowShapes = value;
+    }
+
+    /// <summary>Gets what the rig wears after dark (<c>afterDark</c>), or <see langword="null"/> when it changes nothing.</summary>
+    public CompiledRigDress? Night { get; init; }
 
     /// <summary>Gets the highest point the head, headgear, body and cape draw, in rig units (negative is up).</summary>
     public float DrawnTop { get; init; }

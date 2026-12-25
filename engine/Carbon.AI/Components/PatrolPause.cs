@@ -12,20 +12,4 @@ public readonly record struct PatrolPause(uint ShortestTicks, uint LongestTicks)
 {
     /// <summary>The rest of a patroller that was given no range.</summary>
     public const uint BriefTicks = 20;
-
-    /// <summary>Gets the length of the rest that <paramref name="entityId"/> takes from <paramref name="tickIndex"/> on.</summary>
-    public uint TicksFor(ulong tickIndex, int entityId)
-    {
-        if (this.LongestTicks == 0U)
-        {
-            return BriefTicks;
-        }
-
-        // SplitMix64 over both, so neighbours that arrive on one tick do not set off together.
-        ulong mixed = unchecked((tickIndex * 0x9E3779B97F4A7C15UL) ^ ((uint)entityId * 0xBF58476D1CE4E5B9UL));
-        mixed = unchecked((mixed ^ (mixed >> 31)) * 0x94D049BB133111EBUL);
-        mixed ^= mixed >> 29;
-        ulong span = this.LongestTicks > this.ShortestTicks ? this.LongestTicks - this.ShortestTicks + 1UL : 1UL;
-        return this.ShortestTicks + (uint)(mixed % span);
-    }
 }

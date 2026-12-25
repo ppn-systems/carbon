@@ -184,7 +184,20 @@ public static class VectorRigRenderer
 
         // A phased boss swaps its whole shape list; the Low preset keeps the palette and leaves the tagged shapes out.
         RigPhaseArt? phase = rig.ArtFor(RigOverlayPainter.PhaseOf(overlays));
-        CompiledVectorShape[] shapes = phase is null ? rig.Shapes : batch.MinLineThickness > 0f ? phase.Shapes : phase.LowShapes;
+        bool full = batch.MinLineThickness > 0f;
+        CompiledVectorShape[] shapes;
+        if (phase is not null)
+        {
+            shapes = full ? phase.Shapes : phase.LowShapes;
+        }
+        else if ((overlays & RigOverlay.AfterDark) != 0 && rig.Night is { } night)
+        {
+            shapes = full ? night.Shapes : night.LowShapes;
+        }
+        else
+        {
+            shapes = full ? rig.Shapes : rig.LowShapes;
+        }
 
         // The leading root shapes are the ground shadow: flames stand on it and behind everything else.
         int ground = 0;

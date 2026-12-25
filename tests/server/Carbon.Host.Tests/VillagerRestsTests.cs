@@ -27,6 +27,33 @@ public sealed class VillagerRestsTests
     [Fact]
     public void A_villager_rests_between_five_and_twelve_seconds()
     {
+        (WorldSimulation simulation, Entity villager) = SpawnVillager();
+        simulation.Entities.GetComponent<AiBrainComponent>(villager).Pause.Should().Be(new PatrolPause(150U, 360U));
+
+        List<int> rests = Rests(simulation, villager);
+
+        rests.Count.Should().BeGreaterThan(20);
+        // The tick it arrives on and the tick it sets off on stand beside the rest itself.
+        rests.Should().OnlyContain(rest => rest >= 5 * TickRate && rest <= (12 * TickRate) + 2);
+        (rests.Max() - rests.Min()).Should().BeGreaterThan(3 * TickRate, "each rest is drawn anew");
+    }
+
+    [Fact]
+    public void A_patroller_given_no_range_stops_for_twenty_ticks()
+    {
+        (WorldSimulation simulation, Entity villager) = SpawnVillager();
+        AiBrainComponent brain = simulation.Entities.GetComponent<AiBrainComponent>(villager);
+        simulation.Entities.SetComponent(villager, brain with { Pause = default, PatrolWaitTicks = 0U });
+
+        List<int> rests = Rests(simulation, villager);
+
+        rests.Count.Should().BeGreaterThan(200);
+        rests.Min().Should().BeInRange(20, 22);
+        rests.Order().ElementAt(rests.Count / 2).Should().BeInRange(20, 22);
+    }
+
+    private static (WorldSimulation Simulation, Entity Villager) SpawnVillager()
+    {
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
         WorldSimulation simulation = new(TickRate) { WorldPhysics = chunks };
         simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody()));
@@ -38,8 +65,12 @@ public sealed class VillagerRestsTests
         chunks.UpdateAroundPosition(home, chunkRadius: 2, evictionRadius: 8);
         _ = spawner.Spawn(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
-        simulation.Entities.GetComponent<AiBrainComponent>(villager).Pause.Should().Be(new PatrolPause(150U, 360U));
+        return (simulation, villager);
+    }
 
+    // The ticks the villager stands between two walks, over ten minutes.
+    private static List<int> Rests(WorldSimulation simulation, Entity villager)
+    {
         List<int> rests = [];
         int still = 0;
         bool walked = false;
@@ -63,19 +94,7 @@ public sealed class VillagerRestsTests
             }
         }
 
-        rests.Count.Should().BeGreaterThan(20);
-        // The tick it arrives on and the tick it sets off on stand beside the rest itself.
-        rests.Should().OnlyContain(rest => rest >= 5 * TickRate && rest <= (12 * TickRate) + 2);
-        (rests.Max() - rests.Min()).Should().BeGreaterThan(3 * TickRate, "each rest is drawn anew");
-    }
-
-    [Fact]
-    public void A_patroller_given_no_range_stops_for_twenty_ticks()
-    {
-        for (ulong tick = 0; tick < 200UL; tick++)
-        {
-            default(PatrolPause).TicksFor(tick, (int)tick % 7).Should().Be(20U);
-        }
+        return rests;
     }
 
     private sealed class UnhinderedBody : IAiBody

@@ -62,7 +62,23 @@ internal sealed class PatrolState : IAiState
         brain = brain with
         {
             PatrolDestination = chosen,
-            PatrolWaitTicks = brain.Pause.TicksFor(context.TickIndex, context.Entity.Id)
+            PatrolWaitTicks = RestTicks(brain.Pause, context.TickIndex, context.Entity.Id)
         };
+    }
+
+    // How long the rest that begins now lasts.
+    private static uint RestTicks(PatrolPause pause, ulong tickIndex, int entityId)
+    {
+        if (pause.LongestTicks == 0U)
+        {
+            return PatrolPause.BriefTicks;
+        }
+
+        // SplitMix64 over both, so neighbours that arrive on one tick do not set off together.
+        ulong mixed = unchecked((tickIndex * 0x9E3779B97F4A7C15UL) ^ ((uint)entityId * 0xBF58476D1CE4E5B9UL));
+        mixed = unchecked((mixed ^ (mixed >> 31)) * 0x94D049BB133111EBUL);
+        mixed ^= mixed >> 29;
+        ulong span = pause.LongestTicks > pause.ShortestTicks ? pause.LongestTicks - pause.ShortestTicks + 1UL : 1UL;
+        return pause.ShortestTicks + (uint)(mixed % span);
     }
 }

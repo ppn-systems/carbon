@@ -190,6 +190,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             }
             else if (remote.Kind == EntityKind.Npc)
             {
+                overlays = isNight ? RigOverlay.AfterDark : RigOverlay.None;
                 if (jumpHeight > 1.5f)
                 {
                     clip = "idle";
