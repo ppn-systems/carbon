@@ -15,6 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -315,6 +316,7 @@ public sealed class SeasonWorldTests
             this.Clock = new Clock(vietnamNow);
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,

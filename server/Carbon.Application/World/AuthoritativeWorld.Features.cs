@@ -409,7 +409,7 @@ public sealed partial class AuthoritativeWorld :
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!this.IsArenaWorld && !this.IsWarWorld)
         {
-            _riftPayouts.PayLocked(_players, this, this, _outbound, _currentTick);
+            _riftPayouts.PayLocked(_players, this, this, this, _outbound, _currentTick);
         }
     }
 
@@ -1537,6 +1537,15 @@ public sealed partial class AuthoritativeWorld :
             // The next entry reads again, and clearing the floor or tier reports it anyway.
             _logger.StoreFailed(ex, "Quest best");
             return 0;
+        }
+    }
+
+    /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>
+    public OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber)
+    {
+        lock (_gate)
+        {
+            return _worldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
         }
     }
 

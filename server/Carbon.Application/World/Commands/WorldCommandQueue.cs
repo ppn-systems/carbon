@@ -74,6 +74,10 @@ internal sealed class WorldCommandQueue
         bool flag) =>
         this.EnqueueAsync(new WorldCommand(kind, connectionId, tileX, tileY, StructureKind.None, StructureRotation.North, flag ? (ushort)1 : (ushort)0, 0, 0, 0, null!));
 
+    /// <summary>Queues a command about one slot of a board or panel that stands on a tile.</summary>
+    public ValueTask<WorldMutationOutcome> SubmitTileSlotAsync(WorldCommandKind kind, ulong connectionId, int tileX, int tileY, ushort slot, int arg2) =>
+        this.EnqueueAsync(new WorldCommand(kind, connectionId, tileX, tileY, StructureKind.None, StructureRotation.North, slot, 0, arg2, 0, null!));
+
     /// <summary>Queues a command carrying an arbitrary payload and a boolean flag stored in <c>Arg0</c>.</summary>
     public ValueTask<WorldMutationOutcome> SubmitPayloadFlagAsync(
         WorldCommandKind kind,

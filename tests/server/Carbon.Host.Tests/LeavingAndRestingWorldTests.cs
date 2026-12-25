@@ -12,6 +12,7 @@ using Carbon.Application.World.Players;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -73,6 +74,7 @@ public sealed class LeavingAndRestingWorldTests
         WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
         WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,

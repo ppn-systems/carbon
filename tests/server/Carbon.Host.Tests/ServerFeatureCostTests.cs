@@ -12,6 +12,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -72,6 +73,7 @@ public sealed class ServerFeatureCostTests
         chunks.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([]));
         WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldSeed = 1337UL,
             TileSize = 32f,
             Frequency = 0.0008f,
