@@ -56,7 +56,6 @@ public sealed class WorldCompositionTests
     {
         ["HeldCharacterSettlement"] = 2,
         ["MailService"] = 2,
-        ["SocialService"] = 2,
         ["EntityHandlers"] = 3,
         ["IdentityHandlers"] = 3,
         ["ItemHandlers"] = 7,

@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Achievements;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
@@ -48,24 +47,7 @@ internal sealed class SocialState : IDisposable
 
     public SocialSaveQueue Saves { get; }
 
-    // One per guild: vault operations (ADR-085) and membership changes take turns. Taken before Gate, never under it.
-    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _guildLocks = new();
-
-    public async Task<SemaphoreSlim> LockGuildAsync(Guid guildId)
-    {
-        SemaphoreSlim guildLock = _guildLocks.GetOrAdd(guildId, static _ => new SemaphoreSlim(1, 1));
-        await guildLock.WaitAsync().ConfigureAwait(false);
-        return guildLock;
-    }
-
-    public void Dispose()
-    {
-        _saveGate.Dispose();
-        foreach (SemaphoreSlim guildLock in _guildLocks.Values)
-        {
-            guildLock.Dispose();
-        }
-    }
+    public void Dispose() => _saveGate.Dispose();
 
     /// <summary>Writes the queued saves; see <see cref="SocialSaveQueue.DrainAsync"/>.</summary>
     public async Task DrainSavesAsync(bool retry = false)
@@ -91,6 +73,14 @@ internal sealed class SocialState : IDisposable
     /// <summary>Whether this member is still the session of its connection; call it under <see cref="Gate"/>.</summary>
     public bool IsCurrentLocked(SocialMember member) =>
         this.ByConnection.TryGetValue(member.ConnectionId, out SocialMember? current) && current == member;
+
+    public void NotifyAll(List<ulong> recipients, SystemNoticeKind kind, params string[] args)
+    {
+        for (int i = 0; i < recipients.Count; i++)
+        {
+            this.Notices.Notify(recipients[i], kind, args);
+        }
+    }
 
     public ValueTask RefuseAsync(ulong connectionId, SystemNoticeKind kind, params string[] args)
     {
