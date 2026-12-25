@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -23,7 +24,7 @@ public sealed class BountyRefusalTests
     [InlineData(OpStatus.Forbidden, BountyRefusal.NotPossible)]
     public void OnStatus_ARefusalWithContracts_ShowsItUntilTheNextGoodAnswer(OpStatus status, BountyRefusal shown)
     {
-        BountySession session = new(static () => null);
+        BountySession session = new(Outbox.Offline);
 
         Apply(session, status, 1);
 
@@ -38,7 +39,7 @@ public sealed class BountyRefusalTests
     [Fact]
     public void OnStatus_ARefusalWithoutContracts_KeepsTheBoardAndSaysWhy()
     {
-        BountySession session = new(static () => null);
+        BountySession session = new(Outbox.Offline);
         Apply(session, OpStatus.Ok, slots: 1);
 
         Apply(session, OpStatus.NotFound, slots: 0);
@@ -52,7 +53,7 @@ public sealed class BountyRefusalTests
     [InlineData(false)]
     public void WalletFull_BeforeOrAfterTheAnswer_SaysThereIsNoRoom(bool noticeFirst)
     {
-        BountySession session = new(static () => null);
+        BountySession session = new(Outbox.Offline);
         using SystemNotice notice = new() { Kind = SystemNoticeKind.WalletFull, Args = ["gold", "20"] };
 
         if (noticeFirst)

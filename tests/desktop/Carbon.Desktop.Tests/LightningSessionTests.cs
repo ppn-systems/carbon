@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -20,7 +21,7 @@ public sealed class LightningSessionTests
     public void Warning_CountsDownToTheStrikeTick_LandsOnce_ThenGoes()
     {
         ManualClock clock = new();
-        LightningSession session = new(clock);
+        LightningSession session = new(clock, new ServerClock());
         LightningView[] shown = new LightningView[LightningSession.Capacity];
 
         // The client's latest server time is tick 300; the strike is 30 ticks later.
@@ -45,7 +46,7 @@ public sealed class LightningSessionTests
     [Fact]
     public void Warning_WithAStaleServerClock_NeverShowsLongerThanTheRuleSays_AndResetForgetsIt()
     {
-        LightningSession session = new(new ManualClock());
+        LightningSession session = new(new ManualClock(), new ServerClock());
         LightningView[] shown = new LightningView[1];
         using LightningWarning warning = new() { StrikeTick = 900 };
         session.OnWarning(warning, serverSeconds: 0.0, TickRate);

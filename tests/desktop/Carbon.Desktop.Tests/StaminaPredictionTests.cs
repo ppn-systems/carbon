@@ -8,8 +8,11 @@ using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
@@ -17,8 +20,6 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 
@@ -273,7 +274,7 @@ public sealed class StaminaPredictionTests : IDisposable
         public void ApplyConfig()
         {
             byte[] json = Encoding.UTF8.GetBytes(Config);
-            _session.ApplyConfigCatalog(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
+            _session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
         }
 
         public void Reset(float current) => this.Locomotion.Stamina.Reset(current);

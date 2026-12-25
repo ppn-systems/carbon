@@ -13,6 +13,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Quests;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -128,7 +129,7 @@ public sealed class QuestGuideTests
     [Fact]
     public void AFinishedGoal_HasNoMark()
     {
-        QuestSession session = new(static () => null, new SyncedQuestCatalog(), new SyncedNpcCatalog(), new SessionFeedback(new Lock()));
+        QuestSession session = new(Outbox.Offline, new SyncedQuestCatalog(), new SyncedNpcCatalog(), new SessionFeedback(new Lock()));
         QuestCatalog chain = QuestCatalog.Embedded;
         int reach = 0;
         while (chain[reach].Id != "deep_forest")

@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Travel;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -46,7 +47,7 @@ public sealed class WaystoneWindowTests : IDisposable
         _hud.WaystoneWindow.Show("overworld", 12, 12);
         using (WaystoneList list = WaystoneSample.List((WaystoneWindowLayout.Rows * 2) + 1))
         {
-            _world.Travel.OnWaystoneList(list);
+            _world.Feature<TravelSession>().OnWaystoneList(list);
         }
 
         Vector2 over = WaystoneWindowLayout.Panel(Width, Height).Center;
