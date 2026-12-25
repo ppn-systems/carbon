@@ -7,10 +7,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
-/// <summary>Farm plots in SQL (table <c>farm_plots</c>).</summary>
-public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
+/// <summary>Farm plots in SQL (ADR-103; table <c>farm_plots</c>).</summary>
+public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
 {
     private const string LoadSql = """
         SELECT tile_x, tile_y, owner_id, crop, planted_at, grown_seconds, settled_at, watered_until
@@ -33,10 +33,17 @@ public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
 
     private const string DeleteSql = "DELETE FROM farm_plots WHERE world_id = @world AND tile_x = @x AND tile_y = @y;";
 
+    /// <summary>Initializes a new instance of the <see cref="SqlFarmPlotStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlFarmPlotStore(SqlDatabase database)
+        : base(database)
+    {
+    }
+
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@world", worldId));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
@@ -65,7 +72,7 @@ public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
     public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
     {
         System.ArgumentNullException.ThrowIfNull(commit);
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -106,25 +113,11 @@ public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
                 ("@rev", (long)chunk.Revision),
                 ("@ver", (int)chunk.GeneratorVersion),
                 ("@payload", chunk.Payload),
-                ("@updated", this.TimeValue(chunk.UpdatedAtUtc))).ConfigureAwait(false);
+                ("@updated", this.Database.TimeValue(chunk.UpdatedAtUtc))).ConfigureAwait(false);
         }
 
-        await this.WriteCharactersAsync(conn, tx, commit.Characters, ct).ConfigureAwait(false);
+        await this.Database.WriteCharactersAsync(conn, tx, commit.Characters, requireRows: false, ct).ConfigureAwait(false);
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
-
-    /// <summary>Updates the character rows inside <paramref name="tx"/>; a server database sends them in one round trip.</summary>
-    protected virtual async Task WriteCharactersAsync(
-        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, CancellationToken ct)
-    {
-        System.ArgumentNullException.ThrowIfNull(characters);
-        foreach (CharacterRecord character in characters)
-        {
-            await this.WriteCharacterAsync(conn, tx, character, ct).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Converts a timestamp to the value the provider stores.</summary>
-    protected abstract object TimeValue(System.DateTimeOffset value);
 }
