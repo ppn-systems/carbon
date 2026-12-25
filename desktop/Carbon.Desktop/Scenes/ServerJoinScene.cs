@@ -591,9 +591,9 @@ internal sealed class ServerJoinScene : MenuScene
 
     private async Task<AuthenticationOutcome> SignInWithOptionalForgetAsync(GameServer server, string username, string password, bool remember)
     {
-        if (!remember && this.Flow.Accounts.LoadForServer(server.Host, server.Port) is { } prior)
+        if (!remember)
         {
-            await this.Flow.ForgetAsync(prior).ConfigureAwait(false);
+            await this.Flow.ForgetSignInAsync(server).ConfigureAwait(false);
         }
 
         return await this.Flow.Session.LoginAsync(server.Host, server.Port, username, password, _cts.Token).ConfigureAwait(false);

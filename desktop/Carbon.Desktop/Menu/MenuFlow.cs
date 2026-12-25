@@ -265,21 +265,33 @@ internal sealed class MenuFlow : IDisposable
             : this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
     }
 
+    /// <summary>
+    /// Forgets whatever is remembered for <paramref name="server"/>. The file is cleared even when nothing can be read
+    /// from it, so a sign-in that stays on the disk is always said.
+    /// </summary>
+    public Task ForgetSignInAsync(GameServer server)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        if (this.Accounts.LoadForServer(server.Host, server.Port) is { } remembered)
+        {
+            return this.ForgetAsync(remembered);
+        }
+
+        _ = this.TryClear(() => this.Accounts.Clear(server.Host, server.Port));
+        return Task.CompletedTask;
+    }
+
     /// <summary>Deletes the local copy of a remembered sign-in, or of all of them; says so when the file cannot be written.</summary>
     /// <returns>Whether it is gone.</returns>
-    public bool TryClearRemembered(RememberedAccount? account)
+    public bool TryClearRemembered(RememberedAccount? account) => this.TryClear(account is null
+        ? this.Accounts.Clear
+        : () => this.Accounts.Clear(account.ServerHost, account.ServerPort));
+
+    private bool TryClear(Action clear)
     {
         try
         {
-            if (account is null)
-            {
-                this.Accounts.Clear();
-            }
-            else
-            {
-                this.Accounts.Clear(account.ServerHost, account.ServerPort);
-            }
-
+            clear();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -405,12 +417,9 @@ internal sealed class MenuFlow : IDisposable
             return;
         }
 
-        RememberedAccount? remembered = this.Accounts.LoadForServer(this.SelectedServer.Host, this.SelectedServer.Port);
+        GameServer server = this.SelectedServer;
         await this.Session.LogoutAsync().ConfigureAwait(false);
-        if (remembered is not null)
-        {
-            await this.ForgetAsync(remembered).ConfigureAwait(false);
-        }
+        await this.ForgetSignInAsync(server).ConfigureAwait(false);
     }
 
     /// <summary>Polls server-synced mod asset updates on the main thread and hot-reloads client assets (ADR-071).</summary>
