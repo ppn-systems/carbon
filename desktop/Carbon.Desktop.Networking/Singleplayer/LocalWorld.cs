@@ -20,12 +20,14 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 {
     private const string LocalUsername = "local";
     private const int MaxStartAttempts = 2;
-    private static readonly TimeSpan s_gracefulStopTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>The host's own limit for its last save; a test compares it with the host's.</summary>
+    internal static readonly TimeSpan HostSaveBudget = TimeSpan.FromSeconds(15);
 
     private readonly DesktopOptions _options;
     private readonly Lock _stdinLock = new();
-    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_process is atomically exchanged and disposed in StopAsync and Dispose.")]
-    private Process? _process;
+    [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "_run's process is atomically exchanged and disposed in StopAsync and Dispose.")]
+    private LocalHostRun? _run;
     private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="LocalWorld"/> class.</summary>
@@ -33,12 +35,15 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     public LocalWorld(DesktopOptions options) =>
         _options = options ?? throw new ArgumentNullException(nameof(options));
 
+    /// <summary>Gets how long a stopping host is waited for before it is killed.</summary>
+    internal TimeSpan StopTimeout { get; init; } = HostSaveBudget + TimeSpan.FromSeconds(5);
+
     /// <inheritdoc/>
     public bool IsRunning
     {
         get
         {
-            Process? process = Volatile.Read(ref _process);
+            Process? process = Volatile.Read(ref _run)?.Process;
             if (process is null || Volatile.Read(ref _disposed) != 0)
             {
                 return false;
@@ -60,7 +65,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        await this.StopAsync().ConfigureAwait(false);
+        _ = await this.StopAsync().ConfigureAwait(false);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
         (string hostBinary, string workingDir) = LocalHostLaunchOptions.PrepareBinary(_options.HostBinaryPath);
@@ -78,33 +83,32 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
                 throw new InvalidOperationException("Failed to start local Carbon.Host process.");
             }
 
-            Process? previous = Interlocked.Exchange(ref _process, process);
-            previous?.Dispose();
+            LocalHostRun run = new(world.WorldDirectory) { Process = process };
+            Interlocked.Exchange(ref _run, run)?.Process.Dispose();
             if (Volatile.Read(ref _disposed) != 0)
             {
-                await this.StopAsync().ConfigureAwait(false);
+                _ = await this.StopAsync().ConfigureAwait(false);
                 throw new ObjectDisposedException(nameof(LocalWorld));
             }
 
-            List<string> stderrTail = [];
-            List<string> stdoutTail = [];
-            Task stderrTask = LocalHostReadinessProbe.DrainStreamAsync(process.StandardError, stderrTail);
+            List<string> stderrTail = run.StderrTail;
+            List<string> stdoutTail = run.StdoutTail;
+            run.ErrorDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardError, stderrTail);
 
             try
             {
                 await LocalHostReadinessProbe.WaitForReadyAsync(process, tcpPort, stdoutTail, stderrTail, cancellationToken).ConfigureAwait(false);
-                _ = LocalHostReadinessProbe.DrainStreamAsync(process.StandardOutput, tail: null);
-                _ = stderrTask;
+                run.OutputDrain = LocalHostReadinessProbe.DrainStreamAsync(process.StandardOutput, stdoutTail);
                 return new LocalWorldEndpoint("127.0.0.1", tcpPort, udpPort, LocalUsername, secret);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                await this.StopAsync().ConfigureAwait(false);
+                _ = await this.StopAsync().ConfigureAwait(false);
                 throw;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                await this.StopAsync().ConfigureAwait(false);
+                _ = await this.StopAsync().ConfigureAwait(false);
                 LocalHostLaunchOptions.TryWriteLaunchLog(world.WorldDirectory, attempt, hostBinary, workingDir, tcpPort, udpPort, ex, stdoutTail, stderrTail);
 
                 if (attempt < MaxStartAttempts &&
@@ -132,7 +136,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
 
     private bool TrySendControlLine(string line)
     {
-        Process? process = Volatile.Read(ref _process);
+        Process? process = Volatile.Read(ref _run)?.Process;
         if (process is null || Volatile.Read(ref _disposed) != 0)
         {
             return false;
@@ -159,49 +163,26 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     }
 
     /// <inheritdoc/>
-    public async Task StopAsync()
+    public async Task<LocalWorldStop> StopAsync()
     {
-        Process? process = Interlocked.Exchange(ref _process, null);
-        if (process is null)
+        LocalHostRun? run = Interlocked.Exchange(ref _run, null);
+        if (run is null)
         {
-            return;
+            return default;
         }
 
         try
         {
-            this.CloseStdinQuietly(process);
-
-            if (!process.HasExited)
-            {
-                using CancellationTokenSource waitCts = new(s_gracefulStopTimeout);
-                try
-                {
-                    await process.WaitForExitAsync(waitCts.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
-
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-                using CancellationTokenSource killWaitCts = new(TimeSpan.FromSeconds(2));
-                try
-                {
-                    await process.WaitForExitAsync(killWaitCts.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
+            this.CloseStdinQuietly(run.Process);
+            return await LocalHostShutdown.FinishAsync(run, this.StopTimeout).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {
+            return new LocalWorldStop(LocalWorldSave.NotSaved, null);
         }
         finally
         {
-            process.Dispose();
+            run.Process.Dispose();
         }
     }
 
@@ -209,28 +190,23 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     public void Dispose()
     {
         _ = Interlocked.Exchange(ref _disposed, 1);
-        Process? process = Interlocked.Exchange(ref _process, null);
-        if (process is null)
+        LocalHostRun? run = Interlocked.Exchange(ref _run, null);
+        if (run is null)
         {
             return;
         }
 
         try
         {
-            this.CloseStdinQuietly(process);
-
-            if (!process.HasExited && !process.WaitForExit(3000))
-            {
-                process.Kill(entireProcessTree: true);
-                _ = process.WaitForExit(1000);
-            }
+            this.CloseStdinQuietly(run.Process);
+            _ = LocalHostShutdown.Finish(run, this.StopTimeout);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ObjectDisposedException)
         {
         }
         finally
         {
-            process.Dispose();
+            run.Process.Dispose();
         }
     }
 
@@ -238,7 +214,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     public ValueTask DisposeAsync()
     {
         _ = Interlocked.Exchange(ref _disposed, 1);
-        if (Volatile.Read(ref _process) is null)
+        if (Volatile.Read(ref _run) is null)
         {
             return ValueTask.CompletedTask;
         }

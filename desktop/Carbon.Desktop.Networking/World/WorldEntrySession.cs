@@ -251,7 +251,7 @@ internal sealed class WorldEntrySession
             this.ApplyLocalCharacterEntryLocked(enter);
             _anvil.Forge.ResetLocked();
             _anvil.LuckyWheel.ResetLocked();
-            _inventory.Loaded = false;
+            _inventory.ResetLocked(); // another character's bag, or none
             _action.Facing = new Vector2(0f, 1f);
             _action.Reset();
             _statusEffects.Effects = [];
@@ -374,14 +374,8 @@ internal sealed class WorldEntrySession
                     rejoinPos = new Vector2(enter.PositionX, enter.PositionY);
 
                     this.ApplyReconnectedWorldState(enter);
-                    try
-                    {
-                        await _inventory.FetchSnapshotAsync(tcp, reqOpts, opCts.Token).ConfigureAwait(false);
-                    }
-                    catch (Exception ex) when (ex is not OutOfMemoryException)
-                    {
-                        // Inventory snapshot sync will retry on next mutation if needed.
-                    }
+                    // Outside this attempt's deadline and gate: it asks again until the bag is complete.
+                    _ = _inventory.RefillAsync(tcp, reqOpts, _connection.SessionToken);
 
                     _zone.RequestMissingChunkDeltasAround(rejoinPos);
                     _ = _bounties.TryQuery();
