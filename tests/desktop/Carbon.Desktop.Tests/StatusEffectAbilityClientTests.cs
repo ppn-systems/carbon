@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Tests;
 [Collection("GameText")]
 public sealed class StatusEffectAbilityClientTests
 {
-    private static readonly StatusEffectCatalog s_shipped = StatusEffectCatalog.LoadShippedDefaults();
+    private static readonly StatusEffectCatalog s_shipped = StatusEffectLoader.ShippedDefaults();
 
     [Fact]
     public void Resolve_PoisonArcherAndFireWraith_TintTheTelegraphByTheirFirstEffect()

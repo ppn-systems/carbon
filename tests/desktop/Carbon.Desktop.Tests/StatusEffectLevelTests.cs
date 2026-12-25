@@ -91,7 +91,7 @@ public sealed class StatusEffectLevelTests
             LocalStatusEffect rested = new(9, 1, 300f, 600f, 1.25f, 5, 0);
             IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
             world.LocalStatusEffects.Returns([poison, rested]);
-            world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+            world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
             StatusEffectStripWidget strip = new();
             strip.Open(1);
 
@@ -120,7 +120,7 @@ public sealed class StatusEffectLevelTests
         {
             IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
             world.LocalStatusEffects.Returns([new LocalStatusEffect(9, 1, 300f, 600f, 1.25f, 5, 0)]);
-            world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+            world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
             StatusEffectStripWidget strip = new();
             strip.Open(9);
 

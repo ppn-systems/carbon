@@ -70,7 +70,7 @@ public sealed class StatusEffectStateTests
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         StatusEffectState state = new();
         state.ApplyConfig(new ConfigCatalog(1, [new ConfigCatalogEntry(StatusEffectCatalog.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
-        catalog = StatusEffectCatalog.LoadFromJson(json);
+        catalog = StatusEffectLoader.FromJson(json);
         return state;
     }
 

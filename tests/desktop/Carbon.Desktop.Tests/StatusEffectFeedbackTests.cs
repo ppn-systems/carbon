@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>ADR-029 D10 hit feedback: the screen-edge vignette and the slow trail.</summary>
 public sealed class StatusEffectFeedbackTests
 {
-    private static readonly StatusEffectCatalog s_shipped = StatusEffectCatalog.LoadShippedDefaults();
+    private static readonly StatusEffectCatalog s_shipped = StatusEffectLoader.ShippedDefaults();
 
     [Fact]
     public void Resolve_JustHit_IsAFullRedVignetteThatOutranksPoison()

@@ -197,12 +197,12 @@ public sealed class QuietFrameAllocationTests
     // The least a call of several windows costs: a send that went asynchronous does not count.
     private static long Quietest(Action call)
     {
-        long quietest = long.MaxValue;
+        AllocationResult? quietest = null;
         for (int window = 0; window < 10; window++)
         {
-            quietest = Math.Min(quietest, AllocationProbe.Measure(1, warmupIterations: 20, _ => call()).Bytes);
+            quietest = AllocationProbe.Quieter(quietest, AllocationProbe.Measure(1, warmupIterations: 20, _ => call()));
         }
 
-        return quietest;
+        return quietest!.Value.Bytes;
     }
 }

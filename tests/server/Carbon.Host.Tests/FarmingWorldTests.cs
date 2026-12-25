@@ -36,7 +36,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Farming through a real world (ADR-103) against a clock the test moves.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class FarmingWorldTests
 {
     private const ulong Owner = 81UL;

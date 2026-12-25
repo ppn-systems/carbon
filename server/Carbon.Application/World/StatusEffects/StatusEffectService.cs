@@ -35,7 +35,7 @@ internal sealed class StatusEffectService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _saved = saved ?? throw new ArgumentNullException(nameof(saved));
         _tickRate = tickRate;
-        this.Catalog = catalog ?? StatusEffectCatalog.LoadShippedDefaults();
+        this.Catalog = catalog ?? StatusEffectLoader.ShippedDefaults();
         this.RefreshCachedDefinitions();
         _simulation.RegisterSystem(new StatusEffectSystem());
     }
@@ -50,7 +50,7 @@ internal sealed class StatusEffectService
         this.RefreshCachedDefinitions();
     }
 
-    /// <summary>Gives <paramref name="entity"/> its buffer (once, at world entry).</summary>
+    /// <summary>Gives <paramref name="entity"/> its buffer, or returns the one it has.</summary>
     public StatusEffectBuffer Attach(Entity entity) =>
         _simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(entity, static () => new StatusEffectBuffer());
 
@@ -67,7 +67,10 @@ internal sealed class StatusEffectService
         return false;
     }
 
-    /// <summary>Applies one application of <paramref name="definition"/>; returns whether the buffer changed.</summary>
+    /// <summary>
+    /// Applies one application of <paramref name="definition"/> to a living entity, which gets its buffer if it has none;
+    /// returns whether the buffer changed.
+    /// </summary>
     public bool Apply(
         Entity target,
         StatusEffectDefinition definition,
@@ -79,36 +82,17 @@ internal sealed class StatusEffectService
         byte level = 1)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (definition.Derived != StatusDerivation.None || !this.TryGetBuffer(target, out StatusEffectBuffer buffer))
+        if (!_simulation.Entities.IsAlive(target))
         {
             return false;
         }
 
+        StatusEffectBuffer buffer = this.Attach(target);
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
-        this.RemoveGroup(buffer, definition.Group);
-        ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
-        active = active with { PulseCap = buffer.LastBlow };
-        bool changed = buffer.ApplyOrRefresh(in active);
+        StatusApplication application = new(definition, caster, source, sourceId, durationSeconds, stacks, level);
+        bool changed = StatusApplicationRule.Apply(buffer, in application, this.Catalog, _tickRate);
         this.MarkIfLookChanged(target, buffer, beforeVisual);
         return changed;
-    }
-
-    // A new effect of a group replaces the one the player holds, whichever is stronger (a meal).
-    private void RemoveGroup(StatusEffectBuffer buffer, string group)
-    {
-        if (group.Length == 0)
-        {
-            return;
-        }
-
-        for (int i = buffer.Count - 1; i >= 0; i--)
-        {
-            uint id = buffer.ActiveEffects[i].EffectId;
-            if (this.Catalog.TryGet(id, out StatusEffectDefinition held) && string.Equals(held.Group, group, StringComparison.Ordinal))
-            {
-                _ = buffer.RemoveByEffectId(id);
-            }
-        }
     }
 
     /// <summary>Applies the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>
@@ -173,6 +157,24 @@ internal sealed class StatusEffectService
         }
     }
 
+    /// <summary>Replaces the effects of <paramref name="entity"/> with ones it held before (a duel's end).</summary>
+    public void GiveBack(Entity entity, ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        if (!this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            if (effects.IsEmpty)
+            {
+                return;
+            }
+
+            buffer = this.Attach(entity);
+        }
+
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        buffer.Restore(effects);
+        this.MarkIfLookChanged(entity, buffer, beforeVisual);
+    }
+
     /// <summary>Puts out every effect water removes (burning) while <paramref name="tier"/> is at least shallow (ADR-036 D9).</summary>
     /// <returns>Whether an effect was removed.</returns>
     public bool ExtinguishInWater(Entity entity, WaterDepthTier tier)
@@ -205,7 +207,7 @@ internal sealed class StatusEffectService
             this.TryGetBuffer(entity, out StatusEffectBuffer buffer) &&
             buffer.TryGet(_poisonedEffectId, out ActiveStatusEffect active))
         {
-            seconds = active.RemainingTicks / (float)_tickRate;
+            seconds = active.Time.RemainingTicks / (float)_tickRate;
         }
 
         _simulation.Entities.GetComponent<NeedsComponent>(entity).PoisonRemainingSeconds = seconds;

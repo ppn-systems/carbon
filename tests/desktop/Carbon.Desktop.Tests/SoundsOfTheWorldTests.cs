@@ -496,7 +496,7 @@ public sealed class SoundsOfTheWorldTests
         world.LocalPlayerHealth.Returns(health);
         world.LocalPlayerMaxHealth.Returns(100f);
         world.LocalStatusEffects.Returns([]);
-        world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+        world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
         world.Death.View.Returns((DeathView?)null);
         return world;
     }
