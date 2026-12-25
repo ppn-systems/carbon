@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Farming;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -56,6 +57,12 @@ public sealed partial class WorldGameplaySceneInputTests
                 _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), piece.Type, expected);
                 BuildOutcomeCode code = validator.ValidatePlacement(tileX, tileY, piece.Type, expected);
                 code.Should().NotBe(BuildOutcomeCode.RotationNotAllowed, "{0} turned {1}", piece.Type, expected);
+                // An open frame of the same piece is not in the way: the order takes up the work on it (prompt 227 D2).
+                if (server.Chunks.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite frame) && frame.Type == piece.Type)
+                {
+                    code = BuildOutcomeCode.Ok;
+                }
+
                 OpStatus answer = server.TryPlaceStructure(BuilderConn, tileX, tileY, piece.Type, expected).Status;
 
                 // Plots and sprinklers also answer to the soil, a rule of the world service that the validator does not hold.

@@ -30,3 +30,9 @@ A swing damaged any structure without asking who swung and without a line of sig
 - Breaking a stranger's house needs a monster or a base defence battle; players cannot.
 - Closing oneself in with one's own blocks against a stranger's house gives no right to break it.
 - A generated piece without a record, such as a cavern crypt chest, is still nobody's.
+
+## Note, 2026-12-25 (prompt 227): the no-roof mark reaches everybody near
+
+The mark of D1 was saved and sent with a chunk, but a change to it reached no other client. `MapStructureChanged` now carries `NoRoof`, because the mark is part of the tile's state: the server fills it from the grid for every sender, and the client keeps no value of its own. A wire change, accepted on the owner's delegation; older clients are not supported.
+
+On a tile without a record inside a closed room, the right is asked of the owners of the walls (`RoofMarkRight`).

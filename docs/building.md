@@ -13,6 +13,17 @@ Complete ──ApplyDeconstructionWork──► Removed (75% refund)  |  0 HP �
 All mutations validate server-side through `PlacementValidator` and `ConstructionEngine` (`engine/Carbon.Maps/Building/` → `OpStatus`):
 - **Terrain & Overlap**: Rejects water (`BlockedByWater`), cliffs (`BlockedByCliff`), low affordance (`InsufficientAffordance`), natural props, other sites/structures (non-floors may sit on finished floors), live entities on solid footprints (`BlockedByEntity`), missing floor (`RequiresFloor`), or doors without opposite walls (`RequiresWallsOnSides`).
 - **Reach & Permissions**: `placementReachTiles` (4) for place/cancel, `builderReachTiles` (3) for deliver/work/deconstruct. Who may change what is below.
+- **Bridges**: a tile is bridged when its piece or its floor below is a bridge. Over water only a bridge replaces a bridge.
+
+### Orders and frames
+
+- A builder works one order at a time. A new order goes to the front; the frame it replaces heads the queue (32 long, `BuilderBacklog`). Cancelling the frame at work goes on with the next. An order with no room is refused.
+- Placing the same piece on an open frame you may build on takes up the work there: the way back after a death, a break or a restart.
+- A frame may be cleared by its builder, the builder's guests, the owner of the floor below and an operator in creative mode.
+- A character may have at most 64 open frames without any material; one more is refused. Frames with material have no limit.
+- A frame whose whole cost is its own kit (the decorations) asks for no tool.
+- A job that pauses for material or a better tool tells the builder once.
+- A site keeps what was delivered of which item. When the world loads, deliveries the cost no longer names are laid beside the site; the rest counts.
 
 ### Who may change what
 
@@ -56,7 +67,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
   | `weapon_rack` | 3 | 1x1 | 4 wood plank, 1 steel ingot |
   | `fish_tank` | 5 | 1x1 | 3 pearl, 2 iron ingot, 2 cloth |
 
-- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online, in any world, and the change counts at once in every world.
+- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles, and everybody near is told (`MapStructureChanged.NoRoof`); on a bare tile in a closed room the right is asked of the owners of its walls, more than half of the owned wall being enough; `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online, in any world, and the change counts at once in every world.
 - **Arrival ground**: on a server nobody can place anything within 10 tiles of the Overworld's spawn tile, or within 3 tiles of the arrival tile at a cave mouth or under a cave ladder, so nobody can be walled in. The answer is the one around the event boss's spot. What already stands there stays and can be taken down. A local world for one player has no closed ground.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.
 

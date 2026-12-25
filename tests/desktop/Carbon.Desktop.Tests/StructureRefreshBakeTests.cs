@@ -127,6 +127,16 @@ public sealed class StructureRefreshBakeTests
                 meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
                 whole.Should().BeEmpty("no chunk is baked together with all its neighbours");
 
+                // A refused blow answers with what already stands: no chunk is asked for again.
+                world.Chunks.Buildings.ForcePlaceStructure(silentX - 1, toldY + 2, StructureKind.WoodWall);
+                client.ReplicatedWorld.Post(WorldInboxEvent.ForStructureChanged(toldX, toldY, (byte)StructureKind.WoodWall, 0));
+                for (int frame = 0; frame < 60; frame++)
+                {
+                    await FrameAsync().ConfigureAwait(true);
+                }
+
+                client.ChunkWorld!.Buildings.TryGetStructure(silentX - 1, toldY + 2, out _).Should().BeFalse();
+
                 // A wall site on the border, seen and then cancelled: a door across the border turns with it.
                 foreach (ConstructionStage stage in new[] { ConstructionStage.Blueprint, ConstructionStage.Complete })
                 {
