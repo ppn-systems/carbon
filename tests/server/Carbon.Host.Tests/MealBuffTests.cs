@@ -225,7 +225,7 @@ public sealed class MealBuffTests
             {
                 if (s_statuses.TryGet(effect.EffectId, out StatusEffectDefinition definition) && definition.Group == MealGroup)
                 {
-                    meals.Add((definition.Key, (int)(effect.RemainingTicks / 30)));
+                    meals.Add((definition.Key, (int)(effect.Time.RemainingTicks / 30)));
                 }
             }
 

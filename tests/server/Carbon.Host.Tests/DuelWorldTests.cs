@@ -725,7 +725,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             this.World.StatusRules.Apply(this.Player(conn).Entity, key, StatusSource.Skill).Should().BeTrue();
             ActiveStatusEffect applied = buffer.ActiveEffects[^1];
             _ = buffer.RemoveByEffectId(applied.EffectId);
-            _ = buffer.ApplyOrRefresh(applied with { Caster = this.Player(caster).Entity });
+            _ = buffer.ApplyOrRefresh(applied with { Origin = applied.Origin with { Caster = this.Player(caster).Entity } });
         }
 
         public void ClearMonsters()

@@ -87,7 +87,7 @@ internal sealed class StatusEffectService
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
         this.RemoveGroup(buffer, definition.Group);
         ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
-        active = active with { PulseCap = buffer.LastBlow };
+        active = active with { Origin = active.Origin with { PulseCap = buffer.LastBlow } };
         bool changed = buffer.ApplyOrRefresh(in active);
         this.MarkIfLookChanged(target, buffer, beforeVisual);
         return changed;
@@ -205,7 +205,7 @@ internal sealed class StatusEffectService
             this.TryGetBuffer(entity, out StatusEffectBuffer buffer) &&
             buffer.TryGet(_poisonedEffectId, out ActiveStatusEffect active))
         {
-            seconds = active.RemainingTicks / (float)_tickRate;
+            seconds = active.Time.RemainingTicks / (float)_tickRate;
         }
 
         _simulation.Entities.GetComponent<NeedsComponent>(entity).PoisonRemainingSeconds = seconds;

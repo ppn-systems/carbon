@@ -202,5 +202,42 @@ public sealed class StatusEffectDefinition
     public float ViewRadiusMultiplierAt(byte level) =>
         Math.Clamp(this.ViewRadiusMultiplier + (this.Steps(level) * this.ViewRadiusMultiplierPerLevel), MinViewRadiusMultiplier, MaxMultiplier);
 
+    /// <summary>Gets the crowd control the effect gives at <paramref name="level"/> (clamped).</summary>
+    /// <param name="level">Effect level.</param>
+    public CrowdControlMask ControlMaskAt(byte level)
+    {
+        CrowdControlMask mask = this.Stun ? CrowdControlMask.Stunned : CrowdControlMask.None;
+        if (this.Root)
+        {
+            mask |= CrowdControlMask.Rooted;
+        }
+
+        return this.MoveSpeedMultiplierAt(level) < 1f ? mask | CrowdControlMask.Slowed : mask;
+    }
+
+    /// <summary>Gets every multiplier at <paramref name="level"/> (clamped).</summary>
+    /// <param name="level">Effect level.</param>
+    public StatusModifiers ModifiersAt(byte level) => new(
+        this.MoveSpeedMultiplierAt(level),
+        this.HealthRegenMultiplierAt(level),
+        this.StaminaRegenMultiplierAt(level),
+        this.DamageDealtMultiplierAt(level),
+        this.ViewRadiusMultiplierAt(level));
+
+    /// <summary>Gets what the effect does at <paramref name="level"/> (clamped), ready to run.</summary>
+    /// <param name="level">Effect level.</param>
+    /// <param name="tickRate">Simulation ticks per second.</param>
+    public StatusEffectValues ValuesAt(byte level, ushort tickRate)
+    {
+        byte resolved = this.ClampLevel(level);
+        StatusPulse pulse = new(
+            this.MagnitudeAt(resolved),
+            StatusTimer.ToTicks(this.TickIntervalSeconds, tickRate),
+            this.Lethal,
+            this.IsPercentMaxHealth);
+        return new StatusEffectValues(
+            resolved, this.ControlMaskAt(resolved), this.ModifiersAt(resolved), pulse, this.ExtinguishedByWater, this.VisualMask);
+    }
+
     private int Steps(byte level) => this.ClampLevel(level) - 1;
 }

@@ -139,7 +139,7 @@ public sealed class StatusEffectRecordedRunTests
         foreach (ActiveStatusEffect effect in rig.Buffer.ActiveEffects)
         {
             _ = rig.Service.Catalog.TryGet(effect.EffectId, out StatusEffectDefinition definition);
-            _ = text.Append(CultureInfo.InvariantCulture, $"[{definition.Key} L{effect.Level} x{effect.Stacks} {effect.RemainingTicks}]");
+            _ = text.Append(CultureInfo.InvariantCulture, $"[{definition.Key} L{effect.Values.Level} x{effect.Stacks} {effect.Time.RemainingTicks}]");
         }
 
         return text.ToString();

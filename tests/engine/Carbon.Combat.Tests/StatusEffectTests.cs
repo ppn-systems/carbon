@@ -32,12 +32,12 @@ public sealed class StatusEffectTests
         buffer.ApplyOrRefresh(in stun).Should().BeTrue();
         Advance(buffer, 10);
         buffer.TryGet(stun.EffectId, out ActiveStatusEffect running).Should().BeTrue();
-        running.RemainingTicks.Should().Be(5U, "0.5 s at 30 Hz is 15 ticks, 10 have run");
+        running.Time.RemainingTicks.Should().Be(5U, "0.5 s at 30 Hz is 15 ticks, 10 have run");
 
         buffer.ApplyOrRefresh(in stun).Should().BeTrue();
 
         buffer.TryGet(stun.EffectId, out ActiveStatusEffect refreshed).Should().BeTrue();
-        refreshed.RemainingTicks.Should().Be(15U, "a refresh restarts the full duration");
+        refreshed.Time.RemainingTicks.Should().Be(15U, "a refresh restarts the full duration");
         refreshed.Stacks.Should().Be(1);
     }
 
@@ -55,7 +55,7 @@ public sealed class StatusEffectTests
         buffer.Count.Should().Be(1);
         buffer.TryGet(poison.EffectId, out ActiveStatusEffect stacked).Should().BeTrue();
         stacked.Stacks.Should().Be(3, "poisoned stacks up to 3");
-        stacked.RemainingTicks.Should().Be(300U);
+        stacked.Time.RemainingTicks.Should().Be(300U);
     }
 
     [Fact]
@@ -66,19 +66,19 @@ public sealed class StatusEffectTests
         _ = buffer.ApplyOrRefresh(in slow);
         Advance(buffer, 30);
 
-        buffer.ApplyOrRefresh(slow with { MoveSpeedMultiplier = 0.8f }).Should().BeFalse("a weaker slow is ignored");
+        buffer.ApplyOrRefresh(Slowing(slow, 0.8f)).Should().BeFalse("a weaker slow is ignored");
         buffer.MoveSpeedScale.Should().BeApproximately(0.6f, 1e-6f);
         buffer.TryGet(slow.EffectId, out ActiveStatusEffect afterWeak).Should().BeTrue();
-        afterWeak.RemainingTicks.Should().Be(60U);
+        afterWeak.Time.RemainingTicks.Should().Be(60U);
 
         buffer.ApplyOrRefresh(in slow).Should().BeTrue("an equal slow extends the duration");
         buffer.TryGet(slow.EffectId, out ActiveStatusEffect afterEqual).Should().BeTrue();
-        afterEqual.RemainingTicks.Should().Be(90U);
+        afterEqual.Time.RemainingTicks.Should().Be(90U);
 
-        buffer.ApplyOrRefresh(slow with { MoveSpeedMultiplier = 0.4f, RemainingTicks = 30U, DurationTicks = 30U }).Should().BeTrue();
+        buffer.ApplyOrRefresh(Slowing(slow, 0.4f) with { Time = slow.Time with { RemainingTicks = 30U, DurationTicks = 30U } }).Should().BeTrue();
         buffer.MoveSpeedScale.Should().BeApproximately(0.4f, 1e-6f, "a stronger slow replaces the active one");
         buffer.TryGet(slow.EffectId, out ActiveStatusEffect afterStrong).Should().BeTrue();
-        afterStrong.RemainingTicks.Should().Be(30U);
+        afterStrong.Time.RemainingTicks.Should().Be(30U);
     }
 
     [Fact]
@@ -209,13 +209,13 @@ public sealed class StatusEffectTests
         buffer.ApplyOrRefresh(Create("slowed", level: 1)).Should().BeFalse("a lower level is ignored");
 
         buffer.TryGet(2, out ActiveStatusEffect slow).Should().BeTrue();
-        slow.Level.Should().Be(3);
-        slow.RemainingTicks.Should().Be(30U, "a lower level never shortens or refreshes a higher one");
+        slow.Values.Level.Should().Be(3);
+        slow.Time.RemainingTicks.Should().Be(30U, "a lower level never shortens or refreshes a higher one");
         buffer.MoveSpeedScale.Should().BeApproximately(0.4f, 1e-6f, "slow III is 0.6 - 2 x 0.1");
 
         buffer.ApplyOrRefresh(Create("slowed", level: 4)).Should().BeTrue("a higher level replaces the active one");
         buffer.TryGet(2, out ActiveStatusEffect upgraded).Should().BeTrue();
-        (upgraded.Level, upgraded.RemainingTicks).Should().Be((4, 90U));
+        (upgraded.Values.Level, upgraded.Time.RemainingTicks).Should().Be((4, 90U));
         buffer.MoveSpeedScale.Should().BeApproximately(0.3f, 1e-6f);
     }
 
@@ -224,21 +224,21 @@ public sealed class StatusEffectTests
     {
         StatusEffectBuffer buffer = new();
         ActiveStatusEffect stun = Create("stunned");
-        _ = buffer.ApplyOrRefresh(stun with { Level = 2 });
+        _ = buffer.ApplyOrRefresh(AtLevel(stun, 2));
         Advance(buffer, 10);
 
-        buffer.ApplyOrRefresh(stun with { Level = 2 }).Should().BeTrue();
+        buffer.ApplyOrRefresh(AtLevel(stun, 2)).Should().BeTrue();
         buffer.TryGet(stun.EffectId, out ActiveStatusEffect refreshed).Should().BeTrue();
-        (refreshed.Level, refreshed.RemainingTicks).Should().Be((2, 15U), "the same level restarts the full duration");
+        (refreshed.Values.Level, refreshed.Time.RemainingTicks).Should().Be((2, 15U), "the same level restarts the full duration");
 
         Advance(buffer, 10);
-        buffer.ApplyOrRefresh(stun with { Level = 1 }).Should().BeFalse("a lower level cannot cut a higher one short");
+        buffer.ApplyOrRefresh(AtLevel(stun, 1)).Should().BeFalse("a lower level cannot cut a higher one short");
         buffer.TryGet(stun.EffectId, out ActiveStatusEffect kept).Should().BeTrue();
-        (kept.Level, kept.RemainingTicks).Should().Be((2, 5U));
+        (kept.Values.Level, kept.Time.RemainingTicks).Should().Be((2, 5U));
 
-        buffer.ApplyOrRefresh(stun with { Level = 3 }).Should().BeTrue();
+        buffer.ApplyOrRefresh(AtLevel(stun, 3)).Should().BeTrue();
         buffer.TryGet(stun.EffectId, out ActiveStatusEffect upgraded).Should().BeTrue();
-        (upgraded.Level, upgraded.RemainingTicks).Should().Be((3, 15U), "a higher level upgrades and refreshes");
+        (upgraded.Values.Level, upgraded.Time.RemainingTicks).Should().Be((3, 15U), "a higher level upgrades and refreshes");
     }
 
     [Fact]
@@ -249,13 +249,13 @@ public sealed class StatusEffectTests
         _ = buffer.ApplyOrRefresh(Create("poisoned", level: 1));
 
         buffer.TryGet(1, out ActiveStatusEffect stacked).Should().BeTrue();
-        (stacked.Stacks, stacked.Level).Should().Be((2, 3), "the weaker source counts as a hit, not a downgrade");
-        stacked.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
+        (stacked.Stacks, stacked.Values.Level).Should().Be((2, 3), "the weaker source counts as a hit, not a downgrade");
+        stacked.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
 
         _ = buffer.ApplyOrRefresh(Create("poisoned", level: 4));
         buffer.TryGet(1, out ActiveStatusEffect upgraded).Should().BeTrue();
-        (upgraded.Stacks, upgraded.Level).Should().Be((3, 4), "an upgrade keeps the stacks");
-        upgraded.MagnitudePerStack.Should().BeApproximately(0.0475f, 1e-6f);
+        (upgraded.Stacks, upgraded.Values.Level).Should().Be((3, 4), "an upgrade keeps the stacks");
+        upgraded.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.0475f, 1e-6f);
     }
 
     [Fact]
@@ -263,8 +263,8 @@ public sealed class StatusEffectTests
     {
         s_shipped.TryGetByKey("slowed", out StatusEffectDefinition slowed).Should().BeTrue();
         ActiveStatusEffect shippedMax = Create("slowed", level: byte.MaxValue);
-        shippedMax.Level.Should().Be(slowed.MaxLevel, "levels clamp to maxLevel");
-        shippedMax.MoveSpeedMultiplier.Should().BeApproximately(0.2f, 1e-6f, "slow V is 0.6 - 4 x 0.1");
+        shippedMax.Values.Level.Should().Be(slowed.MaxLevel, "levels clamp to maxLevel");
+        shippedMax.Values.Modifiers.MoveSpeed.Should().BeApproximately(0.2f, 1e-6f, "slow V is 0.6 - 4 x 0.1");
 
         StatusEffectCatalog steep = StatusEffectCatalog.LoadFromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 1, "key": "slowed", "icon": "i", "durationSeconds": 3, "stacking": "Strongest", "moveSpeedMultiplier": 0.6, "maxLevel": 255, "moveSpeedMultiplierPerLevel": -0.3 } ] }""");
@@ -286,9 +286,9 @@ public sealed class StatusEffectTests
         ActiveStatusEffect none = StatusEffectCatalog.CreateActive(def, TickRate, Entity.Null, StatusSource.None, 0, level: 0);
         ActiveStatusEffect third = StatusEffectCatalog.CreateActive(def, TickRate, Entity.Null, StatusSource.None, 0, level: 3);
 
-        (none.Level, none.HealthRegenMultiplier).Should().Be((1, 1.5f), "0 is not a level; it applies as I");
-        third.HealthRegenMultiplier.Should().Be(2f);
-        third.StaminaRegenMultiplier.Should().BeApproximately(1.4f, 1e-6f);
+        (none.Values.Level, none.Values.Modifiers.HealthRegen).Should().Be((1, 1.5f), "0 is not a level; it applies as I");
+        third.Values.Modifiers.HealthRegen.Should().Be(2f);
+        third.Values.Modifiers.StaminaRegen.Should().BeApproximately(1.4f, 1e-6f);
     }
 
     [Fact]
@@ -401,6 +401,12 @@ public sealed class StatusEffectTests
         s_shipped.TryGetByKey(key, out StatusEffectDefinition def).Should().BeTrue();
         return StatusEffectCatalog.CreateActive(def, TickRate, Entity.Null, StatusSource.Monster, 101, level: level);
     }
+
+    private static ActiveStatusEffect AtLevel(ActiveStatusEffect effect, byte level) =>
+        effect with { Values = effect.Values with { Level = level } };
+
+    private static ActiveStatusEffect Slowing(ActiveStatusEffect effect, float moveSpeed) =>
+        effect with { Values = effect.Values with { Modifiers = effect.Values.Modifiers with { MoveSpeed = moveSpeed } } };
 
     private static void Advance(StatusEffectBuffer buffer, int ticks)
     {

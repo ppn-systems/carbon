@@ -131,15 +131,6 @@ public sealed class StatusEffectCatalog
         return LoadFromJson(reader.ReadToEnd());
     }
 
-    /// <summary>
-    /// Converts seconds to whole simulation ticks, at least one tick for any positive value.
-    /// </summary>
-    /// <param name="seconds">Seconds.</param>
-    /// <param name="tickRate">Ticks per second.</param>
-    /// <returns>Ticks.</returns>
-    public static uint SecondsToTicks(float seconds, ushort tickRate) =>
-        seconds <= 0f ? 0U : Math.Max(1U, (uint)MathF.Round(seconds * tickRate));
-
     /// <summary>Builds the active entry for one application of <paramref name="definition"/>.</summary>
     /// <param name="definition">Timed effect definition.</param>
     /// <param name="tickRate">Simulation ticks per second.</param>
@@ -161,32 +152,15 @@ public sealed class StatusEffectCatalog
         byte level = 1)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        byte resolved = definition.ClampLevel(level);
-        float moveSpeed = definition.MoveSpeedMultiplierAt(resolved);
-        uint duration = SecondsToTicks(durationSeconds > 0f ? durationSeconds : definition.DurationSeconds, tickRate);
+        uint duration = StatusTimer.ToTicks(durationSeconds > 0f ? durationSeconds : definition.DurationSeconds, tickRate);
         return new ActiveStatusEffect(
             definition.Id,
-            caster,
-            ControlMaskOf(definition.Stun, definition.Root, moveSpeed),
-            definition.MagnitudeAt(resolved),
-            duration,
-            PulseIntervalTicks: SecondsToTicks(definition.TickIntervalSeconds, tickRate),
-            Stacks: Math.Clamp(stacks, (byte)1, definition.MaxStacks),
-            MaxStacks: definition.MaxStacks,
-            Stacking: definition.Stacking,
-            MoveSpeedMultiplier: moveSpeed,
-            DurationTicks: duration,
-            Lethal: definition.Lethal,
-            HealthRegenMultiplier: definition.HealthRegenMultiplierAt(resolved),
-            StaminaRegenMultiplier: definition.StaminaRegenMultiplierAt(resolved),
-            Source: source,
-            SourceId: sourceId,
-            Level: resolved,
-            DamageDealtMultiplier: definition.DamageDealtMultiplierAt(resolved),
-            ViewRadiusMultiplier: definition.ViewRadiusMultiplierAt(resolved),
-            ExtinguishedByWater: definition.ExtinguishedByWater,
-            IsPercentMaxHealth: definition.IsPercentMaxHealth,
-            VisualMask: definition.VisualMask);
+            definition.Stacking,
+            definition.MaxStacks,
+            definition.ValuesAt(level, tickRate),
+            new StatusOrigin(caster, source, sourceId, PulseCap: 0f),
+            new StatusTimer(duration, duration, 0U),
+            Math.Clamp(stacks, (byte)1, definition.MaxStacks));
     }
 
     /// <summary>
@@ -252,17 +226,6 @@ public sealed class StatusEffectCatalog
     /// <returns>The definition, or <see langword="null"/> when none is configured.</returns>
     public StatusEffectDefinition? GetDerived(StatusDerivation derivation) =>
         derivation is > StatusDerivation.None and <= StatusDerivation.WellFed ? _derived[(int)derivation] : null;
-
-    private static CrowdControlMask ControlMaskOf(bool stun, bool root, float moveSpeedMultiplier)
-    {
-        CrowdControlMask mask = stun ? CrowdControlMask.Stunned : CrowdControlMask.None;
-        if (root)
-        {
-            mask |= CrowdControlMask.Rooted;
-        }
-
-        return moveSpeedMultiplier < 1f ? mask | CrowdControlMask.Slowed : mask;
-    }
 
     private static void Validate(StatusEffectsDocument document)
     {

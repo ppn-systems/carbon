@@ -25,12 +25,12 @@ internal sealed class OwnerStatusList(StatusEffectService statusEffects, NeedsSt
                 output.Add(new StatusEffectEntry(
                     (ushort)effect.EffectId,
                     effect.Stacks,
-                    effect.RemainingMs(tickRate),
-                    effect.DurationMs(tickRate),
+                    effect.Time.RemainingMs(tickRate),
+                    effect.Time.DurationMs(tickRate),
                     effect.ShownMagnitude,
-                    (byte)effect.Source,
-                    effect.SourceId,
-                    effect.Level));
+                    (byte)effect.Origin.Source,
+                    effect.Origin.SourceId,
+                    effect.Values.Level));
             }
         }
 

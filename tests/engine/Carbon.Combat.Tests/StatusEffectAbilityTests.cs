@@ -30,8 +30,8 @@ public sealed class StatusEffectAbilityTests
     [Fact]
     public void CreateActive_BlindnessLevels_ShrinkTheViewButNeverBelowAQuarter()
     {
-        Create("blindness", level: 1).ViewRadiusMultiplier.Should().BeApproximately(0.5f, 1e-6f);
-        Create("blindness", level: 3).ViewRadiusMultiplier.Should().BeApproximately(0.3f, 1e-6f);
+        Create("blindness", level: 1).Values.Modifiers.ViewRadius.Should().BeApproximately(0.5f, 1e-6f);
+        Create("blindness", level: 3).Values.Modifiers.ViewRadius.Should().BeApproximately(0.3f, 1e-6f);
 
         StatusEffectCatalog steep = StatusEffectCatalog.LoadFromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 1, "key": "blind", "icon": "i", "durationSeconds": 5, "stacking": "Strongest", "viewRadiusMultiplier": 0.5, "maxLevel": 9, "viewRadiusMultiplierPerLevel": -0.2 } ] }""");
@@ -77,12 +77,12 @@ public sealed class StatusEffectAbilityTests
     public void CreateActive_BurningAndFrostbite_DealTheirLevelDamageAndFrostbiteSlowsStamina()
     {
         ActiveStatusEffect burning = Create("burning", level: 2);
-        burning.IsPercentMaxHealth.Should().BeTrue();
-        burning.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f, "burning II is 2.0% + 0.5% max HP");
+        burning.Values.Pulse.IsPercentMaxHealth.Should().BeTrue();
+        burning.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f, "burning II is 2.0% + 0.5% max HP");
         ActiveStatusEffect frost = Create("frostbite", level: 2);
-        (frost.IsPercentMaxHealth, frost.Lethal).Should().Be((true, false));
-        frost.MagnitudePerStack.Should().BeApproximately(0.02f, 1e-6f, "frostbite II is 1.5% + 0.5% max HP");
-        frost.StaminaRegenMultiplier.Should().BeApproximately(0.5f, 1e-6f, "frostbite II is 0.6 - 0.1");
+        (frost.Values.Pulse.IsPercentMaxHealth, frost.Values.Pulse.Lethal).Should().Be((true, false));
+        frost.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.02f, 1e-6f, "frostbite II is 1.5% + 0.5% max HP");
+        frost.Values.Modifiers.StaminaRegen.Should().BeApproximately(0.5f, 1e-6f, "frostbite II is 0.6 - 0.1");
     }
 
     [Theory]

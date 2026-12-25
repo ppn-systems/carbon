@@ -45,7 +45,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             CrowdControlMask mask = CrowdControlMask.None;
             for (int i = 0; i < _count; i++)
             {
-                mask |= _effects[i].ControlMask;
+                mask |= _effects[i].Values.ControlMask;
             }
 
             return mask;
@@ -62,7 +62,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             ActorVisualEffectMask mask = ActorVisualEffectMask.None;
             for (int i = 0; i < _count; i++)
             {
-                mask |= _effects[i].VisualMask;
+                mask |= _effects[i].Values.VisualMask;
             }
 
             return mask;
@@ -71,7 +71,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
 
     /// <summary>
     /// Gets the movement speed scale: 0 while stunned or rooted, otherwise the product of every active
-    /// <see cref="ActiveStatusEffect.MoveSpeedMultiplier"/>.
+    /// <see cref="StatusModifiers.MoveSpeed"/>.
     /// </summary>
     public float MoveSpeedScale
     {
@@ -80,12 +80,12 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             float scale = 1f;
             for (int i = 0; i < _count; i++)
             {
-                if ((_effects[i].ControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0)
+                if ((_effects[i].Values.ControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0)
                 {
                     return 0f;
                 }
 
-                scale *= _effects[i].MoveSpeedMultiplier;
+                scale *= _effects[i].Values.Modifiers.MoveSpeed;
             }
 
             return scale;
@@ -95,7 +95,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     /// <summary>Gets whether any active effect stuns.</summary>
     public bool IsStunned => (this.ActiveControlMask & CrowdControlMask.Stunned) != 0;
 
-    /// <summary>Gets the product of every active <see cref="ActiveStatusEffect.HealthRegenMultiplier"/>.</summary>
+    /// <summary>Gets the product of every active <see cref="StatusModifiers.HealthRegen"/>.</summary>
     public float HealthRegenMultiplier
     {
         get
@@ -103,14 +103,14 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             float scale = 1f;
             for (int i = 0; i < _count; i++)
             {
-                scale *= _effects[i].HealthRegenMultiplier;
+                scale *= _effects[i].Values.Modifiers.HealthRegen;
             }
 
             return scale;
         }
     }
 
-    /// <summary>Gets the product of every active <see cref="ActiveStatusEffect.StaminaRegenMultiplier"/>.</summary>
+    /// <summary>Gets the product of every active <see cref="StatusModifiers.StaminaRegen"/>.</summary>
     public float StaminaRegenMultiplier
     {
         get
@@ -118,14 +118,14 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             float scale = 1f;
             for (int i = 0; i < _count; i++)
             {
-                scale *= _effects[i].StaminaRegenMultiplier;
+                scale *= _effects[i].Values.Modifiers.StaminaRegen;
             }
 
             return scale;
         }
     }
 
-    /// <summary>Gets the product of every active <see cref="ActiveStatusEffect.DamageDealtMultiplier"/> (weakness).</summary>
+    /// <summary>Gets the product of every active <see cref="StatusModifiers.DamageDealt"/> (weakness).</summary>
     public float DamageDealtMultiplier
     {
         get
@@ -133,7 +133,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             float scale = 1f;
             for (int i = 0; i < _count; i++)
             {
-                scale *= _effects[i].DamageDealtMultiplier;
+                scale *= _effects[i].Values.Modifiers.DamageDealt;
             }
 
             return scale;
@@ -141,7 +141,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     }
 
     /// <summary>
-    /// Gets the product of every active <see cref="ActiveStatusEffect.ViewRadiusMultiplier"/> (blindness), never below
+    /// Gets the product of every active <see cref="StatusModifiers.ViewRadius"/> (blindness), never below
     /// <see cref="Config.StatusEffectDefinition.MinViewRadiusMultiplier"/>.
     /// </summary>
     public float ViewRadiusMultiplier
@@ -151,7 +151,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             float scale = 1f;
             for (int i = 0; i < _count; i++)
             {
-                scale *= _effects[i].ViewRadiusMultiplier;
+                scale *= _effects[i].Values.Modifiers.ViewRadius;
             }
 
             return MathF.Max(Config.StatusEffectDefinition.MinViewRadiusMultiplier, scale);
@@ -181,8 +181,8 @@ public sealed class StatusEffectBuffer : IReusableAttachment
 
             ActiveStatusEffect current = _effects[i];
             ActiveStatusEffect merged;
-            byte level = Math.Max((byte)1, effect.Level);
-            byte currentLevel = Math.Max((byte)1, current.Level);
+            byte level = effect.Values.Level;
+            byte currentLevel = current.Values.Level;
             switch (effect.Stacking)
             {
                 case StatusStacking.Refresh:
@@ -192,16 +192,20 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                         return false;
                     }
 
-                    merged = WithPulseCountdown(effect with { Stacks = 1, MaxStacks = maxStacks, Level = level }, current.TicksUntilNextPulse);
+                    merged = WithPulseCountdown(effect with { Stacks = 1, MaxStacks = maxStacks }, current.Time.TicksUntilNextPulse);
                     break;
                 case StatusStacking.Strongest:
-                    if (level > currentLevel || (level == currentLevel && effect.Strength > current.Strength))
+                    if (level > currentLevel || (level == currentLevel && effect.Values.Strength > current.Values.Strength))
                     {
-                        merged = WithPulseCountdown(effect with { Stacks = 1, MaxStacks = maxStacks, Level = level }, current.TicksUntilNextPulse);
+                        merged = WithPulseCountdown(effect with { Stacks = 1, MaxStacks = maxStacks }, current.Time.TicksUntilNextPulse);
                     }
-                    else if (level == currentLevel && effect.Strength == current.Strength && effect.RemainingTicks > current.RemainingTicks)
+                    else if (level == currentLevel && effect.Values.Strength == current.Values.Strength &&
+                        effect.Time.RemainingTicks > current.Time.RemainingTicks)
                     {
-                        merged = current with { RemainingTicks = effect.RemainingTicks, DurationTicks = effect.DurationTicks };
+                        merged = current with
+                        {
+                            Time = current.Time with { RemainingTicks = effect.Time.RemainingTicks, DurationTicks = effect.Time.DurationTicks },
+                        };
                     }
                     else
                     {
@@ -214,30 +218,19 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                     // ADR-036 D3: every application adds a stack; the entry keeps the higher level and that level's values,
                     // so a weaker source never downgrades a stronger one and an upgrade never drops stacks.
                     byte nextStacks = (byte)Math.Min(maxStacks, current.Stacks + Math.Max((byte)1, effect.Stacks));
-                    uint remaining = Math.Max(current.RemainingTicks, effect.RemainingTicks);
-                    ActiveStatusEffect values = level >= currentLevel ? effect : current;
+                    uint remaining = Math.Max(current.Time.RemainingTicks, effect.Time.RemainingTicks);
+                    ActiveStatusEffect winner = level >= currentLevel ? effect : current;
                     merged = current with
                     {
-                        Caster = values.Caster,
-                        ControlMask = values.ControlMask,
-                        MagnitudePerStack = values.MagnitudePerStack,
-                        RemainingTicks = remaining,
-                        DurationTicks = Math.Max(remaining, Math.Max(effect.DurationTicks, current.DurationTicks)),
-                        PulseIntervalTicks = values.PulseIntervalTicks,
+                        Values = winner.Values,
+                        Origin = winner.Origin,
+                        Time = current.Time with
+                        {
+                            RemainingTicks = remaining,
+                            DurationTicks = Math.Max(remaining, Math.Max(effect.Time.DurationTicks, current.Time.DurationTicks)),
+                        },
                         Stacks = nextStacks,
                         MaxStacks = maxStacks,
-                        Lethal = values.Lethal,
-                        MoveSpeedMultiplier = values.MoveSpeedMultiplier,
-                        HealthRegenMultiplier = values.HealthRegenMultiplier,
-                        StaminaRegenMultiplier = values.StaminaRegenMultiplier,
-                        Source = values.Source,
-                        SourceId = values.SourceId,
-                        Level = Math.Max(level, currentLevel),
-                        DamageDealtMultiplier = values.DamageDealtMultiplier,
-                        ViewRadiusMultiplier = values.ViewRadiusMultiplier,
-                        ExtinguishedByWater = values.ExtinguishedByWater,
-                        IsPercentMaxHealth = values.IsPercentMaxHealth,
-                        PulseCap = values.PulseCap,
                     };
                     break;
             }
@@ -253,7 +246,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         }
 
         byte initialStacks = Math.Clamp(effect.Stacks, (byte)1, maxStacks);
-        _effects[_count++] = WithPulseCountdown(effect with { Stacks = initialStacks, MaxStacks = maxStacks, Level = Math.Max((byte)1, effect.Level) }, 0);
+        _effects[_count++] = WithPulseCountdown(effect with { Stacks = initialStacks, MaxStacks = maxStacks }, 0);
         this.Version++;
         return true;
     }
@@ -303,7 +296,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         bool removed = false;
         for (int i = _count - 1; i >= 0; i--)
         {
-            if (_effects[i].Caster == caster)
+            if (_effects[i].Origin.Caster == caster)
             {
                 this.RemoveAt(i);
                 removed = true;
@@ -327,45 +320,28 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         for (int i = _count - 1; i >= 0; i--)
         {
             ActiveStatusEffect effect = _effects[i];
-            uint remaining = effect.RemainingTicks > 0 ? effect.RemainingTicks - 1 : 0;
-            uint pulseTimer = effect.TicksUntilNextPulse;
-
-            if (effect.PulseIntervalTicks > 0)
+            StatusPulse pulse = effect.Values.Pulse;
+            StatusTimer time = effect.Time.Advance(pulse.IntervalTicks, out bool pulses);
+            if (pulses && pulseCount < pulseBuffer.Length)
             {
-                if (pulseTimer <= 1)
-                {
-                    if (pulseCount < pulseBuffer.Length)
-                    {
-                        pulseBuffer[pulseCount++] = new StatusPulseEvent(
-                            effect.Caster,
-                            owner,
-                            effect.EffectId,
-                            effect.MagnitudePerStack * effect.Stacks,
-                            effect.Lethal,
-                            Level: effect.Level,
-                            IsPercentMaxHealth: effect.IsPercentMaxHealth,
-                            Cap: effect.PulseCap);
-                    }
-
-                    pulseTimer = effect.PulseIntervalTicks;
-                }
-                else
-                {
-                    pulseTimer--;
-                }
+                pulseBuffer[pulseCount++] = new StatusPulseEvent(
+                    effect.Origin.Caster,
+                    owner,
+                    effect.EffectId,
+                    pulse.MagnitudePerStack * effect.Stacks,
+                    pulse.Lethal,
+                    Level: effect.Values.Level,
+                    IsPercentMaxHealth: pulse.IsPercentMaxHealth,
+                    Cap: effect.Origin.PulseCap);
             }
 
-            if (remaining == 0)
+            if (time.RemainingTicks == 0)
             {
                 this.RemoveAt(i);
             }
             else
             {
-                _effects[i] = effect with
-                {
-                    RemainingTicks = remaining,
-                    TicksUntilNextPulse = pulseTimer
-                };
+                _effects[i] = effect with { Time = time };
             }
         }
     }
@@ -377,7 +353,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         {
             for (int i = 0; i < _count; i++)
             {
-                if (_effects[i].ExtinguishedByWater)
+                if (_effects[i].Values.ExtinguishedByWater)
                 {
                     return true;
                 }
@@ -394,7 +370,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         bool removed = false;
         for (int i = _count - 1; i >= 0; i--)
         {
-            if (_effects[i].ExtinguishedByWater)
+            if (_effects[i].Values.ExtinguishedByWater)
             {
                 this.RemoveAt(i);
                 removed = true;
@@ -442,11 +418,12 @@ public sealed class StatusEffectBuffer : IReusableAttachment
 
     private static ActiveStatusEffect WithPulseCountdown(in ActiveStatusEffect effect, uint runningCountdown)
     {
-        uint countdown = effect.TicksUntilNextPulse != 0 ? effect.TicksUntilNextPulse
+        StatusTimer time = effect.Time;
+        uint countdown = time.TicksUntilNextPulse != 0 ? time.TicksUntilNextPulse
             : runningCountdown != 0 ? runningCountdown
-            : effect.PulseIntervalTicks;
-        uint duration = effect.DurationTicks != 0 ? effect.DurationTicks : effect.RemainingTicks;
-        return effect with { TicksUntilNextPulse = countdown, DurationTicks = duration };
+            : effect.Values.Pulse.IntervalTicks;
+        uint duration = time.DurationTicks != 0 ? time.DurationTicks : time.RemainingTicks;
+        return effect with { Time = time with { TicksUntilNextPulse = countdown, DurationTicks = duration } };
     }
 
     private void RemoveAt(int index)

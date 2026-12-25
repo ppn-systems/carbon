@@ -50,7 +50,7 @@ public sealed class StatusEffectAbilityServerTests
 
         h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, RockGolem, dealt: 12f, victimMaxHealth: 100f, tick: 2UL).Should().BeTrue();
         h.Buffer.TryGet(Stunned, out ActiveStatusEffect stun).Should().BeTrue();
-        (stun.Source, stun.SourceId).Should().Be((StatusSource.Monster, RockGolem), "the golem's own proc, below the 25 % global heavy hit");
+        (stun.Origin.Source, stun.Origin.SourceId).Should().Be((StatusSource.Monster, RockGolem), "the golem's own proc, below the 25 % global heavy hit");
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class StatusEffectAbilityServerTests
         h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, 101, dealt: 1f, victimMaxHealth: 100f, tick: 1UL).Should().BeTrue();
 
         h.Buffer.TryGet(2, out ActiveStatusEffect slow).Should().BeTrue();
-        slow.RemainingTicks.Should().Be(270U, "9 s at 30 Hz, not the effect's 3 s");
+        slow.Time.RemainingTicks.Should().Be(270U, "9 s at 30 Hz, not the effect's 3 s");
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public sealed class StatusEffectAbilityServerTests
     {
         StatusRig h = new(entropyLabel: 7UL);
         _ = h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, SkeletonArcher, dealt: 5f, victimMaxHealth: 100f, tick, monsterLevel, night);
-        return h.Buffer.TryGet(Poisoned, out ActiveStatusEffect poison) ? poison.Level : (byte)0;
+        return h.Buffer.TryGet(Poisoned, out ActiveStatusEffect poison) ? poison.Values.Level : (byte)0;
     }
 
     private static Vector2 ShallowTile()

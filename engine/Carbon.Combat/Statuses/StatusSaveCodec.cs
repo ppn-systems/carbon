@@ -41,11 +41,11 @@ public sealed class StatusSaveCodec(Func<StatusEffectCatalog> catalog, ushort ti
                 .Append(';')
                 .Append(definition.Key)
                 .Append(':')
-                .Append(active[i].RemainingMs(tickRate).ToString(CultureInfo.InvariantCulture))
+                .Append(active[i].Time.RemainingMs(tickRate).ToString(CultureInfo.InvariantCulture))
                 .Append(':')
                 .Append(active[i].Stacks.ToString(CultureInfo.InvariantCulture))
                 .Append(':')
-                .Append(active[i].Level.ToString(CultureInfo.InvariantCulture));
+                .Append(active[i].Values.Level.ToString(CultureInfo.InvariantCulture));
         }
 
         return text.ToString();
