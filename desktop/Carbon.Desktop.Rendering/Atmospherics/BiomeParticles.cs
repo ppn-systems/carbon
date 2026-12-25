@@ -2,193 +2,199 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// Per-biome ambient particles (docs/art/graphics-quality.md). Each particle is a pure function of its kind, its slot
-/// and time, so nothing is stored or allocated per frame. Cosmetic only: nothing gameplay-relevant reads it.
+/// The air of each land, as particles that live in the world (docs/art/look.md): the world is cut into squares of
+/// <see cref="GridSize"/> units and every particle is a pure function of its square, its slot and time, so it falls the
+/// same path whether the camera stands or walks. Nothing is stored or allocated. Cosmetic only.
 /// </summary>
 internal static class BiomeParticles
 {
-    /// <summary>The most particles drawn in one frame (the High budget). Never exceeded.</summary>
-    public const int MaxParticlesPerFrame = 140;
+    /// <summary>Side of one square of the grid, in world units.</summary>
+    public const float GridSize = 160f;
 
-    /// <summary>The most point lights the glowing kinds add in one frame.</summary>
-    public const int MaxLights = 8;
+    /// <summary>How far outside its square a particle can drift.</summary>
+    public const float Overhang = 320f;
 
-    private const int MediumBudget = 60;
-    private const int HighBudget = MaxParticlesPerFrame;
+    // The share of the snow that falls far off.
+    private const float FarSnow = 0.3f;
 
-    private static readonly AmbientParticleKind[] s_snow = [AmbientParticleKind.Snow];
-    private static readonly AmbientParticleKind[] s_ashAndEmbers = [AmbientParticleKind.Ash, AmbientParticleKind.Embers];
-    private static readonly AmbientParticleKind[] s_spores = [AmbientParticleKind.Spores];
-    private static readonly AmbientParticleKind[] s_petals = [AmbientParticleKind.Petals];
-    private static readonly AmbientParticleKind[] s_sand = [AmbientParticleKind.Sand];
-    private static readonly AmbientParticleKind[] s_leaves = [AmbientParticleKind.Leaves];
-    private static readonly AmbientParticleKind[] s_pollen = [AmbientParticleKind.Pollen];
-    private static readonly AmbientParticleKind[] s_none = [];
+    // The art pixel of the look, in world units (docs/art/look.md).
+    private const float ArtPixel = 1.5f;
 
-    /// <summary>Gets the particle kinds a biome sheds (empty for biomes without ambient particles).</summary>
-    /// <param name="biome">The biome.</param>
-    /// <returns>The kinds, in the order they share the biome's budget.</returns>
-    public static ReadOnlySpan<AmbientParticleKind> KindsFor(BiomeKind biome)
+    // The view at the resting zoom in a 1280 x 720 window: the counts are written for it.
+    private const float ScreenArea = 656f * 369f;
+
+    private static readonly ParticleShed[] s_snow = [new(AmbientParticleKind.Snow, 180)];
+    private static readonly ParticleShed[] s_ash = [new(AmbientParticleKind.Ash, 60), new(AmbientParticleKind.Embers, 24)];
+    private static readonly ParticleShed[] s_spores = [new(AmbientParticleKind.Spores, 40)];
+    private static readonly ParticleShed[] s_petals = [new(AmbientParticleKind.Petals, 28)];
+    private static readonly ParticleShed[] s_sand = [new(AmbientParticleKind.Sand, 24)];
+    private static readonly ParticleShed[] s_leaves = [new(AmbientParticleKind.Leaves, 14)];
+    private static readonly ParticleShed[] s_pollen = [new(AmbientParticleKind.Pollen, 16)];
+    private static readonly ParticleShed[] s_none = [];
+
+    private static readonly ColorRgba s_snowColor = new(0xFF, 0xFF, 0xFF, 255);
+    private static readonly ColorRgba s_snowFar = new(0xF0, 0xF5, 0xFF, 235);
+    private static readonly ColorRgba s_ashColor = new(0xB4, 0xBA, 0xC8, 240);
+    private static readonly ColorRgba s_ashWarm = new(0xFF, 0x96, 0x46, 255);
+    private static readonly ColorRgba s_ember = new(0xFF, 0x9A, 0x3C, 245);
+    private static readonly ColorRgba s_emberHot = new(0xFF, 0xD2, 0x6E, 255);
+    private static readonly ColorRgba s_emberDim = new(0xC8, 0x52, 0x22, 225);
+    private static readonly ColorRgba s_spore = new(0xDC, 0xFA, 0x6E, 235);
+    private static readonly ColorRgba s_petal = new(0xF4, 0xA5, 0xC4, 235);
+    private static readonly ColorRgba s_petalLit = new(0xFF, 0xD6, 0xE4, 240);
+    private static readonly ColorRgba s_leaf = new(0x86, 0xA8, 0x4A, 225);
+    private static readonly ColorRgba s_leafDry = new(0xC9, 0xA2, 0x4A, 225);
+    private static readonly ColorRgba s_pollenColor = new(0xF0, 0xE4, 0x96, 175);
+
+    /// <summary>
+    /// Gets the side of a mote's cell: whole art pixels of the view's grid, never less than the look's art pixel of 1.5
+    /// units, so a flake on a 720p window is as large as on a 900p one.
+    /// </summary>
+    /// <param name="pixel">The view's art pixel (<see cref="WildPixels.Of"/>).</param>
+    public static float CellOf(float pixel) => MathF.Ceiling((ArtPixel / pixel) - 0.05f) * pixel;
+
+    /// <summary>Gets what a biome sheds; empty for biomes without ambient particles.</summary>
+    public static ReadOnlySpan<ParticleShed> ShedBy(BiomeKind biome)
     {
         if (Precipitation.IsSnowBiome(biome))
         {
             return s_snow;
         }
 
-        if (biome == BiomeKind.VolcanicAshland)
+        return biome switch
         {
-            return s_ashAndEmbers;
-        }
-
-        if (biome is BiomeKind.MistySwamp or BiomeKind.TropicalJungle)
-        {
-            return s_spores;
-        }
-
-        if (biome == BiomeKind.BlossomWoods)
-        {
-            return s_petals;
-        }
-
-        if (biome == BiomeKind.DuneDesert)
-        {
-            return s_sand;
-        }
-
-        if (biome == BiomeKind.AncientForest)
-        {
-            return s_leaves;
-        }
-
-        return biome == BiomeKind.LushPlains ? s_pollen : s_none;
+            BiomeKind.VolcanicAshland => s_ash,
+            BiomeKind.MistySwamp or BiomeKind.TropicalJungle => s_spores,
+            BiomeKind.BlossomWoods => s_petals,
+            BiomeKind.DuneDesert => s_sand,
+            BiomeKind.AncientForest => s_leaves,
+            BiomeKind.LushPlains => s_pollen,
+            BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.RedMesa or BiomeKind.Savanna
+                or BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => s_none,
+        };
     }
 
-    /// <summary>Gets the share of the budget a biome uses: forest leaves and plains pollen are a light layer (a third).</summary>
-    /// <param name="biome">The biome.</param>
-    /// <returns>The share, 0..1.</returns>
-    public static float ShareFor(BiomeKind biome) => biome is BiomeKind.AncientForest or BiomeKind.LushPlains ? 1f / 3f : 1f;
-
-    /// <summary>Gets how many particles a graphics preset draws per frame.</summary>
-    /// <param name="quality">The preset.</param>
-    /// <returns>0 on Low, 60 on Medium, 140 on High.</returns>
-    public static int BudgetFor(GraphicsQuality quality) => quality switch
+    /// <summary>Gets how many of a shed a view holds: the Low preset a third, reduced motion half.</summary>
+    public static float CountFor(int perScreen, GraphicsQuality quality, bool reduceMotion)
     {
-        GraphicsQuality.High => HighBudget,
-        GraphicsQuality.Medium => MediumBudget,
-        GraphicsQuality.Low or _ => 0,
+        float count = quality == GraphicsQuality.Low ? perScreen / 3f : perScreen;
+        return reduceMotion ? count * 0.5f : count;
+    }
+
+    /// <summary>
+    /// Gets how many slots a square of the grid holds, in parts: a view larger than the resting one (zoomed out) holds
+    /// no more than the resting one, so the count on screen never grows.
+    /// </summary>
+    /// <param name="count">Particles a screen holds (<see cref="CountFor"/>).</param>
+    /// <param name="viewArea">The area of the view in square world units.</param>
+    public static float SlotsPerSquare(float count, float viewArea) =>
+        count * GridSize * GridSize / MathF.Max(ScreenArea, viewArea);
+
+    /// <summary>Gets whether slot <paramref name="slot"/> of a square is taken when it holds <paramref name="slots"/>.</summary>
+    public static bool IsTaken(AmbientParticleKind kind, int squareX, int squareY, int slot, float slots) =>
+        slot + AmbientAnimator.Hash01(Seed(kind, squareX, squareY, slot), 1) < slots;
+
+    /// <summary>
+    /// Gets one particle of a square at <paramref name="time"/>. A particle lives a few seconds, fades in and out and is
+    /// born again at another place of its square.
+    /// </summary>
+    /// <param name="kind">A kind of mote; sand is <see cref="SandStreaks"/>.</param>
+    /// <param name="squareX">The square of the grid, east.</param>
+    /// <param name="squareY">The square of the grid, south.</param>
+    /// <param name="slot">The slot in the square.</param>
+    /// <param name="time">The animation clock in seconds.</param>
+    /// <param name="rain">Rain intensity, which the wind answers to.</param>
+    /// <param name="reduceMotion">Half the speed.</param>
+    /// <param name="reduceFlashes">Embers hold their light.</param>
+    public static Particle Sample(
+        AmbientParticleKind kind, int squareX, int squareY, int slot, float time, float rain, bool reduceMotion, bool reduceFlashes)
+    {
+        uint seed = Seed(kind, squareX, squareY, slot);
+        Motion motion = MotionOf(kind);
+        float pace = reduceMotion ? 0.5f : 1f;
+        float variety = AmbientAnimator.Hash01(seed, 2);
+        float life = motion.Life * (0.75f + (0.5f * variety));
+        float turns = (time * pace / life) + AmbientAnimator.Hash01(seed, 3);
+        float epoch = MathF.Floor(turns);
+        float part = turns - epoch;
+        float age = part * life;
+
+        // Born somewhere new in its square each life.
+        uint born = seed ^ ((uint)(int)epoch * 2654435761u);
+        Vector2 at = new(
+            (squareX + AmbientAnimator.Hash01(born, 4)) * GridSize,
+            (squareY + AmbientAnimator.Hash01(born, 5)) * GridSize);
+
+        float phase = AmbientAnimator.Hash01(seed, 6) * MathF.Tau;
+        float wind = WindField.Strength(time - (age * 0.5f / pace), rain);
+        float fall = motion.Fall * (0.8f + (0.4f * variety));
+        at.X += (motion.Carry * wind * age) + (MathF.Sin((time * pace * motion.SwayRate) + phase) * motion.Sway);
+        at.Y += (fall * age) + (MathF.Cos((time * pace * motion.SwayRate * 0.77f) + phase) * motion.Sway * motion.Bob);
+
+        MoteShape shape = MoteShapes.Of(AmbientAnimator.Hash01(seed, 7));
+        float pick = AmbientAnimator.Hash01(seed, 8);
+        if (kind == AmbientParticleKind.Snow && pick < FarSnow)
+        {
+            // A flake far off is one cell.
+            shape = MoteShape.Dot;
+        }
+
+        // A petal or a leaf tumbles: it turns between its long sides as it falls.
+        if (kind is AmbientParticleKind.Petals or AmbientParticleKind.Leaves && shape != MoteShape.Cluster)
+        {
+            shape = (((int)((time * pace * 3f) + phase)) & 1) == 0 ? MoteShape.Wide : MoteShape.Tall;
+        }
+
+        float fade = Math.Clamp(part / 0.12f, 0f, 1f) * Math.Clamp((1f - part) / 0.2f, 0f, 1f);
+        ColorRgba color = ColorOf(kind, pick, time * pace, phase, reduceFlashes);
+        return new Particle(at, shape, color with { A = (byte)(color.A * fade) }, AmbientAnimator.Hash01(seed, 9));
+    }
+
+    private static uint Seed(AmbientParticleKind kind, int squareX, int squareY, int slot) =>
+        WildGrid.Seed(squareX, squareY, unchecked(((uint)kind * 7919u) ^ ((uint)slot * 104729u)));
+
+    private static ColorRgba ColorOf(AmbientParticleKind kind, float pick, float time, float phase, bool reduceFlashes) => kind switch
+    {
+        AmbientParticleKind.Snow => pick < FarSnow ? s_snowFar : s_snowColor,
+        AmbientParticleKind.Ash => pick < 0.125f ? s_ashWarm : s_ashColor,
+        AmbientParticleKind.Embers => reduceFlashes ? s_ember : Flicker(time, phase),
+        AmbientParticleKind.Spores => s_spore,
+        AmbientParticleKind.Petals => pick < 0.35f ? s_petalLit : s_petal,
+        AmbientParticleKind.Leaves => pick < 0.3f ? s_leafDry : s_leaf,
+        AmbientParticleKind.Pollen => s_pollenColor,
+        AmbientParticleKind.None or AmbientParticleKind.Sand or _ => default,
     };
 
-    /// <summary>Gets one particle of <paramref name="kind"/> at <paramref name="time"/>, wrapped inside the view.</summary>
-    /// <param name="kind">The particle kind.</param>
-    /// <param name="slot">The particle slot within its layer.</param>
-    /// <param name="time">Animation time in seconds.</param>
-    /// <param name="viewMin">View top-left in world pixels.</param>
-    /// <param name="viewMax">View bottom-right in world pixels.</param>
-    /// <param name="windPhase">The time-integral of <see cref="WindField.Strength"/>. Integrated, not multiplied by the clock, so a change of wind bends a particle's path instead of jumping it.</param>
-    /// <param name="position">The particle's world position, inside the view.</param>
-    /// <param name="size">The particle's radius (or half-length for sand), in world pixels.</param>
-    /// <param name="color">The particle's colour, before any cross-fade.</param>
-    /// <returns><see langword="true"/> when the kind draws a particle; <see langword="false"/> for <see cref="AmbientParticleKind.None"/>.</returns>
-    public static bool TrySample(
-        AmbientParticleKind kind,
-        int slot,
-        float time,
-        Vector2 viewMin,
-        Vector2 viewMax,
-        float windPhase,
-        out Vector2 position,
-        out float size,
-        out ColorRgba color)
+    private static ColorRgba Flicker(float time, float phase)
     {
-        position = viewMin;
-        size = 0f;
-        color = default;
-        if (kind == AmbientParticleKind.None)
+        float beat = MathF.Sin((time * 7f) + (phase * 3f));
+        if (beat > 0.55f)
         {
-            return false;
+            return s_emberHot;
         }
 
-        uint seed = ((uint)kind * 7919u) ^ ((uint)slot * 104729u);
-        float baseX = AmbientAnimator.Hash01(seed, 1);
-        float baseY = AmbientAnimator.Hash01(seed, 2);
-        float phase = AmbientAnimator.Hash01(seed, 3) * MathF.Tau;
-        float jitter = AmbientAnimator.Hash01(seed, 4);
-
-        // Positions are in normalised view space; each kind moves along its own path, then wraps into 0..1.
-        float x;
-        float y;
-        switch (kind)
-        {
-            case AmbientParticleKind.Snow:
-                x = baseX + (windPhase * 0.012f) + (MathF.Sin((time * 0.9f) + phase) * 0.01f);
-                y = baseY + (time * 0.045f);
-                size = 1.4f + (jitter * 1.8f);
-                color = new ColorRgba(245, 248, 255, 230);
-                break;
-            case AmbientParticleKind.Ash:
-                x = baseX + (windPhase * 0.02f) + (MathF.Sin((time * 0.6f) + phase) * 0.008f);
-                y = baseY + (time * 0.06f);
-                size = 1.0f + (jitter * 1.4f);
-                color = new ColorRgba(128, 124, 120, 200);
-                break;
-            case AmbientParticleKind.Embers:
-                x = baseX + (MathF.Sin((time * 1.3f) + phase) * 0.02f) + (windPhase * 0.008f);
-                y = baseY - (time * 0.07f);
-                size = 1.2f + (jitter * 1.2f);
-                color = new ColorRgba(255, 150, 50, 240);
-                break;
-            case AmbientParticleKind.Spores:
-                x = baseX + (MathF.Sin((time * 0.35f) + phase) * 0.04f);
-                y = baseY + (MathF.Cos((time * 0.27f) + phase) * 0.03f) - (time * 0.005f);
-                size = 1.6f + (jitter * 1.4f);
-                color = new ColorRgba(200, 230, 90, 210);
-                break;
-            case AmbientParticleKind.Petals:
-                x = baseX + (windPhase * 0.025f) + (MathF.Sin((time * 1.1f) + phase) * 0.02f);
-                y = baseY + (time * 0.035f);
-                size = 2.6f + (jitter * 1.6f);
-                color = new ColorRgba(244, 165, 196, 230);
-                break;
-            case AmbientParticleKind.Sand:
-                // The wind carries the streak; the small clock drift keeps it moving in a calm.
-                x = baseX + (windPhase * 0.22f) + (time * 0.02f);
-                y = baseY;
-                size = 2.5f + (jitter * 2.5f);
-                color = new ColorRgba(214, 186, 120, 160);
-                break;
-            case AmbientParticleKind.Leaves:
-                x = baseX + (windPhase * 0.02f) + (MathF.Sin((time * 0.8f) + phase) * 0.025f);
-                y = baseY + (time * 0.025f);
-                size = 2.4f + (jitter * 1.4f);
-                color = new ColorRgba(132, 168, 74, 200);
-                break;
-            case AmbientParticleKind.Pollen:
-                x = baseX + (windPhase * 0.01f) + (MathF.Sin((time * 0.4f) + phase) * 0.03f);
-                y = baseY + (MathF.Cos((time * 0.3f) + phase) * 0.02f) - (time * 0.004f);
-                size = 0.9f + (jitter * 0.8f);
-                color = new ColorRgba(240, 228, 150, 160);
-                break;
-            case AmbientParticleKind.None:
-            default:
-                return false;
-        }
-
-        Vector2 span = viewMax - viewMin;
-        position = viewMin + new Vector2(Wrap01(x) * span.X, Wrap01(y) * span.Y);
-        return true;
+        return beat < -0.55f ? s_emberDim : s_ember;
     }
 
-    /// <summary>Wraps a value into [0, 1), keeping the result strictly below 1 so it never leaves the view.</summary>
-    private static float Wrap01(float value)
+    // Units a second: how fast it falls (rises when negative), how far the wind carries it, its sway and life.
+    private static Motion MotionOf(AmbientParticleKind kind) => kind switch
     {
-        float wrapped = value - MathF.Floor(value);
-        return MathF.Min(wrapped, 0.99999f);
-    }
+        AmbientParticleKind.Snow => new(20f, 11f, 5f, 0.9f, 0.3f, 8f),
+        AmbientParticleKind.Ash => new(14f, 12f, 4f, 0.6f, 0.4f, 8f),
+        AmbientParticleKind.Embers => new(-22f, 7f, 6f, 1.6f, 0.3f, 4f),
+        AmbientParticleKind.Spores => new(-3f, 2f, 11f, 0.45f, 0.9f, 10f),
+        AmbientParticleKind.Petals => new(15f, 14f, 9f, 1.1f, 0.5f, 8f),
+        AmbientParticleKind.Leaves => new(13f, 14f, 10f, 0.8f, 0.4f, 8f),
+        AmbientParticleKind.Pollen => new(-2f, 4f, 8f, 0.4f, 0.8f, 10f),
+        AmbientParticleKind.None or AmbientParticleKind.Sand or _ => new(0f, 0f, 0f, 0f, 0f, 1f),
+    };
+
+    private readonly record struct Motion(float Fall, float Carry, float Sway, float SwayRate, float Bob, float Life);
 }

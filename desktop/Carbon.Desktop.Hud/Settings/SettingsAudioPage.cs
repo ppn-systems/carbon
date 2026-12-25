@@ -10,6 +10,7 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Graphics.Fonts.Rendering;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
@@ -51,12 +52,18 @@ internal sealed class SettingsAudioPage : SettingsPageView
 
     public override bool IsSliderStop(int index) => index is >= 0 and < SliderCount;
 
-    // The sliders take their value from where they are clicked, so Enter has no value to give them.
     public override void CollectStops(HudFocusTargets targets, float ox, float oy)
     {
-        for (int i = SliderCount; i < _rows.Length; i++)
+        for (int i = 0; i < _rows.Length; i++)
         {
-            targets.Add(this.RowRect(i, ox, oy));
+            if (this.IsSliderStop(i))
+            {
+                targets.AddSlider(this.RowRect(i, ox, oy), this, i);
+            }
+            else
+            {
+                targets.Add(this.RowRect(i, ox, oy));
+            }
         }
     }
 
@@ -111,9 +118,10 @@ internal sealed class SettingsAudioPage : SettingsPageView
         }
     }
 
-    public override bool StepSlider(int slider, int notches)
+    public override bool TakeKey(int slider, EditingKey key)
     {
-        if (!this.IsSliderStop(slider) || !_rows[slider].SetLevel(_rows[slider].Level + (notches * AudioSettings.VolumeStep)))
+        int notches = key == EditingKey.Left ? -1 : key == EditingKey.Right ? 1 : 0;
+        if (notches == 0 || !this.IsSliderStop(slider) || !_rows[slider].SetLevel(_rows[slider].Level + (notches * AudioSettings.VolumeStep)))
         {
             return false;
         }

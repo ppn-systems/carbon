@@ -62,7 +62,7 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
         foreach (MapProp tree in trees)
         {
             CanopyShade.Draw(geometry.Batch, in tree);
-            VectorPropRenderer.DrawGround(geometry.Batch, in tree, s_art, underCanopyShade: true);
+            VectorPropRenderer.DrawGround(geometry.Batch, in tree, s_art);
             VectorPropRenderer.DrawCanopy(geometry.Batch, in tree, s_art, 255);
         }
 

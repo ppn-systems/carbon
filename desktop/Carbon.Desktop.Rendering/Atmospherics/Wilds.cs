@@ -174,9 +174,9 @@ internal sealed class Wilds
                 {
                     _plants.OfferMushroom(at, prop.Radius);
                 }
-                else if (frame.Rich && prop.HasCanopy && CanopyShade.Touches(in prop, frame.Min, frame.Max))
+                else if (prop.HasCanopy && CanopyShade.Touches(in prop, frame.Min, frame.Max))
                 {
-                    CanopyShade.Draw(batch, in prop);
+                    CanopyShade.Draw(batch, in prop, frame.Rich);
                 }
             }
         }

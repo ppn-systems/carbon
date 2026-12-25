@@ -13,7 +13,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 7. **Empty space is calm, detail comes in clusters.** No evenly scattered marks: groups with bare ground between them. One focal point per screen; the HUD never outshines it.
 8. **Motion has weight.** Anticipate, strike, settle. UI enters in 160 to 220 ms (ease-out-back, s = 1.4) and leaves in 110 to 150 ms (ease-in). Positions snap to whole pixels. `ReduceMotion` stops slides, scaling, bounce and kicks and leaves fades; nature's sway of up to 2 art pixels stays. `ReduceFlashes` scales white flashes to 35 % and turns pulses into a steady state.
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
-10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
+10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only, the air of a land aside: a third of it, without lights.
 
 ## Moments
 
@@ -92,6 +92,14 @@ The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is 
 - **Moored at night** the burner throws a soft warm pool that breathes and does not turn the grass lime.
 
 Before on the left, after on the right: [down by day](../screenshots/295-a-flight-among-clouds/down_day.png), [up by day](../screenshots/295-a-flight-among-clouds/up_day.png), [night, down](../screenshots/295-a-flight-among-clouds/down_night.png) and [up](../screenshots/295-a-flight-among-clouds/up_night.png), [dusk](../screenshots/295-a-flight-among-clouds/down_dusk.png), [rain](../screenshots/295-a-flight-among-clouds/up_rain.png), [moored at night](../screenshots/295-a-flight-among-clouds/moored_night.png) and [at the hub](../screenshots/295-a-flight-among-clouds/moored_hub_night.png), [the title, whose sky the flight shares](../screenshots/295-a-flight-among-clouds/title.png).
+
+## The air of a land
+
+What drifts over a land lives in the world, not on the lens: `BiomeParticles` places each mote from a hash of its 160-unit square and the time, so it keeps its path while the camera moves. A mote is one art pixel (four in ten), two (four in ten) or three, and never larger, and stands out against the ground of its land: snow is white, its far flakes one cell; a spore carries a faint darker cell under it. Snow falls with a shade cell under it, ash and embers rise from the ashland, spores hang over swamp and jungle, petals and leaves tumble, and over sand the wind runs low streaks (`SandStreaks`): runs of 3 to 9 cells in one row, broken once. Birds (`AmbientLife`, `LandBirdPainter`) cross plains, beach and savanna in groups of 3 to 5, one group a minute, with their shadows on the ground; there are none at night, under water or in a cave. `ReduceMotion` halves the count and the speed and removes the birds; `ReduceFlashes` holds the light of an ember still.
+
+Under a crown lie three steps of shade in `#121628` with an uneven edge and three small holes of light (`CanopyShade`, `CrownShadeShape`), never a star; Low draws one step. A rift torch lays a broad pale pool (`#DCE8DC`, radius 360 at 0.85), so a room keeps dark corners, not a dark middle.
+
+A prop may have more than one body: `groundVariants` beside `groundShapes`, picked by the hash of the prop (the boulder is flat, tall or split).
 
 ## The sky under a town
 

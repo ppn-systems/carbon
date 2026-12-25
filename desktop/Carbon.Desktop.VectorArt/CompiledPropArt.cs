@@ -24,7 +24,7 @@ public sealed class CompiledPropArt
         bool isIcy,
         float rareLastVariantChance,
         CompiledPropLight? light,
-        CompiledVectorShape[][] groundVariants,
+        CompiledVectorShape[][][] groundBodies,
         CompiledVectorShape[][][] canopyCrowns,
         CompiledVectorShape[][] remnantVariants,
         Vector2 crownAnchor)
@@ -39,7 +39,7 @@ public sealed class CompiledPropArt
         this.IsIcy = isIcy;
         this.RareLastVariantChance = Math.Clamp(rareLastVariantChance, 0f, 1f);
         this.Light = light;
-        this.GroundVariants = groundVariants;
+        this.GroundBodies = groundBodies;
         this.CanopyCrowns = canopyCrowns;
         this.RemnantVariants = remnantVariants;
         this.CrownAnchor = crownAnchor;
@@ -75,8 +75,8 @@ public sealed class CompiledPropArt
     /// <summary>Optional nocturnal additive light source.</summary>
     public CompiledPropLight? Light { get; }
 
-    /// <summary>Pre-baked ground/trunk primitive arrays indexed by palette variant.</summary>
-    public CompiledVectorShape[][] GroundVariants { get; }
+    /// <summary>Pre-baked ground/trunk primitive arrays indexed by body shape, then by palette variant.</summary>
+    public CompiledVectorShape[][][] GroundBodies { get; }
 
     /// <summary>Pre-baked canopy primitive arrays indexed by crown shape, then by palette variant.</summary>
     public CompiledVectorShape[][][] CanopyCrowns { get; }
@@ -91,10 +91,19 @@ public sealed class CompiledPropArt
     public int SelectCrownIndex(uint hash) =>
         this.CanopyCrowns.Length <= 1 ? 0 : (int)(VectorArtHash.Hash01(hash, 402) * this.CanopyCrowns.Length) % this.CanopyCrowns.Length;
 
+    /// <summary>Deterministically picks the body shape of an instance hash (0 when there is only one).</summary>
+    public int SelectBodyIndex(uint hash) =>
+        this.GroundBodies.Length <= 1 ? 0 : (int)(VectorArtHash.Hash01(hash, 404) * this.GroundBodies.Length) % this.GroundBodies.Length;
+
+    /// <summary>Gets the ground shapes of an instance: its body in its palette.</summary>
+    /// <param name="hash">The instance hash.</param>
+    public CompiledVectorShape[] GroundShapesOf(uint hash) =>
+        this.GroundBodies[this.SelectBodyIndex(hash)][this.SelectVariantIndex(hash, out _)];
+
     /// <summary>Deterministically picks a palette variant index for an instance hash in <c>O(1)</c>.</summary>
     public int SelectVariantIndex(uint hash, out bool isRareVariant)
     {
-        int count = this.GroundVariants.Length;
+        int count = this.GroundBodies[0].Length;
         if (count <= 1)
         {
             isRareVariant = count == 1 && this.Light is { RareOnly: true };

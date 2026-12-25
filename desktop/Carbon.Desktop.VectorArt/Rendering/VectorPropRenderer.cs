@@ -19,6 +19,8 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class VectorPropRenderer
 {
     /// <summary>Drawn size of a young tree relative to the mature tree on the same tile (ADR-040 growth stage).</summary>
+    // Where the foot of a trunk lies under its origin, in world units: the height the notch marks are placed for.
+    private const float TrunkFoot = 19f;
     public const float YoungTreeScale = 0.6f;
 
     // Lean of a prop about to give way: none when whole, six degrees at no health.
@@ -51,7 +53,6 @@ internal static class VectorPropRenderer
         Vector2 shakeOffset = default,
         float hitFlash = 0f,
         float swayX = 0f,
-        bool underCanopyShade = false,
         float scaleY = 1f,
         float shine = 0f,
         byte alpha = 255)
@@ -66,7 +67,7 @@ internal static class VectorPropRenderer
         {
             if (art.TryGetTreeSapling(out CompiledPropArt? saplingArt))
             {
-                DrawShapes(batch, in prop, saplingArt, saplingArt.GroundVariants, 1f, shakeOffset, hitFlash);
+                DrawShapes(batch, in prop, saplingArt, saplingArt.GroundBodies[0], 1f, shakeOffset, hitFlash);
             }
 
             return;
@@ -85,7 +86,7 @@ internal static class VectorPropRenderer
 
         Stand stand = StandOf(in prop, propArt);
         uint h = stand.Hash;
-        CompiledVectorShape[] shapes = propArt.GroundVariants[stand.Variant];
+        CompiledVectorShape[] shapes = propArt.GroundShapesOf(h);
         float scale = stand.Scale;
         float sx = stand.ScaleX;
         float sy = scale * scaleY;
@@ -115,7 +116,7 @@ internal static class VectorPropRenderer
         Vector2 origin = AboutFoot(stand.Foot, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
 
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
-        int first = underCanopyShade && prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
+        int first = prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
         for (int i = first; i < shapes.Length; i++)
         {
             RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash, alpha);
@@ -141,7 +142,9 @@ internal static class VectorPropRenderer
         uint h = Seed(in prop);
         if (propArt.IsWoody)
         {
-            DrawAxeNotch(batch, in marks, 10f * scale, leanOffset, stage, h);
+            // A prop whose art stands higher than a trunk's (the cactus, foot at its origin) is notched higher.
+            float lift = prop.StandsOnOrigin ? MathF.Min(0f, (BaseOf(propArt.GroundShapesOf(h)) * scale) - TrunkFoot) : 0f;
+            DrawAxeNotch(batch, in marks, 10f * scale, new Vector2(leanOffset, lift), stage, h);
         }
         else if (prop.Category == PropCategory.Mineral)
         {
@@ -185,7 +188,7 @@ internal static class VectorPropRenderer
         float scale = stand.Scale;
         BonePose pose = BonePose.Identity;
         pose.TiltRadians = radians;
-        CompiledVectorShape[] ground = propArt.GroundVariants[variant];
+        CompiledVectorShape[] ground = propArt.GroundShapesOf(h);
         Vector2 foot = stand.Foot;
 
         // The shadow under it does not turn with it.
@@ -277,7 +280,7 @@ internal static class VectorPropRenderer
         }
 
         Stand stand = StandOf(in prop, propArt);
-        CompiledVectorShape[] shapes = propArt.GroundVariants[stand.Variant];
+        CompiledVectorShape[] shapes = propArt.GroundShapesOf(stand.Hash);
         return BoxOf(shapes, IsContactShadow(shapes) ? 1 : 0, prop.WorldPosition, stand.ScaleX, stand.Scale, stand.Foot, DamageLean(in prop));
     }
 
@@ -287,7 +290,7 @@ internal static class VectorPropRenderer
         uint h = Seed(in prop);
         int variant = propArt.SelectVariantIndex(h, out _);
         float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
-        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundVariants[variant]) * scale));
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundShapesOf(h)) * scale));
         return new Stand(h, variant, scale, propArt.AllowMirror && ((h >> 5) & 1u) != 0, foot);
     }
 
@@ -517,11 +520,11 @@ internal static class VectorPropRenderer
             color.WithAlpha((byte)(color.A * marks.Alpha / 255)));
     }
 
-    private static void DrawAxeNotch(GeometryBatch batch, in DamageMarks marks, float trunkWidth, float leanOffset, int stage, uint h)
+    private static void DrawAxeNotch(GeometryBatch batch, in DamageMarks marks, float trunkWidth, Vector2 shift, int stage, uint h)
     {
         float side = (h & 1u) == 0 ? 1f : -1f;
         float cell = marks.Cell;
-        Vector2 mouth = new((leanOffset * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), 4f);
+        Vector2 mouth = new((shift.X * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), 4f + shift.Y);
         ColorRgba heartwood = new(226, 188, 138, 255);
         ColorRgba crease = new(78, 44, 22, 255);
         (int In, int Down)[] cells = s_notches[stage - 1];
@@ -536,7 +539,7 @@ internal static class VectorPropRenderer
         {
             float dx = side * (4f + (VectorArtHash.Hash01(h, 210 + i) * 10f));
             float dy = 13f + (VectorArtHash.Hash01(h, 220 + i) * 5f);
-            DrawCell(batch, in marks, new Vector2(dx, dy), heartwood);
+            DrawCell(batch, in marks, new Vector2(dx, dy + shift.Y), heartwood);
         }
     }
 
