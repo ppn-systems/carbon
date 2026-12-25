@@ -110,7 +110,8 @@ internal sealed class Wilds
             }
         }
 
-        float fade = FireflyField.Fade(sky.Night, sky.Rain);
+        // Fireflies are of the air: a diver sees none.
+        float fade = _frame.Submerged ? 0f : FireflyField.Fade(sky.Night, sky.Rain);
         if (fade > 0f)
         {
             _fireflies.Draw(batch, time, fade, sky.BloodMoon, _frame.Rich, steadyLights);
@@ -128,7 +129,7 @@ internal sealed class Wilds
             return;
         }
 
-        float fade = FireflyField.Fade(sky.Night, sky.Rain);
+        float fade = _frame.Submerged ? 0f : FireflyField.Fade(sky.Night, sky.Rain);
         if (fade > 0f)
         {
             _fireflies.CollectLights(lights, _frame.Time, fade, sky.BloodMoon, steadyLights);
