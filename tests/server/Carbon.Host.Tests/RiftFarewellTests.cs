@@ -125,7 +125,7 @@ public sealed class RiftFarewellTests
 
         if (how == "disband")
         {
-            f.Parties.Command(party[0].Connection, PartyAction.Disband, null);
+            f.Parties.Service.Command(party[0].Connection, PartyAction.Disband, null);
             f.Step(3);
             party.Should().OnlyContain(h => f.WorldOf(h) == f.Rift);
             f.StepSeconds(RiftRules.FarewellSeconds);

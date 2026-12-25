@@ -25,7 +25,7 @@ namespace Carbon.Host.Tests.Fakes;
 internal sealed class OrderDesk
 {
     private readonly ConnectionRoleTracker _tracker;
-    private readonly ChatService _chat;
+    private readonly ChatParts _chat;
     private readonly IRememberTokenStore _tokens;
     private readonly IAccountStore _accounts;
 
@@ -48,7 +48,7 @@ internal sealed class OrderDesk
         this.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
         this.AnswerAdminActions(static _ => new WorldAdminOutcome(OpStatus.Ok, "a0", "a1", "a2", "a3"));
 
-        _chat = new ChatService(new ChatRules(), Substitute.For<IChatOutboundSink>(), Substitute.For<INearbyPlayerQuery>(), null, () => 100UL);
+        _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => 100UL);
         this.Lifecycle = Substitute.For<IServerLifecyclePort>();
         this.Disconnect = Substitute.For<IConnectionDisconnectPort>();
 
@@ -56,8 +56,8 @@ internal sealed class OrderDesk
         {
             World = this.World,
             ZoneTransfer = (IWorldZoneTransferService)this.World,
-            Roster = _chat,
-            ChatModeration = _chat,
+            Roster = _chat.Roster,
+            ChatModeration = _chat.Moderator,
             OutboundSink = sink ?? Substitute.For<ICommandOutboundSink>(),
             Time = time ?? TimeProvider.System,
             ServerBackup = backup is null ? null : new BackupAfter(backup),
@@ -85,7 +85,7 @@ internal sealed class OrderDesk
 
     public CommandCaller Console { get; }
 
-    public ChatService Chat => _chat;
+    public ChatParts Chat => _chat;
 
     public void AnswerAdminActions(Func<WorldAdminRequest, WorldAdminOutcome> answer) =>
         Stub(
@@ -113,7 +113,7 @@ internal sealed class OrderDesk
     public CommandCaller Enter(ulong connection, AccountRecord account, string hero)
     {
         CompiledRole role = _tracker.RegisterSession(connection, account.Id, account.Username, account.RoleId);
-        _chat.OnPlayerEntered(connection, Guid.NewGuid(), hero, 1000UL + connection);
+        _chat.Presence.OnPlayerEntered(connection, Guid.NewGuid(), hero, 1000UL + connection);
         return new CommandCaller(connection, account.Id, hero, role);
     }
 

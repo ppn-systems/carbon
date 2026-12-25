@@ -28,7 +28,7 @@ internal static class HostCommandComposition
     internal static (CommandDispatcher Dispatcher, ParentProcessWatchdog Watchdog) Create(
         HostRuntimeOptions options,
         WorldDirectory world,
-        ChatService chat,
+        ChatParts chat,
         WorldOutboundSink outboundSink,
         RoleCommandAuthorization authorization,
         ConnectionRoleTracker roleTracker,
@@ -51,10 +51,10 @@ internal static class HostCommandComposition
         {
             World = world,
             ZoneTransfer = world,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             ChatEvidence = evidence,
-            Notices = chat,
+            Notices = chat.Notices,
             OutboundSink = outboundSink,
             Authorization = authorization,
             RoleTracker = roleTracker,
