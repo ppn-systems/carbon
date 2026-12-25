@@ -14,14 +14,17 @@ using Carbon.Progression.Skills;
 namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>
-/// The stat rows of a card: one row per stat that is not zero, the value at the piece's forge level, and beside the piece
-/// it would replace the signed difference.
+/// The stat rows of a card: one row per stat that is not zero, the value at the piece's forge level, and beside another
+/// piece of the same slot the signed difference.
 /// </summary>
 internal static class ItemCardStats
 {
     private const string None = "–";
 
-    /// <summary>Appends the rows of <paramref name="item"/>, compared with <paramref name="worn"/> when that is not empty.</summary>
+    /// <summary>
+    /// Appends the rows of <paramref name="item"/>, compared with <paramref name="worn"/> when that is another piece: not
+    /// empty and not <paramref name="item"/> itself.
+    /// </summary>
     public static void Append(
         ItemRules rules, ItemArchetype def, ItemCatalogEntry? entry, in ItemSlot item, in ItemSlot worn,
         DefinitionRegistry<ushort, SkillDefinition>? skills, ItemCardContent content)
@@ -32,13 +35,12 @@ internal static class ItemCardStats
         float mult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in item));
         float wornMult = 1f;
         ItemArchetype? other = null;
-        if (!worn.IsEmpty && rules.Items.TryGet(worn.ItemId, out other))
+        if (!worn.IsEmpty && !IsSamePiece(in item, in worn) && rules.Items.TryGet(worn.ItemId, out other))
         {
             wornMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in worn));
         }
 
         content.Group();
-        content.Compares = other is not null;
         int from = content.Rows.Count;
         bool differs = false;
 
@@ -93,6 +95,10 @@ internal static class ItemCardStats
             content.NoteAbove(from, CompareLine(rules, other, in worn, same: !differs), UiPalette.TextMuted);
         }
     }
+
+    // A piece with an identity is itself wherever it is shown; one without is told by all it carries.
+    private static bool IsSamePiece(in ItemSlot item, in ItemSlot worn) =>
+        item.InstanceId != 0 ? item.InstanceId == worn.InstanceId : item == worn;
 
     // The forge level from which a protection scroll is spent on an attempt.
     private static void AppendProtection(ItemRules rules, uint itemId, ItemCardContent content)
