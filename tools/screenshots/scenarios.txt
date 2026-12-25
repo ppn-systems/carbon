@@ -153,8 +153,9 @@ social_no_guild    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 guild_disband      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=guild-disband
 
 # --- death screen (ADR-031, CARBON_UI_PREVIEW=death: a sample slime kill; the gold drop is not shown; visual only) ---
-death_screen       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death
-death_screen_night | CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death
+death_screen       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_CAPTURE_FRAMES=1
+death_screen_night | CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_CAPTURE_FRAMES=1
+fall_first         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_PREVIEW_AGE=0.5 CARBON_CAPTURE_FRAMES=1
 
 # --- durability warning and break (ADR-035): gear worn to 60/20/8/15/5 % shows green, yellow and red bars;
 #     item-break plays the break toast and shatter for the held sword (visual only). Spawned away from
@@ -309,6 +310,8 @@ link_reconnecting  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 link_signed_out    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=signed-out
 # --- level-up banner (CARBON_UI_PREVIEW=level-up: held for the current level; level 25 has points to spend) ---
 levelup_banner     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=level-up
+break_early        | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=breakthrough CARBON_PREVIEW_AGE=0.33 CARBON_CAPTURE_FRAMES=1
+break_late         | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=breakthrough CARBON_PREVIEW_AGE=1.0 CARBON_CAPTURE_FRAMES=1
 # --- settings pages (CARBON_CAPTURE_MODAL): the Controls page lists every key binding ---
 settings_controls  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=controls
 build_palette      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=build

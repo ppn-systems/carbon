@@ -56,11 +56,11 @@ internal static class FireworkRenderer
             ColorRgba colour = (i & 1) == 0 ? outer : inner;
             for (int tail = FireworkShape.TailCells; tail > 0; tail--)
             {
-                Cell(ref surface, FireworkShape.Spark(shot.Position, shot.Kind, i, MathF.Max(0f, t - (tail * 0.035f))), 1,
-                    colour.WithAlpha((byte)(255f * opacity * (1f - (tail * 0.3f)))));
+                Cell(ref surface, FireworkShape.Spark(shot.Position, shot.Kind, i, MathF.Max(0f, t - (tail * 0.06f))), tail == 1 ? 2 : 1,
+                    colour.WithAlpha((byte)(255f * opacity * (1f - (tail * 0.25f)))));
             }
 
-            Cell(ref surface, FireworkShape.Spark(shot.Position, shot.Kind, i, t), t < 0.5f ? 2 : 1, colour.WithAlpha((byte)(255f * opacity)));
+            Cell(ref surface, FireworkShape.Spark(shot.Position, shot.Kind, i, t), t < 0.45f ? 3 : 2, colour.WithAlpha((byte)(255f * opacity)));
         }
     }
 

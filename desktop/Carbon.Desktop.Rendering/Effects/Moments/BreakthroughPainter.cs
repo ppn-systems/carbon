@@ -39,8 +39,8 @@ internal static class BreakthroughPainter
         if (moment.Glow > 0f)
         {
             float reach = tile * float.Lerp(0.7f, 1.35f, Math.Clamp((moment.Age - BreakthroughMoment.GatherSeconds) * 4f, 0f, 1f));
-            Disc(ref surface, feet, reach, accent.WithAlpha((byte)(62f * moment.Glow)));
-            Disc(ref surface, feet, reach * 0.55f, lit.WithAlpha((byte)(80f * moment.Glow)));
+            Disc(ref surface, feet, reach, accent.WithAlpha((byte)(84f * moment.Glow)));
+            Disc(ref surface, feet, reach * 0.55f, lit.WithAlpha((byte)(110f * moment.Glow)));
         }
 
         float gather = moment.Gather;
@@ -104,8 +104,10 @@ internal static class BreakthroughPainter
 
             byte a = (byte)(255f * alpha);
             Vector2 at = feet + offset;
+            // A shadow a cell down and right, so a mote reads on pale stone as well as on grass.
+            Cell(ref surface, at + new Vector2(surface.Cell, surface.Cell), size, s_shadow.WithAlpha((byte)(a * 0.55f)));
             Cell(ref surface, at, size, (i % 3 == 0 ? lit : accent).WithAlpha(a));
-            Cell(ref surface, at + new Vector2(0f, size * surface.Cell), 1, accent.WithAlpha((byte)(a * 0.45f)));
+            Cell(ref surface, at + new Vector2(0f, (size + 0.5f) * surface.Cell), size - 1, accent.WithAlpha((byte)(a * 0.6f)));
         }
     }
 
@@ -130,7 +132,7 @@ internal static class BreakthroughPainter
         float sway = MathF.Sin((life * 6f) + index) * 1.5f;
         float y = ((index * 3 % 7) - 3f) * 2.5f;
         float opacity = life < 0.6f ? 1f : 1f - ((life - 0.6f) / 0.4f);
-        return (new Vector2(x + sway, y - rise), opacity, index % 3 == 0 ? 2 : 1);
+        return (new Vector2(x + sway, y - rise), opacity, index % 3 == 0 ? 3 : 2);
     }
 
     // A filled ellipse on the ground, built from rows two cells high.
