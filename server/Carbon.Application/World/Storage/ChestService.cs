@@ -63,7 +63,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private readonly IGameplayEntropy _entropy;
     private readonly IWorldClock _clock;
     private readonly Func<int, int, bool> _isChestBossLocked;
-    private readonly Func<int, int, bool> _isGuildChest;
+    private readonly string _worldId;
     private readonly Func<int, int, ulong> _ownerOf;
     private readonly HashSet<long> _stocked = new(64);
     private readonly Dictionary<ulong, long> _viewers = new(16);
@@ -92,7 +92,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         IGameplayEntropy? entropy = null,
         IWorldClock? clock = null,
         Func<int, int, bool>? isChestBossLocked = null,
-        Func<int, int, bool>? isGuildChest = null)
+        string worldId = "")
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -108,7 +108,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _isChestBossLocked = isChestBossLocked ?? (static (_, _) => false);
-        _isGuildChest = isGuildChest ?? (static (_, _) => false);
+        _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
         this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, outbound, markInventoryDirty, _isBagFrozen);
@@ -678,7 +678,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     // Whether the player may have the contents of the chest at all, wherever they stand. The guild chest holds the guild
     // vault (ADR-085), never a shared world chest.
     private bool MayOpenLocked(ulong actorId, int tileX, int tileY, StructureKind type) =>
-        !_isGuildChest(tileX, tileY) &&
+        !GuildVaultWorldService.IsGuildChest(_worldId, tileX, tileY) &&
         !this.IsSealed(tileX, tileY, type) &&
         StructureAccess.MayUse(_chunkWorld.Construction, _permissions, actorId, tileX, tileY);
 
