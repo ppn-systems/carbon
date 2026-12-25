@@ -4,7 +4,6 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using Carbon.Physics.Contacts;
 using Carbon.Physics.Narrowphase;
 using Carbon.Physics.Obstacles;
@@ -30,8 +29,6 @@ public sealed class WorldSimulation
 {
     private const int MaxSpatialScratch = 512;
 
-    private static int s_nextEventTypeId;
-
     private readonly FixedTickClock _clock;
     private readonly EntityRegistry _entities;
     private readonly SpatialHashGrid2D _spatialGrid;
@@ -43,13 +40,7 @@ public sealed class WorldSimulation
     // Cached once: a method group passed per frame would allocate a new delegate on every Update.
     private readonly Action<FixedTickArgs> _tickCallback;
 
-    private ISimulationEventBuffer?[] _eventBuffers = new ISimulationEventBuffer?[8];
     private IWorldPhysics2D? _worldPhysics;
-
-    private static class EventTypeId<T> where T : unmanaged
-    {
-        public static readonly int Id = Interlocked.Increment(ref s_nextEventTypeId) - 1;
-    }
 
     /// <summary>
     /// Gets the fixed-tick simulation clock.
@@ -60,6 +51,11 @@ public sealed class WorldSimulation
     /// Gets the entity manager tracking active entities and components.
     /// </summary>
     public EntityRegistry Entities => _entities;
+
+    /// <summary>
+    /// Gets the events published during the ticks of this world.
+    /// </summary>
+    public SimulationEvents Events { get; } = new();
 
     /// <summary>
     /// Gets the 2D spatial hash grid managing entity AoI and broadphase buckets.
@@ -106,40 +102,6 @@ public sealed class WorldSimulation
     }
 
     /// <summary>
-    /// Publishes an unmanaged event struct to the current frame/tick event buffer.
-    /// </summary>
-    /// <typeparam name="T">Unmanaged event struct type.</typeparam>
-    /// <param name="simulationEvent">Event payload to publish.</param>
-    public void PublishEvent<T>(in T simulationEvent) where T : unmanaged =>
-        this.GetEventBuffer<T>().Publish(in simulationEvent);
-
-    /// <summary>
-    /// Reads all buffered events of type <typeparamref name="T"/> emitted since the last clear.
-    /// </summary>
-    /// <typeparam name="T">Unmanaged event struct type.</typeparam>
-    /// <returns>Contiguous read-only span of events.</returns>
-    public ReadOnlySpan<T> ReadEvents<T>() where T : unmanaged =>
-        this.GetEventBuffer<T>().ReadAll();
-
-    /// <summary>
-    /// Clears all buffered events of type <typeparamref name="T"/>.
-    /// </summary>
-    /// <typeparam name="T">Unmanaged event struct type.</typeparam>
-    public void ClearEvents<T>() where T : unmanaged =>
-        this.GetEventBuffer<T>().Clear();
-
-    /// <summary>
-    /// Clears every simulation event buffer across all event types.
-    /// </summary>
-    public void ClearAllEvents()
-    {
-        for (int i = 0; i < _eventBuffers.Length; i++)
-        {
-            _eventBuffers[i]?.Clear();
-        }
-    }
-
-    /// <summary>
     /// Enqueues a simulation command from any thread to be executed sequentially at the start of the next fixed tick.
     /// </summary>
     /// <param name="command">The command to enqueue.</param>
@@ -153,7 +115,7 @@ public sealed class WorldSimulation
     /// <returns>The number of fixed ticks evaluated.</returns>
     public int Update(double elapsedSeconds)
     {
-        this.ClearAllEvents();
+        this.Events.ClearAll();
         return _clock.Advance(elapsedSeconds, _tickCallback);
     }
 
@@ -554,30 +516,7 @@ public sealed class WorldSimulation
 
         _ = _spatialGrid.Remove(entity.Id);
         _ = _entities.DestroyEntity(entity);
-        this.PublishEvent(new EntityDespawnedEvent(entity, networkId));
-    }
-
-    private SimulationEventBuffer<T> GetEventBuffer<T>() where T : unmanaged
-    {
-        int typeId = EventTypeId<T>.Id;
-        if (typeId >= _eventBuffers.Length)
-        {
-            int nextSize = _eventBuffers.Length;
-            while (nextSize <= typeId)
-            {
-                nextSize *= 2;
-            }
-
-            Array.Resize(ref _eventBuffers, nextSize);
-        }
-
-        if (_eventBuffers[typeId] is not SimulationEventBuffer<T> buffer)
-        {
-            buffer = new SimulationEventBuffer<T>();
-            _eventBuffers[typeId] = buffer;
-        }
-
-        return buffer;
+        this.Events.Publish(new EntityDespawnedEvent(entity, networkId));
     }
 
     private void SnapshotPreviousTransforms()

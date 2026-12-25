@@ -62,7 +62,7 @@ internal sealed class ProjectileAttackRule(IAttackEffects effects) : AttackKindR
                 profile.ProjectileRadius,
                 profile.ProjectileVisual);
             Entity projectile = effects.LaunchProjectile(world, in request);
-            world.PublishEvent(new ProjectileLaunchedEvent(attacker, projectile, spawn, velocity, profile.ArcHeight, flightTicks));
+            world.Events.Publish(new ProjectileLaunchedEvent(attacker, projectile, spawn, velocity, profile.ArcHeight, flightTicks));
         }
 
         return state;

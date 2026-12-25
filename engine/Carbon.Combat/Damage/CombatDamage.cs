@@ -74,10 +74,10 @@ public static class CombatDamage
         health = new HealthComponent(nextHp, health.Max);
         world.MarkDirty(target, EntityDirtyMask.Health);
 
-        world.PublishEvent(new DamageEvent(attacker, target, effectiveDamage, isCritical));
+        world.Events.Publish(new DamageEvent(attacker, target, effectiveDamage, isCritical));
         if (!wasDead && health.IsDead)
         {
-            world.PublishEvent(new EntityKilledEvent(attacker, target));
+            world.Events.Publish(new EntityKilledEvent(attacker, target));
         }
 
         return true;

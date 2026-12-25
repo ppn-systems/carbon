@@ -340,7 +340,7 @@ public sealed class AttackSystem : ISimulationSystem
         bool interrupted)
     {
         float progress = state.Phase == AttackPhase.None && !interrupted ? 1f : state.TotalProgress;
-        world.PublishEvent(new AttackPhaseChangedEvent(
+        world.Events.Publish(new AttackPhaseChangedEvent(
             attacker,
             state.Kind,
             state.Phase,

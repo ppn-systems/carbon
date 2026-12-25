@@ -114,17 +114,17 @@ public sealed class NeedsSystem : ISimulationSystem
 
             if (needs.Hunger != previousHunger)
             {
-                world.PublishEvent(new NeedStateChangedEvent(entity, NeedKind.Food, (byte)previousHunger, (byte)needs.Hunger, needs.FoodFraction));
+                world.Events.Publish(new NeedStateChangedEvent(entity, NeedKind.Food, (byte)previousHunger, (byte)needs.Hunger, needs.FoodFraction));
             }
 
             if (needs.Fatigue != previousRest)
             {
-                world.PublishEvent(new NeedStateChangedEvent(entity, NeedKind.Rest, (byte)previousRest, (byte)needs.Fatigue, needs.RestFraction));
+                world.Events.Publish(new NeedStateChangedEvent(entity, NeedKind.Rest, (byte)previousRest, (byte)needs.Fatigue, needs.RestFraction));
             }
 
             if (needs.MoodBand != previousMood)
             {
-                world.PublishEvent(new NeedStateChangedEvent(entity, NeedKind.Mood, (byte)previousMood, (byte)needs.MoodBand, needs.Mood));
+                world.Events.Publish(new NeedStateChangedEvent(entity, NeedKind.Mood, (byte)previousMood, (byte)needs.MoodBand, needs.Mood));
             }
         }
     }
@@ -154,10 +154,10 @@ public sealed class NeedsSystem : ISimulationSystem
             meal = meal with { LastHealth = current };
         }
 
-        world.PublishEvent(new DamageEvent(entity, entity, dealt, IsCritical: false));
+        world.Events.Publish(new DamageEvent(entity, entity, dealt, IsCritical: false));
         if (dead)
         {
-            world.PublishEvent(new EntityKilledEvent(entity, entity));
+            world.Events.Publish(new EntityKilledEvent(entity, entity));
         }
 
         return dead;

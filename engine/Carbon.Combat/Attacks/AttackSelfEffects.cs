@@ -26,6 +26,6 @@ internal static class AttackSelfEffects
             world.MarkDirty(attacker, EntityDirtyMask.Health);
         }
 
-        world.PublishEvent(new AttackUtilityEvent(attacker, state.ProfileId, profile.SelfHealFraction, profile.SummonCount));
+        world.Events.Publish(new AttackUtilityEvent(attacker, state.ProfileId, profile.SelfHealFraction, profile.SummonCount));
     }
 }
