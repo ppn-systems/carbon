@@ -32,9 +32,7 @@ namespace Carbon.Creatures.Systems;
 /// </summary>
 public sealed class MonsterBrainSystem : ISimulationSystem
 {
-    private const float RetreatSpeedFactor = 0.8f;
     private const float RetreatProbeDistance = 24f;
-    private const float ApproachSpeedFactor = 0.6f;
     private const float SlotHoldSpeedFactor = 0.5f;
     private const float SlotArrivalDistance = 4f;
     private const int MaxSlotNeighbors = 16;
@@ -110,30 +108,19 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             float speed = fighter.Speed;
             Vector2 dir = fighter.Direction;
             MonsterBehaviorDefinition behavior = fighter.Behavior;
-            float side = fighter.Side;
             float hpFraction = fighter.HealthFraction;
             float damageMult = fighter.DamageScale;
-            bool retreatProbed = false;
-            bool canRetreat = false;
-            Vector2 retreatVelocity = Vector2.Zero;
+            RangeKeeping range = new(world, in fighter, _catalog.GetPreferredRange(monster.MonsterIndex));
 
             // Kiters (ranged / casters) restore their spacing first, sliding along walls; they only use close-range
             // fallbacks when cornered.
-            if (dist < def.RetreatRange)
+            if (dist < def.RetreatRange && range.CanRetreat())
             {
-                canRetreat = EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
-                if (canRetreat)
-                {
-                    world.SetLinearVelocity(entity, retreatVelocity);
-                    continue;
-                }
+                world.SetLinearVelocity(entity, range.Retreat);
+                continue;
             }
 
-            // Kiters only shoot from inside their preferred band unless cornered, so each shot does not cost ground.
-            bool kiter = behavior.Role != MonsterRole.Melee;
-            float bandMin = kiter ? _catalog.GetPreferredRange(monster.MonsterIndex) - behavior.RangeTolerance : 0f;
-            bool holdFire = kiter && dist < bandMin &&
-                EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
+            bool holdFire = range.HoldsFire();
 
             // Crowded melee monsters spread around a closer/lower-id ally unless trapped by terrain/walls.
             bool surround = behavior.Role == MonsterRole.Melee && behavior.SurroundRadius > 0f;
@@ -214,12 +201,11 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             }
             else if (needFarther)
             {
-                _ = EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
-                velocity = retreatVelocity;
+                velocity = range.Retreat;
             }
-            else if (kiter)
+            else if (range.KeepsDistance)
             {
-                velocity = HoldRange(world, physics, terrainMask, pos, dir, dist, _catalog.GetPreferredRange(monster.MonsterIndex), behavior, monster.Rank, side, speed, retreatVelocity);
+                velocity = range.HoldBand();
             }
             else if (surround)
             {
@@ -266,71 +252,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         }
 
         return false;
-    }
-
-    private static bool EnsureRetreatResolved(
-        WorldSimulation world,
-        Vector2 pos,
-        Vector2 dir,
-        float side,
-        float speed,
-        ref bool probed,
-        ref bool canRetreat,
-        ref Vector2 retreatVelocity)
-    {
-        if (!probed)
-        {
-            probed = true;
-            canRetreat = OpenDirection.TryFind(world, pos, -dir, RetreatProbeDistance, side, default, out Vector2 retreatDir);
-            retreatVelocity = canRetreat ? retreatDir * (speed * RetreatSpeedFactor) : Vector2.Zero;
-        }
-
-        return canRetreat;
-    }
-
-    private static Vector2 HoldRange(
-        WorldSimulation world,
-        IWorldPhysics2D? physics,
-        uint terrainMask,
-        Vector2 pos,
-        Vector2 dir,
-        float dist,
-        float preferredRange,
-        MonsterBehaviorDefinition behavior,
-        MonsterRank rank,
-        float side,
-        float speed,
-        Vector2 retreatVelocity)
-    {
-        if (dir == Vector2.Zero)
-        {
-            return Vector2.Zero;
-        }
-
-        if (dist > preferredRange + behavior.RangeTolerance)
-        {
-            return dir * (speed * ApproachSpeedFactor);
-        }
-
-        if (dist < preferredRange - behavior.RangeTolerance)
-        {
-            return retreatVelocity;
-        }
-
-        if (behavior.StrafeSpeedFactor <= 0f)
-        {
-            return Vector2.Zero;
-        }
-
-        // Circle-strafe around the target; flip to the other side when a wall or invalid terrain blocks this one.
-        Vector2 tangent = new Vector2(-dir.Y, dir.X) * side;
-        if (OpenDirection.TryFind(world, pos, tangent, RetreatProbeDistance, -side, default, out Vector2 strafeDir) &&
-            new PassableGround(physics, terrainMask).Allows(pos + (strafeDir * 16f)))
-        {
-            return strafeDir * (speed * behavior.StrafeSpeedFactor * MonsterRankSkill.Of(rank).Agility);
-        }
-
-        return Vector2.Zero;
     }
 
     private static float ScoreAttackProfile(in AttackProfile profile, float dist, float hpFraction)
