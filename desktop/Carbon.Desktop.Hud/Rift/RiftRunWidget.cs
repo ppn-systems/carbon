@@ -26,7 +26,7 @@ internal sealed class RiftRunWidget
     private const float DownedLineH = 36f;
 
     private readonly CachedLabel<(int Tier, int Room, int Version)> _room = new();
-    private readonly CachedLabel<(int Monsters, int Seconds, int Version)> _clock = new();
+    private readonly CachedLabel<(int Room, int Monsters, int Seconds, int Version)> _clock = new();
     private readonly CachedLabel<(string First, string Second)> _rules = new();
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftRules.MaxMembers);
     private readonly CachedLabel<(int Seconds, int Version)> _respawn = new();
@@ -44,6 +44,10 @@ internal sealed class RiftRunWidget
     /// <summary>Gets the display's place in the top stack while <paramref name="view"/> runs, the respawn line included.</summary>
     public static TopCard CardOf(in RiftView view) =>
         view.IsRunning ? new TopCard(PanelW, Panel(0, Rows(in view)).Height + DownedLineH) : default;
+
+    /// <summary>The line under the room: the monsters left, or with none left what was just cleared.</summary>
+    public static string ClockKey(int room, int monstersLeft) =>
+        monstersLeft > 0 ? "rift.run.clock" : room >= RiftRules.Rooms ? "rift.run.rift_cleared" : "rift.run.room_cleared";
 
     public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.InstanceTop)
     {
@@ -88,9 +92,9 @@ internal sealed class RiftRunWidget
                 new TextArg("rooms", RiftRules.Rooms)));
         spriteBatch.DrawOutlinedString(font, room, new Vector2(panel.X + 14f, panel.Y + 10f), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
         string clock = _clock.Get(
-            (view.MonstersLeft, view.SecondsLeft, version),
+            (view.Room, view.MonstersLeft, view.SecondsLeft, version),
             static k => GameText.Format(
-                "rift.run.clock",
+                ClockKey(k.Room, k.Monsters),
                 new TextArg("count", k.Monsters),
                 new TextArg("minutes", k.Seconds / 60),
                 new TextArg("seconds", (k.Seconds % 60).ToString("00", CultureInfo.InvariantCulture))));

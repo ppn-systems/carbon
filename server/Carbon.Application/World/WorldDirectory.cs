@@ -1042,7 +1042,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         // Achievements are counted apart from the worlds: a world that fails does not lose them.
-        if (_achievements is { } achievements)
+        if (this.AchievementStorage is { } achievements)
         {
             try
             {

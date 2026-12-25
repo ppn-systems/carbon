@@ -1,17 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
-using Carbon.Contracts.Social.S2C;
-using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Nalix.Codec.Pooling;
 using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Commands;
@@ -22,7 +18,8 @@ namespace Carbon.Handlers.Commands;
 [PacketHandler("Carbon.Commands")]
 public sealed class CommandHandlers
 {
-    private readonly ICommandDispatcher _dispatcher;
+    private readonly ICommandOrders _orders;
+    private readonly ICommandAnswerPort _answers;
     private readonly IConnectionRoleTracker _roles;
     private readonly IOnlinePlayerRoster _roster;
     private readonly ISessionTransportRegistry _transports;
@@ -30,83 +27,52 @@ public sealed class CommandHandlers
 
     /// <summary>Initializes a new instance of the <see cref="CommandHandlers"/> class.</summary>
     public CommandHandlers(
-        ICommandDispatcher dispatcher,
+        ICommandOrders orders,
+        ICommandAnswerPort answers,
         IConnectionRoleTracker roles,
         IOnlinePlayerRoster roster,
         ISessionTransportRegistry transports,
         Func<ulong> currentTick)
     {
-        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _orders = orders ?? throw new ArgumentNullException(nameof(orders));
+        _answers = answers ?? throw new ArgumentNullException(nameof(answers));
         _roles = roles ?? throw new ArgumentNullException(nameof(roles));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
     }
 
-    /// <summary>Opcode <c>0x5006</c>. Validates caller RBAC permissions, runs the typed slash command, and sends feedback.</summary>
+    /// <summary>
+    /// Opcode <c>0x5006</c>. Begins the order and returns: the answer follows when the order has run, and the time limit of
+    /// this request does not cut it off (ADR-137).
+    /// </summary>
     [PacketOpcode(SocialOpCode.CommandExecute)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(12, 4)]
     [PacketTimeout(5_000)]
-    public async ValueTask HandleCommandExecuteAsync(IPacketContext<CommandExecute> context)
+    public ValueTask HandleCommandExecuteAsync(IPacketContext<CommandExecute> context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // Captured before the first await: the pooled context may be recycled while awaiting world ticks (audit TS-4).
-        IConnection connection = context.Connection;
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
+        // The context is pooled and returns with this method: only these values go on (audit TS-4).
         string rawCommand = context.Packet.Text;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
+        ushort sequenceId = context.Packet.SequenceId;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
 
         string characterName = _roster.TryGetCharacterName(connectionId, out string name) ? name : string.Empty;
         if (!_roles.TryGetCaller(connectionId, characterName, out CommandCaller? caller) || caller is null)
         {
-            await SendFeedbackAsync(sender, CommandFeedbackCode.TargetUnavailable, isError: true, [characterName.Length > 0 ? characterName : "player"], _currentTick(), ct).ConfigureAwait(false);
-            return;
+            _ = _answers.AnswerAsync(
+                connectionId,
+                sequenceId,
+                CommandFeedbackCode.TargetUnavailable,
+                isError: true,
+                [characterName.Length > 0 ? characterName : "player"],
+                _currentTick()).AsTask();
+            return ValueTask.CompletedTask;
         }
 
-        CommandOutcome outcome = await _dispatcher.ExecuteAsync(caller, rawCommand, ct).ConfigureAwait(false);
-        ulong tick = _currentTick();
-        if (outcome.Code != CommandFeedbackCode.None)
-        {
-            await SendFeedbackAsync(sender, outcome.Code, outcome.IsError, outcome.Args, tick, ct).ConfigureAwait(false);
-        }
-
-        if (outcome.AdditionalLines is { Count: > 0 } additionalLines)
-        {
-            for (int i = 0; i < additionalLines.Count; i++)
-            {
-                CommandOutcome line = additionalLines[i];
-                if (line.Code != CommandFeedbackCode.None)
-                {
-                    await SendFeedbackAsync(sender, line.Code, line.IsError, line.Args, tick, ct).ConfigureAwait(false);
-                }
-            }
-        }
-    }
-
-    private static async ValueTask SendFeedbackAsync(
-        IPacketSender sender,
-        CommandFeedbackCode code,
-        bool isError,
-        string[] args,
-        ulong serverTick,
-        CancellationToken ct)
-    {
-        using PacketScope<CommandFeedback> lease = PacketFactory<CommandFeedback>.Acquire();
-        CommandFeedback pkt = lease.Value;
-        pkt.Code = code;
-        pkt.IsError = isError;
-        pkt.Args = args;
-        pkt.ServerTick = serverTick;
-        try
-        {
-            await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            pkt.Args = [];
-        }
+        _ = _orders.RunAsync(caller, sequenceId, rawCommand);
+        return ValueTask.CompletedTask;
     }
 }

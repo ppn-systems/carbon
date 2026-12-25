@@ -21,6 +21,7 @@ using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Identity;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
@@ -257,16 +258,19 @@ public static class Program
         AchievementCatalog achievementCatalog = config.Catalog.TryGet(AchievementCatalog.DocumentName, out ConfigCatalogEntry? achievementsEntry)
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
-        AchievementLedger achievements = new(
+        AchievementBook achievementBook = new(achievementCatalog);
+        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat.Notices, social);
+        AchievementStorage achievementStorage = new(
+            achievementBook,
+            achievementAnnouncer,
             achievementCatalog,
             stores.Achievements,
-            outboundSink,
-            chat.Notices,
-            world.DefaultWorld.Progression.GetEquivalentStage,
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
-            social,
             logger);
+        AchievementLedger achievements = new(
+            achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
         world.Achievements = achievements;
+        world.AchievementStorage = achievementStorage;
         social.Achievements = achievements;
 
         // ADR-110: letters live in the store; only their world steps run on the tick.
@@ -353,6 +357,15 @@ public static class Program
             }
 
             return 0;
+        }
+
+        // Before anybody can connect: until the account exists, any client could register an owner's name (ADR-137).
+        if (!options.Singleplayer)
+        {
+            string settingsDirectory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(ConfigurationManager.Instance.ConfigFilePath))!;
+            await new OwnerAccountProvisioner(stores.Accounts, hasher, new OwnerPasswordFile(settingsDirectory), TimeProvider.System, logger)
+                .ProvisionAsync(OwnerAccountList.Parse(options.OwnerAccounts))
+                .ConfigureAwait(false);
         }
 
         using CancellationTokenSource cts = new();
@@ -462,7 +475,8 @@ public static class Program
             auction,
             party.Service,
             mail,
-            passwords: passwords);
+            passwords: passwords,
+            commandAnswers: outboundSink);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

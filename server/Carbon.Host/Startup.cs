@@ -65,7 +65,8 @@ internal static class Startup
         IPartyService? party = null,
         Carbon.Abstractions.Mail.IMailService? mail = null,
         IPasswordChangeService? passwords = null,
-        IPacketMiddleware<IPacket>? probe = null)
+        IPacketMiddleware<IPacket>? probe = null,
+        ICommandAnswerPort? commandAnswers = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -106,7 +107,9 @@ internal static class Startup
             party,
             mail,
             passwords,
-            probe);
+            probe,
+            commandAnswers,
+            shutdownToken);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), options);
 

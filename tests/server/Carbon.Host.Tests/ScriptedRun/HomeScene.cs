@@ -47,8 +47,10 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
     {
         ScriptNotices notices = new(_services);
         PartyParts parties = new(new PartyRules(), _services, notices, static _ => "skyhaven", time: clock);
-        AchievementLedger achievements = new(
-            AchievementCatalog.Embedded, new InMemoryAchievementStore(), _services, notices, static power => (int)(power / 100UL));
+        AchievementBook book = new(AchievementCatalog.Embedded);
+        AchievementAnnouncer announcer = new(_services, notices);
+        AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, new InMemoryAchievementStore());
+        AchievementLedger achievements = new(book, storage, announcer, static power => (int)(power / 100UL));
         AuthoritativeWorld world = TestWorld.Create(text, d => d with
         {
             Economy = economy,
@@ -88,7 +90,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
             parties.Presence.OnPlayerEntered(connection, record.Id, record.Name, connection);
             _services.Flush();
             achievements.OnPlayerEntered(connection, record.Id, record.Name, ScriptStage.State(world, connection).Session.PlayerNetworkId);
-            await achievements.FlushAsync().ConfigureAwait(false);
+            await storage.FlushAsync().ConfigureAwait(false);
             _services.Flush();
         }
 
@@ -114,7 +116,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
         stage.Step(2);
         text.Note("leave", world.LeaveWorld(Friend), world.LeaveWorld(Keeper));
         stage.Step(2);
-        await achievements.FlushAsync().ConfigureAwait(false);
+        await storage.FlushAsync().ConfigureAwait(false);
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(false);
         _services.Flush();
 

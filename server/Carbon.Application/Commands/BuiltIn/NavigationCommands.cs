@@ -237,6 +237,11 @@ public sealed class NavigationCommands
                 {
                     return CommandOutcome.Ok(CommandFeedbackCode.Teleported, mover.Name, xfer.WorldId, anchorPos.Arg2, anchorPos.Arg3);
                 }
+
+                if (xfer.Refusal != JourneyRefusal.None)
+                {
+                    return Refused(mover.Name, xfer.Refusal);
+                }
             }
         }
 
@@ -261,6 +266,11 @@ public sealed class NavigationCommands
             return CommandOutcome.Ok(CommandFeedbackCode.ZoneTransferred, playerName, outcome.WorldId);
         }
 
+        if (outcome.Refusal != JourneyRefusal.None)
+        {
+            return Refused(playerName, outcome.Refusal);
+        }
+
         if (mapInvalidToZoneUnavailable && outcome.Status == OpStatus.Invalid)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.NotAvailableInZone, worldId);
@@ -268,4 +278,14 @@ public sealed class NavigationCommands
 
         return CommandOutcome.Fail(CommandFeedbackCode.WorldNotFound, worldId);
     }
+
+    private static CommandOutcome Refused(string playerName, JourneyRefusal refusal) =>
+        CommandOutcome.Fail(CommandFeedbackCode.JourneyRefused, playerName, refusal switch
+        {
+            JourneyRefusal.Tower => CommandFeedbackTokens.JourneyTower,
+            JourneyRefusal.Rift => CommandFeedbackTokens.JourneyRift,
+            JourneyRefusal.War => CommandFeedbackTokens.JourneyWar,
+            JourneyRefusal.None => throw new ArgumentOutOfRangeException(nameof(refusal)),
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal)),
+        });
 }
