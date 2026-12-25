@@ -58,7 +58,7 @@ internal sealed class BountyTrackerWidget
     /// <summary>Gets how many contracts have a row: the accepted and the finished ones.</summary>
     internal static int Rows(IWorldReadModel world)
     {
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
         int rows = 0;
         for (int i = 0; i < contracts.Count && rows < BountyBoardLayout.MaxSlots; i++)
         {
@@ -83,7 +83,7 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
 
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
         float topY = fit.BountyTop;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < fit.BountyRows; i++)
@@ -124,7 +124,7 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(world);
 
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
         float topY = fit.BountyTop;
         float x = Rect(viewportWidth, topY, 0).X;
         int row = 0;

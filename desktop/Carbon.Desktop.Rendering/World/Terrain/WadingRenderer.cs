@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
@@ -28,8 +29,6 @@ internal static class WadingRenderer
 
     // Depth under which an actor is treated as dry (the very edge of the waterline).
     private const float MinDepth = 0.02f;
-
-    private static readonly Vector3 s_shoreShelf = new(150f, 206f, 204f);
 
     /// <summary>Fraction of the body height a swimmer sinks: head and shoulders stay above the surface (ADR-032).</summary>
     public const float SwimSinkFraction = 0.62f;
@@ -221,7 +220,7 @@ internal static class WadingRenderer
         TerrainSurface.Field field = TerrainSurface.Sample(foot.X / tileSize, foot.Y / tileSize);
         Vector3 c = TerrainSurface.Ground(style, 0, in field);
         float shelf = Math.Clamp((0.6f - depth) * 0.6f, 0f, 0.36f);
-        return Vector3.Lerp(c, s_shoreShelf, shelf);
+        return Vector3.Lerp(c, ShoreShelf.Color, shelf);
     }
 
     private static readonly BiomeSurfaceStyle s_fallbackWater = BiomeSurfaceStyle.FromGround(new Vector3(56f, 155f, 184f));

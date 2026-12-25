@@ -75,8 +75,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
-    IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    ILingerHost
+    IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
     private readonly FastTravelService _fastTravel;
     private readonly TravelRules _travel;
@@ -173,7 +172,10 @@ public sealed partial class AuthoritativeWorld :
     private readonly FarmFields? _fields;
     private readonly Persistence.OwedCharacters _owed;
 
-    private readonly BaseDefenceService _baseDefence;
+    private readonly WarHorn _warHorn;
+    private readonly RaidRound _raidRound;
+    private readonly RaidRecovery _raidRecovery;
+    private readonly RaidMonsters _raidMonsters;
 
     /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
     private readonly DefenceGrounds _defence;
@@ -194,8 +196,6 @@ public sealed partial class AuthoritativeWorld :
     private readonly BoatService _boats;
 
     private readonly MountService _mounts;
-
-    private const float SpoilageStepSeconds = 1f;
 
     private readonly SurvivalService _survival;
 
@@ -272,15 +272,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
 
-    private void DispatchTowerOutputs()
-    {
-        if (_arenas.Dispatch())
-        {
-            _ = _towerBests.SaveAsync(CancellationToken.None);
-            _rift.SaveRiftProgress();
-        }
-    }
-
     // Rifts.
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
@@ -300,17 +291,6 @@ public sealed partial class AuthoritativeWorld :
     internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _rift.BeginRift(zone, partyId, arrived);
 
     internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
-
-    private void StepRiftLocked()
-    {
-        _rift.StepRiftLocked();
-
-        // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
-        if (!_traits.IsArena && !_traits.IsWar)
-        {
-            _riftPayouts.PayLocked(_players, _bagLocks, _changes, _chat, _outbound, _clock.CurrentTick);
-        }
-    }
 
     // Seasons.
 
@@ -791,20 +771,6 @@ public sealed partial class AuthoritativeWorld :
             characters.UnionWith(_owed.Ids);
             return _flusher.CountUnsavedChunksLocked();
         }
-    }
-
-    // Dispatch: what the tick staged goes out, outside the world lock.
-
-    private void DispatchPendingTickOutputs()
-    {
-        _outbound.Dispatch(_outboundSink);
-        _invitations.Send(this.Notices);
-        _warfield.DispatchGuildWar();
-        _worldBoss.Dispatch();
-        _power.DispatchLevelChanges(this.Presence);
-        _fastTravel.Dispatch();
-        this.DispatchTowerOutputs();
-        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
     // Pets.

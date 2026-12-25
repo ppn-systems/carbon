@@ -37,12 +37,12 @@ public sealed class WaystoneWindow : HudWindow
     }
 
     /// <summary>Opens the window at a waystone and asks the server where it can take the player.</summary>
-    public void Open(IGameplayController controller, string worldId, int tileX, int tileY)
+    public void Open(IWorldReadModel world, string worldId, int tileX, int tileY)
     {
-        ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(worldId);
         this.Show(worldId, tileX, tileY);
-        _ = controller.TrySendWaystoneCommand(WaystoneCommandKind.List, tileX, tileY, string.Empty);
+        _ = world.Travel.TrySendWaystoneCommand(WaystoneCommandKind.List, tileX, tileY, string.Empty);
     }
 
     /// <summary>Shows the window at a waystone without asking for its list.</summary>
@@ -55,7 +55,7 @@ public sealed class WaystoneWindow : HudWindow
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
         HudUiState state = _surface.State;
-        WaystoneView view = p.World.Waystones;
+        WaystoneView view = p.World.Travel.Waystones;
         if (!WaystoneWindowModel.IsFor(in view, state.WaystoneTile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
             return false;
@@ -77,7 +77,7 @@ public sealed class WaystoneWindow : HudWindow
     {
         HudUiState state = _surface.State;
         RectangleF panel = WaystoneWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        WaystoneView view = p.World.Waystones;
+        WaystoneView view = p.World.Travel.Waystones;
         state.WaystoneName.IsFocused = false;
         if (!panel.Contains(p.Mouse) || WaystoneWindowLayout.Close(in panel).Contains(p.Mouse))
         {
@@ -105,7 +105,7 @@ public sealed class WaystoneWindow : HudWindow
         }
         else if (here >= 0 && WaystoneWindowLayout.Rename(in panel).Contains(p.Mouse))
         {
-            _ = p.Controller.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, state.WaystoneName.Text);
+            _ = p.World.Travel.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, state.WaystoneName.Text);
         }
         else
         {
@@ -130,7 +130,7 @@ public sealed class WaystoneWindow : HudWindow
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         HudUiState state = _surface.State;
-        WaystoneView view = world.Waystones;
+        WaystoneView view = world.Travel.Waystones;
         RectangleF panel = WaystoneWindowLayout.Panel(width, height);
         if (WaystoneWindowModel.IsFor(in view, state.WaystoneTile))
         {

@@ -7,6 +7,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
@@ -23,6 +24,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot)
 {
     private readonly NameplateRenderer _plates = new();
+    private readonly LootLabelRenderer _lootLabels = new(loot);
     private ImpactFeelOptions _feel;
 
     public void DrawGeometry(
@@ -45,18 +47,29 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot)
         ImpactFeelOptions feel = default,
         bool showCombatNumbers = true,
         GameFontSet? fontSet = null,
-        bool staticShapes = false)
+        bool staticShapes = false,
+        RectangleF heroBadge = default)
     {
         _feel = feel;
         PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorHouses, activeBuilding);
-        _plates.Placed.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorHouses, activeBuilding);
+        _plates.Placed.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorHouses, activeBuilding, heroBadge, feel.ReduceMotion);
         _plates.DrawGeometry(batch, animTime, feel.ReduceFlashes);
-        LootLabelRenderer.DrawGeometry(batch, font, fontSet, cameraRig, world, buildings, interiorHouses, activeBuilding, loot);
+        _lootLabels.Layout(font, fontSet, cameraRig, world, buildings, interiorHouses, activeBuilding, animTime, feel.ReduceMotion);
+        _lootLabels.DrawGeometry(batch, font, fontSet, world);
         if (showCombatNumbers)
         {
             CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, feel, staticShapes);
         }
     }
+
+    /// <summary>
+    /// Gets the screen y of the top of the text over the entity <paramref name="networkId"/>, plate or loot name, as last
+    /// drawn; positive infinity when there is none.
+    /// </summary>
+    public float TextTopOf(ulong networkId) => MathF.Min(_plates.Placed.TextTopOf(networkId), _lootLabels.TextTopOf(networkId));
+
+    /// <summary>Gets the box of the hero's own plate on screen, as last drawn; empty when there is none.</summary>
+    public RectangleF HeroPlateBox => _plates.Placed.HeroPlateBox;
 
     public void DrawText(
         SpriteBatch spriteBatch,
@@ -65,13 +78,10 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot)
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         bool showCombatNumbers = true,
-        GameFontSet? fontSet = null,
-        BuildingGrid? buildings = null,
-        HousesInView? interiorHouses = null,
-        int activeBuilding = -1)
+        GameFontSet? fontSet = null)
     {
         _plates.DrawText(spriteBatch);
-        LootLabelRenderer.DrawText(spriteBatch, font, fontSet, cameraRig, world, buildings, interiorHouses, activeBuilding, loot);
+        _lootLabels.DrawText(spriteBatch, font, fontSet, world);
         if (showCombatNumbers)
         {
             CombatTextRenderer.DrawText(spriteBatch, fontSet?.Numeric ?? font, feedback.Texts, cameraRig, _feel);

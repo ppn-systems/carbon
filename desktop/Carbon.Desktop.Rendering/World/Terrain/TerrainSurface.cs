@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Noise;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -32,11 +31,6 @@ internal static class TerrainSurface
     /// <param name="Drift">Anisotropic noise stretched along X (snow drifts), -1..1.</param>
     /// <param name="Grain">Per-point hash, 0..1.</param>
     public readonly record struct Field(float X, float Y, float Low, float Mid, float Drift, float Grain);
-
-    /// <summary>Gets a value indicating whether the biome is open water.</summary>
-    /// <param name="biome">The biome.</param>
-    /// <returns><c>true</c> for shallow and deep water.</returns>
-    public static bool IsWater(BiomeKind biome) => biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean;
 
     /// <summary>
     /// Brightness of water at a depth (ADR-032): 1 at the waterline, darkening smoothly to 0.5 on the abyss floor,

@@ -18,34 +18,34 @@ internal static class QuestOffer
     }
 
     /// <summary>Whether the current quest can be handed in wherever the player stands, so never one that is told to its character.</summary>
-    public static bool IsReady(IWorldQuestView world)
+    public static bool IsReady(IQuestSession quests)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        CharacterQuest quest = Place(world.Quest);
-        return QuestChainRules.MayTurnIn(world.Quests, in quest, besideNpc: false) == QuestVerdict.Allowed;
+        ArgumentNullException.ThrowIfNull(quests);
+        CharacterQuest quest = Place(quests.View);
+        return QuestChainRules.MayTurnIn(quests.Catalog, in quest, besideNpc: false) == QuestVerdict.Allowed;
     }
 
     public static bool CanAccept(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        QuestView view = world.Quest;
+        QuestView view = world.Quests.View;
         CharacterQuest quest = Place(view);
-        return view.Received && QuestChainRules.MayAccept(world.Quests, in quest) == QuestVerdict.Allowed;
+        return view.Received && QuestChainRules.MayAccept(world.Quests.Catalog, in quest) == QuestVerdict.Allowed;
     }
 
     public static bool CanSkip(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        QuestView view = world.Quest;
+        QuestView view = world.Quests.View;
         CharacterQuest quest = Place(view);
-        return view.Received && QuestChainRules.MaySkip(world.Quests, in quest) == QuestVerdict.Allowed;
+        return view.Received && QuestChainRules.MaySkip(world.Quests.Catalog, in quest) == QuestVerdict.Allowed;
     }
 
     /// <summary>The key of the reason the accepted quest cannot be turned in yet, or <see langword="null"/>.</summary>
     public static string? BlockedKey(IWorldReadModel world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (!world.Quest.Accepted)
+        if (!world.Quests.View.Accepted)
         {
             return null;
         }
@@ -79,10 +79,10 @@ internal static class QuestOffer
 
     private static QuestVerdict TurnIn(IWorldReadModel world, ulong npcNetworkId)
     {
-        CharacterQuest quest = Place(world.Quest);
+        CharacterQuest quest = Place(world.Quests.View);
         int speaker = SpeakerOf(world, npcNetworkId);
-        bool besideNpc = speaker != 0 && world.IsQuestGoalNpc((ushort)speaker);
-        return QuestChainRules.MayTurnIn(world.Quests, in quest, besideNpc);
+        bool besideNpc = speaker != 0 && world.Quests.IsGoalNpc((ushort)speaker);
+        return QuestChainRules.MayTurnIn(world.Quests.Catalog, in quest, besideNpc);
     }
 
     // The server's last status as the place in the chain it describes.

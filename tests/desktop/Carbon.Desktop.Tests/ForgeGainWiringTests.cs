@@ -30,7 +30,7 @@ public sealed class ForgeGainWiringTests
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         InventorySession inventory = (InventorySession)typeof(MultiplayerSession).GetField("_inventory", Private)!.GetValue(client)!;
-        AnvilSession anvil = (AnvilSession)typeof(MultiplayerSession).GetField("_anvil", Private)!.GetValue(client)!;
+        ForgeSession forge = (ForgeSession)typeof(MultiplayerSession).GetField("_forge", Private)!.GetValue(client)!;
         using InventorySlotChanged plain = Slot(level: 0);
         using InventorySlotChanged raised = Slot(level: 1);
         inventory.OnSlotChanged(plain);
@@ -39,7 +39,7 @@ public sealed class ForgeGainWiringTests
         inventory.OnSlotChanged(raised);
         if (replied)
         {
-            anvil.Forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 1, 1, protectionConsumed: false);
+            forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 1, 1, protectionConsumed: false);
         }
 
         inventory.AnnounceGainsLocked(1f);

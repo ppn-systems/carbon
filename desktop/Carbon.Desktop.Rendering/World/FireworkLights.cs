@@ -17,7 +17,7 @@ internal static class FireworkLights
     public static void Collect(List<PointLight> lights, IWorldReadModel world)
     {
         Span<FireworkView> shots = stackalloc FireworkView[Shots];
-        int count = world.CopyFireworks(shots);
+        int count = world.Season.CopyFireworks(shots);
         for (int i = 0; i < count; i++)
         {
             float strength = FireworkShape.Light(shots[i].AgeSeconds);

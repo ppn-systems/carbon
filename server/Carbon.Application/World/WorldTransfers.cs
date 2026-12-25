@@ -146,7 +146,7 @@ internal sealed class WorldTransfers : IWorldJourneys
             if (entered.Status != OpStatus.Ok)
             {
                 // Roll back eviction from source so a failed target entry never leaves the player stranded.
-                _ = source.Admit(connectionId, snapshot, look: null, unsaved: true);
+                _ = source.Admission.Admit(connectionId, snapshot, look: null, unsaved: true);
                 source.RefreshPlayerVisibility(connectionId);
                 write.Dispose();
                 return WorldTransferOutcome.Failed(entered.Status);

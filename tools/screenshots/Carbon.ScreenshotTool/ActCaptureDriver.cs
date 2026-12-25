@@ -98,7 +98,7 @@ internal sealed class ActCaptureDriver
     private bool Farm(int slot, FarmActionKind action)
     {
         _session.SelectHotbarSlot((byte)slot);
-        return _session.TryFarm(action, _tileX, _tileY);
+        return _session.Farming.TryFarm(action, _tileX, _tileY);
     }
 
     private bool Till() => this.Place(0, StructureKind.FarmPlot);

@@ -26,7 +26,6 @@ public sealed class WorldCompositionTests
     [
         "AuthoritativeWorld.cs",
         "AuthoritativeWorld.Features.cs",
-        "AuthoritativeWorld.TickAndAoi.cs",
     ];
 
     /// <summary>
@@ -39,10 +38,10 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 17;
+    private const int WorldInterfaces = 16;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 2;
+    private const int WorldPassesItself = 1;
 
     /// <summary>
     /// Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2). Part 3 of
@@ -60,7 +59,6 @@ public sealed class WorldCompositionTests
     {
         ["HeldCharacterSettlement"] = 2,
         ["MailService"] = 2,
-        ["SocialService"] = 2,
         ["EntityHandlers"] = 3,
         ["IdentityHandlers"] = 3,
         ["ItemHandlers"] = 7,

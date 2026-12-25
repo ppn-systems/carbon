@@ -21,4 +21,13 @@ public interface IBountySession
 
     /// <summary>Marks <paramref name="slotIndex"/> as asked about on the board (<see cref="BountyBoardView.PendingAbandonSlot"/>).</summary>
     void AskAbandon(byte? slotIndex);
+
+    /// <summary>Gets the board as the server last described it.</summary>
+    BountyBoardView Board { get; }
+
+    /// <summary>Gets the day all boards share, which no command of a world moves, or <see langword="null"/>.</summary>
+    int? ClockDay { get; }
+
+    /// <summary>Gets the hour of that day in <c>[0, 24)</c>, or <see langword="null"/>.</summary>
+    float? ClockHour { get; }
 }

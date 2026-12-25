@@ -56,16 +56,9 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Set(c, "_action.VignetteTimer", 0.5f);
                 Invoke(Get(c, "_action")!, "NextComboStep", default(ActionAnimationKind));
             }),
-        ["AnvilSession"] = new(
-            static c => (c.IsLuckyWheelSpinPending, c.ForgeFeedbackTimer),
-            static c =>
-            {
-                Set(c, "_anvil.LuckyWheel._pendingFlag", 1);
-                Set(c, "_anvil.Forge.FeedbackTimer", 0.6f);
-            }),
         ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
         ["BountySession"] = new(
-            static c => c.BountyBoard.DayNumber,
+            static c => c.Bounties.Board.DayNumber,
             static c =>
             {
                 using BountyStatusSync status = new() { DayNumber = 3, SlotIndices = [0] };
@@ -74,14 +67,14 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["ChatSession"] = new(static c => c.Chat.WorldFeeDiamonds, static c => Set(c, "_chat._worldFee", 5)),
         ["ChestSession"] = new(static c => Get(c, "_chest._active"), static c => Fill(c, "_chest._active")),
         ["CodexSession"] = new(
-            static c => c.Codex.IsItemDiscovered(1),
+            static c => c.Codex.View.IsItemDiscovered(1),
             static c =>
             {
                 using CodexStatusSync status = new() { DiscoveredItemIds = [1] };
                 Feed(c, "_codex", "OnStatus", status);
             }),
         ["DeathSession"] = new(
-            static c => c.LocalDeath,
+            static c => c.Death.View,
             static c =>
             {
                 using PlayerDeath death = new();
@@ -124,12 +117,13 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_farming", "OnPlotSync", plots);
             }),
         ["FishingSession"] = new(
-            static c => c.LocalFishing,
+            static c => c.Fishing.View,
             static c =>
             {
                 using FishingStatus status = new() { Phase = FishingPhase.Waiting, TileX = 1, TileY = 1 };
                 Feed(c, "_fishing", "OnStatus", status);
             }),
+        ["ForgeSession"] = new(static c => c.Forge.FeedbackTimer, static c => Set(c, "_forge.FeedbackTimer", 0.6f)),
         ["FurnaceSession"] = new(static c => Get(c, "_furnace._active"), static c => Fill(c, "_furnace._active")),
         ["GuildVaultSession"] = new(static c => Get(c, "_social._vault._active"), static c => Fill(c, "_social._vault._active")),
         ["GuildWarSession"] = new(
@@ -153,6 +147,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 using LightningWarning warning = new() { X = 3f, Y = 4f };
                 Invoke(Get(c, "_lightning")!, "OnWarning", warning, 0.0, 30);
             }),
+        ["LuckyWheelSession"] = new(static c => c.LuckyWheel.IsPending, static c => Set(c, "_luckyWheel._pendingFlag", 1)),
         ["MailSession"] = new(static c => (c.Mail.Unread, c.Mail.Active), static c => Set(c, "_mail._unread", 3)),
         ["PartySession"] = new(
             static c => c.Parties.Current?.Members.Count,
@@ -170,17 +165,17 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_playerTrade", "OnInvite", invite);
             }),
         ["QuestSession"] = new(
-            static c => c.Quest,
+            static c => c.Quests.View,
             static c =>
             {
                 using QuestStatus status = new() { Completed = 1 };
                 Feed(c, "_quests", "OnStatus", status);
             }),
         ["RiftSession"] = new(
-            static c => c.Rift.Phase,
+            static c => c.Rift.View.Phase,
             static c => Set(c, "_rift._view", new RiftView { Phase = RiftPhase.Offer })),
         ["SeasonSession"] = new(
-            static c => c.Season,
+            static c => c.Season.View,
             static c =>
             {
                 using SeasonStatus status = new() { Season = SeasonKind.Tet, EndsAtUnixSeconds = 1L };
@@ -211,7 +206,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 c.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
             }),
         ["TowerSession"] = new(
-            static c => c.Tower.Phase,
+            static c => c.Tower.View.Phase,
             static c =>
             {
                 using TowerStatus status = new() { Phase = TowerPhase.Fighting, Floor = 2 };
@@ -219,14 +214,14 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             }),
         ["TraderSession"] = new(static c => c.Trading.ActiveTrader, static c => Fill(c, "_trading._activeTrader")),
         ["TravelSession"] = new(
-            static c => c.Shrines,
+            static c => c.Travel.Shrines,
             static c =>
             {
                 using ShrineStatus status = new() { TileXs = [1], TileYs = [1] };
                 Feed(c, "_travel", "OnShrineStatus", status);
             }),
         ["TreasureSession"] = new(
-            static c => c.LocalTreasure,
+            static c => c.Treasure.View,
             static c =>
             {
                 using TreasureStatus status = new() { Event = TreasureEvent.Circle, RadiusTiles = 8 };
@@ -253,12 +248,10 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     {
         ["BuildingSession"] = "markers and rooms of the world",
         ["ConstructionSession"] = "markers of the world",
-        ["ForgeSession"] = "the last answer, read only when its serial moves; a cleared one would read as a result",
         ["GameConfigSession"] = "the server's config",
         ["GrowthSession"] = "sends requests",
         ["LocalStatsSession"] = "writes the local player state, which is reset as a whole",
         ["LocomotionSession"] = "predicts from the local player state; its oxygen is the water session",
-        ["LuckyWheelSession"] = "the last answer, read only when its serial moves",
         ["MovementSession"] = "movement ticks, restarted on every entry",
         ["MultiplayerSession"] = "composes the others",
         ["RemoteEntitySession"] = "the entities of the world",
@@ -275,7 +268,6 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     {
         ["AchievementSession"] = ClearedBy.ConnectionLost,
         ["ActionSession"] = ClearedBy.ConnectionLost,
-        ["AnvilSession"] = ClearedBy.ConnectionLost,
         ["AuctionSession"] = ClearedBy.ConnectionLost,
         ["BountySession"] = ClearedBy.ConnectionLost,
         ["ChestSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
@@ -286,10 +278,12 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["EnvironmentSession"] = ClearedBy.ConnectionLost,
         ["FarmingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["FishingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["ForgeSession"] = ClearedBy.ConnectionLost,
         ["FurnaceSession"] = ClearedBy.ConnectionLost,
         ["GuildVaultSession"] = ClearedBy.ConnectionLost,
         ["GuildWarSession"] = ClearedBy.ConnectionLost,
         ["LightningSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["LuckyWheelSession"] = ClearedBy.ConnectionLost,
         ["PartySession"] = ClearedBy.ConnectionLost,
         ["PetSession"] = ClearedBy.ConnectionLost,
         ["PlayerTradeSession"] = ClearedBy.ConnectionLost,

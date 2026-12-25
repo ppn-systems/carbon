@@ -45,7 +45,7 @@ internal sealed class WorldBossOmenPainter
         bool low,
         DateTimeOffset now)
     {
-        WorldBossView boss = world.WorldBoss;
+        WorldBossView boss = world.WorldBoss.View;
         if (boss.Phase == WorldBossPhase.Announced)
         {
             _rises = boss.EndsAt;

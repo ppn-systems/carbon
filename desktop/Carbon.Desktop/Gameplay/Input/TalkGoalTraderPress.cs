@@ -30,7 +30,7 @@ internal sealed class TalkGoalTraderPress(IWorldSession session, TradeInteractio
             RemoteEntityView npc = remotes[i];
             if (npc.NetworkId == trader)
             {
-                return session.IsQuestGoalNpc(npc.ArchetypeId) &&
+                return session.Quests.IsGoalNpc(npc.ArchetypeId) &&
                     NpcServices.IsInClickReach(player, npc.Position) &&
                     windows.TryOpen(new InteractionTarget(InteractionKind.Quest, npc.Position, npc.NetworkId, 0, 0));
             }

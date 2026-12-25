@@ -249,7 +249,7 @@ internal sealed class WorldSessions
         }
 
         AuthoritativeWorld target = _worlds[targetId];
-        EnterWorldOutcome outcome = target.Admit(connectionId, character, look, unsaved: newest is not null);
+        EnterWorldOutcome outcome = target.Admission.Admit(connectionId, character, look, unsaved: newest is not null);
         if (outcome.Status != OpStatus.Ok)
         {
             return outcome;
