@@ -9,7 +9,7 @@ internal static class LandSignSet
 {
     public static readonly LandSign Crown = new([".++..", "+++%.", "+%%%=", ".%==.", "..=.."], 1.34f, 0.80f, 0.56f);
 
-    public static readonly LandSign Pine = new(["..+..", ".+%=.", "..%..", ".+%=.", "+%%=="], 0.86f, 0.70f, 0.54f);
+    public static readonly LandSign Pine = new(["..+..", ".+%=.", "..%..", ".+%=.", "+%%=="], 0.88f, 0.76f, 0.62f);
 
     public static readonly LandSign Peak = new(["...*...", "..**=..", "..+%=..", ".++%==.", "++%%==="], 1.20f, 0.92f, 0.64f);
 

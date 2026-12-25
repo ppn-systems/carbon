@@ -19,7 +19,7 @@ internal static class LandSigns
 
     private const int Size = Chunk2D.Size;
     private const int Margin = 1;
-    private const int LandPercent = 42;
+    private const int LandPercent = 36;
     private const int ShorePercent = 70;
     private const int OpenWaterPercent = 20;
     private const int PresenceSalt = 61;

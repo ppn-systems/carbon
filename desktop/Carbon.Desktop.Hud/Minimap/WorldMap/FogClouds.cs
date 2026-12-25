@@ -19,10 +19,11 @@ internal static class FogClouds
     internal const float DriftPerSecond = 2f;
 
     // A lattice step is a power of two of tiles that is this many pixels or more, and less than twice as many.
-    private const float MinSpacing = 56f;
+    private const float MinSpacing = 48f;
     private const int Columns = 16;
     private const int Rows = 11;
     private const int Puffs = 3;
+    private const float PuffStep = 3.2f;
     private const int ChanceSalt = 41;
     private const int PuffSalt = 43;
 
@@ -45,7 +46,7 @@ internal static class FogClouds
             for (int i = firstX; i <= lastX; i++)
             {
                 uint chance = TileHash.At(i, j, ChanceSalt + level);
-                if (chance % 100 >= 70)
+                if (chance % 100 >= 68)
                 {
                     continue;
                 }
@@ -53,8 +54,8 @@ internal static class FogClouds
                 // A cluster sits off the lattice point, so no rows of clouds appear.
                 float jitterX = Unit(chance >> 8) - 0.5f;
                 float jitterY = Unit(chance >> 16) - 0.5f;
-                float x = origin.X + ((i + (jitterX * 0.6f)) * spacing);
-                float y = origin.Y + ((j + (jitterY * 0.6f)) * spacing);
+                float x = origin.X + ((i + (jitterX * 0.9f)) * spacing);
+                float y = origin.Y + ((j + (jitterY * 0.9f)) * spacing);
                 Shape(cells, i, j, level);
                 DrawCells(spriteBatch, skin, cells, new Vector2(MathF.Round(x), MathF.Round(y)), in clip);
             }
@@ -75,16 +76,19 @@ internal static class FogClouds
         return tiles;
     }
 
-    // Three flat ellipses side by side: one heap with a bumpy top.
+    // Flat ellipses side by side: one heap with a bumpy top.
     private static void Shape(Span<bool> cells, int i, int j, int level)
     {
         cells.Clear();
-        for (int puff = 0; puff < Puffs; puff++)
+
+        // One to three heaps, so a small tuft and a long bank both occur.
+        int puffs = 1 + (int)(TileHash.At(i, j, PuffSalt - level) % Puffs);
+        for (int puff = 0; puff < puffs; puff++)
         {
             uint h = TileHash.At((i * Puffs) + puff, j, PuffSalt + level);
             float rx = 2.5f + (Unit(h) * 2.5f);
             float ry = 1.6f + (Unit(h >> 8) * (puff == 1 ? 2.6f : 1.4f));
-            float cx = (Columns * 0.5f) + ((puff - 1) * 3.2f);
+            float cx = (Columns * 0.5f) + ((puff - ((puffs - 1) * 0.5f)) * PuffStep);
             float cy = 8f - ry + (Unit(h >> 16) * 0.8f);
             for (int row = 0; row < Rows; row++)
             {
