@@ -1,0 +1,11 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+
+namespace Carbon.Desktop.Rendering.World.Boats;
+
+/// <summary>A mark a stern left on the water.</summary>
+/// <param name="Position">Where the stern was, which it keeps.</param>
+/// <param name="Heading">The way the boat went then, of length 1.</param>
+/// <param name="Born">When, on the render clock.</param>
+internal readonly record struct WakeMark(Vector2 Position, Vector2 Heading, float Born);

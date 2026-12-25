@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -34,14 +35,15 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private readonly ActorAnimationTracker _animStates = new();
     private readonly JumpMotionTracker _jumpMotion = new();
     private LocalActorPresenter? _local;
+    private readonly BoatChoreography _boats = new();
     private MountChoreography? _mounts;
     private RemoteActorPresenter? _remote;
 
     private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, _boats);
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
     public void BeginFrame(float dt, float animTime)

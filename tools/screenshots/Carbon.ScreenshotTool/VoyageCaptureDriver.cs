@@ -9,7 +9,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// Screenshot driver for the boats (<c>CARBON_CAPTURE_VOYAGE</c>): <c>rest:x,y</c> sails that way and lies still,
+/// Screenshot driver for the boats (<c>CARBON_CAPTURE_VOYAGE</c>): <c>rest:x,y</c> sails that way and lies still (a third number says for how many frames),
 /// <c>turn</c> sails east and then north, <c>board</c> walks from the land into the water. It steers with the ordinary
 /// movement input and holds the capture until the moment is reached.
 /// </summary>
@@ -50,13 +50,15 @@ internal sealed class VoyageCaptureDriver(IWorldSession session, string? plan)
         int age = _frame - _since;
         if (_plan.StartsWith("rest:", StringComparison.Ordinal))
         {
-            _ready |= age >= SailFrames + SettleFrames;
-            return age < SailFrames ? Heading(_plan["rest:".Length..]) : Vector2.Zero;
+            string[] parts = _plan["rest:".Length..].Split(',');
+            int sail = parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : SailFrames;
+            _ready |= age >= sail + SettleFrames;
+            return age < sail ? Heading(parts) : Vector2.Zero;
         }
 
         if (_plan == "turn")
         {
-            _ready |= age >= TurnFrames + 1;
+            _ready |= age >= TurnFrames - 4; // the frames around the turn are the picture
             return age < TurnFrames ? Vector2.UnitX : -Vector2.UnitY;
         }
 
@@ -72,14 +74,10 @@ internal sealed class VoyageCaptureDriver(IWorldSession session, string? plan)
             _found = ShoreSearch.TryFind(session.ChunkWorld, player, static (world, at) => world.GetWaterTierAt(at) >= WaterDepthTier.Shallow, out _water);
         }
 
-        return _found && Vector2.DistanceSquared(_water, player) > 4f ? Vector2.Normalize(_water - player) : Vector2.Zero;
+        return !_ready && _found && Vector2.DistanceSquared(_water, player) > 4f ? Vector2.Normalize(_water - player) : Vector2.Zero;
     }
 
-    private static Vector2 Heading(string text)
-    {
-        string[] parts = text.Split(',');
-        return Vector2.Normalize(new Vector2(
-            float.Parse(parts[0], CultureInfo.InvariantCulture),
-            float.Parse(parts[1], CultureInfo.InvariantCulture)));
-    }
+    private static Vector2 Heading(string[] parts) => Vector2.Normalize(new Vector2(
+        float.Parse(parts[0], CultureInfo.InvariantCulture),
+        float.Parse(parts[1], CultureInfo.InvariantCulture)));
 }

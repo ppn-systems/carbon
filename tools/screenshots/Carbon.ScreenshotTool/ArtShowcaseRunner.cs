@@ -319,6 +319,7 @@ internal static class ArtShowcaseRunner
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));
             MountsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
+            BoatsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);

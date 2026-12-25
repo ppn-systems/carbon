@@ -34,13 +34,13 @@ internal sealed class MountStage
 
     public static Vector2 Foot => new(200f, 200f);
 
-    public static CompiledMountArt Mount(uint item) =>
-        Art.TryGetMount(item, out CompiledMountArt? mount) ? mount : throw new InvalidOperationException($"no mount {item}");
+    public static CompiledRideArt Mount(uint item) =>
+        Art.TryGetRide(item, out CompiledRideArt? mount) ? mount : throw new InvalidOperationException($"no mount {item}");
 
     public static float GallopSpeed(float mountSpeed) => 180f * mountSpeed;
 
     public MountScene Frame(
-        CompiledMountArt? ridden,
+        CompiledRideArt? ridden,
         float time,
         Direction8 direction = Direction8.East,
         Vector2 velocity = default,

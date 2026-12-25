@@ -162,6 +162,11 @@ internal static class RigShapePainter
             }
 
             BonePose bonePose = bones[(int)shape.Bone];
+            if (bonePose.ScaleX == 0f)
+            {
+                continue; // a bone scaled away draws nothing: a feathered oar, another picture of a sail
+            }
+
             Vector2 bonePivot = rig.GetBonePivot(shape.Bone);
             bool far = isSide && supportsModularHuman && shape.Bone is VectorBoneId.ArmBack or VectorBoneId.LegLeft;
             bool jaw = isSide && shape.Bone == VectorBoneId.Head && shape.Role == VectorPaletteRole.Skin;

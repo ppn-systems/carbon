@@ -174,6 +174,11 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
             client_env="${client_env//CARBON_COMPANION_WALK=$walk/}"
         fi
         companion_env="${COMPANION_ENV:-CARBON_AUTO_WALK=$walk}"
+        # CARBON_COMPANION_VOYAGE=<plan> gives the companion its own voyage, with the first hotbar item in hand (boat_pair).
+        if [[ "$client_env" =~ CARBON_COMPANION_VOYAGE=([a-z:0-9.,-]+) ]]; then
+            companion_env="CARBON_CAPTURE_VOYAGE=${BASH_REMATCH[1]} CARBON_AUTO_ATTACK=1000"
+            client_env="${client_env//CARBON_COMPANION_VOYAGE=${BASH_REMATCH[1]}/}"
+        fi
         [[ "$client_env" == *CARBON_EQUIP_ARMOR=1* ]] && companion_env+=" CARBON_EQUIP_ARMOR=1"
         # CARBON_COMPANION_TITLE=<id> makes the companion show that title once it has earned it (ADR-108).
         if [[ "$client_env" =~ CARBON_COMPANION_TITLE=([a-z0-9_]+) ]]; then

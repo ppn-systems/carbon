@@ -10,12 +10,14 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
@@ -175,8 +177,15 @@ internal sealed class NameplateLayout
         float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
             ? SaddleLift(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : 0f;
-        return new Vector2(remote.Position.X, footY - worldHeight - lift - 4f);
+        return new Vector2(remote.Position.X, footY - worldHeight - lift - 4f) +
+            (BoatAboard.Is(world, in remote) ? Sailing(art, remote.EquippedWeaponId, ActorClipResolver.Facing(in remote)) : Vector2.Zero);
     }
+
+    // How far the deck of a boat moves a sailor's plate from where they would stand.
+    private static Vector2 Sailing(IVectorArtLibrary? art, uint heldItemId, Vector2 facing) =>
+        BoatAboard.ArtOf(art, heldItemId) is { } boat
+            ? BoatSeat.Of(boat, DirectionExtensions.FromVector(facing, Direction8.South))
+            : Vector2.Zero;
 
     // How far the saddle under a character raises their plate, 0 on foot.
     private static float SaddleLift(IVectorArtLibrary? art, IWorldReadModel world, uint heldItemId, ActorVisualEffectMask effects, Vector2 position) =>
@@ -311,6 +320,10 @@ internal sealed class NameplateLayout
             : ItemSlot.Empty;
         float saddle = SaddleLift(art, world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
         Vector2 crown = new(playerPos.X, playerPos.Y + 7f - height - saddle - 4f);
+        if (BoatAboard.Is(world.ChunkWorld, ActorMotion.HeldDefinition(world, held.ItemId), playerPos))
+        {
+            crown += Sailing(art, held.ItemId, world.LocalFacingDirection);
+        }
         Vector2 head = cameraRig.Camera.WorldToScreen(in crown);
         if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)
         {

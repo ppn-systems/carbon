@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Carbon.Desktop.VectorArt.Dtos.Catalogs;
 
-internal sealed class CvgMountEntryDto
+internal sealed class CvgRideEntryDto
 {
     public uint ItemId { get; set; }
     public string Id { get; set; } = string.Empty;
@@ -17,4 +17,13 @@ internal sealed class CvgMountEntryDto
     public Dictionary<string, CvgPointDto>? Seat { get; set; }
 
     public float ShadowRadius { get; set; }
+
+    /// <summary>A boat's <c>oars</c> or <c>sail</c>; unset for a mount.</summary>
+    public string? Drive { get; set; }
+
+    public float Length { get; set; }
+    public float Beam { get; set; }
+
+    /// <summary>Where the blades leave the water, keyed like <see cref="Seat"/>.</summary>
+    public Dictionary<string, List<CvgPointDto>>? Blades { get; set; }
 }
