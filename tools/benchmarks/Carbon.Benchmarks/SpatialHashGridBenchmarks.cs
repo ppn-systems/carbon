@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using BenchmarkDotNet.Attributes;
+using Carbon.Physics.Shapes;
 using Carbon.Simulation.Spatial;
 
 namespace Carbon.Benchmarks;
@@ -28,7 +29,8 @@ public class SpatialHashGridBenchmarks
         Random random = new(1234);
         for (int id = 0; id < EntityCount; id++)
         {
-            _grid.Insert(id, new Vector2(random.NextSingle() * 100f * CellSize, random.NextSingle() * 100f * CellSize));
+            Vector2 position = new(random.NextSingle() * 100f * CellSize, random.NextSingle() * 100f * CellSize);
+            _grid.Insert(id, new Aabb2D(position, position));
         }
 
         _center = new CellCoord(50, 50);
@@ -53,6 +55,10 @@ public class SpatialHashGridBenchmarks
 
     /// <summary>Moves one entity to another cell and back.</summary>
     [Benchmark]
-    public bool UpdateAcrossCells() =>
-        _grid.Update(0, new Vector2(10f * CellSize, 10f * CellSize)) | _grid.Update(0, new Vector2(90f * CellSize, 90f * CellSize));
+    public bool UpdateAcrossCells()
+    {
+        Vector2 near = new(10f * CellSize, 10f * CellSize);
+        Vector2 far = new(90f * CellSize, 90f * CellSize);
+        return _grid.Update(0, new Aabb2D(near, near)) | _grid.Update(0, new Aabb2D(far, far));
+    }
 }
