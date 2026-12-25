@@ -343,6 +343,8 @@ internal sealed class ServerSelectScene : MenuScene
         GameServer? activeServer = _focus >= 0 && _focus < _servers.Count ? _servers[_focus] : this.Flow.SelectedServer;
         bool canEditOrDelete = activeServer is { IsUserAdded: true };
         _joinButton.IsEnabled = activeServer is not null;
+        _directButton.IsEnabled = true;
+        _addButton.IsEnabled = true;
         _editButton.IsEnabled = canEditOrDelete;
         _deleteButton.IsEnabled = canEditOrDelete;
         _joinButton.IsFocused = _focus == _servers.Count + JoinSlot;
