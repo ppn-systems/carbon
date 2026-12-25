@@ -55,10 +55,6 @@ public static class AbilityInputEncoding
     public static byte EncodePlayerProjectileCast(byte projectileArchetype) =>
         (byte)(PlayerProjectileCastOffset + (projectileArchetype % 10));
 
-    /// <summary>Encodes a monster ranged projectile cast VFX code for <paramref name="projectileArchetype"/> (<c>0..9</c>).</summary>
-    public static byte EncodeMonsterProjectileCast(byte projectileArchetype) =>
-        (byte)(MonsterProjectileCastOffset + (projectileArchetype % 10));
-
     /// <summary>Attempts to decode a player projectile archetype from <see cref="S2C.SkillCastBroadcast.AbilitySlot"/>.</summary>
     public static bool TryDecodePlayerProjectileCast(byte castCode, out byte projectileArchetype)
     {

@@ -121,26 +121,6 @@ public sealed class ScriptRuntime : IScriptRuntime
         return compiled.Count == 0 ? s_empty : new ScriptRuntime(compiled);
     }
 
-    /// <summary>Compiles script documents directly from memory without filesystem I/O (testing / embedded pipelines).</summary>
-    public static ScriptRuntime LoadFromDocuments(
-        IReadOnlyList<(string ModId, ScriptDocument Document, string SourceName)> documents)
-    {
-        ArgumentNullException.ThrowIfNull(documents);
-        if (documents.Count == 0)
-        {
-            return s_empty;
-        }
-
-        List<CompiledScriptRule> compiled = [];
-        for (int i = 0; i < documents.Count; i++)
-        {
-            (string modId, ScriptDocument doc, string sourceName) = documents[i];
-            ScriptCompiler.CompileDocument(modId, doc, sourceName, compiled);
-        }
-
-        return compiled.Count == 0 ? s_empty : new ScriptRuntime(compiled);
-    }
-
     /// <summary>Executes all matching non-command rules for <paramref name="eventKind"/> up to <see cref="MaxStepsPerEvent"/>.</summary>
     public int ExecuteEvent(
         ScriptEventKind eventKind,

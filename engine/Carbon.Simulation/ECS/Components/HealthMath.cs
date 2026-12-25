@@ -48,15 +48,4 @@ public static class HealthMath
         float current = preserveDead ? 0f : Math.Clamp(health.Current, 0f, max);
         return new HealthComponent(current, max);
     }
-
-    /// <summary>Updates <see cref="HealthComponent.Max"/> and adds only any positive max growth to <see cref="HealthComponent.Current"/>.</summary>
-    /// <param name="health">Current health component.</param>
-    /// <param name="newMax">New maximum health points.</param>
-    /// <returns>The updated health component.</returns>
-    public static HealthComponent AddMaxGrowth(in HealthComponent health, float newMax)
-    {
-        float max = MathF.Max(0f, newMax);
-        float growth = MathF.Max(0f, max - health.Max);
-        return new HealthComponent(MathF.Min(max, health.Current + growth), max);
-    }
 }

@@ -29,18 +29,7 @@ public sealed class EquipmentLevelRequirementTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(9, new ItemSlot(helmet, 1, 0UL, 220f));
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 7).Should().BeTrue();
-        inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(helmet);
-    }
-
-    [Fact]
-    public void TryEquip_AtRequiredLevel_Succeeds()
-    {
-        uint helmet = s_rules.ItemCatalog.ResolveId("iron_helmet");
-        InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
-        inv.SetSlot(9, new ItemSlot(helmet, 1, 0UL, 220f));
-
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 8).Should().BeTrue();
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(helmet);
     }
 
@@ -51,25 +40,15 @@ public sealed class EquipmentLevelRequirementTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, new ItemSlot(helmet, 1, 0UL, 220f));
 
-        GearStatBonus low = CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue, 1);
-        GearStatBonus high = CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue, 8);
-
-        low.Defense.Should().BeGreaterThan(0f);
-        low.Should().Be(high);
+        CharacterStatCalculator.SumGear(s_rules, inv, byte.MaxValue).Defense.Should().BeGreaterThan(0f);
     }
 
     [Fact]
-    public void HeldWeapon_DealsDamageAndGivesBonusesRegardlessOfLevel()
+    public void HeldWeapon_AboveTheStartingTier_DealsDamage()
     {
         uint cleaver = s_rules.ItemCatalog.ResolveId("demon_cleaver");
         ItemSlot slot = new(cleaver, 1, 0UL, 300f);
-        InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
-        inv.SetSlot(0, slot);
-
-        ItemSlot atLevel1 = ToolUsagePolicy.GetWieldable(s_rules, in slot, 1);
-        atLevel1.Should().Be(slot);
-        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel1).Damage.Should().BeGreaterThan(0f);
-        CharacterStatCalculator.SumGear(s_rules, inv, 0, 1).CritChance.Should().Be(CharacterStatCalculator.SumGear(s_rules, inv, 0, 35).CritChance);
+        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in slot).Damage.Should().BeGreaterThan(0f);
     }
 
     [Fact]

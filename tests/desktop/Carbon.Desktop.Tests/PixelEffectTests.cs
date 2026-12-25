@@ -241,7 +241,7 @@ public sealed class PixelEffectTests
     [InlineData(900f, 0f, 0f, 200f)]
     public void ImpactDistance_IsTheAimPointWithinTheSkillsRange(float x, float y, float range, float expected)
     {
-        SkillDefinition thunder = SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? found)
+        SkillDefinition thunder = SkillCatalog.Skills.TryGet(TestSkillIds.ThunderstrikeId, out SkillDefinition? found)
             ? found
             : throw new InvalidOperationException("thunderstrike");
         SkillSpec spec = thunder.EvaluateRank(1) with { CastRange = range };

@@ -11,6 +11,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Prediction.Tests;
 
@@ -104,7 +105,7 @@ public sealed class PredictionModuleTests
         };
 
         Entity player = sim.SpawnEntity(new Vector2(40f, 48f), radius: 8f);
-        sim.Entities.SetCollider(player, Collider2D.CreateAabb(Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
+        sim.Entities.SetCollider(player, new Collider2D(ColliderKind.Aabb, Box: Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
         sim.Entities.SetVelocity(player, new Velocity2D(200f, 0f));
 
         PredictionReconciler reconciler = new();

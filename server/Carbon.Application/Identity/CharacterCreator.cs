@@ -76,7 +76,7 @@ internal sealed class CharacterCreator
         kit.Apply(_itemRules(), inv, SelectedSlot);
 
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
-            _itemRules(), _progression(), 1, inv, SelectedSlot, progression: null, races.GetStatModifiers(in look));
+            _itemRules(), _progression(), inv, SelectedSlot, progression: null, races.GetStatModifiers(in look));
         byte[] invBlob = InventoryBinaryCodec.Serialize(inv);
 
         CharacterRecord created = new(

@@ -5,6 +5,7 @@ using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.S2C;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Configuration.Tests.ConfigTestServer;

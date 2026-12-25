@@ -141,27 +141,6 @@ public sealed class PriceBook
     public long GetOutputValue(CraftingRecipe recipe) => CraftingFeeRule.GetOutputValue(recipe, this.Items);
 
     /// <summary>
-    /// Gets the base value of every ingredient of <paramref name="recipe"/>.
-    /// </summary>
-    /// <param name="recipe">Recipe.</param>
-    /// <returns>Sum of <c>basePrice × quantity</c>.</returns>
-    internal long GetIngredientValue(CraftingRecipe recipe)
-    {
-        ArgumentNullException.ThrowIfNull(recipe);
-        long total = 0;
-        for (int i = 0; i < recipe.Ingredients.Count; i++)
-        {
-            RecipeIngredient ingredient = recipe.Ingredients[i];
-            if (this.Items.TryGet(ingredient.ItemId, out ItemCatalogEntry? item))
-            {
-                total += item.BasePrice * ingredient.Quantity;
-            }
-        }
-
-        return total;
-    }
-
-    /// <summary>
     /// Gets the gold fee charged for crafting <paramref name="recipe"/> at its station.
     /// </summary>
     /// <param name="recipe">Recipe.</param>
