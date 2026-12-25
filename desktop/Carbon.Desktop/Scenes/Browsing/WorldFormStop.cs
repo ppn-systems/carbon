@@ -1,0 +1,14 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Scenes.Browsing;
+
+/// <summary>The Tab stops of the world form. The seed exists only for a new world, and the mode only while it can change.</summary>
+internal enum WorldFormStop
+{
+    Name,
+    Seed,
+    Mode,
+    Cheats,
+    Confirm,
+    Cancel,
+}

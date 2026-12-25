@@ -5,12 +5,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Ui.Controls;
 
-namespace Carbon.Desktop.Scenes;
+namespace Carbon.Desktop.Menu.Browsing;
 
-/// <summary>The saved worlds as the browser lists them: read, filtered, one of them selected, a few of them showing.</summary>
-internal sealed class LocalWorldList(ILocalWorldStore store, int visibleRows)
+/// <summary>
+/// The saved worlds as the browser lists them: read, filtered, one of them selected, and what deleting it leads to.
+/// </summary>
+internal sealed class LocalWorldList(ILocalWorldStore store)
 {
     private readonly List<LocalWorldEntry> _items = [];
     private IReadOnlyList<LocalWorldEntry> _all = [];
@@ -19,8 +20,8 @@ internal sealed class LocalWorldList(ILocalWorldStore store, int visibleRows)
     /// <summary>Gets the worlds that pass the filter, in the order the store gives them.</summary>
     public IReadOnlyList<LocalWorldEntry> Items => _items;
 
-    /// <summary>Gets which of <see cref="Items"/> show.</summary>
-    public ScrollRange Rows { get; } = new();
+    /// <summary>Gets a number that changes whenever <see cref="Items"/> are listed again.</summary>
+    public int Version { get; private set; }
 
     /// <summary>Gets the index of the selected world, or -1 when none is listed.</summary>
     public int SelectedIndex { get; private set; } = -1;
@@ -61,15 +62,8 @@ internal sealed class LocalWorldList(ILocalWorldStore store, int visibleRows)
         }
     }
 
-    /// <summary>Selects world <paramref name="index"/> and scrolls to it.</summary>
-    public void Select(int index)
-    {
-        this.SelectedIndex = Math.Clamp(index, -1, _items.Count - 1);
-        if (this.SelectedIndex >= 0)
-        {
-            _ = this.Rows.Reveal(this.SelectedIndex);
-        }
-    }
+    /// <summary>Selects world <paramref name="index"/>.</summary>
+    public void Select(int index) => this.SelectedIndex = Math.Clamp(index, -1, _items.Count - 1);
 
     /// <summary>Selects the next or the previous world, going round at the ends.</summary>
     public void MoveSelection(int step)
@@ -78,6 +72,34 @@ internal sealed class LocalWorldList(ILocalWorldStore store, int visibleRows)
         {
             this.Select((this.SelectedIndex + step + _items.Count) % _items.Count);
         }
+    }
+
+    /// <summary>Deletes the selected world, reads what is left and says what happened.</summary>
+    public MenuStatus DeleteSelected()
+    {
+        if (this.Selected is not { } world)
+        {
+            return MenuStatus.None;
+        }
+
+        MenuStatus status;
+        try
+        {
+            _ = store.Delete(world.Id);
+            status = MenuStatus.Told("singleplayer.status.deleted");
+        }
+        catch (LocalWorldInUseException)
+        {
+            status = MenuStatus.Failed("singleplayer.error.world_open");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Worlds] Could not delete the world: {ex.Message}");
+            status = MenuStatus.Failed("singleplayer.status.delete_failed");
+        }
+
+        // Shows what is left, whether or not all of it went.
+        return this.Reload() ? status : MenuStatus.Failed("singleplayer.status.read_failed");
     }
 
     private void Apply(string? selectId)
@@ -103,8 +125,7 @@ internal sealed class LocalWorldList(ILocalWorldStore store, int visibleRows)
             }
         }
 
-        this.Rows.Resize(_items.Count, visibleRows);
-        _ = this.Rows.MoveTo(0);
+        this.Version++;
         this.Select(selected >= 0 || _items.Count == 0 ? selected : 0);
     }
 }

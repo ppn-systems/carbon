@@ -1,0 +1,246 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Menu.Joining;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Silk.NET.Input;
+
+namespace Carbon.Desktop.Scenes.Browsing;
+
+/// <summary>The list page of the server screen: the server rows and the two footer rows of buttons under them.</summary>
+internal sealed class ServerListPage : IMenuPage
+{
+    private const int VisibleRows = 5;
+    private const float RowHeight = 60f;
+    private const float RowPitch = 68f;
+    private const float ListWidth = 680f;
+
+    private readonly MenuFlow _flow;
+    private readonly ServerBrowser _browser;
+    private readonly ServerEntry _entry;
+    private readonly Action<MenuStatus> _status;
+    private readonly ServerRowPainter _painter = new(VisibleRows);
+    private readonly ServerFooter _footer;
+    private readonly MenuListView _view;
+    private readonly ServerListFocus _focus;
+
+    private GameServer? _deleting;
+
+    public ServerListPage(MenuFlow flow, ServerBrowser browser, ServerEntry entry, Action<MenuStatus> status)
+    {
+        _flow = flow;
+        _browser = browser;
+        _entry = entry;
+        _status = status;
+        _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Audio);
+        _footer = new ServerFooter(flow.Audio, () => ServerBrowser.MayChange(_browser.Selected));
+        _focus = new ServerListFocus(browser, _view, _footer.Ring);
+        _focus.Sync();
+    }
+
+    public string Title => GameText.Get("login.header.server");
+
+    public float BandTop => 76f;
+
+    /// <summary>Gets the focused stop.</summary>
+    internal ServerStop Focus => _footer.Ring.Current;
+
+    /// <summary>Gets the row the focus is on while it is on the list.</summary>
+    internal int FocusedRow => _focus.Row;
+
+    internal MenuListView View => _view;
+
+    internal ServerFooter Footer => _footer;
+
+    public RectangleF Layout(int width, float bandTop, float bandBottom)
+    {
+        _focus.Sync();
+        float listX = MathF.Floor((width - ListWidth) * 0.5f);
+        _view.Layout(listX, bandTop + 18f, ListWidth);
+        _footer.Layout(width, bandBottom);
+        return new RectangleF(listX, bandTop, ListWidth, _footer.Bottom - bandTop);
+    }
+
+    public MenuStep Update(in MenuFrame frame)
+    {
+        _focus.Sync();
+        MenuButtonRing<ServerStop> ring = _footer.Ring;
+        if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, this.ReducedMotion, out MenuFormAction answer))
+        {
+            this.Answer(answer);
+            return default;
+        }
+
+        if (frame.Keys.IsKeyPressed(Key.Escape) || ring.Click(ServerStop.Back, in frame))
+        {
+            return MenuStep.To(this.Start);
+        }
+
+        _view.Wheel(frame.Wheel);
+        if (frame.Keys.IsKeyPressed(Key.Tab))
+        {
+            _focus.Tab(reverse: frame.Shift);
+        }
+        else if (frame.Keys.IsKeyPressed(Key.Down))
+        {
+            _focus.Step(+1);
+        }
+        else if (frame.Keys.IsKeyPressed(Key.Up))
+        {
+            _focus.Step(-1);
+        }
+
+        if (_view.Click(in frame) is { } click)
+        {
+            _focus.Put(click.Index);
+            _browser.Select(_browser.Servers[click.Index]);
+            if (click.IsDouble)
+            {
+                return MenuStep.To(this.Join);
+            }
+        }
+
+        GameServer active = _browser.Active(_focus.IsOnList ? _focus.Row : -1);
+        _footer.Allow(ServerBrowser.MayChange(active));
+        ring.Show();
+        bool activate = frame.Activate;
+        ServerStop? pressed = ring.Update(in frame, activate);
+        if (pressed is { } button)
+        {
+            return this.Press(button, active);
+        }
+
+        if (activate && _focus.IsOnList)
+        {
+            _browser.Select(_browser.Servers[_focus.Row]);
+            return MenuStep.To(this.Join);
+        }
+
+        return default;
+    }
+
+    /// <summary>Deletes <paramref name="server"/> and says what happened.</summary>
+    internal void Delete(GameServer server)
+    {
+        if (_browser.Delete(server) is { } status)
+        {
+            _status(status);
+        }
+    }
+
+    public void AppendChar(char ch)
+    {
+    }
+
+    public void Backspace()
+    {
+    }
+
+    public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
+    {
+        _view.DrawSkins(spriteBatch, skin, _browser.SelectedIndex);
+        _footer.Ring.DrawSkins(spriteBatch, skin);
+    }
+
+    public void DrawGeometry(GeometryBatch geometry, BitmapFont font, in MenuCanvas canvas)
+    {
+        for (int i = _view.First; i < _view.End; i++)
+        {
+            RectangleF row = _view.Row(i);
+            ServerRowPainter.DrawGeometry(geometry, in row, _browser.StatusOf(i), _browser.Servers[i] == _browser.Selected);
+            _view.DrawFocus(geometry, i, _focus.IsOnList && i == _focus.Row, canvas.Time);
+        }
+
+        _footer.Ring.DrawOverlays(geometry);
+    }
+
+    public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, in MenuCanvas canvas)
+    {
+        for (int i = _view.First; i < _view.End; i++)
+        {
+            RectangleF row = _view.Row(i);
+            _painter.DrawTexts(spriteBatch, font, i - _view.First, _browser.Servers[i], _browser.StatusOf(i), in row, _browser.Servers[i] == _browser.Selected);
+        }
+
+        _footer.Ring.DrawTexts(spriteBatch, font);
+        _view.DrawQuestion(spriteBatch, font, in canvas);
+    }
+
+    private bool ReducedMotion => _flow.Files.Settings.Settings.Display.ReduceMotion;
+
+    private MenuStep Press(ServerStop button, GameServer active)
+    {
+        switch (button)
+        {
+            case ServerStop.Join:
+                _browser.Select(active);
+                return MenuStep.To(this.Join);
+            case ServerStop.Direct:
+                _entry.OpenDirect(_browser.Selected);
+                return this.OpenForm();
+            case ServerStop.Add:
+                _entry.OpenAdd();
+                return this.OpenForm();
+            case ServerStop.Edit:
+                _entry.OpenEdit(active);
+                return this.OpenForm();
+            case ServerStop.Delete:
+                this.Ask(active);
+                return default;
+            case ServerStop.Refresh:
+                _browser.Check();
+                return default;
+            case ServerStop.Back:
+                return MenuStep.To(this.Start);
+            case ServerStop.List:
+            default:
+                return default;
+        }
+    }
+
+    private MenuStep OpenForm()
+    {
+        _status(MenuStatus.None);
+        return MenuStep.Form;
+    }
+
+    private void Ask(GameServer server)
+    {
+        _deleting = server;
+        _status(MenuStatus.None);
+        _view.Question.Open(
+            GameText.Get("multiplayer.delete"),
+            GameText.Format("multiplayer.status.confirm_delete", new TextArg("name", ServerNameWording.Of(server))),
+            GameText.Get("multiplayer.confirm_delete"),
+            GameText.Get("singleplayer.cancel"));
+    }
+
+    private void Answer(MenuFormAction answer)
+    {
+        if (answer == MenuFormAction.None || _deleting is not { } server)
+        {
+            return;
+        }
+
+        _deleting = null;
+        if (answer == MenuFormAction.Submit)
+        {
+            this.Delete(server);
+            return;
+        }
+
+        _focus.Put(Math.Max(0, _browser.IndexOf(server)));
+    }
+
+    private StartScene Start() => new(_flow);
+
+    private ServerJoinScene Join() => new(_flow);
+}
