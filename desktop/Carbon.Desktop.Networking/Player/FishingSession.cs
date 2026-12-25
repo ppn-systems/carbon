@@ -46,7 +46,7 @@ internal sealed class FishingSession(
     private FishingView _view;
     private ItemSlot[]? _bagAtBite;
 
-    /// <summary>Gets the line in the water; none when no cast runs.</summary>
+    /// <summary>Gets the line in the water, or how the last cast ended.</summary>
     public FishingView View
     {
         get
@@ -88,7 +88,7 @@ internal sealed class FishingSession(
     public void OnStatus(FishingStatus packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        FishingView next = new(packet.Phase, packet.TileX, packet.TileY);
+        FishingView next = new(packet.Phase, packet.TileX, packet.TileY, packet.ItemId);
 
         // The bag as it was before the catch: the slot changes may arrive on either side of the Caught push.
         if (packet.Phase == FishingPhase.Bite)
@@ -100,7 +100,7 @@ internal sealed class FishingSession(
         lock (_gate)
         {
             wasOut = _view.IsActive;
-            _view = next.IsActive ? next : default;
+            _view = next;
         }
 
         string? ended = packet.Phase switch

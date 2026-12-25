@@ -4,8 +4,6 @@ using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -21,29 +19,7 @@ public sealed class SkillsTab : HudPlayerTab
         _widget = new ClassSkillsModalWidget();
     }
 
-    internal override void Render(in HudWindowFrame f)
-    {
-        bool pointerDown = _surface.State.PointerDown;
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
-        f.SpriteBatch.End();
-
-        f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight);
-        f.Geometry.End();
-
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight);
-        f.SpriteBatch.End();
-
-        f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawTopOverlayGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
-        f.Geometry.End();
-
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawTopOverlayText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
-        f.SpriteBatch.End();
-    }
+    internal override void Render(in HudWindowFrame f) => _widget.Render(in f, _surface.State.PointerDown);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => ClassSkillsModalWidget.TryHitTestCloseButton(mouse, width, height);
 
@@ -78,18 +54,6 @@ public sealed class SkillsTab : HudPlayerTab
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(width, height);
-        targets.Add(ClassSkillsLayout.GetTabRect(in layout, 0));
-        targets.Add(ClassSkillsLayout.GetTabRect(in layout, 1));
-        for (int i = 0; i < ClassSkillsLayout.MaxRenderedCards; i++)
-        {
-            targets.Add(ClassSkillsLayout.GetCardRect(in layout, i));
-            targets.Add(ClassSkillsLayout.GetUpgradeButtonRect(in layout, i));
-        }
-
-        targets.Add(PlayerModalTabs.GetBackToInventoryButtonRect(in layout));
-        targets.Add(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale));
-    }
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+        ClassSkillsModalWidget.CollectFocus(targets, width, height);
 }

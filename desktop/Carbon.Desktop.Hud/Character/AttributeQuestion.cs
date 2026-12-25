@@ -1,0 +1,172 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Formatting;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
+
+namespace Carbon.Desktop.Hud.Character;
+
+/// <summary>
+/// "How many steps of this attribute?": a stepper with Max, the price of the chosen amount and what it gives. The server
+/// decides whether the Potential is spent.
+/// </summary>
+internal sealed class AttributeQuestion
+{
+    private const int MaxPerQuestion = 1000;
+
+    private readonly SpendDialog _dialog = new(hasStepper: true);
+    private readonly CachedLabel<(PrimaryAttributeId Attribute, ProgressionConfig Config, int Steps, int Version)> _gain = new();
+    private readonly CachedLabel<(ulong Cost, int Version)> _price = new();
+    private readonly CachedLabel<int> _amount = new();
+    private PrimaryAttributeId _attribute;
+    private int _steps = 1;
+
+    /// <summary>Gets the attribute asked about, or null while closed.</summary>
+    public PrimaryAttributeId? Attribute => _dialog.IsOpen ? _attribute : null;
+
+    public int Steps => _steps;
+
+    public void Open(PrimaryAttributeId attribute, double now)
+    {
+        _attribute = attribute;
+        _steps = 1;
+        _dialog.Open(now);
+    }
+
+    public void Close() => _dialog.Close();
+
+    /// <returns>The steps of <see cref="Attribute"/> the player confirmed, or 0.</returns>
+    public ushort Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, bool shift, double now)
+    {
+        if (!_dialog.IsOpen || !this.TryBounds(world, out ProgressionConfig? cfg, out int limit))
+        {
+            _dialog.Close();
+            return 0;
+        }
+
+        AttributeCostConfig curve = cfg.GetAttributeCost(_attribute);
+        uint taken = world.GetAttributePoints(_attribute);
+        int by = shift ? UiStepper.ShiftStep : 1;
+        switch (_dialog.Click(mouse, viewportWidth, viewportHeight, now))
+        {
+            case UiDialogPart.Minus:
+                _steps = Math.Max(1, _steps - by);
+                break;
+            case UiDialogPart.Plus:
+                _steps = Math.Min(limit, _steps + by);
+                break;
+            case UiDialogPart.Max:
+                _steps = Math.Max(1, Affordable(curve, taken, limit, world.LocalPlayerPotential));
+                break;
+            case UiDialogPart.Confirm when world.LocalPlayerPotential >= curve.ComputeBatchCost(taken, (uint)_steps):
+                _dialog.Close();
+                return (ushort)_steps;
+            case UiDialogPart.Outside:
+            case UiDialogPart.Body:
+            case UiDialogPart.Cancel:
+            case UiDialogPart.Confirm:
+            default:
+                break;
+        }
+
+        return 0;
+    }
+
+    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight) =>
+        _dialog.CollectFocus(targets, viewportWidth, viewportHeight);
+
+    public void Draw(in HudWindowFrame f, bool pointerDown)
+    {
+        if (!_dialog.IsVisible)
+        {
+            return;
+        }
+
+        UiDialogContent content = default;
+        SpendAmount amount = default;
+        if (_dialog.IsOpen)
+        {
+            if (this.TryBounds(f.World, out ProgressionConfig? cfg, out int limit))
+            {
+                (content, amount) = this.Ask(f.World, cfg, limit);
+            }
+            else
+            {
+                _dialog.Close();
+            }
+        }
+
+        _dialog.Draw(in f, in content, in amount, pointerDown);
+    }
+
+    /// <summary>Gets the most steps, up to <paramref name="limit"/>, that <paramref name="potential"/> pays for.</summary>
+    internal static int Affordable(AttributeCostConfig curve, uint taken, int limit, ulong potential)
+    {
+        int low = 0;
+        int high = limit;
+        while (low < high)
+        {
+            int middle = (low + high + 1) / 2;
+            if (curve.ComputeBatchCost(taken, (uint)middle) <= potential)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        return low;
+    }
+
+    /// <summary>Gets what a step count of <paramref name="attribute"/> gives.</summary>
+    internal static string FormatGain(PrimaryAttributeId attribute, ProgressionConfig cfg, int steps)
+    {
+        StatBlock? block = cfg.Attributes.Get(attribute);
+        return block is null ? $"+{steps}" : CharacterStatsPreview.Describe(block, (uint)steps);
+    }
+
+    private (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
+    {
+        _steps = Math.Clamp(_steps, 1, limit);
+        ulong cost = cfg.GetAttributeCost(_attribute).ComputeBatchCost(world.GetAttributePoints(_attribute), (uint)_steps);
+        bool affordable = world.LocalPlayerPotential >= cost;
+        string price = _price.Get(
+            (cost, GameText.Current.Version),
+            static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatExact(k.Cost))));
+        string gain = _gain.Get(
+            (_attribute, cfg, _steps, GameText.Current.Version),
+            static k => FormatGain(k.Attribute, k.Config, k.Steps));
+        UiDialogContent content = new(
+            CharacterStatsPreview.NameOf(_attribute),
+            price,
+            affordable ? UiPalette.TextWarm : UiPalette.DangerText,
+            gain,
+            GameText.Get("character.upgrade_confirm"),
+            GameText.Get("character.respec_cancel"),
+            UiButtonKind.Primary,
+            HasStepper: true,
+            HasMax: true,
+            ConfirmDisabled: !affordable);
+        SpendAmount amount = new(_steps, 1, limit, _amount.Get(_steps, static n => $"+{n}"), GameText.Get("craft.max"));
+        return (content, amount);
+    }
+
+    private bool TryBounds(IWorldReadModel world, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ProgressionConfig? cfg, out int limit)
+    {
+        cfg = world.Progression?.Current;
+        limit = cfg is null
+            ? 0
+            : (int)Math.Min(MaxPerQuestion, cfg.GetRemainingSteps(_attribute, world.GetAttributePoints(_attribute), world.LocalPlayerPower));
+        return limit > 0;
+    }
+}
