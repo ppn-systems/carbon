@@ -31,7 +31,7 @@ public sealed class AudioReloadTests : IDisposable
         _ = Directory.CreateDirectory(_overlay);
         _audio = GameAudio.Create(
             Path.Combine(RepositoryPaths.Root, "resources", "audio"),
-            new UiSettings(),
+            new AudioSettings(),
             _ =>
             {
                 OutputProbe probe = new();
@@ -57,7 +57,7 @@ public sealed class AudioReloadTests : IDisposable
         first.Streams.Should().HaveCount(2, "one music and one ambience");
         first.Loops.Should().Be(1, "the campfire");
 
-        _audio.ReloadOverlays([_overlay], new UiSettings());
+        _audio.ReloadOverlays([_overlay], new AudioSettings());
         this.Run(director, frame);
 
         _outputs.Should().HaveCount(2);
@@ -74,7 +74,7 @@ public sealed class AudioReloadTests : IDisposable
         frame.HasCampfire = false;
         this.Run(director, frame);
 
-        _audio.ReloadOverlays([_overlay], new UiSettings());
+        _audio.ReloadOverlays([_overlay], new AudioSettings());
         this.Run(director, frame);
 
         _outputs[1].Loops.Should().Be(0);
@@ -85,7 +85,7 @@ public sealed class AudioReloadTests : IDisposable
     {
         _audio.PlayMusic(AudioCueIds.MusicMenu);
 
-        _audio.ReloadOverlays([_overlay], new UiSettings());
+        _audio.ReloadOverlays([_overlay], new AudioSettings());
 
         _outputs[1].Streams.Should().ContainSingle();
     }

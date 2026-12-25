@@ -22,8 +22,8 @@ internal sealed class PlayerFrameElement(HudSurface surface) : HudElementView
             f.Geometry,
             f.World,
             f.Art,
-            surface.Settings.EffectiveGraphicsQuality == GraphicsQuality.Low ? 0f : f.AnimTime,
-            surface.Settings.ReduceFlashes);
+            surface.QualityInUse == GraphicsQuality.Low ? 0f : f.AnimTime,
+            surface.Settings.Display.ReduceFlashes);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Fonts.Ui, f.World.ActiveCharacterName);
 }

@@ -16,7 +16,7 @@ internal sealed class MailIconElement(HudSurface surface, HudColumn column) : Hu
     {
         if (surface.State.MailUnread > 0)
         {
-            MailIconWidget.DrawSkin(spriteBatch, f.Skin, HudColumnLayout.GetClockRect(f.ViewportWidth, surface.Settings.ShowMinimap, column.ClockInset));
+            MailIconWidget.DrawSkin(spriteBatch, f.Skin, HudColumnLayout.GetClockRect(f.ViewportWidth, surface.Settings.Display.ShowMinimap, column.ClockInset));
         }
     }
 
@@ -24,7 +24,7 @@ internal sealed class MailIconElement(HudSurface surface, HudColumn column) : Hu
     {
         if (surface.State.MailUnread > 0)
         {
-            MailIconWidget.DrawGeometry(f.Geometry, HudColumnLayout.GetClockRect(f.ViewportWidth, surface.Settings.ShowMinimap, column.ClockInset));
+            MailIconWidget.DrawGeometry(f.Geometry, HudColumnLayout.GetClockRect(f.ViewportWidth, surface.Settings.Display.ShowMinimap, column.ClockInset));
         }
     }
 
@@ -32,7 +32,7 @@ internal sealed class MailIconElement(HudSurface surface, HudColumn column) : Hu
     {
         if (surface.State.MailUnread > 0)
         {
-            _widget.DrawText(spriteBatch, f.Font, HudColumnLayout.GetClockRect(f.ViewportWidth, surface.Settings.ShowMinimap, column.ClockInset), surface.State.MailUnread);
+            _widget.DrawText(spriteBatch, f.Font, HudColumnLayout.GetClockRect(f.ViewportWidth, surface.Settings.Display.ShowMinimap, column.ClockInset), surface.State.MailUnread);
         }
     }
 }
