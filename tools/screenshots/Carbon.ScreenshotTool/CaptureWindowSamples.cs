@@ -15,6 +15,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Session;
@@ -28,7 +29,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -70,6 +71,13 @@ internal static class CaptureWindowSamples
                 return true;
             case "map_pins":
                 ShowMapWithPins(hud, world);
+                return true;
+            case "map_far":
+                hud.Input.OpenWorldMapModal(world);
+                state.WorldMap.RadiusTiles = WorldMapUiState.MaxRadiusTiles;
+                return true;
+            case "map_panned":
+                ShowPannedMap(hud, world);
                 return true;
             case "gems":
                 state.CloseAllModals();
@@ -182,6 +190,14 @@ internal static class CaptureWindowSamples
             ],
         };
         session.Feature<TravelSession>().OnWaystoneList(list);
+    }
+
+    // The map dragged away from the player, so that they stand outside the plot.
+    private static void ShowPannedMap(HudOverlayRenderer hud, IWorldReadModel world)
+    {
+        hud.Input.OpenWorldMapModal(world);
+        WorldMapUiState map = hud.State.WorldMap;
+        map.CenterOnTile(map.CenterTileX + 150f, map.CenterTileY + 60f);
     }
 
     // The map with a few pins, one of them chosen, so the side panel shows.
