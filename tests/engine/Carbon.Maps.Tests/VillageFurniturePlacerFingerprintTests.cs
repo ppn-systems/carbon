@@ -13,8 +13,7 @@ namespace Carbon.Maps.Tests;
 
 /// <summary>
 /// Golden fingerprint of the furniture placer over many small plain rooms with narrow aprons, where the branches the
-/// village buildings never take are reached: an apron piece that would cut the apron off or leaves its villager no spot,
-/// and a counter whose shopkeeper could not be reached.
+/// village buildings never take are reached: an apron piece that would cut the apron off or leaves its villager no spot.
 /// </summary>
 public sealed class VillageFurniturePlacerFingerprintTests
 {

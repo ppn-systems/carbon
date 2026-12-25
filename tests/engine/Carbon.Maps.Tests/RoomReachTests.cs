@@ -11,15 +11,13 @@ public sealed class RoomReachTests
     [Fact]
     public void EveryFreeFloorReachable_BlockedInteriorDoor_CutsOffTheRoomBehind()
     {
-        (VillageBuildingShell shell, FloorOccupancy occupancy, RoomReach reach) = TwoRooms();
+        (_, FloorOccupancy occupancy, RoomReach reach) = TwoRooms();
         bool before = reach.EveryFreeFloorReachable();
 
         occupancy.Block(4, 2, 1, 1);
 
         before.Should().BeTrue("the two rooms are joined by a door");
         reach.EveryFreeFloorReachable().Should().BeFalse();
-        reach.IsReachable(5, 2).Should().BeFalse();
-        reach.IsReachable(shell.InsideEntrance.X, shell.InsideEntrance.Y).Should().BeTrue();
     }
 
     [Fact]

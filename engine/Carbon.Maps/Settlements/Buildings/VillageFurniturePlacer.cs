@@ -138,12 +138,6 @@ internal sealed class VillageFurniturePlacer
                 continue;
             }
 
-            if (!_reach.IsReachable(nx, ny))
-            {
-                this.Uncommit(ax, ay, 2, 1);
-                continue;
-            }
-
             this.StationNpc(nx, ny);
             return true;
         }

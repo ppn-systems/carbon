@@ -21,13 +21,6 @@ internal sealed class RoomReach
         _seen = new bool[shell.Area];
     }
 
-    /// <summary>Gets whether the floor or door tile can be walked to from inside the entrance.</summary>
-    public bool IsReachable(int x, int y)
-    {
-        this.WalkFloor();
-        return _seen[_shell.Index(x, y)];
-    }
-
     public bool EveryFreeFloorReachable()
     {
         this.WalkFloor();
