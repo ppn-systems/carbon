@@ -281,7 +281,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     {
         ActionState action = frame.Action;
         ActionState before = _previous.Action;
-        if (IsNewAction(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.ConsumableIsDrink) is string actionCue)
+        if (IsNewAction(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed) is string actionCue)
         {
             _audio.Play(actionCue);
         }
