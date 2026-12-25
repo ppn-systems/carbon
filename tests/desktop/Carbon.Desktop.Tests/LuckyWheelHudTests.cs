@@ -88,9 +88,9 @@ public sealed class LuckyWheelHudTests
             LuckyWheelModalWidget widget = new();
             widget.OnOpened(world);
 
-            (float ox, float oy) = LuckyWheelModalWidget.Origin(ViewportW, ViewportH);
-            RectangleF singleBtn = LuckyWheelModalWidget.GetSingleSpinButtonRect(ox, oy);
-            RectangleF multiBtn = LuckyWheelModalWidget.GetMultiSpinButtonRect(ox, oy);
+            LuckyWheelLayout layout = LuckyWheelLayout.For(ViewportW, ViewportH);
+            RectangleF singleBtn = layout.SpinOne;
+            RectangleF multiBtn = layout.SpinMany;
 
             // 0 tickets -> local pre-check blocks request and emits refusal audio flag.
             LuckyWheelModalWidget.ActionKind refused = widget.TryHandleClick(

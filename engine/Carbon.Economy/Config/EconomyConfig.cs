@@ -97,7 +97,7 @@ public sealed record EconomyConfig
         Require(this.Bounty.GoldPerStage is >= 1 and <= 1_000_000, "bounty.goldPerStage must be in [1, 1000000]");
         Require(this.Currencies.GoldCap > 0 && this.Currencies.DiamondCap > 0, "currency caps must be positive");
         Require(this.Guild.CreateGold is >= 0 and <= uint.MaxValue, "guild.createGold must be in [0, 4294967295]");
-        Require(this.Guild.IsVaultValid(), "guild.vaultLevels must start at gold 0 and grow in gold and slots (at most 54), with at most 255 withdrawals a day");
+        Require(this.Guild.IsVaultValid(), "guild.vaultLevels must start at gold 0, grow in gold and give 18 slots and then 9 more a level (at most 54), with at most 254 withdrawals a day");
         Require(this.Auction.IsValid(), "auction needs percents in [0, 100], 1 <= minPrice <= maxPrice <= 4294967295, maxListings in [1, 255] and listingHours in [1, 720]");
         Require(this.Mail.IsValid(), "mail needs non-negative postage, goldPercent in [0, 100], sendsPerDay and inboxSize of at least 1, keepDays in [1, 365] and maxGold in [0, 4294967295]");
         Require(this.Gold.DropChancePercent is >= 0 and <= 100, "gold.dropChancePercent must be in [0, 100]");

@@ -71,8 +71,10 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
   incoming request shows as a small notice in a slot directly above the minimap (the minimap, clock and status column
   moves down by the notice's height while it shows, the `columnInset` of the `HudColumnLayout` helpers): a trade icon, the requester's
   name (a marquee when too long), Accept and Decline, and a bar that runs down to the expiry. The trade window shows both
-  offers, the gold, lock and confirm badges, and Lock / Confirm (with the countdown) / Cancel. It is visual only: the
-  words are the partner's name, numbers and the hovered item's tooltip (enchant lines included). Closing the window
+  offers side by side with their gold, the bag, the gold steps, and Lock / Confirm (with the countdown) / Cancel, of which
+  only the possible next step is ember. The state of each side is a word in the caption line of its card (Choosing,
+  Locked, Confirmed), with a pixel tick once that side has done something; no coloured outline and no icon-only badge
+  carries it. The hovered item's card (enchant lines included) never covers the partner's offer. Closing the window
   cancels the trade. The request is also mirrored in the invited player's chat as a `SystemNoticeKind.TradeInvite`
   line with Accept and Decline (ADR-058 D9, `ISystemNoticeService.Offer`, same 20 s lifetime). The world queues the offer
   under its lock and sends it after the tick's dispatch, outside the lock; an answer from chat is queued exactly like a

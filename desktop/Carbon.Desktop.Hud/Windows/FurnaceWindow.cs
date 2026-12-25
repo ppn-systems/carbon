@@ -3,11 +3,13 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Smelting;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -15,7 +17,8 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class FurnaceWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly CachedText _timeLeftText = new();
+    private readonly FurnaceModalWidget _widget = new();
+    private readonly ItemCardPopup _card = new();
 
     internal FurnaceWindow(HudSurface surface) => _surface = surface;
 
@@ -26,21 +29,19 @@ public sealed class FurnaceWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedFurnace is FurnaceView furnace)
         {
-            FurnaceModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, _timeLeftText, f.Art, f.ScreenProj, f.World, furnace, state.FurnaceDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, DateTimeOffset.UtcNow, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
+            _widget.Render(in f, furnace, state.FurnaceDragSlot, DateTimeOffset.UtcNow, state.PointerDown);
+            if (state.FurnaceDragSlot < 0 && f.Mouse is { } mouse &&
+                _widget.TryGetHovered(mouse, furnace, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                _card.Render(in f, in item, in anchor, bagSlot);
+            }
         }
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height)
-    {
-        (float ox, float oy) = FurnaceLayout.Origin(width, height);
-        return FurnaceLayout.CloseRect(ox, oy).Contains(mouse);
-    }
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => FurnaceLayout.For(width, height).Close.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => FurnaceLayout.Contains(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => FurnaceLayout.For(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
-    {
-        (float ox, float oy) = FurnaceLayout.Origin(width, height);
-        targets.Add(FurnaceLayout.CloseRect(ox, oy));
-    }
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+        targets.Add(FurnaceLayout.For(width, height).Close);
 }
