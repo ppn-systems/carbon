@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Npgsql;
 
@@ -30,6 +31,7 @@ public static class PersistenceStoreFactory
             if (provider == DatabaseProvider.Postgres)
             {
                 NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
+                PostgresDatabase database = new(postgresSource);
                 CachedCharacterStore characters = new(new PostgresCharacterStore(postgresSource), cache.Cache);
                 return new PersistenceStores(
                     cache,
@@ -53,7 +55,7 @@ public static class PersistenceStoreFactory
                     new CachedAuctionStore(new PostgresAuctionStore(postgresSource), characters),
                     new PostgresGuildWarStore(postgresSource),
                     new CachedFarmPlotStore(new PostgresFarmPlotStore(postgresSource), characters),
-                    new CachedMailStore(new PostgresMailStore(postgresSource), characters),
+                    new CachedMailStore(new SqlMailStore(database), characters),
                     new PostgresAchievementStore(postgresSource),
                     new PostgresRiftStore(postgresSource),
                     new PostgresWorldSettingsStore(postgresSource));
@@ -62,6 +64,7 @@ public static class PersistenceStoreFactory
             if (provider == DatabaseProvider.Sqlite)
             {
                 SqliteConnectionFactory sqliteFactory = new(connectionString);
+                SqliteDatabase database = new(sqliteFactory);
                 CachedCharacterStore characters = new(new SqliteCharacterStore(sqliteFactory), cache.Cache);
                 return new PersistenceStores(
                     cache,
@@ -85,7 +88,7 @@ public static class PersistenceStoreFactory
                     new CachedAuctionStore(new SqliteAuctionStore(sqliteFactory), characters),
                     new SqliteGuildWarStore(sqliteFactory),
                     new CachedFarmPlotStore(new SqliteFarmPlotStore(sqliteFactory), characters),
-                    new CachedMailStore(new SqliteMailStore(sqliteFactory), characters),
+                    new CachedMailStore(new SqlMailStore(database), characters),
                     new SqliteAchievementStore(sqliteFactory),
                     new SqliteRiftStore(sqliteFactory),
                     new SqliteWorldSettingsStore(sqliteFactory));

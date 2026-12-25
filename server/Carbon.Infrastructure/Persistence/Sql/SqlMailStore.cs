@@ -12,23 +12,15 @@ using Carbon.Abstractions.Mail;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>
 /// Mail over plain ADO.NET (ADR-110; tables <c>mails</c>, <c>mail_boxes</c>, <c>mail_send_days</c> and <c>mail_operations</c>). The attached stacks are stored as an inventory blob, so they keep every property. A letter
 /// is emptied by one conditional update, so of two racing claims exactly one changes the row.
 /// </summary>
-public abstract class SqlMailStore : SqlCommitStore, IMailStore
+public sealed class SqlMailStore : SqlCommitStore, IMailStore
 {
-    /// <summary>Initializes a new instance of the <see cref="SqlMailStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlMailStore(SqlDatabase database)
-        : base(database)
-    {
-    }
-
     private const long DayMs = 86_400_000L;
 
     private const string MailColumns =
@@ -84,6 +76,13 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     private const string OperationSql = "INSERT INTO mail_operations (operation_id, at_ms) VALUES (@op, @now);";
 
     private const string CommittedSql = "SELECT COUNT(*) FROM mail_operations WHERE operation_id = @op;";
+
+    /// <summary>Initializes a new instance of the <see cref="SqlMailStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlMailStore(SqlDatabase database)
+        : base(database)
+    {
+    }
 
     /// <inheritdoc/>
     public async Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default)
