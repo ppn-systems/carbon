@@ -21,7 +21,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>Characterization of <see cref="AuthoritativeWorld.FlushDirtyPersistenceAsync"/>: a failed save keeps its rows dirty.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldPersistenceFlushTests
 {
     private const float TileSize = 32f;

@@ -74,7 +74,7 @@ internal sealed class StatusPulseService
         for (int i = 0; i < pulses.Length; i++)
         {
             StatusPulseEvent pulse = pulses[i];
-            if (!pulse.IsDamage || pulse.Applied <= 0f ||
+            if (pulse.Applied <= 0f ||
                 !_simulation.Entities.HasTransform(pulse.Target) ||
                 !_simulation.Entities.HasHealth(pulse.Target))
             {

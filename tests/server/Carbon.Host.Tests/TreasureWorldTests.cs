@@ -42,7 +42,6 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Host.Tests;
 
 /// <summary>Treasure maps through a real world (ADR-088): use, circle, dig, guards, payment and restart.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class TreasureWorldTests
 {
     private const ulong Conn = 81UL;

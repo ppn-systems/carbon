@@ -34,19 +34,11 @@ internal sealed class SkillStatusService
     /// <summary>Applies what a skill does to the player who cast it.</summary>
     public void ApplySelf(PlayerState state, SkillDefinition skill, in SkillSpec spec)
     {
-        if (!_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer))
-        {
-            buffer = _statusEffects.Attach(state.Entity);
-        }
-
         if (skill.Tier2CleanseEffects is { Length: > 0 } cleanseKeys && spec.VisualTier >= 2)
         {
             for (int i = 0; i < cleanseKeys.Length; i++)
             {
-                if (_statusEffects.Catalog.TryGetByKey(cleanseKeys[i], out StatusEffectDefinition cleanDef))
-                {
-                    _ = buffer.RemoveByEffectId(cleanDef.Id);
-                }
+                _ = _statusEffects.RemoveByKey(state.Entity, cleanseKeys[i]);
             }
         }
 
@@ -96,7 +88,6 @@ internal sealed class SkillStatusService
                 (ulong)target.Id);
             if (rng.NextFloat() < chance)
             {
-                _ = _statusEffects.Attach(target);
                 _ = _statusEffects.Apply(target, procDef, state.Entity, StatusSource.Skill, skill.Id, level: spec.ProcLevel);
             }
         }

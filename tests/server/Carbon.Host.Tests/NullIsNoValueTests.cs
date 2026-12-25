@@ -55,7 +55,7 @@ public sealed class NullIsNoValueTests
     [Fact]
     public void StatusEffects_PositionalRecordWithANull_IsRefused()
     {
-        Action load = () => StatusEffectCatalog.LoadFromJson(
+        Action load = () => StatusEffectLoader.FromJson(
             """{"effects":[],"monsterProcs":[{"monster":null,"effect":"slowed","chance":0.5}]}""");
 
         load.Should().Throw<InvalidDataException>().WithMessage("*monster*null*$.monsterProcs[0].monster*");

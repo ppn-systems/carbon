@@ -21,7 +21,6 @@ using static Carbon.Host.Tests.DefenceWorldFixture;
 namespace Carbon.Host.Tests;
 
 /// <summary>Farm plots broken in a defence battle (ADR-113).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class FarmingDefenceTests
 {
     private const int Grown = 5 * 60;
