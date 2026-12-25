@@ -5,6 +5,7 @@
   "displayName": "Iron Axe",
   "tier": 2,
   "categoryLabel": "Timber Tool",
+  "heldRest": "shoulder",
   "accentColor": "#94A3B8",
   "gripX": -4.5,
   "gripY": 4.5,

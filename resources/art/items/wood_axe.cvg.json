@@ -5,6 +5,7 @@
   "displayName": "Wood Axe",
   "tier": 1,
   "categoryLabel": "Timber Tool",
+  "heldRest": "shoulder",
   "accentColor": "#F59E0B",
   "gripX": -4.5,
   "gripY": 4.5,

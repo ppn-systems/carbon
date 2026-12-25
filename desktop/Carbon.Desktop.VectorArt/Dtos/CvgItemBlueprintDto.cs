@@ -12,6 +12,9 @@ internal sealed class CvgItemBlueprintDto
     public string DisplayName { get; set; } = string.Empty;
     public byte Tier { get; set; } = 1;
     public string CategoryLabel { get; set; } = "Item";
+
+    /// <summary>How the item is carried when not in use: <c>sword</c>, <c>shoulder</c>, <c>staff</c> or <c>bow</c>; absent for in the hand.</summary>
+    public string? HeldRest { get; set; }
     public string AccentColor { get; set; } = "#94A3B8";
     public bool HeldVisible { get; set; } = true;
     public CvgEquipmentVisualDto? ArmorVisual { get; set; }

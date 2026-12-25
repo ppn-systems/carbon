@@ -36,7 +36,7 @@ public sealed class ConstructionDeltaSyncTests
         ChunkWorld2D restored = new(new ProceduralWorldGenerator(1337UL));
         foreach (ChunkDelta delta in source.Deltas)
         {
-            restored.ImportDelta(ChunkDelta.Deserialize(delta.Serialize(currentTick: 0), currentTick: 0));
+            restored.ImportDelta(ChunkDelta.Deserialize(delta.Serialize(currentTick: 0), currentTick: 0, TestStructures.Shipped));
         }
 
         restored.Buildings.TryGetStructure(wallX, wallY, out StructureTile wall).Should().BeTrue();
@@ -70,7 +70,7 @@ public sealed class ConstructionDeltaSyncTests
 
         using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
-        ChunkDelta decoded = ChunkDeltaPacketMapper.FromPacket(received);
+        ChunkDelta decoded = ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
 
         decoded.Revision.Should().Be(delta.Revision);
         decoded.Sites.Should().ContainKey(ChunkDelta.ToLocalIndex(4, 5));

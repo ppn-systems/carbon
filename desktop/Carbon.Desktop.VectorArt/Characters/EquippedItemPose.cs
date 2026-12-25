@@ -30,6 +30,7 @@ internal static class EquippedItemPose
     /// <param name="frontArmPose">Evaluated front-arm bone.</param>
     /// <param name="action">Active action.</param>
     /// <param name="swingTimer">Swing seconds when no action is active.</param>
+    /// <param name="restWeight">How much of the rest pose applies, as the poser gave it.</param>
     /// <param name="stretchX">Horizontal squash-and-stretch multiplier.</param>
     /// <param name="stretchY">Vertical squash-and-stretch multiplier.</param>
     /// <returns>The held item pose.</returns>
@@ -43,6 +44,7 @@ internal static class EquippedItemPose
         in BonePose frontArmPose,
         in ActionState action,
         float swingTimer,
+        float restWeight,
         float stretchX = 1f,
         float stretchY = 1f)
     {
@@ -62,15 +64,31 @@ internal static class EquippedItemPose
             : default;
         float wristDeg = HeroAttackPose.WristDegrees(style, wristKeys, action.Progress, out float swingWeight);
 
+        // What the item returns to and leaves from: its kind's rest pose, or for the rest its own angle in the hand.
+        HeldRestStyle rest = item.HeldRest;
+        RigView view = RigPoser.ViewOf(dir8 == Direction8.North, dir8 is not (Direction8.North or Direction8.South));
+        float restOffset = item.RestAngleRad + armFollowRot;
+        // Lying or swimming, the hands are busy: the item simply goes where the arm goes.
+        if (rest != HeldRestStyle.Free && (action.IsActive || restWeight > 0f))
+        {
+            // A carried item keeps its angle while the arm under it swings, so it stays clear of the body.
+            restOffset = WrapAngle(HeldRest.Rotation(rest, view, mirrorX) - baseItemRot);
+        }
+
+        if (rest == HeldRestStyle.Sword && view == RigView.Back && swingTimer <= 0f)
+        {
+            Vector2 back = footPos + new Vector2(HeldRest.BackGrip.X * uniformScale * stretchX, HeldRest.BackGrip.Y * uniformScale * stretchY);
+            handWorld = Vector2.Lerp(handWorld, back, restWeight);
+        }
+
         if (wristKeys.Length == HeroAttackPose.WristKeyCount)
         {
             // The item is locked to the hand: its tip points along the arm turned by the wrist curve (rig space, mirrored
             // with the rig), blended from the rest pose around the swing (docs/art/combat-animation.md §3.3).
             float tipRig = (MathF.PI * 0.5f) + frontArmPose.RotRad + (wristDeg * (MathF.PI / 180f));
             float tipWorld = mirrorX ? MathF.PI - tipRig : tipRig;
-            float restRot = item.RestAngleRad + armFollowRot;
             float swingRot = tipWorld + (MathF.PI * 0.25f) - baseItemRot;
-            swingOffset = restRot + (WrapAngle(swingRot - restRot) * swingWeight);
+            swingOffset = restOffset + (WrapAngle(swingRot - restOffset) * swingWeight);
         }
         else if (action.IsActive && style == HeroAttackStyle.BowShot)
         {
@@ -79,6 +97,7 @@ internal static class EquippedItemPose
             float sinceRelease = action.Progress - bow.ContactFraction;
             float kick = sinceRelease >= 0f ? MathF.Exp(-sinceRelease * 18f) * 0.22f : 0f;
             swingOffset = -0.35f - kick;
+            swingOffset += WrapAngle(restOffset - swingOffset) * restWeight;
         }
         else if (action.IsActive)
         {
@@ -102,7 +121,7 @@ internal static class EquippedItemPose
         }
         else
         {
-            swingOffset = item.RestAngleRad + armFollowRot;
+            swingOffset = restOffset;
         }
 
         handWorld += dirVec * (thrustFactor * 4.5f * uniformScale);

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -16,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Networking.Player;
@@ -156,8 +158,16 @@ internal sealed class ActionSession
             return false;
         }
 
-        if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
-            mana < archetype.AttackManaCost)
+        bool shortOfMana = false;
+        if (hasArchetype && archetype is not null)
+        {
+            lock (_world.Gate)
+            {
+                shortOfMana = IsShortOfMana(archetype, _skills.Current, _local.Progression, mana);
+            }
+        }
+
+        if (shortOfMana)
         {
             _feedback.Notify(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
 
@@ -217,6 +227,18 @@ internal sealed class ActionSession
     /// </summary>
     public static bool IsToolStrikeInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize) =>
         ToolReach.IsWithin(playerPos, (int)MathF.Floor(aimWorldPosition.X / tileSize), (int)MathF.Floor(aimWorldPosition.Y / tileSize), tileSize);
+
+    /// <summary>
+    /// Returns whether a shot of <paramref name="weapon"/> costs more than <paramref name="mana"/> with the mastery the
+    /// server told, as the server charges it.
+    /// </summary>
+    public static bool IsShortOfMana(
+        ItemArchetype weapon,
+        DefinitionRegistry<ushort, SkillDefinition> skills,
+        CharacterProgressionState progression,
+        float mana) =>
+        weapon is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
+        mana < SkillMasteryPolicy.EvaluateRanged(weapon, skills, progression).ShotManaCost(weapon.AttackManaCost);
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition)

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -29,11 +30,13 @@ internal static class HeldItemRenderer
         in BonePose frontArmPose,
         in ActionState action,
         float swingTimer,
+        float restWeight,
         byte weaponUpgradeLevel = 0,
         float stretchX = 1f,
         float stretchY = 1f,
         byte weaponEnchantLines = 0,
         float fxTime = 0f,
+        ColorRgba fist = default,
         bool reduceFlashes = false)
     {
         if (!item.IsHeldVisible && !action.IsActive)
@@ -41,7 +44,7 @@ internal static class HeldItemRenderer
             return;
         }
 
-        HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, stretchX, stretchY);
+        HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, restWeight, stretchX, stretchY);
         float totalRot = held.Rotation;
         float itemScale = held.Scale;
         Vector2 itemCenter = held.Center;
@@ -53,6 +56,11 @@ internal static class HeldItemRenderer
         EnchantAura.DrawBehind(batch, item, itemCenter, itemScale, totalRot, glow, px, orbit, fxTime, fx);
         ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, reduceFlashes ? GraphicsQuality.Low : fx, hasAura: glow.Lines > 0);
         EnchantAura.DrawInFront(batch, itemCenter, glow, px, orbit, fxTime, fx);
+        if (fist.A > 0)
+        {
+            float pixel = batch.MinLineThickness > 0f ? batch.MinLineThickness : 1.5f * uniformScale;
+            DrawFist(batch, held.Hand, pixel, fist);
+        }
 
         if (EquippedItemPose.TryBowString(in action, in held, out BowStringPose bow))
         {
@@ -66,5 +74,16 @@ internal static class HeldItemRenderer
             batch.DrawCircle(staff.Focus, staff.RingRadius, new ColorRgba(item.AccentColor.R, item.AccentColor.G, item.AccentColor.B, staff.Alpha), 16, 1.4f * itemScale);
             batch.FillCircle(staff.Focus, staff.CoreRadius, new ColorRgba(224, 242, 254, staff.Alpha), 10);
         }
+    }
+
+    // Three art pixels of hand closed over the grip, inside one pixel of ink.
+    private static void DrawFist(GeometryBatch batch, Vector2 hand, float pixel, ColorRgba skin)
+    {
+        float left = MathF.Round((hand.X / pixel) - 1.5f) * pixel;
+        float top = MathF.Round((hand.Y / pixel) - 1.5f) * pixel;
+        batch.FillRectangle(new RectangleF(left - pixel, top, 5f * pixel, 3f * pixel), RigSpace.Outline);
+        batch.FillRectangle(new RectangleF(left, top - pixel, 3f * pixel, 5f * pixel), RigSpace.Outline);
+        batch.FillRectangle(new RectangleF(left, top, 3f * pixel, 3f * pixel), skin);
+        batch.FillRectangle(new RectangleF(left, top + (2f * pixel), 3f * pixel, pixel), ShadeRamp.For(skin).Bottom);
     }
 }

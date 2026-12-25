@@ -279,22 +279,29 @@ internal sealed class PlayerActionService
         // structure in reach). A whiff is free but still starts the cooldown. A shot pays on release: the shot is spent.
         // A paid swing the player cannot afford is refused: no cooldown, no damage, no wear.
         bool connects = rangedDef is not null || hitCount > 0 || (state.Bout is null && _props.HasStrikeTarget(state, attackerPos, aimDir));
+        // A shot needs mana and stamina: both are checked before either is paid, so a refused shot costs nothing.
+        RangedMasteryBonus rangedMastery = default;
+        float manaCost = 0f;
+        if (rangedDef is not null)
+        {
+            rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _skills(), state.Progression);
+            manaCost = rangedMastery.ShotManaCost(rangedDef.AttackManaCost);
+            if (!state.HasMana(manaCost))
+            {
+                return false;
+            }
+        }
+
         if (connects && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, this.Rules, in activeSlot)))
         {
             return false;
         }
 
+        _ = state.TrySpendMana(manaCost);
         this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
 
         if (rangedDef is not null)
         {
-            RangedMasteryBonus rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _skills(), state.Progression);
-            float manaCost = rangedDef.AttackManaCost * rangedMastery.ManaCostMultiplier;
-            if (!state.TrySpendMana(manaCost))
-            {
-                return false;
-            }
-
             CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
             bool rangedCrit = this.RollCritical(state);
 

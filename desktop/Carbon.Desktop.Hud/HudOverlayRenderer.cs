@@ -62,8 +62,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
     private readonly DayNightClockWidget _clock = new();
-    private readonly HotbarWidget _hotbar = new();
-    private readonly SkillBarWidget _skillBar = new();
+    private readonly HotbarWidget _hotbar;
+    private readonly SkillBarWidget _skillBar;
     private readonly HudUiState _state;
     private readonly InventoryModalWidget _bagModal;
     private readonly CharacterSheetModalWidget _characterModal = new();
@@ -113,6 +113,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
+        _hotbar = new HotbarWidget(_state.Reactions);
+        _skillBar = new SkillBarWidget(_state.Reactions);
         _modalLayer = new ModalLayerRenderer(_state, _windows);
         _chat = new ChatPanelWidget(_state.Chat);
         _social = new SocialModalWidget(_state.Social);

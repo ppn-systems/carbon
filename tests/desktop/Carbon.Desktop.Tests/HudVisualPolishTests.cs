@@ -56,7 +56,7 @@ public sealed class HudVisualPolishTests
         for (int t = 0; t < ChatTabs.Count; t++)
         {
             RectangleF tab = ChatPanelLayout.GetTabRect(in panel, (ChatTab)t);
-            RectangleF pill = ChatPanelWidget.GetBadgeRect(in tab, textWidth);
+            RectangleF pill = ChatTabStrip.GetBadgeRect(in tab, textWidth);
             pill.X.Should().BeGreaterThanOrEqualTo(tab.X, "a badge must not reach the previous tab");
             pill.Right.Should().BeLessThanOrEqualTo(tab.Right, "a badge must not reach the next tab");
             pill.Y.Should().BeLessThan(tab.Y, "the pill sits over the tab's top corner, clear of the label");
