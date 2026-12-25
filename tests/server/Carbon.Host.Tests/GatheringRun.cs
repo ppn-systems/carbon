@@ -68,7 +68,7 @@ internal sealed partial class GatheringRun
             Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
             PropRegrowth = RegrowthWorldFixture.Rules(matureSaplingChance: 0.5f, stumpSaplingChance: 0.5f),
         });
-        this.World.Achievements = _achievements.Ledger;
+        this.World.Shared.Achievements.Set(_achievements.Ledger);
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         Vector2 spawn = this.World.DefaultSpawnWorldPosition;
