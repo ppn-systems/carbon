@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using System.Text.Json;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Biomes;
@@ -30,15 +29,7 @@ internal static class CvgBlueprintCompiler
         string fallbackAccentHex,
         bool isElite = false)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"Vector rig blueprint missing: {filePath}", filePath);
-        }
-
-        CvgEntityRigDto dto = JsonSerializer.Deserialize(
-            File.ReadAllText(filePath),
-            CvgJsonContext.Default.CvgEntityRigDto)
-            ?? throw new InvalidDataException($"Rig blueprint null: {filePath}");
+        CvgEntityRigDto dto = ArtDocument.Read(filePath, "Rig", CvgJsonContext.Default.CvgEntityRigDto);
 
         Dictionary<string, CvgAnimationDto> animations = ResolveAnimations(dto, filePath);
         if (dto.Shapes.Count == 0 || animations.Count == 0)
@@ -89,9 +80,9 @@ internal static class CvgBlueprintCompiler
                 : throw new InvalidDataException($"Rig '{dto.Id}' meleeClip '{dto.MeleeClip}' names no clip in {filePath}"),
             WindupTremble = MathF.Max(0f, dto.WindupTremble),
             SkillClips = CompileSkillClips(dto, anims, filePath),
-            DeathStyle = MonsterDeathPose.TryParseStyle(dto.DeathStyle, out MonsterDeathStyle deathStyle)
-                ? deathStyle
-                : throw new InvalidDataException($"Rig '{dto.Id}' deathStyle '{dto.DeathStyle}' must be collapse, splat, dissolve or topple in {filePath}"),
+            DeathStyle = string.IsNullOrEmpty(dto.DeathStyle)
+                ? MonsterDeathStyle.Collapse
+                : ArtWord<MonsterDeathStyle>.Read(dto.DeathStyle, $"Rig '{dto.Id}' deathStyle", filePath),
             ImpactMaterial = ParseImpactMaterial(dto, filePath),
             TorsoWidthScale = dto.TorsoWidthScale is > 0.5f and <= 1.5f
                 ? dto.TorsoWidthScale
@@ -128,17 +119,10 @@ internal static class CvgBlueprintCompiler
         return lights;
     }
 
-    private static ImpactMaterial ParseImpactMaterial(CvgEntityRigDto dto, string filePath)
-    {
-        if (dto.ImpactMaterial is null)
-        {
-            return ImpactMaterial.Flesh;
-        }
-
-        return Enum.TryParse(dto.ImpactMaterial, ignoreCase: true, out ImpactMaterial material) && Enum.IsDefined(material)
-            ? material
-            : throw new InvalidDataException($"Rig '{dto.Id}' impactMaterial '{dto.ImpactMaterial}' names no material in {filePath}");
-    }
+    private static ImpactMaterial ParseImpactMaterial(CvgEntityRigDto dto, string filePath) =>
+        dto.ImpactMaterial is null
+            ? ImpactMaterial.Flesh
+            : ArtWord<ImpactMaterial>.Read(dto.ImpactMaterial, $"Rig '{dto.Id}' impactMaterial", filePath);
 
     private static Dictionary<ActionAnimationKind, string> CompileSkillClips(CvgEntityRigDto dto, Dictionary<string, CompiledVectorAnimation> anims, string filePath)
     {
@@ -150,12 +134,7 @@ internal static class CvgBlueprintCompiler
 
         foreach ((string id, string clip) in dto.SkillClips)
         {
-            if (!Enum.TryParse(id.Replace("_", string.Empty, StringComparison.Ordinal), ignoreCase: true, out ActionAnimationKind kind) ||
-                !Enum.IsDefined(kind) || !string.Equals(ToSnakeCase(kind.ToString()), id, StringComparison.Ordinal))
-            {
-                throw new InvalidDataException($"Rig '{dto.Id}' skillClips key '{id}' is not a lower_snake action kind in {filePath}");
-            }
-
+            ActionAnimationKind kind = ArtWord<ActionAnimationKind>.Read(id, $"Rig '{dto.Id}' skillClips key", filePath);
             map[kind] = anims.ContainsKey(clip)
                 ? clip
                 : throw new InvalidDataException($"Rig '{dto.Id}' skillClips '{id}' names no clip '{clip}' in {filePath}");
@@ -164,36 +143,12 @@ internal static class CvgBlueprintCompiler
         return map;
     }
 
-    private static string ToSnakeCase(string pascal)
-    {
-        System.Text.StringBuilder builder = new(pascal.Length + 4);
-        for (int i = 0; i < pascal.Length; i++)
-        {
-            if (char.IsUpper(pascal[i]) && i > 0)
-            {
-                _ = builder.Append('_');
-            }
-
-            _ = builder.Append(char.ToLowerInvariant(pascal[i]));
-        }
-
-        return builder.ToString();
-    }
-
     private static SecondaryMotionConfig CompileSpring(CvgSpringDto? dto) =>
         dto is null ? default : new SecondaryMotionConfig(MathF.Max(0f, dto.Stiffness), MathF.Max(0f, dto.Damping), dto.VelocityGain);
 
     public static CompiledItemVectorArt CompileItem(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"Item blueprint missing: {filePath}", filePath);
-        }
-
-        CvgItemBlueprintDto dto = JsonSerializer.Deserialize(
-            File.ReadAllText(filePath),
-            CvgJsonContext.Default.CvgItemBlueprintDto)
-            ?? throw new InvalidDataException($"Item blueprint null: {filePath}");
+        CvgItemBlueprintDto dto = ArtDocument.Read(filePath, "Item", CvgJsonContext.Default.CvgItemBlueprintDto);
 
         if (dto.Shapes.Count == 0)
         {
@@ -223,8 +178,12 @@ internal static class CvgBlueprintCompiler
             trimArmor)
         {
             InHand = inHand,
-            HeldRest = ParseHeldRest(dto.HeldRest, dto.Id, filePath),
-            ArmorStyle = dto.ArmorVisual is null ? ArmourStyle.None : ParseArmourStyle(dto.ArmorVisual.Style, dto.Id, filePath),
+            HeldRest = dto.HeldRest is null
+                ? HeldRestStyle.Free
+                : ArtWord<HeldRestStyle>.Read(dto.HeldRest, $"Item '{dto.Id}' heldRest", filePath, HeldRestStyle.Free),
+            ArmorStyle = dto.ArmorVisual is null
+                ? ArmourStyle.None
+                : ArtWord<ArmourStyle>.Read(dto.ArmorVisual.Style, $"Item '{dto.Id}' armorVisual style", filePath, ArmourStyle.None),
             ArmorCapeColor = dto.ArmorVisual?.CapeColor is { } cape ? CvgGeometryParser.ParseColor(cape, dto.Palette) : default,
         };
 
@@ -239,42 +198,9 @@ internal static class CvgBlueprintCompiler
         return Item([.. shapes, .. extra], held);
     }
 
-    private static HeldRestStyle ParseHeldRest(string? name, string id, string filePath) => name switch
-    {
-        null => HeldRestStyle.Free,
-        "sword" => HeldRestStyle.Sword,
-        "shoulder" => HeldRestStyle.Shoulder,
-        "staff" => HeldRestStyle.Staff,
-        "bow" => HeldRestStyle.Bow,
-        "rod" => HeldRestStyle.Rod,
-        _ => throw new InvalidDataException($"Item '{id}' heldRest '{name}' is none of sword, shoulder, staff, bow, rod in {filePath}"),
-    };
-
-
-    private static ArmourStyle ParseArmourStyle(string name, string id, string filePath)
-    {
-        foreach (ArmourStyle style in Enum.GetValues<ArmourStyle>())
-        {
-            if (style != ArmourStyle.None && string.Equals(ToSnakeCase(style.ToString()), name, StringComparison.Ordinal))
-            {
-                return style;
-            }
-        }
-
-        throw new InvalidDataException($"Item '{id}' armorVisual style '{name}' names no armour style in {filePath}");
-    }
-
     public static CompiledPropArt CompileProp(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"Prop blueprint missing: {filePath}", filePath);
-        }
-
-        CvgPropBlueprintDto dto = JsonSerializer.Deserialize(
-            File.ReadAllText(filePath),
-            CvgJsonContext.Default.CvgPropBlueprintDto)
-            ?? throw new InvalidDataException($"Prop blueprint null: {filePath}");
+        CvgPropBlueprintDto dto = ArtDocument.Read(filePath, "Prop", CvgJsonContext.Default.CvgPropBlueprintDto);
 
         if (dto.GroundShapes.Count == 0)
         {
@@ -341,15 +267,7 @@ internal static class CvgBlueprintCompiler
 
     public static CompiledBiomeArt CompileBiome(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"Biome blueprint missing: {filePath}", filePath);
-        }
-
-        CvgBiomeBlueprintDto dto = JsonSerializer.Deserialize(
-            File.ReadAllText(filePath),
-            CvgJsonContext.Default.CvgBiomeBlueprintDto)
-            ?? throw new InvalidDataException($"Biome blueprint null: {filePath}");
+        CvgBiomeBlueprintDto dto = ArtDocument.Read(filePath, "Biome", CvgJsonContext.Default.CvgBiomeBlueprintDto);
 
         if (string.IsNullOrWhiteSpace(dto.DisplayName))
         {
@@ -391,15 +309,7 @@ internal static class CvgBlueprintCompiler
 
     public static CompiledStructureArt CompileStructure(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException($"Structure blueprint missing: {filePath}", filePath);
-        }
-
-        CvgStructureBlueprintDto dto = JsonSerializer.Deserialize(
-            File.ReadAllText(filePath),
-            CvgJsonContext.Default.CvgStructureBlueprintDto)
-            ?? throw new InvalidDataException($"Structure blueprint null: {filePath}");
+        CvgStructureBlueprintDto dto = ArtDocument.Read(filePath, "Structure", CvgJsonContext.Default.CvgStructureBlueprintDto);
 
         if (dto.Shapes.Count == 0)
         {
@@ -440,13 +350,7 @@ internal static class CvgBlueprintCompiler
         }
 
         string sourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filePath) ?? string.Empty, dto.AnimationsFrom));
-        if (!File.Exists(sourcePath))
-        {
-            throw new FileNotFoundException($"Rig '{dto.Id}' animationsFrom '{dto.AnimationsFrom}' not found", sourcePath);
-        }
-
-        CvgEntityRigDto source = JsonSerializer.Deserialize(File.ReadAllText(sourcePath), CvgJsonContext.Default.CvgEntityRigDto)
-            ?? throw new InvalidDataException($"Rig blueprint null: {sourcePath}");
+        CvgEntityRigDto source = ArtDocument.Read(sourcePath, $"Rig '{dto.Id}' animationsFrom", CvgJsonContext.Default.CvgEntityRigDto);
         if (!string.IsNullOrWhiteSpace(source.AnimationsFrom) || source.Animations.Count == 0)
         {
             throw new InvalidDataException($"Rig '{dto.Id}' animationsFrom '{dto.AnimationsFrom}' must name a rig with its own clips");

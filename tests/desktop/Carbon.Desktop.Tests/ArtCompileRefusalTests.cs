@@ -49,6 +49,45 @@ public sealed class ArtCompileRefusalTests : IDisposable
     }
 
     [Theory]
+    [InlineData("rig")]
+    [InlineData("item")]
+    public void Compile_ABlankFile_IsRefusedAsAnEmptyDocument(string kind)
+    {
+        string path = this.Document("  ");
+
+        Action compile = () => Compile(kind, path);
+
+        compile.Should().Throw<InvalidDataException>().WithMessage("*empty*doc.cvg.json*");
+    }
+
+    [Theory]
+    [InlineData("\"deathStyle\":\"Topple\"")]
+    [InlineData("\"deathStyle\":\"2\"")]
+    [InlineData("\"impactMaterial\":\"Stone\"")]
+    [InlineData("\"skillClips\":{\"SpinSlash\":\"idle\"}")]
+    public void CompileRig_AWordSpeltAnyOtherWay_IsRefusedWithTheWordsThatAre(string part)
+    {
+        string path = this.Document($$"""{"id":"t","shapes":[{{Shape}}],{{Clips}},{{part}}}""");
+
+        Action compile = () => Compile("rig", path);
+
+        compile.Should().Throw<InvalidDataException>().WithMessage("*is none of *");
+    }
+
+    [Theory]
+    [InlineData("\"heldRest\":\"free\"", "*none of sword, shoulder, staff, bow, rod in*")]
+    [InlineData("\"armorVisual\":{\"style\":\"none\"}", "*none of cap, hood*")]
+    [InlineData("\"armorVisual\":{\"style\":\"TallBoot\"}", "*tall_boot*")]
+    public void CompileItem_AWordThatIsNotOne_NamesTheOnesThatAre(string part, string named)
+    {
+        string path = this.Document($$"""{"id":"t","shapes":[{{Shape}}],{{part}}}""");
+
+        Action compile = () => Compile("item", path);
+
+        compile.Should().Throw<InvalidDataException>().WithMessage(named);
+    }
+
+    [Theory]
     [InlineData("rig", """{"id":"t",""" + Clips + "}", "shapes")]
     [InlineData("item", """{"id":"t"}""", "shapes")]
     [InlineData("prop", """{"id":"t"}""", "groundShapes")]

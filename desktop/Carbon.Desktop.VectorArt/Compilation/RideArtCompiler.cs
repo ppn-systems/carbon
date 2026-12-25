@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using System.Text.Json;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Catalogs;
@@ -114,8 +113,7 @@ internal static class RideArtCompiler
     // Both rigs are posed once, so the front one has to play the clips of the one behind.
     private static void RequireSharedClips(CvgRideEntryDto entry, string behindPath, string frontPath)
     {
-        CvgEntityRigDto front = JsonSerializer.Deserialize(File.ReadAllText(frontPath), CvgJsonContext.Default.CvgEntityRigDto)
-            ?? throw new InvalidDataException($"Rig blueprint null: {frontPath}");
+        CvgEntityRigDto front = ArtDocument.Read(frontPath, "Rig", CvgJsonContext.Default.CvgEntityRigDto);
         string? source = string.IsNullOrWhiteSpace(front.AnimationsFrom)
             ? null
             : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(frontPath) ?? string.Empty, front.AnimationsFrom));

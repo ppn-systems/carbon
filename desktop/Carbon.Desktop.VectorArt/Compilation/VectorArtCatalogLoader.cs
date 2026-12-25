@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Biomes;
@@ -27,15 +26,7 @@ internal static class VectorArtCatalogLoader
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 
         string catalogPath = Path.Combine(artRoot, CatalogFileName);
-        if (!File.Exists(catalogPath))
-        {
-            throw new FileNotFoundException($"Vector catalog not found: {catalogPath}", catalogPath);
-        }
-
-        CvgCatalogDto catalog = JsonSerializer.Deserialize(
-            File.ReadAllText(catalogPath),
-            CvgJsonContext.Default.CvgCatalogDto)
-            ?? throw new InvalidDataException("catalog.cvg.json deserialized to null.");
+        CvgCatalogDto catalog = ArtDocument.Read(catalogPath, "Vector catalog", CvgJsonContext.Default.CvgCatalogDto);
 
         VectorArtLibrary lib = new();
         ApplyCatalog(lib, artRoot, catalog);
@@ -60,15 +51,9 @@ internal static class VectorArtCatalogLoader
         }
 
         string catalogPath = Path.Combine(artDirectory, CatalogFileName);
-        if (File.Exists(catalogPath))
+        if (ArtDocument.ReadIfAny(catalogPath, CvgJsonContext.Default.CvgCatalogDto) is { } catalog)
         {
-            CvgCatalogDto? catalog = JsonSerializer.Deserialize(
-                File.ReadAllText(catalogPath),
-                CvgJsonContext.Default.CvgCatalogDto);
-            if (catalog is not null)
-            {
-                ApplyCatalog(target, artDirectory, catalog);
-            }
+            ApplyCatalog(target, artDirectory, catalog);
         }
 
         // A mod may bring mounts or boats alone, without a main catalogue.
@@ -90,13 +75,8 @@ internal static class VectorArtCatalogLoader
         }
     }
 
-    private static CvgRideCatalogDto? ReadRides(string artDirectory, string folder)
-    {
-        string catalogPath = Path.Combine(artDirectory, folder, CatalogFileName);
-        return File.Exists(catalogPath)
-            ? JsonSerializer.Deserialize(File.ReadAllText(catalogPath), CvgJsonContext.Default.CvgRideCatalogDto)
-            : null;
-    }
+    private static CvgRideCatalogDto? ReadRides(string artDirectory, string folder) =>
+        ArtDocument.ReadIfAny(Path.Combine(artDirectory, folder, CatalogFileName), CvgJsonContext.Default.CvgRideCatalogDto);
 
     private static void ApplyCatalog(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
     {
