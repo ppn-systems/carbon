@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Configuration;
@@ -20,6 +21,7 @@ internal static class ConfigSnapshotBuilder
     public static ConfigDocumentSnapshot Build(
         string directory,
         IModSource? modSource,
+        FrozenSet<string> operatorOnly,
         ConfigDocumentSnapshot? previous)
     {
         if (directory.Length == 0 || !Directory.Exists(directory))
@@ -29,7 +31,7 @@ internal static class ConfigSnapshotBuilder
 
         Dictionary<string, byte[]> mergedByDoc = LoadBaseDocuments(directory);
         IReadOnlyList<ModPack> mods = modSource?.Discover() ?? [];
-        ApplyModOverlays(mods, mergedByDoc);
+        List<string> ignored = ApplyModOverlays(mods, operatorOnly, mergedByDoc);
 
         if (mergedByDoc.Count > ConfigProtocolLimits.MaxDocuments)
         {
@@ -74,7 +76,10 @@ internal static class ConfigSnapshotBuilder
                 : previous.Catalog.ManifestVersion;
         }
 
-        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, nextAssets, modsChanged, assetsChanged);
+        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, nextAssets, modsChanged, assetsChanged)
+        {
+            IgnoredOverlays = ignored,
+        };
     }
 
     public static ConfigReloadOutcome DiffDocuments(ConfigDocumentSnapshot previous, ConfigDocumentSnapshot next)
@@ -127,8 +132,10 @@ internal static class ConfigSnapshotBuilder
         return docs;
     }
 
-    private static void ApplyModOverlays(IReadOnlyList<ModPack> mods, Dictionary<string, byte[]> mergedByDoc)
+    private static List<string> ApplyModOverlays(
+        IReadOnlyList<ModPack> mods, FrozenSet<string> operatorOnly, Dictionary<string, byte[]> mergedByDoc)
     {
+        List<string> ignored = [];
         for (int m = 0; m < mods.Count; m++)
         {
             ModPack mod = mods[m];
@@ -150,6 +157,12 @@ internal static class ConfigSnapshotBuilder
                         OverlayName(mod, modFile), $"Mod '{mod.Manifest.Id}' config file '{Path.GetFileName(modFile)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
                 }
 
+                if (operatorOnly.Contains(docName))
+                {
+                    ignored.Add(OverlayName(mod, modFile));
+                    continue;
+                }
+
                 try
                 {
                     byte[] overlayRaw = File.ReadAllBytes(modFile);
@@ -164,6 +177,8 @@ internal static class ConfigSnapshotBuilder
                 }
             }
         }
+
+        return ignored;
     }
 
     private static string OverlayName(ModPack mod, string file) => $"{mod.Manifest.Id}/config/{Path.GetFileName(file)}";

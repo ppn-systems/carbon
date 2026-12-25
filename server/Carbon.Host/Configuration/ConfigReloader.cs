@@ -33,6 +33,7 @@ internal sealed class ConfigReloader
                 result.Outcome.ManifestVersion);
         }
 
+        OperatorOverlayLog.Write(_config, _logger);
         foreach (Exception fault in result.Faults)
         {
             _logger.LogError(fault, "A reloaded part of the config failed to take over; the server goes on.");

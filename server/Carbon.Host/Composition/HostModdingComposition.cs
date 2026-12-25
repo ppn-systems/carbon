@@ -12,6 +12,7 @@ using Carbon.Application.Modding;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
+using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,7 @@ internal static class HostModdingComposition
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(logger);
+        OperatorOverlayLog.Write(config, logger);
         if (!logger.IsEnabled(LogLevel.Information))
         {
             return;

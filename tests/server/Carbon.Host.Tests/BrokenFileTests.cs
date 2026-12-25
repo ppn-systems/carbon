@@ -2,8 +2,14 @@
 
 using System;
 using System.IO;
+using System.Text;
+using System.Text.Json.Nodes;
+using Carbon.Application.Chat;
+using Carbon.Configuration.Catalog;
+using Carbon.Infrastructure.Config;
 using Carbon.Host.Configuration;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -46,5 +52,42 @@ public sealed class BrokenFileTests : IDisposable
 
         logger.WaitFor(static line => line.Contains("rules", StringComparison.OrdinalIgnoreCase));
         _fixture.Config.ManifestVersion.Should().Be(before);
+    }
+
+    [Fact]
+    public void Watcher_RolesChanged_TakesThemOverWithoutReload()
+    {
+        RecordingLogger logger = new();
+        using ConfigHotReloadWatcher watcher = new(_fixture.Config, logger);
+        _fixture.Authorization.ResolveRole("moderator").HasPermission("command.ban").Should().BeFalse("the shipped moderator may not ban");
+
+        _fixture.Edit("roles.json", root => root["roles"]!["moderator"]!["permissions"]!.AsArray().Add((JsonNode)"command.ban"));
+
+        ReloadFixture.WaitUntil(
+            () => _fixture.Authorization.ResolveRole("moderator").HasPermission("command.ban"), "the new roles apply");
+    }
+
+    [Fact]
+    public void Reload_ModOverlaysRoles_LeavesThemAndSaysSo()
+    {
+        RecordingLogger logger = new();
+        _fixture.WriteOverlay("roles.json", """{"roles":{"player":{"permissions":["*"]}}}""");
+
+        new ConfigReloader(_fixture.Config, logger).Reload().IsTaken.Should().BeTrue();
+
+        _fixture.Config.IgnoredOverlays.Should().Equal("test_mod/config/roles.json");
+        _fixture.Authorization.ResolveRole("player").HasPermission("command.ban").Should().BeFalse();
+        logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning)
+            .Which.Line.Should().Contain("test_mod/config/roles.json");
+    }
+
+    [Fact]
+    public void Load_ModOverlaysChat_TheOverlayCounts()
+    {
+        _fixture.WriteOverlay("chat.json", """{"maxTextLength":17}""");
+
+        ConfigCatalog catalog = GameConfigStore.Load(_fixture.ConfigDirectory, modsDirectory: _fixture.ModsDirectory).Catalog;
+
+        ChatRules.Parse(Encoding.UTF8.GetString(catalog.GetUtf8("chat"))).MaxTextLength.Should().Be(17);
     }
 }

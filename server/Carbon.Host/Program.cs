@@ -47,6 +47,9 @@ public static class Program
     /// </summary>
     internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "pets", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
 
+    /// <summary>Documents that are the operator's own: a mod cannot overlay them.</summary>
+    internal static readonly string[] OperatorDocuments = ["roles"];
+
     /// <summary>Checks the database schema, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static Task<int> Main(string[] args) => RunAsync(args, static world => world);
 
@@ -141,7 +144,7 @@ public static class Program
         // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
         string configDir = ResolveConfigDirectory(options.ConfigDirectory);
         string? modsDir = ModDirectoryLocator.Resolve(options.ModsDirectory, configDir);
-        GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir);
+        GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir, operatorDocuments: OperatorDocuments);
         HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
@@ -149,10 +152,11 @@ public static class Program
         StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
         WorldTemplateCatalog worldCatalog = config.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
             ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
-            : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
+            : WorldTemplateCatalog.LoadEmbedded();
 
-        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
-                                       .Combine(config.Directory, "chat.json"));
+        ChatRules chatRules = config.Catalog.TryGet("chat", out ConfigCatalogEntry? chatEntry)
+            ? ChatRules.Parse(System.Text.Encoding.UTF8.GetString(chatEntry.Utf8.Span))
+            : new ChatRules();
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         ShutdownDoors doors = new();
 
@@ -290,7 +294,7 @@ public static class Program
             ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
             : SingleplayerAuthOptions.Disabled;
 
-        RoleCatalog roleCatalog = RoleCatalogLoader.LoadFromFileOrDefault(System.IO.Path.Combine(config.Directory, "roles.json"));
+        RoleCatalog roleCatalog = RoleCatalogLoader.Load(config.Catalog);
         RoleCommandAuthorization commandAuthorization = new(roleCatalog);
         ConnectionRoleTracker roleTracker = new(
             commandAuthorization,
@@ -406,9 +410,6 @@ public static class Program
 
         chatEvidence.AccountOfConnection = connectionId =>
             roleTracker.TryGetCaller(connectionId, string.Empty, out Carbon.Abstractions.Permissions.CommandCaller? caller) ? caller!.AccountId : Guid.Empty;
-        // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
-        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
-        string rolesConfigPath = System.IO.Path.Combine(config.Directory, "roles.json");
         (CommandDispatcher commandDispatcher, ParentProcessWatchdog parentWatchdog) = HostCommandComposition.Create(
             options,
             world,
@@ -420,7 +421,6 @@ public static class Program
             stores.RememberTokens,
             transportRegistry,
             config,
-            rolesConfigPath,
             cts,
             logger,
             modding,
@@ -431,6 +431,9 @@ public static class Program
             chatEvidence);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
         HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
+
+        // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
+        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
 
         PasswordChangeService passwords = new(
             stores.Accounts,

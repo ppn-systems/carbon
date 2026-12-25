@@ -30,6 +30,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     private readonly List<Func<ConfigReloadOutcome, ConfigCatalog, Action>> _reloadSteps = [];
     private readonly List<Func<IReadOnlyList<ModPack>, Action>> _modReloadSteps = [];
     private readonly FrozenSet<string> _serverOnly;
+    private readonly FrozenSet<string> _operatorOnly;
     private readonly IModSource? _modSource;
     private volatile ConfigDocumentSnapshot _snapshot;
 
@@ -38,13 +39,15 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
         string? modsDirectory,
         IModSource? modSource,
         ConfigDocumentSnapshot snapshot,
-        FrozenSet<string> serverOnly)
+        FrozenSet<string> serverOnly,
+        FrozenSet<string> operatorOnly)
     {
         this.Directory = directory;
         this.ModsDirectory = modsDirectory;
         _modSource = modSource;
         _snapshot = snapshot;
         _serverOnly = serverOnly;
+        _operatorOnly = operatorOnly;
     }
 
     /// <summary>Raised after a reload that changed the manifest.</summary>
@@ -62,6 +65,9 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     /// <summary>Gets active discovered community mod packs applied on top of base config (ADR-069).</summary>
     public IReadOnlyList<ModPack> LoadedMods => _snapshot.Mods;
 
+    /// <summary>Gets the mod overlays left out because the document is the operator's own.</summary>
+    public IReadOnlyList<string> IgnoredOverlays => _snapshot.IgnoredOverlays;
+
     /// <summary>Gets the current manifest version.</summary>
     public uint ManifestVersion => _snapshot.Catalog.ManifestVersion;
 
@@ -76,25 +82,29 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     /// <param name="serverOnlyDocuments">Documents loaded for the server but never sent to clients.</param>
     /// <param name="modsDirectory">Optional community mod packs directory (ADR-069).</param>
     /// <param name="modSource">Optional injected mod pack source (defaults to scanning <paramref name="modsDirectory"/>).</param>
+    /// <param name="operatorDocuments">Documents of the operator: a mod's overlay of one is left out.</param>
     /// <returns>The loaded store.</returns>
     /// <exception cref="InvalidDataException">Thrown when a file or mod overlay is invalid.</exception>
     public static GameConfigStore Load(
         string directory,
         IEnumerable<string>? serverOnlyDocuments = null,
         string? modsDirectory = null,
-        IModSource? modSource = null)
+        IModSource? modSource = null,
+        IEnumerable<string>? operatorDocuments = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         string full = Path.GetFullPath(directory);
         string? fullMods = string.IsNullOrWhiteSpace(modsDirectory) ? null : Path.GetFullPath(modsDirectory);
         IModSource? effectiveSource = modSource ?? (fullMods is not null ? new DirectoryModSource(fullMods) : null);
 
+        FrozenSet<string> operatorOnly = (operatorDocuments ?? []).ToFrozenSet(StringComparer.Ordinal);
         return new GameConfigStore(
             full,
             fullMods,
             effectiveSource,
-            ConfigSnapshotBuilder.Build(full, effectiveSource, previous: null),
-            (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal));
+            ConfigSnapshotBuilder.Build(full, effectiveSource, operatorOnly, previous: null),
+            (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal),
+            operatorOnly);
     }
 
     /// <summary>
@@ -125,7 +135,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
 
     /// <summary>Creates a store with no documents and no directory (for hosts or tests without gameplay config).</summary>
     public static GameConfigStore CreateEmpty() =>
-        new(string.Empty, null, null, new ConfigDocumentSnapshot([], new ConfigCatalog(1, []), [], ServerModAssetSnapshot.Empty), FrozenSet<string>.Empty);
+        new(string.Empty, null, null, new ConfigDocumentSnapshot([], new ConfigCatalog(1, []), [], ServerModAssetSnapshot.Empty), FrozenSet<string>.Empty, FrozenSet<string>.Empty);
 
     /// <summary>
     /// Re-reads the config directory, mod scripts, and mod assets atomically. Prepares all domain/mod reload steps
@@ -148,7 +158,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
             ConfigReloadOutcome? diff = null;
             try
             {
-                next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
+                next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, _operatorOnly, previous);
                 diff = ConfigSnapshotBuilder.DiffDocuments(previous, next);
                 commits = this.Prepare(diff, next);
             }
@@ -159,11 +169,6 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
             }
 
             outcome = diff;
-            if (commits.Count == 0 && !outcome.HasChanges && !next.ModsChangedSincePrevious && !next.AssetsChangedSincePrevious)
-            {
-                return new ConfigReloadResult(outcome, null, faults);
-            }
-
             for (int i = 0; i < commits.Count; i++)
             {
                 RunGuarded(commits[i], faults);

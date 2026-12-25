@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Threading;
+using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy;
@@ -40,7 +41,8 @@ internal sealed class ReloadFixture : IDisposable
         _scriptPath = Path.Combine(mod, "scripts", "test.script.json");
         this.WriteScript("""{"version":1,"rules":[]}""");
 
-        this.Config = GameConfigStore.Load(_configDir, Program.ServerOnlyDocuments, Path.Combine(_root, "mods"));
+        this.Config = GameConfigStore.Load(
+            _configDir, Program.ServerOnlyDocuments, Path.Combine(_root, "mods"), operatorDocuments: Program.OperatorDocuments);
         ServerGameConfig data = ServerGameConfig.Load(this.Config.Catalog);
         this.World = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
         {
@@ -53,6 +55,7 @@ internal sealed class ReloadFixture : IDisposable
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         ServerGameConfig.BindHotReload(this.Config, this.World);
+        RoleCatalogLoader.BindHotReload(this.Config, this.Authorization, new ConnectionRoleTracker(this.Authorization));
         this.Config.AddModReloadStep(static mods =>
         {
             _ = ScriptRuntime.LoadFromMods(mods);
@@ -62,7 +65,13 @@ internal sealed class ReloadFixture : IDisposable
 
     public GameConfigStore Config { get; }
 
+    public RoleCommandAuthorization Authorization { get; } = new(RoleCatalog.CreateDefault());
+
     public AuthoritativeWorld World { get; }
+
+    public string ConfigDirectory => _configDir;
+
+    public string ModsDirectory => Path.Combine(_root, "mods");
 
     public string PathOf(string fileName) => Path.Combine(_configDir, fileName);
 
@@ -76,6 +85,13 @@ internal sealed class ReloadFixture : IDisposable
     }
 
     public void WriteScript(string json) => File.WriteAllText(_scriptPath, json);
+
+    public void WriteOverlay(string fileName, string json)
+    {
+        string directory = Path.Combine(_root, "mods", "test_mod", "config");
+        _ = Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, fileName), json);
+    }
 
     public static void WaitUntil(Func<bool> condition, string what)
     {
