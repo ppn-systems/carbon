@@ -1,9 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Festivals;
+using Carbon.Economy.Seasons;
+using Carbon.Items.Catalog;
+using Carbon.Progression.Config;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
@@ -95,6 +102,64 @@ public sealed class WrittenNumberTests : IDisposable
         Speak(language);
 
         Notice(SystemNoticeKind.WanderingTraderArrived, "12500", "-3400").Should().Contain("(12500, -3400)");
+    }
+
+    [Theory]
+    [InlineData("en", "Power: 12,345,678 SM")]
+    [InlineData("vi", "Sức mạnh: 12.345.678 SM")]
+    public void ExactPower_GroupsEveryThreeDigits(string language, string expected)
+    {
+        Speak(language);
+
+        GameText.Format("character.power_exact", new TextArg("power", 12_345_678UL))
+            .Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en", "1,200 ")]
+    [InlineData("vi", "1.200 ")]
+    public void SeasonPrice_IsGroupedBeforeTheTokenName(string language, string expected)
+    {
+        Speak(language);
+        Festival festival = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!;
+
+        new FestivalShopLabels().Price(new SyncedItemCatalog(), festival, 0, 1200, GameText.Current.Version)
+            .Should().StartWith(expected);
+    }
+
+    // The frame, the bounty card and the skill window all write TextArg.Compact into these lines.
+    [Theory]
+    [InlineData("en", "hud.player_power_last", "power", "1.9M")]
+    [InlineData("vi", "hud.player_power_last", "power", "1,9M")]
+    [InlineData("en", "bounty.reward_range", "max", "1.9M")]
+    [InlineData("vi", "bounty.reward_range", "max", "1,9M")]
+    [InlineData("en", "skill_master.wallet", "power", "1.9M")]
+    [InlineData("vi", "skill_master.wallet", "power", "1,9M")]
+    public void CompactValue_ReadsTheSameEverywhere(string language, string key, string argument, string expected)
+    {
+        Speak(language);
+
+        GameText.Format(key, TextArg.Compact(argument, 1_999_999UL)).Should().Contain(expected);
+    }
+
+    [Fact]
+    public void LanguageSwitch_RewritesACachedNumber()
+    {
+        Speak("en");
+        Localizer localizer = (Localizer)GameText.Current;
+        CharacterStatsPreview preview = new();
+        _ = preview.Update(
+            ProgressionConfig.LoadShippedDefaults(), ItemRules.LoadShippedDefaults(), stage: 1, potential: 0UL, [], [], 0, hovered: null);
+        string english = preview.DescribePerPoint(PrimaryAttributeId.MagicResist);
+        FestivalShopLabels shop = new();
+        SyncedItemCatalog items = new();
+        Festival festival = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!;
+        shop.Price(items, festival, 0, 1200, localizer.Version).Should().StartWith("1,200 ");
+
+        localizer.SetLanguage("vi").Should().BeTrue();
+
+        preview.DescribePerPoint(PrimaryAttributeId.MagicResist).Should().NotBe(english);
+        shop.Price(items, festival, 0, 1200, localizer.Version).Should().StartWith("1.200 ");
     }
 
     private static string Notice(SystemNoticeKind kind, params string[] args) =>

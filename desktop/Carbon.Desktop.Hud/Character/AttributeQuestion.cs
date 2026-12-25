@@ -24,7 +24,7 @@ internal sealed class AttributeQuestion
     private readonly SpendDialog _dialog = new(hasStepper: true);
     private readonly CachedLabel<(PrimaryAttributeId Attribute, ProgressionConfig Config, int Steps, int Version)> _gain = new();
     private readonly CachedLabel<(ulong Cost, int Version)> _price = new();
-    private readonly CachedLabel<int> _amount = new();
+    private readonly CachedLabel<(int Steps, int Language)> _amount = new();
     private PrimaryAttributeId _attribute;
     private int _steps = 1;
 
@@ -131,7 +131,7 @@ internal sealed class AttributeQuestion
     internal static string FormatGain(PrimaryAttributeId attribute, ProgressionConfig cfg, int steps)
     {
         StatBlock? block = cfg.Attributes.Get(attribute);
-        return block is null ? $"+{steps}" : CharacterStatsPreview.Describe(block, (uint)steps);
+        return block is null ? "+" + GameText.Numbers.Quantity(steps) : CharacterStatsPreview.Describe(block, (uint)steps);
     }
 
     private (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
@@ -156,7 +156,7 @@ internal sealed class AttributeQuestion
             HasStepper: true,
             HasMax: true,
             ConfirmDisabled: !affordable);
-        SpendAmount amount = new(_steps, 1, limit, _amount.Get(_steps, static n => $"+{n}"), GameText.Get("craft.max"));
+        SpendAmount amount = new(_steps, 1, limit, _amount.Get((_steps, GameText.Current.Version), static k => "+" + GameText.Numbers.Quantity(k.Steps)), GameText.Get("craft.max"));
         return (content, amount);
     }
 

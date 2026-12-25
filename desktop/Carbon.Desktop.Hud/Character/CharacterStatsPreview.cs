@@ -42,6 +42,7 @@ internal sealed class CharacterStatsPreview
     private readonly CharacterProgressionState _preview = new();
     private ProgressionConfig? _describedConfig;
     private ILocalizer? _describedLanguage;
+    private int _describedVersion;
     private readonly string[] _perPoint = new string[Attributes.Length];
     private readonly string[] _cachedDisplayStats = new string[DisplayRowCount];
     private readonly bool[] _cachedPreviewChanged = new bool[DisplayRowCount];
@@ -172,7 +173,7 @@ internal sealed class CharacterStatsPreview
         }
 
         ILocalizer language = GameText.Current;
-        if (!ReferenceEquals(config, _describedConfig) || !ReferenceEquals(language, _describedLanguage))
+        if (!ReferenceEquals(config, _describedConfig) || !ReferenceEquals(language, _describedLanguage) || language.Version != _describedVersion)
         {
             for (int i = 0; i < Attributes.Length; i++)
             {
@@ -182,6 +183,7 @@ internal sealed class CharacterStatsPreview
 
             _describedConfig = config;
             _describedLanguage = language;
+            _describedVersion = language.Version;
         }
 
         int index = Attributes.IndexOf(attribute);
