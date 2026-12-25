@@ -640,7 +640,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawLightning(world, in viewProj, tileSize);
         this.DrawFireworks(world, in viewProj);
 
-        this.DrawScreenOverlays(world, chunkWorld, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
+        this.DrawScreenOverlays(world, chunkWorld, cameraRig, in viewProj, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
     }
 
     // The light and air of the biome under the player, cross-faded. Towns and dungeons have their own and stay neutral.
@@ -860,6 +860,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         IWorldReadModel world,
         ChunkWorld2D chunkWorld,
         CameraRig2D cameraRig,
+        in Matrix4x4 viewProj,
         int viewportWidth,
         int viewportHeight,
         SpriteBatch? spriteBatch,
@@ -880,6 +881,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
+            // Lit glass shines over the light map, in this batch so that it costs no draw call. Indoors the yard stays dim.
+            if (cameraRig.InteriorBlend <= 0.5f)
+            {
+                _sky.Ground.Lanterns.DrawGlass(
+                    _geometryBatch, in viewProj, viewportWidth, viewportHeight, HeroOutline.LocalBox(world, _art), CollectionsMarshal.AsSpan(_groundRemotes));
+            }
+
             ReadOnlySpan<PointLight> lightSpan = CollectionsMarshal.AsSpan(_lights);
             _overlays.DrawGeometry(
                 _geometryBatch,

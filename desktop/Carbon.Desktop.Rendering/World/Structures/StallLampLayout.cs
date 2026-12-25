@@ -11,9 +11,9 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World.Structures;
 
 /// <summary>
-/// Where the lanterns of a town hang: every front pillar of the town hub and every one a village built carries one, and
-/// two pillars of one stall share a light that falls on the trader behind the counter. A pillar a player built stays dark,
-/// because light costs a torch there.
+/// Where the lanterns of a town hang: every front pillar of the town hub and every one a village built carries one. A plain
+/// picture gives the two pillars of one stall one light that falls on the trader behind the counter. A pillar a player built
+/// stays dark, because light costs a torch there.
 /// </summary>
 internal sealed class StallLampLayout
 {
@@ -27,7 +27,7 @@ internal sealed class StallLampLayout
     /// <summary>Gets the pillars with a lantern.</summary>
     public IReadOnlyList<(int Tx, int Ty)> Lanterns => _lanterns;
 
-    /// <summary>Gets where the lights are.</summary>
+    /// <summary>Gets where the lights of a plain picture are, one for each pair.</summary>
     public IReadOnlyList<Vector2> Lamps => _lamps;
 
     /// <summary>Hangs the lanterns on the pillars that are loaded.</summary>
