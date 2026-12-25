@@ -22,6 +22,7 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Weather;
 
@@ -56,7 +57,7 @@ internal sealed class WeatherService : IRain
     private readonly IWorldClock _clock;
     private readonly AreaOfInterest _viewers;
     private readonly IPlayerHitReactions _hits;
-    private readonly IEventBoss _boss;
+    private readonly Late<WorldBossService> _boss;
     private readonly ISpawnedMonsterRules _spawned;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
@@ -80,7 +81,7 @@ internal sealed class WeatherService : IRain
         IWorldClock clock,
         AreaOfInterest viewers,
         IPlayerHitReactions hits,
-        IEventBoss boss,
+        Late<WorldBossService> boss,
         ISpawnedMonsterRules spawned)
     {
         _spawned = spawned;
@@ -279,7 +280,7 @@ internal sealed class WeatherService : IRain
         for (int i = 0; i < count; i++)
         {
             Entity target = _strikeScratch[i];
-            if (_boss.IsEventBoss(target) || !_simulation.Entities.IsAlive(target) || !_simulation.Entities.HasTransform(target) ||
+            if (_boss.Value.IsEventBoss(target) || !_simulation.Entities.IsAlive(target) || !_simulation.Entities.HasTransform(target) ||
                 !_simulation.Entities.HasHealth(target))
             {
                 continue;

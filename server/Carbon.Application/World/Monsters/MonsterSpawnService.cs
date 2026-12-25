@@ -32,6 +32,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Monsters;
 
@@ -54,7 +55,7 @@ internal sealed class MonsterSpawnService
     private readonly WorldTables _tables;
     private readonly NetworkIds _ids;
     private readonly IWorldClock _clock;
-    private readonly IEventBoss _eventBoss;
+    private readonly WorldBossService _eventBoss;
     private readonly ISpawnedMonsterRules _rules;
     private readonly bool _isArenaWorld;
     private readonly float _tileSize;
@@ -78,7 +79,7 @@ internal sealed class MonsterSpawnService
         WorldTables tables,
         NetworkIds ids,
         IWorldClock clock,
-        IEventBoss eventBoss,
+        WorldBossService eventBoss,
         ISpawnedMonsterRules rules,
         bool isArenaWorld,
         float tileSize,

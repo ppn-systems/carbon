@@ -90,7 +90,7 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
-    IPlayerHitReactions, IEventBoss, IPlayerDeeds, IMonsterBinding,
+    IPlayerHitReactions, IPlayerDeeds, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
@@ -259,13 +259,9 @@ public sealed partial class AuthoritativeWorld :
         _survival.InterruptMealOnDamageLocked(state);
     }
 
-    bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
-
     bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
 
     bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
-
-    private bool IsEventBoss(Entity monster) => _worldBoss.IsEventBoss(monster);
 
     Task<List<Exception>?> IGatedSaves.SaveRowsGatedAsync(CancellationToken ct) => this.SaveRowsGatedAsync(ct);
 

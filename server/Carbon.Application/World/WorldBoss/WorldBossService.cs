@@ -57,7 +57,7 @@ namespace Carbon.Application.World.WorldBoss;
 /// pays only through this class, never through the ordinary kill path, and nothing about a turn leaves the server before
 /// its announcement. Call under the world lock, except <see cref="Dispatch"/> and the test seams that take it.
 /// </summary>
-internal sealed class WorldBossService : IEventBoss
+internal sealed class WorldBossService
 {
     private const int BossSpotAttempts = 200;
 

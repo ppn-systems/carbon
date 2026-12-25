@@ -38,6 +38,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Maps.Hydrology;
+using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Pets;
 
@@ -85,7 +86,7 @@ internal sealed class PetService
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
-    private readonly IEventBoss _boss;
+    private readonly WorldBossService _boss;
     private readonly IGuardedMonsters _guards;
     private readonly IPlayerVehicles _vehicles;
     private readonly IPlayerDeeds _deeds;
@@ -117,7 +118,7 @@ internal sealed class PetService
         IWorldClock clock,
         ICharacterChanges changes,
         IBagLocks bags,
-        IEventBoss boss,
+        WorldBossService boss,
         IGuardedMonsters guards,
         IPlayerVehicles vehicles,
         IPlayerDeeds deeds)
