@@ -55,6 +55,8 @@ internal static class WorldProbe
 
     public static SettlementNpcSpawner Settlements(AuthoritativeWorld world) => Field<SettlementNpcSpawner>(world, "_settlements");
 
+    public static WorldTickClock Clock(AuthoritativeWorld world) => Field<WorldTickClock>(world, "_clock");
+
     public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Field<WorldEnvironmentState>(world, "_environment");
 
     public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");

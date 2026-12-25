@@ -4,6 +4,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Items;
 using Carbon.Primitives.Random;
 
@@ -25,10 +26,14 @@ public sealed class BountyService
     /// <summary>Sentinel slot index storing daily turns consumed in <c>character_bounties</c>.</summary>
     public const byte DailyTurnsMetaSlot = 255;
 
+    /// <summary>Sentinel slot index storing the stamp a character's board was rolled with.</summary>
+    public const byte RollStampMetaSlot = 254;
+
     private const ulong BountyDomainTag = 0x59544E4F425F4B47UL; // "GK_BONTY"
 
     private readonly IGameplayEntropy _entropy;
     private readonly IBountyStore _store;
+    private readonly GameplayKey _rollKey;
     private volatile BountyBoardPolicy _policy;
 
     /// <summary>Initializes a new instance of the <see cref="BountyService"/> class.</summary>
@@ -40,6 +45,10 @@ public sealed class BountyService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _policy = policy ?? BountyBoardPolicy.Default;
+
+        // An accepted contract outlives a restart, so the rolls must not mix in the boot salt as KeyAt does: they take a
+        // key derived from the persisted secret alone, apart from every other use of it by the bounty tag.
+        _rollKey = entropy is GameplayEntropy secret ? secret.WorldBossKey.Derive(BountyDomainTag, 0UL) : entropy.KeyAt(0UL);
     }
 
     /// <summary>Gets the underlying persistence store.</summary>
@@ -50,10 +59,17 @@ public sealed class BountyService
         _policy = policy ?? throw new ArgumentNullException(nameof(policy));
 
     /// <summary>
-    /// Deterministically fills the 8 tiered bounty contracts for (<paramref name="characterId"/>, <paramref name="dayNumber"/>, <paramref name="turnNumber"/>)
-    /// into <paramref name="destination"/> with zero heap allocations.
+    /// The stamp of a board of <paramref name="dayNumber"/> that is new in this run, never zero. Day numbers start again
+    /// with each run, and the boot salt in it keeps one run from offering what the last one did.
     /// </summary>
-    public void FillCharacterContracts(Guid characterId, int dayNumber, int turnNumber, Span<BountyContractTemplate> destination)
+    public ushort StampFor(int dayNumber) =>
+        (ushort)((_entropy.KeyAt(0UL).Hash(BountyDomainTag, (ulong)Math.Max(0, dayNumber)) % ushort.MaxValue) + 1UL);
+
+    /// <summary>
+    /// Deterministically fills the 8 tiered bounty contracts for (<paramref name="characterId"/>, <paramref name="dayNumber"/>,
+    /// <paramref name="turnNumber"/>, <paramref name="stamp"/>) into <paramref name="destination"/> with zero heap allocations.
+    /// </summary>
+    public void FillCharacterContracts(Guid characterId, int dayNumber, int turnNumber, ushort stamp, Span<BountyContractTemplate> destination)
     {
         if (destination.Length < DailySlotCount)
         {
@@ -74,7 +90,7 @@ public sealed class BountyService
         ulong turnKey = (ulong)Math.Max(1, turnNumber) * 0x9E3779B97F4A7C15UL;
         ulong domainKey = BountyDomainTag ^ charLo ^ (charHi << 1) ^ turnKey;
         ulong characterKey = dayKey ^ charHi ^ (charLo >> 17) ^ (turnKey >> 11);
-        DeterministicRandom rng = _entropy.KeyAt(dayKey).CreateRandom(domainKey, characterKey);
+        DeterministicRandom rng = _rollKey.CreateRandom(domainKey, characterKey, stamp);
         BountyBoardPolicy policy = _policy;
 
         for (int slot = 0; slot < DailySlotCount; slot++)
@@ -105,7 +121,7 @@ public sealed class BountyService
             }
 
             destination[slot] = new BountyContractTemplate(
-                spec.ObjectiveKind,
+                policy.ObjectiveFor(spec.ObjectiveKind, targetId),
                 targetId,
                 reqCount,
                 rolledGold,
@@ -120,7 +136,7 @@ public sealed class BountyService
     internal BountyContractTemplate[] GetCharacterContracts(Guid characterId, int dayNumber, int turnNumber = 1)
     {
         BountyContractTemplate[] templates = new BountyContractTemplate[DailySlotCount];
-        this.FillCharacterContracts(characterId, dayNumber, turnNumber, templates);
+        this.FillCharacterContracts(characterId, dayNumber, turnNumber, this.StampFor(dayNumber), templates);
         return templates;
     }
 }

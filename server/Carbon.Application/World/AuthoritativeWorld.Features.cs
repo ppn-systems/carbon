@@ -892,7 +892,7 @@ public sealed partial class AuthoritativeWorld :
     private void CountBossKindLocked(PlayerState state, ushort archetype)
     {
         _codex.RecordMonsterKillLocked(state, archetype);
-        _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, this.TickRate)));
+        _worldBounties.OnMonsterKilledLocked(state, archetype);
     }
 
     bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>

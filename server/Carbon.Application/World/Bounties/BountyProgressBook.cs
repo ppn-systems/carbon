@@ -26,7 +26,7 @@ internal sealed class BountyProgressBook
 
     public Dictionary<Guid, Character> States { get; } = new();
 
-    /// <summary>Rows of a day that is over, or whose write failed, still to be written.</summary>
+    /// <summary>Rows of a day the board left, or whose write failed, still to be written.</summary>
     public Dictionary<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> Dirty { get; } = new();
 
     public ConcurrentDictionary<Guid, SemaphoreSlim> HydrateLocks { get; } = new();
@@ -145,6 +145,17 @@ internal sealed class BountyProgressBook
         this.Batch.Clear();
     }
 
+    /// <summary>Stages what of the character's board is not saved, before the board turns to another day.</summary>
+    public void StageLocked(Guid characterId, Character state)
+    {
+        List<BountyProgressRecord> unsaved = new();
+        TakeUnsaved(characterId, state, unsaved);
+        for (int i = 0; i < unsaved.Count; i++)
+        {
+            this.StageDirtyLocked(unsaved[i]);
+        }
+    }
+
     private void MarkWritingLocked(Character state)
     {
         state.IsWriting = true;
@@ -158,27 +169,35 @@ internal sealed class BountyProgressBook
             return;
         }
 
+        TakeUnsaved(characterId, state, this.Batch);
+        this.MarkWritingLocked(state);
+    }
+
+    // The stamp goes before the contract it rolled, and the turn counter after its slots.
+    private static void TakeUnsaved(Guid characterId, Character state, List<BountyProgressRecord> into)
+    {
+        if (state.MetaDirty)
+        {
+            into.Add(new BountyProgressRecord(
+                characterId, state.BoardDay, BountyService.RollStampMetaSlot, BountySlotState.Available, state.RollStamp));
+        }
+
         for (byte i = 0; i < BountyService.DailySlotCount; i++)
         {
             if ((state.DirtySlotMask & (1 << i)) != 0)
             {
-                this.Batch.Add(new BountyProgressRecord(characterId, state.HydratedDay, i, state.Slots[i].State, state.Slots[i].Progress));
+                into.Add(new BountyProgressRecord(characterId, state.BoardDay, i, state.Slots[i].State, state.Slots[i].Progress));
             }
         }
 
         if (state.MetaDirty)
         {
-            this.Batch.Add(new BountyProgressRecord(
-                characterId,
-                state.HydratedDay,
-                BountyService.DailyTurnsMetaSlot,
-                BountySlotState.Available,
-                state.DailyTurnsUsed));
+            into.Add(new BountyProgressRecord(
+                characterId, state.BoardDay, BountyService.DailyTurnsMetaSlot, BountySlotState.Available, state.DailyTurnsUsed));
             state.MetaDirty = false;
         }
 
         state.DirtySlotMask = 0;
-        this.MarkWritingLocked(state);
     }
 
     internal struct SlotState
@@ -191,7 +210,9 @@ internal sealed class BountyProgressBook
     {
         public readonly SlotState[] Slots = new SlotState[BountyService.DailySlotCount];
         public readonly BountyContractTemplate[] Templates = new BountyContractTemplate[BountyService.DailySlotCount];
-        public int HydratedDay;
+        /// <summary>The day the board shows, zero until it is loaded.</summary>
+        public int BoardDay;
+        public ushort RollStamp;
         public byte DailyTurnsUsed;
         public byte AcceptedSlotMask;
         public byte DirtySlotMask;
@@ -201,5 +222,30 @@ internal sealed class BountyProgressBook
 
         /// <summary>The world's coordinator that has the character, or <see langword="null"/>.</summary>
         public object? Holder;
+
+        public bool HoldsContract
+        {
+            get
+            {
+                for (int i = 0; i < this.Slots.Length; i++)
+                {
+                    if (BountyBoardDay.Holds(this.Slots[i].State))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>Empties the board for <paramref name="day"/>.</summary>
+        public void Clear(int day)
+        {
+            Array.Clear(this.Slots);
+            this.DailyTurnsUsed = 0;
+            this.AcceptedSlotMask = 0;
+            this.BoardDay = day;
+        }
     }
 }

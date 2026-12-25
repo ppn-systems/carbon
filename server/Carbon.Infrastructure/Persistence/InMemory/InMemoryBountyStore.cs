@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Infrastructure.Persistence.InMemory;
 
@@ -15,17 +16,26 @@ public sealed class InMemoryBountyStore : IBountyStore
     private readonly Lock _gate = new();
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(
+    public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(
         Guid characterId,
-        int dayNumber,
+        int today,
         CancellationToken ct = default)
     {
         lock (_gate)
         {
-            List<BountyProgressRecord> result = [];
-            foreach (((Guid cId, int day, byte _), BountyProgressRecord row) in _rows)
+            int? held = null;
+            foreach (BountyProgressRecord row in _rows.Values)
             {
-                if (cId == characterId && day == dayNumber)
+                if (row.CharacterId == characterId && IsContract(row) && !(row.DayNumber <= held))
+                {
+                    held = row.DayNumber;
+                }
+            }
+
+            List<BountyProgressRecord> result = [];
+            foreach (BountyProgressRecord row in _rows.Values)
+            {
+                if (row.CharacterId == characterId && row.DayNumber == (held ?? today))
                 {
                     result.Add(row);
                 }
@@ -53,10 +63,19 @@ public sealed class InMemoryBountyStore : IBountyStore
     {
         lock (_gate)
         {
-            List<(Guid, int, byte)> toRemove = [];
-            foreach ((Guid, int, byte) key in _rows.Keys)
+            HashSet<(Guid, int)> held = [];
+            foreach (BountyProgressRecord row in _rows.Values)
             {
-                if (key.Item2 < minDayNumber)
+                if (IsContract(row))
+                {
+                    _ = held.Add((row.CharacterId, row.DayNumber));
+                }
+            }
+
+            List<(Guid, int, byte)> toRemove = [];
+            foreach ((Guid CharacterId, int DayNumber, byte SlotIndex) key in _rows.Keys)
+            {
+                if (key.DayNumber < minDayNumber && !held.Contains((key.CharacterId, key.DayNumber)))
                 {
                     toRemove.Add(key);
                 }
@@ -70,4 +89,6 @@ public sealed class InMemoryBountyStore : IBountyStore
 
         return Task.CompletedTask;
     }
+
+    private static bool IsContract(BountyProgressRecord row) => row.State is BountySlotState.Accepted or BountySlotState.Completed;
 }

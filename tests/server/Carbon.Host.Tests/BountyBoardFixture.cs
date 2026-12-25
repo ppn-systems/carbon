@@ -30,7 +30,7 @@ internal sealed class BountyBoardFixture
 
     // The contracts are rolled per character, day and turn. With the constant key below, this hero's first one on
     // day 1 is a kill contract that pays a ticket.
-    private static readonly Guid s_heroId = new("0000000e-0000-0000-0000-000000000000");
+    private static readonly Guid s_heroId = new("00000005-0000-0000-0000-000000000000");
 
     private readonly AuthoritativeWorld _world;
     private readonly int _tileX;
@@ -93,7 +93,7 @@ internal sealed class BountyBoardFixture
 
     public void Step() => _world.StepFixedTick();
 
-    public void Kill(ushort archetypeId, int dayNumber) => _world.BountyCoordinator.OnMonsterKilledLocked(this.Hero, archetypeId, dayNumber);
+    public void Kill(ushort archetypeId) => _world.BountyCoordinator.OnMonsterKilledLocked(this.Hero, archetypeId);
 
     /// <summary>Kills the hero by the server's own death path.</summary>
     public void Die() => WorldProbe.Kill(_world, this.Hero);

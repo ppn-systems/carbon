@@ -94,7 +94,7 @@ public sealed class BountyAndWaystoneTests
         ushort reqCount = accepted.Entries[0].RequiredCount;
         for (int i = 1; i <= reqCount; i++)
         {
-            board.Kill(targetId, accepted.DayNumber);
+            board.Kill(targetId);
             BountyContractEntry after = (await board.ActAsync(BountyActionKind.Query)).Entries[0];
             after.CurrentCount.Should().Be((ushort)i);
             after.State.Should().Be(i < reqCount ? BountySlotState.Accepted : BountySlotState.Completed);
@@ -146,7 +146,7 @@ public sealed class BountyAndWaystoneTests
         BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
-            board.Kill(accepted.TargetId, initial.DayNumber);
+            board.Kill(accepted.TargetId);
         }
 
         long before = board.Hero.Wallet.Gold;
@@ -233,7 +233,7 @@ public sealed class BountyAndWaystoneTests
         int day = (await board.ActAsync(BountyActionKind.Query)).DayNumber;
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
-            board.Kill(accepted.TargetId, day);
+            board.Kill(accepted.TargetId);
         }
 
         (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);

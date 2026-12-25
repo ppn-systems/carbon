@@ -44,7 +44,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly WorldEnvironmentState _environment;
     private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
     private readonly float _tileSize;
@@ -76,7 +75,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         PlayerRegistry players,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        WorldEnvironmentState environment,
         IWorldClock clock,
         ushort tickRate,
         float tileSize,
@@ -97,7 +95,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
-        _environment = environment ?? throw new ArgumentNullException(nameof(environment));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tickRate = tickRate;
         _tileSize = tileSize;
@@ -123,7 +120,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     /// Pre-hydrates an entering player's daily bounty state asynchronously so subsequent monster kills on the tick
     /// thread execute with zero heap allocations.
     /// </summary>
-    public void OnPlayerEntered(Guid characterId, int dayNumber)
+    public void OnPlayerEntered(Guid characterId)
     {
         BountyService? service = _bounties;
         if (service is null)
@@ -135,7 +132,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         {
             BountyProgressBook.Character state = _book.GetOrCreateLocked(characterId);
             state.Holder = this;
-            if (state.IsHydrating || state.HydratedDay == dayNumber)
+            if (state.IsHydrating || state.BoardDay > 0)
             {
                 return;
             }
@@ -143,7 +140,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             state.IsHydrating = true;
         }
 
-        Task hydrateTask = this.HydrateOnKillBackgroundAsync(characterId, 0UL, dayNumber, service);
+        Task hydrateTask = this.HydrateOnKillBackgroundAsync(characterId, 0UL, this.Today(), service);
         _book.PendingHydrations[characterId] = hydrateTask;
     }
 
@@ -193,7 +190,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             }
 
             characterId = state.SourceCharacter.Id;
-            dayNumber = Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate));
+            dayNumber = this.Today();
         }
 
         await this.EnsureHydratedAsync(characterId, dayNumber, service, ct).ConfigureAwait(false);
@@ -230,9 +227,14 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
             BountyProgressBook.Character charState = _book.GetOrCreateLocked(characterId);
             charState.Holder = this;
+            if (charState.BoardDay > 0 && !charState.IsHydrating)
+            {
+                BountyBoardTurnover.MoveLocked(_book, service, characterId, charState, dayNumber);
+            }
+
             return new WorldBountyOutcome(
                 status,
-                dayNumber,
+                charState.BoardDay > 0 ? charState.BoardDay : dayNumber,
                 this.ProjectEntriesLocked(service, dayNumber, state, charState),
                 charState.DailyTurnsUsed,
                 BountyService.MaxDailyTurns);
@@ -262,19 +264,27 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
         // A day that changed since the request was made leaves nothing to act on.
         if (!_book.States.TryGetValue(state.SourceCharacter.Id, out BountyProgressBook.Character? charState) ||
-            charState.IsHydrating || charState.HydratedDay != dayNumber)
+            charState.IsHydrating || charState.BoardDay != BountyBoardDay.Of(charState.BoardDay, charState.HoldsContract, dayNumber))
         {
             return OpStatus.Conflict;
         }
 
         charState.Holder = this;
-        return action switch
+        OpStatus status = action switch
         {
-            BountyActionKind.Accept => this.AcceptLocked(service, state, charState, slotIndex, dayNumber),
+            BountyActionKind.Accept => this.AcceptLocked(service, state, charState, slotIndex),
             BountyActionKind.Abandon => this.AbandonLocked(charState, slotIndex),
             BountyActionKind.Claim => this.ClaimLocked(state, charState, slotIndex),
             BountyActionKind.Query or BountyActionKind.None or _ => OpStatus.Invalid,
         };
+
+        // A board whose contract has ended goes on to today at once.
+        if (status == OpStatus.Ok)
+        {
+            BountyBoardTurnover.MoveLocked(_book, service, state.SourceCharacter.Id, charState, dayNumber);
+        }
+
+        return status;
     }
 
     private async ValueTask<OpStatus> RunOnTickAsync(WorldCommandKind kind, ulong connectionId, byte slotIndex, int tileX, int tileY, int dayNumber)
@@ -283,9 +293,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         return outcome.Status;
     }
 
-    private OpStatus AcceptLocked(BountyService service, PlayerState state, BountyProgressBook.Character charState, byte slotIndex, int dayNumber)
+    private OpStatus AcceptLocked(BountyService service, PlayerState state, BountyProgressBook.Character charState, byte slotIndex)
     {
-        if (HasActiveSlot(charState) ||
+        if (charState.HoldsContract ||
             charState.DailyTurnsUsed >= BountyService.MaxDailyTurns ||
             charState.Slots[slotIndex].State != BountySlotState.Available)
         {
@@ -294,7 +304,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
         charState.DailyTurnsUsed++;
         charState.MetaDirty = true;
-        service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, charState.DailyTurnsUsed, charState.Templates);
+        service.FillCharacterContracts(
+            state.SourceCharacter.Id, charState.BoardDay, charState.DailyTurnsUsed, charState.RollStamp, charState.Templates);
         charState.Slots[slotIndex] = new BountyProgressBook.SlotState { State = BountySlotState.Accepted, Progress = 0 };
         charState.AcceptedSlotMask |= (byte)(1 << slotIndex);
         charState.DirtySlotMask |= (byte)(1 << slotIndex);
@@ -305,7 +316,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
     private OpStatus AbandonLocked(BountyProgressBook.Character charState, byte slotIndex)
     {
-        if (charState.Slots[slotIndex].State is not (BountySlotState.Accepted or BountySlotState.Completed))
+        if (!BountyBoardDay.Holds(charState.Slots[slotIndex].State))
         {
             return OpStatus.Conflict;
         }
@@ -371,37 +382,14 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     /// Advances accepted kill contracts synchronously inside the world tick lock with zero heap allocations
     /// once the character's active day is hydrated.
     /// </summary>
-    public void OnMonsterKilledLocked(PlayerState attacker, ushort archetypeId, int dayNumber)
+    public void OnMonsterKilledLocked(PlayerState attacker, ushort archetypeId)
     {
         ArgumentNullException.ThrowIfNull(attacker);
-        BountyService? service = _bounties;
-        if (service is null)
-        {
-            return;
-        }
-
-        Guid characterId = attacker.SourceCharacter.Id;
         using Lock.Scope held = _book.Gate.EnterScope();
-        if (!_book.States.TryGetValue(characterId, out BountyProgressBook.Character? charState) || charState.IsHydrating)
-        {
-            return;
-        }
 
-        if (charState.HydratedDay != dayNumber)
-        {
-            if (charState.HydratedDay > 0 && dayNumber > charState.HydratedDay && charState.DirtySlotMask == 0 && !charState.MetaDirty)
-            {
-                Array.Clear(charState.Slots);
-                charState.DailyTurnsUsed = 0;
-                charState.AcceptedSlotMask = 0;
-                charState.HydratedDay = dayNumber;
-                service.FillCharacterContracts(characterId, dayNumber, 1, charState.Templates);
-            }
-
-            return;
-        }
-
-        if (charState.AcceptedSlotMask == 0)
+        // An accepted contract waits for its hunter: the day plays no part in a kill.
+        if (!_book.States.TryGetValue(attacker.SourceCharacter.Id, out BountyProgressBook.Character? charState) ||
+            charState.IsHydrating || charState.AcceptedSlotMask == 0)
         {
             return;
         }
@@ -521,55 +509,15 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         }
     }
 
-    private async Task EnsureHydratedAsync(Guid characterId, int dayNumber, BountyService service, CancellationToken ct)
+    private async Task EnsureHydratedAsync(Guid characterId, int today, BountyService service, CancellationToken ct)
     {
         lock (_book.Gate)
         {
-            if (_book.States.TryGetValue(characterId, out BountyProgressBook.Character? fast) && !fast.IsHydrating)
+            if (_book.States.TryGetValue(characterId, out BountyProgressBook.Character? loadedState) &&
+                !loadedState.IsHydrating && loadedState.BoardDay > 0)
             {
-                if (fast.HydratedDay == dayNumber)
-                {
-                    return;
-                }
-
-                if (fast.HydratedDay > 0 && dayNumber > fast.HydratedDay)
-                {
-                    if (fast.DirtySlotMask != 0 || fast.MetaDirty)
-                    {
-                        for (byte i = 0; i < BountyService.DailySlotCount; i++)
-                        {
-                            if ((fast.DirtySlotMask & (1 << i)) != 0)
-                            {
-                                _book.StageDirtyLocked(new BountyProgressRecord(
-                                    characterId,
-                                    fast.HydratedDay,
-                                    i,
-                                    fast.Slots[i].State,
-                                    fast.Slots[i].Progress));
-                            }
-                        }
-
-                        if (fast.MetaDirty)
-                        {
-                            _book.StageDirtyLocked(new BountyProgressRecord(
-                                characterId,
-                                fast.HydratedDay,
-                                BountyService.DailyTurnsMetaSlot,
-                                BountySlotState.Available,
-                                fast.DailyTurnsUsed));
-                            fast.MetaDirty = false;
-                        }
-
-                        fast.DirtySlotMask = 0;
-                    }
-
-                    Array.Clear(fast.Slots);
-                    fast.DailyTurnsUsed = 0;
-                    fast.AcceptedSlotMask = 0;
-                    fast.HydratedDay = dayNumber;
-                    service.FillCharacterContracts(characterId, dayNumber, 1, fast.Templates);
-                    return;
-                }
+                BountyBoardTurnover.MoveLocked(_book, service, characterId, loadedState, today);
+                return;
             }
         }
 
@@ -580,113 +528,25 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         {
             lock (_book.Gate)
             {
-                if (_book.States.TryGetValue(characterId, out BountyProgressBook.Character? checkedState) &&
-                    checkedState.HydratedDay == dayNumber &&
-                    !checkedState.IsHydrating)
+                BountyProgressBook.Character state = _book.GetOrCreateLocked(characterId);
+                if (!state.IsHydrating && state.BoardDay > 0)
                 {
+                    filled = true;
                     return;
                 }
 
-                BountyProgressBook.Character state = _book.GetOrCreateLocked(characterId);
                 state.IsHydrating = true;
             }
 
             IReadOnlyList<BountyProgressRecord> loaded = await service.Store
-                .LoadByCharacterDayAsync(characterId, dayNumber, ct)
+                .LoadBoardAsync(characterId, today, ct)
                 .ConfigureAwait(false);
 
             lock (_book.Gate)
             {
                 BountyProgressBook.Character charState = _book.GetOrCreateLocked(characterId);
-                if (charState.HydratedDay != dayNumber)
-                {
-                    if ((charState.DirtySlotMask != 0 || charState.MetaDirty) && charState.HydratedDay > 0)
-                    {
-                        for (byte i = 0; i < BountyService.DailySlotCount; i++)
-                        {
-                            if ((charState.DirtySlotMask & (1 << i)) != 0)
-                            {
-                                _book.StageDirtyLocked(new BountyProgressRecord(
-                                    characterId,
-                                    charState.HydratedDay,
-                                    i,
-                                    charState.Slots[i].State,
-                                    charState.Slots[i].Progress));
-                            }
-                        }
-
-                        if (charState.MetaDirty)
-                        {
-                            _book.StageDirtyLocked(new BountyProgressRecord(
-                                characterId,
-                                charState.HydratedDay,
-                                BountyService.DailyTurnsMetaSlot,
-                                BountySlotState.Available,
-                                charState.DailyTurnsUsed));
-                            charState.MetaDirty = false;
-                        }
-
-                        charState.DirtySlotMask = 0;
-                    }
-
-                    Array.Clear(charState.Slots);
-                    charState.DailyTurnsUsed = 0;
-                    charState.AcceptedSlotMask = 0;
-                    charState.HydratedDay = dayNumber;
-                }
-
-                // Slot rows and the turn counter row are written one at a time, the counter last: a stop between them
-                // leaves turns that only the slot rows show.
-                byte turnsInSlots = 0;
-                bool hasMetaRow = false;
-                for (int i = 0; i < loaded.Count; i++)
-                {
-                    BountyProgressRecord rec = loaded[i];
-                    if (rec.SlotIndex == BountyService.DailyTurnsMetaSlot)
-                    {
-                        BountyProgressRecord resolvedMeta = _book.Dirty.TryGetValue((characterId, dayNumber, BountyService.DailyTurnsMetaSlot), out BountyProgressRecord? dirtyMeta)
-                            ? dirtyMeta
-                            : rec;
-                        charState.DailyTurnsUsed = (byte)Math.Min(byte.MaxValue, (int)resolvedMeta.Progress);
-                        hasMetaRow = true;
-                        continue;
-                    }
-
-                    if (rec.SlotIndex < BountyService.DailySlotCount)
-                    {
-                        BountyProgressRecord resolved = _book.Dirty.TryGetValue((characterId, dayNumber, rec.SlotIndex), out BountyProgressRecord? dirtyRec)
-                            ? dirtyRec
-                            : rec;
-                        BountySlotState slotState = resolved.State == BountySlotState.Claimed ? BountySlotState.Available : resolved.State;
-                        if (resolved.State != BountySlotState.Available)
-                        {
-                            turnsInSlots++;
-                        }
-
-                        charState.Slots[rec.SlotIndex] = new BountyProgressBook.SlotState
-                        {
-                            State = slotState,
-                            Progress = slotState == BountySlotState.Available ? (ushort)0 : resolved.Progress,
-                        };
-                        if (slotState == BountySlotState.Accepted)
-                        {
-                            charState.AcceptedSlotMask |= (byte)(1 << rec.SlotIndex);
-                        }
-                        else
-                        {
-                            charState.AcceptedSlotMask &= (byte)~(1 << rec.SlotIndex);
-                        }
-                    }
-                }
-
-                if (!hasMetaRow && turnsInSlots > charState.DailyTurnsUsed)
-                {
-                    charState.DailyTurnsUsed = turnsInSlots;
-                }
-
-                service.FillCharacterContracts(characterId, dayNumber, Math.Max(1, (int)charState.DailyTurnsUsed), charState.Templates);
+                BountyBoardReader.ReadLocked(service, characterId, charState, loaded, today);
                 charState.IsHydrating = false;
-
                 filled = true;
 
                 // The character may have left while the rows were read.
@@ -712,18 +572,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         }
     }
 
-    private static bool HasActiveSlot(BountyProgressBook.Character charState)
-    {
-        for (int i = 0; i < charState.Slots.Length; i++)
-        {
-            if (charState.Slots[i].State is BountySlotState.Accepted or BountySlotState.Completed)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private int Today() => BountyBoardDay.Today(_clock.CurrentTick, _tickRate);
 
     private BountyContractEntry[] ProjectEntriesLocked(
         BountyService service,
@@ -731,9 +580,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         PlayerState state,
         BountyProgressBook.Character charState)
     {
-        if (charState.HydratedDay != dayNumber)
+        if (charState.BoardDay == 0)
         {
-            service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, 1, charState.Templates);
+            service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, 1, service.StampFor(dayNumber), charState.Templates);
         }
 
         ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;

@@ -52,7 +52,6 @@ internal sealed class MonsterRewardService
     private readonly IKillSharing _sharing;
     private readonly IKillSpoils _spoils;
     private readonly string _worldId;
-    private readonly ushort _tickRate;
     private readonly bool _isArenaWorld;
     private readonly Action<ushort, Vector2> _monsterDied;
 
@@ -80,7 +79,6 @@ internal sealed class MonsterRewardService
         IKillSharing sharing,
         IKillSpoils spoils,
         string worldId,
-        ushort tickRate,
         bool isArenaWorld,
         Action<ushort, Vector2> monsterDied)
     {
@@ -106,7 +104,6 @@ internal sealed class MonsterRewardService
         _sharing = sharing;
         _spoils = spoils;
         _worldId = worldId;
-        _tickRate = tickRate;
         _isArenaWorld = isArenaWorld;
         _monsterDied = monsterDied;
     }
@@ -281,8 +278,7 @@ internal sealed class MonsterRewardService
                     MonsterId: monsterId));
             }
 
-            int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate));
-            _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
+            _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId);
             _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
             _deeds.RecordDeed(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
             _deeds.RecordQuestDeed(attacker, PlayerDeed.Kill, meta.ArchetypeId);
@@ -294,7 +290,7 @@ internal sealed class MonsterRewardService
                 PlayerState member = share[i];
                 if (member != attacker)
                 {
-                    _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
+                    _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId);
                     _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
                     _deeds.RecordDeed(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
                     _deeds.RecordQuestDeed(member, PlayerDeed.Kill, meta.ArchetypeId);

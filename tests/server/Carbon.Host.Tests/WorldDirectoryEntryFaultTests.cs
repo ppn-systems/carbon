@@ -25,18 +25,20 @@ public sealed class WorldDirectoryEntryFaultTests
     private const ulong Conn = 91UL;
 
     [Fact]
-    public async Task InitializeAllFromStore_ForgetsTheBountiesOfAnEarlierRun()
+    public async Task InitializeAllFromStore_ForgetsAnEarlierRunsBounties_ButNotABoardWithAContract()
     {
         InMemoryBountyStore bounties = new();
         Guid character = Guid.NewGuid();
-        await bounties.UpsertAsync(new BountyProgressRecord(character, 1, 0, BountySlotState.Accepted, 3)).ConfigureAwait(true);
-        await bounties.UpsertAsync(new BountyProgressRecord(character, 40, 1, BountySlotState.Accepted, 1)).ConfigureAwait(true);
+        BountyProgressRecord held = new(character, 40, 1, BountySlotState.Accepted, 1);
+        await bounties.UpsertAsync(new BountyProgressRecord(character, 1, 0, BountySlotState.Available, 3)).ConfigureAwait(true);
+        await bounties.UpsertAsync(held).ConfigureAwait(true);
         WorldDirectory directory = Create(bounties);
 
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
-        (await bounties.LoadByCharacterDayAsync(character, 1).ConfigureAwait(true)).Should().BeEmpty();
-        (await bounties.LoadByCharacterDayAsync(character, 40).ConfigureAwait(true)).Should().BeEmpty();
+        (await bounties.LoadBoardAsync(character, 1).ConfigureAwait(true)).Should().Equal(held);
+        await bounties.UpsertAsync(held with { State = BountySlotState.Available }).ConfigureAwait(true);
+        (await bounties.LoadBoardAsync(character, 1).ConfigureAwait(true)).Should().BeEmpty();
     }
 
     [Fact]
