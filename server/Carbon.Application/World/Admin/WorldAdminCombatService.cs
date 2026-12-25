@@ -26,6 +26,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Survival.Components;
+using Carbon.Application.World.Combat;
 
 namespace Carbon.Application.World.Admin;
 
@@ -49,7 +50,7 @@ internal sealed class WorldAdminCombatService
     private readonly StatusEffectService _statusEffects;
     private readonly IAdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
-    private readonly ICombatHits _hits;
+    private readonly CombatService _hits;
     private readonly IBoutExits _bouts;
     private readonly IPlayerFates _fates;
     private readonly ICharacterChanges _characters;
@@ -68,7 +69,7 @@ internal sealed class WorldAdminCombatService
         StatusEffectService statusEffects,
         IAdminTargets targets,
         WorldSelectorEvaluator selectors,
-        ICombatHits hits,
+        CombatService hits,
         IBoutExits bouts,
         IPlayerFates fates,
         ICharacterChanges characters,
@@ -199,7 +200,7 @@ internal sealed class WorldAdminCombatService
                 if (_simulation.TryGetEntityByNetworkId(netId, out Entity monster) && _simulation.Entities.IsAlive(monster))
                 {
                     Vector2 pos = _simulation.Entities.HasTransform(monster) ? _simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
-                    _hits.QueueHit(pos, 0UL, netId, 999999f, 0f, false, true);
+                    _hits.QueueCombatHit(pos, 0UL, netId, 999999f, 0f, false, true);
                     _simulation.DespawnEntity(monster);
                     killed++;
                 }
@@ -447,7 +448,7 @@ internal sealed class WorldAdminCombatService
                 if (_simulation.TryGetEntityByNetworkId(netId, out Entity monster) && _simulation.Entities.IsAlive(monster))
                 {
                     Vector2 pos = _simulation.Entities.HasTransform(monster) ? _simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
-                    _hits.QueueHit(pos, 0UL, netId, 999999f, 0f, false, true);
+                    _hits.QueueCombatHit(pos, 0UL, netId, 999999f, 0f, false, true);
                     _simulation.DespawnEntity(monster);
                     totalKilled++;
                 }

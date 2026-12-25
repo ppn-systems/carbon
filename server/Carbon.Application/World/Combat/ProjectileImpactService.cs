@@ -27,7 +27,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
     private readonly GameplayEntropy _entropy;
     private readonly PlayerDamageService _damage;
     private readonly IWorldClock _clock;
-    private readonly IDuelStrikes _opponents;
+    private readonly BoutService _opponents;
     private readonly IMonsterBlowReactions _reactions;
     private readonly float _entityRadius;
     private readonly Entity[] _struckScratch = new Entity[1];
@@ -41,7 +41,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
         GameplayEntropy entropy,
         PlayerDamageService damage,
         IWorldClock clock,
-        IDuelStrikes opponents,
+        BoutService opponents,
         IMonsterBlowReactions reactions,
         float entityRadius)
     {
@@ -142,7 +142,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
 
         Entity target = victim.Entity;
         Vector2 direction = projectile.Velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(projectile.Velocity) : Vector2.UnitX;
-        bool damaged = _opponents.Strike(
+        bool damaged = _opponents.StrikeOpponentLocked(
             shooter,
             victim,
             segmentStart,

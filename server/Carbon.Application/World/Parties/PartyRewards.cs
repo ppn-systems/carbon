@@ -29,7 +29,7 @@ internal sealed class PartyRewards
     private readonly float _tileSize;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IPlayerGrowth _growth;
+    private readonly PowerAwardService _power;
 
     public PartyRewards(
         Lock gate,
@@ -42,7 +42,7 @@ internal sealed class PartyRewards
         float tileSize,
         IWorldClock clock,
         ICharacterChanges characters,
-        IPlayerGrowth growth)
+        PowerAwardService power)
     {
         _gate = gate;
         _players = players;
@@ -54,7 +54,7 @@ internal sealed class PartyRewards
         _tileSize = tileSize;
         _clock = clock;
         _characters = characters;
-        _growth = growth;
+        _power = power;
     }
 
     /// <summary>
@@ -110,7 +110,7 @@ internal sealed class PartyRewards
                 _progression.Config.GetEquivalentStage(member.Power),
                 ref carry);
             member.PartyRewardCarry = carry;
-            _growth.GrantPowerAndPotential(member, reward);
+            _power.Grant(member, reward);
         }
     }
 

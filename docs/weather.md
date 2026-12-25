@@ -22,6 +22,8 @@ Both, outdoors only:
 - burning goes out, on players and monsters;
 - monsters notice a target from 15 % closer. A chase already running and the leash do not change.
 
+Over frozen tundra and alpine peaks the client draws the rain as snow. That is only a picture: the rules above are those of rain.
+
 ## Lightning
 
 A strike that lands lights the view for a moment and shakes the camera when it is near; `Reduce Flashes` and `Screen Shake` apply ([graphics quality](art/graphics-quality.md)).

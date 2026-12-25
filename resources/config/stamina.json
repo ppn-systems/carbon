@@ -38,7 +38,18 @@
     "ember_blade": 9,
     "hunting_bow": 4,
     "bone_bow": 4,
-    "crystal_bow": 5
+    "crystal_bow": 5,
+    "silverthorn_pickaxe": 8,
+    "emberite_pickaxe": 8.5,
+    "chitin_war_axe": 10,
+    "warden_grave_axe": 10,
+    "emberite_saber": 10,
+    "tempest_cleaver": 11,
+    "overlord_bloodblade": 11,
+    "starfall_greatsword": 11,
+    "heartwood_longbow": 5.5,
+    "stormcaller_bow": 6,
+    "roc_galeforce_bow": 6
   },
   "buildWorkPerSecond": 4
 }

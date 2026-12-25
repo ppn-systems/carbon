@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Admin;
 
@@ -27,34 +28,37 @@ internal sealed class WorldAdminInventoryService
 {
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly GroundLootService _groundLoot;
     private readonly IAdminTargets _targets;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly IWornGear _gear;
-    private readonly IPlayerGrowth _growth;
+    private readonly PowerAwardService _power;
+    private readonly PlayerUpdateReplicator _updates;
 
     public WorldAdminInventoryService(
         WorldSimulation simulation,
         OutboundTickBuffer outbound,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         GroundLootService groundLoot,
         IAdminTargets targets,
         IWorldClock clock,
         ICharacterChanges characters,
         IWornGear gear,
-        IPlayerGrowth growth)
+        PowerAwardService power,
+        PlayerUpdateReplicator updates)
     {
         _simulation = simulation;
         _outbound = outbound;
-        _itemRules = itemRules;
+        _tables = tables;
         _groundLoot = groundLoot;
         _targets = targets;
         _clock = clock;
         _characters = characters;
         _gear = gear;
-        _growth = growth;
+        _power = power;
+        _updates = updates;
     }
 
     public WorldAdminOutcome GiveItemLocked(WorldAdminRequest req)
@@ -175,12 +179,12 @@ internal sealed class WorldAdminInventoryService
         for (int i = 0; i < inv.Capacity; i++)
         {
             ItemSlot slot = inv.GetSlot(i);
-            if (slot.IsEmpty || !_itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f)
+            if (slot.IsEmpty || !_tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f)
             {
                 continue;
             }
 
-            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_itemRules(), def, slot.UpgradeLevel);
+            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_tables.ItemRules, def, slot.UpgradeLevel);
             if (slot.Durability < max)
             {
                 inv.SetSlot(i, slot with { Durability = max });
@@ -192,7 +196,7 @@ internal sealed class WorldAdminInventoryService
         {
             this.StageAdminSlotDiffsLocked(target, before);
             _gear.RecomputeDerivedStats(target);
-            _growth.SyncStats(target, leveledUp: false);
+            _updates.StageStats(target, leveledUp: false);
         }
 
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, repairedCount.ToString(CultureInfo.InvariantCulture));
@@ -221,13 +225,13 @@ internal sealed class WorldAdminInventoryService
         EnchantDefinition? matched = null;
         string query = req.StringArg0.Trim();
         if (byte.TryParse(query, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte numericEnchantId) &&
-            _itemRules().Enchantments.TryGet(numericEnchantId, out EnchantDefinition? byId))
+            _tables.ItemRules.Enchantments.TryGet(numericEnchantId, out EnchantDefinition? byId))
         {
             matched = byId;
         }
         else
         {
-            ReadOnlySpan<EnchantDefinition> allEnchants = _itemRules().Enchantments.All;
+            ReadOnlySpan<EnchantDefinition> allEnchants = _tables.ItemRules.Enchantments.All;
             for (int i = 0; i < allEnchants.Length; i++)
             {
                 if (string.Equals(allEnchants[i].Code, query, StringComparison.OrdinalIgnoreCase))
@@ -257,7 +261,7 @@ internal sealed class WorldAdminInventoryService
 
         this.StageAdminSlotDiffsLocked(target, before);
         _gear.RecomputeDerivedStats(target);
-        _growth.SyncStats(target, leveledUp: false);
+        _updates.StageStats(target, leveledUp: false);
         _gear.BroadcastEquipment(target);
 
         return new WorldAdminOutcome(OpStatus.Ok, matched.Code, rank.ToString(CultureInfo.InvariantCulture));
@@ -272,7 +276,7 @@ internal sealed class WorldAdminInventoryService
         }
 
         ulong amount = (ulong)Math.Clamp(req.IntArg0, 1L, long.MaxValue);
-        _growth.GrantPowerAndPotential(target, amount);
+        _power.Grant(target, amount);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             amount.ToString(CultureInfo.InvariantCulture),
@@ -298,7 +302,7 @@ internal sealed class WorldAdminInventoryService
         _characters.MarkDirty(target, inventoryChanged: false);
         if (powerChanged)
         {
-            _growth.StageLevelChange(target);
+            _power.StageLevelChange(target);
         }
         _gear.BroadcastEquipment(target);
 
@@ -315,17 +319,17 @@ internal sealed class WorldAdminInventoryService
 
         string trimmed = query.Trim();
         if (uint.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint numericId) &&
-            _itemRules().ItemCatalog.TryGet(numericId, out entry))
+            _tables.ItemRules.ItemCatalog.TryGet(numericId, out entry))
         {
             return true;
         }
 
-        if (_itemRules().ItemCatalog.TryGetByCode(trimmed, out entry))
+        if (_tables.ItemRules.ItemCatalog.TryGetByCode(trimmed, out entry))
         {
             return true;
         }
 
-        ReadOnlySpan<ItemCatalogEntry> all = _itemRules().ItemCatalog.All;
+        ReadOnlySpan<ItemCatalogEntry> all = _tables.ItemRules.ItemCatalog.All;
         for (int i = 0; i < all.Length; i++)
         {
             if (string.Equals(all[i].Code, trimmed, StringComparison.OrdinalIgnoreCase))

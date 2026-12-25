@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -45,7 +46,7 @@ internal sealed class NearbyChests
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
@@ -61,7 +62,7 @@ internal sealed class NearbyChests
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         float tileSize,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagFrozen)
@@ -71,7 +72,7 @@ internal sealed class NearbyChests
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
-        _itemRules = itemRules;
+        _tables = tables;
         _outbound = outbound;
         _markInventoryDirty = markInventoryDirty;
         _isBagFrozen = isBagFrozen;
@@ -155,7 +156,7 @@ internal sealed class NearbyChests
     /// <summary>Gets how many plain units of the item the chests found hold.</summary>
     public int CountLocked(in ChestReach reach, uint itemId)
     {
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         long total = 0;
         for (int c = 0; c < reach.Chests.Count; c++)
         {
@@ -178,7 +179,7 @@ internal sealed class NearbyChests
     /// <summary>Adds the plain units of every item in the chests found to <paramref name="totals"/>.</summary>
     public void AddTotalsLocked(in ChestReach reach, Dictionary<ushort, long> totals)
     {
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         for (int c = 0; c < reach.Chests.Count; c++)
         {
             if (!this.TryGetContents(reach.Chests[c].TileX, reach.Chests[c].TileY, out ChestState? chest))
@@ -204,7 +205,7 @@ internal sealed class NearbyChests
     /// <returns>Units removed.</returns>
     public int TakeLocked(in ChestReach reach, uint itemId, int quantity)
     {
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         int left = quantity;
         for (int c = 0; c < reach.Chests.Count && left > 0; c++)
         {
@@ -262,7 +263,7 @@ internal sealed class NearbyChests
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         ChestReach reach = this.FindLocked(state, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize), _quickStackReach);
 
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         InventoryContainer bag = state.Inventory;
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
@@ -335,13 +336,10 @@ internal sealed class NearbyChests
         return false;
     }
 
-    // No durability loss, enchant, gem or forge level: nothing a craft would destroy without saying so.
+    // Plain goods without durability loss: nothing a craft would destroy without saying so.
     private static bool IsPlain(in StoredItemSlot slot, ItemRules rules) =>
         !slot.IsEmpty &&
-        slot.UpgradeLevel == 0 &&
-        slot.EnchantCount == 0 &&
-        slot.EnchantLines == 0UL &&
-        slot.Sockets == 0 &&
+        slot.IsPlain &&
         (!rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f || slot.Durability >= def.MaxDurability);
 
     // Classifying floods the room, so it is kept until something is built or removed.

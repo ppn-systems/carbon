@@ -22,7 +22,7 @@ public sealed class StructureEffectIndexTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: TileSize);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         world.Buildings.ForcePlaceStructure(2, 2, StructureKind.StandingTorch);
-        VisibleStructureEffectIndex index = new();
+        VisibleStructureEffectIndex index = new(StructureKind.StandingTorch);
         index.Refresh(world);
         index.GetSpan(StructureKind.StandingTorch).Length.Should().Be(1);
 
@@ -35,5 +35,29 @@ public sealed class StructureEffectIndexTests
         index.Refresh(world);
 
         index.GetSpan(StructureKind.StandingTorch).ToArray().Should().Equal((2, 2));
+    }
+
+    [Fact]
+    public void Refresh_ListsOnlyItsKindsAndStartsAnewForAnotherWorld()
+    {
+        ChunkWorld2D first = new(new ProceduralWorldGenerator(1337UL), tileSize: TileSize);
+        first.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
+        first.Buildings.ForcePlaceStructure(2, 2, StructureKind.StandingTorch);
+        first.Buildings.ForcePlaceStructure(3, 2, StructureKind.Campfire);
+        ChunkWorld2D second = new(new ProceduralWorldGenerator(1337UL), tileSize: TileSize);
+        second.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
+        second.Buildings.ForcePlaceStructure(5, 5, StructureKind.StandingTorch);
+        second.Buildings.ForcePlaceStructure(6, 5, StructureKind.Campfire);
+        second.Buildings.Revision.Should().Be(first.Buildings.Revision, "the case the world has to be told apart by");
+        second.ResidencyRevision.Should().Be(first.ResidencyRevision);
+        VisibleStructureEffectIndex index = new(StructureKind.StandingTorch);
+
+        index.Refresh(first).Should().BeTrue();
+        index.GetSpan(StructureKind.StandingTorch).ToArray().Should().Equal((2, 2));
+        index.GetSpan(StructureKind.Campfire).Length.Should().Be(0, "the index was not made for campfires");
+        index.Refresh(first).Should().BeFalse("nothing changed");
+
+        index.Refresh(second).Should().BeTrue();
+        index.GetSpan(StructureKind.StandingTorch).ToArray().Should().Equal((5, 5));
     }
 }

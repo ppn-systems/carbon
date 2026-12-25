@@ -9,7 +9,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;
@@ -32,7 +31,7 @@ internal sealed class PropRegrowthService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<int, int> _markTileDirty;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
@@ -51,7 +50,7 @@ internal sealed class PropRegrowthService
         PropRegrowthRules rules,
         float tileSize,
         ushort tickRate,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         Action<int, int> markTileDirty,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
@@ -66,7 +65,7 @@ internal sealed class PropRegrowthService
         this.Rules = rules;
         _tileSize = tileSize;
         _tickRate = tickRate;
-        _itemRules = itemRules;
+        _tables = tables;
         _outbound = outbound;
         _markTileDirty = markTileDirty;
         _appendTileRecipients = appendTileRecipients;
@@ -226,7 +225,7 @@ internal sealed class PropRegrowthService
 
         ushort slotIndex = state.Session.SelectedHotbarSlot;
         ItemSlot held = slotIndex < state.Inventory.Capacity ? state.Inventory.GetSlot(slotIndex) : ItemSlot.Empty;
-        if (held.IsEmpty || !_itemRules().ItemCatalog.TryGetByCode(PropHarvestService.SaplingCode, out ItemCatalogEntry? sapling) || held.ItemId != sapling.Id)
+        if (held.IsEmpty || !_tables.ItemRules.ItemCatalog.TryGetByCode(PropHarvestService.SaplingCode, out ItemCatalogEntry? sapling) || held.ItemId != sapling.Id)
         {
             return OpStatus.NotFound;
         }

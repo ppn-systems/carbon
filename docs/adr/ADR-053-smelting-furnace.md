@@ -43,7 +43,7 @@ made.
   with those events, so a crash loses at most the progress of the current smelt, never items or fuel.
 - **D6 — Lit state on the existing wire.** "Lit" is the furnace structure's `DoorState.Open`. The existing
   `MapStructureChanged` and chunk structure columns carry it, and the structure art draws its `openShapes` (a glowing
-  firebox mouth). The client adds a glow and a `PointLight` (`FurnaceGlowRenderer`).
+  firebox mouth). The client adds a glow and a `PointLight` (`FurnaceGlowRenderer`). (amended by prompt 184: the flame and the light come from `StationFires` and `StationLights`.)
 - **D7 — Window packets (wire impact).** Three packets are added in the Items band at `0x40B0–0x40B7`:
   `FurnaceOpenRequest` (`0x40B0`, open or close), `FurnaceTransferRequest` (`0x40B1`, put a bag stack into a slot, or
   take a slot into the bag) and `FurnaceStatus` (`0x40B4`, S2C). `FurnaceStatus` is pushed to the players watching that

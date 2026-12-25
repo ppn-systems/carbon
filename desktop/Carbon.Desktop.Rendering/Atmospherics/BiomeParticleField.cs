@@ -13,17 +13,11 @@ using Carbon.Desktop.Abstractions.Configuration;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// Tracks the biome under the camera and draws its <see cref="BiomeParticles"/>, cross-fading over 1.5 s when the
-/// biome changes. The state is the biome pair, the blend, the sampling clock and the integrated wind phase.
+/// Draws the <see cref="BiomeParticles"/> of the biome under the camera, cross-fading with <see cref="BiomeCrossFade"/> when
+/// it changes. The state is that fade and the integrated wind phase.
 /// </summary>
 internal sealed class BiomeParticleField
 {
-    /// <summary>The biome is sampled at most this often (4 times a second).</summary>
-    public const float SampleIntervalSeconds = 0.25f;
-
-    /// <summary>How long a change of biome takes to cross-fade.</summary>
-    public const float CrossFadeSeconds = 1.5f;
-
     private const float StreakHalfWidth = 0.3f;
     private const float MinLayerWeight = 0.02f;
 
@@ -33,15 +27,10 @@ internal sealed class BiomeParticleField
     private const float LightRadius = 28f;
     private const float LightIntensity = 0.6f;
 
-    private BiomeKind _current;
-    private BiomeKind _previous;
-    private float _blend = 1f;
-    private float _sampleClock;
     private float _windPhase;
-    private bool _hasBiome;
 
-    /// <summary>Gets how far the cross-fade from the previous biome to the current one has got (0..1).</summary>
-    internal float Blend => _blend;
+    /// <summary>Gets the biome under the camera and how far it has faded in.</summary>
+    public BiomeCrossFade Fade { get; } = new();
 
     /// <summary>Advances the cross-fade, the wind phase and the sampling clock by one frame.</summary>
     /// <param name="dt">Real frame time in seconds.</param>
@@ -49,39 +38,8 @@ internal sealed class BiomeParticleField
     /// <returns><see langword="true"/> when the renderer should sample the biome under the camera now.</returns>
     public bool Advance(float dt, float wind)
     {
-        _blend = MathF.Min(1f, _blend + (dt / CrossFadeSeconds));
         _windPhase += dt * wind;
-        _sampleClock -= dt;
-        if (_sampleClock > 0f)
-        {
-            return false;
-        }
-
-        _sampleClock = SampleIntervalSeconds;
-        return true;
-    }
-
-    /// <summary>Records the biome under the camera; a different biome starts a cross-fade from the current one.</summary>
-    /// <param name="biome">The sampled biome.</param>
-    public void Observe(BiomeKind biome)
-    {
-        if (!_hasBiome)
-        {
-            _current = biome;
-            _previous = biome;
-            _blend = 1f;
-            _hasBiome = true;
-            return;
-        }
-
-        if (biome == _current)
-        {
-            return;
-        }
-
-        _previous = _current;
-        _current = biome;
-        _blend = 0f;
+        return this.Fade.Advance(dt);
     }
 
     /// <summary>
@@ -118,6 +76,7 @@ internal sealed class BiomeParticleField
     /// <param name="buildings">Optional building grid used to skip particles over roofed tiles.</param>
     /// <param name="tileSize">World tile edge in pixels when <paramref name="buildings"/> is provided.</param>
     /// <param name="roofs">Optional roof renderer for O(1) lock-free roofed tile checks.</param>
+    /// <param name="rain">Rain intensity: falling snow takes the place of a biome's own flakes.</param>
     public void Draw(
         GeometryBatch batch,
         float time,
@@ -129,11 +88,12 @@ internal sealed class BiomeParticleField
         float opacityScale = 1f,
         BuildingGrid? buildings = null,
         float tileSize = 0f,
-        RoofRenderer? roofs = null)
+        RoofRenderer? roofs = null,
+        float rain = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
-        if (!_hasBiome || opacityScale < MinLayerWeight)
+        if (!this.Fade.HasBiome || opacityScale < MinLayerWeight)
         {
             return;
         }
@@ -144,14 +104,17 @@ internal sealed class BiomeParticleField
             return;
         }
 
-        bool fading = this._previous != this._current;
-        (int currentCount, int previousCount) = SplitBudget(budget, this._blend, fading);
+        BiomeKind current = this.Fade.Current;
+        BiomeKind previous = this.Fade.Previous;
+        float blend = this.Fade.Blend;
+        bool fading = previous != current;
+        (int currentCount, int previousCount) = SplitBudget(budget, blend, fading);
         bool emitLights = quality == GraphicsQuality.High && nightFactor > 0.5f;
         int lightsAdded = 0;
-        this.DrawLayer(batch, this._current, currentCount, this._blend * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
+        this.DrawLayer(batch, current, currentCount, blend * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
         if (fading)
         {
-            this.DrawLayer(batch, this._previous, previousCount, (1f - this._blend) * opacityScale, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
+            this.DrawLayer(batch, previous, previousCount, (1f - blend) * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
         }
     }
 
@@ -190,6 +153,7 @@ internal sealed class BiomeParticleField
         BiomeKind biome,
         int count,
         float weight,
+        float rain,
         float time,
         Vector2 viewMin,
         Vector2 viewMax,
@@ -218,12 +182,14 @@ internal sealed class BiomeParticleField
                 continue;
             }
 
-            if (IsParticleHidden(weight, buildings, position, tileSize, roofs))
+            // Snow that falls from the sky takes the place of the flakes the biome sheds by itself.
+            float shown = kind == AmbientParticleKind.Snow ? weight * Math.Clamp(1f - (rain * 3f), 0f, 1f) : weight;
+            if (IsParticleHidden(shown, buildings, position, tileSize, roofs))
             {
                 continue;
             }
 
-            byte alpha = (byte)Math.Clamp(color.A * weight, 0f, 255f);
+            byte alpha = (byte)Math.Clamp(color.A * shown, 0f, 255f);
             ColorRgba faded = color with { A = alpha };
             DrawParticle(batch, kind, position, size, faded, time, slot);
 
@@ -247,8 +213,15 @@ internal sealed class BiomeParticleField
         }
         else
         {
-            batch.FillCircle(p, size, color, segments: 6);
+            DrawMote(batch, p, size, color);
         }
+    }
+
+    // A round particle is a square of whole art cells: nothing on the ground is a smooth circle.
+    private static void DrawMote(GeometryBatch batch, Vector2 p, float size, ColorRgba color)
+    {
+        float cell = WildPixels.Of(batch);
+        WildPixels.Box(batch, p, size * 1.5f, size * 1.5f, color, cell);
     }
 
     /// <summary>A thin streak blown along the wind.</summary>

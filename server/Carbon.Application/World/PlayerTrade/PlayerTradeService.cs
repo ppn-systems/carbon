@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.Chat;
 using System;
@@ -62,8 +63,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly WorldSimulation _simulation;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
-    private readonly Func<ulong> _tick;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly IWorldClock _clock;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
@@ -88,8 +89,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="simulation">The simulation (player positions).</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="tickRate">World ticks per second.</param>
-    /// <param name="tick">The current world tick.</param>
-    /// <param name="itemRules">Current item rules (stack sizes).</param>
+    /// <param name="clock">The world clock.</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="outbound">Outbound tick buffer.</param>
     /// <param name="onTraded">Called for each player after a swap changed their bag and wallet (stats, saving, broadcast).</param>
     /// <param name="logger">Audit log.</param>
@@ -100,8 +101,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         WorldSimulation simulation,
         float tileSize,
         ushort tickRate,
-        Func<ulong> tick,
-        Func<ItemRules> itemRules,
+        IWorldClock clock,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         Action<PlayerState> onTraded,
         ILogger logger,
@@ -112,8 +113,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
-        _tick = tick ?? throw new ArgumentNullException(nameof(tick));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _onTraded = onTraded ?? throw new ArgumentNullException(nameof(onTraded));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -209,7 +210,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// </summary>
     public void TickLocked()
     {
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         if (_sessions.Count > 0)
         {
             _closing.Clear();
@@ -254,7 +255,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             return PlayerTradeResult.NotFound;
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         _ = _players.TryGetByNetworkId(targetNetworkId, out PlayerState? target);
         PlayerTradeResult refusal = this.CheckRateLimit(requester, now);
         if (refusal == PlayerTradeResult.None)
@@ -312,7 +313,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             return PlayerTradeResult.NotFound;
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         if (!accept)
         {
             _declineUntil[(requester.Session.CharacterId, target.Session.CharacterId)] = now + ((ulong)DeclineCooldownSeconds * _tickRate);
@@ -410,7 +411,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             return PlayerTradeResult.NotFound;
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         switch (action)
         {
             case PlayerTradeAction.Lock:
@@ -469,7 +470,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         Span<ItemSlot> beforeB = Scratch(b.Inventory, ref _beforeB);
         PlayerTradeExchangeSide sideA = new(a.Inventory, a.Wallet, a.Session.PlayerNetworkId, offerA.Lines, offerA.Gold);
         PlayerTradeExchangeSide sideB = new(b.Inventory, b.Wallet, b.Session.PlayerNetworkId, offerB.Lines, offerB.Gold);
-        switch (PlayerTradeExchange.Swap(in sideA, in sideB, beforeA, beforeB, _itemRules(), now))
+        switch (PlayerTradeExchange.Swap(in sideA, in sideB, beforeA, beforeB, _tables.ItemRules, now))
         {
             case PlayerTradeExchangeResult.OfferChanged:
                 return PlayerTradeResult.OfferChanged;
@@ -755,7 +756,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         ushort countdownMs = 0;
         if (session.Phase == PlayerTradePhase.Locked)
         {
-            ulong now = _tick();
+            ulong now = _clock.CurrentTick;
             ulong opens = session.ConfirmOpensAt;
             countdownMs = opens > now ? (ushort)Math.Min(ushort.MaxValue, (opens - now) * 1000UL / _tickRate) : (ushort)0;
         }
