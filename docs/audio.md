@@ -23,7 +23,10 @@ OpenAL per frame, and no OpenAL call runs on a worker.
 - A cue played before all its files are in is silent. Nothing is queued: a one-shot is dropped, and a loop starts on a
   later frame.
 - A file that is missing or cannot be decoded is left out of its cue.
-- A mod reload builds a new engine that loads the same way; closing the game stops the workers.
+- A mod reload that changes the audio directories builds a new engine that loads the same way; closing the game stops
+  the workers. `GameAudio` remembers the music, the ambience and the loops that run, and starts them in the new engine:
+  music and ambience from their beginning with a 0.5 s fade, a loop from its beginning as soon as its clip is loaded.
+  One-shots that were playing are cut. Window focus and the listener are carried over.
 
 ## Buses and volume
 
