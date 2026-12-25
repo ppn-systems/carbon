@@ -46,7 +46,6 @@ internal sealed class QuestService
     private readonly WorldTables _tables;
     private readonly CharacterPersistenceService _persistence;
     private readonly QuestRules _quests;
-    private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
     private readonly BagLocks _bags;
     private readonly ICharacterChanges _characters;
@@ -54,6 +53,7 @@ internal sealed class QuestService
     private readonly PowerAwardService _power;
     private readonly PlayerUpdateReplicator _updates;
     private readonly QuestJournal _journal;
+    private readonly QuestGoals _goals;
 
     public QuestService(
         Lock gate,
@@ -67,7 +67,8 @@ internal sealed class QuestService
         WorldTables tables,
         CharacterPersistenceService persistence,
         QuestRules quests,
-        bool isRiftWorld,
+        QuestJournal journal,
+        QuestGoals goals,
         IWorldClock clock,
         BagLocks bags,
         ICharacterChanges characters,
@@ -87,14 +88,14 @@ internal sealed class QuestService
         _tables = tables;
         _persistence = persistence;
         _quests = quests;
-        _isRiftWorld = isRiftWorld;
         _clock = clock;
         _bags = bags;
         _characters = characters;
         _notices = notices;
         _power = power;
         _updates = updates;
-        _journal = new QuestJournal(outbound, persistence, notices, quests);
+        _journal = journal;
+        _goals = goals;
         this.Bests = bests;
     }
 
@@ -286,7 +287,7 @@ internal sealed class QuestService
                 PlayerState state = entry.Value;
                 if (state.SourceCharacter.Id == characterId && state.Quest.Accepted && state.Quest.QuestId == quest.Id)
                 {
-                    this.AdvanceQuestLocked(state, best);
+                    _goals.AdvanceLocked(state, best);
                     return;
                 }
             }
@@ -302,72 +303,15 @@ internal sealed class QuestService
         uint target = _quests.TargetOf(index);
         if (quest.Kind == QuestGoalKind.Build && this.HasBuiltLocked(state, (StructureKind)target))
         {
-            this.AdvanceQuestLocked(state, quest.Count);
+            _goals.AdvanceLocked(state, quest.Count);
         }
         else if (quest.Kind == QuestGoalKind.Reach && this.HasReachedLocked(state, (BiomeKind)target))
         {
-            this.AdvanceQuestLocked(state, quest.Count);
+            _goals.AdvanceLocked(state, quest.Count);
         }
 
-        this.RefreshQuestLocked(state);
+        _goals.RefreshLocked(state);
         this.ReadStoredBestLocked(state);
-    }
-
-    /// <summary>
-    /// The single place a deed of a player is announced, under the world lock. It allocates nothing; another listener of
-    /// the same deeds is added here.
-    /// </summary>
-    public void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1)
-    {
-        int index = state.Quest.Completed;
-        // ADR-106 D6: nothing done inside a rift counts, except clearing its tier (ADR-121 D2).
-        if (!state.Quest.Accepted || state.IsCreative || (_isRiftWorld && deed != PlayerDeed.RiftTier) || QuestChainRules.IsOver(_quests.Catalog, index))
-        {
-            return;
-        }
-
-        QuestGoalKind kind = _quests.Catalog[index].Kind;
-        if (QuestGoalRules.Counts(kind, deed, target, _quests.TargetOf(index), _quests.IsBoss(target)))
-        {
-            this.AdvanceQuestLocked(state, QuestGoalRules.ProgressAfter(kind, state.Quest.Progress, count));
-        }
-    }
-
-    /// <summary>Goals read from the character itself: the items it carries and its level.</summary>
-    public void RefreshQuestLocked(PlayerState state)
-    {
-        int index = state.Quest.Completed;
-        if (!state.Quest.Accepted || state.IsCreative || QuestChainRules.IsOver(_quests.Catalog, index))
-        {
-            return;
-        }
-
-        QuestGoalSource source = QuestGoalRules.SourceOf(_quests.Catalog[index].Kind);
-        if (source == QuestGoalSource.Level)
-        {
-            this.AdvanceQuestLocked(state, _progression.Config.GetEquivalentStage(state.Power));
-        }
-        else if (source == QuestGoalSource.Items)
-        {
-            this.AdvanceQuestLocked(state, QuestGoalRules.Held(state.Inventory.Slots, _quests.TargetOf(index)));
-        }
-    }
-
-    // Progress only ever rises, and stops at the quest's count.
-    private void AdvanceQuestLocked(PlayerState state, long progress)
-    {
-        int index = state.Quest.Completed;
-        CharacterQuest next = state.Quest.Advance(progress, _quests.Catalog[index].Count, out bool ready);
-        if (next == state.Quest)
-        {
-            return;
-        }
-
-        _journal.Write(state, next);
-        if (ready)
-        {
-            _journal.TellReady(state, index);
-        }
     }
 
     private bool IsBesideNpcLocked(PlayerState state, ulong npcNetworkId, ushort archetypeId) =>

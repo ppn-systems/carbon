@@ -109,7 +109,7 @@ internal static class WorldProbe
 
     /// <summary>The quest book's deed handler as a delegate, for a test that measures what calling it allocates.</summary>
     public static Action<PlayerState, PlayerDeed, uint, int> PlayerDeeds(AuthoritativeWorld world) =>
-        Field<QuestService>(world, "_questService").OnPlayerDeedLocked;
+        Field<QuestGoals>(world, "_questGoals").OnPlayerDeedLocked;
 
     public static void OnAchievementDeed(AuthoritativeWorld world, PlayerState state, AchievementDeed deed, uint subject, uint count) =>
         Field<AchievementRecorder>(world, "_achievementRecorder").OnAchievementDeedLocked(state, deed, subject, count);

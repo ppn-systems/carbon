@@ -397,9 +397,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _needsStatuses = new NeedsStatusEffects(_simulation, () => _statusEffects.Catalog);
         _monsterHits = new MonsterHitStatuses(_statusEffects, _creatureCatalog, _entropy);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, savedStatuses, _time, characterWrites);
-        Hosting.Late<Quests.QuestService> questLog = new();
         Hosting.Late<Persistence.WorldSaveService> saves = new();
-        _changes = new Persistence.CharacterChanges(_persistence, _codex, questLog);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -410,7 +408,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _npcReach.HasCapableNpcNear,
             _groundLoot,
             _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
+            state => _changes!.MarkDirty(state, inventoryChanged: true),
             this.TickRate);
         PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
         PlayerBlocks blocks = new(() => this.BlockList);
@@ -427,14 +425,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _tables,
             _clock,
             _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
+            state => _changes!.MarkDirty(state, inventoryChanged: true),
             _codex.RecordItemDiscoveredLocked,
             state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
             this.ShareGoldLocked,
             this.MarkBagExchangedLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, _tables,
-            _clock, state => _changes.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
+            _clock, state => _changes!.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_tables.ItemRules, BuildArchetypeByMonsterId(_creatureCatalog));
         _combat = new CombatService(_simulation, _chunkWorld, WorldLayers.Monster, _outbound, _area.CollectViewers,
@@ -457,12 +455,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         QuestRules quests = QuestRules.Compile(
             dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
         _storedBests = new Quests.StoredBests(_towerBests, riftLedger, _logger);
+        QuestJournal questJournal = new(_outbound, _persistence, _chat, quests);
+        _questGoals = new Quests.QuestGoals(quests, questJournal, _progressionService, _traits.IsRift);
+        // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
+        _changes = new Persistence.CharacterChanges(_persistence, _codex, _questGoals);
         _questService = new Quests.QuestService(
             _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, _traits.IsRift, _clock, _bagLocks, _changes, _chat, _power, _updates, _storedBests);
-        questLog.Set(_questService);
+            _persistence, quests, questJournal, _questGoals, _clock, _bagLocks, _changes, _chat, _power, _updates, _storedBests);
 
-        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questService);
+        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,

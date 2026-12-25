@@ -45,7 +45,7 @@ public sealed class WorldCompositionTests
     private const int WorldPassesItself = 5;
 
     /// <summary>Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2).</summary>
-    private const int WorldLateCycles = 2;
+    private const int WorldLateCycles = 1;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'

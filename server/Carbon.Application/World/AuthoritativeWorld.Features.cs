@@ -179,6 +179,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly AchievementRecorder _achievementRecorder;
 
     private readonly QuestService _questService;
+    private readonly QuestGoals _questGoals;
 
     private readonly WorldChatService _chat;
 
@@ -1193,7 +1194,7 @@ public sealed partial class AuthoritativeWorld :
         {
             if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
             {
-                _questService.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
+                _questGoals.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;
             }
         }

@@ -184,7 +184,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastCodexTileY = obsTileY;
                     BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
                     _codex.RecordBiomeLocked(observer, biome);
-                    _questService.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
+                    _questGoals.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);

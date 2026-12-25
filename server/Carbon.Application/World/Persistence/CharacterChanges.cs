@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Persistence;
 internal sealed class CharacterChanges(
     CharacterPersistenceService persistence,
     CodexDiscoveries codex,
-    Late<QuestService> quests) : ICharacterChanges
+    QuestGoals quests) : ICharacterChanges
 {
     /// <inheritdoc/>
     public void MarkDirty(PlayerState state, bool inventoryChanged = true)
@@ -22,7 +22,7 @@ internal sealed class CharacterChanges(
             codex.RecordInventoryItemsLocked(state);
         }
 
-        quests.Value.RefreshQuestLocked(state);
+        quests.RefreshLocked(state);
     }
 
     /// <inheritdoc/>
