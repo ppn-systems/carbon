@@ -157,10 +157,11 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
     fi
 done 3<"$SCENARIOS"
 
-python3 -I "$TOOL_DIR/contact_sheet.py" "$OUT_DIR" "$SCENARIOS"
-
+# Said before the sheet: with no picture at all it cannot be made, and that ends the script.
 echo "[capture] $captured scenario(s) captured into $OUT_DIR"
 if (( ${#failed[@]} > 0 )); then
     echo "[capture] failed: ${failed[*]}" >&2
-    exit 1
 fi
+
+python3 -I "$TOOL_DIR/contact_sheet.py" "$OUT_DIR" "$SCENARIOS"
+(( ${#failed[@]} == 0 ))

@@ -12,13 +12,13 @@ internal static class PetWindowLayout
 {
     public const int Rows = 6;
     public const float Width = 580f;
-    public const float Height = 424f;
+    public const float Height = 418f;
 
     private const float RowHeight = 56f;
     private const float RowGap = 4f;
     private const float ListWidth = 236f;
-    private const float Top = 54f;
-    private const float Margin = 16f;
+    private const float Top = UiMetrics.WindowContentTop;
+    private const float Margin = UiMetrics.WindowInset;
 
     public static RectangleF Window(int viewportWidth, int viewportHeight) =>
         new(MathF.Round((viewportWidth - Width) * 0.5f), MathF.Round((viewportHeight - Height) * 0.5f), Width, Height);
@@ -38,7 +38,7 @@ internal static class PetWindowLayout
     public static RectangleF Detail(int viewportWidth, int viewportHeight)
     {
         RectangleF window = Window(viewportWidth, viewportHeight);
-        float x = window.X + Margin + ListWidth + 12f;
+        float x = window.X + Margin + ListWidth + UiMetrics.WindowCardGap;
         return new RectangleF(x, window.Y + Top, window.Right - Margin - x, (Rows * (RowHeight + RowGap)) - RowGap);
     }
 
@@ -46,7 +46,7 @@ internal static class PetWindowLayout
     public static RectangleF Button(int viewportWidth, int viewportHeight, int index)
     {
         RectangleF detail = Detail(viewportWidth, viewportHeight);
-        float y = detail.Bottom - 34f - ((2 - index) * 36f);
+        float y = detail.Bottom - 42f - ((2 - index) * 36f);
         return new RectangleF(detail.X + 12f, y, detail.Width - 24f, 30f);
     }
 
