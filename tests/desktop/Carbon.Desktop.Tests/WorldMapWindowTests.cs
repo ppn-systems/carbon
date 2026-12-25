@@ -76,7 +76,7 @@ public sealed class WorldMapWindowTests : IDisposable
     {
         for (int i = 0; i < MapPinEntry.MaxPerMap; i++)
         {
-            _ = this.Archive.AddPin(i, i, MapPinIconKind.Target, $"Pin {i}");
+            _ = this.Archive.Pins.Add(i, i, MapPinIconKind.Target, $"Pin {i}");
         }
 
         Vector2 over = this.Panel().List.Bounds.Center;
@@ -100,7 +100,7 @@ public sealed class WorldMapWindowTests : IDisposable
         this.Map.ShowLegend.Should().BeFalse();
         this.Panel().Bounds.Height.Should().Be(0f, "there is no pin, no death and nothing chosen");
 
-        _ = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp");
+        _ = this.Archive.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp");
 
         this.Panel().Bounds.Height.Should().BeInRange(1f, 120f, "one saved pin needs one row, not a full column");
     }
@@ -108,25 +108,25 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void DeletingAPin_AsksFirstFromTheInspectorAndFromTheRow()
     {
-        MapPinEntry first = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp")!;
-        MapPinEntry second = this.Archive.AddPin(5f, 5f, MapPinIconKind.Home, "Mine")!;
+        MapPinEntry first = this.Archive.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        MapPinEntry second = this.Archive.Pins.Add(5f, 5f, MapPinIconKind.Home, "Mine")!;
         this.Map.SelectPin(first);
         Vector2 button = this.Panel().DeleteButton.Center;
 
         this.Click(button);
         this.Click(button);
-        this.Archive.Pins.Should().HaveCount(2, "a double-click does not confirm");
+        this.Archive.Pins.All.Should().HaveCount(2, "a double-click does not confirm");
         _clock.Advance(1);
         this.Click(button);
-        this.Archive.FindPin(first.Id).Should().BeNull();
+        this.Archive.Pins.Find(first.Id).Should().BeNull();
 
         this.Panel().List.TryGetRect(0, out RectangleF row).Should().BeTrue();
         Vector2 cross = WorldMapSidePanel.RowDelete(in row).Center;
         this.Click(cross);
-        this.Archive.FindPin(second.Id).Should().NotBeNull();
+        this.Archive.Pins.Find(second.Id).Should().NotBeNull();
         _clock.Advance(1);
         this.Click(cross);
-        this.Archive.Pins.Should().BeEmpty();
+        this.Archive.Pins.All.Should().BeEmpty();
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void ThePinName_TakesVietnameseLettersAndShowsThemOnTheMap()
     {
-        MapPinEntry pin = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        MapPinEntry pin = this.Archive.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
         this.Map.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
         TextFieldBuffer field = _hud.Input.TextField!;
 
@@ -165,13 +165,13 @@ public sealed class WorldMapWindowTests : IDisposable
         }
 
         field.Text.Should().Be("đường");
-        this.Archive.FindPin(pin.Id)!.Name.Should().Be("đường");
+        this.Archive.Pins.Find(pin.Id)!.Name.Should().Be("đường");
     }
 
     private WorldMapSidePanel Panel()
     {
         WorldMapLayout layout = Layout;
-        return WorldMapSidePanel.For(in layout, this.Archive, this.Map);
+        return WorldMapSidePanel.For(in layout, this.Archive, this.Archive.Pins, this.Map);
     }
 
     private bool Wheel(int notches, Vector2 mouse)
@@ -181,5 +181,5 @@ public sealed class WorldMapWindowTests : IDisposable
     }
 
     private void Click(Vector2 at) =>
-        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Archive, _world, Width, Height);
+        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Archive, this.Archive.Pins, _world, Width, Height);
 }

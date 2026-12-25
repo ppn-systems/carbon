@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Numerics;
 using System.Threading;
@@ -43,6 +42,8 @@ public sealed class ExploredMapArchive
     {
         _directory = storageDirectory ?? PlayerDataFolder.Of("maps");
         this.Chunks = new ExploredChunks(_changes);
+        this.Pins = new MapPins(_changes);
+        this.Pins.Attach(_map);
     }
 
     /// <summary>
@@ -54,8 +55,8 @@ public sealed class ExploredMapArchive
     /// <summary>Gets the explored ground of the bound map.</summary>
     internal ExploredChunks Chunks { get; }
 
-    /// <summary>Gets all player-placed pins (read-only view; mutate via archive methods).</summary>
-    public ReadOnlyCollection<MapPinEntry> Pins => _map.PinsReadOnly;
+    /// <summary>Gets the pins of the bound map.</summary>
+    internal MapPins Pins { get; }
 
     /// <summary>Gets the active pin ID currently guiding the player, or <c>0</c> when none.</summary>
     public long ActivePinId => _map.ActivePinId;
@@ -137,6 +138,7 @@ public sealed class ExploredMapArchive
         }
 
         _map = new ExploredMapData();
+        this.Pins.Attach(_map);
         _loading = null;
         _changes.Settle();
     }
@@ -159,6 +161,7 @@ public sealed class ExploredMapArchive
         _map = saved;
         _loading = null;
         this.Chunks.Adopt(saved);
+        this.Pins.Attach(saved);
         _changes.Redraw();
     }
 
@@ -185,128 +188,16 @@ public sealed class ExploredMapArchive
         this.Chunks.Record(world, art, playerWorldPos, exploreRadiusChunks, maxChunksToBake);
     }
 
-    /// <summary>Adds a new custom pin, enforcing <see cref="MapPinEntry.MaxPerMap"/> (returns <see langword="null"/> when full).</summary>
-    public MapPinEntry? AddPin(float tileX, float tileY, MapPinIconKind icon, string? name, bool activateNavigation = true)
-    {
-        if (_map.Pins.Count >= MapPinEntry.MaxPerMap)
-        {
-            return null;
-        }
-
-        string resolvedName = MapPinEntry.CleanName(name);
-        if (string.IsNullOrEmpty(resolvedName))
-        {
-            resolvedName = MapPinEntry.DefaultName(icon, _map.Pins.Count + 1);
-        }
-
-        MapPinEntry entry = new(_map.NextPinId++, tileX, tileY, icon, resolvedName);
-        _map.Pins.Add(entry);
-        if (activateNavigation)
-        {
-            _map.ActivePinId = entry.Id;
-            _map.TrackDeath = false;
-            _map.NavigationChosen = true;
-        }
-
-        this.MarkPinsChanged();
-        return entry;
-    }
-
-    /// <summary>Finds a pin matching <paramref name="id"/>.</summary>
-    public MapPinEntry? FindPin(long id)
-    {
-        for (int i = 0; i < _map.Pins.Count; i++)
-        {
-            if (_map.Pins[i].Id == id)
-            {
-                return _map.Pins[i];
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Deletes pin <paramref name="id"/> (clears active route if it pointed here).</summary>
-    public bool RemovePin(long id)
-    {
-        for (int i = 0; i < _map.Pins.Count; i++)
-        {
-            if (_map.Pins[i].Id == id)
-            {
-                _map.Pins.RemoveAt(i);
-                if (_map.ActivePinId == id)
-                {
-                    _map.ActivePinId = 0;
-                }
-
-                this.MarkPinsChanged();
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Renames an existing pin.</summary>
-    public bool RenamePin(long id, string? newName)
-    {
-        MapPinEntry? pin = this.FindPin(id);
-        if (pin is null)
-        {
-            return false;
-        }
-
-        string sanitized = MapPinEntry.CleanName(newName);
-        if (string.IsNullOrEmpty(sanitized))
-        {
-            sanitized = MapPinEntry.DefaultName(pin.Icon, 1);
-        }
-
-        if (string.Equals(pin.Name, sanitized, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        pin.Name = sanitized;
-        this.MarkPinsChanged();
-        return true;
-    }
-
-    /// <summary>Updates the icon of an existing pin.</summary>
-    public bool SetPinIcon(long id, MapPinIconKind icon)
-    {
-        MapPinEntry? pin = this.FindPin(id);
-        if (pin is null)
-        {
-            return false;
-        }
-
-        if (pin.Icon == icon)
-        {
-            return true;
-        }
-
-        pin.Icon = icon;
-        this.MarkPinsChanged();
-        return true;
-    }
-
     /// <summary>Activates navigation arrow tracking for pin <paramref name="id"/> (or stops when <c>0</c>).</summary>
     public void SetActivePin(long id)
     {
-        if (id != 0 && this.FindPin(id) is null)
+        if (id != 0 && this.Pins.Find(id) is null)
         {
             return;
         }
 
         _death.Drop();
-        _map.ActivePinId = id;
-        if (id != 0)
-        {
-            _map.TrackDeath = false;
-        }
-
-        _map.NavigationChosen = true;
+        _map.GuideToPin(id);
         this.MarkPinsChanged();
     }
 
@@ -388,7 +279,7 @@ public sealed class ExploredMapArchive
             return true;
         }
 
-        if (_map.ActivePinId != 0 && this.FindPin(_map.ActivePinId) is { } pin)
+        if (_map.ActivePinId != 0 && this.Pins.Find(_map.ActivePinId) is { } pin)
         {
             target = new MapNavigationTarget(pin.TileX, pin.TileY, pin.Icon, pin.Name, IsDeathMarker: false);
             return true;

@@ -60,7 +60,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     {
         ExploredMapArchive earlier = this.Bound(_directory);
         this.Record(earlier, Vector2.Zero);
-        _ = earlier.AddPin(1f, 2f, MapPinIconKind.Home, "Saved");
+        _ = earlier.Pins.Add(1f, 2f, MapPinIconKind.Home, "Saved");
         earlier.TrySave(force: true);
 
         Vector2 far = new(40f * Tile * 10f, 0f);
@@ -69,7 +69,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         {
             archive.BindWorld(Seed, "Aria");
             this.Record(archive, far);
-            _ = archive.AddPin(3f, 4f, MapPinIconKind.Star, "Seen");
+            _ = archive.Pins.Add(3f, 4f, MapPinIconKind.Star, "Seen");
             archive.BindWorld(Seed, "Aria", "other");
         }
 
@@ -77,20 +77,20 @@ public sealed class ExploredMapBehaviourTests : IDisposable
 
         ExploredMapArchive saved = this.Bound(_directory);
         saved.Chunks.Count.Should().Be(18);
-        saved.Pins.Select(p => p.Name).Should().Equal("Saved", "Seen");
+        saved.Pins.All.Select(p => p.Name).Should().Equal("Saved", "Seen");
     }
 
     [Fact]
     public async Task TrySave_WhileASaveRuns_WaitsForItAndSavesOnTheNextTurn()
     {
         ExploredMapArchive archive = this.Bound(_directory);
-        _ = archive.AddPin(1f, 2f, MapPinIconKind.Home, "First");
+        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "First");
         Task first;
         lock (archive.FileWriteGate)
         {
             archive.TrySave();
             first = archive.PendingSave!;
-            _ = archive.AddPin(3f, 4f, MapPinIconKind.Home, "Second");
+            _ = archive.Pins.Add(3f, 4f, MapPinIconKind.Home, "Second");
             archive.TrySave();
             archive.PendingSave.Should().BeSameAs(first, "one save runs at a time");
         }
@@ -100,7 +100,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         archive.PendingSave.Should().NotBeSameAs(first);
         await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
 
-        this.Bound(_directory).Pins.Select(p => p.Name).Should().Equal("First", "Second");
+        this.Bound(_directory).Pins.All.Select(p => p.Name).Should().Equal("First", "Second");
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     public void RecordAroundPlayer_AChangedPin_IsSavedAtOnce()
     {
         ExploredMapArchive archive = this.Bound(_directory);
-        _ = archive.AddPin(1f, 2f, MapPinIconKind.Home, "Now");
+        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Now");
 
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
 
@@ -176,9 +176,9 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         ExploredMapArchive archive = this.Bound(string.Empty);
         int start = archive.Revision;
 
-        MapPinEntry pin = archive.AddPin(1f, 2f, MapPinIconKind.Home, "Camp")!;
-        _ = archive.RenamePin(pin.Id, "Camp");
-        _ = archive.SetPinIcon(pin.Id, MapPinIconKind.Home);
+        MapPinEntry pin = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Camp")!;
+        _ = archive.Pins.Rename(pin.Id, "Camp");
+        _ = archive.Pins.SetIcon(pin.Id, MapPinIconKind.Home);
         archive.Revision.Should().Be(start + 1, "nothing changed after the pin was added");
 
         archive.ClearActiveNavigation();
@@ -215,7 +215,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         ExploredMapArchive archive = new(_directory) { Place = place };
         archive.BindWorld(Seed, character, worldId);
         archive.TakeLoadedMap(wait: true);
-        _ = archive.AddPin(1f, 2f, MapPinIconKind.Home, "Base");
+        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Base");
         archive.TrySave(force: true);
     }
 }

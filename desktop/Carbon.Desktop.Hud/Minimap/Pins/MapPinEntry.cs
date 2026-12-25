@@ -36,7 +36,7 @@ public sealed class MapPinEntry
     /// <summary>Chosen pin icon symbol.</summary>
     public MapPinIconKind Icon { get; internal set; }
 
-    /// <summary>User-editable pin label (mutated through <see cref="ExploredMapArchive.RenamePin"/>).</summary>
+    /// <summary>User-editable pin label (mutated through <see cref="MapPins.Rename"/>).</summary>
     public string Name { get; internal set; }
 
     /// <summary>Gets the name as a pin keeps it: trimmed and cut to <see cref="MaxNameLength"/>, empty when there is none.</summary>

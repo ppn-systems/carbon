@@ -44,6 +44,7 @@ internal sealed class MinimapOverlayPainter
         PartyView? party,
         IReadOnlyList<PartyPingView> pings,
         ExploredMapArchive? archive,
+        MapPins? pins,
         float animTime)
     {
         if (world.LocalTreasure is { IsHunting: true } hunt)
@@ -163,10 +164,10 @@ internal sealed class MinimapOverlayPainter
                 }
             }
 
-            ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-            for (int i = 0; i < pins.Count; i++)
+            ReadOnlyCollection<MapPinEntry> all = pins!.All;
+            for (int i = 0; i < all.Count; i++)
             {
-                MapPinEntry pin = pins[i];
+                MapPinEntry pin = all[i];
                 Vector2 pp = view.Project(pin.TileX, pin.TileY);
                 if (MinimapIconCollector.IsInsideCircle(in view, pp, 5f))
                 {

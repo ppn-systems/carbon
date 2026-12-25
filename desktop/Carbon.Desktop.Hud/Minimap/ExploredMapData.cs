@@ -45,6 +45,27 @@ internal sealed class ExploredMapData
     /// <summary>Gets or sets whether the player chose what to navigate to since this map was started.</summary>
     public bool NavigationChosen { get; set; }
 
+    /// <summary>Leads to pin <paramref name="id"/>, or to no pin when <c>0</c>, as the player chose.</summary>
+    public void GuideToPin(long id)
+    {
+        this.ActivePinId = id;
+        if (id != 0)
+        {
+            this.TrackDeath = false;
+        }
+
+        this.NavigationChosen = true;
+    }
+
+    /// <summary>Stops leading to pin <paramref name="id"/>, which is gone.</summary>
+    public void ForgetPin(long id)
+    {
+        if (this.ActivePinId == id)
+        {
+            this.ActivePinId = 0;
+        }
+    }
+
     public void AddPoi(int tileX, int tileY, MapLandmarkKind kind)
     {
         if (_poiKeys.Add(Chunk2D.PackKey(tileX, tileY)))

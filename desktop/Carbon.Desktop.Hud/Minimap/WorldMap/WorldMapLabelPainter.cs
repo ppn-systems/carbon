@@ -35,6 +35,7 @@ internal sealed class WorldMapLabelPainter
         BitmapFont font,
         IWorldReadModel world,
         ExploredMapArchive archive,
+        MapPins pins,
         WorldMapUiState state,
         in WorldMapView view,
         in WorldMapPlot plot,
@@ -86,10 +87,10 @@ internal sealed class WorldMapLabelPainter
             return;
         }
 
-        ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-        for (int i = 0; i < pins.Count; i++)
+        ReadOnlyCollection<MapPinEntry> all = pins.All;
+        for (int i = 0; i < all.Count; i++)
         {
-            MapPinEntry pin = pins[i];
+            MapPinEntry pin = all[i];
             if (view.PixelsPerTile < 1.2f && pin.Id != state.SelectedPinId && pin.Id != archive.ActivePinId)
             {
                 continue;

@@ -100,15 +100,15 @@ internal readonly struct WorldMapSidePanel
     /// <summary>Gets the cross that deletes the pin of a list row.</summary>
     public static RectangleF RowDelete(in RectangleF row) => new(row.Right - 28f, row.Y + 4f, 24f, 24f);
 
-    /// <summary>Lays the panel out for what <paramref name="archive"/> holds and <paramref name="state"/> has chosen.</summary>
-    public static WorldMapSidePanel For(in WorldMapLayout layout, ExploredMapArchive archive, WorldMapUiState state)
+    /// <summary>Lays the panel out for what <paramref name="pins"/> and <paramref name="archive"/> hold and <paramref name="state"/> has chosen.</summary>
+    public static WorldMapSidePanel For(in WorldMapLayout layout, ExploredMapArchive archive, MapPins pins, WorldMapUiState state)
     {
         ArgumentNullException.ThrowIfNull(archive);
         ArgumentNullException.ThrowIfNull(state);
-        WorldMapInspectorKind kind = state.SelectedPinId != 0 && archive.FindPin(state.SelectedPinId) is not null ? WorldMapInspectorKind.Pin
+        WorldMapInspectorKind kind = state.SelectedPinId != 0 && pins.Find(state.SelectedPinId) is not null ? WorldMapInspectorKind.Pin
             : state.SelectedDeathMarker && archive.LastDeathTile.HasValue ? WorldMapInspectorKind.Death
             : WorldMapInspectorKind.None;
-        state.PinList.Resize(archive.Pins.Count + DeathRows(archive), state.PinList.Visible);
+        state.PinList.Resize(pins.Count + DeathRows(archive), state.PinList.Visible);
         return new WorldMapSidePanel(in layout, kind, state.PinList);
     }
 

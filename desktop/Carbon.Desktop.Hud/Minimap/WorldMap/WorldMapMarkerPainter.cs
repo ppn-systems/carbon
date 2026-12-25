@@ -26,6 +26,7 @@ internal sealed class WorldMapMarkerPainter
         GeometryBatch batch,
         IWorldReadModel world,
         ExploredMapArchive archive,
+        MapPins pins,
         WorldMapUiState state,
         in WorldMapView view,
         in WorldMapPlot plot,
@@ -158,10 +159,10 @@ internal sealed class WorldMapMarkerPainter
                 }
             }
 
-            ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-            for (int i = 0; i < pins.Count; i++)
+            ReadOnlyCollection<MapPinEntry> all = pins.All;
+            for (int i = 0; i < all.Count; i++)
             {
-                MapPinEntry pin = pins[i];
+                MapPinEntry pin = all[i];
                 Vector2 pp = view.Project(pin.TileX, pin.TileY);
                 if (!plot.Contains(pp, 8f))
                 {

@@ -60,7 +60,7 @@ public sealed class DeathLootTrailTests
     public void Arrival_WithinThreeTiles_EndsTheTrailAndTheTrackedPinComesBack()
     {
         ExploredMapArchive archive = Bound("overworld");
-        MapPinEntry pin = archive.AddPin(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
+        MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.RecordDeathMarker(new Vector2(100f, 200f) * Tile, Tile);
         archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
         Target(archive).IsDeathMarker.Should().BeTrue("the gold is what runs out");
@@ -91,7 +91,7 @@ public sealed class DeathLootTrailTests
     public void Expiry_EndsTheTrailAndTheTrackedPinComesBack()
     {
         ExploredMapArchive archive = Bound("overworld");
-        MapPinEntry pin = archive.AddPin(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
+        MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
         _clock.Advance(300);
@@ -105,7 +105,7 @@ public sealed class DeathLootTrailTests
     public void ClosingTheBanner_DropsOnlyTheTrail()
     {
         ExploredMapArchive archive = Bound("overworld");
-        MapPinEntry pin = archive.AddPin(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
+        MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
         archive.ClearActiveNavigation();

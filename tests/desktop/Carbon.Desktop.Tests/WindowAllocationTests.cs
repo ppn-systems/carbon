@@ -161,18 +161,18 @@ public sealed class WindowAllocationTests : IDisposable
     {
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
         ExploredMapArchive archive = new();
-        _ = archive.AddPin(30f, 30f, MapPinIconKind.Home, "Camp");
-        MapPinEntry pin = archive.AddPin(-20f, 12f, MapPinIconKind.Treasure, "A long name that the row cuts")!;
+        _ = archive.Pins.Add(30f, 30f, MapPinIconKind.Home, "Camp");
+        MapPinEntry pin = archive.Pins.Add(-20f, 12f, MapPinIconKind.Treasure, "A long name that the row cuts")!;
         archive.RecordDeathMarker(new Vector2(64f, 64f), 16f);
         WorldMapUiState state = new() { ShowLegend = true };
         state.SelectPin(pin);
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
-        WorldMapSidePanel.For(in layout, archive, state).List.TryGetRect(1, out RectangleF row).Should().BeTrue();
+        WorldMapSidePanel.For(in layout, archive, archive.Pins, state).List.TryGetRect(1, out RectangleF row).Should().BeTrue();
         Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0f, Width, Height, 0f, -1f, 1f);
         GameFontSet fonts = _fonts ??= new GameFontSet(_font);
         using WorldMapModalWidget map = new(_device);
 
-        this.Allocated(() => map.Render(_sprites, _geometry, projection, _skin, fonts, _world, archive, state, Width, Height, row.Center))
+        this.Allocated(() => map.Render(_sprites, _geometry, projection, _skin, fonts, _world, archive, archive.Pins, state, Width, Height, row.Center))
             .Should().Be(0L);
     }
 

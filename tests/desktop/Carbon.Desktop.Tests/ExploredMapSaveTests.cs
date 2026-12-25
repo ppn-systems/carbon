@@ -160,14 +160,14 @@ public sealed class ExploredMapSaveTests : IDisposable
     public void BindWorld_LeftBeforeTheMapIsRead_AddsWhatWasSeenToTheSavedMap()
     {
         ExploredMapArchive earlier = this.Explore();
-        earlier.AddPin(1f, 2f, MapPinIconKind.Home, "Home");
+        earlier.Pins.Add(1f, 2f, MapPinIconKind.Home, "Home");
         earlier.TrySave(force: true);
 
         ExploredMapArchive archive = new(_directory);
         lock (archive.FileWriteGate)
         {
             archive.BindWorld(Seed, "Aria");
-            archive.AddPin(3f, 4f, MapPinIconKind.Star, "Seen");
+            archive.Pins.Add(3f, 4f, MapPinIconKind.Star, "Seen");
             archive.BindWorld(Seed, "Aria", "other");
         }
 
@@ -176,8 +176,8 @@ public sealed class ExploredMapSaveTests : IDisposable
         ExploredMapArchive saved = this.Load();
 
         saved.Chunks.Count.Should().Be(9);
-        saved.Pins.Select(p => p.Name).Should().Equal("Home", "Seen");
-        saved.FindPin(saved.ActivePinId)!.Name.Should().Be("Seen");
+        saved.Pins.All.Select(p => p.Name).Should().Equal("Home", "Seen");
+        saved.Pins.Find(saved.ActivePinId)!.Name.Should().Be("Seen");
     }
 
     private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)

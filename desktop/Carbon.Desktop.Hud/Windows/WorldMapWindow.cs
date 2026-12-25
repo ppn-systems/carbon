@@ -25,7 +25,7 @@ public sealed class WorldMapWindow : HudWindow
         _widget = widget;
         _exploration = exploration;
         WorldMapUiState map = surface.State.WorldMap;
-        map.PinName.Typed += () => WorldMapInputController.SyncDraftNameLive(map, _exploration.Archive);
+        map.PinName.Typed += () => WorldMapInputController.SyncDraftNameLive(map, _exploration.Archive.Pins);
     }
 
     internal override HudModalKind Kind => HudModalKind.WorldMap;
@@ -33,7 +33,7 @@ public sealed class WorldMapWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         _widget.Render(
-            f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, f.World, _exploration.Archive, _surface.State.WorldMap,
+            f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, f.World, _exploration.Archive, _exploration.Archive.Pins, _surface.State.WorldMap,
             f.ViewportWidth, f.ViewportHeight, f.Mouse ?? new Vector2(-1f, -1f), _surface.State.PointerDown, f.TransitionAlpha);
     }
 
@@ -44,7 +44,7 @@ public sealed class WorldMapWindow : HudWindow
     internal override TextFieldBuffer? TextField => _surface.State.WorldMap.PinName;
 
     internal override bool HandleWheel(in HudPointer p, int notches) =>
-        WorldMapModalWidget.HandleWheel(notches, p.Mouse, _surface.State.WorldMap, _exploration.Archive, p.ViewportWidth, p.ViewportHeight);
+        WorldMapModalWidget.HandleWheel(notches, p.Mouse, _surface.State.WorldMap, _exploration.Archive, _exploration.Archive.Pins, p.ViewportWidth, p.ViewportHeight);
 
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
     public void OpenWorldMapModal(IWorldReadModel world)
@@ -81,7 +81,7 @@ public sealed class WorldMapWindow : HudWindow
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_widget.HandleInput(mousePos, leftClickPressed, leftMouseDown, rightClickPressed, _surface.State.WorldMap, _exploration.Archive, world, viewportWidth, viewportHeight))
+        if (!_widget.HandleInput(mousePos, leftClickPressed, leftMouseDown, rightClickPressed, _surface.State.WorldMap, _exploration.Archive, _exploration.Archive.Pins, world, viewportWidth, viewportHeight))
         {
             _surface.State.ShowWorldMapModal = false;
             return false;
@@ -101,20 +101,20 @@ public sealed class WorldMapWindow : HudWindow
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return WorldMapModalWidget.TryGetTile(mousePos, _exploration.Archive, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
+        return WorldMapModalWidget.TryGetTile(mousePos, _exploration.Archive, _exploration.Archive.Pins, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
     }
 
     /// <summary>Commits the active World Map pin name draft and leaves text focus.</summary>
     public void ConfirmWorldMapPinName()
     {
-        WorldMapInputController.CommitOrRevertDraftName(_surface.State.WorldMap, _exploration.Archive);
+        WorldMapInputController.CommitOrRevertDraftName(_surface.State.WorldMap, _exploration.Archive.Pins);
         _surface.State.WorldMap.IsEditingPinName = false;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(width, height);
-        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, _exploration.Archive, _surface.State.WorldMap);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, _exploration.Archive, _exploration.Archive.Pins, _surface.State.WorldMap);
         targets.Add(layout.BrowseModeButton);
         for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
         {

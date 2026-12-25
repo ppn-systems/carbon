@@ -50,7 +50,7 @@ public sealed class WorldMapTests
             world.TryGetChunk(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
             archive.Chunks.IsExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
 
-            MapPinEntry? pin = archive.AddPin(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);
+            MapPinEntry? pin = archive.Pins.Add(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);
             pin.Should().NotBeNull();
             archive.TrySave(force: true);
 
@@ -59,7 +59,7 @@ public sealed class WorldMapTests
             reloaded.BindWorld(9001UL, "Aria");
             reloaded.TakeLoadedMap(wait: true);
             reloaded.Chunks.IsExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
-            reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
+            reloaded.Pins.All.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
             reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
             target.TileY.Should().BeApproximately(-18.25f, 0.01f);
@@ -90,14 +90,14 @@ public sealed class WorldMapTests
         WorldMapUiState mapUi = new() { ArmedPinIcon = MapPinIconKind.Treasure };
 
         // Placing pin with chosen icon and editing its name
-        MapPinEntry? pin = archive.AddPin(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
+        MapPinEntry? pin = archive.Pins.Add(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
         pin.Should().NotBeNull();
         mapUi.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
         mapUi.PinName.Text.Should().BeEmpty();
 
         // Reverting when left blank keeps the previous/default name safely
-        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive);
-        archive.FindPin(pin!.Id)!.Name.Should().Be(mapUi.PreEditPinName);
+        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive.Pins);
+        archive.Pins.Find(pin!.Id)!.Name.Should().Be(mapUi.PreEditPinName);
 
         foreach (char c in "Gold Mine")
         {
@@ -105,9 +105,9 @@ public sealed class WorldMapTests
         }
 
         mapUi.PinName.Text.Should().Be("Gold Mine");
-        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive);
-        archive.FindPin(pin.Id)!.Name.Should().Be("Gold Mine");
-        archive.FindPin(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
+        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive.Pins);
+        archive.Pins.Find(pin.Id)!.Name.Should().Be("Gold Mine");
+        archive.Pins.Find(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
 
         // Far away: not arrived yet
         archive.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
@@ -119,9 +119,9 @@ public sealed class WorldMapTests
         archive.TryGetActiveTarget(out _).Should().BeFalse();
 
         // Pin remains saved until explicitly deleted
-        archive.Pins.Should().HaveCount(1);
-        archive.RemovePin(pin.Id).Should().BeTrue();
-        archive.Pins.Should().BeEmpty();
+        archive.Pins.All.Should().HaveCount(1);
+        archive.Pins.Remove(pin.Id).Should().BeTrue();
+        archive.Pins.All.Should().BeEmpty();
     }
 
     [Fact]

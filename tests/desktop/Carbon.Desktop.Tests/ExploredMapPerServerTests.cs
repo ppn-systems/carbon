@@ -108,7 +108,7 @@ public sealed class ExploredMapPerServerTests : IDisposable
     private void SavePin(string place)
     {
         ExploredMapArchive archive = this.Archive(place);
-        _ = archive.AddPin(1f, 2f, MapPinIconKind.Home, "Base");
+        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Base");
         archive.TrySave(force: true);
     }
 

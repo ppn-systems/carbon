@@ -194,6 +194,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         IVectorArtLibrary? art,
         int viewportWidth,
         ExploredMapArchive? archive = null,
+        MapPins? pins = null,
         float animTime = 0f)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -205,7 +206,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
-        _overlay.Draw(batch, in _view, world, npcs, lockedTargetNetworkId, art, in map, this.Party, this.Pings, archive, animTime);
+        _overlay.Draw(batch, in _view, world, npcs, lockedTargetNetworkId, art, in map, this.Party, this.Pings, archive, pins, animTime);
         MinimapBezelPainter.DrawGeometry(batch, in map);
     }
 

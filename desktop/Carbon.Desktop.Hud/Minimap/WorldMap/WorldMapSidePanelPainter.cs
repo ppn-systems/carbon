@@ -24,6 +24,7 @@ internal sealed class WorldMapSidePanelPainter
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         ExploredMapArchive archive,
+        MapPins pins,
         WorldMapUiState state,
         in WorldMapSidePanel panel,
         Vector2 mouse,
@@ -42,7 +43,7 @@ internal sealed class WorldMapSidePanelPainter
 
         if (panel.Kind != WorldMapInspectorKind.None)
         {
-            MapPinEntry? pin = panel.Kind == WorldMapInspectorKind.Pin ? archive.FindPin(state.SelectedPinId) : null;
+            MapPinEntry? pin = panel.Kind == WorldMapInspectorKind.Pin ? pins.Find(state.SelectedPinId) : null;
             if (pin is not null)
             {
                 RectangleF field = panel.NameField;
@@ -75,7 +76,7 @@ internal sealed class WorldMapSidePanelPainter
             }
 
             bool death = i < deathRows;
-            long subject = death ? WorldMapUiState.DeathMarker : archive.Pins[i - deathRows].Id;
+            long subject = death ? WorldMapUiState.DeathMarker : pins.All[i - deathRows].Id;
             bool chosen = death ? state.SelectedDeathMarker : !state.SelectedDeathMarker && state.SelectedPinId == subject;
             bool hover = row.Contains(mouse);
             UiRow.Draw(spriteBatch, skin, in row, hover, chosen);
@@ -96,7 +97,7 @@ internal sealed class WorldMapSidePanelPainter
         state.PinScroll.Draw(spriteBatch, skin, in scroll, panel.List.Range, mouse);
     }
 
-    public static void DrawGlyphs(GeometryBatch batch, ExploredMapArchive archive, in WorldMapSidePanel panel)
+    public static void DrawGlyphs(GeometryBatch batch, ExploredMapArchive archive, MapPins pins, in WorldMapSidePanel panel)
     {
         if (panel.Kind == WorldMapInspectorKind.Pin)
         {
@@ -122,7 +123,7 @@ internal sealed class WorldMapSidePanelPainter
             }
             else
             {
-                MapPinEntry pin = archive.Pins[i - deathRows];
+                MapPinEntry pin = pins.All[i - deathRows];
                 MapPinGlyphs.DrawPin(batch, at, pin.Icon, 5.2f, isActiveRoute: pin.Id == archive.ActivePinId);
             }
         }
@@ -134,6 +135,7 @@ internal sealed class WorldMapSidePanelPainter
         NineSliceUiSkin skin,
         BitmapFont font,
         ExploredMapArchive archive,
+        MapPins pins,
         WorldMapUiState state,
         in WorldMapSidePanel panel,
         Vector2 mouse,
@@ -149,7 +151,7 @@ internal sealed class WorldMapSidePanelPainter
 
         if (panel.Kind != WorldMapInspectorKind.None)
         {
-            this.DrawInspectorText(spriteBatch, skin, font, archive, state, in panel, mouse, pointerDown, now);
+            this.DrawInspectorText(spriteBatch, skin, font, archive, pins, state, in panel, mouse, pointerDown, now);
         }
 
         if (panel.List.Bounds.Height <= 0f)
@@ -158,7 +160,7 @@ internal sealed class WorldMapSidePanelPainter
         }
 
         string header = _header.Format(
-            "world_map.pin_list_header", new TextArg("count", archive.Pins.Count), new TextArg("max", MapPinEntry.MaxPerMap));
+            "world_map.pin_list_header", new TextArg("count", pins.Count), new TextArg("max", MapPinEntry.MaxPerMap));
         spriteBatch.DrawOutlinedString(
             font, header, new Vector2(panel.ListHead.X + 10f, panel.ListHead.Y + 8f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 
@@ -172,7 +174,7 @@ internal sealed class WorldMapSidePanelPainter
             }
 
             bool death = i < deathRows;
-            MapPinEntry? pin = death ? null : archive.Pins[i - deathRows];
+            MapPinEntry? pin = death ? null : pins.All[i - deathRows];
             string text = pin is null ? GameText.Get("world_map.death_marker") : pin.Name;
             bool routed = pin is null ? archive.IsTrackingDeath : pin.Id == archive.ActivePinId;
             float width = row.Width - 60f;
@@ -196,6 +198,7 @@ internal sealed class WorldMapSidePanelPainter
         NineSliceUiSkin skin,
         BitmapFont font,
         ExploredMapArchive archive,
+        MapPins pins,
         WorldMapUiState state,
         in WorldMapSidePanel panel,
         Vector2 mouse,
@@ -205,7 +208,7 @@ internal sealed class WorldMapSidePanelPainter
         bool death = panel.Kind == WorldMapInspectorKind.Death;
         (float tileX, float tileY) = death
             ? archive.LastDeathTile ?? default
-            : archive.FindPin(state.SelectedPinId) is { } pin ? (pin.TileX, pin.TileY) : default;
+            : pins.Find(state.SelectedPinId) is { } pin ? (pin.TileX, pin.TileY) : default;
         string coords = _coords.Get(
             ((int)MathF.Floor(tileX), (int)MathF.Floor(tileY), GameText.Current.Version),
             static k => FormatCoords(k.X, k.Y));
