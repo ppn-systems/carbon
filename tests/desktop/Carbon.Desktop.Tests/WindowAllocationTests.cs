@@ -7,6 +7,8 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Items.Enchanting;
@@ -279,6 +281,31 @@ public sealed class WindowAllocationTests : IDisposable
             HudWindowFrame frame = new(
                 _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, onARow, 0f, 1f);
             widget.Render(in frame, trader, basket, -1, 0, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void GuildVaultWindow_AllocatesNothing_WithAPointerOnALockedRoomOrTheLog(bool log, int asked)
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot[] slots = new ItemSlot[54];
+        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        GuildVaultContents vault = new(
+            2, 27, 1_840L, 1_000L, 5_000L, 3, slots, [new GuildVaultLine("Ann", GuildVaultLogKind.Donate, 0u, 100L, 5L)]);
+        GuildVaultViewState view = new() { ShowLog = log, ConfirmDonate = asked - 1 };
+        GuildVaultModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+        Vector2 pointer = log ? layout.LogRow(0).Center : layout.Rooms.SlotRect(40).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, vault, view, pointerDown: false);
         }).Should().Be(0L);
     }
 

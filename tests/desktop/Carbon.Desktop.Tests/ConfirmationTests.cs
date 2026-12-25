@@ -137,8 +137,9 @@ public sealed class ConfirmationTests : IDisposable
         _session.Social = social;
         GuildVaultInteraction vault = new(_session, _hud, _clock);
         _state.GuildVault = Vault(next: 35_000L);
-        (float ox, float oy) = GuildVaultLayout.Origin(Width, Height);
-        void Click() => vault.HandleWindowInput(At(GuildVaultLayout.DonateRect(ox, oy, 2)), Width, Height);
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+        // The next level's button asks; Confirm, across the first two places, answers.
+        void Click() => vault.HandleWindowInput(At(_state.GuildVaultView.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height);
 
         this.DoubleClick(Click);
         _state.GuildVault = Vault(next: 90_000L);

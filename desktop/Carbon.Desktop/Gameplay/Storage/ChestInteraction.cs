@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Storage;
@@ -100,10 +101,11 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
             return;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
+        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        Vector2 mouse = canvas.Mouse;
         bool released = _wasDown && !input.LeftMouseDown;
         _wasDown = input.LeftMouseDown;
-        ChestLayout layout = ChestLayout.For(width, height, chest.Capacity);
+        ChestLayout layout = ChestLayout.For(canvas.Width, canvas.Height, chest.Capacity);
         ChestTarget target = layout.HitTest(mouse, out int index);
         if (input.RightClickPressed)
         {

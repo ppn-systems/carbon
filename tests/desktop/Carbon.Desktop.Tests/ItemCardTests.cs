@@ -187,9 +187,8 @@ public sealed class ItemCardTests
                     Center(ChestLayout.For(1280, 720).BagRect(0)), chest, world, 1280, 720, out item, out _, out slot);
                 break;
             case Window.GuildVault:
-                (float vx, float vy) = GuildVaultLayout.Origin(1280, 720);
                 found = GuildVaultModalWidget.TryGetHovered(
-                    Center(GuildVaultLayout.BagRect(vx, vy, 0)),
+                    Center(GuildVaultLayout.For(1280, 720).Bag.SlotRect(0)),
                     new GuildVaultContents(2, 54, 0L, 0L, 1L, 5, new ItemSlot[54], []), world, 1280, 720, out item, out _, out slot);
                 break;
             case Window.PlayerTrade:
@@ -234,9 +233,8 @@ public sealed class ItemCardTests
             case Window.GuildVault:
                 ItemSlot[] vaultSlots = new ItemSlot[54];
                 vaultSlots[0] = hovered;
-                (float vx, float vy) = GuildVaultLayout.Origin(1280, 720);
                 found = GuildVaultModalWidget.TryGetHovered(
-                    Center(GuildVaultLayout.VaultRect(vx, vy, 0)), new GuildVaultContents(2, 54, 0L, 0L, 1L, 5, vaultSlots, []), world, 1280, 720,
+                    Center(GuildVaultLayout.For(1280, 720).Rooms.SlotRect(0)), new GuildVaultContents(2, 54, 0L, 0L, 1L, 5, vaultSlots, []), world, 1280, 720,
                     out item, out _, out slot);
                 break;
             case Window.Auction:

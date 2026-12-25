@@ -219,10 +219,10 @@ public sealed class PriceLineFitTests
 
         // The last vault level of economy.json.
         string vault = AuctionText.Gold(150_000L);
-        float donate = GuildVaultLayout.DonateRect(0f, 0f, 0).Width - UiMetrics.Space2;
-        yield return (Format("guild_vault.donate", "gold", vault), donate, Body);
-        yield return (Format("guild_vault.donate_rest", "gold", vault), donate, Body);
-        yield return (Format("guild_vault.donate_confirm", "gold", vault), donate, Body);
+        GuildVaultLayout donation = GuildVaultLayout.For(1280, 720);
+        yield return (Format("guild_vault.donate", "gold", "1,000"), donation.Donate(1).Width - UiMetrics.Space2, Body);
+        yield return (Format("guild_vault.donate_rest", "gold", vault), donation.Donate(2).Width - UiMetrics.Space2, Body);
+        yield return (Format("guild_vault.donate_confirm", "gold", vault), donation.Confirm.Width - UiMetrics.Space2, Body);
 
         float spin = LuckyWheelModalWidget.GetSingleSpinButtonRect(0f, 0f).Width - UiMetrics.Space2;
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);

@@ -27,29 +27,66 @@ public sealed class GuildVaultNightGlassTests
     [Fact]
     public void CloseButton_AtTheSharedFramePlace_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = GuildVaultLayout.Origin(Width, Height);
-        RectangleF close = UiWindowFrame.CloseRect(new RectangleF(ox, oy, GuildVaultLayout.PanelW, GuildVaultLayout.PanelH));
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+        RectangleF close = UiWindowFrame.CloseRect(layout.Window);
 
-        GuildVaultLayout.CloseRect(ox, oy).Should().Be(close);
-        GuildVaultLayout.HitTest(new Vector2(close.X + 1f, close.Y + 1f), Width, Height, log: false, out _)
-            .Should().Be(GuildVaultTarget.Close);
+        layout.Close.Should().Be(close);
+        layout.HitTest(new Vector2(close.X + 1f, close.Y + 1f), log: false, confirming: -1, out _).Should().Be(GuildVaultTarget.Close);
     }
+
+    [Fact]
+    public void TheWindow_FitsTheCanvas_AndNothingOfItOverlaps()
+    {
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+
+        layout.Window.Should().Be(new RectangleF(434f, 23f, 412f, 674f));
+        layout.Rooms.SlotRect(53).Bottom.Should().BeLessThanOrEqualTo(layout.Body.Bottom - 12f);
+        layout.LogRow(GuildVaultLayout.LogRows - 1).Bottom.Should().BeLessThanOrEqualTo(layout.Body.Bottom);
+        layout.Bag.Card.Bottom.Should().Be(layout.Window.Bottom - 16f);
+        layout.Donate(2).Right.Should().BeLessThanOrEqualTo(layout.Level.Right - 12f);
+    }
+
+    [Fact]
+    public void WhileADonationIsAskedAbout_OnlyConfirmAndCancelStandThere()
+    {
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+        Vector2 second = layout.Donate(1).Center;
+
+        layout.HitTest(second, log: false, confirming: -1, out int asked).Should().Be(GuildVaultTarget.Donate);
+        layout.HitTest(second, log: false, confirming: 0, out int confirmed).Should().Be(GuildVaultTarget.Donate);
+        layout.HitTest(layout.Cancel.Center, log: false, confirming: 0, out _).Should().Be(GuildVaultTarget.Cancel);
+        asked.Should().Be(1);
+        confirmed.Should().Be(0, "Confirm sends the donation that was asked about, wherever it was pressed");
+    }
+
+    [Theory]
+    [InlineData(1, 18, 18, 2)]
+    [InlineData(1, 18, 53, 5)]
+    [InlineData(2, 27, 27, 3)]
+    [InlineData(4, 45, 53, 5)]
+    public void ALockedRoom_TellsTheLevelThatOpensIt(int level, int slots, int room, int expected) =>
+        GuildVaultText.OpeningLevel(new GuildVaultContents((byte)level, (byte)slots, 0L, 0L, 1L, 5, new ItemSlot[54], []), room).Should().Be(expected);
+
+    [Fact]
+    public void Gold_ReadsAsInEveryOtherWindow() =>
+        GuildVaultText.DonateLabel(new GuildVaultContents(1, 18, 15L, 0L, 50_000L, 5, new ItemSlot[54], []), 2, confirming: true)
+            .Should().Contain("49,985");
 
     [Fact]
     public void CutLogLine_UnderTheCursor_GivesTheWholeLine()
     {
         GuildVaultContents vault = new(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], [new GuildVaultLine("Ann", GuildVaultLogKind.Donate, 0u, 100L, 5L)]);
-        GuildVaultLabels labels = new();
+        GuildVaultViewState view = new();
         using BitmapFont font = CreateFont();
-        labels.Refresh(vault, -1, Substitute.For<IWorldInventoryView>(), font, logWidth: 30f);
-        Vector2 onFirstRow = GuildVaultLayout.LogRowRect(0f, 0f, 0).Center;
+        view.Labels.Refresh(vault, -1, Substitute.For<IWorldInventoryView>(), font, logWidth: 30f);
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
 
-        string? full = GuildVaultModalWidget.CutLogLine(labels, 0, 0f, 0f, onFirstRow, out RectangleF row);
+        string? full = GuildVaultRoomsCard.CutLine(view, in layout, layout.LogRow(0).Center, out RectangleF row);
 
-        labels.Log[0].Should().NotBe(labels.FullLog[0]);
-        full.Should().Be(labels.FullLog[0]);
-        row.Should().Be(GuildVaultLayout.LogRowRect(0f, 0f, 0));
-        GuildVaultModalWidget.CutLogLine(labels, 0, 0f, 0f, null, out _).Should().BeNull();
+        view.Labels.Log[0].Should().NotBe(view.Labels.FullLog[0]);
+        full.Should().Be(view.Labels.FullLog[0]);
+        row.Should().Be(layout.LogRow(0));
+        GuildVaultRoomsCard.CutLine(view, in layout, null, out _).Should().BeNull();
     }
 
     private static BitmapFont CreateFont()

@@ -97,7 +97,7 @@ internal static class SceneCheck
         "quests" or "elder" => state.ShowQuestModal,
         "inventory" or "character" or "skills" or "crafting" => state.ShowPlayerModal,
         "creative" => state.ShowPlayerModal && state.IsCreativeMode,
-        "vault" or "vault_log" => state.GuildVault is not null,
+        "vault" or "vault_log" or "vault_donate" => state.GuildVault is not null,
         "wheel" => state.ShowLuckyWheelModal,
         "codex_compendium" or "codex_bestiary" => state.ShowCodexModal,
         "bounty" => state.ShowBountyBoardModal,

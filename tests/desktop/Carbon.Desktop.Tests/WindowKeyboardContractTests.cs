@@ -248,8 +248,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Social = social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
         _state.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []);
-        (float ox, float oy) = GuildVaultLayout.Origin(Width, Height);
-        RectangleF cell = GuildVaultLayout.BagRect(ox, oy, 0);
+        RectangleF cell = GuildVaultLayout.For(Width, Height).Bag.SlotRect(0);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
 
         interaction.HandleWindowInput(
