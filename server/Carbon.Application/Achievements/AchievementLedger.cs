@@ -82,21 +82,11 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         lock (_gate)
         {
             entry = this.EntryLocked(characterId);
-            int index = (int)counter;
-            if (entry.IsCreative)
-            {
-                // Creative Mode gives nothing; the entry is still loaded so the chosen title shows.
-            }
-            else if (!entry.IsLoaded)
-            {
-                entry.Seeds[index] = Math.Max(entry.Seeds[index], value);
-            }
-            else if (entry.Progress.Reach(counter, value))
+            if (entry.Tally.Hold(counter, value))
             {
                 entry.IsDirty = true;
-                _ = entry.Progress.Earn(counter);
                 connectionId = entry.ConnectionId;
-                title = entry.Progress.TitleId;
+                title = entry.Tally.Progress.TitleId;
                 (counters, earned) = Snapshot(entry);
             }
         }
@@ -115,7 +105,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     {
         lock (_gate)
         {
-            this.EntryLocked(characterId).IsCreative = creative;
+            this.EntryLocked(characterId).Tally.IsCreative = creative;
         }
     }
 
@@ -149,17 +139,17 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
             _online[connectionId] = entry;
             foreach (AchievementEntry online in _online.Values)
             {
-                if (online.Progress.TitleId.Length > 0)
+                if (online.Tally.Progress.TitleId.Length > 0)
                 {
                     names.Add(online.Name);
-                    titles.Add(online.Progress.TitleId);
+                    titles.Add(online.Tally.Progress.TitleId);
                 }
             }
 
-            if (entry.IsLoaded)
+            if (entry.Tally.IsLoaded)
             {
                 (counters, earned) = Snapshot(entry);
-                if (entry.Progress.TitleId.Length > 0)
+                if (entry.Tally.Progress.TitleId.Length > 0)
                 {
                     others = this.OthersLocked(connectionId);
                 }
@@ -169,10 +159,10 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         _sink.SendPlayerTitles([connectionId], replace: true, [.. names], [.. titles]);
         if (counters is not null)
         {
-            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, entry.Progress.TitleId, counters, earned);
+            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, entry.Tally.Progress.TitleId, counters, earned);
             if (others.Length > 0)
             {
-                _sink.SendPlayerTitles(others, replace: false, [characterName], [entry.Progress.TitleId]);
+                _sink.SendPlayerTitles(others, replace: false, [characterName], [entry.Tally.Progress.TitleId]);
             }
         }
 
@@ -213,17 +203,17 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
                 return;
             }
 
-            if (!entry.IsLoaded)
+            if (!entry.Tally.IsLoaded)
             {
                 result = AchievementResult.NotReady;
             }
-            else if (action == AchievementAction.SelectTitle && !string.Equals(entry.Progress.TitleId, titleId, StringComparison.Ordinal))
+            else if (action == AchievementAction.SelectTitle)
             {
-                if (!entry.Progress.TrySelectTitle(titleId))
+                if (!entry.Tally.TrySelectTitle(titleId, out bool changed))
                 {
                     result = AchievementResult.NotEarned;
                 }
-                else
+                else if (changed)
                 {
                     entry.IsDirty = true;
                     name = entry.Name;
@@ -232,7 +222,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
             }
 
             (counters, earned) = Snapshot(entry);
-            title = entry.Progress.TitleId;
+            title = entry.Tally.Progress.TitleId;
         }
 
         _sink.SendAchievementStatus(connectionId, isReply: true, result, title, counters, earned);
@@ -261,7 +251,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         {
             foreach (AchievementEntry entry in _entries.Values)
             {
-                if (!entry.IsLoaded)
+                if (!entry.Tally.IsLoaded)
                 {
                     unloaded.Add(entry);
                 }
@@ -280,9 +270,9 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
             _saving.Clear();
             foreach (AchievementEntry entry in _entries.Values)
             {
-                if (entry.IsLoaded && entry.IsDirty)
+                if (entry.Tally.IsLoaded && entry.IsDirty)
                 {
-                    _saving.Add(AchievementRecordText.Write(entry.CharacterId, entry.Progress));
+                    _saving.Add(AchievementRecordText.Write(entry.CharacterId, entry.Tally.Progress));
                     entry.IsDirty = false;
                 }
             }
@@ -321,7 +311,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
             List<Guid> gone = [];
             foreach (AchievementEntry entry in _entries.Values)
             {
-                if (entry.ConnectionId == 0UL && entry.IsLoaded && !entry.IsDirty)
+                if (entry.ConnectionId == 0UL && entry.Tally.IsLoaded && !entry.IsDirty)
                 {
                     gone.Add(entry.CharacterId);
                 }
@@ -337,23 +327,16 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     private void Record(Guid characterId, AchievementCounter counter, uint amount, bool sum)
     {
         AchievementEntry entry;
-        List<AchievementDefinition>? earned = null;
+        List<AchievementDefinition>? earned;
         lock (_gate)
         {
             entry = this.EntryLocked(characterId);
-            if (entry.IsCreative || amount == 0U)
+            if (!entry.Tally.Counts(amount))
             {
                 return;
             }
 
-            if (sum ? entry.Progress.Add(counter, amount) : entry.Progress.Reach(counter, amount))
-            {
-                entry.IsDirty = true;
-                if (entry.IsLoaded)
-                {
-                    earned = entry.Progress.Earn(counter);
-                }
-            }
+            entry.IsDirty |= entry.Tally.Count(counter, amount, sum, out earned);
         }
 
         if (earned is not null)
@@ -368,7 +351,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     {
         lock (_gate)
         {
-            if (entry.IsLoaded || entry.IsLoading)
+            if (entry.Tally.IsLoaded || entry.IsLoading)
             {
                 return;
             }
@@ -421,14 +404,11 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         ulong[] others = [];
         lock (_gate)
         {
-            // History was earned before this session: Creative Mode must not drop it, because it is read only once.
-            ReadOnlySpan<uint> seeds = entry.IsCreative ? default : entry.Seeds;
-            earned = entry.Progress.Merge(saved, seeds, history, out bool changed);
+            earned = entry.Tally.Load(saved, history, out bool changed);
             entry.IsDirty |= changed;
-            entry.IsLoaded = true;
             entry.IsLoading = false;
             connectionId = entry.ConnectionId;
-            title = entry.Progress.TitleId;
+            title = entry.Tally.Progress.TitleId;
             (counters, ids) = Snapshot(entry);
             if (connectionId != 0UL && title.Length > 0)
             {
@@ -462,7 +442,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         {
             connectionId = entry.ConnectionId;
             name = entry.Name;
-            title = entry.Progress.TitleId;
+            title = entry.Tally.Progress.TitleId;
             (counters, ids) = Snapshot(entry);
         }
 
@@ -500,7 +480,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     }
 
     private static (uint[] Counters, string[] Earned) Snapshot(AchievementEntry entry) =>
-        ([.. entry.Progress.Counters], entry.Progress.EarnedIds());
+        ([.. entry.Tally.Progress.Counters], entry.Tally.Progress.EarnedIds());
 
     private ulong[] OthersLocked(ulong connectionId)
     {

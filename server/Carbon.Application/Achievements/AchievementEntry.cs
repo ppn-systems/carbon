@@ -14,17 +14,9 @@ internal sealed class AchievementEntry(Guid characterId, AchievementCatalog cata
 
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Progress; before <see cref="IsLoaded"/> only what happened since the entry was made.</summary>
-    public AchievementProgress Progress { get; } = new(catalog);
-
-    /// <summary>Values already held, waiting for the load.</summary>
-    public uint[] Seeds { get; } = new uint[AchievementCatalog.CounterCount];
-
-    public bool IsLoaded { get; set; }
+    public AchievementTally Tally { get; } = new(catalog);
 
     public bool IsLoading { get; set; }
 
     public bool IsDirty { get; set; }
-
-    public bool IsCreative { get; set; }
 }
