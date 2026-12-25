@@ -35,6 +35,12 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Travel;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
@@ -48,6 +54,8 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
@@ -128,6 +136,45 @@ public sealed class WindowAllocationTests : IDisposable
         CodexModalState state = new() { ActiveTab = CodexModalTab.Compendium, SelectedCompendiumItemId = (ushort)recipe.Output.ItemId };
 
         this.Allocated(() => this.DrawCodex(state)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void WorldMap_AHoveredPinRow_AllocatesNothing()
+    {
+        _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
+        ExploredMapArchive archive = new();
+        _ = archive.AddPin(30f, 30f, MapPinIconKind.Home, "Camp");
+        MapPinEntry pin = archive.AddPin(-20f, 12f, MapPinIconKind.Treasure, "A long name that the row cuts")!;
+        archive.RecordDeathMarker(new Vector2(64f, 64f), 16f);
+        WorldMapUiState state = new() { ShowLegend = true };
+        state.SelectPin(pin);
+        WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
+        WorldMapSidePanel.For(in layout, archive, state).List.TryGetRect(1, out RectangleF row).Should().BeTrue();
+        Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0f, Width, Height, 0f, -1f, 1f);
+        GameFontSet fonts = _fonts ??= new GameFontSet(_font);
+        using WorldMapModalWidget map = new(_device);
+
+        this.Allocated(() => map.Render(_sprites, _geometry, projection, _skin, fonts, _world, archive, state, Width, Height, row.Center))
+            .Should().Be(0L);
+    }
+
+    [Fact]
+    public void Waystone_AHoveredRow_AllocatesNothing()
+    {
+        HudUiState state = new();
+        state.OpenWaystone(12, 12);
+        using (WaystoneList list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
+        {
+            _world.Travel.OnWaystoneList(list);
+        }
+
+        WaystoneModalWidget widget = new();
+        Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0f, Width, Height, 0f, -1f, 1f);
+        RectangleF panel = WaystoneWindowLayout.Panel(Width, Height);
+        Vector2 over = WaystoneWindowLayout.Row(in panel, 1).Center;
+
+        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world, "overworld", state, Width, Height, over, false))
+            .Should().Be(0L);
     }
 
     [Fact]

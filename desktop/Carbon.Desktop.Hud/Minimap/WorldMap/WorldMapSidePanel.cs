@@ -37,8 +37,8 @@ internal readonly struct WorldMapSidePanel
         this.Inspector = new RectangleF(x, y, Width, inspector);
         float room = layout.MapStatusStrip.Y - UiMetrics.Space2 - this.Inspector.Bottom - ListHeadHeight - Pad;
         range.Resize(range.Total, UiRowList.Fitting(room, RowHeight, RowPitch));
-        int drawn = Math.Min(range.Visible, range.Total - range.First);
-        float rows = drawn > 0 ? ListHeadHeight + (range.Visible * RowPitch) - (RowPitch - RowHeight) + Pad : 0f;
+        int drawn = Math.Min(range.Visible, range.Total); // A short list makes a short panel.
+        float rows = drawn > 0 ? ListHeadHeight + (drawn * RowPitch) - (RowPitch - RowHeight) + Pad : 0f;
         this.ListHead = new RectangleF(x, this.Inspector.Bottom, Width, drawn > 0 ? ListHeadHeight : 0f);
         float rowWidth = Width - (Pad * 2f) - (range.IsScrollable ? UiScrollBar.Width + UiMetrics.Space1 : 0f);
         this.List = new UiRowList(new RectangleF(x + Pad, this.ListHead.Bottom, rowWidth, MathF.Max(0f, rows - ListHeadHeight - Pad)), RowHeight, RowPitch, range);
