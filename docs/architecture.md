@@ -24,7 +24,7 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `ISpawnedMonsterRules` | Says what a new monster is to the world, and announces a boss | world |
 | `IMonsterBlowReactions` | Answers a monster's blow beyond its damage | world |
 | `IKillClaims` | Takes the blows and kills that other rules pay | world |
-| `IKillSharing` | Shares a monster's worth with a party and a taming | world |
+| `IKillSharing` | Shares a monster's worth with a party | world |
 | `IKillSpoils` | Gives what a kill leaves besides its loot table | world |
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |

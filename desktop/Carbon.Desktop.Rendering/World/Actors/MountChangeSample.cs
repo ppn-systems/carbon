@@ -22,7 +22,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <param name="Dust">Age of the dust, 0 to 1, or negative.</param>
 internal readonly record struct MountChangeSample(
     MountChangeKind Kind,
-    CompiledMountArt Mount,
+    CompiledRideArt Mount,
     Vector2 Foot,
     Direction8 Facing,
     float Alpha,

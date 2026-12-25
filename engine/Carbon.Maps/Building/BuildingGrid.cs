@@ -114,6 +114,17 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <summary>
+    /// Gets whether the tile carries an unbroken bridge deck, which movement crosses whatever the ground below is.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <returns><c>true</c> on a bridge.</returns>
+    public bool IsBridgeAt(int worldTileX, int worldTileY) =>
+        this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+        !structure.IsDestroyed &&
+        structure.Type == StructureKind.WoodBridge;
+
+    /// <summary>
     /// Gets a snapshot enumerable of all placed structures and their coordinates.
     /// </summary>
     public IEnumerable<KeyValuePair<(int X, int Y), StructureTile>> PlacedStructures => _structures;

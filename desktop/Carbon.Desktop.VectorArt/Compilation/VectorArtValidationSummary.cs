@@ -13,7 +13,7 @@ namespace Carbon.Desktop.VectorArt.Compilation;
 /// <param name="PropsValidated">Count of natural prop/tree blueprints validated.</param>
 /// <param name="BiomesValidated">Count of biome blueprints validated.</param>
 /// <param name="StructuresValidated">Count of structure blueprints validated.</param>
-/// <param name="MountsValidated">Count of mounts validated.</param>
+/// <param name="RidesValidated">Count of mounts and boats validated.</param>
 /// <param name="RasterImagesFound">Count of unexpected raster image files (<c>.png</c>/<c>.jpg</c>) found inside the art folder.</param>
 public readonly record struct VectorArtValidationSummary(
     int CharactersValidated,
@@ -23,5 +23,5 @@ public readonly record struct VectorArtValidationSummary(
     int PropsValidated,
     int BiomesValidated,
     int StructuresValidated,
-    int MountsValidated,
+    int RidesValidated,
     int RasterImagesFound);

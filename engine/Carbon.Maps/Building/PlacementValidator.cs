@@ -18,20 +18,20 @@ internal sealed class PlacementValidator
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly IConstructionEnvironment _environment;
-    private readonly IBuildPermissions _permissions;
+    private readonly BuildAuthority _authority;
 
     public PlacementValidator(
         BuildingGrid grid,
         ConstructionLedger ledger,
         StructureCatalog catalog,
         IConstructionEnvironment environment,
-        IBuildPermissions permissions)
+        BuildAuthority authority)
     {
         _grid = grid;
         _ledger = ledger;
         _catalog = catalog;
         _environment = environment;
-        _permissions = permissions;
+        _authority = authority;
     }
 
     public StructureRotation AdjustDoorRotation(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
@@ -59,7 +59,7 @@ internal sealed class PlacementValidator
         int worldTileY,
         StructureKind type,
         StructureRotation rotation,
-        ulong? actorId,
+        BuildActor? actor,
         out bool isReplacement)
     {
         isReplacement = false;
@@ -84,7 +84,7 @@ internal sealed class PlacementValidator
         {
             for (int dx = 0; dx < width; dx++)
             {
-                BuildOutcomeCode code = this.ValidateTile(definition, worldTileX + dx, worldTileY + dy, anchorHeight, width, height, actorId, out bool tileReplacement);
+                BuildOutcomeCode code = this.ValidateTile(definition, worldTileX + dx, worldTileY + dy, anchorHeight, width, height, actor, out bool tileReplacement);
                 if (code != BuildOutcomeCode.Ok)
                 {
                     return code;
@@ -145,9 +145,10 @@ internal sealed class PlacementValidator
             return false;
         }
 
-        if (!_permissions.CanModify(actor.ActorId, site.OwnerId))
+        BuildOutcomeCode right = _authority.Judge(actor, site.OwnerId, anchorX, anchorY, site.Width, site.Height);
+        if (right != BuildOutcomeCode.Ok)
         {
-            failure = new BuildMutationOutcome(BuildOutcomeCode.PermissionDenied, site.Stage, anchorX, anchorY, site.Width, site.Height, 0f);
+            failure = new BuildMutationOutcome(right, site.Stage, anchorX, anchorY, site.Width, site.Height, 0f);
             return false;
         }
 
@@ -191,7 +192,7 @@ internal sealed class PlacementValidator
         byte anchorHeight,
         int width,
         int height,
-        ulong? actorId,
+        BuildActor? actor,
         out bool tileReplacement)
     {
         tileReplacement = false;
@@ -243,7 +244,7 @@ internal sealed class PlacementValidator
             if (!hasFloor || definition.Category == StructureCategory.Floor)
             {
                 if (width == 1 && height == 1 && existing.Type != definition.Type &&
-                    this.CanReplaceExisting(definition, existing, x, y, actorId, out BuildOutcomeCode denyCode))
+                    this.CanReplaceExisting(definition, existing, x, y, actor, out BuildOutcomeCode denyCode))
                 {
                     if (denyCode != BuildOutcomeCode.Ok)
                     {
@@ -257,6 +258,13 @@ internal sealed class PlacementValidator
                     return BuildOutcomeCode.BlockedByExistingStructure;
                 }
             }
+        }
+
+        // ADR-136 D4: only who has the right builds on the floor of another.
+        if (hasFloor && definition.Category != StructureCategory.Floor && actor is { } builder &&
+            _authority.Judge(builder, _authority.FloorOwnerAt(x, y), floorOwnerId: 0UL) is BuildOutcomeCode floorDenied and not BuildOutcomeCode.Ok)
+        {
+            return floorDenied;
         }
 
         if (_environment.HasSolidProp(x, y))
@@ -282,7 +290,7 @@ internal sealed class PlacementValidator
         in StructureTile existing,
         int x,
         int y,
-        ulong? actorId,
+        BuildActor? actor,
         out BuildOutcomeCode denyCode)
     {
         denyCode = BuildOutcomeCode.Ok;
@@ -295,9 +303,9 @@ internal sealed class PlacementValidator
             return false;
         }
 
-        if (actorId is ulong actor && _ledger.TryGetRecord(x, y, out StructureRecord rec) && !_permissions.CanModify(actor, rec.OwnerId))
+        if (actor is { } changer && _ledger.TryGetRecord(x, y, out StructureRecord rec))
         {
-            denyCode = BuildOutcomeCode.PermissionDenied;
+            denyCode = _authority.Judge(changer, rec.OwnerId, x, y, 1, 1);
         }
 
         return true;
