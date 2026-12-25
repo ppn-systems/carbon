@@ -19,7 +19,7 @@ public sealed class LocalizerTests
     {
         TextTemplate.TryParse("{name} picked up {count} coins", out TextTemplate template, out string? error).Should().BeTrue(error);
 
-        string text = template.Format(new TextArg("count", 12), new TextArg("name", "Hero"));
+        string text = template.Format(NumberText.English, new TextArg("count", 12), new TextArg("name", "Hero"));
 
         text.Should().Be("Hero picked up 12 coins");
         template.Placeholders.Should().Equal(["name", "count"]);
@@ -30,7 +30,7 @@ public sealed class LocalizerTests
     {
         TextTemplate.TryParse("{{not}} a {value}", out TextTemplate template, out _).Should().BeTrue();
 
-        template.Format(new TextArg("value", "slot")).Should().Be("{not} a slot");
+        template.Format(NumberText.English, new TextArg("value", "slot")).Should().Be("{not} a slot");
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class LocalizerTests
         TextTemplate.TryParse("Not enough Mana!", out TextTemplate template, out _).Should().BeTrue();
 
         template.LiteralText.Should().Be("Not enough Mana!");
-        template.Format().Should().BeSameAs(template.LiteralText, "a placeholder-free value is returned as the string stored at load");
+        template.Format(NumberText.English).Should().BeSameAs(template.LiteralText, "a placeholder-free value is returned as the string stored at load");
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class LocalizerTests
     {
         TextTemplate.TryParse("Hello {name}", out TextTemplate template, out _).Should().BeTrue();
 
-        template.Format().Should().Be("Hello {name}");
+        template.Format(NumberText.English).Should().Be("Hello {name}");
     }
 
     [Theory]
@@ -202,7 +202,7 @@ public sealed class LocalizerTests
     {
         TextTemplate.TryParse("CD {cd}s", out TextTemplate template, out _).Should().BeTrue();
 
-        template.Format(new TextArg("cd", value, decimals)).Should().Be($"CD {expected}s");
+        template.Format(NumberText.English, new TextArg("cd", value, decimals)).Should().Be($"CD {expected}s");
         new TextArg("cd", value, decimals).ToString().Should().Be(expected);
     }
 

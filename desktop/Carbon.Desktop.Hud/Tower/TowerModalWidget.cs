@@ -176,13 +176,13 @@ internal sealed class TowerModalWidget
             return;
         }
 
-        string best = _best.Get((view.HighestFloor, version), static k => GameText.Format("tower.best", new TextArg("floor", k.Floor)));
+        string best = _best.Get((view.HighestFloor, version), static k => GameText.Format("tower.best", TextArg.Ungrouped("floor", k.Floor)));
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, best, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("tower.start"), new Vector2(x, panel.Y + 66f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         for (int i = 0; i < TowerRules.MilestoneCount; i++)
         {
             RectangleF start = TowerWindowLayout.Start(in panel, i);
-            string number = _floors[i].Get((StartFloor(i), GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Floor));
+            string number = _floors[i].Get((StartFloor(i), GameText.Current.Version), static k => NumberText.Ungrouped(k.Floor));
             bool open = TowerRules.CanStartAt(StartFloor(i), view.HighestFloor);
             UiButton.DrawLabel(spriteBatch, font, number, in start, UiButton.Resolve(in start, f.Mouse, pointerDown, open));
         }
@@ -192,7 +192,7 @@ internal sealed class TowerModalWidget
         {
             RectangleF row = TowerWindowLayout.Row(in panel, i);
             int floor = (i + 1) * TowerRules.MilestoneFloors;
-            string title = _titles[i].Get((floor, version), static k => GameText.Format("tower.floor", new TextArg("floor", k.Floor)));
+            string title = _titles[i].Get((floor, version), static k => GameText.Format("tower.floor", TextArg.Ungrouped("floor", k.Floor)));
             RectangleF line = TowerWindowLayout.Reward(in row);
             UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, title, new Vector2(row.X + UiMetrics.CardInset, MathF.Floor(row.Center.Y - (font.LineHeight * UiMetrics.BodyScale * 0.5f))),

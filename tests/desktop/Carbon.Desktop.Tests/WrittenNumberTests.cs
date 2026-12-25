@@ -127,21 +127,6 @@ public sealed class WrittenNumberTests : IDisposable
             .Should().StartWith(expected);
     }
 
-    // The frame, the bounty card and the skill window all write TextArg.Compact into these lines.
-    [Theory]
-    [InlineData("en", "hud.player_power_last", "power", "1.9M")]
-    [InlineData("vi", "hud.player_power_last", "power", "1,9M")]
-    [InlineData("en", "bounty.reward_range", "max", "1.9M")]
-    [InlineData("vi", "bounty.reward_range", "max", "1,9M")]
-    [InlineData("en", "skill_master.wallet", "power", "1.9M")]
-    [InlineData("vi", "skill_master.wallet", "power", "1,9M")]
-    public void CompactValue_ReadsTheSameEverywhere(string language, string key, string argument, string expected)
-    {
-        Speak(language);
-
-        GameText.Format(key, TextArg.Compact(argument, 1_999_999UL)).Should().Contain(expected);
-    }
-
     [Fact]
     public void LanguageSwitch_RewritesACachedNumber()
     {

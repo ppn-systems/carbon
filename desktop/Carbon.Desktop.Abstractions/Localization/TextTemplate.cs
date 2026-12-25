@@ -135,16 +135,12 @@ public sealed class TextTemplate
     }
 
     /// <summary>
-    /// Substitutes <paramref name="args"/> into the placeholders. A placeholder without a matching argument is kept as <c>{name}</c>.
+    /// Substitutes <paramref name="args"/> into the placeholders, writing numbers with the marks of a language. A placeholder
+    /// without a matching argument is kept as <c>{name}</c>.
     /// </summary>
-    /// <param name="args">Named arguments.</param>
-    /// <returns>The formatted text (the cached literal when there are no placeholders).</returns>
-    public string Format(params ReadOnlySpan<TextArg> args) => this.Format(NumberText.English, args);
-
-    /// <summary>Formats like <see cref="Format(ReadOnlySpan{TextArg})"/>, writing numbers with the marks of a language.</summary>
     /// <param name="numbers">The number marks.</param>
     /// <param name="args">Named arguments.</param>
-    /// <returns>The formatted text.</returns>
+    /// <returns>The formatted text (the cached literal when there are no placeholders).</returns>
     public string Format(NumberText numbers, params ReadOnlySpan<TextArg> args)
     {
         ArgumentNullException.ThrowIfNull(numbers);

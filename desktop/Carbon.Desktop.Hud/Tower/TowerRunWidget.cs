@@ -69,7 +69,7 @@ internal sealed class TowerRunWidget
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
         RectangleF panel = Panel(viewportWidth, top);
-        string floor = _floor.Get((view.Floor, version), static k => GameText.Format("tower.run.floor", new TextArg("floor", k.Floor)));
+        string floor = _floor.Get((view.Floor, version), static k => GameText.Format("tower.run.floor", TextArg.Ungrouped("floor", k.Floor)));
         spriteBatch.DrawOutlinedString(font, floor, new Vector2(panel.X + 14f, panel.Y + 12f), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
         string state = _state.Get(
             (view.Phase, view.Floor, view.MonstersLeft, view.SecondsLeft, version),

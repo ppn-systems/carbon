@@ -107,12 +107,19 @@ public sealed class LocaleManifest
                 throw new IniFormatException(sourceName, 0, $"[{section}] needs both 'name' and 'fonts'");
             }
 
-            if (group is not { } groupMark || decimalMark is not { } point || groupMark == point)
+            if (group is not { } groupMark || decimalMark is not { } point)
             {
-                throw new IniFormatException(sourceName, 0, $"[{section}] needs 'group' and 'decimal', two different number marks");
+                throw new IniFormatException(sourceName, 0, $"[{section}] needs 'group' and 'decimal'");
             }
 
-            locale.Numbers = new NumberText(groupMark, point);
+            try
+            {
+                locale.Numbers = new NumberText(groupMark, point);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new IniFormatException(sourceName, 0, $"[{section}] {ex.Message}");
+            }
 
             if (locale.DisplayFonts.Count == 0)
             {
@@ -136,7 +143,7 @@ public sealed class LocaleManifest
     }
 
     private static char ParseMark(IniEntry entry, string sourceName) =>
-        entry.Value.Length == 1 && !char.IsAsciiDigit(entry.Value[0])
+        entry.Value.Length == 1
             ? entry.Value[0]
             : throw new IniFormatException(sourceName, entry.Line, $"'{entry.Key}' takes one mark, not '{entry.Value}'");
 
