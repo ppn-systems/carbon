@@ -15,10 +15,11 @@ internal static class LoadRun
     private const double FrameSeconds = 1d / 30d;
 
     /// <summary>
-    /// Sign-ins the bots start per second, first joins and reconnects together. Well under the five a second the server
-    /// allows one address, and slow enough that the password hashing of fifty registrations is not one queue.
+    /// Sign-ins the bots start per second, first joins and reconnects together. The server's request limits are per
+    /// connection and do not bound this; password hashing does, at about 0.4 s a sign-in on half the processors. Four a
+    /// second keeps that queue short on four processors.
     /// </summary>
-    private const int JoinsPerSecond = 2;
+    private const int JoinsPerSecond = 4;
 
     public static async Task<RunResult> RunAsync(LoadBotsOptions options, TextWriter log, CancellationToken ct)
     {
@@ -29,7 +30,7 @@ internal static class LoadRun
         HostProcess? started = null;
         if (options.TcpPort is null)
         {
-            started = await HostProcess.StartAsync(directory, options.ShippedRateLimits ? null : options.Bots, options.WarmupSeconds, ct).ConfigureAwait(false);
+            started = await HostProcess.StartAsync(directory, options.WarmupSeconds, ct).ConfigureAwait(false);
         }
 
         using HostProcess? host = started;

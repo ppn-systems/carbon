@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using Carbon.Abstractions.Chat;
@@ -14,11 +15,12 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Security;
 using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
+using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking;
+using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
@@ -43,7 +45,8 @@ internal static class Startup
     /// <paramref name="config"/> is the server-authoritative gameplay config (ADR-014); without one the host serves an
     /// empty manifest. Every reload that changes it pushes the new manifest to all signed-in clients. Without
     /// <paramref name="chat"/> the chat handlers are not mapped (ADR-058), and without
-    /// <paramref name="social"/> the friend and guild handlers are not mapped (ADR-060).
+    /// <paramref name="social"/> the friend and guild handlers are not mapped (ADR-060). <paramref name="probe"/> is for
+    /// tests: it sees every packet a handler is about to receive.
     /// </remarks>
     internal static NetworkApplication Build(
         HostRuntimeOptions options,
@@ -60,7 +63,8 @@ internal static class Startup
         IOnlinePlayerRoster? commandRoster = null,
         Carbon.Abstractions.Auction.IAuctionService? auction = null,
         IPartyService? party = null,
-        Carbon.Abstractions.Mail.IMailService? mail = null)
+        Carbon.Abstractions.Mail.IMailService? mail = null,
+        IPacketMiddleware<IPacket>? probe = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(authService);
@@ -98,7 +102,8 @@ internal static class Startup
             commandRoster,
             auction,
             party,
-            mail);
+            mail,
+            probe);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), options);
 
@@ -127,57 +132,55 @@ internal static class Startup
     internal static void SeedDefaultNetworkOptions(ConfigurationManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
-        bool seeded = false;
-
-        if (!ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
+        if (ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
         {
-            seeded = true;
-
-            _ = manager.Get<HostRuntimeOptions>();
-
-            _ = manager.Get<ConnectionHubOptions>();
-            manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
-
-            _ = manager.Get<NetworkSocketOptions>();
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
-
-            _ = manager.Get<DatagramOptions>();
-            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
-            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
-            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
-
-            _ = manager.Get<DatagramEngineOptions>();
-            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
-            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
-            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
-
-            _ = manager.Get<ConnectionGuardOptions>();
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxConnections), 2000);
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxPacketPerSecond), 240);
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxErrorThreshold), 50);
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.EnableProgressiveBanning), true);
-
-            _ = manager.Get<NetworkWebSocketOptions>();
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
+            return;
         }
 
+        _ = manager.Get<HostRuntimeOptions>();
+
+        _ = manager.Get<ConnectionHubOptions>();
+        manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
+
+        _ = manager.Get<NetworkSocketOptions>();
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
+
+        _ = manager.Get<DatagramOptions>();
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
+
+        _ = manager.Get<DatagramEngineOptions>();
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
+
+        _ = manager.Get<NetworkWebSocketOptions>();
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
+
+        NetworkLimitDefaults.Seed(manager);
         _ = manager.Get<SecurityOptions>();
-        if (!ContainsSection(manager.ConfigFilePath, "[Security]"))
-        {
-            manager.UpdateValue<SecurityOptions>(nameof(SecurityOptions.Pbkdf2Iterations), Pbkdf2PasswordHasher.DefaultIterations);
-            seeded = true;
-        }
 
-        if (seeded)
+        manager.Flush();
+        WarnAboutPasswordHashing(manager.ConfigFilePath);
+        manager.ReloadAll();
+    }
+
+    /// <summary>Says in the file what the package's own comment does not: what a change of the count costs.</summary>
+    private static void WarnAboutPasswordHashing(string filePath)
+    {
+        List<string> lines = [.. File.ReadAllLines(filePath)];
+        int header = lines.FindIndex(static line => line.AsSpan().Trim().SequenceEqual("[Security]"));
+        if (header >= 0)
         {
-            manager.Flush();
-            manager.ReloadAll();
+            lines.Insert(header + 1, "; Do not change Pbkdf2Iterations once accounts exist: the count is not stored with a password, so no account could sign in.");
+            File.WriteAllLines(filePath, lines);
         }
     }
 

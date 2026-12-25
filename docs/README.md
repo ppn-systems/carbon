@@ -22,7 +22,6 @@ Active design specifications, architecture decision records, balance reports, an
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
 - [gem-sockets.md](gem-sockets.md) — Sockets on weapons and armour, five gems in three levels, forge actions ([ADR-093](adr/ADR-093-gem-sockets.md)).
 - [monsters.md](monsters.md) — Land, water, and cavern creatures (`101..145`), world/crypt bosses, 4-phase attack timelines, and open-ended `1..65,535` scaling.
-- [travel-and-shrines.md](travel-and-shrines.md) — Choosing a waystone destination, crypt chest refills and ancient shrine blessings ([ADR-126](adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md)).
 - [monster-ai.md](monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [survival-needs.md](survival-needs.md) — Hunger, food spoilage, rest/beds, mood modifiers, and starvation rules.
 - [building.md](building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.
@@ -34,7 +33,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Multiplayer & Social
 
-- [server-settings.md](server-settings.md) — Server settings an operator changes: limits per client address.
+- [server-settings.md](server-settings.md) — `server.ini`: limits per client address and password hashing.
 - [death-and-leaving.md](death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
