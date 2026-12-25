@@ -1,9 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.ScreenshotTool;
 
@@ -22,13 +26,19 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private const int GiveUpFrame = 20000;
     private const float ReachTiles = 3f;
 
+    // A monster this near walks up, hits the angler and calls every cast off.
+    private const float SafeTiles = 10f;
+
     // A step on the way there would call the cast off: the player has to have stood still this long.
     private const int SettleFrames = 45;
+    private const int WalkFrames = 600;
 
     private readonly string _plan = plan ?? string.Empty;
     private readonly string _stage = (plan ?? string.Empty).Split(',')[0];
     private int _frame;
+    private readonly List<Vector2> _tried = [];
     private Vector2 _stand;
+    private int _sought;
     private bool _found;
     private bool _arrived;
     private Vector2 _last;
@@ -54,9 +64,12 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         _still = Vector2.DistanceSquared(_last, session.LocalPlayerInterpolatedPosition) < 0.01f ? _still + 1 : 0;
         _last = session.LocalPlayerInterpolatedPosition;
         // Something that walks into the angler calls the cast off: cast again once they stand still.
-        if (_cast >= 0 && _reeled < 0 && frame > _cast + SettleFrames && phase is FishingPhase.Cancelled or FishingPhase.Missed)
+        // Called off, lost or never taken up by the server: find a stand again, away from whoever did it, and cast anew.
+        if (_cast >= 0 && _reeled < 0 && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite))
         {
             (_cast, _bit) = (-1, -1);
+            (_found, _arrived) = (false, false);
+            Console.WriteLine($"[Fishing] the cast ended as {phase}: casting again");
         }
 
         if (_cast < 0 && _still < SettleFrames)
@@ -108,15 +121,35 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         if (!_found)
         {
             bool shallow = _plan.EndsWith(",shallow", StringComparison.Ordinal);
-            _found = ShoreSearch.TryFind(
-                session.ChunkWorld,
-                player,
-                shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast,
-                out _stand);
+            Func<ChunkWorld2D, Vector2, bool> shore = shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast;
+            _found = ShoreSearch.TryFind(session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at), out _stand)
+                || ShoreSearch.TryFind(session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at), out _stand);
+            _sought = _frame;
         }
 
         _arrived |= _found && Vector2.DistanceSquared(_stand, player) < 36f;
+        // The way there is a straight line: a stand it does not reach is left for another.
+        if (_found && !_arrived && _frame > _sought + WalkFrames)
+        {
+            _tried.Add(_stand);
+            _found = false;
+        }
         return _found && !_arrived ? Vector2.Normalize(_stand - player) : Vector2.Zero;
+    }
+
+    private bool IsQuiet(Vector2 at)
+    {
+        float safe = session.ChunkWorld.TileSize * SafeTiles;
+        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            if (remotes[i].Kind == EntityKind.Monster && Vector2.DistanceSquared(remotes[i].Position, at) < safe * safe)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private Vector2 Water() => _stand + new Vector2(session.ChunkWorld.TileSize * ReachTiles, 0f);
