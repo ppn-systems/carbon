@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Social;
 using Carbon.Contracts.Social;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.Host.Tests;
+namespace Carbon.Contracts.Tests;
 
 /// <summary>The guild permission matrix (ADR-060 D4).</summary>
 public sealed class GuildPermissionsTests
@@ -30,9 +29,8 @@ public sealed class GuildPermissionsTests
     [InlineData(GuildRank.Member, false)]
     [InlineData(GuildRank.Officer, false)]
     [InlineData(GuildRank.Leader, true)]
-    public void RanksLeadAndDisband_LeaderOnly(GuildRank actor, bool expected)
+    public void LeadAndDisband_LeaderOnly(GuildRank actor, bool expected)
     {
-        GuildPermissions.CanChangeRanks(actor).Should().Be(expected);
         GuildPermissions.CanTransferLead(actor).Should().Be(expected);
         GuildPermissions.CanDisband(actor).Should().Be(expected);
     }
@@ -52,5 +50,28 @@ public sealed class GuildPermissionsTests
     {
         GuildPermissions.CanEditNotice(actor).Should().Be(expected);
         GuildPermissions.CanManageApplications(actor).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(GuildRank.None, GuildRank.None, false, false)]
+    [InlineData(GuildRank.None, GuildRank.Member, false, false)]
+    [InlineData(GuildRank.None, GuildRank.Officer, false, false)]
+    [InlineData(GuildRank.None, GuildRank.Leader, false, false)]
+    [InlineData(GuildRank.Member, GuildRank.None, false, false)]
+    [InlineData(GuildRank.Member, GuildRank.Member, false, false)]
+    [InlineData(GuildRank.Member, GuildRank.Officer, false, false)]
+    [InlineData(GuildRank.Member, GuildRank.Leader, false, false)]
+    [InlineData(GuildRank.Officer, GuildRank.None, false, false)]
+    [InlineData(GuildRank.Officer, GuildRank.Member, false, false)]
+    [InlineData(GuildRank.Officer, GuildRank.Officer, false, false)]
+    [InlineData(GuildRank.Officer, GuildRank.Leader, false, false)]
+    [InlineData(GuildRank.Leader, GuildRank.None, false, false)]
+    [InlineData(GuildRank.Leader, GuildRank.Member, true, false)]
+    [InlineData(GuildRank.Leader, GuildRank.Officer, false, true)]
+    [InlineData(GuildRank.Leader, GuildRank.Leader, false, false)]
+    public void CanPromoteAndCanDemote_OnlyTheLeader_OneStep(GuildRank actor, GuildRank target, bool promote, bool demote)
+    {
+        GuildPermissions.CanPromote(actor, target).Should().Be(promote);
+        GuildPermissions.CanDemote(actor, target).Should().Be(demote);
     }
 }

@@ -225,6 +225,9 @@ worldmap_snow      | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=
 # --- farming (ADR-103): every crop at four stages, in sun and in rain; the ripe row beside the player shows the prompt ---
 farm_field_sun     | CARBON_DEBUG_FARM=1 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 farm_field_rain    | CARBON_DEBUG_FARM=1 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=rain
+# The same field standing still, as the Low preset draws it, and eight frames 1/15 s apart to see a gust pass over it.
+farm_field_low     | CARBON_DEBUG_FARM=1 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=low
+farm_wind          | CARBON_DEBUG_FARM=1 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_FRAMES=8
 
 
 # --- pets (ADR-104; CARBON_DEBUG_PETS=1 gives a new character three of them) ---

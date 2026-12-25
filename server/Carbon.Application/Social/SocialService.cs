@@ -29,13 +29,17 @@ namespace Carbon.Application.Social;
 /// out after the gate is released; system lines may be raised under it, because <see cref="ISystemNoticeService"/>
 /// only reads the chat roster and queues the send (it takes no lock this service also takes). The shared state and
 /// gate live in <see cref="SocialState"/>; friend commands run in <see cref="FriendCommands"/> and guild commands in
-/// <see cref="GuildCommands"/>, while this class keeps presence (entry, exit, guild chat recipients).
+/// <see cref="GuildFounding"/>, <see cref="GuildCommands"/> and <see cref="GuildApplicationCommands"/>, while this class keeps
+/// presence (entry, exit, guild chat recipients).
 /// </summary>
 public sealed partial class SocialService : ISocialService, IGuildChannel, IPlayerPresenceObserver, IDisposable
 {
     private readonly ISocialOutboundSink _sink;
     private readonly SocialState _state;
     private readonly FriendCommands _friends;
+    private readonly GuildRegistry _registry;
+    private readonly GuildBroadcast _broadcast;
+    private readonly GuildFounding _founding;
     private readonly GuildCommands _guilds;
     private readonly GuildDirectoryQueries _directory;
     private readonly GuildApplicationCommands _applications;
@@ -83,17 +87,21 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         ArgumentNullException.ThrowIfNull(createCostGold);
         _time = time ?? TimeProvider.System;
         _state = new SocialState(notices, store, logger ?? NullLogger.Instance, _time);
-        _directory = new GuildDirectoryQueries(_state);
+        GuildApplicationBook applications = new(_state.Saves);
+        _registry = new GuildRegistry(_state, applications);
+        _directory = new GuildDirectoryQueries(_state, _registry, applications);
+        _broadcast = new GuildBroadcast(_state, _registry, applications, _directory, sink, createCostGold);
+        GuildActorGate actors = new(_state, _registry);
         _friends = new FriendCommands(_state, rules, sink, blocks, _time);
-        _guilds = new GuildCommands(_state, rules, sink, blocks, gold, createCostGold, names, _directory, _time, vault);
+        _founding = new GuildFounding(_state, _registry, _broadcast, names, gold, createCostGold, _time);
+        _guilds = new GuildCommands(_state, rules, _registry, actors, _broadcast, blocks, names, _time, vault);
         if (vault is not null && vaultWorld is not null)
         {
-            _vault = new GuildVaultCommands(_state, sink, vault, vaultWorld, vaultConfig ?? (static () => new GuildConfig()), _time);
+            _vault = new GuildVaultCommands(_state, _registry, sink, vault, vaultWorld, vaultConfig ?? (static () => new GuildConfig()), _time);
         }
 
         ApplicantLastSeen lastSeen = new(characters, logger ?? NullLogger.Instance);
-        _applications = new GuildApplicationCommands(_state, rules, sink, _guilds, _directory, lastSeen, _time);
-        _guilds.AttachApplications(_applications);
+        _applications = new GuildApplicationCommands(_state, rules, sink, _registry, actors, applications, _broadcast, _directory, lastSeen, _time);
     }
 
     /// <summary>Gets or sets where friends and guild membership are counted (ADR-108).</summary>
@@ -104,11 +112,11 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     }
 
     /// <summary>Gets the number of guilds.</summary>
-    internal int GuildCount => _guilds.GuildCount;
+    internal int GuildCount => _registry.Count;
 
     /// <summary>Loads the saved guilds (boot, before any player enters).</summary>
     /// <param name="guilds">The guilds.</param>
-    public void LoadGuilds(IReadOnlyList<GuildRecord> guilds) => _guilds.LoadGuilds(guilds);
+    public void LoadGuilds(IReadOnlyList<GuildRecord> guilds) => _registry.Load(guilds);
 
     /// <summary>Loads pending guild join applications (boot, right after <see cref="LoadGuilds"/>).</summary>
     /// <param name="applications">The pending applications.</param>
@@ -135,19 +143,9 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
             _state.ByConnection[connectionId] = member;
             _state.ById[characterId] = member;
             _state.ByName[characterName] = member;
-            if (_state.GuildOf.TryGetValue(characterId, out Guild? guild))
+            if (_registry.TryGetGuildOfLocked(characterId, out Guild guild))
             {
-                int idx = guild.IndexOf(characterId);
-                if (idx >= 0)
-                {
-                    guild.Members[idx] = guild.Members[idx] with
-                    {
-                        Name = characterName,
-                        Power = member.Power,
-                        ClassId = classId,
-                        LastOnlineUnixSeconds = 0L,
-                    };
-                }
+                guild.Refresh(member, 0L);
             }
         }
 
@@ -187,15 +185,10 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 }
             }
 
-            if (_state.GuildOf.TryGetValue(characterId, out Guild? guild))
+            if (_registry.TryGetGuildOfLocked(characterId, out Guild guild))
             {
-                int idx = guild.IndexOf(characterId);
-                if (idx >= 0)
-                {
-                    guild.Members[idx] = guild.Members[idx] with { Power = safePower };
-                }
-
-                _guilds.CollectGuildInfosLocked(guild, infos);
+                guild.Refresh(member, 0L);
+                _broadcast.CollectGuildInfosLocked(guild, infos);
             }
         }
 
@@ -210,7 +203,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 0L);
         }
 
-        _guilds.SendInfos(infos);
+        _broadcast.SendInfos(infos);
     }
 
     /// <inheritdoc/>
@@ -251,15 +244,10 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 }
             }
 
-            if (_state.GuildOf.TryGetValue(member.CharacterId, out Guild? guild))
+            if (_registry.TryGetGuildOfLocked(member.CharacterId, out Guild guild))
             {
-                int idx = guild.IndexOf(member.CharacterId);
-                if (idx >= 0)
-                {
-                    guild.Members[idx] = guild.Members[idx] with { Power = power, ClassId = classId, LastOnlineUnixSeconds = nowUnix };
-                }
-
-                _guilds.CollectGuildInfosLocked(guild, infos);
+                guild.Refresh(member, nowUnix);
+                _broadcast.CollectGuildInfosLocked(guild, infos);
             }
         }
 
@@ -274,7 +262,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 nowUnix);
         }
 
-        _guilds.SendInfos(infos);
+        _broadcast.SendInfos(infos);
     }
 
     /// <inheritdoc/>
@@ -284,12 +272,12 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         lock (_state.Gate)
         {
             if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? member) ||
-                !_state.GuildOf.TryGetValue(member.CharacterId, out Guild? guild))
+                !_registry.TryGetGuildOfLocked(member.CharacterId, out Guild guild))
             {
                 return false;
             }
 
-            _guilds.CollectOnlineMembersLocked(guild, output);
+            _broadcast.CollectOnlineMembersLocked(guild, output);
             return true;
         }
     }
@@ -299,7 +287,24 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
 
     /// <inheritdoc/>
     public ValueTask GuildAsync(ulong connectionId, GuildAction action, string? targetName, string? guildName = null, string? guildTag = null, string? notice = null) =>
-        _guilds.HandleAsync(connectionId, action, targetName, guildName, guildTag, notice);
+        action switch
+        {
+            GuildAction.Create => _founding.CreateAsync(connectionId, guildName, guildTag),
+            GuildAction.Apply => _applications.ApplyAsync(connectionId, guildTag),
+            GuildAction.CancelApplication => _applications.CancelAsync(connectionId, guildTag),
+            GuildAction.AcceptApplication => _applications.ReviewAsync(connectionId, accept: true, targetName),
+            GuildAction.DeclineApplication => _applications.ReviewAsync(connectionId, accept: false, targetName),
+            GuildAction.None
+            or GuildAction.Invite
+            or GuildAction.Leave
+            or GuildAction.Kick
+            or GuildAction.Promote
+            or GuildAction.Demote
+            or GuildAction.TransferLeader
+            or GuildAction.Disband
+            or GuildAction.SetNotice => _guilds.HandleAsync(connectionId, action, targetName, notice),
+            _ => _guilds.HandleAsync(connectionId, action, targetName, notice),
+        };
 
     /// <inheritdoc/>
     public ValueTask RequestGuildDirectoryAsync(ulong connectionId, string? searchQuery, GuildDirectorySort sort, ushort page)
@@ -420,21 +425,21 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 }
             }
 
-            if (_state.GuildOf.TryGetValue(member.CharacterId, out Guild? guild))
+            if (_registry.TryGetGuildOfLocked(member.CharacterId, out Guild guild))
             {
                 ownTag = guild.Tag;
-                _guilds.CollectGuildInfosLocked(guild, infos);
+                _broadcast.CollectGuildInfosLocked(guild, infos);
                 if (GuildPermissions.CanManageApplications(guild.RankOf(member.CharacterId)))
                 {
-                    appView = _applications.BuildApplicationsViewLocked(guild);
+                    appView = _broadcast.BuildApplicationsViewLocked(guild);
                 }
             }
             else
             {
-                infos.Add((member.ConnectionId, _guilds.EmptyView()));
+                infos.Add((member.ConnectionId, _broadcast.EmptyInfo()));
             }
 
-            (tagNames, tagValues) = _guilds.BuildTagSnapshotLocked();
+            (tagNames, tagValues) = _broadcast.BuildTagSnapshotLocked();
             foreach (ulong connection in _state.ByConnection.Keys)
             {
                 if (connection != member.ConnectionId)
@@ -459,16 +464,16 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 0L);
         }
 
-        _guilds.SendInfos(infos);
+        _broadcast.SendInfos(infos);
         if (appView is not null)
         {
-            _sink.SendGuildApplications([member.ConnectionId], appView);
+            _broadcast.SendApplications([member.ConnectionId], appView);
         }
 
-        _sink.SendGuildTags([member.ConnectionId], replace: true, tagNames, tagValues);
-        if (ownTag.Length > 0 && everyoneElse.Count > 0)
+        _broadcast.SendTagSnapshot(member.ConnectionId, tagNames, tagValues);
+        if (ownTag.Length > 0)
         {
-            _sink.SendGuildTags(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(everyoneElse), replace: false, [member.Name], [ownTag]);
+            _broadcast.SendTag(everyoneElse, member.Name, ownTag);
         }
     }
 }
