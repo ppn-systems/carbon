@@ -46,7 +46,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
 
     private const float ActiveTabLine = 3f;
 
-    private readonly ItemCardPopup _card = new();
+    private readonly ItemCardPopup _card = new(comparesHeld: false);
     private readonly List<UiTextLine> _simpleTipLines = new(2);
 
     public bool TryHitTestSearchBox(Vector2 mousePos, in PlayerModalLayout layout, out bool clearClicked)
@@ -321,6 +321,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
     }
 
     public void HideCard() => _card.Hide();
+
+    /// <summary>Gets what the card of the catalog item under the pointer says.</summary>
+    internal ItemCardContent CardContent => _card.Content;
 
     /// <summary>Draws the tip of the hovered tab or destroy slot, or the card of the hovered catalog item.</summary>
     public void DrawCard(in HudWindowFrame frame, in PlayerModalLayout layout)

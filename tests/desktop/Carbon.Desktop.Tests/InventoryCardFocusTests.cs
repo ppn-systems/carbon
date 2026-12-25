@@ -23,6 +23,7 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -60,6 +61,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
         _world.Inner.Items.Returns(_items);
+        _world.Inner.Skills.Returns(new SyncedSkillCatalog());
         _world.Inventory[BagSlot] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
         _state.ActivePlayerTab = PlayerModalTab.Inventory;
@@ -104,6 +106,39 @@ public sealed class InventoryCardFocusTests : IDisposable
 
         Vector2 moved = new(300f, 300f);
         _hud.Input.WindowPointer(moved).Should().Be(moved);
+    }
+
+    [Fact]
+    public void ACarriedStack_StaysUnderThePointer_WhileTheKeyboardIsOnAControl()
+    {
+        _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+        Vector2 pointer = new(5f, 5f);
+
+        _state.CarriedInventorySlot = BagSlot;
+
+        _hud.Input.WindowPointer(pointer).Should().Be(pointer);
+    }
+
+    [Fact]
+    public void ACatalogWeapon_IsNotComparedWithTheOneInHand()
+    {
+        _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
+        _state.IsCreativeMode = true;
+        PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
+        CreativeCatalogPanel panel = new(_state);
+        ItemCatalogEntry[] items = [.. _state.CreativeCatalog.GetFilteredItems(_items.Rules.ItemCatalog)];
+        int sword = Array.FindIndex(items, static item => item.Id == StarterGameCatalog.IronSword);
+        sword.Should().BeGreaterThanOrEqualTo(0);
+        _state.CreativeCatalog.ScrollRow = sword / CreativeCatalogState.GridColumns;
+        RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, sword - (_state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns));
+        Vector2 pointer = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+        HudWindowFrame frame = new(
+            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
+
+        panel.DrawCard(in frame, in layout);
+
+        panel.CardContent.IsEmpty.Should().BeFalse();
+        panel.CardContent.Compares.Should().BeFalse();
     }
 
     private RectangleF Draw(Vector2? pointer)

@@ -85,11 +85,11 @@ public sealed class HudInput
 
     /// <summary>
     /// Gets where a window takes the pointer to be, in canvas units: on the focused control, so hover looks and item cards
-    /// follow the keyboard, until the pointer itself has moved.
+    /// follow the keyboard, until the pointer itself has moved. A carried stack always follows the pointer itself.
     /// </summary>
     internal Vector2? WindowPointer(Vector2? mouse)
     {
-        if (this.FocusedRect is not { } focused)
+        if (this.FocusedRect is not { } focused || _surface.State.IsCarryingStack)
         {
             return mouse;
         }
