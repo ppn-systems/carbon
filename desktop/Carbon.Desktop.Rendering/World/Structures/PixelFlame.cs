@@ -27,6 +27,11 @@ internal static class PixelFlame
     private const float EmberSeconds = 0.9f;
     private const float EmberRise = 20f;
 
+    // Where a camp fire's plume leaves its flame, in cells above the foot.
+    private const float SmokeFromCells = 15f;
+    private const float EmbersFromCells = 12f;
+    private const float EmberShift = 0.3f;
+
     // One step off the familiar ambers, so that no other art has them: the composite pass knows a flame by these colours.
     private static readonly ColorRgba[] s_layers =
     [
@@ -166,8 +171,15 @@ internal static class PixelFlame
         }
     }
 
-    /// <summary>Draws the two embers that fly up from a camp fire.</summary>
-    public static void DrawEmbers(GeometryBatch batch, Vector2 from, float cell, float time, float seed)
+    /// <summary>Draws what rises from a camp fire whose foot is at <paramref name="foot"/>: smoke at its tip, embers below it.</summary>
+    public static void DrawPlume(GeometryBatch batch, Vector2 foot, float cell, float time, float seed)
+    {
+        DrawSmoke(batch, foot - new Vector2(0f, cell * SmokeFromCells), cell, time, seed);
+        DrawEmbers(batch, foot - new Vector2(0f, cell * EmbersFromCells), cell, time, seed + EmberShift);
+    }
+
+    // The two embers that fly up from a camp fire.
+    private static void DrawEmbers(GeometryBatch batch, Vector2 from, float cell, float time, float seed)
     {
         ArgumentNullException.ThrowIfNull(batch);
         for (int i = 0; i < 2; i++)

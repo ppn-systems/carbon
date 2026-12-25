@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -256,6 +257,31 @@ public sealed class FireLightTests
                 vertices.Count.Should().BeLessThanOrEqualTo(10 * 4, $"{shape}");
             }
         }
+    }
+
+    [Fact]
+    public void CampFire_OnTheTitleScene_HasTheFlameAndPlumeOfTheWorld()
+    {
+        using GeometryCapture capture = new();
+        float cell = CampFigures.FlameLineThickness;
+        const float Time = 0.7f;
+        IReadOnlyList<VertexColor> title = capture.Draw(b => CampFigures.DrawFlame(b, Time));
+
+        IReadOnlyList<VertexColor> world = capture.Draw(b =>
+        {
+            PixelFlame.Draw(b, FlameShape.Campfire, Vector2.Zero, cell, PixelFlame.PictureAt(Time, 0f, still: false), lean: false, low: false);
+            PixelFlame.DrawPlume(b, Vector2.Zero, cell, Time, 0.3f);
+        });
+
+        float shift = title.Max(v => v.Position.Y) - world.Max(v => v.Position.Y);
+        title.Count.Should().Be(world.Count);
+        for (int i = 0; i < title.Count; i++)
+        {
+            title[i].Color.Should().Be(world[i].Color);
+        }
+
+        // Within a cell, because each picture snaps to the grid of cells.
+        float.Abs(title.Min(v => v.Position.Y) - (world.Min(v => v.Position.Y) + shift)).Should().BeLessThanOrEqualTo(cell * 2f);
     }
 
     [Fact]

@@ -5,7 +5,7 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 /// <summary>The fires <see cref="PixelFlame"/> can draw, by their size in cells.</summary>
 internal enum FlameShape : byte
 {
-    /// <summary>The open fire of a camp: 8 by 11 cells.</summary>
+    /// <summary>The open fire of a camp: 10 by 16 cells.</summary>
     Campfire,
 
     /// <summary>The head of a torch: 5 by 8 cells.</summary>

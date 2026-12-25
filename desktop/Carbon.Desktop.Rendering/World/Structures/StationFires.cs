@@ -21,10 +21,6 @@ internal sealed class StationFires
     // The smoke leaves the pot above its lid and the campfire above its flame, in the units of the 32-unit tile.
     private const float PotSmokeHeight = 8f;
 
-    // In cells of the flame: smoke leaves its tip, and embers rise from just below it.
-    private const float CampfireSmokeCells = 15f;
-    private const float EmberCells = 12f;
-
     private readonly VisibleStructureEffectIndex _index = new(StationLights.Kinds);
 
     /// <summary>Draws the fires in view and adds the lights that reach it.</summary>
@@ -80,8 +76,7 @@ internal sealed class StationFires
             DrawFlame(batch, chunkWorld, FlameShape.Campfire, corner + (new Vector2(16f, 22f) * scale), tx, ty, seed, in scene);
             if (scene.Rich)
             {
-                PixelFlame.DrawSmoke(batch, corner + (new Vector2(16f, 22f) * scale) - new Vector2(0f, scene.Cell * CampfireSmokeCells), scene.Cell, scene.Time, seed);
-                PixelFlame.DrawEmbers(batch, corner + (new Vector2(16f, 22f) * scale) - new Vector2(0f, scene.Cell * EmberCells), scene.Cell, scene.Time, seed);
+                PixelFlame.DrawPlume(batch, corner + (new Vector2(16f, 22f) * scale), scene.Cell, scene.Time, seed);
             }
         }
         else if (kind is StructureKind.StandingTorch or StructureKind.WallTorch)

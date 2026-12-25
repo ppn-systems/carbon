@@ -115,8 +115,7 @@ internal sealed class CampFigures
         Vector2 foot = new(FireTile * 0.5f, FootY);
         float cell = FlameLineThickness;
         PixelFlame.Draw(batch, FlameShape.Campfire, foot, cell, PixelFlame.PictureAt(time, 0f, still: false), lean: false, low: false);
-        PixelFlame.DrawSmoke(batch, foot - new Vector2(0f, cell * 15f), cell, time, 0.3f);
-        PixelFlame.DrawEmbers(batch, foot - new Vector2(0f, cell * 12f), cell, time, 0.6f);
+        PixelFlame.DrawPlume(batch, foot, cell, time, 0.3f);
     }
 
     // A pose of the game's own bones, held still; the hero's art gets no clip for it.

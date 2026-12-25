@@ -107,8 +107,7 @@ internal static class FireWeatherSheet
             PixelFlame.Draw(geom, FlameShape.Campfire, at, ArtPixel, PixelFlame.PictureAt(i * 0.3f, 0f, still), lean: !still && i == 2, low: false);
             if (!still)
             {
-                PixelFlame.DrawSmoke(geom, at - new Vector2(0f, 14f), ArtPixel, i * 0.5f, 0f);
-                PixelFlame.DrawEmbers(geom, at - new Vector2(0f, 12f), ArtPixel, i * 0.3f, 0f);
+                PixelFlame.DrawPlume(geom, at, ArtPixel, i * 0.5f, 0f);
             }
         }
 
