@@ -22,7 +22,9 @@ Stored in `Wallet` (not inventory slots): **Gold** (cap `2,000,000,000`) and **D
 
 ## 3. Loot, Gold & Diamond Faucets (`Carbon.Economy.Loot`)
 
-Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) roll on zero-allocation `Span<LootDrop>`:
+Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) roll on zero-allocation `Span<LootDrop>`.
+A table's `maxLevel` is the last level for which the income estimate (`GameEconomy.EstimateBandKillGoldPerHour`) counts
+it, not where the drop ends: a species without an upper end rolls its table at every level.
 1. **Guaranteed** entries matching `[minLevel, maxLevel]`.
 2. **Weighted** draws (`rolls` + `eliteExtraRolls` [1] / `bossExtraRolls` [3] + rank bonus rolls) against eligible entries + `nothingWeight`.
 3. **Gold**:
