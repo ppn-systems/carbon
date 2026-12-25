@@ -13,8 +13,8 @@
       "y": -10.8
     },
     "side": {
-      "x": 7.6,
-      "y": -11.2
+      "x": 3.6,
+      "y": -11.0
     },
     "north": {
       "x": 7.1,
@@ -84,16 +84,6 @@
   "supportsModularHuman": true,
   "animationsFrom": "base_hero.cvg.json",
   "shapes": [
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": 0.0,
-      "y": 0.2,
-      "rx": 7.6,
-      "ry": 3.0,
-      "color": "#0A0E1782"
-    },
     {
       "kind": "capsule",
       "bone": "legLeft",
@@ -669,9 +659,9 @@
       "bone": "head",
       "facing": "south",
       "x": 0.0,
-      "y": -23.0,
-      "rx": 5.2,
-      "ry": 2.1,
+      "y": -21.6,
+      "rx": 3.8,
+      "ry": 0.8,
       "color": "$skinShadow",
       "role": "skinShadow"
     },
@@ -699,10 +689,10 @@
       "kind": "ellipse",
       "bone": "head",
       "facing": "side",
-      "x": -1.4,
+      "x": -2.2,
       "y": -26.5,
-      "rx": 1.6,
-      "ry": 2.0,
+      "rx": 0.8,
+      "ry": 1.0,
       "color": "$skinShadow",
       "role": "skinShadow"
     },
@@ -825,8 +815,8 @@
       "facing": "side",
       "x": 2.0,
       "y": -19.2,
-      "x2": 7.2,
-      "y2": -11.8,
+      "x2": 3.4,
+      "y2": -11.6,
       "thickness": 2.99,
       "color": "$primaryLight",
       "outlineColor": "$outline",
@@ -836,8 +826,8 @@
       "kind": "ellipse",
       "bone": "armFront",
       "facing": "side",
-      "x": 7.6,
-      "y": -11.2,
+      "x": 3.6,
+      "y": -11.0,
       "rx": 2.02,
       "ry": 2.02,
       "color": "$skin",

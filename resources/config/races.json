@@ -26,7 +26,7 @@
           "nameKey": "appearance.hair_color",
           "role": "hair",
           "choices": [
-            { "nameKey": "appearance.hair_color.raven", "colors": ["#1C202E", "#444C66"] },
+            { "nameKey": "appearance.hair_color.raven", "colors": ["#2B2F45", "#5A6488"] },
             { "nameKey": "appearance.hair_color.brown", "colors": ["#713F12", "#A16207"] },
             { "nameKey": "appearance.hair_color.gold", "colors": ["#EAB308", "#FDE047"] },
             { "nameKey": "appearance.hair_color.silver", "colors": ["#CBD5E1", "#F1F5F9"] }

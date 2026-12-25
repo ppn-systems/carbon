@@ -63,7 +63,6 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
 
         // MOVED, not new: the worn items with a shape of their own, read before by ModularCharacterOverlays.
-        "desktop/Carbon.Desktop.VectorArt/Characters/WornArmorModels.cs|StarterGameCatalog",
 
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
