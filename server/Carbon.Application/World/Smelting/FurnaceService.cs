@@ -48,6 +48,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     public Action<WorldCommand>? Succeeded { get; init; }
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
+    private readonly FurnaceTiles _tiles;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IBuildPermissions _permissions;
@@ -100,6 +101,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
+        _tiles = new FurnaceTiles(_chunkWorld);
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
@@ -165,7 +167,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             {
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                long key = Pack(tileX, tileY);
+                long key = FurnaceTiles.Key(tileX, tileY);
                 _ = _stocked.Add(key);
                 if (FurnaceSmelter.CanProgress(kvp.Value, table))
                 {
@@ -182,16 +184,16 @@ internal sealed class FurnaceService : IWorldSmeltingService
             {
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                if (kvp.Value.Type == StructureKind.Furnace && kvp.Value.DoorState == DoorState.Open && !_activeSet.Contains(Pack(tileX, tileY)))
+                if (kvp.Value.Type == StructureKind.Furnace && kvp.Value.DoorState == DoorState.Open && !_activeSet.Contains(FurnaceTiles.Key(tileX, tileY)))
                 {
-                    _litScratch.Add(Pack(tileX, tileY));
+                    _litScratch.Add(FurnaceTiles.Key(tileX, tileY));
                 }
             }
         }
 
         for (int i = 0; i < _litScratch.Count; i++)
         {
-            Unpack(_litScratch[i], out int tileX, out int tileY);
+            (int tileX, int tileY) = FurnaceTiles.Tile(_litScratch[i]);
             this.SetLit(tileX, tileY, lit: false);
         }
 
@@ -210,7 +212,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
-        long key = Pack(tileX, tileY);
+        long key = FurnaceTiles.Key(tileX, tileY);
         _ = _stocked.Add(key);
         if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
         {
@@ -234,8 +236,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 long key = _active[i];
-                Unpack(key, out int tileX, out int tileY);
-                if (!this.TryGetFurnace(tileX, tileY, out ChunkDelta? delta, out FurnaceState furnace))
+                (int tileX, int tileY) = FurnaceTiles.Tile(key);
+                if (!_tiles.TryGet(tileX, tileY, out ChunkDelta? delta, out FurnaceState furnace))
                 {
                     this.DeactivateAt(i);
                     continue;
@@ -292,7 +294,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return status;
         }
 
-        _viewers[connectionId] = Pack(tileX, tileY);
+        _viewers[connectionId] = FurnaceTiles.Key(tileX, tileY);
         this.Queue(connectionId, OpStatus.Ok, tileX, tileY, in furnace, _tables.ItemRules.RecipeCatalog.Smelting);
         return OpStatus.Ok;
     }
@@ -333,7 +335,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
-        long key = Pack(tileX, tileY);
+        long key = FurnaceTiles.Key(tileX, tileY);
         if (furnace.IsEmpty)
         {
             _ = _stocked.Remove(key);
@@ -447,11 +449,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return OpStatus.Forbidden;
         }
 
-        if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
-            structure.Type != StructureKind.Furnace ||
-            structure.IsDestroyed ||
-            !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out delta) ||
-            delta is null)
+        if (!_tiles.TryGet(tileX, tileY, out delta, out FurnaceState standing))
         {
             return OpStatus.NotFound;
         }
@@ -467,25 +465,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return OpStatus.Forbidden;
         }
 
-        _ = delta.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
+        furnace = standing;
         return OpStatus.Ok;
-    }
-
-    private bool TryGetFurnace(int tileX, int tileY, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ChunkDelta? delta, out FurnaceState furnace)
-    {
-        furnace = default;
-        if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
-            structure.Type == StructureKind.Furnace &&
-            !structure.IsDestroyed &&
-            _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out delta) &&
-            delta is not null)
-        {
-            _ = delta.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
-            return true;
-        }
-
-        delta = null;
-        return false;
     }
 
     private void SweepDemolishedLocked()
@@ -493,8 +474,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _sweepScratch.Clear();
         foreach (long key in _stocked)
         {
-            Unpack(key, out int tileX, out int tileY);
-            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || structure.Type != StructureKind.Furnace)
+            (int tileX, int tileY) = FurnaceTiles.Tile(key);
+            if (!_tiles.Stands(tileX, tileY))
             {
                 _sweepScratch.Add(key);
             }
@@ -504,7 +485,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         {
             long key = _sweepScratch[i];
             _ = _stocked.Remove(key);
-            Unpack(key, out int tileX, out int tileY);
+            (int tileX, int tileY) = FurnaceTiles.Tile(key);
             if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
             {
                 continue;
@@ -533,8 +514,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
     {
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
-            Unpack(viewer.Value, out int tileX, out int tileY);
-            if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == StructureKind.Furnace)
+            (int tileX, int tileY) = FurnaceTiles.Tile(viewer.Value);
+            if (_tiles.Stands(tileX, tileY))
             {
                 continue;
             }
@@ -564,7 +545,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _active.Add(key);
         if (furnace.IsSmelting)
         {
-            Unpack(key, out int tileX, out int tileY);
+            (int tileX, int tileY) = FurnaceTiles.Tile(key);
             this.SetLit(tileX, tileY, lit: true);
         }
     }
@@ -594,7 +575,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return;
         }
 
-        long key = Pack(tileX, tileY);
+        long key = FurnaceTiles.Key(tileX, tileY);
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
             if (viewer.Value != key)
@@ -620,19 +601,11 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private void Queue(ulong connectionId, OpStatus status, int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
     {
         float smeltSeconds = table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe) ? recipe.SmeltSeconds : 0f;
-        bool lit = _activeSet.Contains(Pack(tileX, tileY)) && furnace.IsSmelting;
+        bool lit = _activeSet.Contains(FurnaceTiles.Key(tileX, tileY)) && furnace.IsSmelting;
         FurnaceStatusSnapshot snapshot = new(status, tileX, tileY, furnace, (float)furnace.ProgressTicks / _tickRate, smeltSeconds, lit);
         _outbound.Pending.FurnaceStatuses.Add(new OutboundFurnaceStatus(connectionId, snapshot));
     }
 
     // The command queue carries a target as TileX in the low and TileY in the high 32 bits.
     private static ulong Target(int tileX, int tileY) => (uint)tileX | ((ulong)(uint)tileY << 32);
-
-    private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
-
-    private static void Unpack(long key, out int tileX, out int tileY)
-    {
-        tileX = (int)(key >> 32);
-        tileY = (int)(uint)key;
-    }
 }
