@@ -13,4 +13,7 @@ public enum QuestAction : byte
 
     /// <summary>Show or hide the tracker line.</summary>
     Track = 3,
+
+    /// <summary>Pass over a quest that needs other players, for no reward (ADR-121 D3).</summary>
+    Skip = 4,
 }

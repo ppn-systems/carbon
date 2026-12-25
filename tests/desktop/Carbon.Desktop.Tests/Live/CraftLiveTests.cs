@@ -1,0 +1,64 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Linq;
+using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests.Live;
+
+/// <summary>What one real client crafts and throws down, another sees.</summary>
+[Collection(LiveHostGroup.Name)]
+public sealed class CraftLiveTests
+{
+    [Fact]
+    public async Task Craft_TheOtherClientSeesWhatWasMade_AndABenchRecipeIsRefusedWithoutOne()
+    {
+        LiveWorld live = await LiveWorld.StartAsync().ConfigureAwait(true);
+        await using (live.ConfigureAwait(true))
+        {
+            uint log = live.Item("wood_log");
+            uint plank = live.Item("wood_plank");
+            (int x, int y) = live.SpawnTile(LiveWorld.Overworld);
+            LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed
+            {
+                WorldId = LiveWorld.Overworld,
+                Tile = (x, y),
+                Bag = bag =>
+                {
+                    bag.SetSlot(0, new ItemSlot(log, 3));
+                    bag.SetSlot(1, new ItemSlot(live.Item("stone_chunk"), 10));
+                    bag.SetSlot(2, new ItemSlot(live.Item("rope"), 2));
+                    bag.SetSlot(3, new ItemSlot(plank, 5));
+                },
+            }).ConfigureAwait(true);
+            LiveHeroClient bob = await live.JoinAsync("bob", new HeroSeed { WorldId = LiveWorld.Overworld, Tile = (x + 1, y) }).ConfigureAwait(true);
+            RecipeCatalog recipes = live.World(LiveWorld.Overworld).ItemRules.RecipeCatalog;
+            recipes.TryGetByCode("wood_plank", out CraftingRecipe? planks).Should().BeTrue();
+            recipes.TryGetByCode("stone_pickaxe", out CraftingRecipe? pickaxe).Should().BeTrue();
+
+            alice.Client.TryCraftRecipe((ushort)pickaxe!.Id).Should().BeTrue();
+            HudNotice noBench = HudNotice.Warning(GameText.Get("refusal.craft.out_of_range"));
+            await live.UntilAsync(() => alice.Notices.Contains(noBench), "the bench recipe is refused").ConfigureAwait(true);
+            alice.Count(plank).Should().Be(5);
+
+            alice.Client.TryCraftRecipe((ushort)planks!.Id, 3).Should().BeTrue();
+            await live.UntilAsync(() => alice.Count(plank) == 11 && alice.Count(log) == 0, "alice has the planks").ConfigureAwait(true);
+
+            alice.Client.TryDropInventoryItem(alice.SlotOf(plank), 5).Should().BeTrue();
+            await live.UntilAsync(() => bob.Client.RemoteEntities.Any(e => e.Kind == EntityKind.LootDrop && e.ArchetypeId == plank), "bob sees the planks on the ground").ConfigureAwait(true);
+            RemoteEntityView drop = bob.Client.RemoteEntities.Single(e => e.Kind == EntityKind.LootDrop);
+            (drop.LootCount, drop.IsLootLocked).Should().Be((5, true), "what a player throws stays theirs for a while (economy.json)");
+            alice.Count(plank).Should().Be(6);
+
+            live.ShouldHaveSent(typeof(CraftItem), typeof(DropInventoryItem));
+        }
+    }
+}

@@ -121,6 +121,13 @@ internal sealed class QuestWorldFixture
             Flags: CharacterTraits.StarterLoadoutGranted, Quest: quest);
     }
 
+    /// <summary>The place of a quest in the chain, as the world itself would write it.</summary>
+    public static CharacterQuest QuestAt(string id, bool accepted = true, long progress = 0L, bool hidden = false) =>
+        new(QuestCatalog.Embedded.IndexOf(id), accepted, progress, hidden, id);
+
+    public static CharacterQuest QuestAt(int index, bool accepted = true, long progress = 0L, bool hidden = false) =>
+        QuestAt(QuestCatalog.Embedded[index].Id, accepted, progress, hidden);
+
     public void Enter(CharacterRecord hero)
     {
         this.World.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);

@@ -10,6 +10,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
@@ -110,6 +111,7 @@ internal sealed class SocketService
                 if (action == SocketAction.Insert)
                 {
                     _deeds.RecordDeed(state, AchievementDeed.GemSocketed, attempt.ResultItemId);
+                    _deeds.RecordQuestDeed(state, PlayerDeed.Socket, 0U);
                 }
 
                 // The cut is the only random result, so the player is told which gem came out.

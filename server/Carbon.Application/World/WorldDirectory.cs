@@ -195,6 +195,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].BossClaims = bossClaims;
+            _worldList[i].StoredBests = this;
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
             _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }
@@ -1065,6 +1066,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
         this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestSkipAsync(connectionId);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
