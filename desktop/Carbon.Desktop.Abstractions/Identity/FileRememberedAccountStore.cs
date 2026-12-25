@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Nalix.Abstractions.Primitives;
@@ -110,15 +111,16 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
     public void Clear(string serverHost, ushort serverPort)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serverHost);
-        List<RememberedAccount> entries = Accounts(_file.Read(out bool complete), out string? lastSection);
+        IniDocument doc = _file.Read();
+        List<RememberedAccount> entries = Accounts(doc, out string? lastSection);
         int removed = entries.RemoveAll(e =>
             e.ServerPort == serverPort &&
             string.Equals(e.ServerHost, serverHost, StringComparison.OrdinalIgnoreCase));
 
-        // A line that cannot be read may hold the token, so such a file is rewritten even when no entry matched.
-        if (removed == 0 && complete)
+        // A section of this server that cannot be read may still hold its token. A file with nothing of this server is
+        // left as it is: a rewrite without a copy would lose what it holds of others.
+        if (removed == 0 && !doc.Sections.Contains(BuildSectionName(serverHost, serverPort)))
         {
-            _file.DeleteCopy();
             return;
         }
 

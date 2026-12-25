@@ -86,6 +86,31 @@ public sealed class PlayerFileTests : IDisposable
     }
 
     [Fact]
+    public void Accounts_SigningOutOfASectionThatCannotBeRead_StillRemovesItsToken()
+    {
+        Bytes32 gone = RandomToken();
+        string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()) + Section("gone", "two.example", gone).Replace("username", "usernam e", StringComparison.Ordinal));
+        FileRememberedAccountStore store = new(path, _reports.Add);
+
+        store.Clear("two.example", 57207);
+
+        File.ReadAllText(path).Should().NotContain(gone.ToString());
+        File.Exists(path + ".bak").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Accounts_ForgettingAServerTheFileHoldsNothingOf_LeavesTheFileAlone()
+    {
+        string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()) + "junk\n");
+        byte[] old = File.ReadAllBytes(path);
+        FileRememberedAccountStore store = new(path, _reports.Add);
+
+        store.Clear("two.example", 57207);
+
+        File.ReadAllBytes(path).Should().Equal(old);
+    }
+
+    [Fact]
     public void Accounts_TheCopy_IsReadableByItsOwnerOnly()
     {
         if (OperatingSystem.IsWindows())

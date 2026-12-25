@@ -46,16 +46,10 @@ public sealed class PlayerIniFile
     /// <returns>The lines that could be read.</returns>
     /// <exception cref="IOException">The file is there and cannot be opened.</exception>
     /// <exception cref="UnauthorizedAccessException">The file is there and may not be opened.</exception>
-    public IniDocument Read() => this.Read(out _);
-
-    /// <summary>Reads the file and says whether every line of it was used.</summary>
-    /// <param name="complete">Whether no line was skipped.</param>
-    /// <returns>The lines that could be read.</returns>
-    public IniDocument Read(out bool complete)
+    public IniDocument Read()
     {
         List<int> skipped = [];
         IniDocument document = IniDocument.ParseReadable(this.ReadBytes() ?? [], skipped);
-        complete = skipped.Count == 0;
         string name = Path.GetFileName(_path);
         foreach (int line in skipped)
         {
@@ -64,7 +58,6 @@ public sealed class PlayerIniFile
 
         foreach (int line in _unusableLines?.Invoke(document) ?? [])
         {
-            complete = false;
             _report($"{name}:{line}: entry skipped");
         }
 
