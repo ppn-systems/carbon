@@ -13,7 +13,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 7. **Empty space is calm, detail comes in clusters.** No evenly scattered marks: groups with bare ground between them. One focal point per screen; the HUD never outshines it.
 8. **Motion has weight.** Anticipate, strike, settle. UI enters in 160 to 220 ms (ease-out-back, s = 1.4) and leaves in 110 to 150 ms (ease-in). Positions snap to whole pixels. `ReduceMotion` stops slides, scaling, bounce and kicks and leaves fades; nature's sway of up to 2 art pixels stays. `ReduceFlashes` scales white flashes to 35 % and turns pulses into a steady state.
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
-10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
+10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only, the air of a land aside: a third of it, without lights.
 
 ## Words
 
@@ -36,6 +36,14 @@ The forge and repair windows show one small place: a dark back wall, one warm li
 One painter (`BalloonPainter`) draws the airship balloon in cells, moored and in flight; only the size of a cell differs. A moored cell is the whole number of art pixels nearest 1.55 world units: whole pixels let its envelope stand between 57 and 96 world units across at any window size and zoom ([720p beside 900p](../screenshots/a-balloon-worth-boarding/dock_sizes.jpg)). Its burner is the one light; while it burns, the lower third of the envelope is a value brighter.
 
 The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is a film in cells of the window's grid. `FlightTimeline` alone says when and how far; each picture is painted by a class named after what it shows; still pictures are painted once, one a frame, behind the closed bank of clouds. Look at `balloon.png` and the `flight_*.png` pages from `tools/screenshots/filmstrip.sh` before changing one. Pairs from the first pass, before above and after below: [hub dock](../screenshots/a-balloon-worth-boarding/dock_hub.jpg), [overworld dock](../screenshots/a-balloon-worth-boarding/dock_overworld.jpg), [flight](../screenshots/a-balloon-worth-boarding/flight_en.jpg), [flight, Vietnamese](../screenshots/a-balloon-worth-boarding/flight_vi.jpg).
+
+## The air of a land
+
+What drifts over a land lives in the world, not on the lens: `BiomeParticles` places each mote from a hash of its 160-unit square and the time, so it keeps its path while the camera moves. A mote is one art pixel (seven in ten), two, or three, and never larger. Snow falls with a shade cell under it, ash and embers rise from the ashland, spores hang over swamp and jungle, petals and leaves tumble, and over sand the wind runs low streaks (`SandStreaks`): runs of 3 to 9 cells in one row, broken once. Birds (`AmbientLife`, `LandBirdPainter`) cross plains, beach and savanna in groups of 3 to 5, one group a minute, with their shadows on the ground; there are none at night, under water or in a cave. `ReduceMotion` halves the count and the speed and removes the birds; `ReduceFlashes` holds the light of an ember still.
+
+Under a crown lies one step of shade in `#121628` with an uneven edge and three small holes of light (`CanopyShade`, `CrownShadeShape`), never a star. A rift torch lays a pale green pool (`#8FBF9A`, radius 170) that falls off into the floor.
+
+A prop may have more than one body: `groundVariants` beside `groundShapes`, picked by the hash of the prop (the boulder is flat, tall or split).
 
 ## The sky under a town
 
