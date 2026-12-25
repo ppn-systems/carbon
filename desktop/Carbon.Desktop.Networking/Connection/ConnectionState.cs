@@ -1,29 +1,33 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 
 namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
-/// What state the connection is in, and what is due next. It holds no socket and no task: its callers report what
-/// happened, and an event that does not fit the state changes nothing and returns <see langword="false"/>. Any thread
-/// calls it; one lock guards every change, and reading the state takes none.
+/// What state the connection is in, and what is due next. It holds no socket and no task: its callers report what happened, and an event that
+/// does not fit changes nothing and returns <see langword="false"/>. Any thread calls it; one lock guards every change, and reads take none.
 /// </summary>
-/// <param name="time">The clock the waits are deadlines on.</param>
-internal sealed class ConnectionState(TimeProvider time)
+internal sealed class ConnectionState
 {
     private static readonly TimeSpan s_firstReconnectWait = TimeSpan.FromSeconds(1);
-
-    private readonly RetryWaits _reconnects = new(
-        time, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(8));
-
+    private readonly Lock _lock = new();
+    private readonly RetryWaits _reconnects;
     private volatile ConnectionPhase _phase;
+
+    /// <summary>Initializes an offline state whose waits are deadlines on <paramref name="time"/>.</summary>
+    public ConnectionState(TimeProvider time)
+    {
+        _reconnects = new(time, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(8));
+        this.Datagrams = new(time, _lock);
+    }
 
     /// <summary>Gets the state of the TCP side.</summary>
     public ConnectionPhase Phase => _phase;
 
     /// <summary>Gets the UDP side.</summary>
-    public DatagramSchedule Datagrams { get; } = new(time);
+    public DatagramSchedule Datagrams { get; }
 
     /// <summary>Gets a value indicating whether the account is signed in on the current link.</summary>
     public bool IsSignedIn => _phase is ConnectionPhase.SignedIn or ConnectionPhase.InWorld;
@@ -31,7 +35,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>The player's own sign-in opens a new link: not signed in, and no longer dismissed or given up.</summary>
     public bool Connecting()
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (_phase == ConnectionPhase.ShutDown)
             {
@@ -47,7 +51,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>A new link is open. It is not signed in, and a reconnect's link leaves the reconnect running.</summary>
     public bool Linked()
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (_phase == ConnectionPhase.Connecting)
             {
@@ -74,7 +78,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>The link is gone, seen by the frame or by a failed send.</summary>
     public bool LinkLost()
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             return this.LoseLinkLocked();
         }
@@ -86,7 +90,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>A reconnect ended, however it ended: the wait for the next one starts.</summary>
     public bool ReconnectEnded()
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (!_reconnects.IsTrying)
             {
@@ -110,7 +114,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>The player signs out. A dismissal and a given-up sign-in stay as they are.</summary>
     public bool SignOut()
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             bool linked = _phase is ConnectionPhase.SignedIn or ConnectionPhase.InWorld;
             if (!linked && _phase is not (ConnectionPhase.Lost or ConnectionPhase.Waiting or ConnectionPhase.Reconnecting))
@@ -130,7 +134,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>Both links were cut on purpose: nothing to report, and a first reconnect after <paramref name="firstWait"/>.</summary>
     public bool LinksCut(TimeSpan firstWait)
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (_phase is not (ConnectionPhase.SignedIn or ConnectionPhase.InWorld or ConnectionPhase.Lost or ConnectionPhase.Waiting))
             {
@@ -147,7 +151,7 @@ internal sealed class ConnectionState(TimeProvider time)
     /// <summary>A bind that nothing waited for starts: after the hero entered the world.</summary>
     public bool DatagramBinding()
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (_phase != ConnectionPhase.InWorld)
             {
@@ -160,15 +164,12 @@ internal sealed class ConnectionState(TimeProvider time)
     }
 
     /// <summary>
-    /// The frame's question, with what it sees of the sockets. A reconnect or a bind it asks for counts as running until
-    /// <see cref="ReconnectEnded"/> or <see cref="DatagramSchedule.BindEnded"/>.
+    /// The frame's question: are TCP and UDP connected, and is there a character to bring back? A reconnect or a bind it asks for counts as
+    /// running until <see cref="ReconnectEnded"/> or <see cref="DatagramSchedule.BindEnded"/>.
     /// </summary>
-    /// <param name="linkUp">Whether TCP is connected.</param>
-    /// <param name="datagramUp">Whether UDP is connected.</param>
-    /// <param name="hasHero">Whether there is a character to bring back.</param>
     public ConnectionDue Due(bool linkUp, bool datagramUp, bool hasHero)
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (_phase == ConnectionPhase.InWorld)
             {
@@ -205,7 +206,7 @@ internal sealed class ConnectionState(TimeProvider time)
 
     private bool EnterWorld(Func<ConnectionPhase, bool> fits)
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (!fits(_phase))
             {
@@ -235,7 +236,7 @@ internal sealed class ConnectionState(TimeProvider time)
 
     private bool Move(Func<ConnectionPhase, bool> fits, ConnectionPhase to)
     {
-        lock (this.Datagrams.Guard)
+        lock (_lock)
         {
             if (!fits(_phase))
             {

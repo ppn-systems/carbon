@@ -115,16 +115,35 @@ internal sealed class UdpLink(Action<DatagramSession, CompositeSubscription> sub
     /// <summary>Waits for what runs under the gate, then releases everything.</summary>
     public async ValueTask DisposeAsync()
     {
-        await this.CloseAsync().ConfigureAwait(false);
-        if (_session is not null)
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
         {
-            await _session.DisposeAsync().ConfigureAwait(false);
+            await this.DisconnectAsync().ConfigureAwait(false);
+            if (_session is not null)
+            {
+                await _session.DisposeAsync().ConfigureAwait(false);
+                _session = null;
+            }
+        }
+        finally
+        {
+            _ = _gate.Release();
         }
 
         _gate.Dispose();
     }
 
     private async Task TearDownAsync()
+    {
+        await this.DisconnectAsync().ConfigureAwait(false);
+        if (_session is { } session)
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+            _session = null;
+        }
+    }
+
+    private async Task DisconnectAsync()
     {
         _subscriptions?.Dispose();
         _subscriptions = null;
@@ -142,9 +161,6 @@ internal sealed class UdpLink(Action<DatagramSession, CompositeSubscription> sub
             {
                 // Best-effort datagram teardown.
             }
-
-            await session.DisposeAsync().ConfigureAwait(false);
-            _session = null;
         }
     }
 }

@@ -7,10 +7,11 @@ namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
 /// The UDP side of the connection's state: whether it is bound, and when the next bind is due. It belongs to a
-/// <see cref="ConnectionState"/>, which takes the same lock, so any thread calls it.
+/// <see cref="ConnectionState"/> and takes that state's lock, so any thread calls it.
 /// </summary>
 /// <param name="time">The clock the waits are deadlines on.</param>
-internal sealed class DatagramSchedule(TimeProvider time)
+/// <param name="guard">The one lock of the connection's state.</param>
+internal sealed class DatagramSchedule(TimeProvider time, Lock guard)
 {
     private static readonly TimeSpan s_firstWait = TimeSpan.FromSeconds(1.5);
 
@@ -19,8 +20,7 @@ internal sealed class DatagramSchedule(TimeProvider time)
 
     private volatile DatagramPhase _phase;
 
-    /// <summary>Gets the one lock of the connection's state: it guards both sides.</summary>
-    public Lock Guard { get; } = new();
+    private readonly Lock _guard = guard ?? throw new ArgumentNullException(nameof(guard));
 
     /// <summary>Gets the state; any thread reads it.</summary>
     public DatagramPhase Phase => _phase;
@@ -32,20 +32,19 @@ internal sealed class DatagramSchedule(TimeProvider time)
     public void EnterWorld() => this.Cut(s_firstWait);
 
     /// <summary>Not bound any more; bound again after <paramref name="firstWait"/>.</summary>
-    public bool Cut(TimeSpan firstWait)
+    public void Cut(TimeSpan firstWait)
     {
-        lock (this.Guard)
+        lock (_guard)
         {
             _phase = DatagramPhase.Waiting;
             _binds.Restart(firstWait);
-            return true;
         }
     }
 
     /// <summary>A bind that nothing waited for starts.</summary>
     public void Binding()
     {
-        lock (this.Guard)
+        lock (_guard)
         {
             _phase = DatagramPhase.Binding;
         }
@@ -54,7 +53,7 @@ internal sealed class DatagramSchedule(TimeProvider time)
     /// <summary>The running bind ended.</summary>
     public bool BindEnded(bool bound)
     {
-        lock (this.Guard)
+        lock (_guard)
         {
             _binds.End();
             if (_phase != DatagramPhase.Binding)
@@ -70,7 +69,7 @@ internal sealed class DatagramSchedule(TimeProvider time)
     /// <summary>A failed send dropped the link; a running bind replaces it anyway.</summary>
     public bool Faulted()
     {
-        lock (this.Guard)
+        lock (_guard)
         {
             if (_phase == DatagramPhase.Binding)
             {
@@ -86,7 +85,7 @@ internal sealed class DatagramSchedule(TimeProvider time)
     /// <summary>The frame's question over a signed-in link: a lost bind is due at once, and each failure waits longer.</summary>
     public ConnectionDue Due(bool datagramUp)
     {
-        lock (this.Guard)
+        lock (_guard)
         {
             if (datagramUp)
             {
