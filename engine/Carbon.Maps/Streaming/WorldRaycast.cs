@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using Carbon.Maps.Data;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
@@ -47,7 +46,6 @@ internal sealed class WorldRaycast
     }
 
     // A walk over the tiles the ray crosses, up to the first that blocks.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool CastTiles(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
     {
         int tx = (int)MathF.Floor(ray.Origin.X / _tileSize);
@@ -114,7 +112,6 @@ internal sealed class WorldRaycast
         return false;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool CastTrunks(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
     {
         bool found = false;
