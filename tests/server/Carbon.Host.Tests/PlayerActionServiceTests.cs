@@ -790,6 +790,7 @@ public sealed class PlayerActionServiceTests
             PropChangeNotice propNotice = new(this.Outbound, (_, _) => (0, 0));
             PropStrikeService strikes = new(
                 new PropDamage(chunks, () => PropRegrowthRules.LoadEmbedded().Trees, _ => 900UL, this.Clock, 30, dirty),
+                () => PropRegrowthRules.LoadEmbedded().Trees,
                 tables,
                 new EquipmentWearService(tables, this.Outbound, new RecordingCharacterChanges(), new NoWornGear()),
                 new PropHarvestReward(_ => { }, _ => { }, (_, _) => { }),

@@ -46,9 +46,6 @@ internal sealed class PropDamage
         _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
     }
 
-    /// <summary>Gets the growth stages of trees.</summary>
-    public TreeGrowthRules Trees => _treeRules();
-
     /// <summary>Gets the delta revision of the chunk holding the tile (0 when unmodified).</summary>
     public uint ChunkRevision(int tileX, int tileY) =>
         _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null
@@ -90,7 +87,7 @@ internal sealed class PropDamage
     public MapProp LeaveWhatStands(int tileX, int tileY, in MapProp existing, in MapProp broken)
     {
         (TreeGrowthStage stage, PropDestructibility state, ulong growsAt) =
-            this.Trees.AfterBreaking(existing.Type, existing.GrowthStage, broken.Destructibility, _clock.CurrentTick, _tickRate);
+            _treeRules().AfterBreaking(existing.Type, existing.GrowthStage, broken.Destructibility, _clock.CurrentTick, _tickRate);
         return _chunkWorld.TrySetTreeStageAt(tileX, tileY, stage, state, growsAt, out MapProp after) ? after : broken;
     }
 

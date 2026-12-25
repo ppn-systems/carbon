@@ -21,6 +21,7 @@ namespace Carbon.Application.World.Props;
 internal sealed class PropStrikeService
 {
     private readonly PropDamage _damage;
+    private readonly Func<TreeGrowthRules> _treeRules;
     private readonly WorldTables _tables;
     private readonly EquipmentWearService _wear;
     private readonly PropHarvestReward _reward;
@@ -28,14 +29,21 @@ internal sealed class PropStrikeService
 
     /// <summary>Initializes a new instance of the <see cref="PropStrikeService"/> class.</summary>
     /// <param name="damage">What a strike does to the tile.</param>
+    /// <param name="treeRules">The growth stages of trees as they are when read.</param>
     /// <param name="tables">The tables as they are when read.</param>
     /// <param name="wear">Wears the held tool.</param>
     /// <param name="reward">What breaking brings the striker.</param>
     /// <param name="yield">Drops what the prop yields.</param>
     public PropStrikeService(
-        PropDamage damage, WorldTables tables, EquipmentWearService wear, PropHarvestReward reward, PropYieldOnGround yield)
+        PropDamage damage,
+        Func<TreeGrowthRules> treeRules,
+        WorldTables tables,
+        EquipmentWearService wear,
+        PropHarvestReward reward,
+        PropYieldOnGround yield)
     {
         _damage = damage ?? throw new ArgumentNullException(nameof(damage));
+        _treeRules = treeRules ?? throw new ArgumentNullException(nameof(treeRules));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
         _reward = reward ?? throw new ArgumentNullException(nameof(reward));
@@ -67,7 +75,7 @@ internal sealed class PropStrikeService
         PlayerState state, int tileX, int tileY, in MapProp existing, in ItemSlot heldSlot, out ItemSlot? toolWear)
     {
         ItemRules rules = _tables.ItemRules;
-        TreeGrowthRules trees = _damage.Trees;
+        TreeGrowthRules trees = _treeRules();
         PropStrikeEvaluation eval = PropToolRule.Evaluate(rules, trees, in heldSlot, in existing);
         float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(
             rules, in heldSlot, state.Progression, PropToolRule.TargetOf(existing.Category));

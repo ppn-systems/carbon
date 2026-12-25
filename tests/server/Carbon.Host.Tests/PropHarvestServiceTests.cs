@@ -205,6 +205,7 @@ public sealed class PropHarvestServiceTests
             this.Strikes = new PropStrikeService(
                 new PropDamage(
                     this.Chunks, () => PropRegrowthRules.LoadEmbedded().Trees, _ => this.RegrowDelayTicks, TestClock.At(100UL), 30, this.DirtyChunks),
+                () => PropRegrowthRules.LoadEmbedded().Trees,
                 _tables,
                 new EquipmentWearService(_tables, this.Outbound, new RecordingCharacterChanges(), new NoWornGear()),
                 new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),

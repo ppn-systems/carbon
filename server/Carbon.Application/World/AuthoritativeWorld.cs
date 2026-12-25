@@ -479,6 +479,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new PropDamage(
                 _chunkWorld, () => _propRegrowth.Rules.Trees, _propRegrowth.PropRegrowDelayTicksLocked, _clock, this.TickRate,
                 _flusher.DirtyChunks),
+            () => _propRegrowth.Rules.Trees,
             _tables,
             _wear,
             new PropHarvestReward(
@@ -2102,7 +2103,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     // Reads the tuning on every call: a hot reload replaces it.
     private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
 
-    // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
     private void OnBagExchangedWithChunkLocked(PlayerState state)
     {
