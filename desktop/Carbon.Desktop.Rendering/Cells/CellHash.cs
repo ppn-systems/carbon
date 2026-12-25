@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Menu.Backdrop;
+namespace Carbon.Desktop.Rendering.Cells;
 
 /// <summary>A fixed scatter: the same place always gets the same value, so the picture never changes between frames.</summary>
-internal static class SceneHash
+internal static class CellHash
 {
     /// <summary>Returns a value in [0, 1) for a pair of numbers.</summary>
     public static float Value(int a, int b = 0)

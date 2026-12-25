@@ -3,7 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Menu.Backdrop;
+namespace Carbon.Desktop.Rendering.Cells;
 
 /// <summary>Hard-edged shapes built from cells: single cells, spans, ellipses and ordered dither.</summary>
 internal static class CellCanvasShapes

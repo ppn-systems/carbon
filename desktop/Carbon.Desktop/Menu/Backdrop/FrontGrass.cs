@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -33,10 +34,10 @@ internal sealed class FrontGrass : IScenePart
             for (int i = 0; i < blades; i++)
             {
                 int seed = (c * 40) + i;
-                int offset = SceneHash.Range(seed, 131, -half, half);
-                int height = Math.Max(3, (int)(tall * (1f - (MathF.Abs(offset) / (half * 1.5f))) * (0.55f + (0.45f * SceneHash.Value(seed, 132)))));
+                int offset = CellHash.Range(seed, 131, -half, half);
+                int height = Math.Max(3, (int)(tall * (1f - (MathF.Abs(offset) / (half * 1.5f))) * (0.55f + (0.45f * CellHash.Value(seed, 132)))));
                 int bend = Math.Sign(offset) * (height / 7);
-                float wave = MathF.Sin((moment.Time * 0.9f) - (centre * 0.03f) + (SceneHash.Value(seed, 133) * 1.5f));
+                float wave = MathF.Sin((moment.Time * 0.9f) - (centre * 0.03f) + (CellHash.Value(seed, 133) * 1.5f));
                 int sway = (int)MathF.Round(wave * (height > 12 ? 2f : 1f));
                 DrawBlade(canvas, centre + offset, bottom, height, bend + sway);
                 if (tall >= 30 && i % 4 == 0)
