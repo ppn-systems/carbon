@@ -561,7 +561,7 @@ public sealed partial class TraderWorldTests
     /// assertions; every boot below still loads it through the store like the host does.
     /// </summary>
     private static Task SeedGameplaySecretAsync(SqliteConnectionFactory factory) =>
-        SeedGameplaySecretAsync(new SqliteGameplaySecretStore(factory));
+        SeedGameplaySecretAsync(new SqlGameplaySecretStore(new SqliteDatabase(factory)));
 
     private static async Task SeedGameplaySecretAsync(IGameplaySecretStore secrets)
     {
@@ -714,7 +714,7 @@ public sealed partial class TraderWorldTests
                 FarmPlots = plots,
                 Farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true)),
                 FarmingOdds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true)),
-                Entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true),
+                Entropy = await GameplayEntropy.LoadAsync(new SqlGameplaySecretStore(new SqliteDatabase(factory)), null, null, 30).ConfigureAwait(true),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             CharacterRecord buyer = Character("Farmer", fx, fy, gold: 5_000, firstBagItem: new ItemSlot(StarterGameCatalog.WoodLog, 30));
@@ -852,7 +852,7 @@ public sealed partial class TraderWorldTests
         ICharacterStore? characters = null,
         IChunkDeltaStore? chunks = null) =>
         CreateWorldAsync(
-            new SqliteGameplaySecretStore(factory),
+            new SqlGameplaySecretStore(new SqliteDatabase(factory)),
             chunks ?? new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             characters ?? new SqliteCharacterStore(factory),
             traderStock ?? new SqlTraderStockStore(new SqliteDatabase(factory)),
