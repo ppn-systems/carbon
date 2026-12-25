@@ -31,8 +31,7 @@ internal sealed class SettingsModalWidget
     private readonly CachedText _languageButtonText = new();
     private readonly LeaveConfirm _leaveRun = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
-    private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
-    private readonly SettingsModsPage.TextCache _modsTexts = new();
+    private readonly SettingsModsPage _mods = new();
     private SettingsPage _page = SettingsPage.Menu;
 
     /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
@@ -106,6 +105,7 @@ internal sealed class SettingsModalWidget
         if (selected != _page)
         {
             this.AccountForm.Clear();
+            _mods.Rewind();
         }
 
         _page = selected;
@@ -140,7 +140,7 @@ internal sealed class SettingsModalWidget
         }
 
         (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
-        return SettingsModsPage.HandleScroll(wheelDelta, mousePos, this.ModState, ox, oy);
+        return _mods.HandleScroll(wheelDelta, mousePos, this.ModState, ox, oy);
     }
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
@@ -238,28 +238,45 @@ internal sealed class SettingsModalWidget
         // The cross of a page does what Done does.
         if (close || GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
         {
-            _capture.Cancel();
-            bool modsDirty = _page == SettingsPage.Mods && this.ModState.IsDirty;
-            this.AccountForm.Clear();
-            _page = SettingsPage.Menu;
-            if (modsDirty)
-            {
-                this.ModState.MarkSaved();
-                return SettingsModalAction.ModsChanged;
-            }
-
-            return SettingsModalAction.SettingChanged;
+            return this.CloseSubPage();
         }
 
         return _page switch
         {
             SettingsPage.Options => SettingsOptionsPage.HandleClick(mousePos, settings, ox, oy, context, _cheatsConfirmDialog),
             SettingsPage.Audio => SettingsAudioPage.HandleClick(mousePos, settings, ox, oy, this.AudioDevices),
-            SettingsPage.Mods => SettingsModsPage.HandleClick(mousePos, this.ModState, ox, oy),
+            SettingsPage.Mods => _mods.HandleClick(mousePos, this.ModState, ox, oy),
             SettingsPage.Account => this.HandleAccountClick(mousePos, ox, oy),
             SettingsPage.Controls => this.HandleControlsClick(mousePos, settings, ox, oy),
             SettingsPage.Menu or _ => SettingsModalAction.None,
         };
+    }
+
+    /// <summary>Gives this frame's keys, and the pointer on the scrollbars, to the Mods page.</summary>
+    internal SettingsModalAction UpdateModsPage(
+        in KeyboardSnapshot keyboard, Vector2 pointer, bool leftPressed, bool leftDown, int viewportWidth, int viewportHeight, bool isSingleplayer)
+    {
+        if (_page != SettingsPage.Mods)
+        {
+            return SettingsModalAction.None;
+        }
+
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        return _mods.Update(in keyboard, pointer, leftPressed, leftDown, this.ModState, ox, oy) switch
+        {
+            ModsPageRequest.Close => this.CloseSubPage(),
+            ModsPageRequest.Changed => SettingsModalAction.SettingChanged,
+            ModsPageRequest.None or _ => SettingsModalAction.None,
+        };
+    }
+
+    // Done, or the cross: back to the Game Menu.
+    private SettingsModalAction CloseSubPage()
+    {
+        _capture.Cancel();
+        this.AccountForm.Clear();
+        _page = SettingsPage.Menu;
+        return SettingsModalAction.SettingChanged;
     }
 
     public SettingsModalAction HandleClick(
@@ -331,7 +348,7 @@ internal sealed class SettingsModalWidget
         }
         else if (_page == SettingsPage.Mods)
         {
-            SettingsModsPage.DrawSkin(spriteBatch, skin, this.ModState, ox, oy, mouseScreenPos, modIconCache, device);
+            _mods.DrawSkin(spriteBatch, skin, this.ModState, ox, oy, mouseScreenPos, modIconCache, device);
         }
         else if (_page == SettingsPage.Account)
         {
@@ -392,8 +409,18 @@ internal sealed class SettingsModalWidget
             return;
         }
 
-        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
-        SettingsModsPage.DrawGeometry(geometry, font, this.ModState, ox, oy, mouseScreenPos, modIconCache, device);
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+        float time = (float)this.Clock();
+        _mods.DrawGeometry(geometry, font, this.ModState, ox, oy, mouseScreenPos, time, modIconCache, device);
+        if (_mods.FocusedButton == SettingsModsPage.NoButton)
+        {
+            return;
+        }
+
+        RectangleF focused = _mods.FocusedButton == SettingsModsPage.DoneStop
+            ? GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer)
+            : this.CloseRect(viewportWidth, viewportHeight, context.IsSingleplayer);
+        MenuButton.DrawFocusRing(geometry, in focused, time);
     }
 
     public void DrawText(
@@ -468,7 +495,7 @@ internal sealed class SettingsModalWidget
         }
         else if (_page == SettingsPage.Mods)
         {
-            SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black, ref _badgeWidthCache, _modsTexts);
+            _mods.DrawText(spriteBatch, font, this.ModState, ox, oy);
         }
         else if (_page == SettingsPage.Account)
         {
@@ -652,6 +679,7 @@ internal sealed class SettingsModalWidget
 
         if (GetMenuModsRect(ox, oy, this.CanLeaveRun).Contains(mousePos))
         {
+            _mods.Rewind();
             _page = SettingsPage.Mods;
             return SettingsModalAction.SettingChanged;
         }

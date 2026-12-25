@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
@@ -16,7 +17,6 @@ using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Races;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -32,9 +32,7 @@ internal sealed class PlayerEntryService
     private const int PlayerInventoryCapacity = PlayerInventoryLayout.TotalCapacity;
 
     private readonly WorldSimulation _simulation;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
-    private readonly Func<RaceCatalog> _races;
+    private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly NeedsService _needs;
     private readonly StatusEffectService _statusEffects;
@@ -43,9 +41,7 @@ internal sealed class PlayerEntryService
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
     /// <param name="simulation">World simulation (the player entity's health and needs).</param>
-    /// <param name="itemRules">Returns the current item rules.</param>
-    /// <param name="economy">Returns the current economy (wallet caps), if any.</param>
-    /// <param name="races">Returns the current race catalog (ADR-042).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="progression">Character progression (level cap, budget refunds, tuning).</param>
     /// <param name="needs">Survival needs.</param>
     /// <param name="statusEffects">Status effects (ADR-029).</param>
@@ -53,9 +49,7 @@ internal sealed class PlayerEntryService
     /// <param name="commerce">Wallet syncs.</param>
     public PlayerEntryService(
         WorldSimulation simulation,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
-        Func<RaceCatalog> races,
+        WorldTables tables,
         CharacterProgressionService progression,
         NeedsService needs,
         StatusEffectService statusEffects,
@@ -63,9 +57,7 @@ internal sealed class PlayerEntryService
         EconomyService commerce)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _economy = economy ?? throw new ArgumentNullException(nameof(economy));
-        _races = races ?? throw new ArgumentNullException(nameof(races));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
@@ -102,7 +94,7 @@ internal sealed class PlayerEntryService
     {
         InventoryContainer inventory = new(PlayerInventoryCapacity);
         character = CharacterPersistenceService.LoadInventory(character, inventory);
-        ItemRules itemRules = _itemRules();
+        ItemRules itemRules = _tables.ItemRules;
         _ = CharacterPersistenceService.ClampDurability(itemRules, inventory);
 
         ulong startPower = Math.Max(100UL, character.Power);
@@ -115,7 +107,7 @@ internal sealed class PlayerEntryService
         CharacterProgressionState startProg = CharacterPersistenceService.LoadProgression(character);
         refunded = false;
 
-        StatBlock? raceModifiers = _races().GetStatModifiers(character.Look);
+        StatBlock? raceModifiers = _tables.Races.GetStatModifiers(character.Look);
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _progression.Config, inventory, selectedSlot, startProg, raceModifiers);
         startHp = diedBeforeLogout ? stats.MaxHealth : MathF.Min(stats.MaxHealth, MathF.Max(1f, character.CurrentHealth));
         _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
@@ -147,7 +139,7 @@ internal sealed class PlayerEntryService
         float startMana = diedBeforeLogout ? stats.MaxMana : Math.Clamp(character.CurrentMana, 0f, stats.MaxMana);
         float startStamina = diedBeforeLogout ? stats.MaxStamina : Math.Clamp(character.CurrentStamina, 0f, stats.MaxStamina);
 
-        GameEconomy? economy = _economy();
+        GameEconomy? economy = _tables.Economy;
         PlayerState playerState = new(session, entity, character, inventory)
         {
             RaceModifiers = raceModifiers,

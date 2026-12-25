@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
@@ -7,7 +8,6 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Application.World.Replication;
 
@@ -18,7 +18,7 @@ internal sealed class SpawnIdentityLookup
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly GroundLootService _groundLoot;
     private readonly ProjectileService _projectiles;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly ushort _tickRate;
     private readonly PetResolver? _pets;
 
@@ -30,7 +30,7 @@ internal sealed class SpawnIdentityLookup
     /// <param name="actorsByNetworkId">Monsters and NPCs by network id.</param>
     /// <param name="groundLoot">Loot stacks on the ground.</param>
     /// <param name="projectiles">Projectiles in flight.</param>
-    /// <param name="itemRules">Returns the current item rules (enchantment glow of held gear).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="tickRate">Fixed simulation tick rate (loot protection time).</param>
     /// <param name="pets">Names the pets (ADR-104).</param>
     public SpawnIdentityLookup(
@@ -38,7 +38,7 @@ internal sealed class SpawnIdentityLookup
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         GroundLootService groundLoot,
         ProjectileService projectiles,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         ushort tickRate,
         PetResolver? pets = null)
     {
@@ -46,7 +46,7 @@ internal sealed class SpawnIdentityLookup
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _tickRate = tickRate;
         _pets = pets;
     }
@@ -56,7 +56,7 @@ internal sealed class SpawnIdentityLookup
     {
         if (_players.TryGetByNetworkId(networkId, out PlayerState? state))
         {
-            EquipmentLook look = EquipmentLook.Of(state, _itemRules().Enchantments);
+            EquipmentLook look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
             return new SpawnIdentity(
                 EntityKind.Player,
                 state.Session.CharacterName,

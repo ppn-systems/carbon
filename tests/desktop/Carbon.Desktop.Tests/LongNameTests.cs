@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -64,7 +65,7 @@ public sealed class LongNameTests
 
         sprites.Begin();
         new BountyTrackerWidget().DrawText(sprites, spoken.Font, world, fit, 1280);
-        List<(RectangleF Bounds, uint Color)> drawn = BatchedQuads.Of(sprites);
+        List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(sprites);
         sprites.End();
 
         float nameEnd = drawn.Where(static q => q.Color == UiPalette.TextPrimary.PackedValue).Max(static q => q.Bounds.Right);
@@ -100,7 +101,7 @@ public sealed class LongNameTests
 
         sprites.Begin();
         WorldLoadingScene.DrawMessage(sprites, spoken.Font, lines, message, line, UiPalette.TextOutline);
-        List<(RectangleF Bounds, uint Color)> drawn = BatchedQuads.Of(sprites);
+        List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(sprites);
         sprites.End();
         (string first, string second) = (lines.First, lines.Second);
 

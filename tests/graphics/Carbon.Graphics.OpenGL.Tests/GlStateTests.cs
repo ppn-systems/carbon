@@ -35,29 +35,10 @@ public sealed class GlStateTests
     }
 
     [Fact]
-    public void DepthStencilState_Presets_ConfigureProperDepthFlags()
-    {
-        // Assert
-        DepthStencilState.None.DepthTestEnabled.Should().BeFalse();
-        DepthStencilState.None.DepthWriteEnabled.Should().BeFalse();
-
-        DepthStencilState.DepthRead.DepthTestEnabled.Should().BeTrue();
-        DepthStencilState.DepthRead.DepthWriteEnabled.Should().BeFalse();
-
-        DepthStencilState.DepthReadWrite.DepthTestEnabled.Should().BeTrue();
-        DepthStencilState.DepthReadWrite.DepthWriteEnabled.Should().BeTrue();
-    }
-
-    [Fact]
-    public void GlStateCache_FirstDepthAndBlendState_AreAlwaysAppliedAndInvalidatable()
+    public void GlStateCache_FirstBlendState_IsAlwaysAppliedAndInvalidatable()
     {
         using GL gl = RecordingGl.Create();
         GlStateCache cache = new(gl);
-
-        cache.CurrentDepthState.DepthWriteEnabled.Should().BeTrue();
-
-        cache.SetDepthStencilState(DepthStencilState.None);
-        RecordingGl.StateCalls.Should().Contain(c => c.Name == "glDepthMask" && c.Arg0 == 0);
 
         cache.SetBlendState(default);
         RecordingGl.StateCalls.Should().Contain(c => c.Name == "glBlendFuncSeparate");
@@ -66,8 +47,8 @@ public sealed class GlStateTests
         cache.Invalidate();
         cache.Viewport.Should().Be((-1, -1, 0u, 0u));
 
-        cache.SetDepthStencilState(DepthStencilState.None);
-        RecordingGl.StateCalls.Should().Contain(c => c.Name == "glDepthMask" && c.Arg0 == 0);
+        cache.SetBlendState(default);
+        RecordingGl.StateCalls.Should().Contain(c => c.Name == "glBlendFuncSeparate");
     }
 
     [Fact]

@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -60,7 +60,8 @@ public sealed class HudPlateTests : IDisposable
         _sprites.Begin();
         HudPlate.Draw(_sprites, _skin, new RectangleF(100f, 40f, 200f, 40f), accent, edge);
 
-        List<RectangleF> drawn = [.. BatchedQuads.Of(_sprites).Select(static quad => quad.Bounds)];
+        // Read the quads before End hands them to the device.
+        List<RectangleF> drawn = BatchContents.SpriteBounds(_sprites);
 
         _sprites.End();
         return drawn;

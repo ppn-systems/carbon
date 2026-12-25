@@ -276,18 +276,17 @@ public sealed class DeepLightTests
     }
 
     [Fact]
-    public void DrawLights_CorelessLight_DrawsTheWideRingOnly()
+    public void QuadOf_CorelessLight_IsTheWideRingOnly()
     {
-        using GeometryCapture capture = new();
-        Atmosphere night = new(0f, 600f, forcedRain: false);
-        night.Update(0f);
         PointLight lamp = new(default, 180f, new ColorRgba(191, 239, 255), 1f);
 
-        int whole = capture.Draw(batch => night.DrawLights(batch, [lamp])).Count;
-        int ringOnly = capture.Draw(batch => night.DrawLights(batch, [lamp with { Coreless = true }])).Count;
+        (byte whole, bool wholeRing) = Atmosphere.QuadOf(in lamp, strength: 1f, share: 0.45f);
+        (byte ring, bool ringOnly) = Atmosphere.QuadOf(lamp with { Coreless = true }, strength: 1f, share: 0.45f);
 
-        ringOnly.Should().BeLessThan(whole);
-        ringOnly.Should().BeGreaterThan(0);
+        wholeRing.Should().BeFalse();
+        ringOnly.Should().BeTrue("a coreless light is drawn without its bright middle");
+        ring.Should().BeLessThan(whole);
+        ring.Should().BeGreaterThan(0);
     }
 
     [Fact]

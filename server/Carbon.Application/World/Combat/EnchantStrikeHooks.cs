@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
@@ -33,7 +34,7 @@ internal sealed class EnchantStrikeHooks
     private readonly WorldSimulation _simulation;
     private readonly Func<StatusEffectService> _statusEffects;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Func<ulong, ushort> _resolveArchetype;
     private Dictionary<ushort, EnchantEffect> _baneByArchetype = [];
 
@@ -41,19 +42,19 @@ internal sealed class EnchantStrikeHooks
     /// <param name="simulation">World simulation.</param>
     /// <param name="statusEffects">Status effect service (resolved lazily; it is built after combat).</param>
     /// <param name="entropy">Secret roll keys (ADR-026).</param>
-    /// <param name="currentTick">Current tick.</param>
+    /// <param name="clock">The world clock.</param>
     /// <param name="resolveArchetype">Monster archetype of a network id (0 when not a monster).</param>
     public EnchantStrikeHooks(
         WorldSimulation simulation,
         Func<StatusEffectService> statusEffects,
         IGameplayEntropy entropy,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Func<ulong, ushort> resolveArchetype)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _resolveArchetype = resolveArchetype ?? throw new ArgumentNullException(nameof(resolveArchetype));
     }
 
@@ -152,7 +153,7 @@ internal sealed class EnchantStrikeHooks
             return;
         }
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         DeterministicRandom rng = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.EnchantHit, tick, attacker.Session.PlayerNetworkId, targetNetworkId);
         if (rng.NextFloat() < bleed * 0.01f)
         {

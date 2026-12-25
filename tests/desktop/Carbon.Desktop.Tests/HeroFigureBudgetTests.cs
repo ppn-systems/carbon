@@ -45,7 +45,7 @@ public sealed class HeroFigureBudgetTests
     [MemberData(nameof(Before))]
     public void Vertices_AHero_GrowsByAtMostFortyPercent(string rig, int loadout, int south, int east, int north)
     {
-        HeadlessGeometry geometry = new(ArtPixel);
+        using HeadlessGeometry geometry = new(ArtPixel);
 
         foreach ((Direction8 direction, int before) in new[] { (Direction8.South, south), (Direction8.East, east), (Direction8.North, north) })
         {
@@ -58,8 +58,8 @@ public sealed class HeroFigureBudgetTests
     [Fact]
     public void Vertices_OnLow_DropsTheLightAndShadeStrips()
     {
-        HeadlessGeometry high = new(ArtPixel);
-        HeadlessGeometry low = new();
+        using HeadlessGeometry high = new(ArtPixel);
+        using HeadlessGeometry low = new();
 
         Draw(high, "base_hero.cvg.json", s_loadouts[3], Direction8.South, 0f);
         Draw(low, "base_hero.cvg.json", s_loadouts[3], Direction8.South, 0f);
@@ -70,13 +70,13 @@ public sealed class HeroFigureBudgetTests
     [Fact]
     public void DrawEntityRig_AnArmedAndArmouredHero_AllocatesNothing()
     {
-        HeadlessGeometry geometry = new(ArtPixel);
+        using HeadlessGeometry geometry = new(ArtPixel);
         HeroArt.Library.TryGetItem(3, out CompiledItemVectorArt? sword).Should().BeTrue();
         VisualEquipmentLoadout loadout = s_loadouts[3] with { WeaponId = 3 };
 
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, frame =>
         {
-            geometry.Rewind();
+            geometry.Clear();
             Direction8 direction = (frame % 3) switch { 0 => Direction8.South, 1 => Direction8.West, _ => Direction8.North };
             Draw(geometry, "base_hero.cvg.json", loadout, direction, frame / 60f, (frame % 2) == 0 ? "walk" : "eat", sword);
         });

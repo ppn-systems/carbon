@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Vertices;
 
 namespace Carbon.Graphics.Batching.Geometry;
 
@@ -72,11 +71,7 @@ internal static class ConvexBandClipper
     /// <param name="dark">Colour of the bottom band.</param>
     /// <param name="lightFrac">Fraction of the height taken by the top band.</param>
     /// <param name="darkFrac">Fraction of the height taken by the bottom band.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    /// <param name="vertices">Vertex buffer; must have room for at least three times (polygon length + 2) more vertices.</param>
-    /// <param name="vertexCount">Vertices already written; advanced by the number appended.</param>
-    /// <param name="indices">Index buffer; must have room for at least nine times (polygon length + 2) more indices.</param>
-    /// <param name="indexCount">Indices already written; advanced by the number appended.</param>
+    /// <param name="shapes">The buffer the three slices are queued in; it must have room for three times (polygon length + 2) vertices and nine times as many indices.</param>
     public static void AppendBands(
         ReadOnlySpan<Vector2> poly,
         ColorRgba light,
@@ -84,11 +79,7 @@ internal static class ConvexBandClipper
         ColorRgba dark,
         float lightFrac,
         float darkFrac,
-        float depth,
-        Span<VertexColor> vertices,
-        ref int vertexCount,
-        Span<ushort> indices,
-        ref int indexCount)
+        ShapeBuffer shapes)
     {
         Span<Vector2> lightPts = stackalloc Vector2[MaxOutputVertices];
         Span<Vector2> midPts = stackalloc Vector2[MaxOutputVertices];
@@ -96,38 +87,29 @@ internal static class ConvexBandClipper
 
         Split(poly, lightFrac, darkFrac, lightPts, midPts, darkPts, out int lightCount, out int midCount, out int darkCount);
 
-        AppendSlice(lightPts[..lightCount], light, depth, vertices, ref vertexCount, indices, ref indexCount);
-        AppendSlice(midPts[..midCount], mid, depth, vertices, ref vertexCount, indices, ref indexCount);
-        AppendSlice(darkPts[..darkCount], dark, depth, vertices, ref vertexCount, indices, ref indexCount);
+        AppendSlice(lightPts[..lightCount], light, shapes);
+        AppendSlice(midPts[..midCount], mid, shapes);
+        AppendSlice(darkPts[..darkCount], dark, shapes);
     }
 
     /// <summary>Appends one convex slice as a fan of flat-coloured vertices. Slices with fewer than three points are skipped.</summary>
-    private static void AppendSlice(
-        ReadOnlySpan<Vector2> slice,
-        ColorRgba color,
-        float depth,
-        Span<VertexColor> vertices,
-        ref int vertexCount,
-        Span<ushort> indices,
-        ref int indexCount)
+    private static void AppendSlice(ReadOnlySpan<Vector2> slice, ColorRgba color, ShapeBuffer shapes)
     {
         if (slice.Length < 3)
         {
             return;
         }
 
-        ushort baseIndex = (ushort)vertexCount;
+        int first = shapes.NextVertex;
         uint packedColor = color.PackedValue;
         for (int i = 0; i < slice.Length; i++)
         {
-            vertices[vertexCount++] = new VertexColor(slice[i].X, slice[i].Y, depth, packedColor);
+            shapes.AddVertex(slice[i].X, slice[i].Y, packedColor);
         }
 
-        for (ushort i = 1; i < (ushort)(slice.Length - 1); i++)
+        for (int i = 1; i < slice.Length - 1; i++)
         {
-            indices[indexCount++] = baseIndex;
-            indices[indexCount++] = (ushort)(baseIndex + i);
-            indices[indexCount++] = (ushort)(baseIndex + i + 1);
+            shapes.AddTriangle(first, first + i, first + i + 1);
         }
     }
 

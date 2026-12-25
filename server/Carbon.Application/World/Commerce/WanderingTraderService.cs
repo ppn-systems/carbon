@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
-using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
@@ -40,7 +40,7 @@ internal sealed class WanderingTraderService
     private readonly SettlementNpcSpawner _spawner;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly PointOfInterestResolver? _landmarks;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly float _tileSize;
@@ -55,7 +55,7 @@ internal sealed class WanderingTraderService
         SettlementNpcSpawner spawner,
         Dictionary<ulong, NpcActorProfile> actors,
         PointOfInterestResolver? landmarks,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         TimeProvider time,
         float tileSize)
@@ -66,7 +66,7 @@ internal sealed class WanderingTraderService
         _spawner = spawner;
         _actors = actors;
         _landmarks = landmarks;
-        _economy = economy;
+        _tables = tables;
         _outbound = outbound;
         _time = time;
         _tileSize = tileSize;
@@ -78,7 +78,7 @@ internal sealed class WanderingTraderService
     /// <summary>Removes departed traders, then notifies and spawns around every player. Run about once a second.</summary>
     public void UpdateLocked(ulong tick)
     {
-        if (_landmarks is null || _economy()?.Traders is not { } traders ||
+        if (_landmarks is null || _tables.Economy?.Traders is not { } traders ||
             !traders.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile) ||
             profile.RestockSeconds < WanderingSchedule.VisitSeconds)
         {

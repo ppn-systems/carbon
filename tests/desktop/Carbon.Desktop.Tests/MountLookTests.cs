@@ -33,8 +33,10 @@ public sealed class MountLookTests
     {
         MountScene scene = new MountStage().Frame(MountStage.Mount(item), 10f);
 
-        HashSet<(int X, int Y)> far = MountStage.Cells(MountStage.Figure(Hero, in scene, VectorBoneId.LegLeft), MountStage.Foot);
-        HashSet<(int X, int Y)> near = MountStage.Cells(MountStage.Figure(Hero, in scene, VectorBoneId.LegRight), MountStage.Foot);
+        using HeadlessGeometry farLeg = MountStage.Figure(Hero, in scene, VectorBoneId.LegLeft);
+        using HeadlessGeometry nearLeg = MountStage.Figure(Hero, in scene, VectorBoneId.LegRight);
+        HashSet<(int X, int Y)> far = MountStage.Cells(farLeg, MountStage.Foot);
+        HashSet<(int X, int Y)> near = MountStage.Cells(nearLeg, MountStage.Foot);
 
         far.Count(c => !Around(near, c, 4)).Should().BeLessThanOrEqualTo(far.Count / 20, "the far leg shows nowhere beside the near one");
     }
@@ -47,10 +49,11 @@ public sealed class MountLookTests
     {
         MountStage stage = new();
         MountScene scene = stage.Frame(MountStage.Mount(item), 10f);
-        HeadlessGeometry front = new(MountStage.ArtPixel);
+        using HeadlessGeometry front = new(MountStage.ArtPixel);
         MountPresenter.DrawFront(front.Batch, in scene);
 
-        HashSet<(int X, int Y)> leg = MountStage.Cells(MountStage.Figure(Hero, in scene, VectorBoneId.LegRight), MountStage.Foot);
+        using HeadlessGeometry nearLeg = MountStage.Figure(Hero, in scene, VectorBoneId.LegRight);
+        HashSet<(int X, int Y)> leg = MountStage.Cells(nearLeg, MountStage.Foot);
         int lowest = leg.Max(c => c.Y);
         HashSet<(int X, int Y)> boot = [.. leg.Where(c => c.Y > lowest - 6)];
 
@@ -64,9 +67,10 @@ public sealed class MountLookTests
         {
             MountStage stage = new();
             MountScene scene = stage.Frame(MountStage.Mount(442U), 10f, direction);
-            HeadlessGeometry front = new(MountStage.ArtPixel);
+            using HeadlessGeometry front = new(MountStage.ArtPixel);
             MountPresenter.DrawFront(front.Batch, in scene);
-            HashSet<(int X, int Y)> head = MountStage.Cells(MountStage.Figure(Hero, in scene, VectorBoneId.Head), MountStage.Foot);
+            using HeadlessGeometry figure = MountStage.Figure(Hero, in scene, VectorBoneId.Head);
+            HashSet<(int X, int Y)> head = MountStage.Cells(figure, MountStage.Foot);
 
             int covered = head.Count(MountStage.Cells(front, MountStage.Foot).Contains);
 
@@ -83,7 +87,8 @@ public sealed class MountLookTests
             {
                 MountStage stage = new();
                 MountScene scene = stage.Frame(MountStage.Mount(item), 10f, direction);
-                return MountStage.Cells(stage.Draw(in scene), MountStage.Foot);
+                using HeadlessGeometry drawn = stage.Draw(in scene);
+                return MountStage.Cells(drawn, MountStage.Foot);
             })];
 
             for (int a = 0; a < shapes.Length; a++)
@@ -121,14 +126,16 @@ public sealed class MountLookTests
         MountStage stage = new();
         MountScene scene = stage.Frame(MountStage.Mount(item), 10f);
 
-        stage.Draw(in scene).VertexCount.Should().BeLessThanOrEqualTo(900);
+        using HeadlessGeometry drawn = stage.Draw(in scene);
+
+        drawn.VertexCount.Should().BeLessThanOrEqualTo(900);
     }
 
     [Fact]
     public void TwentyRiders_Over600Frames_AllocateNothing()
     {
         MountStage stage = new();
-        HeadlessGeometry geometry = new(MountStage.ArtPixel);
+        using HeadlessGeometry geometry = new(MountStage.ArtPixel);
         CompiledMountArt[] mounts = [MountStage.Mount(440U), MountStage.Mount(441U), MountStage.Mount(442U)];
         float time = 10f;
 
@@ -151,7 +158,7 @@ public sealed class MountLookTests
     public void TwentyRiders_FromTheSide_TakeAtMost18000Vertices()
     {
         MountStage stage = new();
-        HeadlessGeometry geometry = new(MountStage.ArtPixel);
+        using HeadlessGeometry geometry = new(MountStage.ArtPixel);
         for (ulong rider = 1UL; rider <= 20UL; rider++)
         {
             MountScene scene = stage.Frame(MountStage.Mount(440U + (uint)(rider % 3UL)), 10f, rider: rider);
@@ -164,7 +171,7 @@ public sealed class MountLookTests
 
     private static void Ride(MountStage stage, HeadlessGeometry geometry, CompiledMountArt[] mounts, int frame, float time)
     {
-        geometry.Rewind();
+        geometry.Clear();
         for (ulong rider = 1UL; rider <= 20UL; rider++)
         {
             Vector2 velocity = frame / 120 % 2 == 0 ? Vector2.Zero : new Vector2(360f, 0f);

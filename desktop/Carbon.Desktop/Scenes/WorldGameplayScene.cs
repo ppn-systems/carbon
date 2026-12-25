@@ -262,6 +262,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
         _boundTextInput = null;
         ArgumentNullException.ThrowIfNull(context);
+        _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
         _telemetry.Release(context.Window);
 
         base.Leave(context);
@@ -348,6 +349,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _accountPassword!.Update(in input, (float)dt);
         bool wasSettingsOpen = _hudState.ShowSettingsModal;
         _hotkeys!.RouteEscape(in input);
+        _modalRouter!.SaveModChoicesOnLeave();
         if (!wasSettingsOpen && _hudState.ShowSettingsModal)
         {
             _hudRenderer.ModSettings.Load(
@@ -389,6 +391,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+            _modalRouter.HandleModsPageKeys(context.Input, context.WindowWidth, context.WindowHeight);
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
