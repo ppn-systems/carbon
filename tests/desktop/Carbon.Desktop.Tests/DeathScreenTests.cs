@@ -149,6 +149,21 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
+    public void TryRequestRespawn_AnsweredOkForAnEarlierDeath_KeepsTheNewOne()
+    {
+        TaskCompletionSource<OpStatus> answer = new();
+        DeathSession death = Dead(_ => answer.Task);
+        death.TryRequestRespawn().Should().BeTrue();
+        using PlayerDeath again = new() { Cause = DeathCause.Drowning };
+        death.OnPlayerDeath(again);
+
+        CompleteHere(answer, OpStatus.Ok);
+
+        death.Death!.Value.Cause.Should().Be(DeathCause.Drowning);
+        death.IsRespawnPending.Should().BeFalse();
+    }
+
+    [Fact]
     public void TryRequestRespawn_WhileAlive_SendsNothing()
     {
         int sent = 0;

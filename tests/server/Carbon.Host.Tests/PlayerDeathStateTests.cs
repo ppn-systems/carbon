@@ -121,21 +121,29 @@ public sealed class PlayerDeathStateTests
             .Should().BeLessThan(gemFixture.World.TileSize * 1.5f, "in-place revive keeps death location");
     }
 
-    [Fact]
-    public async Task RespawnRequest_WhileAlive_IsRejectedAndChangesNothing()
+    [Theory]
+    [InlineData(Carbon.Contracts.Entities.RespawnMode.Sanctuary)]
+    [InlineData(Carbon.Contracts.Entities.RespawnMode.InPlaceWithDiamond)]
+    public async Task RespawnRequest_FromAHeroWhoStands_IsOkMovesNobodyAndTakesNothing(Carbon.Contracts.Entities.RespawnMode mode)
     {
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = DeathFixture.CreateWorld(sink);
-        CharacterRecord hero = DeathFixture.Character("Alive") with { PositionX = 4_000f, PositionY = 4_000f, CurrentHealth = 40f };
+        CharacterRecord hero = DeathFixture.Character("Alive") with { PositionX = 4_000f, PositionY = 4_000f, CurrentHealth = 40f, Diamonds = 2L };
         world.TryEnterWorld(VictimConn, hero).Status.Should().Be(OpStatus.Ok);
+        world.StepFixedTick();
+        world.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? before);
 
-        ValueTask<WorldMutationOutcome> respawn = world.SubmitRespawnAsync(VictimConn);
+        ValueTask<WorldMutationOutcome> respawn = world.SubmitRespawnAsync(VictimConn, mode);
+        world.StepFixedTick();
         world.StepFixedTick();
 
-        (await respawn.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden, "only a dead player may respawn");
-        world.TryRespawn(VictimConn).Should().Be(OpStatus.Forbidden);
+        (await respawn.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok, "standing is no error");
+        world.Wallets.TryGetWalletBalances(VictimConn, out _, out long diamonds).Should().BeTrue();
+        diamonds.Should().Be(2L);
         world.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? after);
-        (after ?? hero).CurrentHealth.Should().BeLessThan(100f, "a refused respawn must not heal the player");
+        CharacterRecord now = after ?? before ?? hero;
+        Vector2.Distance(new Vector2(now.PositionX, now.PositionY), new Vector2(4_000f, 4_000f)).Should().BeLessThan(world.TileSize * 1.5f);
+        now.CurrentHealth.Should().BeLessThan(100f, "a hero who stands is not healed");
     }
 
     [Fact]
