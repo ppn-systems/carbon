@@ -181,7 +181,7 @@ public sealed class CombatModuleTests
             StatusStacking.Stack,
             maxStacks,
             new StatusEffectValues(
-                1, control, StatusModifiers.None, new StatusPulse(magnitude, pulseInterval, Lethal: true, IsPercentMaxHealth: false), false, default),
+                1, control, new StatusModifiers(1f, 1f, 1f, 1f, 1f), new StatusPulse(magnitude, pulseInterval, Lethal: true, IsPercentMaxHealth: false), false, default),
             new StatusOrigin(caster, StatusSource.None, 0, 0f),
             new StatusTimer(ticks, 0U, pulseInterval));
 }

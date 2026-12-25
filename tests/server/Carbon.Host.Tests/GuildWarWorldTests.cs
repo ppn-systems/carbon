@@ -394,7 +394,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
             StatusStacking.Stack,
             1,
             new StatusEffectValues(
-                1, CrowdControlMask.None, StatusModifiers.None, new StatusPulse(0.1f, 30U, Lethal: true, IsPercentMaxHealth: true), false, default),
+                1, CrowdControlMask.None, new StatusModifiers(1f, 1f, 1f, 1f, 1f), new StatusPulse(0.1f, 30U, Lethal: true, IsPercentMaxHealth: true), false, default),
             new StatusOrigin(f.Player(a[0]).Entity, StatusSource.None, 0, 0f),
             new StatusTimer(300U, 0U, 30U)));
         f.Step(31);

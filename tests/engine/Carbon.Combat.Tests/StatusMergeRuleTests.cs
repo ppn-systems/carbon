@@ -58,7 +58,7 @@ public sealed class StatusMergeRuleTests
             stacking,
             3,
             new StatusEffectValues(
-                level, CrowdControlMask.Slowed, StatusModifiers.None with { MoveSpeed = speed }, default, false, default),
+                level, CrowdControlMask.Slowed, new StatusModifiers(speed, 1f, 1f, 1f, 1f), default, false, default),
             new StatusOrigin(caster, StatusSource.Monster, (ushort)caster.Id, caster.Id),
             new StatusTimer(ticks, ticks, 0U));
 }

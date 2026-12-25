@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -25,6 +27,8 @@ public sealed class StatusEffectPanelWordsTests
 {
     private static readonly StatusEffectCatalog s_shipped = StatusEffectLoader.ShippedDefaults();
 
+    private static readonly string[] s_numberWords = ["×", "damage every", "max HP"];
+
     [Fact]
     public void Prepare_EveryShippedEffectAtEveryLevel_TheWordsMatchTheNumber()
     {
@@ -41,9 +45,14 @@ public sealed class StatusEffectPanelWordsTests
                 {
                     (float number, string words) = Expected(definition, level);
                     string line = PanelLines(definition, level, number);
-                    if (!line.Contains(words, StringComparison.Ordinal))
+                    if (words.Length > 0 && !line.Contains(words, StringComparison.Ordinal))
                     {
                         wrong.Add($"{definition.Key} {level}: '{words}' not in [{line}]");
+                    }
+
+                    if (words.Length == 0 && s_numberWords.Any(word => line.Contains(word, StringComparison.Ordinal)))
+                    {
+                        wrong.Add($"{definition.Key} {level}: has no number, but says [{line}]");
                     }
                 }
             }
@@ -56,7 +65,8 @@ public sealed class StatusEffectPanelWordsTests
         }
     }
 
-    // The number the server sends, and the words that belong to it. An effect without one says nothing.
+    // The number the server sends, and the words that belong to it. A derived effect without a modifier is sent the
+    // pace its need leaves; any other effect without a number says nothing.
     private static (float Number, string Words) Expected(StatusEffectDefinition def, byte level)
     {
         float magnitude = def.MagnitudeAt(level);
@@ -72,10 +82,10 @@ public sealed class StatusEffectPanelWordsTests
             : view != 1f ? (view, "View range ×" + Text(view))
             : health != 1f ? (health, "Health regeneration ×" + Text(health))
             : stamina != 1f ? (stamina, "Stamina regeneration ×" + Text(stamina))
-            : (1f, "|source");
+            : def.Derived != StatusDerivation.None ? (0.7f, "Move speed ×" + Text(0.7f))
+            : (1f, string.Empty);
         return def.Stun ? (found.Number, "Cannot move or attack")
             : def.Root ? (found.Number, "Cannot move")
-            : found.Words == "|source" ? (found.Number, string.Empty)
             : found;
     }
 

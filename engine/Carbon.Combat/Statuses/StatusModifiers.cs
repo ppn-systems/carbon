@@ -13,8 +13,4 @@ public readonly record struct StatusModifiers(
     float HealthRegen,
     float StaminaRegen,
     float DamageDealt,
-    float ViewRadius)
-{
-    /// <summary>Gets the modifiers that change nothing.</summary>
-    public static StatusModifiers None => new(1f, 1f, 1f, 1f, 1f);
-}
+    float ViewRadius);
