@@ -324,6 +324,7 @@ social_offers      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 social_answer      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-answer
 war_offer          | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-offer
 party_confirm      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=party-confirm
+party_away         | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=party-away
 target_actions     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=70,66 CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=invite CARBON_CHARACTER=aria
 # --- crafting window and item tooltips (CARBON_CRAFTING_SEARCH selects a recipe; the Vietnamese names need --lang vi):
 #     at the Skyhaven blacksmith with materials, then away from any station; an accessory and worn-gear comparisons ---
