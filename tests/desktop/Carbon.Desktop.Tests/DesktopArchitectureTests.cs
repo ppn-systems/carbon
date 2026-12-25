@@ -24,6 +24,52 @@ namespace Carbon.Desktop.Tests;
 
 public sealed class DesktopArchitectureTests
 {
+    // Icons that stand in no item cell: the wallet, a fee badge, the minimap, status effects and the dialog's large one.
+    private static readonly string[] s_iconsOutsideCells =
+    [
+        "Chat/ChatInputBox.cs",
+        "Inventory/InventoryConfirmDialog.cs",
+        "Inventory/InventoryModalWidget.cs",
+        "Minimap/MinimapRadarWidget.cs",
+        "StatusEffects/StatusEffectStripWidget.cs",
+    ];
+
+    // Windows that still draw their own item boxes; a window leaves this list when it takes the parts.
+    private static readonly string[] s_cellsStillToMove =
+    [
+        "Codex/CodexBestiaryPage.cs",
+        "Codex/CodexCompendiumPage.cs",
+        "Crafting/CraftingModalWidget.cs",
+        "Crafting/EnchantingPanel.cs",
+        "Crafting/ForgeAnvilModalWidget.cs",
+        "Crafting/SocketPanel.cs",
+        "Festivals/FestivalShopWidget.cs",
+        "LuckyWheel/LuckyWheelModalWidget.cs",
+        "Repair/RepairModalWidget.cs",
+        "Trade/TradeModalWidget.cs",
+    ];
+
+    /// <summary>An item in a box is drawn by the item parts: no other file of the HUD draws an item icon or a wear bar.</summary>
+    [Fact]
+    public void ItemIconsAndWearBars_AreDrawnByTheItemParts()
+    {
+        string hud = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud");
+        string[] found = [.. Directory.EnumerateFiles(hud, "*.cs", SearchOption.AllDirectories)
+            .Select(path => (Name: Path.GetRelativePath(hud, path).Replace('\\', '/'), Path: path))
+            .Where(static file => !file.Name.StartsWith("ItemCells/", StringComparison.Ordinal) && !file.Name.StartsWith("obj/", StringComparison.Ordinal))
+            .Where(static file =>
+            {
+                string text = File.ReadAllText(file.Path);
+                return text.Contains("DrawItemIcon(", StringComparison.Ordinal) || text.Contains("DurabilityBarStyle.GetFill(", StringComparison.Ordinal);
+            })
+            .Select(static file => file.Name)
+            .Order(StringComparer.Ordinal)];
+
+        found.Should().BeEquivalentTo(
+            s_iconsOutsideCells.Concat(s_cellsStillToMove),
+            "a new item box uses ItemCell; a window that moved to it leaves the list");
+    }
+
     [Fact]
     public void DesktopArchitecture_ShouldEnforceSegregatedInterfacesDipAndLauncherScriptInvariants()
     {

@@ -22,6 +22,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>Every catalog item's card fits a 1280x720 canvas beside the cell it is about, in both languages.</summary>
+[Collection("GameText")]
 public sealed class ItemCardFitTests : IDisposable
 {
     private const int Width = 1280;
