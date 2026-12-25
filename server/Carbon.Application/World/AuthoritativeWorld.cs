@@ -651,11 +651,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Pets.PetFetch(_groundLoot, _lootPickup, this.TileSize, DefaultEntityRadius),
             new Pets.PetLookout(_simulation, livingMonsters, _chunkWorld, this.TileSize, WorldLayers.Monster),
             petDistraction, _clock, this.TickRate);
-        _pets = new Pets.PetService(
-            _players, _simulation, _combat, creatureContent.Pets, _tables, _ids,
-            _time, _traits.IsArena, this.TileSize, this.TickRate, DefaultEntityRadius, _clock, _changes, _worldBoss,
-            this, _petIdentities, new Pets.PetStatusReport(_time, _outbound), livingMonsters, petDistraction, petTraits,
-            new Pets.PetSlow(_statusEffects, livingMonsters, _worldBoss));
+        _petSpawner = new Pets.PetSpawner(_simulation, _ids, _petIdentities, petDistraction, DefaultEntityRadius);
+        Pets.PetVitals petVitals = new(_simulation, _changes);
+        Pets.PetFight petFight = new(
+            _simulation,
+            new Pets.PetPursuit(_simulation, livingMonsters, _combat, _clock, this.TileSize),
+            new Pets.PetMovement(_simulation),
+            new Pets.PetWounds(_simulation, _worldBoss, petVitals, _petSpawner, _time, _clock, this.TickRate),
+            new Pets.PetBite(_combat, _tables, new Pets.PetSlow(_statusEffects, livingMonsters, _worldBoss), _clock, this.TickRate),
+            _clock, this.TickRate);
+        _petStep = new Pets.PetStep(
+            creatureContent.Pets, _players, _simulation,
+            new Pets.PetKeeper(_petSpawner, this, _changes, _time, _traits.IsArena),
+            new Pets.PetUpkeep(petVitals, _changes, _clock, this.TickRate),
+            petFight, petTraits, new Pets.PetStatusReport(_time, _outbound));
 
         _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
 
@@ -1986,7 +1995,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codexSaver.OnPlayerRemovedLocked(state);
-        this.RemovePetLocked(state);
+        _petSpawner.RemoveLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);

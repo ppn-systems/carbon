@@ -155,7 +155,8 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly Enchanting.EnchantingService _enchanting;
 
-    private readonly PetService _pets;
+    private readonly PetStep _petStep;
+    private readonly PetSpawner _petSpawner;
     private readonly PetStable _petStable;
     private readonly TameClaims _tameClaims;
     private readonly PetAttention _petAttention;
@@ -1135,10 +1136,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="PetStable.TryCommand"/>
     public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
         _petStable.TryCommand(connectionId, action, slot, bagSlot);
-
-    private void StepPetsLocked(float dt) => _pets.StepPetsLocked(dt);
-
-    private void RemovePetLocked(PlayerState state) => _pets.RemovePetLocked(state);
 
     // Prop regrowth.
 

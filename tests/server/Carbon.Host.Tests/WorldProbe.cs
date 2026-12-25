@@ -62,8 +62,6 @@ internal static class WorldProbe
 
     public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");
 
-    public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
-
     /// <summary>What one blow records for taming, without the blow.</summary>
     public static void NoteTameDamage(AuthoritativeWorld world, PlayerState attacker, ulong monsterNetworkId, float damage)
     {
