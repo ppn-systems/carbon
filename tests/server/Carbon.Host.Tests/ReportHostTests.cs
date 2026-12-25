@@ -29,7 +29,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary><c>/report</c> over the wire of the real host: the composition hands chat, roles and accounts to the command.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ReportHostTests
 {
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(60);
