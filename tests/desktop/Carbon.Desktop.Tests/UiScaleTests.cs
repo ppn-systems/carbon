@@ -466,7 +466,17 @@ public sealed class UiScaleTests : IDisposable
     }
 
     private MenuFlow Flow(Func<float?>? readChoice = null) =>
-        this.Own(new MenuFlow(_session, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), new SilentProbe(), readChoice, loadProfileSettings: static () => new UiSettings()));
+        this.Own(new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            Probe = new SilentProbe(),
+            ReadUiScaleChoice = readChoice ?? (static () => null),
+            LoadProfileSettings = static () => new UiSettings(),
+        }.Build());
 
     private (float Scale, RectangleF Panel) Settle<TScene>(TScene scene, Func<TScene, (float, RectangleF)> read)
         where TScene : GameScene

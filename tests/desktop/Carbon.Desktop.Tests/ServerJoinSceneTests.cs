@@ -67,14 +67,16 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         initial.CharacterName = "kestrel";
         initial.Save();
 
-        _flow = new MenuFlow(
-            _session,
-            new DesktopOptions(),
-            new Camera2D(1280f, 720f),
-            _accounts,
-            ServerDirectory.FromIni(null, "127.0.0.1", 57207),
-            Substitute.For<IServerProbe>(),
-            loadProfileSettings: () => UiSettings.LoadOrDefault(_settingsPath));
+        _flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = _accounts,
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),
+            Probe = Substitute.For<IServerProbe>(),
+            LoadProfileSettings = () => UiSettings.LoadOrDefault(_settingsPath),
+        }.Build();
     }
 
     public void Dispose()
