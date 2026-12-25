@@ -16,19 +16,23 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// The day/night lighting of the world view (ADR-041): the offscreen light map and composite, or the direct passes where
-/// there is no offscreen scene. It owns the post pipeline and the glow sprite the lights are drawn with.
+/// there is no offscreen scene. It owns the post pipeline and the glow sprites the lights are drawn with.
 /// </summary>
 internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmosphere, List<PointLight> lights) : IDisposable
 {
-    private Texture2D? _radialGlowTexture;
+    private const float CoreShare = 0.45f;
+
+    private Texture2D? _lampTexture;
+    private Texture2D? _ringTexture;
     private WorldPostPipeline? _post;
 
-    /// <summary>Creates the glow sprite; does nothing on a device without a GL context.</summary>
+    /// <summary>Creates the glow sprites; does nothing on a device without a GL context.</summary>
     public void CreateResources()
     {
         if (device.Gl is not null)
         {
-            _radialGlowTexture = CreateRadialGlowTexture(device);
+            _lampTexture = CreateGlowTexture(device, LampFalloff);
+            _ringTexture = CreateGlowTexture(device, RingFalloff);
         }
     }
 
@@ -56,17 +60,11 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
             if (hasLights)
             {
                 post.BeginLightMap(atmosphere.SceneAmbient);
-                if (spriteBatch is not null && _radialGlowTexture is not null)
+                if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
                 {
                     spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                    atmosphere.DrawLightMapLights(spriteBatch, _radialGlowTexture, lights);
+                    atmosphere.DrawLightMapLights(spriteBatch, _lampTexture, _ringTexture, lights);
                     spriteBatch.End();
-                }
-                else
-                {
-                    geometry.Begin(viewProj, BlendState.Additive);
-                    atmosphere.DrawLightMapLights(geometry, lights);
-                    geometry.End();
                 }
             }
 
@@ -90,29 +88,40 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
             atmosphere.DrawAmbient(geometry, minX, minY, maxX, maxY);
             geometry.End();
 
-            if (spriteBatch is not null && _radialGlowTexture is not null)
+            if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
             {
                 spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                atmosphere.DrawLights(spriteBatch, _radialGlowTexture, lights);
+                atmosphere.DrawLights(spriteBatch, _lampTexture, _ringTexture, lights);
                 spriteBatch.End();
-            }
-            else
-            {
-                geometry.Begin(viewProj, BlendState.Additive);
-                atmosphere.DrawLights(geometry, lights);
-                geometry.End();
             }
         }
     }
+
+    /// <summary>
+    /// The share of a light's brightness its one quad is drawn with in the light map; <see cref="LampFalloff"/> is
+    /// divided by it, so that the middle of a light adds up to one.
+    /// </summary>
+    internal const float LampShare = 0.70f;
+
+    /// <summary>
+    /// Gets the falloff of a light at <paramref name="distance"/> (0..1 of its reach): a soft wide pool and a brighter
+    /// middle in one, so that a light is one quad.
+    /// </summary>
+    internal static float LampFalloff(float distance) =>
+        ((0.40f * Math.Max(0f, 1f - distance)) + (0.30f * Math.Max(0f, 1f - (distance / CoreShare)))) / LampShare;
+
+    /// <summary>Gets the falloff of a light without a bright middle.</summary>
+    internal static float RingFalloff(float distance) => Math.Max(0f, 1f - distance);
 
     /// <inheritdoc/>
     public void Dispose()
     {
         _post?.Dispose();
-        _radialGlowTexture?.Dispose();
+        _lampTexture?.Dispose();
+        _ringTexture?.Dispose();
     }
 
-    private static Texture2D CreateRadialGlowTexture(IGraphicsDevice device)
+    private static Texture2D CreateGlowTexture(IGraphicsDevice device, Func<float, float> falloff)
     {
         const int size = 64;
         const float half = size * 0.5f;
@@ -124,7 +133,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
             {
                 float u = ((x + 0.5f) / half) - 1f;
                 float dist = MathF.Sqrt((u * u) + (v * v));
-                byte alpha = (byte)MathF.Round(Math.Clamp(1f - dist, 0f, 1f) * 255f);
+                byte alpha = (byte)MathF.Round(Math.Clamp(falloff(dist), 0f, 1f) * 255f);
                 int idx = ((y * size) + x) * 4;
                 rgba[idx] = 255;
                 rgba[idx + 1] = 255;

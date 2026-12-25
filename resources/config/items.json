@@ -1349,6 +1349,7 @@
       "maxDurability": 0,
       "vendorBuyable": false,
       "equipSlot": "Accessory1",
+      "bonusHealth": 44.0,
       "tags": [
         "accessory"
       ]
@@ -1366,6 +1367,8 @@
       "maxDurability": 0,
       "vendorBuyable": false,
       "equipSlot": "Accessory1",
+      "armorDefense": 2.0,
+      "bonusHealth": 14.0,
       "tags": [
         "accessory"
       ]
