@@ -4,9 +4,12 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -41,17 +44,24 @@ internal sealed class PetWindowWidget
     private string _state = string.Empty;
     private string _feed = string.Empty;
     private int _selected;
-    private bool _releaseArmed;
+    private readonly AskFirst<int> _release = new(LeaveConfirm.MaxSeconds);
+    private readonly TimeProvider _time;
 
-    /// <summary>Gets whether the next press on release lets the pet go.</summary>
-    public bool IsReleaseArmed => _releaseArmed;
+    /// <summary>Initializes the window.</summary>
+    /// <param name="time">The clock the release question runs on; the system clock by default.</param>
+    public PetWindowWidget(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
+
+    /// <summary>Gets whether the next press on release lets the chosen pet go.</summary>
+    public bool IsReleaseArmed => _release.IsAsking(this.Now) && _release.WasAskedAbout(_selected);
+
+    private double Now => _time.GetElapsedTime(0).TotalSeconds;
 
     /// <summary>Selects the chosen pet when the window opens.</summary>
     public void OnOpened(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
         _selected = Math.Max(0, world.Pets.ActiveSlot);
-        _releaseArmed = false;
+        _release.Reset();
     }
 
     /// <summary>Handles a left click; returns whether the window stays open.</summary>
@@ -70,7 +80,7 @@ internal sealed class PetWindowWidget
             if (PetWindowLayout.Row(viewportWidth, viewportHeight, i).Contains(mouse))
             {
                 _selected = i;
-                _releaseArmed = false;
+                _release.Reset();
                 return true;
             }
         }
@@ -83,22 +93,17 @@ internal sealed class PetWindowWidget
         byte slot = (byte)_selected;
         if (PetWindowLayout.Button(viewportWidth, viewportHeight, 0).Contains(mouse))
         {
-            _releaseArmed = false;
+            _release.Reset();
             _ = controller.TrySendPetCommand(pets.ActiveSlot == _selected ? PetAction.Dismiss : PetAction.Summon, slot, 0);
         }
         else if (PetWindowLayout.Button(viewportWidth, viewportHeight, 1).Contains(mouse))
         {
-            _releaseArmed = false;
+            _release.Reset();
             _ = controller.TrySendPetCommand(PetAction.Feed, slot, world.SelectedHotbarSlot);
         }
-        else if (PetWindowLayout.Button(viewportWidth, viewportHeight, 2).Contains(mouse))
+        else if (PetWindowLayout.Button(viewportWidth, viewportHeight, 2).Contains(mouse) && _release.Press(_selected, this.Now))
         {
-            if (_releaseArmed)
-            {
-                _ = controller.TrySendPetCommand(PetAction.Release, slot, 0);
-            }
-
-            _releaseArmed = !_releaseArmed;
+            _ = controller.TrySendPetCommand(PetAction.Release, slot, 0);
         }
 
         return true;
@@ -133,19 +138,32 @@ internal sealed class PetWindowWidget
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouse, pointerDown));
         for (int i = 0; i < PetWindowLayout.Rows; i++)
         {
-            UiSurface.DrawCard(spriteBatch, skin, PetWindowLayout.Row(viewportWidth, viewportHeight, i));
+            RectangleF row = PetWindowLayout.Row(viewportWidth, viewportHeight, i);
+            bool filled = i < pets.Slots.Count;
+            bool hover = filled && mouse is { } point && row.Contains(point);
+            UiRow.Draw(spriteBatch, skin, in row, hover || (filled && i == _selected), filled && i == pets.ActiveSlot);
         }
 
         UiSurface.DrawCard(spriteBatch, skin, detail);
         if (any)
         {
-            RectangleF selectedRow = PetWindowLayout.Row(viewportWidth, viewportHeight, _selected);
-            skin.DrawOutline(spriteBatch, in selectedRow, UiPalette.BorderActive);
+            // The arrow says whose details are on the right; the ember bar says which pet is out.
+            RectangleF selected = PetWindowLayout.Row(viewportWidth, viewportHeight, _selected);
+            UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.ArrowRight, new Vector2(selected.Right - 10f, selected.Y + 34f), UiPalette.TextPrimary);
+            for (int i = 0; i < pets.Slots.Count && i < PetWindowLayout.Rows; i++)
+            {
+                RectangleF row = PetWindowLayout.Row(viewportWidth, viewportHeight, i);
+                UiGauge.Draw(spriteBatch, skin, new RectangleF(row.X + 56f, row.Bottom - 9f, row.Width - 66f, UiGauge.Thin), pets.Slots[i].Fullness / 100f, UiPalette.HungerFill);
+            }
+
+            float experience = chosen.ExperienceToNext == 0U ? 1f : (float)chosen.Experience / chosen.ExperienceToNext;
+            UiGauge.Draw(spriteBatch, skin, Bar(in detail, 0), experience, UiPalette.XpFill);
+            UiGauge.Draw(spriteBatch, skin, Bar(in detail, 1), chosen.Fullness / 100f, UiPalette.HungerFill);
+            UiGauge.Draw(spriteBatch, skin, Bar(in detail, 2), chosen.Health / 100f, UiPalette.HpFill);
             for (int b = 0; b < 3; b++)
             {
                 RectangleF button = PetWindowLayout.Button(viewportWidth, viewportHeight, b);
-                UiButtonKind kind = b == 2 ? UiButtonKind.Danger : UiButtonKind.Primary;
-                UiButton.Draw(spriteBatch, skin, in button, kind, UiButton.Resolve(in button, mouse, pointerDown));
+                UiButton.Draw(spriteBatch, skin, in button, this.Kind(b, pets), UiButton.Resolve(in button, mouse, pointerDown));
             }
         }
 
@@ -155,25 +173,19 @@ internal sealed class PetWindowWidget
         UiWindowFrame.DrawCloseGlyph(geometry, in window);
         for (int i = 0; i < pets.Slots.Count; i++)
         {
-            PetSlotView pet = pets.Slots[i];
             RectangleF row = PetWindowLayout.Row(viewportWidth, viewportHeight, i);
-            DrawPortrait(geometry, art, pet.Species, new Vector2(row.X + 28f, row.Y + 31f), 38f, animTime);
-            DrawBar(geometry, new RectangleF(row.X + 56f, row.Bottom - 12f, row.Width - 66f, 5f), pet.Fullness / 100f, UiPalette.HungerFill);
+            DrawPortrait(geometry, art, pets.Slots[i].Species, new Vector2(row.X + 28f, row.Y + 31f), 38f, animTime);
         }
 
         if (any)
         {
             DrawPortrait(geometry, art, chosen.Species, new Vector2(detail.X + 44f, detail.Y + 46f), 62f, animTime);
-            float experience = chosen.ExperienceToNext == 0U ? 1f : (float)chosen.Experience / chosen.ExperienceToNext;
-            DrawBar(geometry, Bar(in detail, 0), experience, UiPalette.XpFill);
-            DrawBar(geometry, Bar(in detail, 1), chosen.Fullness / 100f, UiPalette.HungerFill);
-            DrawBar(geometry, Bar(in detail, 2), chosen.Health / 100f, UiPalette.HpFill);
         }
 
         geometry.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: projection);
-        UiWindowFrame.DrawTitle(spriteBatch, font, _title, window.X + 16f, window.Y + 10f, window.Width - 80f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, _title, window.X + UiMetrics.WindowInset, window.Y, window.Width - 80f);
         this.DrawRows(spriteBatch, font, world, pets, viewportWidth, viewportHeight);
         if (any)
         {
@@ -187,7 +199,7 @@ internal sealed class PetWindowWidget
         spriteBatch.End();
     }
 
-    private static RectangleF Bar(in RectangleF detail, int index) => new(detail.X + 12f, detail.Y + 154f + (index * 28f), detail.Width - 24f, 6f);
+    private static RectangleF Bar(in RectangleF detail, int index) => new(detail.X + 12f, detail.Y + 154f + (index * 28f), detail.Width - 24f, UiGauge.Thick);
 
     private static void DrawPortrait(GeometryBatch geometry, IVectorArtLibrary? art, ushort species, Vector2 center, float size, float animTime)
     {
@@ -198,13 +210,6 @@ internal sealed class PetWindowWidget
         }
 
         VectorRigRenderer.DrawPortraitRig(geometry, rig, center, size, Direction8.South, "idle", animTime, palette: CharacterPalette.Default, art: art);
-    }
-
-    private static void DrawBar(GeometryBatch geometry, RectangleF track, float fraction, ColorRgba fill)
-    {
-        geometry.FillRectangle(in track, UiPalette.GaugeTrack);
-        RectangleF done = new(track.X, track.Y, MathF.Round(track.Width * Math.Clamp(fraction, 0f, 1f)), track.Height);
-        geometry.FillRectangle(in done, fill);
     }
 
     private static void Text(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.CaptionScale) =>
@@ -228,6 +233,14 @@ internal sealed class PetWindowWidget
             rest = rest[cut..].TrimStart(' ');
         }
     }
+
+    // One ember button at most: summoning a resting pet. Release is red only while it asks.
+    private UiButtonKind Kind(int button, PetView pets) => button switch
+    {
+        0 => pets.ActiveSlot == _selected ? UiButtonKind.Secondary : UiButtonKind.Primary,
+        2 => this.IsReleaseArmed ? UiButtonKind.Danger : UiButtonKind.Secondary,
+        _ => UiButtonKind.Secondary,
+    };
 
     private void DrawRows(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, PetView pets, int viewportWidth, int viewportHeight)
     {
@@ -279,7 +292,7 @@ internal sealed class PetWindowWidget
             {
                 0 => GameText.Get(pets.ActiveSlot == _selected ? "pets.button.dismiss" : "pets.button.summon"),
                 1 => _feed,
-                _ => GameText.Get(_releaseArmed ? "pets.button.release_confirm" : "pets.button.release"),
+                _ => GameText.Get(this.IsReleaseArmed ? "pets.button.release_confirm" : "pets.button.release"),
             };
             UiButton.DrawLabel(spriteBatch, font, label, in button, UiButton.Resolve(in button, mouse, pointerDown), UiMetrics.CaptionScale);
         }
