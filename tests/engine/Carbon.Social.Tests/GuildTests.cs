@@ -37,7 +37,8 @@ public sealed class GuildTests
     [MemberData(nameof(RankPairs))]
     public void Kick_RemovesOnlyALowerRank_OnBehalfOfAnOfficerOrTheLeader(GuildRank actor, GuildRank target)
     {
-        GuildRefusal expected = Outsiders(actor, target) ?? (actor >= GuildRank.Officer && actor > target ? GuildRefusal.None : GuildRefusal.NotPermitted);
+        GuildRefusal expected = Outsiders(actor, target)
+            ?? (actor >= GuildRank.Officer && actor > target ? GuildRefusal.None : GuildRefusal.NotPermitted);
 
         Change(actor, target, static (guild, a, b) => guild.Kick(a, b), expected, after: expected == GuildRefusal.None ? null : target);
     }
