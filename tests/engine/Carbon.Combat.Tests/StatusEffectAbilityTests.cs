@@ -14,10 +14,10 @@ namespace Carbon.Combat.Tests;
 public sealed class StatusEffectAbilityTests
 {
     private const ushort TickRate = 30;
-    private static readonly StatusEffectCatalog s_shipped = StatusEffectCatalog.LoadShippedDefaults();
+    private static readonly StatusEffectCatalog s_shipped = StatusEffectLoader.ShippedDefaults();
 
     [Fact]
-    public void CreateActive_WeaknessLevels_CutDamageDealtByTheConfiguredAmount()
+    public void ToEffect_WeaknessLevels_CutDamageDealtByTheConfiguredAmount()
     {
         StatusEffectBuffer buffer = new();
         _ = buffer.ApplyOrRefresh(Create("weakness", level: 1));
@@ -28,16 +28,16 @@ public sealed class StatusEffectAbilityTests
     }
 
     [Fact]
-    public void CreateActive_BlindnessLevels_ShrinkTheViewButNeverBelowAQuarter()
+    public void ToEffect_BlindnessLevels_ShrinkTheViewButNeverBelowAQuarter()
     {
-        Create("blindness", level: 1).ViewRadiusMultiplier.Should().BeApproximately(0.5f, 1e-6f);
-        Create("blindness", level: 3).ViewRadiusMultiplier.Should().BeApproximately(0.3f, 1e-6f);
+        Create("blindness", level: 1).Values.Modifiers.ViewRadius.Should().BeApproximately(0.5f, 1e-6f);
+        Create("blindness", level: 3).Values.Modifiers.ViewRadius.Should().BeApproximately(0.3f, 1e-6f);
 
-        StatusEffectCatalog steep = StatusEffectCatalog.LoadFromJson(
+        StatusEffectCatalog steep = StatusEffectLoader.FromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 1, "key": "blind", "icon": "i", "durationSeconds": 5, "stacking": "Strongest", "viewRadiusMultiplier": 0.5, "maxLevel": 9, "viewRadiusMultiplierPerLevel": -0.2 } ] }""");
         steep.TryGet(1, out StatusEffectDefinition def).Should().BeTrue();
         StatusEffectBuffer buffer = new();
-        _ = buffer.ApplyOrRefresh(StatusEffectCatalog.CreateActive(def, TickRate, Entity.Null, StatusSource.Monster, 104, level: 9));
+        _ = buffer.ApplyOrRefresh(new StatusApplication(def, Entity.Null, StatusSource.Monster, 104, Level: 9).ToEffect(TickRate, 0f));
 
         buffer.ViewRadiusMultiplier.Should().Be(StatusEffectDefinition.MinViewRadiusMultiplier, "a blind player still sees nearby enemies");
         def.ViewRadiusMultiplierAt(9).Should().Be(StatusEffectDefinition.MinViewRadiusMultiplier, "0.5 - 8 x 0.2 is clamped per level too");
@@ -46,13 +46,13 @@ public sealed class StatusEffectAbilityTests
     [Fact]
     public void ViewRadiusMultiplier_TwoBlindingEffects_MultiplyButStopAtAQuarter()
     {
-        StatusEffectCatalog two = StatusEffectCatalog.LoadFromJson(
+        StatusEffectCatalog two = StatusEffectLoader.FromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 1, "key": "ash", "icon": "i", "durationSeconds": 5, "viewRadiusMultiplier": 0.5 }, { "id": 2, "key": "smoke", "icon": "i", "durationSeconds": 5, "viewRadiusMultiplier": 0.4 } ] }""");
         StatusEffectBuffer buffer = new();
         two.TryGet(1, out StatusEffectDefinition ash).Should().BeTrue();
         two.TryGet(2, out StatusEffectDefinition smoke).Should().BeTrue();
-        _ = buffer.ApplyOrRefresh(StatusEffectCatalog.CreateActive(ash, TickRate, Entity.Null, StatusSource.Monster, 104));
-        _ = buffer.ApplyOrRefresh(StatusEffectCatalog.CreateActive(smoke, TickRate, Entity.Null, StatusSource.Monster, 104));
+        _ = buffer.ApplyOrRefresh(new StatusApplication(ash, Entity.Null, StatusSource.Monster, 104).ToEffect(TickRate, 0f));
+        _ = buffer.ApplyOrRefresh(new StatusApplication(smoke, Entity.Null, StatusSource.Monster, 104).ToEffect(TickRate, 0f));
 
         buffer.ViewRadiusMultiplier.Should().Be(StatusEffectDefinition.MinViewRadiusMultiplier, "0.5 x 0.4 = 0.2 is below the floor");
     }
@@ -74,15 +74,15 @@ public sealed class StatusEffectAbilityTests
     }
 
     [Fact]
-    public void CreateActive_BurningAndFrostbite_DealTheirLevelDamageAndFrostbiteSlowsStamina()
+    public void ToEffect_BurningAndFrostbite_DealTheirLevelDamageAndFrostbiteSlowsStamina()
     {
         ActiveStatusEffect burning = Create("burning", level: 2);
-        burning.IsPercentMaxHealth.Should().BeTrue();
-        burning.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f, "burning II is 2.0% + 0.5% max HP");
+        burning.Values.Pulse.IsPercentMaxHealth.Should().BeTrue();
+        burning.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.025f, 1e-6f, "burning II is 2.0% + 0.5% max HP");
         ActiveStatusEffect frost = Create("frostbite", level: 2);
-        (frost.IsPercentMaxHealth, frost.Lethal).Should().Be((true, false));
-        frost.MagnitudePerStack.Should().BeApproximately(0.02f, 1e-6f, "frostbite II is 1.5% + 0.5% max HP");
-        frost.StaminaRegenMultiplier.Should().BeApproximately(0.5f, 1e-6f, "frostbite II is 0.6 - 0.1");
+        (frost.Values.Pulse.IsPercentMaxHealth, frost.Values.Pulse.Lethal).Should().Be((true, false));
+        frost.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.02f, 1e-6f, "frostbite II is 1.5% + 0.5% max HP");
+        frost.Values.Modifiers.StaminaRegen.Should().BeApproximately(0.5f, 1e-6f, "frostbite II is 0.6 - 0.1");
     }
 
     [Theory]
@@ -93,20 +93,20 @@ public sealed class StatusEffectAbilityTests
     [InlineData(30, false, 2)]
     [InlineData(30, true, 3)]
     [InlineData(200, true, 5)]
-    public void ResolveProcLevel_MonsterLevelAndNight_RaiseTheLevelUpToMax(int monsterLevel, bool night, int expected)
+    public void LevelOf_MonsterLevelAndNight_RaiseTheLevelUpToMax(int monsterLevel, bool night, int expected)
     {
         MonsterProcEntry poison = s_shipped.MonsterProcs.First(p => p.Monster == "skeleton_archer");
 
-        s_shipped.ResolveProcLevel(poison, monsterLevel, night).Should().Be((byte)expected, "1 + floor((level - 1) / 15) + night, clamped to poison V");
+        s_shipped.ProcLevels.LevelOf(poison, monsterLevel, night).Should().Be((byte)expected, "1 + floor((level - 1) / 15) + night, clamped to poison V");
     }
 
     [Fact]
-    public void ResolveProcLevel_BaseLevelTwoSlimeKing_StartsAtTwo()
+    public void LevelOf_BaseLevelTwoSlimeKing_StartsAtTwo()
     {
         MonsterProcEntry slow = s_shipped.MonsterProcs.First(p => p.Monster == "slime_king");
 
-        s_shipped.ResolveProcLevel(slow, 1, isNight: false).Should().Be(2, "high-tier slimes slow II");
-        s_shipped.ResolveProcLevel(slow, 31, isNight: true).Should().Be(5, "2 + 2 + 1");
+        s_shipped.ProcLevels.LevelOf(slow, 1, isNight: false).Should().Be(2, "high-tier slimes slow II");
+        s_shipped.ProcLevels.LevelOf(slow, 31, isNight: true).Should().Be(5, "2 + 2 + 1");
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class StatusEffectAbilityTests
 
         foreach (string json in invalid)
         {
-            Action load = () => StatusEffectCatalog.LoadFromJson(json);
+            Action load = () => StatusEffectLoader.FromJson(json);
             load.Should().Throw<System.IO.InvalidDataException>(json);
         }
     }
@@ -150,6 +150,6 @@ public sealed class StatusEffectAbilityTests
     private static ActiveStatusEffect Create(string key, byte level = 1)
     {
         s_shipped.TryGetByKey(key, out StatusEffectDefinition def).Should().BeTrue();
-        return StatusEffectCatalog.CreateActive(def, TickRate, Entity.Null, StatusSource.Monster, 104, level: level);
+        return new StatusApplication(def, Entity.Null, StatusSource.Monster, 104, Level: level).ToEffect(TickRate, 0f);
     }
 }

@@ -214,7 +214,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudRenderer.ForgeVfx, _hudState, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
+            new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow, _bountyBoard.Open));
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,

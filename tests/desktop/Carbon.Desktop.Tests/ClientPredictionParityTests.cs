@@ -64,7 +64,7 @@ public sealed class ClientPredictionParityTests
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(StatusEffectCatalog.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
 
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadFromJson(json);
+        StatusEffectCatalog catalog = StatusEffectLoader.FromJson(json);
         catalog.TryGetByKey("slowed", out StatusEffectDefinition slow).Should().BeTrue();
         catalog.TryGetByKey("stunned", out StatusEffectDefinition stun).Should().BeTrue();
 

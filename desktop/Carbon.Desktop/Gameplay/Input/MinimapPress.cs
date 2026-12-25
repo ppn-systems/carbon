@@ -1,0 +1,21 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>A click on the radar opens the world map.</summary>
+internal sealed class MinimapPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+{
+    public bool TryHandle(in WorldPress press)
+    {
+        if (!press.HudShown || !hud.MinimapPanel.TryHitTestMinimap(press.Input.MouseScreenPosition, press.Width))
+        {
+            return false;
+        }
+
+        hud.Input.OpenWorldMapModal(session);
+        return true;
+    }
+}

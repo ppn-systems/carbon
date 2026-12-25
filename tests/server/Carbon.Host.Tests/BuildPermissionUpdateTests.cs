@@ -15,7 +15,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>Characterization of <see cref="AuthoritativeWorld.TryUpdateBuildPermission"/> refusals (ADR-046 D3).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class BuildPermissionUpdateTests
 {
     private const ulong OwnerConn = 9501UL;

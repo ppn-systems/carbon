@@ -155,7 +155,7 @@ internal sealed class OxygenService
         }
         else if (!drowning && active)
         {
-            _ = buffer.RemoveByEffectId(definition.Id);
+            _ = _statusEffects.RemoveByKey(state.Entity, definition.Key);
         }
     }
 

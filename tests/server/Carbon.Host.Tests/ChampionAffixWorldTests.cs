@@ -28,7 +28,7 @@ public sealed class ChampionAffixWorldTests
 {
     private const int MaxTicks = 2_400;
 
-    private static readonly StatusEffectCatalog s_marking = StatusEffectCatalog.LoadFromJson(
+    private static readonly StatusEffectCatalog s_marking = StatusEffectLoader.FromJson(
         """
         {
           "schemaVersion": 1,
