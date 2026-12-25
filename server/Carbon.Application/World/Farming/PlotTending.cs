@@ -18,7 +18,7 @@ internal sealed class PlotTending
 
     public OpStatus Plant(PlayerState state, FarmPlot plot, in HeldTool held)
     {
-        if (plot.Crop != CropKind.None)
+        if (!plot.TakesSeed)
         {
             return OpStatus.Conflict;
         }
@@ -45,7 +45,7 @@ internal sealed class PlotTending
             return OpStatus.Invalid;
         }
 
-        if (plot.Sprinkled)
+        if (!plot.Water(_climate.Now()))
         {
             return OpStatus.Conflict; // Wet already: the water stays in the can.
         }
@@ -56,7 +56,6 @@ internal sealed class PlotTending
             state.Inventory.SetSlot(held.SlotIndex, held.Stack with { Durability = held.Stack.Durability - 1f });
         }
 
-        _ = plot.Water(_climate.Now());
         return OpStatus.Ok;
     }
 

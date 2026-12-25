@@ -353,6 +353,7 @@ SendConstructionChanged [961,] -22 24 48 0 4 17 1 False
 plant -> Ok
 sync crop=1 flags=4 grown=0
 row -24,26 owner crop=1 planted=1767323045 grown=0 settled=1767323045 watered=0
+bag owner 0:405x3:0
 == plot and sprinkler in ruins
 SendInventorySlotChanged 961 1 0 0 0 0 0 0 0 0
 SendStructureChanged [961,962,] -24 26 49 0 False False
@@ -365,10 +366,12 @@ SendConstructionChanged [961,962,] -25 26 59 0 4 17 1 False
 SendInventorySlotChanged 961 0 405 2 0 0 0 0 0 0
 sync crop=1 flags=2 grown=100
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323145 watered=0
+bag owner 0:405x2:0
 == ten minutes of ruin
 harvest -> NotFound
 sync crop=1 flags=2 grown=100
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323145 watered=0
+bag owner 0:405x2:0
 == both built again
 SendStructureChanged [961,962,] -24 26 0 0 True False
 SendStructureChanged [961,962,] -25 26 0 0 True False
@@ -382,6 +385,8 @@ SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;Grown
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=100;WateredSeconds=0;}
 sync crop=1 flags=4 grown=100
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323745 watered=0
+bag owner 0:405x2:0
 == growing again
 sync crop=1 flags=4 grown=200
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323745 watered=0
+bag owner 0:405x2:0

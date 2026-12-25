@@ -229,7 +229,7 @@ public sealed partial class FarmingWorldTests
         return run.Text;
     }
 
-    // A plot and its sprinkler broken in a battle, the server started again, and both built again.
+    // A plot and its sprinkler broken in a battle, and both built again when it is won.
     private static async Task<string> PlayRuinAsync()
     {
         TranscriptSink sink = new();
@@ -264,7 +264,12 @@ public sealed partial class FarmingWorldTests
         {
             await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             IReadOnlyList<FarmPlotRecord> rows = await f.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true);
-            run.Step(step, results, [Sync()], FarmingRecordedRun.Rows(rows, id => id == StructureOwners.OwnerIdOf(owner) ? "owner" : "?"));
+            run.Step(
+                step,
+                results,
+                [Sync()],
+                FarmingRecordedRun.Rows(rows, id => id == StructureOwners.OwnerIdOf(owner) ? "owner" : "?"),
+                FarmingRecordedRun.Bag("owner", bag));
         }
 
         await NoteAsync("a sprinkled plot", planted).ConfigureAwait(true);

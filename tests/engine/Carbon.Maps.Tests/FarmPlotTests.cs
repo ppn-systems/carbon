@@ -45,6 +45,13 @@ public sealed class FarmPlotTests
 
     [Theory]
     [InlineData(Field.Empty, true)]
+    [InlineData(Field.Growing, false)]
+    [InlineData(Field.Ripe, false)]
+    [InlineData(Field.Broken, false)]
+    public void TakesSeed_OnlyWhenEmptyAndSound(Field field, bool takes) => Stand(field).TakesSeed.Should().Be(takes);
+
+    [Theory]
+    [InlineData(Field.Empty, true)]
     [InlineData(Field.Growing, true)]
     [InlineData(Field.Ripe, true)]
     [InlineData(Field.Broken, false)]

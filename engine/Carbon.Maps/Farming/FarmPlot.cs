@@ -81,10 +81,13 @@ public sealed class FarmPlot
                 conditions.RainPeriodSeconds,
                 conditions.RainsIn);
 
+    /// <summary>Gets whether a seed can go in: the plot is empty and stands.</summary>
+    public bool TakesSeed => this.Crop == CropKind.None && !this.IsBroken;
+
     /// <summary>Puts a seed in an empty plot.</summary>
     public bool Plant(CropKind crop, in GrowthConditions conditions)
     {
-        if (this.Crop != CropKind.None || crop == CropKind.None || this.IsBroken)
+        if (!this.TakesSeed || crop == CropKind.None)
         {
             return false;
         }
