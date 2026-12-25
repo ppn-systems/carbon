@@ -21,7 +21,6 @@ public sealed class EntityRegistry
 
     private int _capacity;
     private int _highestId;
-    private int _aliveCount;
 
     private int[] _generations;
     private int[] _denseIndices;
@@ -46,16 +45,6 @@ public sealed class EntityRegistry
     {
         public static readonly int Id = Interlocked.Increment(ref s_nextAttachmentTypeId) - 1;
     }
-
-    /// <summary>
-    /// Gets the number of currently alive entities.
-    /// </summary>
-    internal int EntityCount => _aliveCount;
-
-    /// <summary>
-    /// Gets the list of currently active entity handles.
-    /// </summary>
-    public IReadOnlyList<Entity> ActiveEntities => _activeEntities;
 
     /// <summary>
     /// Gets a zero-allocation read-only span over the currently active entity handles.
@@ -113,7 +102,6 @@ public sealed class EntityRegistry
         }
 
         int gen = _generations[id];
-        _aliveCount++;
 
         Entity entity = new(id, gen);
         _denseIndices[id] = _activeEntities.Count;
@@ -148,7 +136,6 @@ public sealed class EntityRegistry
 
         _generations[id]++;
         _freeSlotQueue.Enqueue(id);
-        _aliveCount--;
 
         int denseIndex = _denseIndices[id];
         int lastIndex = _activeEntities.Count - 1;
@@ -173,20 +160,12 @@ public sealed class EntityRegistry
         entity.Id > 0 && entity.Id <= _highestId && _generations[entity.Id] == entity.Generation && _denseIndices[entity.Id] >= 0;
 
     /// <summary>
-    /// Determines whether an entity slot ID is currently allocated and active.
-    /// </summary>
-    /// <param name="id">Entity slot identifier.</param>
-    /// <returns><see langword="true"/> if active; otherwise, <see langword="false"/>.</returns>
-    public bool IsSlotAlive(int id) =>
-        id > 0 && id <= _highestId && _denseIndices[id] >= 0;
-
-    /// <summary>
     /// Retrieves the active <see cref="Entity"/> handle corresponding to a given entity slot ID.
     /// </summary>
     /// <param name="id">Entity slot identifier.</param>
     /// <returns>Active entity handle, or <see cref="Entity.Null"/> if slot is inactive.</returns>
     public Entity GetEntity(int id) =>
-        this.IsSlotAlive(id) ? new Entity(id, _generations[id]) : Entity.Null;
+        id > 0 && id <= _highestId && _denseIndices[id] >= 0 ? new Entity(id, _generations[id]) : Entity.Null;
 
     /// <summary>
     /// Gets or creates the sparse-set <see cref="ComponentPool{T}"/> for an arbitrary unmanaged component type.

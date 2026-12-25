@@ -35,8 +35,6 @@ internal sealed class SimulationCommandQueue
         _markDirty = markDirty;
     }
 
-    public int PendingCount => _commandQueue.Count;
-
     public void Enqueue(in SimulationCommand command) => _commandQueue.Enqueue(command);
 
     public void Drain(IWorldPhysics2D? physics)

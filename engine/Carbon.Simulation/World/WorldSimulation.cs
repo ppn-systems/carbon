@@ -337,7 +337,7 @@ public sealed class WorldSimulation
         _entities.SetTransform(entity, in transform);
         _entities.SetPreviousTransform(entity, new PreviousTransform2D(transform.Position, transform.Rotation));
         _entities.SetCollider(entity, in collider);
-        _spatialGrid.Insert(entity.Id, in bounds);
+        _ = _spatialGrid.Update(entity.Id, in bounds);
         this.MarkDirty(entity, EntityDirtyMask.Spawned);
         return entity;
     }
@@ -528,18 +528,6 @@ public sealed class WorldSimulation
     /// <returns>Current dirty flags, or <see cref="EntityDirtyMask.None"/>.</returns>
     public EntityDirtyMask GetDirtyFlags(Entity entity) =>
         _entities.TryGetComponent(entity, out EntityDirtyMask flags) ? flags : EntityDirtyMask.None;
-
-    /// <summary>
-    /// Clears all pending replication dirty flags on an entity.
-    /// </summary>
-    /// <param name="entity">Target entity handle.</param>
-    internal void ClearDirtyFlags(Entity entity)
-    {
-        if (_entities.IsAlive(entity))
-        {
-            _ = _entities.RemoveComponent<EntityDirtyMask>(entity);
-        }
-    }
 
     /// <summary>
     /// Clears pending replication dirty flags for all currently dirty entities in O(dirty) time.
