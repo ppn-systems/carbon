@@ -72,19 +72,23 @@ public sealed class QuestChapterUiTests
     public void QuestBookButtons_DoNotOverlapAndStayInsideTheBook(bool canSkip)
     {
         RectangleF panel = QuestWindowLayout.Panel(1280, 720);
-        RectangleF primary = QuestWindowLayout.Primary(in panel, canSkip);
-        RectangleF track = QuestWindowLayout.Track(in panel, canSkip);
-        RectangleF last = canSkip ? QuestWindowLayout.Skip(in panel) : track;
+        RectangleF card = QuestWindowLayout.Card(in panel);
+        RectangleF primary = QuestWindowLayout.Primary(in panel);
+        RectangleF track = QuestWindowLayout.Track(in panel);
+        RectangleF skip = QuestWindowLayout.Skip(in panel);
+        RectangleF reason = QuestWindowLayout.Reason(in panel, canSkip);
 
-        primary.X.Should().BeGreaterThanOrEqualTo(panel.X);
-        track.X.Should().BeGreaterThan(primary.X + primary.Width);
+        primary.X.Should().BeGreaterThanOrEqualTo(card.X);
+        track.Bottom.Should().BeLessThanOrEqualTo(primary.Y);
+        reason.X.Should().BeGreaterThanOrEqualTo(primary.Right);
         if (canSkip)
         {
-            last.X.Should().BeGreaterThan(track.X + track.Width);
+            reason.Right.Should().BeLessThanOrEqualTo(skip.X);
         }
 
-        (last.X + last.Width).Should().BeLessThanOrEqualTo(panel.X + panel.Width);
-        (last.Y + last.Height).Should().BeLessThanOrEqualTo(panel.Y + panel.Height);
+        skip.Right.Should().BeLessThanOrEqualTo(card.Right);
+        skip.Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
+        card.Bottom.Should().BeLessThanOrEqualTo(panel.Bottom);
     }
 
     [Fact]
@@ -121,7 +125,7 @@ public sealed class QuestChapterUiTests
         GameText.Current = localizer;
     }
 
-    private static string Body(string quest) => QuestModalWidget.BodyText(quest);
+    private static string Body(string quest) => QuestLetter.BodyText(quest);
 
     private static string Name(string item) => GameText.Get("item." + item + ".name");
 }

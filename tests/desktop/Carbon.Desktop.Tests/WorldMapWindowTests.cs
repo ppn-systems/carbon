@@ -1,0 +1,185 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The world map: the wheel, the legend, the side panel, the delete question and the pin name.</summary>
+public sealed class WorldMapWindowTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly HudUiState _state = new();
+    private readonly UiScaleState _ui = new(() => null);
+    private readonly ManualClock _clock = new();
+    private readonly HudOverlayRenderer _hud;
+    private readonly WorldMapModalWidget _widget;
+
+    public WorldMapWindowTests()
+    {
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+        _widget = new WorldMapModalWidget(Substitute.For<IGraphicsDevice>()) { Time = _clock };
+        _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
+        _hud.Input.OpenWorldMapModal(_world);
+    }
+
+    private ExploredMapArchive Archive => _hud.Explored;
+
+    private WorldMapUiState Map => _state.WorldMap;
+
+    private static WorldMapLayout Layout => WorldMapLayout.Compute(Width, Height);
+
+    public void Dispose()
+    {
+        _widget.Dispose();
+        _hud.Dispose();
+        _ui.Dispose();
+        _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Fact]
+    public void TheWheelOverTheMap_Zooms()
+    {
+        float opened = this.Map.RadiusTiles;
+
+        this.Wheel(1, Layout.MapViewport.Center).Should().BeTrue();
+        float far = this.Map.RadiusTiles;
+        this.Wheel(-1, Layout.MapViewport.Center).Should().BeTrue();
+
+        far.Should().BeGreaterThan(opened, "a turn toward the player steps back from the map");
+        this.Map.RadiusTiles.Should().BeLessThan(far);
+    }
+
+    [Fact]
+    public void TheWheelOverThePinList_ShowsLaterAndEarlierRowsAndStopsAtBothEnds()
+    {
+        for (int i = 0; i < ExploredMapArchive.MaxPins; i++)
+        {
+            _ = this.Archive.AddPin(i, i, MapPinIconKind.Target, $"Pin {i}");
+        }
+
+        Vector2 over = this.Panel().List.Bounds.Center;
+
+        _ = this.Wheel(-1, over);
+        this.Map.PinList.First.Should().Be(0, "the list starts at its first row");
+        _ = this.Wheel(1, over);
+        this.Map.PinList.First.Should().Be(1);
+        _ = this.Wheel(1000, over);
+        this.Map.PinList.First.Should().Be(this.Map.PinList.Max).And.BeGreaterThan(1);
+        _ = this.Wheel(-1, over);
+        this.Map.PinList.First.Should().Be(this.Map.PinList.Max - 1);
+    }
+
+    [Fact]
+    public void TheMap_OpensWithoutItsLegendAndWithoutASidePanelForNothing()
+    {
+        this.Map.ShowLegend = true;
+        _hud.Input.OpenWorldMapModal(_world);
+
+        this.Map.ShowLegend.Should().BeFalse();
+        this.Panel().Bounds.Height.Should().Be(0f, "there is no pin, no death and nothing chosen");
+
+        _ = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp");
+
+        this.Panel().Bounds.Height.Should().BeInRange(1f, 120f, "one saved pin needs one row, not a full column");
+    }
+
+    [Fact]
+    public void DeletingAPin_AsksFirstFromTheInspectorAndFromTheRow()
+    {
+        MapPinEntry first = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        MapPinEntry second = this.Archive.AddPin(5f, 5f, MapPinIconKind.Home, "Mine")!;
+        this.Map.SelectPin(first);
+        Vector2 button = this.Panel().DeleteButton.Center;
+
+        this.Click(button);
+        this.Click(button);
+        this.Archive.Pins.Should().HaveCount(2, "a double-click does not confirm");
+        _clock.Advance(1);
+        this.Click(button);
+        this.Archive.FindPin(first.Id).Should().BeNull();
+
+        this.Panel().List.TryGetRect(0, out RectangleF row).Should().BeTrue();
+        Vector2 cross = WorldMapSidePanel.RowDelete(in row).Center;
+        this.Click(cross);
+        this.Archive.FindPin(second.Id).Should().NotBeNull();
+        _clock.Advance(1);
+        this.Click(cross);
+        this.Archive.Pins.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ForgettingTheDeathMarker_AsksFirst()
+    {
+        this.Archive.RecordDeathMarker(new Vector2(64f, 64f), 16f);
+        this.Map.SelectedDeathMarker = true;
+        Vector2 button = this.Panel().DeleteButton.Center;
+
+        this.Click(button);
+        this.Archive.LastDeathTile.Should().NotBeNull();
+        _clock.Advance(1);
+        this.Click(button);
+
+        this.Archive.LastDeathTile.Should().BeNull();
+    }
+
+    // Telex: each replacement is backspaces then the new letters, as the input methods send it.
+    [Fact]
+    public void ThePinName_TakesVietnameseLettersAndShowsThemOnTheMap()
+    {
+        MapPinEntry pin = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        this.Map.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
+        TextFieldBuffer field = _hud.Input.TextField!;
+
+        foreach (char letter in "d\bđuo\b\bươ\b\bường")
+        {
+            if (letter == '\b')
+            {
+                field.Backspace();
+            }
+            else
+            {
+                field.AppendChar(letter);
+            }
+        }
+
+        field.Text.Should().Be("đường");
+        this.Archive.FindPin(pin.Id)!.Name.Should().Be("đường");
+    }
+
+    private WorldMapSidePanel Panel()
+    {
+        WorldMapLayout layout = Layout;
+        return WorldMapSidePanel.For(in layout, this.Archive, this.Map);
+    }
+
+    private bool Wheel(int notches, Vector2 mouse)
+    {
+        HudPointer pointer = new(_world, null!, null!, null!, mouse, Width, Height);
+        return _hud.Input.DeliverWheel(in pointer, notches);
+    }
+
+    private void Click(Vector2 at) =>
+        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Archive, _world, Width, Height);
+}
