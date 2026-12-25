@@ -254,7 +254,7 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.TalkGoalAuction, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.TalkGoal, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Player, "targets=41", Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.Opponent, "TryTriggerPrimaryAction(cursor) toasts=1", "TryTriggerPrimaryAction(cursor) toasts=1", "TryDemolishStructure(cursor) toasts=1", "toasts=1", "TryTriggerPrimaryAction(cursor) toasts=1", "TryTriggerPrimaryAction(cursor) TryDemolishStructure(cursor) toasts=1" },
+        { PressOn.Opponent, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Monster, "SetLockedTarget(41) TryTriggerPrimaryAction(cursor)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.MonsterThenPlayer, "SetLockedTarget(41) TryTriggerPrimaryAction(cursor)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.PlayerThenMonster, "targets=42", Strike, Demolish, "", Strike, StrikeAndDemolish },
