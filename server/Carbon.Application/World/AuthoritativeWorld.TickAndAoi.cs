@@ -191,7 +191,7 @@ public sealed partial class AuthoritativeWorld
                 // ADR-124 D5: nobody is there to be told anything, or to pick anything up.
                 if (observer.IsLingering)
                 {
-                    this.RegenerateHealthLocked(observer);
+                    _healthRegeneration.StepLocked(observer);
                     continue;
                 }
 
@@ -207,7 +207,7 @@ public sealed partial class AuthoritativeWorld
                     observer.IsPersistenceDirty = true;
                 }
 
-                this.RegenerateHealthLocked(observer);
+                _healthRegeneration.StepLocked(observer);
 
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
                 if (!observer.IsDead && observer.Bout is null)
@@ -243,28 +243,6 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.DispatchPendingTickOutputs();
-    }
-
-    // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
-    private void RegenerateHealthLocked(PlayerState observer)
-    {
-        if ((_clock.CurrentTick % this.TickRate) != 0UL ||
-            observer.IsInCombat(_clock.CurrentTick, this.TickRate) ||
-            _needs.IsHealthRegenBlocked(observer.Entity) ||
-            !_simulation.Entities.HasHealth(observer.Entity))
-        {
-            return;
-        }
-
-        HealthComponent php = _simulation.Entities.GetHealth(observer.Entity);
-        if (php.Current > 0f && php.Current < php.Max)
-        {
-            float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * (_statusEffects.TryGetBuffer(observer.Entity, out StatusEffectBuffer regen) ? regen.HealthRegenMultiplier : 1f)
-                * _needsStatuses.HealthRegenMultiplier(observer.Entity, _needs.Config);
-            _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
-            _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
-            observer.IsPersistenceDirty = true;
-        }
     }
 
     // ADR-112 D1: a monster is distant when no living player is within the view radius plus eight tiles.

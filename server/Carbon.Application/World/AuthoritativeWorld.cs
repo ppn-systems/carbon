@@ -225,6 +225,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly PlayerRegistry _players = new();
 
     private readonly WorldBounds _bounds;
+    private readonly HealthRegeneration _healthRegeneration;
 
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
@@ -942,6 +943,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _stamina, _chunkWorld, _propRegrowth, _codexMetadata, _creatureCatalog);
         _worldBoss.PrepareSites();
         _bounds = new WorldBounds(_players, _simulation, this.TileSize);
+        _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
     }
 
     /// <summary>Gets the world zone identifier (ADR-050).</summary>
