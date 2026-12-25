@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -18,12 +19,12 @@ public sealed class InventorySlotRulesTests
     {
         InventoryContainer bag = NewBag();
         bag.SetSlot(14, new ItemSlot(StarterGameCatalog.WoodLog, 5));
-        bag.SetSlot(3, new ItemSlot(StarterGameCatalog.StoneChunk, 2));
+        bag.SetSlot(3, new ItemSlot(TestItemIds.StoneChunk, 2));
         List<(ushort SlotIndex, ItemSlot Slot)> modified = [];
 
         InventorySlotRules.Move(s_rules, bag, 14, 3, 1, modified).Should().Be(OpStatus.Ok);
 
-        modified.Should().Equal([(3, new ItemSlot(StarterGameCatalog.WoodLog, 5)), (14, new ItemSlot(StarterGameCatalog.StoneChunk, 2))]);
+        modified.Should().Equal([(3, new ItemSlot(StarterGameCatalog.WoodLog, 5)), (14, new ItemSlot(TestItemIds.StoneChunk, 2))]);
     }
 
     [Fact]

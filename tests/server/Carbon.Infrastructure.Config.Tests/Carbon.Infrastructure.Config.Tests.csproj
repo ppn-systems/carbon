@@ -9,4 +9,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\server\Carbon.Infrastructure.Config\Carbon.Infrastructure.Config.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\MemoryConfigCacheStore.cs" Link="shared\MemoryConfigCacheStore.cs" />
+    </ItemGroup>
 </Project>

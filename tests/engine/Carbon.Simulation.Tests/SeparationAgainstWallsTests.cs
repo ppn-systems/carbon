@@ -9,6 +9,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Simulation.Tests;
 
@@ -27,7 +28,7 @@ public sealed class SeparationAgainstWallsTests
         WorldSimulation world = new(tickRate: 20);
         TileObstacleGrid grid = new(10, 10, 32f);
         grid.SetSolid(1, 0, true);
-        world.ObstacleGrid = grid;
+        world.WorldPhysics = grid;
         Entity againstWall = world.SpawnEntity(new Vector2(WallLeft - Radius - 0.1f, 16f), Radius);
         _ = world.SpawnEntity(new Vector2(WallLeft - Radius - 7f, 16f), Radius); // overlaps it by 3 units
 
@@ -45,7 +46,7 @@ public sealed class SeparationAgainstWallsTests
         WorldSimulation world = new(tickRate: 20);
         TileObstacleGrid grid = new(10, 10, 32f);
         grid.SetSolid(1, 0, true);
-        world.ObstacleGrid = grid;
+        world.WorldPhysics = grid;
         Entity againstWall = world.SpawnEntity(new Vector2(WallLeft - Radius - 0.1f, 16f), Radius);
         Entity pusher = world.SpawnEntity(new Vector2(WallLeft - Radius - 7f, 16f), Radius);
         world.Entities.SetVelocity(againstWall, new Velocity2D(Vector2.Zero));
@@ -68,7 +69,7 @@ public sealed class SeparationAgainstWallsTests
         WorldSimulation world = new(tickRate: 20);
         TileObstacleGrid grid = new(10, 10, 32f);
         grid.SetSolid(1, 0, true);
-        world.ObstacleGrid = grid;
+        world.WorldPhysics = grid;
         _ = world.SpawnEntity(new Vector2(WallLeft - Radius - 7f, 16f), Radius);
         Entity againstWall = world.SpawnEntity(new Vector2(WallLeft - Radius - 0.1f, 16f), Radius);
 

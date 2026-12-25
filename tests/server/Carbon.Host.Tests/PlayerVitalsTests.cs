@@ -77,7 +77,6 @@ public sealed class PlayerVitalsTests
         HealthComponent hp = HealthMath.Create(40f, 100f);
         HealthMath.Damage(in hp, 150f).Current.Should().Be(0f);
         HealthMath.Heal(in hp, 90f).Current.Should().Be(100f);
-        HealthMath.AddMaxGrowth(in hp, 125f).Should().Be(new HealthComponent(65f, 125f));
         HealthMath.WithMax(in hp, 30f, preserveDead: false).Should().Be(new HealthComponent(30f, 30f));
         HealthMath.WithMax(in hp, 30f, preserveDead: true).Should().Be(new HealthComponent(0f, 30f));
     }

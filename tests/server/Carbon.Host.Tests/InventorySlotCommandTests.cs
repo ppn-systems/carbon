@@ -9,6 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace Carbon.Host.Tests;
 public sealed class InventorySlotCommandTests
 {
     private const uint Logs = StarterGameCatalog.WoodLog;
-    private const uint Stone = StarterGameCatalog.StoneChunk;
+    private const uint Stone = TestItemIds.StoneChunk;
 
     [Fact]
     public void Execute_SplitIntoEmptySlot_MovesUnitsAndReportsBothSlots()
