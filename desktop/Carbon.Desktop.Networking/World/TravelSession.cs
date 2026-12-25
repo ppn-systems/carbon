@@ -115,7 +115,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
         {
-            _shrines = new ShrineView(packet.Day, packet.TileXs, packet.TileYs);
+            _shrines = new ShrineView(packet.TileXs, packet.TileYs);
         }
 
         // The blessing itself shows with the status effects; these lines say what became of the prayer.

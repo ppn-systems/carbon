@@ -412,6 +412,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             List<(ushort SlotIndex, ItemSlot Slot)> advInv = [];
             world.TryGetInventorySnapshot(405UL, advInv).Should().BeTrue();
             advInv.Single(s => s.SlotIndex == 5).Slot.Quantity.Should().Be(1);
+            for (int cdTick = 0; cdTick < 30; cdTick++)
+            {
+                world.StepFixedTick(); // a refused scroll starts its wait too, as the client does
+            }
 
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 8).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
@@ -2288,10 +2292,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
 
-        public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int Day, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
+        public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
 
-        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) =>
-            this.ShrineStatuses.Add((connectionId, phase, blessingId, day, tileXs, tileYs));
+        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
+            this.ShrineStatuses.Add((connectionId, phase, blessingId, tileXs, tileYs));
 
         public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
@@ -2335,8 +2339,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 prog.GetSkillRank(SkillCatalog.WhirlwindId)));
         }
 
-        public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY) =>
+        public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY)
+        {
             this.SkillCasts.Add((casterNetworkId, abilitySlot));
+            this.DispatchOrder.Add($"cast:{casterNetworkId}");
+        }
 
         public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
         {
