@@ -7,6 +7,7 @@ using System.Linq;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy.Config;
 using Carbon.Economy.Config.Modeling;
@@ -405,14 +406,13 @@ internal static class BalanceAnalysis
         }
     }
 
-    // The lowest level a land boss lair can have: lairs never spawn closer to the origin than
-    // max(1800, activationRadius × 1.4) (LandBossLairSource constructor, engine/Carbon.Creatures/Spawning/LandBossLairSource.cs).
+    // The lowest level a land boss lair can have.
     private static int MinLairLevel(BalanceContent content)
     {
         float nearest = float.MaxValue;
         foreach (BossLairConfig lair in content.Creatures.Spawning.LandBossLairs)
         {
-            nearest = MathF.Min(nearest, MathF.Max(1800f, lair.ActivationRadius * 1.4f));
+            nearest = MathF.Min(nearest, LandBossLairSource.NearestLairDistance(lair));
         }
 
         return (int)MathF.Floor(content.Scaling.EvaluateLevel(nearest, out _));
