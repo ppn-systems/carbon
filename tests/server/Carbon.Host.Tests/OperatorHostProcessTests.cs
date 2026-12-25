@@ -13,12 +13,10 @@ using Carbon.Testing;
 using Carbon.Host.Lifecycle;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Xunit;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>The real host as an operator runs it: console commands, log lines, the stop notice and a restored backup.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class OperatorHostProcessTests
 {
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(90);

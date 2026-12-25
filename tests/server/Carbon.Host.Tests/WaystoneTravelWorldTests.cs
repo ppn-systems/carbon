@@ -25,7 +25,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Choosing where a waystone takes its owner, and naming it (ADR-126).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WaystoneTravelWorldTests
 {
     private const ulong Conn = 128UL;

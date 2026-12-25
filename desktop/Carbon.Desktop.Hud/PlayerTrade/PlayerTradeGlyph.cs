@@ -28,4 +28,7 @@ public enum PlayerTradeGlyph : byte
 
     /// <summary>Two people: party invite (ADR-101).</summary>
     Party = 7,
+
+    /// <summary>A flag held up: give the duel up (ADR-084).</summary>
+    Surrender = 8,
 }

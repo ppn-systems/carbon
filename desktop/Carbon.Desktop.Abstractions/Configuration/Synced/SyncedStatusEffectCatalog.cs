@@ -31,7 +31,7 @@ public static class SyncedStatusEffectCatalog
 
         try
         {
-            catalog = StatusEffectCatalog.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
+            catalog = StatusEffectLoader.FromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
             return true;
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)
