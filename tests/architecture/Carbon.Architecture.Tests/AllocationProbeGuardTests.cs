@@ -38,6 +38,7 @@ public sealed class AllocationProbeGuardTests
     [InlineData("long before = GC.GetTotalAllocatedBytes(precise: true);")]
     [InlineData("Func<long> counter = GC.GetAllocatedBytesForCurrentThread;")]
     [InlineData("using static System.GC; class C { long B() => GetAllocatedBytesForCurrentThread(); }")]
+    [InlineData("#if RELEASE\nclass C { long B() => GC.GetAllocatedBytesForCurrentThread(); }\n#endif")]
     public void CounterRule_WhenATestReadsIt_ReportsIt(string source) => FindCounterReads(source).Should().ContainSingle();
 
     [Fact]
@@ -51,9 +52,10 @@ public sealed class AllocationProbeGuardTests
             .Where(source => File.Exists(source.Item2))
             .Select(source => (source.file, File.ReadAllText(source.Item2)));
 
-    // Names in code, not in comments or strings: the lines that read either of the runtime's allocation counters.
+    // Names in code, not in comments or strings: the lines that read either of the runtime's allocation counters. Parsed
+    // as the allocation guards are built, so a read under "#if RELEASE" is code.
     private static List<int> FindCounterReads(string source) =>
-        [.. CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>()
+        [.. CSharpSyntaxTree.ParseText(source, CSharpParseOptions.Default.WithPreprocessorSymbols("RELEASE")).GetRoot().DescendantNodes().OfType<IdentifierNameSyntax>()
             .Where(name => name.Identifier.ValueText is "GetAllocatedBytesForCurrentThread" or "GetTotalAllocatedBytes")
             .Select(name => name.GetLocation().GetLineSpan().StartLinePosition.Line + 1)];
 }
