@@ -67,9 +67,9 @@ public sealed class PasswordChangeHostTests
 
     [Fact]
     public async Task Ban_ClosesAConnectionThatTookOverAnOpenOne() =>
-        _ = await OnRealHostAsync(async port =>
+        _ = await OnRealHostAsync(async (port, directory, _) =>
         {
-            using TcpSession owner = await RegisterAsync(port, Owner).ConfigureAwait(true);
+            using TcpSession owner = await SignInAsOwnerAsync(port, directory).ConfigureAwait(true);
             using TcpSession first = await RegisterAsync(port, Name).ConfigureAwait(true);
             using TcpSession second = await TakeOverAsync(port, first).ConfigureAwait(true);
 
@@ -79,6 +79,46 @@ public sealed class PasswordChangeHostTests
 
             await UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
         }).ConfigureAwait(true);
+
+    [Fact]
+    public async Task Owner_SignsInWithTheFileOfAnEmptyDatabaseAndStopEndsTheServerCleanly()
+    {
+        string password = string.Empty;
+
+        string written = await OnRealHostAsync(async (port, directory, host) =>
+        {
+            password = OwnerPassword(directory);
+            using TcpSession stranger = await ConnectAsync(port).ConfigureAwait(true);
+            using (AuthRegister taken = new() { Username = Owner, Password = Old, ClientProtocolVersion = WireProtocol.Version })
+            {
+                using AuthResult refused = await stranger.RequestAsync<AuthResult>(taken, s_request).ConfigureAwait(true);
+                refused.Status.Should().Be(AuthStatus.AccountExists);
+            }
+
+            using TcpSession owner = await SignInAsOwnerAsync(port, directory).ConfigureAwait(true);
+            using CommandExecute stop = new() { Text = "/stop" };
+            using CommandFeedback answer = await owner.RequestAsync<CommandFeedback>(stop, s_request).ConfigureAwait(true);
+            answer.Code.Should().Be(CommandFeedbackCode.ServerStopping, "the answer comes before the connections close");
+
+            await host.WaitForExitAsync().WaitAsync(s_timeout).ConfigureAwait(true);
+            host.ExitCode.Should().Be(0);
+            Directory.GetFiles(directory, "owner-*.txt", SearchOption.AllDirectories).Should().ContainSingle();
+        }).ConfigureAwait(true);
+
+        written.Should().Contain("Created owner account").And.Contain($"Owner accounts: {Owner}.").And.NotContain(password);
+    }
+
+    private static string OwnerPassword(string directory) =>
+        File.ReadAllText(Directory.GetFiles(directory, $"owner-{Owner}.txt", SearchOption.AllDirectories).Should().ContainSingle().Which).Trim();
+
+    private static async Task<TcpSession> SignInAsOwnerAsync(ushort port, string directory)
+    {
+        TcpSession tcp = await ConnectAsync(port).ConfigureAwait(true);
+        using AuthLogin login = new() { Username = Owner, Password = OwnerPassword(directory), ClientProtocolVersion = WireProtocol.Version };
+        using AuthResult account = await tcp.RequestAsync<AuthResult>(login, s_request).ConfigureAwait(true);
+        account.Status.Should().Be(AuthStatus.Ok);
+        return tcp;
+    }
 
     private static async Task<TcpSession> RegisterAsync(ushort port, string name)
     {
@@ -99,7 +139,9 @@ public sealed class PasswordChangeHostTests
         return second;
     }
 
-    private static async Task<string> OnRealHostAsync(Func<ushort, Task> play)
+    private static Task<string> OnRealHostAsync(Func<ushort, Task> play) => OnRealHostAsync((port, _, _) => play(port));
+
+    private static async Task<string> OnRealHostAsync(Func<ushort, string, Process, Task> play)
     {
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         string directory = Directory.CreateTempSubdirectory("carbon-password-").FullName;
@@ -118,7 +160,7 @@ public sealed class PasswordChangeHostTests
             await Task.WhenAny(ready.Task, host.WaitForExitAsync()).WaitAsync(s_timeout).ConfigureAwait(true);
             ready.Task.IsCompleted.Should().BeTrue("the host must start; its log:\n{0}", string.Join('\n', log));
 
-            await play(port).ConfigureAwait(true);
+            await play(port, directory, host).ConfigureAwait(true);
             return string.Join('\n', log);
         }
         finally

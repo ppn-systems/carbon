@@ -42,7 +42,6 @@ QuestCommand
 RememberTokenRequest
 RememberTokenRevoke
 RepairItemRequest
-RespawnRequest
 RiftCommand
 SeasonExchange
 SkillTrainingRequest
