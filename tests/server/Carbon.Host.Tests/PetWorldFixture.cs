@@ -42,10 +42,10 @@ internal sealed class PetWorldFixture
     private readonly CountingObserver _observer = new();
     private CharacterRecord _record;
 
-    public PetWorldFixture(string? tameChance = null, string? tameChancePerMiss = null, string generator = "procedural")
+    public PetWorldFixture(string? tameChance = null, string? tameChancePerMiss = null, string generator = "procedural", GameEconomy? economy = null)
     {
         static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
-        this.Economy = GameEconomy.Load(
+        this.Economy = economy ?? GameEconomy.Load(
             Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"));
         _creatures = TestCreatures.WithoutWanderers(); // only the monsters a test places
         string pets = Read(PetRules.FileName);
