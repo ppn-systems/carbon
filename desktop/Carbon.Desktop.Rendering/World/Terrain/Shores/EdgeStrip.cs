@@ -16,6 +16,9 @@ internal static class EdgeStrip
     /// <summary>The columns between two readings of a swinging reach.</summary>
     public const int Block = 8;
 
+    // How many columns to each side the far end of a cut's band is held against.
+    private const int Smooth = 4;
+
     private const float Diagonal = 1.41421356f;
 
     /// <summary>
@@ -133,11 +136,17 @@ internal static class EdgeStrip
                 break;
             case StripKind.Band:
             default:
+                if (outside > 0f && ReachAt(in edge, column, outside, in strip, reaches) <= 0f)
+                {
+                    (low, high) = (0f, 0f);
+                    return false;
+                }
+
                 // The far end follows the drawn line, wherever the near one is.
                 float end = edge.Across(centre, FarEnd(in edge, lines, column, outside, in strip, reaches));
                 if (strip.FromEdge)
                 {
-                    at = ArtPixels.Snap(exact);
+                    at = exact;
                 }
 
                 (from, to) = strip.Sign > 0 ? (at, end) : (end, at);
@@ -161,15 +170,14 @@ internal static class EdgeStrip
         }
 
         int held = int.MaxValue;
-        for (int k = -2; k <= 2; k++)
+        for (int k = -Smooth; k <= Smooth; k++)
         {
             int near = Math.Clamp(column + k - edge.FirstColumn, 0, lines.Length - 1);
             float reach = ReachAt(in edge, column + k, outside, in strip, reaches) * Diagonal;
-            int widest = (int)MathF.Round(reach - (strip.Sign * lines[near]));
-            held = Math.Min(held, widest + Math.Abs(k));
+            held = Math.Min(held, (int)MathF.Round(lines[near] + (strip.Sign * reach)) + Math.Abs(k));
         }
 
-        return lines[column - edge.FirstColumn] + (strip.Sign * held);
+        return held;
     }
 
     // Past the end of the edge a flood or a spit rounds off too.
@@ -207,7 +215,9 @@ internal static class EdgeStrip
             return reaches[slot] - 1;
         }
 
-        int perp = ArtPixels.At(edge.PerpAt((block + 0.5f) * ArtPixels.Size));
+        // Carried on past the ends, so the next tile's edge reads the same.
+        float slope = (edge.PerpTo - edge.PerpFrom) / (edge.To - edge.From);
+        int perp = ArtPixels.At(edge.PerpFrom + (slope * (((block + 0.5f) * ArtPixels.Size) - edge.From)));
         int reach = ShoreLine.Reach(edge.Upright ? perp : block, edge.Upright ? block : perp, strip.Least, strip.Most, strip.Salt);
         if (kept)
         {

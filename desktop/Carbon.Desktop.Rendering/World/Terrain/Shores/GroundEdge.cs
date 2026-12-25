@@ -73,8 +73,10 @@ internal readonly record struct GroundEdge(float From, float To, float PerpFrom,
     /// </summary>
     public (int Start, int End) LineColumns(int cap)
     {
-        int start = Cap - (this.RunsOnFrom ? 1 : cap);
-        int end = ArtPixels.At(this.To) - this.FirstColumn + 1 + (this.RunsOnTo ? 1 : cap);
+        // Past an end that runs on, a cut's band still reads a few columns to hold its far end.
+        int on = this.IsDiagonal ? 5 : 1;
+        int start = Cap - (this.RunsOnFrom ? on : cap);
+        int end = ArtPixels.At(this.To) - this.FirstColumn + 1 + (this.RunsOnTo ? on : cap);
         return (Math.Max(0, start), Math.Min(Columns, end));
     }
 

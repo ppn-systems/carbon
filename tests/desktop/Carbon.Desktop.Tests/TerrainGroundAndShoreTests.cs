@@ -578,7 +578,7 @@ public sealed class TerrainGroundAndShoreTests
         return ShoreLine.At(in edge, pixelX, new ShoreCorners(0, 0, -ShoreLine.Bound, -ShoreLine.Bound));
     }
 
-    // The lowest point any triangle of a mark reaches in a column.
+    // The lowest point any narrow triangle of a mark reaches in a column.
     private static float Lowest(GroundVertex[] vertices, float x, float mark)
     {
         float lowest = float.MinValue;
@@ -587,7 +587,11 @@ public sealed class TerrainGroundAndShoreTests
             Vector2 a = vertices[i].Position;
             Vector2 b = vertices[i + 1].Position;
             Vector2 c = vertices[i + 2].Position;
-            if (vertices[i].Mark == mark && x > MathF.Min(a.X, MathF.Min(b.X, c.X)) && x < MathF.Max(a.X, MathF.Max(b.X, c.X)))
+            float left = MathF.Min(a.X, MathF.Min(b.X, c.X));
+            float right = MathF.Max(a.X, MathF.Max(b.X, c.X));
+
+            // Strips are a few columns wide; a whole cell of water is the ground, not the coast.
+            if (vertices[i].Mark == mark && x > left && x < right && right - left < TileSize / 2)
             {
                 lowest = MathF.Max(lowest, MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
             }
