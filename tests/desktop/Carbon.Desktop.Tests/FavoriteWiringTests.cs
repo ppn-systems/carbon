@@ -85,8 +85,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         ChestInteraction chest = new(_world, hud);
         chest.Sync();
-        (float ox, float oy) = ChestLayout.Origin(1280, 720);
-        RectangleF button = ChestLayout.StoreMatchingRect(ox, oy);
+        RectangleF button = ChestLayout.For(1280, 720).StoreMatching;
 
         chest.HandleWindowInput(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720);
         chest.Sync();

@@ -87,13 +87,15 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             return;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
+        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        Vector2 mouse = canvas.Mouse;
         bool released = _wasDown && !input.LeftMouseDown;
         _wasDown = input.LeftMouseDown;
-        FurnaceTarget target = FurnaceLayout.HitTest(mouse, width, height, out int bagIndex);
+        FurnaceLayout layout = FurnaceLayout.For(canvas.Width, canvas.Height);
+        FurnaceTarget target = layout.HitTest(mouse, out int bagIndex);
         if (input.LeftClickPressed)
         {
-            if (target == FurnaceTarget.Close || !FurnaceLayout.Contains(mouse, width, height))
+            if (target == FurnaceTarget.Close || !layout.Window.Contains(mouse))
             {
                 _hud.State.Furnace = null;
                 return;

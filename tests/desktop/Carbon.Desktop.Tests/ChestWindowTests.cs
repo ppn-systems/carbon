@@ -27,39 +27,44 @@ public sealed class ChestWindowTests
     private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
 
     [Fact]
-    public void ChestLayout_HitTest_ResolvesSingle27AndDouble54ChestLayoutsWithin720p()
+    public void ChestLayout_HitTest_ResolvesEveryControlOfBothChestsWithin720p()
     {
         const int ViewW = 1280;
         const int ViewH = 720;
 
         foreach (int capacity in new[] { ChestLayout.SingleChestSlots, ChestLayout.DoubleChestSlots })
         {
-            (float ox, float oy) = ChestLayout.Origin(ViewW, ViewH, capacity);
-            oy.Should().BeGreaterThanOrEqualTo(0f);
-            (oy + ChestLayout.PanelHeight(capacity)).Should().BeLessThanOrEqualTo(ViewH);
+            ChestLayout layout = ChestLayout.For(ViewW, ViewH, capacity);
+            layout.Window.Y.Should().BeGreaterThanOrEqualTo(0f);
+            layout.Window.Bottom.Should().BeLessThanOrEqualTo(ViewH);
+            layout.Window.Width.Should().Be(484f);
+            layout.Window.Height.Should().Be(capacity == ChestLayout.SingleChestSlots ? 500f : 644f);
+            layout.ChestCard.Bottom.Should().BeLessThan(layout.BagRect(9).Y, "the chest stands above the bag");
+            layout.BagRect(0).Y.Should().BeGreaterThan(layout.BagRect(35).Y, "the hotbar row is the last one");
 
-            ChestLayout.HitTest(Center(ChestLayout.CloseRect(ox, oy)), ViewW, ViewH, out int closeIdx, capacity).Should().Be(ChestTarget.Close);
-            ChestLayout.HitTest(Center(ChestLayout.TakeAllRect(ox, oy)), ViewW, ViewH, out _, capacity).Should().Be(ChestTarget.TakeAll);
-            ChestLayout.HitTest(Center(ChestLayout.StoreMatchingRect(ox, oy)), ViewW, ViewH, out _, capacity).Should().Be(ChestTarget.StoreMatching);
+            layout.HitTest(Center(layout.Close), out int closeIdx).Should().Be(ChestTarget.Close);
+            layout.HitTest(Center(layout.TakeAll), out _).Should().Be(ChestTarget.TakeAll);
+            layout.HitTest(Center(layout.StoreMatching), out _).Should().Be(ChestTarget.StoreMatching);
             closeIdx.Should().Be(-1);
 
             for (int i = 0; i < capacity; i++)
             {
-                RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i, capacity);
-                ChestLayout.HitTest(Center(rect), ViewW, ViewH, out int hitIndex, capacity).Should().Be(ChestTarget.ChestSlot);
+                RectangleF rect = layout.SlotRect(i);
+                rect.Width.Should().Be(44f, "both chests keep Medium cells");
+                layout.HitTest(Center(rect), out int hitIndex).Should().Be(ChestTarget.ChestSlot);
                 hitIndex.Should().Be(i);
             }
 
             for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
             {
-                RectangleF rect = ChestLayout.BagRect(ox, oy, i, capacity);
-                ChestLayout.HitTest(Center(rect), ViewW, ViewH, out int hitIndex, capacity).Should().Be(ChestTarget.BagSlot);
+                RectangleF rect = layout.BagRect(i);
+                layout.HitTest(Center(rect), out int hitIndex).Should().Be(ChestTarget.BagSlot);
                 hitIndex.Should().Be(i);
             }
 
-            Vector2 outside = new(ox - 10f, oy - 10f);
-            ChestLayout.Contains(outside, ViewW, ViewH, capacity).Should().BeFalse();
-            ChestLayout.HitTest(outside, ViewW, ViewH, out int noneIdx, capacity).Should().Be(ChestTarget.None);
+            Vector2 outside = new(layout.Window.X - 10f, layout.Window.Y - 10f);
+            layout.Window.Contains(outside).Should().BeFalse();
+            layout.HitTest(outside, out int noneIdx).Should().Be(ChestTarget.None);
             noneIdx.Should().Be(-1);
         }
     }
