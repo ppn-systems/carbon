@@ -40,6 +40,8 @@ mods/
       art/
         catalog.cvg.json
         items/*.cvg.json
+        mounts/catalog.cvg.json
+        mounts/*.cvg.json
       audio/
         audio.json
         sfx/*.ogg
@@ -96,6 +98,40 @@ Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu
 - **Ngôn ngữ (`assets/localization/<lang>.ini`)**: thêm hoặc ghi đè khóa bản địa hóa cho từng ngôn ngữ (`en.ini`, `vi.ini`).
 - **Âm thanh (`assets/audio/`)**: `audio.json` gộp cue theo `id`, file `.ogg` ưu tiên lấy từ mod có thứ tự cao hơn.
 - **Hiệu ứng VFX (`assets/vfx/`)**: ghi đè hoặc bổ sung sprite sheet và thông số clip trong `vfx.json`.
+
+### Thêm một thú cưỡi
+
+Thú cưỡi gồm một vật phẩm và hình một con vật; không phải sửa code.
+
+1. Trong `config/items.json`, thêm một vật phẩm có `mountSpeed` từ `1` đến `3` (đi bộ là `1`).
+2. Viết `assets/art/mounts/catalog.cvg.json` với một mục. Gói mod có thể chỉ có catalogue này, và `itemId` đã có trong game sẽ thay con vật đó.
+
+```json
+{
+  "schemaVersion": 1,
+  "mounts": [
+    {
+      "itemId": 9201,
+      "id": "red_horse",
+      "title": "Ngựa Đỏ",
+      "accentColor": "#8B2D2D",
+      "file": "mounts/red_horse.cvg.json",
+      "frontFile": "mounts/red_horse_front.cvg.json",
+      "seat": { "south": { "x": 0, "y": -22 }, "side": { "x": 0, "y": -22 }, "north": { "x": 0, "y": -22 } },
+      "shadowRadius": 13
+    }
+  ]
+}
+```
+
+3. Vẽ hai rig. `file` được vẽ trước người cưỡi, `frontFile` vẽ sau (nhìn ngang là cổ, bờm và đầu; nhìn trước là ngực, cổ và đầu; nhìn sau là mông và đuôi).
+   - `frontFile` ghi `file` vào `animationsFrom`, và cả hai có cùng `bonePivots`.
+   - `file` có các clip `idle`, `walk`, `run` và `rest` (gặm cỏ hoặc thở dốc). `walk` và `run` có `strideLength`; `run` cho chân chạm đất ở 0, 0.12, 0.30 và 0.42 của chu kỳ (cặp sau rồi cặp trước).
+   - `seat` là điểm hông người cưỡi tựa vào, theo từng góc nhìn, ở phía trên chân con vật (`y` nhỏ hơn 0).
+   - Bone: `legLeft`, `legRight` (chân sau), `armBack`, `armFront` (chân trước), `body`, `head`, `tail`, `headgear` (tai), `aura` (mắt), `cape` (lưỡi).
+   - Mọi đa giác phải lồi. Con vật có sẵn dùng tối đa 26 hình khi nhìn ngang, tính cả hai rig.
+
+`resources/art/mounts/` chứa ngựa, sói và hươu có sẵn để sao chép.
 
 ## 5. Tầng 3 — Kịch Bản Sự Kiện Sandbox (`scripts/*.script.json`)
 
