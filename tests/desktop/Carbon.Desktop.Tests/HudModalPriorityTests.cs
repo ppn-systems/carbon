@@ -173,6 +173,17 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     [Fact]
+    public void Open_AnotherWindow_PutsAwayWhatTheReplacedOneHeld()
+    {
+        Open(_hud, nameof(FurnaceWindow));
+        _hud.FurnaceWindow.DragSlot = 4;
+
+        Open(_hud, nameof(ForgeWindow));
+
+        _hud.FurnaceWindow.DragSlot.Should().Be(-1);
+    }
+
+    [Fact]
     public void OpenOrToggle_Open_ClosesSettingsAndTheWindowUnderIt()
     {
         Open(_hud, nameof(FurnaceWindow));
