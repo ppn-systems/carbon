@@ -21,7 +21,6 @@ using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -360,10 +359,10 @@ internal sealed class WorldLoadingScene : MenuScene
         }
 
         LaunchOutcome outcome = completed.IsFaulted
-            ? new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false)
+            ? new LaunchOutcome(false, null, GameText.Get("singleplayer.error.start_failed"), false)
             : completed.Result;
 
-        if (outcome.Succeeded && outcome.UpdatedWorld is { } updatedWorld && outcome.Endpoint is { } endpoint)
+        if (outcome.Succeeded && outcome.UpdatedWorld is { } updatedWorld)
         {
             this.Flow.IsSingleplayer = true;
             this.Flow.ActiveLocalWorld = updatedWorld;
@@ -391,7 +390,7 @@ internal sealed class WorldLoadingScene : MenuScene
             if (!auth.Succeeded)
             {
                 await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-                return new LaunchOutcome(false, null, default, auth.Message, false);
+                return new LaunchOutcome(false, null, auth.Message, false);
             }
 
             _phaseCode = (int)LoadingPhase.EnteringWorld;
@@ -399,36 +398,36 @@ internal sealed class WorldLoadingScene : MenuScene
             if (!entered)
             {
                 await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-                return new LaunchOutcome(false, null, default, enterMsg, false);
+                return new LaunchOutcome(false, null, enterMsg, false);
             }
 
-            return new LaunchOutcome(true, updated, endpoint, string.Empty, false);
+            return new LaunchOutcome(true, updated, string.Empty, false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, string.Empty, true);
+            return new LaunchOutcome(false, null, string.Empty, true);
         }
         catch (LocalWorldInUseException)
         {
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.world_open"), false);
+            return new LaunchOutcome(false, null, GameText.Get("singleplayer.error.world_open"), false);
         }
         catch (LocalWorldOutdatedException)
         {
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.world_outdated"), false);
+            return new LaunchOutcome(false, null, GameText.Get("singleplayer.error.world_outdated"), false);
         }
         catch (FileNotFoundException)
         {
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.host_missing"), false);
+            return new LaunchOutcome(false, null, GameText.Get("singleplayer.error.host_missing"), false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, this.DescribeStartFailure(), false);
+            return new LaunchOutcome(false, null, this.DescribeStartFailure(), false);
         }
     }
 
@@ -455,7 +454,7 @@ internal sealed class WorldLoadingScene : MenuScene
         }
     }
 
-    private sealed record LaunchOutcome(bool Succeeded, LocalWorldEntry? UpdatedWorld, LocalWorldEndpoint? Endpoint, string ErrorMessage, bool Canceled);
+    private sealed record LaunchOutcome(bool Succeeded, LocalWorldEntry? UpdatedWorld, string ErrorMessage, bool Canceled);
 
     private void InitializeChunkThresholds(ulong seed)
     {
