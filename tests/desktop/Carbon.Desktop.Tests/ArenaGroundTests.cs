@@ -135,13 +135,14 @@ public sealed class ArenaGroundTests
             One();
         }
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        AllocationWindow window = AllocationProbe.Start();
         for (int i = 0; i < 60; i++)
         {
             One();
         }
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        AllocationResult result = window.Stop(60);
+        result.Bytes.Should().Be(0L, result.ToString());
     }
 
     [Fact]

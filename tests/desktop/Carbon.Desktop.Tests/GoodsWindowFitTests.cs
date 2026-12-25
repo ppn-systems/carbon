@@ -78,8 +78,8 @@ public sealed class GoodsWindowFitTests
                 vault.Close.X - vault.Window.X - 32f, UiMetrics.TitleScale);
             foreach (string refusal in new[]
             {
-                "failed", "failed_bag_changed", "failed_bag_full", "failed_not_enough_gold", "failed_not_sellable", "failed_prices_changed",
-                "failed_sold_out", "failed_too_far", "failed_wallet_full", "not_enough_gold", "prices_changed", "enhanced_warning",
+                "failed", "failed_bag_changed", "failed_bag_full", "failed_not_sellable", "failed_prices_changed",
+                "failed_sold_out", "failed_too_far", "failed_wallet_full", "not_enough_gold", "not_enough_diamonds", "prices_changed", "enhanced_warning",
                 "favorite_warning",
             })
             {

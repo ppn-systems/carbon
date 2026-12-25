@@ -45,6 +45,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) =>
         this.OxygenSyncs.Add((connectionId, oxygen));
 
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status)
+    {
+    }
+
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
         this.Deaths.Add((connectionId, death));
 
@@ -70,7 +74,11 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    public void SendBuildRefusal(ulong connectionId, OpStatus status)
+    {
+    }
+
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
     }
 

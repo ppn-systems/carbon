@@ -115,7 +115,7 @@ internal sealed class SiteColumns
             }
 
             // Delivered quantities stay server-side; clients only render stage and progress.
-            ConstructionSite site = new((StructureKind)types[i], (StructureRotation)rotations[i], ownerIds[i], width, height, costEntries: 0)
+            ConstructionSite site = new((StructureKind)types[i], (StructureRotation)rotations[i], ownerIds[i], width, height)
             {
                 Stage = stage,
                 WorkDone = MathF.Max(0f, workDone[i])

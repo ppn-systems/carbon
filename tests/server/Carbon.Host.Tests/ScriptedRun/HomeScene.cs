@@ -176,9 +176,10 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         for (int i = 0; i < entry.RequiredCount; i++)
         {
             ScaledMonsterStats stats = scaling.Compute(0f, false, _creatures.Catalog.GetDefinition(kind));
-            Entity monster = MonsterFactory.Spawn(
-                world.Simulation, _creatures.Catalog, kind, ScriptStage.Position(world, Keeper) + new Vector2(24f, 0f), in stats,
-                _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask);
+            Entity monster = MonsterFactory.Spawn(world.Simulation, _creatures.Catalog,
+                new MonsterBirth(
+                    kind, ScriptStage.Position(world, Keeper) + new Vector2(24f, 0f), stats, _creatures.Spawning.MonsterLayer,
+                    _creatures.Spawning.TargetLayerMask));
             stage.Step(1);
             this.Strike(world, stage, monster);
             stage.Step(10);

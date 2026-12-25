@@ -239,16 +239,11 @@ public sealed class MountWorldTests
     {
         (AuthoritativeWorld world, PlayerState state) = Enter(Stag);
         Func<PlayerState, float> speed = WorldProbe.MountSpeed(world);
-        _ = speed(state);
-
-        long before = GC.GetAllocatedBytesForCurrentThread();
         float total = 0f;
-        for (int i = 0; i < 10_000; i++)
-        {
-            total += speed(state);
-        }
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        AllocationResult window = AllocationProbe.Measure(10_000, warmupIterations: 1_000, _ => total += speed(state));
+
+        window.Bytes.Should().Be(0L, window.ToString());
         total.Should().BeGreaterThan(0f);
     }
 

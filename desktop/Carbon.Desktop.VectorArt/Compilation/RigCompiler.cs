@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Graphics.Batching.Common;
@@ -66,6 +67,8 @@ internal static class RigCompiler
             DeathStyle = RigFightCompiler.DeathStyle(dto, filePath),
             ImpactMaterial = RigFightCompiler.ImpactMaterial(dto, filePath),
             TorsoWidthScale = RigProportions.TorsoWidthScale(dto, filePath),
+            Arrival = dto.Arrival is null ? null : ArtWord<ArrivalKind>.Read(dto.Arrival, ArtKind.Rig, dto.Id, "arrival", filePath),
+            Flies = dto.Flies,
         };
     }
 }

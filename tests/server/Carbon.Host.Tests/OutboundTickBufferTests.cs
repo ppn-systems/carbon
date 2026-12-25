@@ -65,7 +65,7 @@ public sealed class OutboundTickBufferTests
         RecordingOutboundSink sink = new();
         buffer.Pending.Recipients.Add(9UL);
         buffer.Pending.PropChanges.Add(new OutboundPropChange(0, 1, -3, 8, 12.5f, IsDestroyed: false));
-        buffer.Pending.StructureChanges.Add(new OutboundStructureChange(0, 1, 4, -6, 7, 1));
+        buffer.Pending.StructureChanges.Add(new OutboundStructureChange(0, 1, 4, -6, 7, 1, false, false));
         buffer.Pending.DurabilityAlerts.Add(new OutboundDurabilityAlert(9UL, DurabilityAlertKind.AboutToBreak, 18U, 5));
         buffer.Pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(0, 1, "Smith", 31, EnhancementOutcome.Success, 8));
         buffer.Pending.SkillCasts.Add(new OutboundSkillCast(0, 1, 55UL, 2, 40f, 60f));

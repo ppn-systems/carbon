@@ -108,18 +108,18 @@ public sealed class DuelHudTests : IDisposable
         hud.State.DuelBoard.IsShown.Should().BeTrue();
 
         // The clock writes a new text when its second turns, so the quietest of three runs is what every frame costs.
-        long bytes = long.MaxValue;
+        AllocationResult? quietest = null;
         for (int run = 0; run < 3; run++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
+            AllocationWindow window = AllocationProbe.Start();
             for (int frame = 0; frame < 30; frame++)
             {
                 Frame();
             }
 
-            bytes = Math.Min(bytes, GC.GetAllocatedBytesForCurrentThread() - before);
+            quietest = AllocationProbe.Quieter(quietest, window.Stop(30));
         }
 
-        bytes.Should().Be(0L);
+        quietest!.Value.Bytes.Should().Be(0L, quietest.Value.ToString());
     }
 }

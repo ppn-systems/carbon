@@ -659,6 +659,21 @@ public sealed class MapMutationApplierTests
         placed.DoorState.Should().Be(state);
     }
 
+    [Fact]
+    public void ApplyStructureChanged_NoRoofMarkOnBareGround_IsSetAndTakenBack()
+    {
+        (int x, int y) = this.FindEmptyTile();
+
+        _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0, noRoof: true);
+
+        _world.Buildings.IsNoRoofAt(x, y).Should().BeTrue();
+        _meshChunks.Should().NotBeEmpty("the roof picture changes at once");
+
+        _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0, noRoof: false);
+
+        _world.Buildings.IsNoRoofAt(x, y).Should().BeFalse();
+    }
+
     private (int X, int Y) FindEmptyTile()
     {
         for (int y = -48; y < 48; y++)

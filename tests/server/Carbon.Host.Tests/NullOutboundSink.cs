@@ -37,7 +37,11 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    public void SendBuildRefusal(ulong connectionId, OpStatus status)
+    {
+    }
+
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
     }
 
@@ -178,6 +182,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendBlockedList(ulong connectionId, string[] names)
+    {
+    }
+
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status)
     {
     }
 

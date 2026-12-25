@@ -188,7 +188,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
             this.ProbeWorldLockReleased();
 
-        public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false) =>
+        public void SendBuildRefusal(ulong connectionId, OpStatus status) =>
+            this.ProbeWorldLockReleased();
+
+        public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
             this.ProbeWorldLockReleased();
 
         public void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
@@ -234,6 +237,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) => this.ProbeWorldLockReleased();
 
         public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) => this.ProbeWorldLockReleased();
+
+        public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) => this.ProbeWorldLockReleased();
 
         public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) => this.ProbeWorldLockReleased();
 

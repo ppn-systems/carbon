@@ -59,7 +59,8 @@ internal sealed class GroundPass(LootDropTracker loot)
         bool previewDowned,
         bool plain,
         float animTime,
-        float dt)
+        float dt,
+        MonsterSpectacle spectacle)
     {
         for (int i = 0; i < entities.Count; i++)
         {
@@ -86,9 +87,13 @@ internal sealed class GroundPass(LootDropTracker loot)
             }
 
             ActorFooting footing = ActorFooting.Remote(world, in remote, art);
-            if (footing.IsGrounded)
+            // The shadow of an arriving figure goes where it goes and grows with it.
+            (Vector2 shift, float size) = spectacle.TryGet(remote.NetworkId, out ArrivalFigure stage)
+                ? (stage.Frame.Offset, stage.Frame.Shadow)
+                : (Vector2.Zero, 1f);
+            if (footing.IsGrounded && size > 0f)
             {
-                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot, footing.Radius, footing.Height, footing.Jump);
+                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + shift, footing.Radius * size, footing.Height * size, footing.Jump);
             }
 
             if (remote.Kind == EntityKind.Npc)
@@ -102,6 +107,9 @@ internal sealed class GroundPass(LootDropTracker loot)
 
             GroundMarkerRenderer.DrawStatusRings(batch, in footing, remote.VisualEffects, animTime, feel.ReduceFlashes);
         }
+
+        // The squares of arrivals and phases that lie flat, over the shadows.
+        spectacle.DrawGround(batch);
 
         // Zones after every shadow and marker, so none of them hides where a blow reaches.
         for (int i = 0; i < remotes.Count; i++)

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Contracts.Common;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Abstractions.World.Snapshots;
 
@@ -47,6 +48,9 @@ internal sealed class OutboundBatch
     public List<OutboundStructureChange> StructureChanges { get; } = new(16);
 
     public List<OutboundConstructionChange> ConstructionChanges { get; } = new(16);
+
+    /// <summary>Gets the placements refused without a request waiting for the answer.</summary>
+    public List<(ulong ConnectionId, OpStatus Status)> BuildRefusals { get; } = new(4);
 
     public List<OutboundEquipmentChange> EquipmentChanges { get; } = new(16);
 
@@ -102,6 +106,8 @@ internal sealed class OutboundBatch
     public OutboundColumnBuffer<int> TraderSellPrices { get; } = new(32);
 
     public List<OutboundPlayerDeath> PlayerDeaths { get; } = new(4);
+
+    public List<OutboundActionRefusal> ActionRefusals { get; } = new(4);
 
     public List<OutboundOxygenSync> OxygenSyncs { get; } = new(32);
 
@@ -160,6 +166,7 @@ internal sealed class OutboundBatch
         this.PropChanges.Clear();
         this.StructureChanges.Clear();
         this.ConstructionChanges.Clear();
+        this.BuildRefusals.Clear();
         this.EquipmentChanges.Clear();
         this.StatsSyncs.Clear();
         this.CooldownEntries.Clear();
@@ -175,6 +182,7 @@ internal sealed class OutboundBatch
         this.TraderSellItemIds.Clear();
         this.TraderSellPrices.Clear();
         this.PlayerDeaths.Clear();
+        this.ActionRefusals.Clear();
         this.OxygenSyncs.Clear();
         this.SkillCasts.Clear();
         this.PlayerActs.Clear();

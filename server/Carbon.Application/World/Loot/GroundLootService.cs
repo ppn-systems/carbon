@@ -213,6 +213,16 @@ internal sealed class GroundLootService
     }
 
     /// <summary>
+    /// Drops a reward that did not fit its owner's bag: theirs alone for the whole life of the stack (<see cref="LootClaim.ForReward"/>).
+    /// </summary>
+    public void SpawnReward(Vector2 worldPos, in ItemSlot item, Guid ownerCharacterId, ulong ownerNetworkId)
+    {
+        LootClaim claim = LootClaim.ForReward(
+            _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig(), ownerCharacterId, ownerNetworkId, _clock.CurrentTick, (ushort)_simulation.Clock.TickRate);
+        this.SpawnClaimed(worldPos, in item, in claim);
+    }
+
+    /// <summary>
     /// Drops a pile of <paramref name="amount"/> gold or diamonds at <paramref name="worldPos"/> under <paramref name="claim"/>;
     /// picking it up credits the wallet with <paramref name="creditReason"/>.
     /// </summary>
