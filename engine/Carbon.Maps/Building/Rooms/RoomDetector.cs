@@ -152,6 +152,73 @@ public static class RoomDetector
         }
     }
 
+    /// <summary>
+    /// Zero-allocation check whether the tiles reachable from the start are a closed area of at most
+    /// <paramref name="maxTiles"/>, where <paramref name="boundary"/> judges every step between two neighbours. It is the
+    /// fill of <see cref="IsTileEnclosed"/> for a boundary that depends on the side a tile is entered from.
+    /// </summary>
+    /// <typeparam name="TBoundary">The boundary rule, a struct so that nothing is boxed.</typeparam>
+    /// <param name="startTileX">Starting horizontal tile coordinate.</param>
+    /// <param name="startTileY">Starting vertical tile coordinate.</param>
+    /// <param name="boundary">Judges the steps; it keeps what it learned on the way.</param>
+    /// <param name="maxTiles">Maximum tiles of a closed area.</param>
+    /// <returns><c>false</c> when the area is larger or has a way out.</returns>
+    public static bool IsAreaClosed<TBoundary>(int startTileX, int startTileY, ref TBoundary boundary, int maxTiles = DefaultMaxRoomTiles)
+        where TBoundary : struct, IAreaBoundary
+    {
+        if (maxTiles <= 0)
+        {
+            return false;
+        }
+
+        EnclosureScratch scratch = s_enclosureScratch ??= new EnclosureScratch();
+        scratch.Prepare(maxTiles);
+        int stamp = scratch.Stamp;
+        long[] keys = scratch.TableKeys;
+        int[] stamps = scratch.TableStamps;
+        int[] queueX = scratch.QueueX;
+        int[] queueY = scratch.QueueY;
+        int tableMask = keys.Length - 1;
+
+        _ = TryMarkVisited(startTileX, startTileY, keys, stamps, tableMask, stamp);
+        queueX[0] = startTileX;
+        queueY[0] = startTileY;
+        int tail = 1;
+
+        for (int head = 0; head < tail; head++)
+        {
+            int cx = queueX[head];
+            int cy = queueY[head];
+            for (int side = 0; side < 4; side++)
+            {
+                int nx = cx + (side == 1 ? 1 : side == 3 ? -1 : 0);
+                int ny = cy + (side == 0 ? -1 : side == 2 ? 1 : 0);
+                AreaStep step = boundary.Judge(cx, cy, nx, ny);
+                if (step == AreaStep.WayOut)
+                {
+                    return false;
+                }
+
+                if (step == AreaStep.Closed || !TryMarkVisited(nx, ny, keys, stamps, tableMask, stamp))
+                {
+                    continue;
+                }
+
+                if (tail >= maxTiles)
+                {
+                    return false;
+                }
+
+                queueX[tail] = nx;
+                queueY[tail] = ny;
+                tail++;
+            }
+        }
+
+        scratch.Count = tail;
+        return true;
+    }
+
     private static bool TryEnqueueNeighborZeroAlloc(
         int nx,
         int ny,

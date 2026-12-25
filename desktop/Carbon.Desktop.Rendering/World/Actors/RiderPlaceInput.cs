@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <param name="Galloping">Whether it gallops.</param>
 /// <param name="Change">The change under way, if any.</param>
 internal readonly record struct RiderPlaceInput(
-    CompiledMountArt Mount,
+    CompiledRideArt Mount,
     RigView View,
     bool Mirrored,
     Vector2 Ground,

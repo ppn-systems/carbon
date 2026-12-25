@@ -12,6 +12,7 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Parties;
+using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Contracts.Entities;
@@ -51,6 +52,9 @@ internal sealed class MonsterRewardService
     private readonly IKillClaims _claims;
     private readonly IKillSharing _sharing;
     private readonly IKillSpoils _spoils;
+    private readonly PetAttention _petAttention;
+    private readonly TameClaims _tameClaims;
+    private readonly PetGrowth _petGrowth;
     private readonly string _worldId;
     private readonly bool _isArenaWorld;
     private readonly Action<ushort, Vector2> _monsterDied;
@@ -78,6 +82,9 @@ internal sealed class MonsterRewardService
         IKillClaims claims,
         IKillSharing sharing,
         IKillSpoils spoils,
+        PetAttention petAttention,
+        TameClaims tameClaims,
+        PetGrowth petGrowth,
         string worldId,
         bool isArenaWorld,
         Action<ushort, Vector2> monsterDied)
@@ -103,6 +110,9 @@ internal sealed class MonsterRewardService
         _claims = claims;
         _sharing = sharing;
         _spoils = spoils;
+        _petAttention = petAttention;
+        _tameClaims = tameClaims;
+        _petGrowth = petGrowth;
         _worldId = worldId;
         _isArenaWorld = isArenaWorld;
         _monsterDied = monsterDied;
@@ -117,7 +127,7 @@ internal sealed class MonsterRewardService
         }
 
         // The pet fights what its owner strikes, the event boss included.
-        _claims.NoteBlow(attacker, monsterNetworkId);
+        _petAttention.NoteBlowLocked(attacker, monsterNetworkId);
         if (_claims.TryTakeBlow(attacker, monsterNetworkId, effectiveDamage))
         {
             return;
@@ -130,7 +140,7 @@ internal sealed class MonsterRewardService
             return;
         }
 
-        meta = _sharing.NoteTameDamage(attacker, monsterNetworkId, meta, effectiveDamage);
+        meta = _tameClaims.NoteDamageLocked(attacker, monsterNetworkId, meta, effectiveDamage);
 
         // ADR-101 D4: a party splits the hit between the members near the monster; a lone player is paid as before.
         if (_partyShare.Roster is not null &&
@@ -247,7 +257,7 @@ internal sealed class MonsterRewardService
             _spoils.TryDropTreasureMap(attacker, attackerStage, in meta, monsterNetworkId, position);
             _spoils.TryDropSeasonToken(attacker, attackerStage, in meta, monsterNetworkId, position);
 
-            _spoils.GrowPet(attacker, meta.Level);
+            _petGrowth.NoteKillLocked(attacker, meta.Level);
 
             if (share.IsShared(attacker))
             {

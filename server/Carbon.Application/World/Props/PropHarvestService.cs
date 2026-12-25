@@ -52,11 +52,11 @@ internal sealed class PropHarvestService
     private readonly GameplayEntropy _entropy;
     private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
-    private readonly ConstructionService _construction;
+    private readonly StructureBlowService _structureBlows;
     private readonly OutboundTickBuffer _outbound;
     private readonly HashSet<long> _dirtyChunks;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
-    private readonly Func<Entity, int, int, bool> _isWithinInteractRange;
+    private readonly Func<Entity, int, int, bool> _isInSight;
     private readonly ToolWearHandler _wearTool;
     private readonly Action<PlayerState, uint> _grantHarvestExperience;
 
@@ -78,11 +78,11 @@ internal sealed class PropHarvestService
         GameplayEntropy entropy,
         IWorldClock clock,
         GroundLootService groundLoot,
-        ConstructionService construction,
+        StructureBlowService structureBlows,
         OutboundTickBuffer outbound,
         HashSet<long> dirtyChunks,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
-        Func<Entity, int, int, bool> isWithinInteractRange,
+        Func<Entity, int, int, bool> isInSight,
         ToolWearHandler wearTool,
         Action<PlayerState, uint> grantHarvestExperience)
     {
@@ -96,11 +96,11 @@ internal sealed class PropHarvestService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _construction = construction ?? throw new ArgumentNullException(nameof(construction));
+        _structureBlows = structureBlows ?? throw new ArgumentNullException(nameof(structureBlows));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
         _appendTileRecipients = appendTileRecipients ?? throw new ArgumentNullException(nameof(appendTileRecipients));
-        _isWithinInteractRange = isWithinInteractRange ?? throw new ArgumentNullException(nameof(isWithinInteractRange));
+        _isInSight = isInSight ?? throw new ArgumentNullException(nameof(isInSight));
         _wearTool = wearTool ?? throw new ArgumentNullException(nameof(wearTool));
         _grantHarvestExperience = grantHarvestExperience ?? throw new ArgumentNullException(nameof(grantHarvestExperience));
     }
@@ -254,15 +254,16 @@ internal sealed class PropHarvestService
             }
         }
 
-        return _isWithinInteractRange(state.Entity, aimTx, aimTy) &&
-            _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile structure) &&
-            structure.Type != StructureKind.None;
+        return _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile structure) &&
+            structure.Type != StructureKind.None &&
+            _isInSight(state.Entity, aimTx, aimTy);
     }
 
     /// <summary>
     /// A swing that hit no monster: strikes the prop at the aim point, else the first prop in three probes ahead of the
     /// player. When a prop resists the tool, clients are told its unchanged durability. With no prop, a structure at the
-    /// aim point within reach takes tool damage if the tool's tier allows.
+    /// aim point in reach and sight takes tool damage if the player may change it and the tool's tier allows; a player who
+    /// may not is told its unchanged state (ADR-136 D2).
     /// </summary>
     public void SwingAtWorld(PlayerState state, Vector2 attackerPos, Vector2 aimDir, in ItemSlot heldSlot)
     {
@@ -332,27 +333,11 @@ internal sealed class PropHarvestService
             return;
         }
 
-        if (_isWithinInteractRange(state.Entity, aimTx, aimTy) &&
-            _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
-            targetStruct.Type != StructureKind.None)
+        if (_chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
+            targetStruct.Type != StructureKind.None &&
+            _isInSight(state.Entity, aimTx, aimTy))
         {
-            if (state.IsCreative)
-            {
-                _ = _construction.DamageStructure(aimTx, aimTy, 999999f, dropRefund: false);
-                return;
-            }
-
-            float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
-                _tables.ItemRules,
-                in heldSlot,
-                state.Progression,
-                targetStruct.Material == StructureMaterial.Wood,
-                out byte toolTier);
-
-            if (toolTier >= targetStruct.Destructibility.HarvestTier)
-            {
-                _ = _construction.DamageStructure(aimTx, aimTy, dmg);
-            }
+            _structureBlows.Strike(state, aimTx, aimTy, in targetStruct, in heldSlot);
         }
     }
 
