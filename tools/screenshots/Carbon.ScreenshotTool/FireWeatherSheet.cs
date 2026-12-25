@@ -87,7 +87,7 @@ internal static class FireWeatherSheet
     private static void DrawFlames(GeometryBatch geom, float top, bool reduceMotion, bool low)
     {
         bool still = reduceMotion || low;
-        float foot = top + 22f;
+        float foot = top + 30f;
         float x = 10f;
         foreach (FlameShape shape in s_shapes)
         {
