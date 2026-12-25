@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Hosting;
 internal sealed class WorldTables
 {
     // A world without an economy still lays things on the ground.
-    private static readonly GroundLootConfig s_groundLootWithoutEconomy = new GroundLootConfig();
+    private static readonly GroundLootConfig s_groundLootWithoutEconomy = new();
 
     public WorldTables(
         ItemRules itemRules,
