@@ -69,7 +69,6 @@ internal sealed class WorldEffectsPass
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         AirshipBalloonRenderer.DrawVisibleBalloons(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain);
-        FishingLineRenderer.Draw(batch, world.LocalFishing, playerPos, tileSize, animTime);
     }
 
     private void DrawBiomeParticles(

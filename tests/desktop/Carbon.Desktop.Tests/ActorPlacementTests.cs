@@ -106,7 +106,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView fallen = rider with { CurrentHealth = 0f };
 
         float onFoot = NameplateLayout.ResolveHeadCrownWorld(in walker, s_art, this._session).Y;
-        s_art.TryGetMount(442U, out CompiledMountArt? stag).Should().BeTrue();
+        s_art.TryGetRide(442U, out CompiledRideArt? stag).Should().BeTrue();
 
         NameplateLayout.ResolveHeadCrownWorld(in rider, s_art, this._session).Y
             .Should().BeApproximately(onFoot - RiderSeat.Lift(stag!), 0.01f);
@@ -125,7 +125,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         world.Kind = WorldKind.Overworld;
         Vector2 at = new(10.5f * Tile, 10.5f * Tile);
         RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", at, Vector2.Zero, 7f, 100f, 100f) { EquippedWeaponId = 441 };
-        s_art.TryGetMount(441U, out CompiledMountArt? wolf).Should().BeTrue();
+        s_art.TryGetRide(441U, out CompiledRideArt? wolf).Should().BeTrue();
 
         ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
 

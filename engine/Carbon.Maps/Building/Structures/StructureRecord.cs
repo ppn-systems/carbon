@@ -12,9 +12,11 @@ namespace Carbon.Maps.Building.Structures;
 /// <param name="AnchorOffsetY">Tile Y offset from the anchor to this tile (0..14).</param>
 /// <param name="Rotation">Placement rotation of the structure.</param>
 /// <param name="FloorBeneath">Floor type covered by the structure, restored when it is removed.</param>
+/// <param name="FloorOwnerId">Owner of that floor, who gets it back and may change what stands on it (0 without a floor).</param>
 public readonly record struct StructureRecord(
     ulong OwnerId,
     byte AnchorOffsetX,
     byte AnchorOffsetY,
     StructureRotation Rotation,
-    StructureKind FloorBeneath);
+    StructureKind FloorBeneath,
+    ulong FloorOwnerId = 0UL);

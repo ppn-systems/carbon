@@ -1,0 +1,207 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
+using Carbon.Maps.Biomes;
+using Carbon.Testing;
+using Carbon.Maps.Hydrology;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Prompt 217, after its review: what the own character shows of a rod and a boat, through the presenters.</summary>
+public sealed class BoatAndRodReviewTests
+{
+    private const float ArtPixel = 1.5f;
+    private const float Tile = 32f;
+    private const uint Rod = 372U;
+    private const uint Sailboat = 404U;
+
+    private static readonly Vector2 s_land = new(40.5f * 32f, 40.5f * 32f);
+
+    [Fact]
+    public void ALineOut_LetsNobodyRest_InThePicture()
+    {
+        VertexColor[] standing = Figure(RestMode.None);
+
+        Figure(RestMode.Sitting).Should().Equal(standing, "sitting with a line out still holds the rod");
+    }
+
+    [Fact]
+    public void SteppingOffInWater_WadesAtOnce_WhenTheHullHasGone()
+    {
+        StillWorld afloat = Harbour(out Vector2 water);
+        StillWorld fresh = Harbour(out _);
+        WorldActorRenderer own = new(HeroArt.Library, new LootDropTracker());
+        WorldActorRenderer wader = new(HeroArt.Library, new LootDropTracker());
+        afloat.StandHero(water);
+        fresh.StandHero(water);
+        afloat.Hold(Sailboat);
+        _ = Draw(own, afloat, 10f);
+        _ = Draw(own, afloat, 10.1f);
+        afloat.Hold(0U);
+        _ = Draw(own, afloat, 10.2f);
+
+        // Past the 0.22 s of the hull, while the ring on the water still spreads.
+        float left = Top(Draw(own, afloat, 10.2f + 0.3f));
+        float stood = Top(Draw(wader, fresh, 10.2f + 0.3f));
+
+        left.Should().BeApproximately(stood, 1.6f, "the figure is in the water, not on it");
+    }
+
+    [Fact]
+    public void ThePlateOfAFlyingSailor_HangsWhereAFlyersDoes()
+    {
+        StillWorld world = Harbour(out Vector2 water);
+        world.StandHero(water);
+        world.IsLocalPlayerCreativeFlying = true;
+        float emptyHanded = OwnPlate(world);
+
+        world.Hold(Sailboat);
+
+        OwnPlate(world).Should().Be(emptyHanded, "a flyer is not aboard");
+    }
+
+    [Fact]
+    public void ThePlateOfASailorSideOn_StandsAftOfTheSail()
+    {
+        StillWorld world = Harbour(out Vector2 water);
+        world.StandHero(water);
+        world.Hold(Sailboat);
+
+        NameplatePlate plate = OwnPlateOf(world, out CameraRig2D camera);
+
+        float width = MathF.Max(plate.NameRowWidth, plate.Title!.RealmWidth) + (NameplatePlate.QuadPad * 2f);
+        Vector2 sail = water + new Vector2(-13f, 0f); // where the sail of a boat heading east begins
+        (plate.CentreX + (width * 0.5f)).Should().BeLessThanOrEqualTo(camera.Camera.WorldToScreen(in sail).X + 1f);
+    }
+
+    [Fact]
+    public void TheLandingRing_IsCountedFromTheLanding()
+    {
+        Vector2 water = new(320f, 320f);
+        FishingChoreography choreography = new();
+        FishingView view = new(FishingPhase.Waiting, 10, 10);
+        _ = choreography.Prepare(default, water - new Vector2(0f, 64f), Tile, true, ImpactFeelOptions.Default, 1f);
+        _ = choreography.Prepare(in view, water - new Vector2(0f, 64f), Tile, true, ImpactFeelOptions.Default, 2f);
+        FishingScene landed = choreography.Prepare(in view, water - new Vector2(0f, 64f), Tile, true, ImpactFeelOptions.Default, 2f + FishingFloat.FlightSeconds + 0.05f);
+
+        using HeadlessGeometry geometry = new(ArtPixel);
+        Vector2 at = landed.Water;
+        FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in landed, at - new Vector2(0f, 60f), at - new Vector2(0f, 64f));
+
+        float reach = 0f;
+        foreach (VertexColor vertex in geometry.Vertices)
+        {
+            if (MathF.Abs(vertex.Position.Y - at.Y) < 14f)
+            {
+                reach = MathF.Max(reach, MathF.Abs(vertex.Position.X - at.X));
+            }
+        }
+
+        reach.Should().BeInRange(5f, 9f, "the ring of a float that just landed is small");
+    }
+
+    [Theory]
+    [InlineData(0f, 16f)]
+    [InlineData(4f, 32f)]
+    public void TheMarkOfABite_IsNeverOverTheFigure(float aside, float below)
+    {
+        Vector2 fisher = new(320f, 320f);
+        using HeadlessGeometry geometry = new(ArtPixel);
+
+        FishingBitePainter.Draw(geometry.Batch, fisher + new Vector2(aside, below), fisher, 0.1f, still: false);
+
+        geometry.VertexCount.Should().BeGreaterThan(0);
+        foreach (VertexColor vertex in geometry.Vertices)
+        {
+            bool over = MathF.Abs(vertex.Position.X - fisher.X) < 10f && vertex.Position.Y > fisher.Y - 28f && vertex.Position.Y < fisher.Y + 7f;
+            over.Should().BeFalse($"the mark at {vertex.Position} would cover the fisher");
+        }
+    }
+
+    [Theory]
+    [InlineData(ToolCapabilities.Fishing, true)]
+    [InlineData(ToolCapabilities.None, false)]
+    public void ARod_IsWhatCanFish_HoweverItIsCarried(ToolCapabilities capabilities, bool rod)
+    {
+        StillWorld world = new();
+        world.Items.Rules.Items.TryGet(Rod, out ItemArchetype? shipped).Should().BeTrue();
+
+        FishingChoreography.HoldsRod(shipped! with { Capabilities = capabilities }, downed: false, riding: false, aboard: false).Should().Be(rod);
+    }
+
+    // The own figure with a line out, drawn after the rest it was told to take.
+    private static VertexColor[] Figure(RestMode rest)
+    {
+        StillWorld world = new();
+        WorldActorRenderer renderer = new(HeroArt.Library, new LootDropTracker());
+        world.StandHero(s_land);
+        world.Hold(Rod);
+        world.LocalPlayerRestMode = rest;
+        _ = Draw(renderer, world, 10f);
+        world.LocalFishing = new FishingView(FishingPhase.Waiting, 43, 40);
+        _ = Draw(renderer, world, 10.1f);
+        return Draw(renderer, world, 12f);
+    }
+
+    private static VertexColor[] Draw(WorldActorRenderer renderer, StillWorld world, float time)
+    {
+        using HeadlessGeometry geometry = new(ArtPixel);
+        renderer.DrawLocalEntity(geometry.Batch, world, world.LocalPlayer, new ImpactPresenter(), ImpactFeelOptions.Default, previewDowned: false, plain: false, time);
+        return geometry.Vertices.ToArray();
+    }
+
+    // A still world with a pool of shallow water away from its house.
+    private static StillWorld Harbour(out Vector2 water)
+    {
+        StillWorld world = new();
+        for (int y = 36; y <= 44; y++)
+        {
+            for (int x = 36; x <= 44; x++)
+            {
+                world.ChunkWorld.SetTileAtWorld(x, y, new MapTile(BiomeKind.ShallowWater, WaterDepth.ToElevation(0.03f), 0.5f, 0.5f, false, 0));
+            }
+        }
+
+        water = new Vector2(40.5f * Tile, 40.5f * Tile);
+        return world;
+    }
+
+    private static float Top(VertexColor[] vertices) => vertices.Min(static vertex => vertex.Position.Y);
+
+    private static float OwnPlate(StillWorld world) => OwnPlateOf(world, out _).Bottom;
+
+    private static NameplatePlate OwnPlateOf(StillWorld world, out CameraRig2D camera)
+    {
+        CombatFeedbackTracker feedback = new();
+        camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(world.LocalPlayerInterpolatedPosition);
+        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        NameplateLayout layout = new();
+        for (int frame = 1; frame <= 3; frame++)
+        {
+            layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, true, null, null, -1);
+        }
+
+        return layout.Plates.ToArray().Single(static plate => plate.Id == ulong.MaxValue);
+    }
+}
