@@ -68,12 +68,11 @@ internal static class ActorClipResolver
                 or ActionAnimationKind.FlameBurst
                 or ActionAnimationKind.LightningStrike
                 or ActionAnimationKind.GuardAegis => "cast",
-                ActionAnimationKind.Hammer or ActionAnimationKind.Fell => "chop",
-                ActionAnimationKind.Till or ActionAnimationKind.Dig => "mine",
-                ActionAnimationKind.Reach or ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck => "cast",
-                ActionAnimationKind.Kneel => "sit",
-                ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
-                ActionAnimationKind.Punch or ActionAnimationKind.None or _ => moving ? "walk" : "idle",
+                ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
+                // An act's clip depends on the view: ActClips names it.
+                ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Hammer or ActionAnimationKind.Fell or ActionAnimationKind.Till or ActionAnimationKind.Sow
+                or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or ActionAnimationKind.Dig or ActionAnimationKind.Kneel
+                or ActionAnimationKind.Punch or ActionAnimationKind.None or _ => moving ? "walk" : "idle",
             };
         }
 
@@ -85,15 +84,8 @@ internal static class ActorClipResolver
         {
             ActionAnimationKind.AxeChop => "chop",
             ActionAnimationKind.PickaxeMine => "mine",
-            ActionAnimationKind.Hammer or ActionAnimationKind.Fell => "chop",
-            ActionAnimationKind.Till or ActionAnimationKind.Dig => "mine",
-            ActionAnimationKind.Kneel => "sit",
-            ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
-            ActionAnimationKind.Reach
-            or ActionAnimationKind.Sow
-            or ActionAnimationKind.Pour
-            or ActionAnimationKind.Pluck
-            or ActionAnimationKind.ArcaneWave
+            ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
+            ActionAnimationKind.ArcaneWave
             or ActionAnimationKind.SelfAura
             or ActionAnimationKind.StaffCast
             or ActionAnimationKind.BowShot
@@ -102,6 +94,8 @@ internal static class ActorClipResolver
             or ActionAnimationKind.LightningStrike
             or ActionAnimationKind.GuardAegis => "cast",
             ActionAnimationKind.None
+            or ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Hammer or ActionAnimationKind.Fell or ActionAnimationKind.Till or ActionAnimationKind.Sow
+            or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or ActionAnimationKind.Dig or ActionAnimationKind.Kneel
             or ActionAnimationKind.SwordSlash
             or ActionAnimationKind.Punch
             or ActionAnimationKind.MonsterStrike
