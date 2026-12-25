@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
-using Carbon.Social.Guilds;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Social.Applications;
@@ -12,7 +11,7 @@ namespace Carbon.Application.Social.Applications;
 /// <summary>Who an application is from and what they are shown as when they are accepted.</summary>
 internal sealed partial class GuildApplicants(
     SocialState state,
-    GuildRegistry registry,
+    GuildSeats seats,
     GuildApplicationBook applications,
     ShownCharacters shown,
     ICharacterStore? characters)
@@ -22,9 +21,8 @@ internal sealed partial class GuildApplicants(
     {
         lock (state.Gate)
         {
-            return state.ByConnection.TryGetValue(connectionId, out SocialMember? me) &&
-                   registry.TryGetGuildOfLocked(me.CharacterId, out Guild guild)
-                ? applications.Find(guild.Id, applicantName)?.CharacterId
+            return seats.TryGetLocked(connectionId, out GuildSeat sender)
+                ? applications.Find(sender.Guild.Id, applicantName)?.CharacterId
                 : null;
         }
     }

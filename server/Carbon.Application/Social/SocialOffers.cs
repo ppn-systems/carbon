@@ -12,10 +12,13 @@ namespace Carbon.Application.Social;
 /// </summary>
 internal sealed class SocialOffers(SocialState state, IChatBlockList? blocks)
 {
+    /// <summary>Gets whether the target blocked the sender, and so sees no offer of theirs.</summary>
+    public bool IsHidden(ulong targetConnectionId, string senderName) => blocks?.IsBlocking(targetConnectionId, senderName) == true;
+
     public void Offer(
         ulong targetConnectionId, string senderName, SystemNoticeKind kind, TimeSpan lifetime, Action<bool> answer, params string[] args)
     {
-        if (blocks?.IsBlocking(targetConnectionId, senderName) != true)
+        if (!this.IsHidden(targetConnectionId, senderName))
         {
             _ = state.Notices.Offer(targetConnectionId, kind, lifetime, answer, args);
         }

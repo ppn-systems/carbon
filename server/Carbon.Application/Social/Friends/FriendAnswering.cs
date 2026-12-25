@@ -49,7 +49,7 @@ internal sealed class FriendAnswering(SocialState state, FriendMessages messages
             if (!requester.FriendsLoaded || !target.FriendsLoaded)
             {
                 state.Notices.Notify(target.ConnectionId, SystemNoticeKind.FriendsUnavailable);
-                this.OfferAgain(target.ConnectionId, invitation);
+                this.Offer(target.ConnectionId, invitation);
                 return;
             }
 
@@ -86,8 +86,11 @@ internal sealed class FriendAnswering(SocialState state, FriendMessages messages
         await state.DrainSavesAsync().ConfigureAwait(false);
     }
 
-    // The request was let through when it was made: who was blocked then never saw it.
-    private void OfferAgain(ulong targetConnectionId, FriendInvitation invitation)
+    /// <summary>
+    /// Raises the offer of a request for the time it has left. It asks no block list: the request was let through when
+    /// it was made, and who was blocked then never saw it.
+    /// </summary>
+    public void Offer(ulong targetConnectionId, FriendInvitation invitation)
     {
         TimeSpan left = invitation.ExpiresAt - time.GetUtcNow();
         if (left > TimeSpan.Zero)

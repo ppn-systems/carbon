@@ -103,7 +103,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     // The server refuses a member's answer too; saying so here spares the trip.
     private void Press(GuildWarAction action)
     {
-        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.Chat.CanAnswerGuildWar)
+        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.CanAnswerGuildWar)
         {
             _hud.PushNotification(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
             return;

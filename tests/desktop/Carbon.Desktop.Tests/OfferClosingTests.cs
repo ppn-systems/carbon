@@ -211,7 +211,7 @@ public sealed class OfferClosingTests
         rig.Hud.SocialWindow.Update(social, "An", 0.1f);
         rig.War(GuildWarPhase.Challenged, incoming: true);
         rig.Wars.Sync(1);
-        rig.State.Chat.CanAnswerGuildWar.Should().Be(answers);
+        rig.State.CanAnswerGuildWar.Should().Be(answers);
         rig.State.Chat.CanInviteToGuild = !answers;
         RectangleF accept = GuildWarWidget.ButtonRect(1280, rig.State.GuildWar!);
         DesktopInputFrame click = Click(new Vector2(accept.X + 4f, accept.Y + 4f));

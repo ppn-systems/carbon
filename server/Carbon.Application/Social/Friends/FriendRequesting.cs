@@ -78,16 +78,9 @@ internal sealed class FriendRequesting(
 
         FriendInvitation invitation = new(
             me.CharacterId, me.Name, target.CharacterId, time.GetUtcNow() + TimeSpan.FromSeconds(rules.OfferLifetimeSeconds));
-        TimeSpan left = invitation.ExpiresAt - time.GetUtcNow();
-        if (left > TimeSpan.Zero)
+        if (!offers.IsHidden(target.ConnectionId, me.Name))
         {
-            offers.Offer(
-                target.ConnectionId,
-                me.Name,
-                SystemNoticeKind.FriendInvite,
-                left,
-                accept => _ = answering.AnswerAsync(invitation, accept),
-                me.Name);
+            answering.Offer(target.ConnectionId, invitation);
         }
 
         state.Notices.Notify(connectionId, SystemNoticeKind.FriendRequestSent, target.Name);

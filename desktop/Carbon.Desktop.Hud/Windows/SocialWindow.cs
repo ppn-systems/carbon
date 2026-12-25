@@ -94,7 +94,7 @@ public sealed class SocialWindow : HudWindow
         SocialSnapshot snapshot = social.Snapshot;
         _surface.State.Chat.InGuild = snapshot.InGuild;
         _surface.State.Chat.CanInviteToGuild = GuildPermissions.CanInvite(snapshot.MyRank);
-        _surface.State.Chat.CanAnswerGuildWar = GuildPermissions.CanAnswerWar(snapshot.MyRank);
+        _surface.State.CanAnswerGuildWar = GuildPermissions.CanAnswerWar(snapshot.MyRank);
         _playerTarget.UpdateActions(social);
     }
 

@@ -94,7 +94,7 @@ public sealed class SocialParts : IDisposable
         GuildJoining joining = new(_state, _registry, guildMessages, time);
         GuildNameRules names = new(mask);
         GuildMemberTargets targets = new(_state, actors);
-        GuildApplicants applicants = new(_state, _registry, _applications, shown, characters);
+        GuildApplicants applicants = new(_state, seats, _applications, shown, characters);
         ApplicationRouting applicationRouting = new(
             new GuildApplicationFiling(_state, rules, _registry, _applications, applicationMessages, directory, time),
             new GuildApplicationCancelling(_state, _registry, _applications, applicationMessages, directory),
