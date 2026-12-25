@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 /// <summary>Draws the flocks that cross the open sky by day, as figures of a few cells.</summary>
 internal static class BirdPainter
 {
-    private const int GridStep = 380;
+    private const int GridStep = 320;
     private const float Parallax = 0.72f;
     private const float DriftEast = 19f;
     private const float DriftSouth = 4f;
@@ -45,7 +45,7 @@ internal static class BirdPainter
             for (int gridX = firstX; gridX <= lastX; gridX++)
             {
                 int flock = unchecked((gridX * 521) + (gridY * 61));
-                if (CellHash.Value(flock, 423) > 0.13f)
+                if (CellHash.Value(flock, 423) > 0.34f)
                 {
                     continue;
                 }
