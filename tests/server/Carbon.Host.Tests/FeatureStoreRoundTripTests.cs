@@ -16,6 +16,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using FluentAssertions;
 using Xunit;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -158,7 +159,7 @@ public sealed class FeatureStoreRoundTripTests
         CharacterRecord bob = await CharacterAsync(stores, "Bob").ConfigureAwait(true);
         await stores.Characters.SaveBatchAsync(
             [ann with { Power = 900UL, Class = HeroArchetypeClass.Ranger, LastOnlineUtcMs = Now }]).ConfigureAwait(true);
-        GuildMemberRecord member = new(ann.Id, "Ann", GuildRank.Officer, JoinedUnixSeconds: 77L);
+        GuildMember member = new(ann.Id, "Ann", GuildRank.Officer, JoinedUnixSeconds: 77L);
         GuildRecord guild = new(Guid.NewGuid(), "Rồng", "RG", s_time, [member], "Boss", 0);
         GuildApplicationRecord application = new(guild.GuildId, ann.Id, "Ann", s_time);
 
@@ -308,7 +309,7 @@ public sealed class FeatureStoreRoundTripTests
     private static async Task<Guid> GuildAsync(PersistenceStores stores, string name, string tag, Guid leader)
     {
         Guid id = Guid.NewGuid();
-        await stores.Social.SaveGuildAsync(new GuildRecord(id, name, tag, s_time, [new GuildMemberRecord(leader, name, GuildRank.Leader)]))
+        await stores.Social.SaveGuildAsync(new GuildRecord(id, name, tag, s_time, [new GuildMember(leader, name, GuildRank.Leader)]))
             .ConfigureAwait(true);
         return id;
     }

@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Desktop.Hud.Social.Tabs;
 

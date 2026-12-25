@@ -14,8 +14,14 @@ internal readonly record struct WorldMapPlot(RectangleF Area, RectangleF Panel, 
         return new WorldMapPlot(
             new RectangleF(map.X, map.Y, map.Width, map.Height - WorldMapLayout.StatusHeight),
             panel.Bounds,
-            state.ShowLegend ? layout.LegendCard : default);
+            LegendArea(in layout, state.ShowLegend));
     }
+
+    // The legend's button is always there; its card hangs below it while open.
+    private static RectangleF LegendArea(in WorldMapLayout layout, bool open) =>
+        open
+            ? new RectangleF(layout.LegendCard.X, layout.LegendButton.Y, layout.LegendCard.Width, layout.LegendCard.Bottom - layout.LegendButton.Y)
+            : layout.LegendButton;
 
     public bool Contains(Vector2 p, float margin) =>
         p.X >= this.Area.X + margin && p.X <= this.Area.Right - margin &&

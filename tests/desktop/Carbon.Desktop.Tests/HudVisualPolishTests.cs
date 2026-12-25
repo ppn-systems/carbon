@@ -65,16 +65,16 @@ public sealed class HudVisualPolishTests
 
     [Fact]
     public void GetDaylightTint_NoHour_KeepsTheMapFullBright() =>
-        MinimapRadarWidget.GetDaylightTint(null).Should().Be(ColorRgba.White);
+        MinimapDaylight.Tint(null).Should().Be(ColorRgba.White);
 
     [Fact]
     public void GetDaylightTint_Noon_IsWhite() =>
-        MinimapRadarWidget.GetDaylightTint(12f).Should().Be(ColorRgba.White);
+        MinimapDaylight.Tint(12f).Should().Be(ColorRgba.White);
 
     [Fact]
     public void GetDaylightTint_Midnight_DimsEveryChannel()
     {
-        ColorRgba night = MinimapRadarWidget.GetDaylightTint(0f);
+        ColorRgba night = MinimapDaylight.Tint(0f);
         night.R.Should().BeLessThan(200);
         night.G.Should().BeLessThan(200);
         night.B.Should().BeLessThan(255, "the night tint is cool but still darker than full bright");
@@ -83,18 +83,18 @@ public sealed class HudVisualPolishTests
     [Fact]
     public void GetDaylightTint_Midnight_KeepsHueAndLeavesTheBlueToTheWash()
     {
-        ColorRgba night = MinimapRadarWidget.GetDaylightTint(0f);
+        ColorRgba night = MinimapDaylight.Tint(0f);
         night.R.Should().Be(night.G, "a neutral dim keeps warm sand warm instead of greying it");
         night.G.Should().Be(night.B);
-        MinimapRadarWidget.GetNightWash(0f).A.Should().BeInRange(40, 90, "night moves the map a fifth of the way to blue");
-        MinimapRadarWidget.GetNightWash(12f).A.Should().Be(0, "no wash by day");
+        MinimapDaylight.Wash(0f).A.Should().BeInRange(40, 90, "night moves the map a fifth of the way to blue");
+        MinimapDaylight.Wash(12f).A.Should().Be(0, "no wash by day");
     }
 
     [Fact]
     public void GetDaylightTint_Dusk_LiesBetweenDayAndNight()
     {
-        ColorRgba night = MinimapRadarWidget.GetDaylightTint(0f);
-        ColorRgba dusk = MinimapRadarWidget.GetDaylightTint(18f);
+        ColorRgba night = MinimapDaylight.Tint(0f);
+        ColorRgba dusk = MinimapDaylight.Tint(18f);
         dusk.R.Should().BeGreaterThan(night.R).And.BeLessThan(255);
     }
 }

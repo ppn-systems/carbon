@@ -4,12 +4,13 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
 using Carbon.Progression.Achievements;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
 /// <summary>
-/// Every guild (ADR-060): the used names and tags, who is in which guild and who is founding one, and the one place where a
-/// character becomes a member. The <c>Locked</c> methods need the service's gate.
+/// Every guild (ADR-060): the used names and tags, who is in which guild and who is founding one, and what follows when a
+/// character joins or leaves. The <c>Locked</c> methods need the service's gate.
 /// </summary>
 internal sealed class GuildRegistry(SocialState state, GuildApplicationBook applications)
 {
@@ -46,14 +47,20 @@ internal sealed class GuildRegistry(SocialState state, GuildApplicationBook appl
             for (int i = 0; i < guilds.Count; i++)
             {
                 GuildRecord record = guilds[i];
-                Guild guild = new(record.GuildId, record.Name, record.Tag, record.CreatedUtc, record.Notice, record.Renown);
+                List<GuildMember> seats = [];
                 for (int m = 0; m < record.Members.Count; m++)
                 {
-                    GuildMemberRecord member = record.Members[m];
-                    if (_guildOf.TryAdd(member.CharacterId, guild))
+                    GuildMember member = record.Members[m];
+                    if (!_guildOf.ContainsKey(member.CharacterId) && !seats.Exists(seat => seat.CharacterId == member.CharacterId))
                     {
-                        guild.Seat(member);
+                        seats.Add(member);
                     }
+                }
+
+                Guild guild = Guild.Restore(record.GuildId, record.Name, record.Tag, record.CreatedUtc, record.Notice, record.Renown, seats);
+                foreach (GuildMember seat in seats)
+                {
+                    _guildOf[seat.CharacterId] = guild;
                 }
 
                 this.AddLocked(guild);
@@ -94,32 +101,33 @@ internal sealed class GuildRegistry(SocialState state, GuildApplicationBook appl
         _ = _founding.Remove(founderId);
     }
 
-    /// <summary>Takes in a paid guild under its reserved name and tag, with its founder as the first member.</summary>
-    public void FoundLocked(Guild guild, GuildMemberRecord founder, HashSet<Guid> touchedGuildIds)
+    /// <summary>Takes in a paid guild under its reserved name and tag; its founder is its first member.</summary>
+    public void FoundLocked(Guild guild, HashSet<Guid> touchedGuildIds)
     {
-        _ = _founding.Remove(founder.CharacterId);
+        Guid founderId = guild.Members[0].CharacterId;
+        _ = _founding.Remove(founderId);
         this.AddLocked(guild);
-        this.JoinLocked(guild, founder, touchedGuildIds);
+        this.MemberJoinedLocked(guild, founderId, touchedGuildIds);
     }
 
     /// <summary>
-    /// Makes a character a member: the only place that does. <paramref name="touchedGuildIds"/> receives the guilds that
-    /// lost an application of theirs.
+    /// Makes a character a member, unless the guild refuses them. <paramref name="touchedGuildIds"/> receives the guilds
+    /// that lost an application of theirs.
     /// </summary>
-    public void JoinLocked(Guild guild, GuildMemberRecord member, HashSet<Guid> touchedGuildIds)
+    public GuildRefusal JoinLocked(Guild guild, GuildMember member, HashSet<Guid> touchedGuildIds)
     {
-        guild.Seat(member);
-        _guildOf[member.CharacterId] = guild;
-        _state.Achievements?.Reach(member.CharacterId, AchievementCounter.GuildJoined, 1U);
+        GuildRefusal refusal = guild.Join(member);
+        if (refusal == GuildRefusal.None)
+        {
+            this.MemberJoinedLocked(guild, member.CharacterId, touchedGuildIds);
+        }
 
-        _applications.ClearCharacter(member.CharacterId, touchedGuildIds);
-        _state.Saves.EnqueueGuild(guild.ToRecord());
+        return refusal;
     }
 
-    /// <summary>Takes a member out of a guild that stays.</summary>
-    public void LeaveLocked(Guild guild, Guid characterId)
+    /// <summary>Forgets that a character who left or was put out belongs to the guild, which stays.</summary>
+    public void MemberLeftLocked(Guild guild, Guid characterId)
     {
-        guild.Remove(characterId);
         _ = _guildOf.Remove(characterId);
         _state.Saves.EnqueueGuild(guild.ToRecord());
     }
@@ -139,6 +147,15 @@ internal sealed class GuildRegistry(SocialState state, GuildApplicationBook appl
         _applications.ClearGuild(guild.Id);
         Guid id = guild.Id;
         _state.Saves.Enqueue(store => store.DeleteGuildAsync(id), id);
+    }
+
+    private void MemberJoinedLocked(Guild guild, Guid characterId, HashSet<Guid> touchedGuildIds)
+    {
+        _guildOf[characterId] = guild;
+        _state.Achievements?.Reach(characterId, AchievementCounter.GuildJoined, 1U);
+
+        _applications.ClearCharacter(characterId, touchedGuildIds);
+        _state.Saves.EnqueueGuild(guild.ToRecord());
     }
 
     private void AddLocked(Guild guild)

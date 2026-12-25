@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
@@ -35,7 +36,8 @@ public sealed class WorldMapWindow : HudWindow
     {
         _widget.Render(
             f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, f.World, _exploration.Map.Chunks, _exploration.Map.Pins, _exploration.Map.Way, _surface.State.WorldMap,
-            f.ViewportWidth, f.ViewportHeight, f.Mouse ?? new Vector2(-1f, -1f), _surface.State.PointerDown, f.TransitionAlpha);
+            f.ViewportWidth, f.ViewportHeight, f.Mouse ?? new Vector2(-1f, -1f), _surface.State.PointerDown,
+            new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse), f.TransitionAlpha));
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => WorldMapLayout.Compute(width, height).CloseButton.Contains(mouse);
@@ -53,6 +55,7 @@ public sealed class WorldMapWindow : HudWindow
         ArgumentNullException.ThrowIfNull(world);
         _surface.State.CloseAllModals();
         _surface.State.WorldMap.ShowLegend = false;
+        _surface.State.WorldMap.OpenedAt = null;
         _exploration.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
         if (world.IsReady)
         {
