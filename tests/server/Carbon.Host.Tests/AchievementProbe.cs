@@ -24,7 +24,8 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
         this.Store = store ?? new InMemoryAchievementStore();
         AchievementBook book = new(AchievementCatalog.Embedded);
         AchievementAnnouncer announcer = new(this, this, guild);
-        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, book, this.Store, announcer, static power => (int)(power / 100UL), history);
+        AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, this.Store, history);
+        this.Ledger = new AchievementLedger(book, storage, announcer, static power => (int)(power / 100UL));
     }
 
     public IAchievementStore Store { get; }

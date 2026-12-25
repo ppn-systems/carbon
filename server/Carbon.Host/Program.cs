@@ -255,14 +255,15 @@ public static class Program
             : AchievementCatalog.LoadEmbedded();
         AchievementBook achievementBook = new(achievementCatalog);
         AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat, social);
-        AchievementLedger achievements = new(
-            achievementCatalog,
+        AchievementStorage achievementStorage = new(
             achievementBook,
-            stores.Achievements,
             achievementAnnouncer,
-            world.DefaultWorld.Progression.GetEquivalentStage,
+            achievementCatalog,
+            stores.Achievements,
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
             logger);
+        AchievementLedger achievements = new(
+            achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
         world.Achievements = achievements;
         social.Achievements = achievements;
 
