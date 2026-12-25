@@ -5,8 +5,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Physics.Separation;
@@ -35,7 +33,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly int _maxLightRadius;
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
-    private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
     private readonly Func<int, int, bool> _isConnectableDelegate;
     private readonly Func<int, int, bool> _supportsRoofDelegate;
     private readonly Func<int, int, bool> _isRoomBoundaryDelegate;
@@ -48,19 +45,11 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private int _structureCount;
     private int _trapCount;
 
-    /// <summary>
-    /// Initializes a new standalone instance of the <see cref="BuildingGrid"/> class.
-    /// </summary>
-    public BuildingGrid()
-        : this(catalog: null)
-    {
-    }
-
     /// <summary>Initializes a standalone grid whose structures are those of <paramref name="catalog"/>.</summary>
-    /// <param name="catalog">The structures of the host; <see langword="null"/> for the shipped ones.</param>
-    public BuildingGrid(StructureCatalog? catalog)
+    /// <param name="catalog">The structures of the world.</param>
+    public BuildingGrid(StructureCatalog catalog)
     {
-        _catalog = catalog ?? s_embeddedCatalog.Value;
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _maxLightRadius = MaxLightRadius(_catalog);
         _isConnectableDelegate = this.IsConnectableAt;
         _supportsRoofDelegate = this.SupportsRoofAt;
@@ -71,10 +60,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// Initializes a new instance of the <see cref="BuildingGrid"/> class wired to delta synchronization callbacks.
     /// </summary>
     internal BuildingGrid(
+        StructureCatalog catalog,
         Action<int, int, StructureTile>? onStructureChanged,
         Action<int, int, WallConnectivityMask>? onConnectivityUpdated = null,
-        Action<int, int, bool>? onNoRoofChanged = null,
-        StructureCatalog? catalog = null)
+        Action<int, int, bool>? onNoRoofChanged = null)
         : this(catalog)
     {
         _onStructureChanged = onStructureChanged;
@@ -491,103 +480,19 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public bool SupportsRoofAt(int worldTileX, int worldTileY) =>
         _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.SupportsRoof;
 
-    /// <inheritdoc/>
-    public PlacementValidationOutcome TryPlaceStructure(
-        int worldTileX,
-        int worldTileY,
-        StructureKind structureType,
-        BiomeKind biome,
-        bool hasNaturalSolidProp,
-        out StructureTile placedStructure)
-    {
-        // A kind the catalog does not know has no tile to place.
-        if (!_catalog.TryGet(structureType, out StructureDefinition definition))
-        {
-            placedStructure = StructureTile.Empty;
-            return PlacementValidationOutcome.InsufficientAffordance;
-        }
-
-        PlacementValidationOutcome result = BuildingFoundation.ValidatePlacement(
-            BuildingFoundation.GetAffordance(biome), definition.Affordance, hasNaturalSolidProp, _structures.ContainsKey((worldTileX, worldTileY)));
-        if (result != PlacementValidationOutcome.Success)
-        {
-            placedStructure = StructureTile.Empty;
-            return result;
-        }
-
-        StructureTile blueprint = definition.CreateTile();
-
-        if (WallAutotiler.CanConnectToWall(blueprint.Category))
-        {
-            WallConnectivityMask mask = WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate);
-            blueprint = blueprint.WithConnectivity(mask);
-        }
-
-        if (_structures.TryAdd((worldTileX, worldTileY), blueprint))
-        {
-            _ = Interlocked.Increment(ref _structureCount);
-        }
-        else
-        {
-            _structures[(worldTileX, worldTileY)] = blueprint;
-        }
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (blueprint.SupportsRoof || blueprint.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
-        placedStructure = blueprint;
-        _roofCache.Clear();
-        this.TouchLayout(worldTileX, worldTileY);
-        _ = Interlocked.Increment(ref _revision);
-
-        // Automatically update the 4 cardinal neighbors so they snap to the new structure
-        this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, blueprint);
-
-        return PlacementValidationOutcome.Success;
-    }
-
-    /// <inheritdoc/>
+    /// <summary>
+    /// Puts the catalog's full-health structure of a kind on the tile, without foundation validation. A kind the catalog
+    /// does not know is ignored.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="structureType">The kind to place.</param>
     public void ForcePlaceStructure(int worldTileX, int worldTileY, StructureKind structureType)
     {
-        if (!_catalog.TryGet(structureType, out StructureDefinition definition))
+        if (_catalog.TryGet(structureType, out StructureDefinition definition))
         {
-            return;
+            this.Place(worldTileX, worldTileY, definition.CreateTile());
         }
-
-        StructureTile blueprint = definition.CreateTile();
-
-        if (WallAutotiler.CanConnectToWall(blueprint.Category))
-        {
-            WallConnectivityMask mask = WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate);
-            blueprint = blueprint.WithConnectivity(mask);
-        }
-
-        if (_structures.TryAdd((worldTileX, worldTileY), blueprint))
-        {
-            _ = Interlocked.Increment(ref _structureCount);
-        }
-        else
-        {
-            _structures[(worldTileX, worldTileY)] = blueprint;
-        }
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (blueprint.SupportsRoof || blueprint.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
-        _roofCache.Clear();
-        this.TouchLayout(worldTileX, worldTileY);
-        _ = Interlocked.Increment(ref _revision);
-        this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, blueprint);
     }
 
     /// <summary>
@@ -599,38 +504,48 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// <param name="structure">The structure to place; an empty tile is ignored.</param>
     public void PlaceStructure(int worldTileX, int worldTileY, in StructureTile structure)
     {
-        if (!structure.IsOccupied)
+        if (structure.IsOccupied)
         {
-            return;
+            this.Place(worldTileX, worldTileY, structure);
         }
+    }
 
-        StructureTile placed = structure;
+    // The one way into the grid for a placement. The change callback comes last: it reads the finished grid.
+    private void Place(int worldTileX, int worldTileY, StructureTile placed)
+    {
         if (WallAutotiler.CanConnectToWall(placed.Category))
         {
             placed = placed.WithConnectivity(WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate));
         }
 
-        if (_structures.TryAdd((worldTileX, worldTileY), placed))
-        {
-            _ = Interlocked.Increment(ref _structureCount);
-        }
-        else
-        {
-            _structures[(worldTileX, worldTileY)] = placed;
-        }
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (placed.SupportsRoof || placed.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in placed);
+        this.Store(worldTileX, worldTileY, in placed);
         _roofCache.Clear();
         this.TouchLayout(worldTileX, worldTileY);
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, placed);
+    }
+
+    // Adds or replaces the tile and keeps every index over the structures.
+    private void Store(int worldTileX, int worldTileY, in StructureTile tile)
+    {
+        if (_structures.TryAdd((worldTileX, worldTileY), tile))
+        {
+            _ = Interlocked.Increment(ref _structureCount);
+        }
+        else
+        {
+            _structures[(worldTileX, worldTileY)] = tile;
+        }
+
+        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
+        _structureCells[cell] = 1;
+        if (tile.SupportsRoof || tile.HasRoof)
+        {
+            _roofSupportCells[cell] = 1;
+        }
+
+        this.TrackSpecialStructures(worldTileX, worldTileY, in tile);
     }
 
     /// <inheritdoc/>
@@ -714,25 +629,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return true;
     }
 
-    /// <inheritdoc/>
-    public bool ToggleDoor(int worldTileX, int worldTileY, out StructureTile updatedStructure)
-    {
-        if (!_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current) || current.Category != StructureCategory.Door)
-        {
-            updatedStructure = StructureTile.Empty;
-            return false;
-        }
-
-        DoorState nextState = current.DoorState == DoorState.Closed ? DoorState.Open : DoorState.Closed;
-        updatedStructure = current.WithDoorState(nextState);
-        _structures[(worldTileX, worldTileY)] = updatedStructure;
-        _ = Interlocked.Increment(ref _revision);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
-        return true;
-    }
-
     /// <summary>
-    /// Explicitly sets a door's operational state (used by server auto-door open/close without toggling HoldOpen).
+    /// Explicitly sets a door's operational state (used by server auto-door open/close).
     /// </summary>
     public bool SetDoorState(int worldTileX, int worldTileY, DoorState nextState, out StructureTile updatedStructure)
     {
@@ -959,23 +857,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                 int localIndex = (ly * Chunk2D.Size) + lx;
                 if (structures.TryGetValue(localIndex, out StructureTile incoming) && incoming.IsOccupied)
                 {
-                    if (_structures.TryAdd((wx, wy), incoming))
-                    {
-                        _ = Interlocked.Increment(ref _structureCount);
-                    }
-                    else
-                    {
-                        _structures[(wx, wy)] = incoming;
-                    }
-
-                    (int X, int Y) cell = (wx >> StructureCellShift, wy >> StructureCellShift);
-                    _structureCells[cell] = 1;
-                    if (incoming.SupportsRoof || incoming.HasRoof)
-                    {
-                        _roofSupportCells[cell] = 1;
-                    }
-
-                    this.TrackSpecialStructures(wx, wy, in incoming);
+                    this.Store(wx, wy, in incoming);
                 }
                 else
                 {
@@ -1064,15 +946,4 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             }
         }
     }
-
-    /// <summary>
-    /// Creates the full-health tile of a structure type from the shipped catalog, for world generation that has no
-    /// catalog of the host at hand.
-    /// </summary>
-    /// <param name="type">The structure type.</param>
-    /// <returns>The default tile, or <see cref="StructureTile.Empty"/> for unknown types.</returns>
-    public static StructureTile CreateBlueprint(StructureKind type) =>
-        type != StructureKind.None && s_embeddedCatalog.Value.TryGet(type, out StructureDefinition definition)
-            ? definition.CreateTile()
-            : StructureTile.Empty;
 }

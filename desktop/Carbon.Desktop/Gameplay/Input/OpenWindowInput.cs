@@ -35,7 +35,7 @@ internal sealed class OpenWindowInput(
     PlayerTradeInteraction playerTrade)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
-    public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
         // A hidden HUD draws no window: the input is the world's.
         if (!hudState.IsVisible)
@@ -73,11 +73,11 @@ internal sealed class OpenWindowInput(
         }
         else if (hudState.Auction is not null)
         {
-            auction.HandleWindowInput(in input, windowWidth, windowHeight, dt);
+            auction.HandleWindowInput(in input, windowWidth, windowHeight);
         }
         else if (hudState.Mail is not null)
         {
-            mail.HandleWindowInput(in input, windowWidth, windowHeight, dt);
+            mail.HandleWindowInput(in input, windowWidth, windowHeight);
         }
         else if (hudState.ShowBountyBoardModal)
         {

@@ -23,6 +23,7 @@ using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -116,7 +117,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
 
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
-            sink: new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+            sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
 
@@ -210,7 +211,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
                 },
             ],
         };
-        ScriptRuntime runtime = ScriptRuntime.LoadFromDocuments([("test_mod", doc, "mem")]);
+        ScriptRuntime runtime = TestScripts.Load("test_mod", doc);
         RecordingScriptContext ctx = new();
         WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, 77UL);
 

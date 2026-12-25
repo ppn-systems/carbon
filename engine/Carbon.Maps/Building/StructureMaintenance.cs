@@ -235,7 +235,7 @@ internal sealed class StructureMaintenance
 
         foreach (MaterialCost cost in resolved.Definition.Cost)
         {
-            int quantity = (int)MathF.Floor(cost.Quantity * refundFraction);
+            int quantity = cost.Refund(refundFraction);
             if (quantity > 0)
             {
                 sink.Add(cost.ItemId, quantity);

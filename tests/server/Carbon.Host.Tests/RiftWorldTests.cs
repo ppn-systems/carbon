@@ -7,7 +7,6 @@ using Carbon.Progression.Quests;
 using Carbon.Application.World.Players;
 using Carbon.Application.World;
 using Carbon.Application.World.Pets;
-using System.Reflection;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -567,12 +566,11 @@ public sealed class RiftWorldTests
 
         state.Quest = QuestWorldFixture.QuestAt(sleep);
 
-        Invoke(f.WorldOf(party[0]), "OnAchievementDeedLocked", state, AchievementDeed.TradeCompleted, 0U, 1U);
-        Invoke(f.WorldOf(party[0]), "OnPlayerDeedLocked", state, PlayerDeed.Sleep, 0U, 1);
+        WorldProbe.OnAchievementDeed(f.WorldOf(party[0]), state, AchievementDeed.TradeCompleted, 0U, 1U);
+        WorldProbe.OnPlayerDeed(f.WorldOf(party[0]), state, PlayerDeed.Sleep, 0U, 1);
 
         // Pets stay outside (ADR-106 D7): the same rule that hides them also refuses taming.
-        PetService pets = (PetService)typeof(AuthoritativeWorld).GetField("_pets", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(f.WorldOf(party[0]))!;
+        PetService pets = WorldProbe.Pets(f.WorldOf(party[0]));
         pets.IsPetHiddenLocked(state).Should().BeTrue();
         state.Quest.Progress.Should().Be(0);
         (await probe.CountAsync(id, AchievementCounter.Trades)).Should().Be(0U);
@@ -607,9 +605,6 @@ public sealed class RiftWorldTests
 
         f.State(hero).Quest.Progress.Should().Be(5L);
     }
-
-    private static void Invoke(AuthoritativeWorld world, string method, params object[] args) =>
-        typeof(AuthoritativeWorld).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(world, args);
 
     [Theory]
     [InlineData(RiftModifier.Frenzied)]
@@ -794,9 +789,7 @@ public sealed class RiftWorldTests
             await f.StartAsync(party);
         }
 
-        System.Reflection.MethodInfo step = typeof(Carbon.Application.World.AuthoritativeWorld)
-            .GetMethod("StepRiftLocked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
-        Action rift = (Action)Delegate.CreateDelegate(typeof(Action), f.Rift, step);
+        Action rift = WorldProbe.RiftStep(f.Rift);
         f.Step(30);
 
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => rift());

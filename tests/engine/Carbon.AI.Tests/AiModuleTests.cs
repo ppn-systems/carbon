@@ -6,7 +6,6 @@ using Carbon.AI.Components;
 using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
@@ -17,6 +16,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.AI.Tests;
 
@@ -80,7 +80,7 @@ public sealed class AiModuleTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
         (int sx, int sy) = world.SpawnTile;
-        _ = world.Buildings.TryPlaceStructure(sx + 1, sy, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+        world.Buildings.ForcePlaceStructure(sx + 1, sy, StructureKind.StoneWall);
 
         GridPathfinder pathfinder = new(512);
         PathWaypointBuffer waypoints = new(64);
@@ -125,8 +125,7 @@ public sealed class AiModuleTests
             AttackRange: 18f,
             LeashRadius: 300f,
             MoveSpeed: 100f,
-            TargetLayerMask: 2,
-            AttackCooldownTicks: 5));
+            TargetLayerMask: 2));
 
         _ = world.Update(0.05);
 
@@ -154,24 +153,20 @@ public sealed class AiModuleTests
             AttackRange: 18f,
             LeashRadius: 90f,
             MoveSpeed: 100f,
-            TargetLayerMask: 2,
-            AttackCooldownTicks: 5));
+            TargetLayerMask: 2));
 
         // 1. Idle -> Chase
         _ = world.Update(0.05);
         world.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.Chase);
         world.Entities.GetComponent<AiBrainComponent>(mob).TargetEntity.Should().Be(player);
 
-        // 2. Chase -> Attack range -> Attack event
-        int attackReadyEvents = 0;
+        // 2. Chase -> Attack range
         for (int i = 0; i < 15; i++)
         {
             _ = world.Update(0.05);
-            attackReadyEvents += world.ReadEvents<AiAttackReadyEvent>().Length;
         }
 
         world.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.Attack);
-        attackReadyEvents.Should().BeGreaterThanOrEqualTo(1);
 
         // 3. Kite mob past LeashRadius -> ReturnHome -> arrives home and heals back to 100
         world.EnqueueCommand(SimulationCommand.Teleport(mob, new Vector2(120f, 40f)));

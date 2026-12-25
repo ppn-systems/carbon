@@ -39,10 +39,10 @@ internal static class CardPlacement
             new(preferRight ? left : right, besideY),
             new(stackedX, anchor.Bottom + Gap),
             new(stackedX, anchor.Y - Gap - h),
-            new(offClearX, anchor.Bottom + Gap),
-            new(offClearX, anchor.Y - Gap - h),
             new(stackedX, clear.Y - Gap - h),
             new(stackedX, clear.Bottom + Gap),
+            new(offClearX, anchor.Bottom + Gap),
+            new(offClearX, anchor.Y - Gap - h),
             new(clear.X - Gap - w, besideY),
             new(clear.Right + Gap, besideY),
         ];

@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence.Sql;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -48,6 +49,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -151,7 +153,7 @@ public sealed class MultiplayerSessionTests
 
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
-            SqliteChunkDeltaStore chunkDeltas = new(dbFactory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();
@@ -169,15 +171,16 @@ public sealed class MultiplayerSessionTests
             };
 
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            AuthoritativeWorld world = new(
-                hostOptions.WorldSeed,
-                hostOptions.TileSize,
-                hostOptions.Frequency,
-                hostOptions.TickRate,
-                chunkDeltas,
-                characters,
-                outboundSink,
-                economy: GameEconomy.LoadFromDirectory(configDirectory));
+            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            {
+                WorldSeed = hostOptions.WorldSeed,
+                TileSize = hostOptions.TileSize,
+                Frequency = hostOptions.Frequency,
+                TickRate = hostOptions.TickRate,
+                ChunkDeltaStore = chunkDeltas,
+                CharacterStore = characters,
+                Economy = GameEconomy.LoadFromDirectory(configDirectory),
+            });
 
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -215,25 +218,25 @@ public sealed class MultiplayerSessionTests
                 clientA.IsAuthenticated.Should().BeTrue();
 
                 // ADR-042: the server rejects a look races.json does not define, and stores a valid one as sent.
-                (bool createdBadNameUpper, _) = await clientA.CreateCharacterAsync("HeroA", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                bool createdBadNameUpper = (await clientA.CreateCharacterAsync("HeroA", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded;
                 createdBadNameUpper.Should().BeFalse("uppercase letters are not permitted in character names");
-                (bool createdBadNameUnderscore, _) = await clientA.CreateCharacterAsync("hero_a", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                bool createdBadNameUnderscore = (await clientA.CreateCharacterAsync("hero_a", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded;
                 createdBadNameUnderscore.Should().BeFalse("underscores are not permitted in character names");
-                (bool createdUnknownRace, _) = await clientA.CreateCharacterAsync("ghost", new CharacterLook(999, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                bool createdUnknownRace = (await clientA.CreateCharacterAsync("ghost", new CharacterLook(999, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded;
                 createdUnknownRace.Should().BeFalse("race 999 is not in races.json");
-                (bool createdBadChoice, _) = await clientA.CreateCharacterAsync("ghost", new CharacterLook(1, 0, [0, 0, 0, 9])).ConfigureAwait(true);
+                bool createdBadChoice = (await clientA.CreateCharacterAsync("ghost", new CharacterLook(1, 0, [0, 0, 0, 9])).ConfigureAwait(true)).Succeeded;
                 createdBadChoice.Should().BeFalse("the human skin tone has four choices");
 
                 CharacterLook lookA = new(1, 0, [1, 2, 3, 0]);
                 CharacterLook lookB = new(1, 0, [2, 0, 1, 3]);
-                (bool createdA, _) = await clientA.CreateCharacterAsync("heroa", lookA).ConfigureAwait(true);
+                bool createdA = (await clientA.CreateCharacterAsync("heroa", lookA).ConfigureAwait(true)).Succeeded;
                 createdA.Should().BeTrue();
                 IReadOnlyList<CharacterRosterEntry> rosterA = await clientA.ListCharactersAsync().ConfigureAwait(true);
                 rosterA.Should().ContainSingle(c => c.Name == "heroa" && c.Look == lookA, "the roster carries the stored look");
 
                 AuthenticationOutcome regB = await clientB.RegisterAsync("127.0.0.1", tcpPort, "playerB", "password123").ConfigureAwait(true);
                 regB.Succeeded.Should().BeTrue();
-                (bool createdB, _) = await clientB.CreateCharacterAsync("herob", lookB).ConfigureAwait(true);
+                bool createdB = (await clientB.CreateCharacterAsync("herob", lookB).ConfigureAwait(true)).Succeeded;
                 createdB.Should().BeTrue();
                 IReadOnlyList<CharacterRosterEntry> freshRosterB = await clientB.ListCharactersAsync().ConfigureAwait(true);
                 freshRosterB.Should().ContainSingle(c => c.Name == "herob" && c.Class == Contracts.Identity.HeroArchetypeClass.None, "new heroes start classless (ADR-030)");

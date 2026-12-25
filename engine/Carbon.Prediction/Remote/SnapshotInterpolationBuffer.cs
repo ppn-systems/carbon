@@ -47,7 +47,8 @@ public sealed class SnapshotInterpolationBuffer
     }
 
     /// <summary>
-    /// Samples an interpolated (or bounded-extrapolated) transform at <paramref name="renderTime"/>.
+    /// Samples an interpolated (or bounded-extrapolated) transform at <paramref name="renderTime"/>. Two snapshots a
+    /// <see cref="SnapshotJump"/> apart are not blended.
     /// </summary>
     /// <param name="renderTime">Target delayed render timestamp in seconds.</param>
     /// <param name="maxExtrapolationSeconds">Maximum dead-reckoning extrapolation window past the latest snapshot.</param>
@@ -71,6 +72,11 @@ public sealed class SnapshotInterpolationBuffer
             if (renderTime >= a.Timestamp && renderTime <= b.Timestamp)
             {
                 double span = b.Timestamp - a.Timestamp;
+                if (SnapshotJump.Is(a.Position, b.Position, span))
+                {
+                    return renderTime < b.Timestamp ? a with { Timestamp = renderTime, Velocity = Vector2.Zero } : b;
+                }
+
                 float t = span > 1e-6 ? Math.Clamp((float)((renderTime - a.Timestamp) / span), 0f, 1f) : 1f;
                 return new TransformSnapshot(
                     renderTime,

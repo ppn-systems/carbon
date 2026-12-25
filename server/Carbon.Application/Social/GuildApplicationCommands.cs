@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Social;
 
@@ -19,23 +18,35 @@ internal sealed class GuildApplicationCommands
     private readonly SocialState _state;
     private readonly SocialRules _rules;
     private readonly ISocialOutboundSink _sink;
-    private readonly GuildCommands _guilds;
+    private readonly GuildRegistry _registry;
+    private readonly GuildActorGate _actors;
+    private readonly GuildApplicationBook _applications;
+    private readonly GuildBroadcast _broadcast;
     private readonly GuildDirectoryQueries _directory;
+    private readonly ApplicantLastSeen _lastSeen;
     private readonly TimeProvider _time;
 
     public GuildApplicationCommands(
         SocialState state,
         SocialRules rules,
         ISocialOutboundSink sink,
-        GuildCommands guilds,
+        GuildRegistry registry,
+        GuildActorGate actors,
+        GuildApplicationBook applications,
+        GuildBroadcast broadcast,
         GuildDirectoryQueries directory,
+        ApplicantLastSeen lastSeen,
         TimeProvider time)
     {
         _state = state;
         _rules = rules;
         _sink = sink;
-        _guilds = guilds;
+        _registry = registry;
+        _actors = actors;
+        _applications = applications;
+        _broadcast = broadcast;
         _directory = directory;
+        _lastSeen = lastSeen;
         _time = time;
     }
 
@@ -47,9 +58,9 @@ internal sealed class GuildApplicationCommands
             for (int i = 0; i < applications.Count; i++)
             {
                 GuildApplicationRecord app = applications[i];
-                if (_state.Guilds.ContainsKey(app.GuildId) && !_state.GuildOf.ContainsKey(app.CharacterId))
+                if (_registry.TryGetLocked(app.GuildId, out _) && !_registry.TryGetGuildOfLocked(app.CharacterId, out _))
                 {
-                    _state.AddApplicationLocked(app);
+                    _applications.Load(app);
                 }
             }
         }
@@ -76,13 +87,13 @@ internal sealed class GuildApplicationCommands
                 return;
             }
 
-            if (_state.GuildOf.ContainsKey(me.CharacterId) || _state.Founding.Contains(me.CharacterId))
+            if (_registry.IsBoundLocked(me.CharacterId))
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.AlreadyInGuild, me.Name);
                 return;
             }
 
-            if (!_state.GuildByTag.TryGetValue(tag, out Guild? guild))
+            if (!_registry.TryGetByTagLocked(tag, out Guild guild))
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.NotInGuild);
                 return;
@@ -94,7 +105,8 @@ internal sealed class GuildApplicationCommands
                 return;
             }
 
-            if (_state.ApplicationsByCharacter.TryGetValue(me.CharacterId, out HashSet<Guid>? myApps))
+            IReadOnlySet<Guid>? myApps = _applications.GuildsAppliedTo(me.CharacterId);
+            if (myApps is not null)
             {
                 if (myApps.Contains(guild.Id))
                 {
@@ -109,8 +121,7 @@ internal sealed class GuildApplicationCommands
                 }
             }
 
-            if (_state.ApplicationsByGuild.TryGetValue(guild.Id, out List<GuildApplicationRecord>? guildApps) &&
-                guildApps.Count >= SocialLimits.MaxGuildApplicationsPerGuild)
+            if (_applications.Of(guild.Id).Count >= SocialLimits.MaxGuildApplicationsPerGuild)
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationLimitReached, SocialLimits.MaxGuildApplicationsPerGuild.ToString(CultureInfo.InvariantCulture));
                 return;
@@ -123,23 +134,19 @@ internal sealed class GuildApplicationCommands
             }
 
             GuildApplicationRecord record = new(guild.Id, me.CharacterId, me.Name, _time.GetUtcNow(), me.Power, me.ClassId);
-            _state.AddApplicationLocked(record);
-            _state.Saves.Enqueue(store => store.UpsertGuildApplicationAsync(record), record.GuildId, record.CharacterId);
+            _applications.File(record);
 
             guildName = guild.Name;
             applicantName = me.Name;
-            this.CollectOnlineOfficersLocked(guild, officers);
-            officerView = this.BuildApplicationsViewLocked(guild);
+            _broadcast.CollectOnlineOfficersLocked(guild, officers);
+            officerView = _broadcast.BuildApplicationsViewLocked(guild);
             refreshedDirectory = _directory.BuildDirectoryViewLocked(me, me.LastDirectoryQuery, me.LastDirectorySort, me.LastDirectoryPage);
         }
 
         _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationSent, guildName);
         _sink.SendGuildDirectory(connectionId, refreshedDirectory);
-        if (officers.Count > 0)
-        {
-            _guilds.NotifyAll(officers, SystemNoticeKind.GuildApplicationReceived, applicantName);
-            _sink.SendGuildApplications(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(officers), officerView);
-        }
+        _broadcast.NotifyAll(officers, SystemNoticeKind.GuildApplicationReceived, applicantName);
+        _broadcast.SendToOfficers(officers, officerView);
 
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
@@ -164,29 +171,21 @@ internal sealed class GuildApplicationCommands
                 return;
             }
 
-            if (!_state.GuildByTag.TryGetValue(tag, out Guild? guild) ||
-                !_state.RemoveApplicationLocked(guild.Id, me.CharacterId))
+            if (!_registry.TryGetByTagLocked(tag, out Guild guild) || !_applications.Withdraw(guild.Id, me.CharacterId))
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationNotFound);
                 return;
             }
 
-            Guid guildId = guild.Id;
-            Guid characterId = me.CharacterId;
-            _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(guildId, characterId), guildId, characterId);
-
             guildName = guild.Name;
-            this.CollectOnlineOfficersLocked(guild, officers);
-            officerView = this.BuildApplicationsViewLocked(guild);
+            _broadcast.CollectOnlineOfficersLocked(guild, officers);
+            officerView = _broadcast.BuildApplicationsViewLocked(guild);
             refreshedDirectory = _directory.BuildDirectoryViewLocked(me, me.LastDirectoryQuery, me.LastDirectorySort, me.LastDirectoryPage);
         }
 
         _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationCancelled, guildName);
         _sink.SendGuildDirectory(connectionId, refreshedDirectory);
-        if (officers.Count > 0)
-        {
-            _sink.SendGuildApplications(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(officers), officerView);
-        }
+        _broadcast.SendToOfficers(officers, officerView);
 
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
@@ -208,34 +207,20 @@ internal sealed class GuildApplicationCommands
         GuildApplicationsView officerView;
         lock (_state.Gate)
         {
-            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanManageApplications(rank), out GuildActor actor))
             {
                 return;
             }
 
-            if (!_state.GuildOf.TryGetValue(me.CharacterId, out Guild? guild))
-            {
-                _state.Notices.Notify(connectionId, SystemNoticeKind.NotInGuild);
-                return;
-            }
-
-            if (!GuildPermissions.CanManageApplications(guild.RankOf(me.CharacterId)))
-            {
-                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
-                return;
-            }
-
-            GuildApplicationRecord? app = this.FindApplicationLocked(guild.Id, name);
+            Guild guild = actor.Guild;
+            GuildApplicationRecord? app = _applications.Find(guild.Id, name);
             if (app is null)
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationNotFound);
                 return;
             }
 
-            _ = _state.RemoveApplicationLocked(guild.Id, app.CharacterId);
-            Guid gid = guild.Id;
-            Guid cid = app.CharacterId;
-            _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(gid, cid), gid, cid);
+            _ = _applications.Withdraw(guild.Id, app.CharacterId);
 
             guildName = guild.Name;
             if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineDeclined))
@@ -243,8 +228,8 @@ internal sealed class GuildApplicationCommands
                 applicantConnection = onlineDeclined.ConnectionId;
             }
 
-            this.CollectOnlineOfficersLocked(guild, officers);
-            officerView = this.BuildApplicationsViewLocked(guild);
+            _broadcast.CollectOnlineOfficersLocked(guild, officers);
+            officerView = _broadcast.BuildApplicationsViewLocked(guild);
         }
 
         if (applicantConnection != 0UL)
@@ -252,10 +237,7 @@ internal sealed class GuildApplicationCommands
             _state.Notices.Notify(applicantConnection, SystemNoticeKind.GuildApplicationDeclined, guildName);
         }
 
-        if (officers.Count > 0)
-        {
-            _sink.SendGuildApplications(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(officers), officerView);
-        }
+        _broadcast.SendToOfficers(officers, officerView);
 
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
@@ -278,43 +260,32 @@ internal sealed class GuildApplicationCommands
         GuildApplicationsView officerView;
         List<(ulong[] Officers, GuildApplicationsView View)> extraUpdates = [];
 
+        // Read before the lock, which no store call runs under.
+        Guid? applicantId = this.FindApplicantId(connectionId, name);
+        long seen = applicantId is Guid id ? await _lastSeen.ReadUnixSecondsAsync(id).ConfigureAwait(false) : 0L;
+
         lock (_state.Gate)
         {
-            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanManageApplications(rank), out GuildActor actor))
             {
                 return;
             }
 
-            if (!_state.GuildOf.TryGetValue(me.CharacterId, out Guild? own))
-            {
-                _state.Notices.Notify(connectionId, SystemNoticeKind.NotInGuild);
-                return;
-            }
-
-            guild = own;
-            if (!GuildPermissions.CanManageApplications(guild.RankOf(me.CharacterId)))
-            {
-                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
-                return;
-            }
-
-            GuildApplicationRecord? app = this.FindApplicationLocked(guild.Id, name);
+            guild = actor.Guild;
+            GuildApplicationRecord? app = _applications.Find(guild.Id, name);
             if (app is null)
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationNotFound);
                 return;
             }
 
-            if (_state.GuildOf.ContainsKey(app.CharacterId) || _state.Founding.Contains(app.CharacterId))
+            if (_registry.IsBoundLocked(app.CharacterId))
             {
-                _ = _state.RemoveApplicationLocked(guild.Id, app.CharacterId);
-                Guid gid = guild.Id;
-                Guid cid = app.CharacterId;
-                _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(gid, cid), gid, cid);
+                _ = _applications.Withdraw(guild.Id, app.CharacterId);
                 _state.Notices.Notify(connectionId, SystemNoticeKind.AlreadyInGuild, app.CharacterName);
                 applicantName = app.CharacterName;
-                this.CollectOnlineOfficersLocked(guild, officers);
-                officerView = this.BuildApplicationsViewLocked(guild);
+                _broadcast.CollectOnlineOfficersLocked(guild, officers);
+                officerView = _broadcast.BuildApplicationsViewLocked(guild);
             }
             else if (guild.Members.Count >= SocialLimits.MaxGuildMembers)
             {
@@ -326,137 +297,61 @@ internal sealed class GuildApplicationCommands
                 ulong appPower = app.Power;
                 byte appClassId = app.ClassId;
                 string resolvedName = app.CharacterName;
+                long lastOnline = app.CharacterId == applicantId && seen > 0L ? seen : app.CreatedUtc.ToUnixTimeSeconds();
                 if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineApplicant))
                 {
                     applicantConnection = onlineApplicant.ConnectionId;
                     appPower = onlineApplicant.Power;
                     appClassId = onlineApplicant.ClassId;
                     resolvedName = onlineApplicant.Name;
+                    lastOnline = 0L;
                 }
 
-                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds()));
-                _state.GuildOf[app.CharacterId] = guild;
-                _state.Achievements?.Reach(app.CharacterId, AchievementCounter.GuildJoined, 1U);
                 HashSet<Guid> touchedGuildIds = [];
-                _state.ClearApplicationsForCharacterLocked(app.CharacterId, touchedGuildIds);
-                GuildRecord guildRecord = guild.ToRecord();
-                _state.Saves.EnqueueGuild(guildRecord);
+                long joinedAt = _time.GetUtcNow().ToUnixTimeSeconds();
+                GuildMemberRecord recruit = new(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, lastOnline, joinedAt);
+                _registry.JoinLocked(guild, recruit, touchedGuildIds);
 
                 joined = true;
                 applicantName = resolvedName;
-                _guilds.CollectOnlineMembersLocked(guild, members);
+                _broadcast.CollectOnlineMembersLocked(guild, members);
                 everyone.AddRange(_state.ByConnection.Keys);
-                this.CollectOnlineOfficersLocked(guild, officers);
-                officerView = this.BuildApplicationsViewLocked(guild);
+                _broadcast.CollectOnlineOfficersLocked(guild, officers);
+                officerView = _broadcast.BuildApplicationsViewLocked(guild);
 
-                foreach (Guid otherGuildId in touchedGuildIds)
-                {
-                    if (otherGuildId != guild.Id && _state.Guilds.TryGetValue(otherGuildId, out Guild? otherGuild))
-                    {
-                        List<ulong> otherOfficers = [];
-                        this.CollectOnlineOfficersLocked(otherGuild, otherOfficers);
-                        if (otherOfficers.Count > 0)
-                        {
-                            extraUpdates.Add(([.. otherOfficers], this.BuildApplicationsViewLocked(otherGuild)));
-                        }
-                    }
-                }
+                // The officers of this guild get its list above; only the other guilds are collected here.
+                _ = touchedGuildIds.Remove(guild.Id);
+                _broadcast.CollectApplicationUpdatesLocked(touchedGuildIds, extraUpdates);
             }
         }
 
         if (joined)
         {
-            _guilds.NotifyAll(members, SystemNoticeKind.GuildJoined, applicantName);
+            _broadcast.NotifyAll(members, SystemNoticeKind.GuildJoined, applicantName);
             if (applicantConnection != 0UL)
             {
                 _state.Notices.Notify(applicantConnection, SystemNoticeKind.GuildApplicationAccepted, guild.Name);
             }
 
-            _guilds.SendGuildInfo(guild);
-            _guilds.SendTags(everyone, applicantName, guild.Tag);
+            _broadcast.SendGuildInfo(guild);
+            _broadcast.SendTag(everyone, applicantName, guild.Tag);
         }
 
-        if (officers.Count > 0)
-        {
-            _sink.SendGuildApplications(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(officers), officerView);
-        }
+        _broadcast.SendToOfficers(officers, officerView);
 
-        for (int i = 0; i < extraUpdates.Count; i++)
-        {
-            _sink.SendGuildApplications(extraUpdates[i].Officers, extraUpdates[i].View);
-        }
+        _broadcast.SendApplicationUpdates(extraUpdates);
 
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
 
-    public GuildApplicationsView BuildApplicationsViewLocked(Guild guild)
+    private Guid? FindApplicantId(ulong connectionId, string applicantName)
     {
-        if (!_state.ApplicationsByGuild.TryGetValue(guild.Id, out List<GuildApplicationRecord>? list) || list.Count == 0)
+        lock (_state.Gate)
         {
-            return EmptyApplicationsView();
-        }
-
-        List<GuildApplicationRecord> sorted = [.. list];
-        sorted.Sort(static (a, b) => b.CreatedUtc.CompareTo(a.CreatedUtc));
-
-        int n = sorted.Count;
-        string[] names = new string[n];
-        ulong[] powers = new ulong[n];
-        byte[] classes = new byte[n];
-        byte[] online = new byte[n];
-        long[] appliedAt = new long[n];
-        for (int i = 0; i < n; i++)
-        {
-            GuildApplicationRecord app = sorted[i];
-            names[i] = app.CharacterName;
-            appliedAt[i] = app.CreatedUtc.ToUnixTimeSeconds();
-            if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineMember))
-            {
-                online[i] = 1;
-                powers[i] = onlineMember.Power;
-                classes[i] = onlineMember.ClassId;
-            }
-            else
-            {
-                online[i] = 0;
-                powers[i] = app.Power;
-                classes[i] = app.ClassId;
-            }
-        }
-
-        return new GuildApplicationsView(names, powers, classes, online, appliedAt);
-    }
-
-    public void CollectOnlineOfficersLocked(Guild guild, List<ulong> output)
-    {
-        for (int i = 0; i < guild.Members.Count; i++)
-        {
-            GuildMemberRecord m = guild.Members[i];
-            if (GuildPermissions.CanManageApplications(m.Rank) &&
-                _state.ById.TryGetValue(m.CharacterId, out SocialMember? online))
-            {
-                output.Add(online.ConnectionId);
-            }
+            return _state.ByConnection.TryGetValue(connectionId, out SocialMember? me) &&
+                   _registry.TryGetGuildOfLocked(me.CharacterId, out Guild guild)
+                ? _applications.Find(guild.Id, applicantName)?.CharacterId
+                : null;
         }
     }
-
-    private GuildApplicationRecord? FindApplicationLocked(Guid guildId, string applicantName)
-    {
-        if (!_state.ApplicationsByGuild.TryGetValue(guildId, out List<GuildApplicationRecord>? list))
-        {
-            return null;
-        }
-
-        for (int i = 0; i < list.Count; i++)
-        {
-            if (string.Equals(list[i].CharacterName, applicantName, StringComparison.OrdinalIgnoreCase))
-            {
-                return list[i];
-            }
-        }
-
-        return null;
-    }
-
-    internal static GuildApplicationsView EmptyApplicationsView() => new([], [], [], [], []);
 }

@@ -1,11 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
@@ -24,8 +21,6 @@ namespace Carbon.Host.Tests;
 /// <summary>The shipped worlds with parties attached, a clock the test moves and monsters killed on demand.</summary>
 internal sealed class PartyFixture : IDisposable
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-
     private readonly Dictionary<ulong, string> _names = [];
     private ulong _nextMonster = 900_000UL;
 
@@ -90,43 +85,20 @@ internal sealed class PartyFixture : IDisposable
         Vector2 position = at ?? this.Game.Position(attacker);
         ulong netId = ++_nextMonster;
         _ = world.Simulation.SpawnNetworkEntity(netId, position, 8f);
-        Field<Dictionary<ulong, NpcActorProfile>>(world, "_actorsByNetworkId")[netId] =
-            new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, 1U, reward);
+        WorldProbe.Actors(world)[netId] =
+            new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, reward);
         world.Rewards.OnDamaged(player, netId, 40f, false);
         world.Rewards.OnDamaged(player, netId, 60f, true);
         world.Rewards.OnKilled(player, netId, position);
     }
 
     /// <summary>Owner and currency of every stack on the ground.</summary>
-    public List<(Guid Owner, CurrencyKind Currency)> GroundLoot(ulong connection)
-    {
-        AuthoritativeWorld world = this.Game.WorldOf(connection);
-        object service = Field<object>(world, "_groundLoot");
-        List<(Guid, CurrencyKind)> stacks = [];
-        foreach (object entry in Field<IDictionary>(service, "_byNetworkId").Values)
-        {
-            Type type = entry.GetType();
-            stacks.Add(((Guid)type.GetProperty("OwnerCharacterId")!.GetValue(entry)!, (CurrencyKind)type.GetProperty("Currency")!.GetValue(entry)!));
-        }
-
-        return stacks;
-    }
+    public List<(Guid Owner, CurrencyKind Currency)> GroundLoot(ulong connection) =>
+        WorldProbe.GroundStacks(this.Game.WorldOf(connection));
 
     /// <summary>Drops a monster's gold pile beside the picker and picks it up.</summary>
-    public void PickUpGold(ulong picker, long amount)
-    {
-        AuthoritativeWorld world = this.Game.WorldOf(picker);
-        object service = Field<object>(world, "_groundLoot");
-        IDictionary stacks = Field<IDictionary>(service, "_byNetworkId");
-        HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
-        Vector2 at = this.Game.Position(picker);
-        MethodInfo spawn = service.GetType().GetMethod("SpawnCurrency")!;
-        object claim = Activator.CreateInstance(spawn.GetParameters()[3].ParameterType.GetElementType()!, Guid.Empty, 0UL, 0UL, 3_000UL)!;
-        _ = spawn.Invoke(service, [at, CurrencyKind.Gold, amount, claim, CurrencyReason.MonsterLoot]);
-        ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
-        object pickup = Field<object>(world, "_lootPickup");
-        _ = pickup.GetType().GetMethod("TryPickup")!.Invoke(pickup, [this.Game.Player(picker), pile, 10_000f]);
-    }
+    public void PickUpGold(ulong picker, long amount) =>
+        WorldProbe.DropAndPickUpGold(this.Game.WorldOf(picker), this.Game.Player(picker), this.Game.Position(picker), amount);
 
     /// <summary>Disconnects and returns the saved record to enter again with.</summary>
     public async Task<CharacterRecord> DisconnectAsync(ulong connection)
@@ -137,8 +109,6 @@ internal sealed class PartyFixture : IDisposable
     }
 
     public void Dispose() => this.Game.Dispose();
-
-    private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
 
     internal sealed class FakeNotices : ISystemNoticeService
     {

@@ -58,7 +58,6 @@ internal sealed class SkillTrainingService
         if (!SkillCatalog.CanRaceAccessSkill(
             skillDef,
             state.SourceCharacter.Look.RaceId,
-            1,
             prog.UnlockedSkillMask))
         {
             return OpStatus.Forbidden;

@@ -42,6 +42,23 @@ public sealed class WorldBossRulesTests
         WorldBossRules.Level(stages, 10, 100).Should().Be(expected);
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(40)]
+    [InlineData(100)]
+    public void Reward_NeverHoldsMoreGoldThanTheMostAskedFor(int stage)
+    {
+        WorldBossTable table = s_economy.WorldBoss!;
+        double budget = s_economy.EstimateBandKillGoldPerHour(stage, stage) * 0.25d;
+        for (ulong seed = 0UL; seed < 5_000UL; seed++)
+        {
+            DeterministicRandom random = new(seed);
+            WorldBossReward reward = table.Roll((int)(seed % (ulong)table.Settings.Species.Count), stage, budget, s_economy.Prices, ref random);
+            reward.Gold.Should().BeLessThanOrEqualTo(WorldBossTable.MostGold(budget));
+        }
+    }
+
+    [Theory]
     [InlineData(10)]
     [InlineData(40)]
     [InlineData(100)]

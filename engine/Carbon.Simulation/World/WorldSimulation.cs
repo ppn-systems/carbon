@@ -36,7 +36,6 @@ public sealed class WorldSimulation
     private readonly EntityRegistry _entities;
     private readonly SpatialHashGrid2D _spatialGrid;
     private readonly SimulationCommandQueue _commands;
-    private readonly WorldSimulationRaycaster _raycaster;
     private readonly List<ISimulationSystem> _systems = new();
     private readonly Dictionary<ulong, Entity> _networkIdToEntity = new();
     private readonly Action<Entity, EntityDirtyMask> _markDirtyCallback;
@@ -45,7 +44,6 @@ public sealed class WorldSimulation
     private readonly Action<FixedTickArgs> _tickCallback;
 
     private ISimulationEventBuffer?[] _eventBuffers = new ISimulationEventBuffer?[8];
-    private TileObstacleGrid? _obstacleGrid;
     private IWorldPhysics2D? _worldPhysics;
 
     private static class EventTypeId<T> where T : unmanaged
@@ -69,17 +67,8 @@ public sealed class WorldSimulation
     public SpatialHashGrid2D SpatialGrid => _spatialGrid;
 
     /// <summary>
-    /// Gets or sets the optional static obstacle tile grid for terrain collisions and raycasting.
-    /// </summary>
-    public TileObstacleGrid? ObstacleGrid
-    {
-        get => _obstacleGrid;
-        set => _obstacleGrid = value;
-    }
-
-    /// <summary>
     /// Gets or sets the optional world physics provider for terrain speed scaling, continuous collision resolution,
-    /// and static world raycasting. When unset, <see cref="ObstacleGrid"/> is used if present.
+    /// and static world raycasting.
     /// </summary>
     public IWorldPhysics2D? WorldPhysics
     {
@@ -100,7 +89,6 @@ public sealed class WorldSimulation
         _markDirtyCallback = this.MarkDirty;
         _tickCallback = this.Tick;
         _commands = new SimulationCommandQueue(_entities, _spatialGrid, _markDirtyCallback);
-        _raycaster = new WorldSimulationRaycaster(_entities, _spatialGrid);
     }
 
     /// <summary>
@@ -175,7 +163,7 @@ public sealed class WorldSimulation
     /// <param name="args">Tick contextual timing parameters.</param>
     public void Tick(FixedTickArgs args)
     {
-        IWorldPhysics2D? physics = _worldPhysics ?? _obstacleGrid;
+        IWorldPhysics2D? physics = _worldPhysics;
 
         // 0. Snapshot previous transforms before any movement or teleportation for smooth render interpolation
         this.SnapshotPreviousTransforms();
@@ -209,42 +197,16 @@ public sealed class WorldSimulation
     /// <param name="ray">The 2D testing ray.</param>
     /// <param name="hit">Output hit information.</param>
     /// <returns><see langword="true"/> if an obstacle was hit; otherwise, <see langword="false"/>.</returns>
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit) =>
-        WorldSimulationRaycaster.RaycastStatic(_worldPhysics ?? _obstacleGrid, in ray, out hit);
+    public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
+    {
+        if (_worldPhysics is not null && _worldPhysics.Raycast(in ray, out hit))
+        {
+            return true;
+        }
 
-    /// <summary>
-    /// Casts a ray against dynamic entities in <see cref="SpatialGrid"/>, returning the closest intersecting entity.
-    /// </summary>
-    /// <param name="ray">The 2D testing ray.</param>
-    /// <param name="hitEntity">The closest intersected entity handle, or <see cref="Entity.Null"/>.</param>
-    /// <param name="hit">Output hit geometry.</param>
-    /// <param name="layerMask">Collider layer bitmask filter.</param>
-    /// <param name="ignoreEntity">Optional entity handle to exclude (e.g. the raycaster itself).</param>
-    /// <param name="includeTriggers">Whether trigger colliders can be hit.</param>
-    /// <returns><see langword="true"/> if an entity was hit; otherwise, <see langword="false"/>.</returns>
-    public bool RaycastEntities(
-        in Ray2D ray,
-        out Entity hitEntity,
-        out RaycastHit2D hit,
-        uint layerMask = uint.MaxValue,
-        Entity ignoreEntity = default,
-        bool includeTriggers = false) =>
-        _raycaster.RaycastEntities(in ray, out hitEntity, out hit, layerMask, ignoreEntity, includeTriggers);
-
-    /// <summary>
-    /// Casts a ray against both static world geometry and dynamic entities, returning whichever hit is closer.
-    /// </summary>
-    /// <param name="ray">The 2D testing ray.</param>
-    /// <param name="result">Unified hit output.</param>
-    /// <param name="layerMask">Collider layer bitmask filter for entities.</param>
-    /// <param name="ignoreEntity">Optional entity handle to exclude.</param>
-    /// <returns><see langword="true"/> if anything was hit; otherwise, <see langword="false"/>.</returns>
-    public bool RaycastWorld(
-        in Ray2D ray,
-        out WorldRaycastHit result,
-        uint layerMask = uint.MaxValue,
-        Entity ignoreEntity = default) =>
-        _raycaster.RaycastWorld(_worldPhysics ?? _obstacleGrid, in ray, out result, layerMask, ignoreEntity);
+        hit = RaycastHit2D.None;
+        return false;
+    }
 
     /// <summary>
     /// Finds all entities whose colliders overlap a world-space circle. Zero heap allocation.

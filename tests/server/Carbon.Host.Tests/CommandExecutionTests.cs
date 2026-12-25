@@ -20,6 +20,7 @@ using Carbon.Survival.Components;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -29,10 +30,10 @@ public sealed class CommandExecutionTests
     [Fact]
     public async Task WorldCommands_TpGiveGoldHealGodTimeWeather_ExecuteSafelyOnTick()
     {
-        using TickAllocationHarness worldHarness = TickAllocationHarness.Create(players: 1, sink: new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+        using TickAllocationHarness worldHarness = TickAllocationHarness.Create(players: 1, sink: new RecordingOutboundSink());
         AuthoritativeWorld world = worldHarness.World;
         ulong connId = worldHarness.Connections[0];
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = (AuthoritativeWorldMultiplayerTests.RecordingOutboundSink)world.OutboundSink;
+        RecordingOutboundSink sink = (RecordingOutboundSink)world.OutboundSink;
 
         FakeClock clock = new();
         CommandDispatcher dispatcher = CreateDispatcherForWorld(world, connId, clock, out CommandCaller owner, out ChatService chat);
@@ -113,18 +114,10 @@ public sealed class CommandExecutionTests
         NullOutboundSink sink = new();
         IAccountStore accounts = NSubstitute.Substitute.For<IAccountStore>();
         InMemoryRememberTokenStore tokens = new();
-        WorldDirectory directory = new(catalog, t => new AuthoritativeWorldDependencies
+        WorldDirectory directory = new(catalog, t => TestWorld.Dependencies(t, sink) with
         {
-            WorldId = t.WorldId,
-            WorldKind = t.WorldKind,
-            GeneratorKind = t.GeneratorKind,
-            WorldSeed = t.WorldSeed,
-            TileSize = t.TileSize,
-            Frequency = t.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
-            OutboundSink = sink,
         });
 
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);

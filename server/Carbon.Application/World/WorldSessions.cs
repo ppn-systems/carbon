@@ -1,0 +1,267 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Arenas;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Maps.Generators;
+
+namespace Carbon.Application.World;
+
+/// <summary>
+/// Which connection plays in which world. A character is taken out of one world and put into another under
+/// <see cref="Gate"/>, so it is never read or live twice. <see cref="Gate"/> is taken before the lock of a world.
+/// </summary>
+internal sealed class WorldSessions
+{
+    private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
+    private readonly IReadOnlyList<AuthoritativeWorld> _worldList;
+    private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
+    private readonly string _defaultWorldId;
+    private readonly Persistence.CharacterWriteLedger _characterWrites;
+    private readonly ShutdownDoors _doors;
+
+    public WorldSessions(
+        IReadOnlyList<AuthoritativeWorld> worldList,
+        IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
+        string defaultWorldId,
+        Persistence.CharacterWriteLedger characterWrites,
+        ShutdownDoors doors,
+        IReadOnlyList<ArenaReturn> arenaReturns)
+    {
+        this.ArenaReturns = arenaReturns;
+        _worldList = worldList;
+        _worlds = worlds;
+        _defaultWorldId = defaultWorldId;
+        _characterWrites = characterWrites;
+        _doors = doors;
+    }
+
+    /// <summary>Gets the ways back from the arena worlds, asked who still has a place in one.</summary>
+    public IReadOnlyList<ArenaReturn> ArenaReturns { get; }
+
+    /// <summary>Gets the lock under which a player changes worlds.</summary>
+    public Lock Gate { get; } = new();
+
+    /// <summary>Gets or sets who hears players entering and leaving (the chat roster, ADR-058).</summary>
+    public IPlayerPresenceObserver? Presence { get; set; }
+
+    /// <summary>Gets or sets the world every character enters, for developers.</summary>
+    public string? DebugEntryWorldId { get; set; }
+
+    /// <summary>The world holding the connection, or the starter default.</summary>
+    public AuthoritativeWorld WorldOf(ulong connectionId) =>
+        this.TryGetWorldOf(connectionId, out AuthoritativeWorld? world) ? world : _worlds[_defaultWorldId];
+
+    public bool TryGetWorldOf(ulong connectionId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out AuthoritativeWorld? world)
+    {
+        world = null;
+        return _connectionWorld.TryGetValue(connectionId, out string? worldId) && _worlds.TryGetValue(worldId, out world);
+    }
+
+    /// <summary>Records the world a connection moved to. Call under <see cref="Gate"/>.</summary>
+    public void MovedLocked(ulong connectionId, AuthoritativeWorld world) => _connectionWorld[connectionId] = world.WorldId;
+
+    public EnterWorldOutcome TryEnter(ulong connectionId, CharacterRecord character, CharacterLook? look, long? saveStamp)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        // Entering the world finishes a sign-in, and a stopping server takes no new ones.
+        if (_doors.IsClosed)
+        {
+            return new EnterWorldOutcome(OpStatus.Forbidden, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
+
+        EnterWorldOutcome outcome;
+        lock (this.Gate)
+        {
+            outcome = this.EnterNewestLocked(connectionId, ref character, look, saveStamp);
+        }
+
+        if (outcome.Status == OpStatus.Ok)
+        {
+            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
+        }
+
+        return outcome;
+    }
+
+    public bool Leave(ulong connectionId)
+    {
+        this.Presence?.OnPlayerLeft(connectionId);
+
+        // Under the gate: a journey in progress finishes first, so the player is left in the world they arrived in.
+        lock (this.Gate)
+        {
+            return _connectionWorld.TryRemove(connectionId, out string? worldId)
+                && _worlds.TryGetValue(worldId, out AuthoritativeWorld? world)
+                && world.LeaveWorld(connectionId);
+        }
+    }
+
+    /// <summary>Removes what a kicked or banned account left behind, in every world.</summary>
+    public void Expel(Guid accountId)
+    {
+        lock (this.Gate)
+        {
+            for (int i = 0; i < _worldList.Count; i++)
+            {
+                _worldList[i].ExpelAccount(accountId);
+            }
+        }
+    }
+
+    public bool IsAccountOnline(Guid accountId)
+    {
+        if (accountId == Guid.Empty)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].IsAccountOnline(accountId))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool TryGetPendingSnapshot(Guid characterId, out CharacterRecord? character)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].TryGetPendingCharacterSnapshot(characterId, out character))
+            {
+                return true;
+            }
+        }
+
+        character = null;
+        return false;
+    }
+
+    // Ends every session of the character in any world, then enters with what the newest of them held. A conflict (a
+    // commit holds the bag elsewhere, or a save finished after the row was read) asks the caller to read again.
+    private EnterWorldOutcome EnterNewestLocked(
+        ulong connectionId, ref CharacterRecord character, CharacterLook? look, long? saveStamp)
+    {
+        Guid characterId = character.Id;
+
+        // Choosing another character in a fight quits this one like any other way of leaving (ADR-124 D5).
+        if (_connectionWorld.TryGetValue(connectionId, out string? playingId)
+            && _worlds.TryGetValue(playingId, out AuthoritativeWorld? playing)
+            && playing.WouldLingerOnSwitch(connectionId, characterId))
+        {
+            _ = this.Leave(connectionId);
+        }
+
+        if (AuthoritativeWorld.ResumeOrRefuse(_worldList, connectionId, character, look, out AuthoritativeWorld? resumedIn) is { } resumedOrRefused)
+        {
+            if (resumedIn is not null)
+            {
+                this.BindToLocked(connectionId, resumedIn);
+            }
+
+            return resumedOrRefused;
+        }
+
+        CharacterRecord peek = this.TryGetPendingSnapshot(characterId, out CharacterRecord? live) ? live! : character;
+        string peekTarget = this.EntryWorldOf(peek);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].IsSaveHeld(characterId) && !string.Equals(_worldList[i].WorldId, peekTarget, StringComparison.OrdinalIgnoreCase))
+            {
+                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            }
+        }
+
+        CharacterRecord? newest = null;
+        bool fromSession = false;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            bool ended = _worldList[i].EndSessionsOf(characterId);
+            if (_worldList[i].TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? pending) && pending is not null &&
+                (ended || newest is null || (!fromSession && pending.UpdatedAtUtc > newest.UpdatedAtUtc)))
+            {
+                newest = pending;
+                fromSession |= ended;
+            }
+        }
+
+        if (newest is null && saveStamp is { } stamp && stamp != _characterWrites.FinishedCount(characterId))
+        {
+            return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
+
+        character = newest ?? character;
+
+        // ADR-097: nobody logs in onto the battlefield.
+        for (int i = 0; i < this.ArenaReturns.Count; i++)
+        {
+            character = this.ArenaReturns[i].LeaveEnded(character);
+        }
+
+        character = this.LeaveCavernsIfDead(character);
+        string targetId = this.EntryWorldOf(character);
+
+        if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
+            && !string.Equals(previousId, targetId, StringComparison.OrdinalIgnoreCase)
+            && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
+        {
+            _ = previousWorld.LeaveWorld(connectionId);
+        }
+
+        AuthoritativeWorld target = _worlds[targetId];
+        EnterWorldOutcome outcome = target.Admit(connectionId, character, look, unsaved: newest is not null);
+        if (outcome.Status != OpStatus.Ok)
+        {
+            return outcome;
+        }
+
+        _connectionWorld[connectionId] = target.WorldId;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (!ReferenceEquals(_worldList[i], target))
+            {
+                _worldList[i].HandOn(characterId);
+            }
+        }
+
+        return outcome;
+    }
+
+    // ADR-124 D6: the connection now plays in the world the lingering player stood in.
+    private void BindToLocked(ulong connectionId, AuthoritativeWorld world)
+    {
+        if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
+            && !string.Equals(previousId, world.WorldId, StringComparison.OrdinalIgnoreCase)
+            && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
+        {
+            _ = previousWorld.LeaveWorld(connectionId);
+        }
+
+        _connectionWorld[connectionId] = world.WorldId;
+    }
+
+    private string EntryWorldOf(CharacterRecord character) =>
+        this.DebugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
+            ? saved.WorldId
+            : _defaultWorldId);
+
+    // ADR-031 D6, ADR-076 D5: who logged out dead in the caverns rises at the sanctuary, not at a cave down there.
+    private CharacterRecord LeaveCavernsIfDead(CharacterRecord character) =>
+        character.CurrentHealth <= 0f
+        && !string.IsNullOrWhiteSpace(character.WorldId)
+        && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved)
+        && string.Equals(saved.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase)
+            ? character with { WorldId = _defaultWorldId, HasReturnPosition = false }
+            : character;
+}

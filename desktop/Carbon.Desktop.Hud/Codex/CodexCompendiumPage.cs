@@ -310,7 +310,7 @@ internal sealed class CodexCompendiumPage
 
         float maxDur = rules.Items.TryGet(itemId, out ItemArchetype? arch) && arch is not null ? arch.MaxDurability : 0f;
         ItemSlot syntheticSlot = new(itemId, 1, Durability: maxDur);
-        _detailCard.Fill(world.Items, world.Foods, in syntheticSlot, -1, carried, heldSlot: -1);
+        _detailCard.Fill(world.Items, world.Foods, in syntheticSlot, -1, carried, heldSlot: -1, skills: world.Skills.Current);
         _detailCard.Content.CopyLines(_detailLines);
         carried.CopyTo(_detailBag);
         _detailKey = key;

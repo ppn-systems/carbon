@@ -282,16 +282,16 @@ public sealed class UiScaleTests : IDisposable
     public void EveryString_LaysOutAtEveryScaleAsItDoesAtOne(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
-        List<FontFaceSource> faces = GameFontLoader.LoadFaces(locale, fontsDirectory);
+        string fontsDirectory = GameFontFiles.TryFindDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
+        List<FontFaceSource> faces = new GameFontFiles(fontsDirectory).Faces(locale);
         faces.Should().NotBeEmpty();
-        using BitmapFont baseline = Bake(faces, 1f);
+        using BitmapFont baseline = TestFonts.Bake(faces, 1f);
         IReadOnlyList<IniEntry> strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini")).Entries;
         strings.Count.Should().BeGreaterThan(500);
 
         foreach (float scale in UiScale.Presets)
         {
-            using BitmapFont scaled = Bake(faces, scale);
+            using BitmapFont scaled = TestFonts.Bake(faces, scale);
             scaled.TexelsPerUnit.Should().Be(scale);
             scaled.LineHeight.Should().BeApproximately(baseline.LineHeight, 1f);
             foreach (IniEntry entry in strings)
@@ -309,8 +309,8 @@ public sealed class UiScaleTests : IDisposable
     public void SettingsUiScaleButtons_FitTheirLabels(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory()!;
-        using BitmapFont font = Bake(GameFontLoader.LoadFaces(locale, fontsDirectory), 1f);
+        string fontsDirectory = GameFontFiles.TryFindDirectory()!;
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(locale), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
 
         (string LabelKey, string[] ValueKeys)[] options =
@@ -431,9 +431,6 @@ public sealed class UiScaleTests : IDisposable
 
     private static BitmapFont FakeFont(float scale) =>
         new("fake", new BitmapFontAtlas(Substitute.For<ITexture>(), scale), new FontMetrics(20f, 20f, 16f, 8f));
-
-    private static BitmapFont Bake(IReadOnlyList<FontFaceSource> faces, float scale) =>
-        TrueTypeFontLoader.CreateFont(TrueTypeFontLoader.RasterizeAtScale("test", faces, UnicodeGlyphRanges.LatinFull, scale), Substitute.For<ITexture>(), scale);
 
     private static LocaleInfo FindLocale(string code)
     {

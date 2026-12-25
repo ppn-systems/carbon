@@ -11,4 +11,8 @@
         <None Include="..\..\..\resources\config\structures.json" Link="config\structures.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\items.json" Link="config\items.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
+    </ItemGroup>
 </Project>

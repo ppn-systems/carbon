@@ -4,12 +4,14 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
@@ -21,6 +23,7 @@ using Xunit;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Config;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -49,23 +52,38 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         _db = new SqliteConnectionFactory($"Data Source={Path.Combine(_root, "world.db")}");
         _config = GameConfigStore.Load(_configDir);
         ServerGameConfig data = ServerGameConfig.Load(_config.Catalog);
-        _world = new AuthoritativeWorld(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            new SqliteChunkDeltaStore(_db),
-            new SqliteCharacterStore(_db),
-            Substitute.For<IWorldOutboundSink>(),
-            time: null,
-            data.Needs,
-            data.Food,
-            data.Economy,
-            ServerGameConfig.LoadStructures(_config.Catalog),
-            ServerGameConfig.LoadCreatures(_config.Catalog),
-            data.Progression,
-            entropy: TestGameplayEntropy.Create(1337UL));
+        _world = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
+        {
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_db)),
+            CharacterStore = new SqliteCharacterStore(_db),
+            NeedsConfig = data.Needs,
+            FoodCatalog = data.Food,
+            Economy = data.Economy,
+            StructureCatalog = ServerGameConfig.LoadStructures(_config.Catalog),
+            Creatures = ServerGameConfig.LoadCreatures(_config.Catalog),
+            Progression = data.Progression,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
         ServerGameConfig.BindHotReload(_config, _world);
+    }
+
+    [Theory]
+    [InlineData("WoodShelf")]
+    [InlineData("CaveExit")]
+    [InlineData("StoneWall")]
+    public void LoadStructures_WithoutAKindThatVillagesOrCavesBuild_IsRefusedByName(string kind)
+    {
+        this.Edit("structures.json", json =>
+        {
+            JsonObject root = JsonNode.Parse(json)!.AsObject();
+            JsonArray structures = root["structures"]!.AsArray();
+            structures.Remove(structures.Single(s => (string?)s!["type"] == kind));
+            return root.ToJsonString();
+        });
+
+        Action load = () => ServerGameConfig.LoadStructures(GameConfigStore.Load(_configDir).Catalog);
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"structures.json*{kind}*");
     }
 
     [Fact]

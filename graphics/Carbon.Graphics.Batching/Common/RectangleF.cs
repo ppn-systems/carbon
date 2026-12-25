@@ -50,12 +50,4 @@ public readonly record struct RectangleF(float X, float Y, float Width, float He
     /// <returns><see langword="true"/> if the point is inside or on the boundaries; otherwise, <see langword="false"/>.</returns>
     public bool Contains(in Vector2 point) =>
         point.X >= this.Left && point.X <= this.Right && point.Y >= this.Top && point.Y <= this.Bottom;
-
-    /// <summary>
-    /// Determines whether this rectangle intersects with another rectangle.
-    /// </summary>
-    /// <param name="other">The other rectangle to test against.</param>
-    /// <returns><see langword="true"/> if the rectangles overlap; otherwise, <see langword="false"/>.</returns>
-    public bool Intersects(in RectangleF other) =>
-        this.Left < other.Right && this.Right > other.Left && this.Top < other.Bottom && this.Bottom > other.Top;
 }

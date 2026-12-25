@@ -15,6 +15,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -24,6 +25,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -92,16 +94,13 @@ public sealed class TargetSelectorTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink worldSink = new();
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                worldSink,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            RecordingOutboundSink worldSink = new();
+            AuthoritativeWorld world = TestWorld.Create(worldSink, d => d with
+            {
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                CharacterStore = new SqliteCharacterStore(factory),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             RoleCatalog catalog = RoleCatalog.CreateDefault();

@@ -313,7 +313,6 @@ internal sealed class PlayerDamageService
                     {
                         State = next.IsValid ? AiState.Chase : AiState.ReturnHome,
                         TargetEntity = next,
-                        WindupRemainingTicks = 0,
                         RepathCooldownTicks = 0,
                     };
                 }
@@ -324,7 +323,7 @@ internal sealed class PlayerDamageService
     /// <summary>
     /// Reflects the victim's barbed-veil share (ADR-052, at most a few percent) of a physical hit back to the attacking
     /// monster through the ordinary player-hit path (armor and aggro apply; weapon enchants do not). Reflection never
-    /// finishes a monster: it stops at 1 HP, so a kill (and its despawn) never happens inside the monster attack pass.
+    /// finishes a monster: the hit leaves it one hit point.
     /// </summary>
     private void ReflectThorns(PlayerState victim, ulong attackerNetId, Vector2 defPos, float taken)
     {
@@ -341,8 +340,7 @@ internal sealed class PlayerDamageService
         float owed = victim.ThornsCarry + (taken * share);
         float whole = MathF.Floor(owed);
         victim.ThornsCarry = owed - whole;
-        float reflect = MathF.Min(whole, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
-        if (reflect < 1f)
+        if (whole < 1f)
         {
             return;
         }
@@ -351,7 +349,7 @@ internal sealed class PlayerDamageService
         Vector2 away = attackerPos - defPos;
         Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
         _thornsScratch[0] = attacker;
-        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, reflect, isCritical: false, knockbackSpeed: 0f);
+        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, whole, isCritical: false, knockbackSpeed: 0f, leavesOneHealth: true);
     }
 
     /// <summary>

@@ -45,7 +45,8 @@ so an XP-priced table would compete with levelling. The only per-item progressio
   keeps tier N below an unenchanted +0 tier N+2 weapon. Percent effects are small by design (lifesteal <= 3%, reflect
   <= 5%, move speed <= 4%, extra drop <= 15%, durability loss -40% at most); summed over every worn piece, wards cap at
   -60% duration and Second Wind at +30% regen. Level-scaled lines (Hale Heart, Arcane Lining) carry a `budgetScale`
-  that prices their real value. An item above the character's level gives no enchant bonus (prompt #15). This bounds
+  that prices their real value. Gear has no level requirement (docs/progression.md), so every worn piece gives its bonus (amended 2026-12-25, prompt
+  #175). This bounds
   only the enchant axis; Forge +10 (x2.2) is the main power curve.
 - **D6 — A separate axis from Forge +N.** Enchant lines never multiply the forge multiplier into a bigger flat number:
   only Keen Edge touches damage directly (+2..6%); every other line is utility or a conditional effect. Forge +N stays

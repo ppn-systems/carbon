@@ -470,7 +470,7 @@ internal static class SkyCloudRenderer
         }
     }
 
-    private static void DrawFloatingIslandUnderside(
+    internal static void DrawFloatingIslandUnderside(
         GeometryBatch batch,
         ChunkWorld2D chunkWorld,
         float tileSize,
@@ -503,20 +503,39 @@ internal static class SkyCloudRenderer
                     continue;
                 }
 
-                int runStart = tx;
-                while (tx + 1 <= maxTx &&
-                       IsLandSouthernEdge(chunkWorld, tx + 1, ty, out _, out bool nextEast, out bool nextWest) &&
-                       !(nextEast ^ nextWest))
+                // A tooth covers the straight edge inside its own columns, found from the world and never from the view.
+                (int start, int end) = RockToothColumns(tx, ty);
+                int first = tx;
+                while (first > start && IsStraightSouthernEdge(chunkWorld, first - 1, ty))
                 {
-                    tx++;
+                    first--;
                 }
 
-                int runEnd = tx;
-                DrawStraightRockUnderbellyRun(batch, chunkWorld, runStart, runEnd, ty, tileSize, edgeTile.Biome, animTime);
-                tx++;
+                int last = tx;
+                while (last < end && IsStraightSouthernEdge(chunkWorld, last + 1, ty))
+                {
+                    last++;
+                }
+
+                BiomeKind biome = first == tx ? edgeTile.Biome : chunkWorld.Generator.SampleTile(first, ty).Biome;
+                DrawRockTooth(batch, chunkWorld, first, last, ty, HashCell(start, ty, 0x2F41A9C7u), tileSize, biome, animTime);
+                tx = last + 1;
             }
         }
     }
+
+    // Each row is cut into blocks of five columns and each block into a tooth of two and one of three.
+    private static (int Start, int End) RockToothColumns(int tx, int ty)
+    {
+        const int Block = 5;
+        int block = (int)MathF.Floor(tx / (float)Block);
+        int blockStart = block * Block;
+        int split = blockStart + 2 + (int)(HashCell(block, ty, 0x5D1E7A33u) & 1u);
+        return tx < split ? (blockStart, split - 1) : (split, blockStart + Block - 1);
+    }
+
+    private static bool IsStraightSouthernEdge(ChunkWorld2D chunkWorld, int tx, int ty) =>
+        IsLandSouthernEdge(chunkWorld, tx, ty, out _, out bool diagonalEast, out bool diagonalWest) && !(diagonalEast ^ diagonalWest);
 
     private static bool IsLandSouthernEdge(
         ChunkWorld2D chunkWorld,
@@ -574,79 +593,68 @@ internal static class SkyCloudRenderer
         batch.FillTriangle(leftShelf, rightMist, leftMist, s_keelFacet, s_keelMist, s_keelMist);
     }
 
-    private static void DrawStraightRockUnderbellyRun(
+    private static void DrawRockTooth(
         GeometryBatch batch,
         ChunkWorld2D chunkWorld,
-        int runStart,
-        int runEnd,
+        int first,
+        int last,
         int ty,
+        uint h,
         float tileSize,
         BiomeKind edgeBiome,
         float animTime)
     {
         float yTop = ((ty + 1) * tileSize) - 1f;
         float bandDepth = tileSize * 0.36f;
-        int cur = runStart;
+        float lx = first * tileSize;
+        float rx = (last + 1) * tileSize;
+        float spanW = rx - lx;
+        bool leftOuter = chunkWorld.Generator.SampleTile(first - 1, ty).Biome == BiomeKind.SkyAbyss;
+        bool rightOuter = chunkWorld.Generator.SampleTile(last + 1, ty).Biome == BiomeKind.SkyAbyss;
+        float leftBevel = leftOuter ? tileSize * 0.28f : 0f;
+        float rightBevel = rightOuter ? tileSize * 0.28f : 0f;
 
-        while (cur <= runEnd)
+        // Upper grounded rock shelf directly hugging the cliff face (no sawtooth teeth).
+        Vector2 tl = new(lx, yTop);
+        Vector2 tr = new(rx, yTop);
+        Vector2 bl = new(lx + leftBevel, yTop + bandDepth);
+        Vector2 br = new(rx - rightBevel, yTop + bandDepth);
+        batch.FillTriangle(tl, tr, br, s_keelTop, s_keelTop, s_keelUpper);
+        batch.FillTriangle(tl, br, bl, s_keelTop, s_keelUpper, s_keelUpper);
+
+        // Broad tapered rock crag belly smoothly dissolving into atmospheric sky haze.
+        float lobeDepth = tileSize * (0.95f + (((h >> 4) & 0x0Fu) / 15f * 0.72f));
+        float tipX = lx + (spanW * (0.36f + (((h >> 8) & 0x0Fu) / 15f * 0.28f)));
+        Vector2 cragTip = new(tipX, yTop + bandDepth + lobeDepth);
+        Vector2 midBottom = Vector2.Lerp(bl, br, 0.5f);
+
+        batch.FillTriangle(bl, midBottom, cragTip, s_keelFacet, s_keelMid, s_keelMist);
+        batch.FillTriangle(midBottom, br, cragTip, s_keelMid, s_keelDark, s_keelMist);
+
+        if (edgeBiome == BiomeKind.AlpinePeaks && (h % 3u) == 0u)
         {
-            uint h = HashCell(cur, ty, 0x2F41A9C7u);
-            int maxSpan = runEnd - cur + 1;
-            int lobeTiles = maxSpan >= 3 ? 2 + (int)(h & 1u) : maxSpan;
-            int lobeEnd = Math.Min(runEnd, cur + lobeTiles - 1);
+            Vector2 cBase = Vector2.Lerp(bl, midBottom, 0.45f);
+            Vector2 cTip = Vector2.Lerp(cBase, cragTip, 0.52f);
+            batch.FillTriangle(cBase + new Vector2(-3f, 0f), cBase + new Vector2(3f, 0f), cTip, s_spireCrystal, s_spireCrystal, s_keelMist);
+        }
 
-            float lx = cur * tileSize;
-            float rx = (lobeEnd + 1) * tileSize;
-            float spanW = rx - lx;
-            bool leftOuter = cur == runStart && chunkWorld.Generator.SampleTile(cur - 1, ty).Biome == BiomeKind.SkyAbyss;
-            bool rightOuter = lobeEnd == runEnd && chunkWorld.Generator.SampleTile(lobeEnd + 1, ty).Biome == BiomeKind.SkyAbyss;
-            float leftBevel = leftOuter ? tileSize * 0.28f : 0f;
-            float rightBevel = rightOuter ? tileSize * 0.28f : 0f;
+        if ((h & 3u) == 0u && spanW >= tileSize * 1.8f)
+        {
+            batch.FillRadialGradient(cragTip + new Vector2(0f, -4f), tileSize * 0.95f, s_keelMistPuff, s_transparent, segments: 12, scaleY: 0.48f);
+        }
 
-            // Upper grounded rock shelf directly hugging the cliff face (no sawtooth teeth).
-            Vector2 tl = new(lx, yTop);
-            Vector2 tr = new(rx, yTop);
-            Vector2 bl = new(lx + leftBevel, yTop + bandDepth);
-            Vector2 br = new(rx - rightBevel, yTop + bandDepth);
-            batch.FillTriangle(tl, tr, br, s_keelTop, s_keelTop, s_keelUpper);
-            batch.FillTriangle(tl, br, bl, s_keelTop, s_keelUpper, s_keelUpper);
-
-            // Broad tapered rock crag belly smoothly dissolving into atmospheric sky haze.
-            float lobeDepth = tileSize * (0.95f + (((h >> 4) & 0x0Fu) / 15f * 0.72f));
-            float tipX = lx + (spanW * (0.36f + (((h >> 8) & 0x0Fu) / 15f * 0.28f)));
-            Vector2 cragTip = new(tipX, yTop + bandDepth + lobeDepth);
-            Vector2 midBottom = Vector2.Lerp(bl, br, 0.5f);
-
-            batch.FillTriangle(bl, midBottom, cragTip, s_keelFacet, s_keelMid, s_keelMist);
-            batch.FillTriangle(midBottom, br, cragTip, s_keelMid, s_keelDark, s_keelMist);
-
-            if (edgeBiome == BiomeKind.AlpinePeaks && (h % 3u) == 0u)
+        if (edgeBiome is BiomeKind.LushPlains or BiomeKind.BlossomWoods && ((h >> 12) % 3u) == 0u)
+        {
+            float sway = MathF.Sin((animTime * 1.8f) + (first * 0.6f)) * 2.6f;
+            float vineX = lx + (spanW * 0.5f);
+            float vineLen = tileSize * (0.55f + (((h >> 15) & 3u) * 0.14f));
+            Vector2 vStart = new(vineX, yTop);
+            Vector2 vEnd = new(vineX + sway, yTop + vineLen);
+            batch.DrawLine(vStart, vEnd, s_vineColor, 1.6f);
+            if (edgeBiome == BiomeKind.BlossomWoods)
             {
-                Vector2 cBase = Vector2.Lerp(bl, midBottom, 0.45f);
-                Vector2 cTip = Vector2.Lerp(cBase, cragTip, 0.52f);
-                batch.FillTriangle(cBase + new Vector2(-3f, 0f), cBase + new Vector2(3f, 0f), cTip, s_spireCrystal, s_spireCrystal, s_keelMist);
+                batch.FillCircle(vEnd, 2.0f, s_vineBlossom, segments: 6);
             }
-
-            if ((h & 3u) == 0u && spanW >= tileSize * 1.8f)
-            {
-                batch.FillRadialGradient(cragTip + new Vector2(0f, -4f), tileSize * 0.95f, s_keelMistPuff, s_transparent, segments: 12, scaleY: 0.48f);
-            }
-
-            if (edgeBiome is BiomeKind.LushPlains or BiomeKind.BlossomWoods && ((h >> 12) % 3u) == 0u)
-            {
-                float sway = MathF.Sin((animTime * 1.8f) + (cur * 0.6f)) * 2.6f;
-                float vineX = lx + (spanW * 0.5f);
-                float vineLen = tileSize * (0.55f + (((h >> 15) & 3u) * 0.14f));
-                Vector2 vStart = new(vineX, yTop);
-                Vector2 vEnd = new(vineX + sway, yTop + vineLen);
-                batch.DrawLine(vStart, vEnd, s_vineColor, 1.6f);
-                if (edgeBiome == BiomeKind.BlossomWoods)
-                {
-                    batch.FillCircle(vEnd, 2.0f, s_vineBlossom, segments: 6);
-                }
-            }
-
-            cur = lobeEnd + 1;
         }
     }
 

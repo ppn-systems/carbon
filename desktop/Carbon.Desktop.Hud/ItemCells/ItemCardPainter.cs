@@ -93,8 +93,6 @@ internal static class ItemCardPainter
             UiMetrics.CaptionScale);
 
         float left = box.X + ItemCardLayout.SidePad;
-        float right = box.Right - ItemCardLayout.SidePad;
-        float valueRight = content.Compares ? right - ItemCardLayout.DeltaWidth : right;
         TextLayoutOptions wrap = new(ItemCardLayout.Width - (ItemCardLayout.SidePad * 2f), wordWrap: true);
         for (int i = 0; i < content.Rows.Count; i++)
         {
@@ -111,17 +109,6 @@ internal static class ItemCardPainter
                 case ItemCardRowKind.Stat:
                     float y = MathF.Floor(top + ((ItemCardLayout.RowHeight - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
                     spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, y), UiPalette.TextMuted.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
-                    float width = fonts.Numeric.MeasureString(row.Value, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-                    spriteBatch.DrawOutlinedString(
-                        fonts.Numeric, row.Value, new Vector2(MathF.Floor(valueRight - width), y), row.Color.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
-                    if (row.Sign != 0)
-                    {
-                        ColorRgba delta = row.Better ? s_better : s_worse;
-                        float deltaWidth = fonts.Numeric.MeasureString(row.Delta, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-                        spriteBatch.DrawOutlinedString(
-                            fonts.Numeric, row.Delta, new Vector2(MathF.Floor(right - deltaWidth), y), delta.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
-                    }
-
                     break;
                 case ItemCardRowKind.Rule:
                 default:
@@ -142,6 +129,37 @@ internal static class ItemCardPainter
                 outline,
                 1,
                 UiMetrics.CaptionScale);
+        }
+
+        DrawValues(spriteBatch, fonts, content, layout, in box, alpha);
+    }
+
+    // The numbers go after all the words: each font is its own texture, and going back and forth costs a draw per line.
+    private static void DrawValues(
+        SpriteBatch spriteBatch, GameFontSet fonts, ItemCardContent content, ItemCardLayout layout, in RectangleF box, float alpha)
+    {
+        ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(alpha);
+        float right = box.Right - ItemCardLayout.SidePad;
+        float valueRight = content.Compares ? right - ItemCardLayout.DeltaWidth : right;
+        for (int i = 0; i < content.Rows.Count; i++)
+        {
+            ItemCardRow row = content.Rows[i];
+            if (row.Kind != ItemCardRowKind.Stat)
+            {
+                continue;
+            }
+
+            float y = MathF.Floor(box.Y + layout.Tops[i] + ((ItemCardLayout.RowHeight - (fonts.Ui.LineHeight * UiMetrics.BodyScale)) * 0.5f));
+            float width = fonts.Numeric.MeasureString(row.Value, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+            spriteBatch.DrawOutlinedString(
+                fonts.Numeric, row.Value, new Vector2(MathF.Floor(valueRight - width), y), row.Color.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
+            if (row.Sign != 0)
+            {
+                ColorRgba delta = row.Better ? s_better : s_worse;
+                float deltaWidth = fonts.Numeric.MeasureString(row.Delta, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+                spriteBatch.DrawOutlinedString(
+                    fonts.Numeric, row.Delta, new Vector2(MathF.Floor(right - deltaWidth), y), delta.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
+            }
         }
     }
 

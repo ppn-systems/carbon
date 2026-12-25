@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -206,7 +207,8 @@ internal static class ArtShowcaseRunner
 
         using GeometryBatch geom = new(window.Device);
         using SpriteBatch sprites = new(window.Device);
-        (BitmapFont font, Texture2D whitePixel) = GameFontLoader.Load(window.Device);
+        (GameFontSet fonts, Texture2D whitePixel) = GameFontLoader.LoadSet(window.Device);
+        BitmapFont font = fonts.Ui;
 
         try
         {
@@ -316,8 +318,10 @@ internal static class ArtShowcaseRunner
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));
+            MountsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
+            CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));
 
             // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).
@@ -332,6 +336,15 @@ internal static class ArtShowcaseRunner
             sprites.End();
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "gear_effects_icons.bmp"));
 
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            using (NineSliceUiSkin skin = NineSliceUiSkin.Load(window.Device))
+            using (GameFontSet cellFonts = new(font))
+            {
+                GearEffectsSheet.DrawCells(geom, sprites, skin, cellFonts, art, itemRules, in ortho);
+            }
+
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "item_cells.bmp"));
+
             for (int frame = 0; frame < 3; frame++)
             {
                 window.Device.Clear(ClearBufferMask.ColorBufferBit);
@@ -343,7 +356,7 @@ internal static class ArtShowcaseRunner
         }
         finally
         {
-            font.Dispose();
+            fonts.Dispose();
             whitePixel.Dispose();
         }
 

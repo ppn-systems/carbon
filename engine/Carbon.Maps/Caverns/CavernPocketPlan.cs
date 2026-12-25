@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -22,6 +21,8 @@ internal sealed class CavernPocketPlan
     public const int TileCount = GridSize * GridSize;
     private const int MoistureStripeCount = 4;
     private const int MoistureStripeLength = TileCount / MoistureStripeCount;
+    private const int SolidBit = 0x80;
+    private const int HeightMask = 0x03;
 
     private readonly CaveEntranceSite _site;
     private readonly byte[] _packedState;
@@ -45,9 +46,7 @@ internal sealed class CavernPocketPlan
         int chunkSpanY,
         int[] chunkOffsets,
         MapProp[] props,
-        bool hasGrandHall,
-        (int TileX, int TileY) grandHallBossTile,
-        (int TileX, int TileY) grandHallChestTile)
+        GrandHallSites? hall)
     {
         _site = site;
         _packedState = packedState;
@@ -59,9 +58,9 @@ internal sealed class CavernPocketPlan
         _chunkSpanY = chunkSpanY;
         _chunkOffsets = chunkOffsets;
         _props = props;
-        this.HasGrandHall = hasGrandHall;
-        this.GrandHallBossTile = grandHallBossTile;
-        this.GrandHallChestTile = grandHallChestTile;
+        this.HasGrandHall = hall.HasValue;
+        this.GrandHallBossTile = hall.GetValueOrDefault().BossTile;
+        this.GrandHallChestTile = hall.GetValueOrDefault().ChestTile;
     }
 
     public bool HasGrandHall { get; }
@@ -88,8 +87,8 @@ internal sealed class CavernPocketPlan
 
         int idx = (ly * GridSize) + lx;
         byte packed = _packedState[idx];
-        bool isSolid = (packed & 0x80) != 0;
-        byte height = (byte)(packed & 0x03);
+        bool isSolid = (packed & SolidBit) != 0;
+        byte height = (byte)(packed & HeightMask);
         int stripe = idx / MoistureStripeLength;
         int offset = idx - (stripe * MoistureStripeLength);
 
@@ -135,110 +134,109 @@ internal sealed class CavernPocketPlan
             moistureStripes[i] = new float[MoistureStripeLength];
         }
 
-        bool[] walkable = ArrayPool<bool>.Shared.Rent(TileCount);
-        byte[] chamberKindAt = ArrayPool<byte>.Shared.Rent(TileCount);
-        byte[] heightLevels = ArrayPool<byte>.Shared.Rent(TileCount);
-        try
+        CavernLayout layout = CavernLayout.Draw(pocketSeed);
+        FractalNoise2D wallNoise = new(pocketSeed ^ 0x9E3779B97F4A7C15UL);
+        using CavernFloor floor = new();
+        floor.Shape(layout, wallNoise, floorNoise);
+        GrandHallSites? hall = GrandHallSites.TrySelect(layout, floor, in site, out GrandHallSites found) ? found : null;
+        BuildTiles(seed, in site, floor, floorNoise, packedState, variants, moistureStripes);
+
+        List<CavernPropEntry> rawProps = new(192);
+        CavernPropPopulator.Populate(
+            seed,
+            pocketSeed,
+            in site,
+            floor,
+            floorNoise,
+            tileSize,
+            rawProps,
+            hall);
+
+        int minChunkX = Chunk2D.ToChunkCoord(site.TileX - HalfExtent);
+        int minChunkY = Chunk2D.ToChunkCoord(site.TileY - HalfExtent);
+        int maxChunkX = Chunk2D.ToChunkCoord(site.TileX + HalfExtent - 1);
+        int maxChunkY = Chunk2D.ToChunkCoord(site.TileY + HalfExtent - 1);
+        int chunkSpanX = maxChunkX - minChunkX + 1;
+        int chunkSpanY = maxChunkY - minChunkY + 1;
+        int bucketCount = chunkSpanX * chunkSpanY;
+
+        int[] chunkOffsets = new int[bucketCount + 1];
+        for (int i = 0; i < rawProps.Count; i++)
         {
-            Array.Clear(walkable, 0, TileCount);
-            Array.Clear(chamberKindAt, 0, TileCount);
-            Array.Clear(heightLevels, 0, TileCount);
-
-            CavernTopologyCarver.Carve(
-                seed,
-                pocketSeed,
-                in site,
-                floorNoise,
-                walkable,
-                heightLevels,
-                chamberKindAt,
-                packedState,
-                variants,
-                moistureStripes,
-                MoistureStripeLength,
-                out bool hasGrandHall,
-                out (int TileX, int TileY) grandHallBossTile,
-                out (int TileX, int TileY) grandHallChestTile);
-
-            List<CavernPropEntry> rawProps = new(192);
-            CavernPropPopulator.Populate(
-                seed,
-                pocketSeed,
-                in site,
-                walkable,
-                heightLevels,
-                chamberKindAt,
-                floorNoise,
-                tileSize,
-                rawProps,
-                hasGrandHall,
-                grandHallBossTile,
-                grandHallChestTile);
-
-            int minChunkX = Chunk2D.ToChunkCoord(site.TileX - HalfExtent);
-            int minChunkY = Chunk2D.ToChunkCoord(site.TileY - HalfExtent);
-            int maxChunkX = Chunk2D.ToChunkCoord(site.TileX + HalfExtent - 1);
-            int maxChunkY = Chunk2D.ToChunkCoord(site.TileY + HalfExtent - 1);
-            int chunkSpanX = maxChunkX - minChunkX + 1;
-            int chunkSpanY = maxChunkY - minChunkY + 1;
-            int bucketCount = chunkSpanX * chunkSpanY;
-
-            int[] chunkOffsets = new int[bucketCount + 1];
-            for (int i = 0; i < rawProps.Count; i++)
+            CavernPropEntry entry = rawProps[i];
+            int bx = entry.ChunkX - minChunkX;
+            int by = entry.ChunkY - minChunkY;
+            if ((uint)bx < (uint)chunkSpanX && (uint)by < (uint)chunkSpanY)
             {
-                CavernPropEntry entry = rawProps[i];
-                int bx = entry.ChunkX - minChunkX;
-                int by = entry.ChunkY - minChunkY;
-                if ((uint)bx < (uint)chunkSpanX && (uint)by < (uint)chunkSpanY)
-                {
-                    chunkOffsets[(by * chunkSpanX) + bx + 1]++;
-                }
+                chunkOffsets[(by * chunkSpanX) + bx + 1]++;
             }
-
-            for (int i = 1; i <= bucketCount; i++)
-            {
-                chunkOffsets[i] += chunkOffsets[i - 1];
-            }
-
-            MapProp[] bucketedProps = new MapProp[chunkOffsets[bucketCount]];
-            Span<int> writeCursors = bucketCount <= 64 ? stackalloc int[bucketCount] : new int[bucketCount];
-            for (int i = 0; i < bucketCount; i++)
-            {
-                writeCursors[i] = chunkOffsets[i];
-            }
-
-            for (int i = 0; i < rawProps.Count; i++)
-            {
-                CavernPropEntry entry = rawProps[i];
-                int bx = entry.ChunkX - minChunkX;
-                int by = entry.ChunkY - minChunkY;
-                if ((uint)bx < (uint)chunkSpanX && (uint)by < (uint)chunkSpanY)
-                {
-                    int b = (by * chunkSpanX) + bx;
-                    bucketedProps[writeCursors[b]++] = entry.Prop;
-                }
-            }
-
-            return new CavernPocketPlan(
-                site,
-                packedState,
-                variants,
-                moistureStripes,
-                minChunkX,
-                minChunkY,
-                chunkSpanX,
-                chunkSpanY,
-                chunkOffsets,
-                bucketedProps,
-                hasGrandHall,
-                grandHallBossTile,
-                grandHallChestTile);
         }
-        finally
+
+        for (int i = 1; i <= bucketCount; i++)
         {
-            ArrayPool<bool>.Shared.Return(walkable);
-            ArrayPool<byte>.Shared.Return(chamberKindAt);
-            ArrayPool<byte>.Shared.Return(heightLevels);
+            chunkOffsets[i] += chunkOffsets[i - 1];
+        }
+
+        MapProp[] bucketedProps = new MapProp[chunkOffsets[bucketCount]];
+        Span<int> writeCursors = bucketCount <= 64 ? stackalloc int[bucketCount] : new int[bucketCount];
+        for (int i = 0; i < bucketCount; i++)
+        {
+            writeCursors[i] = chunkOffsets[i];
+        }
+
+        for (int i = 0; i < rawProps.Count; i++)
+        {
+            CavernPropEntry entry = rawProps[i];
+            int bx = entry.ChunkX - minChunkX;
+            int by = entry.ChunkY - minChunkY;
+            if ((uint)bx < (uint)chunkSpanX && (uint)by < (uint)chunkSpanY)
+            {
+                int b = (by * chunkSpanX) + bx;
+                bucketedProps[writeCursors[b]++] = entry.Prop;
+            }
+        }
+
+        return new CavernPocketPlan(
+            site,
+            packedState,
+            variants,
+            moistureStripes,
+            minChunkX,
+            minChunkY,
+            chunkSpanX,
+            chunkSpanY,
+            chunkOffsets,
+            bucketedProps,
+            hall);
+    }
+
+    private static void BuildTiles(
+        ulong seed,
+        in CaveEntranceSite site,
+        CavernFloor floor,
+        FractalNoise2D floorNoise,
+        byte[] packedState,
+        byte[] variants,
+        float[][] moistureStripes)
+    {
+        for (int y = 0; y < GridSize; y++)
+        {
+            int wy = site.TileY + (y - HalfExtent);
+            for (int x = 0; x < GridSize; x++)
+            {
+                int wx = site.TileX + (x - HalfExtent);
+                int idx = (y * GridSize) + x;
+                bool isSolid = !floor.IsWalkable(x, y);
+                byte height = floor.HeightAt(x, y);
+                float detail = floorNoise.Evaluate(wx * 0.15f, wy * 0.15f, octaves: 2);
+                byte variant = CavernTileVariant.Of(seed, wx, wy);
+
+                packedState[idx] = (byte)((isSolid ? SolidBit : 0) | (height & HeightMask));
+                variants[idx] = variant;
+                int stripe = idx / MoistureStripeLength;
+                int offset = idx - (stripe * MoistureStripeLength);
+                moistureStripes[stripe][offset] = Math.Clamp(detail, 0.25f, 0.75f);
+            }
         }
     }
 }

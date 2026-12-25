@@ -30,6 +30,7 @@ using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -57,7 +58,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public PowerSwitch Power { get; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Outbound { get; } = new();
+    public RecordingOutboundSink Outbound { get; } = new();
 
     public AuctionFixture.AuctionSink AuctionSink { get; } = new();
 
@@ -291,21 +292,12 @@ internal sealed class SaveAtomicityFixture : IDisposable
             new CrashingFarm(_stores.FarmPlots, this.Power));
 
     private WorldDirectory NewWorld(ICharacterStore characters, IChunkDeltaStore chunks, IFarmPlotStore farm) =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Outbound) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
             FarmPlots = farm,
-            OutboundSink = this.Outbound,
             Economy = this.Economy,
-            Logger = NullLogger.Instance,
         });
 
     private PlayerTradeStatusSnapshot LastTrade(ulong connection) =>

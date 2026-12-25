@@ -30,6 +30,26 @@ GRAPHICS_QUALITY=high SCENARIOS=tools/screenshots/graphics_perf.txt tools/screen
 
 Each scene prints one `[FrameStats]` line per 120 frames. Ignore the first line of a scene: it includes loading.
 
+## Client frame budgets
+
+`CARBON_FRAME_STATS=n` keeps a capture running for `n` frames, and the client prints a line per 120 of them:
+
+```text
+[FrameStats] frames=120 cpu_ms p50=.. p95=.. max=.. draws_per_frame avg=.. max=.. vertices_per_frame avg=.. max=.. gen0_total=.. gen2_total=.. alloc_B_per_frame=..
+```
+
+- `draws_per_frame`: draw calls of the graphics device.
+- `vertices_per_frame`: vertices those calls drew (the indices of an indexed draw).
+- `alloc_B_per_frame`: bytes allocated on the main thread.
+- `cpu_ms`: update and render time. It depends on the machine, so no budget holds it.
+
+`tools/screenshots/smoke.sh` draws the scenes of `smoke_scenes.txt` and `check_frame_stats.py` judges the last full
+window of each against [`frame-budgets.json`](../tools/screenshots/frame-budgets.json). A budget is the highest of five
+runs plus a fifth, rounded; a byte budget is never under 200, because a single event in a window adds up to about 150 B a
+frame. A change that needs more spends less, or raises the number in the same pull request with the
+reason. One more draw call does not cross a fifth: the whole-frame tests (`WorldFrameAllocationTests`,
+`HudFrameAllocationTests`) hold the exact draw-call ceiling and zero bytes for a still world and HUD.
+
 ## Numbers
 
 ### Server tick

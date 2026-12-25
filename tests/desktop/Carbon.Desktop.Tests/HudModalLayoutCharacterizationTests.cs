@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Hud.Settings;
@@ -144,10 +143,11 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetDisplayOptionRect(10f, 20f, 13), 348f, 352f, 312f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Controls), 210f, 516f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 880f, SettingsPage.Mods), 320f, 476f, 260f, 40f);
-        // A server's menu has one row more, for Sign out; the single player menu keeps the old frame.
+        // A server's menu has one row more, for Account (ADR-127) and Sign out; the single player menu keeps the old frame.
         SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((410f, 166f, 460f, 388f));
         SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true).Should().Be((410f, 192f, 460f, 336f));
-        Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 20f, 340f, 440f, 42f);
+        Expect(SettingsModalLayout.GetMenuAccountRect(10f, 20f), 20f, 340f, 214f, 42f);
+        Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 246f, 340f, 214f, 42f);
         SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 119f, 660f, 482f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((310f, 123f, 660f, 474f));
         SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((200f, 86f, 880f, 548f));
@@ -166,10 +166,14 @@ public sealed class HudModalLayoutCharacterizationTests
     }
 
     [Fact]
-    public void InventoryModalLayout_Wallet_MatchesThePreExtractionWidget()
+    public void InventoryModalLayout_At1280x720_IsOneWindowOfTheDecidedSize()
     {
-        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1280, 720)).Should().Be((new Vector2(608f, 196f), new Vector2(759f, 196f), 16f));
-        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1920, 1080)).Should().Be((new Vector2(928f, 376f), new Vector2(1079f, 376f), 16f));
+        PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
+
+        Expect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), 356f, 102f, 568f, 516f);
+        Expect(InventoryModalLayout.GetPaperDollRect(in layout), 432f, 148f, 116f, 176f);
+        Expect(InventoryModalLayout.GetSummaryCardRect(in layout), 612f, 148f, 296f, 176f);
+        Expect(InventoryModalLayout.GetSlotRect(in layout, 0), 372f, 546f, 56f, 56f);
     }
 
     private static void Expect(RectangleF actual, float x, float y, float width, float height)

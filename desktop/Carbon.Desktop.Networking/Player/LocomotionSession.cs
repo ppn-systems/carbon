@@ -104,7 +104,7 @@ internal sealed class LocomotionSession
             (RestState)_local.RestState,
             (HungerState)_local.HungerState,
             _statusEffects.StaminaRegenMultiplier()
-                * EnchantProfile.Sum(_items.Rules, _inventory.Container, _inventory.SelectedSlot, ushort.MaxValue).StaminaRegenScale);
+                * EnchantProfile.Sum(_items.Rules, _inventory.Container, _inventory.SelectedSlot).StaminaRegenScale);
         bool isSwimming = this.Water.SwimState >= SwimState.Swimming;
         return this.Stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina, isSwimming);
     }

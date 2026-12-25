@@ -246,6 +246,7 @@ public sealed class DefenceWorldTests
 
         Guid stranger = await f.EnterAsync(962UL).ConfigureAwait(true);
         f.Place(stranger, f.Post.X, f.Post.Y, StructureKind.GuardPost);
+        f.Step(TickRate); // the wait of the refused horn
         f.Blow();
         f.Statuses(DefencePhase.NoRights).Should().ContainSingle();
 
@@ -520,6 +521,7 @@ public sealed class DefenceWorldTests
         f.Count(f.Horn).Should().Be(1);
 
         f.World.HoldSaves(owner, hold: false);
+        f.Step(TickRate); // the wait of the refused horn
         f.Blow();
         await f.RestartAsync().ConfigureAwait(true);
         f.Reenter(Conn, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));

@@ -9,6 +9,7 @@ using Carbon.Configuration.Merging;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Configuration.Modding.Scripting.Model;
@@ -285,7 +286,7 @@ public sealed class ModPackTests : IDisposable
     }
 
     [Fact]
-    public void ModDependencySorter_And_LoadFromDocuments_WorkWithoutFilesystem()
+    public void ModDependencySorter_OrdersDependencies_AndAScriptRunsOnJoin()
     {
         ModManifest first = ModManifest.LoadFromJson("""{"id":"core_lib","name":"Core","version":"1.0.0","loadOrder":100}""");
         ModManifest second = ModManifest.LoadFromJson("""{"id":"addon_pack","name":"Addon","version":"1.0.0","loadOrder":1,"dependencies":["core_lib"]}""");
@@ -311,7 +312,7 @@ public sealed class ModPackTests : IDisposable
                 },
             ],
         };
-        ScriptRuntime memRuntime = ScriptRuntime.LoadFromDocuments([("core_lib", doc, "in-memory")]);
+        ScriptRuntime memRuntime = TestScripts.Load("core_lib", doc);
         FakeScriptContext ctx = new();
         DeterministicRandom rng = new(11UL);
         memRuntime.ExecuteEvent(ScriptEventKind.OnPlayerJoin, new ScriptEvent("overworld", false, false, PlayerConnectionId: 1UL), ctx, ref rng).Should().Be(1);

@@ -5,9 +5,9 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Tests;
 
@@ -150,7 +150,7 @@ public sealed class LocalPlayerStateTests
             MaxHealth = 150f,
             MaxMana = 120f,
             MaxStamina = 110f,
-            CooldownSkillIds = new ushort[] { AbilityInputEncoding.ActionLockCooldownId, SkillCatalog.ThunderstrikeId },
+            CooldownSkillIds = new ushort[] { AbilityInputEncoding.ActionLockCooldownId, TestSkillIds.ThunderstrikeId },
             CooldownRemainingSeconds = new float[] { 0.80f, 6.5f },
         };
         _ = local.ApplyStatsSync(sync);
@@ -158,7 +158,7 @@ public sealed class LocalPlayerStateTests
         local.SkillActionLockRemaining.Should().BeApproximately(0.80f, 0.001f);
         local.SkillActionLockDuration.Should().BeApproximately(0.80f, 0.001f);
         local.SkillCooldowns.Should().NotContainKey(AbilityInputEncoding.ActionLockCooldownId);
-        local.SkillCooldowns[SkillCatalog.ThunderstrikeId].Should().BeApproximately(6.5f, 0.001f);
+        local.SkillCooldowns[TestSkillIds.ThunderstrikeId].Should().BeApproximately(6.5f, 0.001f);
 
         local.TickCooldowns(0.30f);
         local.SkillActionLockRemaining.Should().BeApproximately(0.50f, 0.001f);

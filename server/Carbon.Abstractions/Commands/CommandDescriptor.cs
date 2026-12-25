@@ -2,25 +2,41 @@
 
 using System.Collections.Immutable;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Abstractions.Commands;
 
 /// <summary>
-/// Metadata describing a registered slash command, its aliases, syntax usage, and base RBAC permission node (ADR-065).
+/// Metadata describing a registered slash command: its aliases, what it takes and its base RBAC permission node
+/// (ADR-065, ADR-132).
 /// </summary>
 public sealed record CommandDescriptor(
     string Name,
     ImmutableArray<string> Aliases,
-    string Syntax,
+    CommandShape Shape,
     string PermissionNode,
     bool AllowConsole = true)
 {
     private string? _wireEntry;
+    private string? _usage;
 
-    /// <summary>Formats this descriptor as a non-prose <see cref="Contracts.Social.S2C.CommandTreeSync"/> wire entry (<c>"name|aliases|syntax"</c>).</summary>
-    public string ToWireEntry() =>
-        _wireEntry ??= CommandTreeWireCodec.Encode(
-            this.Name,
-            this.Aliases.IsDefaultOrEmpty ? default : this.Aliases.AsSpan(),
-            this.Syntax);
+    /// <summary>Gets the description of a mod's command, shown where a built-in command shows its shape.</summary>
+    public string? Note { get; init; }
+
+    /// <summary>Gets the usage text for people.</summary>
+    public string Usage => _usage ??= this.Note ?? CommandUsageText.Of(this.Name, this.Shape);
+
+    /// <summary>Formats this descriptor as a <see cref="Contracts.Social.S2C.CommandTreeSync"/> wire entry.</summary>
+    public string ToWireEntry()
+    {
+        if (_wireEntry is null)
+        {
+            string[] aliases = this.Aliases.IsDefaultOrEmpty ? [] : [.. this.Aliases];
+            _wireEntry = this.Note is { } note
+                ? CommandTreeWireCodec.EncodeNote(this.Name, aliases, note)
+                : CommandTreeWireCodec.Encode(this.Name, aliases, this.Shape);
+        }
+
+        return _wireEntry;
+    }
 }

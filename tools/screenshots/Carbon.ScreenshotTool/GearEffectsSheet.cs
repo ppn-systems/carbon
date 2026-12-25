@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Graphics.Batching;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.ItemCells;
 using System.Globalization;
 using System;
 using System.Numerics;
@@ -107,6 +111,83 @@ public static class GearEffectsSheet
         {
             DrawSlot(geom, art, rules, sword, MotionCell(i), 10, new EnchantGlow(4, EnchantAuraKind.Mixed), s_motionTimes[i]);
         }
+    }
+
+    /// <summary>
+    /// Draws the item cells in their three sizes: each mark alone, then every mark at once (bag marks of prompt 175).
+    /// </summary>
+    /// <param name="geom">Geometry batch.</param>
+    /// <param name="sprites">Sprite batch.</param>
+    /// <param name="skin">The UI skin.</param>
+    /// <param name="fonts">The HUD font set.</param>
+    /// <param name="art">Vector art library.</param>
+    /// <param name="rules">Item rules.</param>
+    /// <param name="projection">Screen projection; the sheet is drawn larger than the canvas.</param>
+    internal static void DrawCells(
+        GeometryBatch geom,
+        SpriteBatch sprites,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        IVectorArtLibrary art,
+        ItemRules rules,
+        in Matrix4x4 projection)
+    {
+        uint chest = rules.ItemCatalog.ResolveId("iron_chestplate");
+        uint logs = rules.ItemCatalog.ResolveId("wood_log");
+        ItemCellState plain = ItemCellState.OfStack(rules, chest) with { Rarity = RarityPalette.Uncommon };
+        ItemWear wear = new(0.3f, UiPalette.DangerText);
+        ItemCellState[] states =
+        [
+            new() { Empty = true },
+            plain,
+            plain with { Hover = true },
+            plain with { Chosen = true },
+            plain with { SetAside = true },
+            plain with { Wear = wear },
+            plain with { Level = 10 },
+            ItemCellState.OfStack(rules, logs, 40),
+            plain with { Favorite = true },
+            plain with { Refused = true },
+            new() { Locked = true },
+            plain with { Level = 10, Wear = wear, Chosen = true, SetAside = true, Hover = true, Favorite = true },
+        ];
+        float[] sides = [ItemCell.Small, ItemCell.Medium, ItemCell.Large];
+        Matrix4x4 larger = Matrix4x4.CreateScale(CellScale, CellScale, 1f) * projection;
+        skin.PixelScale = CellScale;
+
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: larger);
+        for (int i = 0; i < sides.Length * states.Length; i++)
+        {
+            RectangleF cell = Cell(i, states.Length, sides);
+            ItemCell.Draw(sprites, skin, in cell, in states[i % states.Length]);
+        }
+
+        sprites.End();
+        geom.Begin(larger);
+        for (int i = 0; i < sides.Length * states.Length; i++)
+        {
+            RectangleF cell = Cell(i, states.Length, sides);
+            ItemCell.DrawIcon(geom, art, in cell, in states[i % states.Length], StillTime, GraphicsQuality.High);
+        }
+
+        geom.End();
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: larger);
+        for (int i = 0; i < sides.Length * states.Length; i++)
+        {
+            RectangleF cell = Cell(i, states.Length, sides);
+            ItemCell.DrawText(sprites, skin, fonts, in cell, in states[i % states.Length], (i % states.Length) == states.Length - 1 ? "1" : null);
+        }
+
+        sprites.End();
+        skin.PixelScale = 1f;
+    }
+
+    private const float CellScale = 1.5f;
+
+    private static RectangleF Cell(int index, int perRow, float[] sides)
+    {
+        float side = sides[index / perRow];
+        return new RectangleF(16f + (index % perRow * 66f), 24f + (index / perRow * 76f), side, side);
     }
 
     /// <summary>Gets the number of combined examples (their labels are <see cref="CombinedLabelAnchor"/> left to right).</summary>

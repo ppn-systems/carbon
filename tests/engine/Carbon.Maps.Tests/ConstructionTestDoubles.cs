@@ -71,7 +71,7 @@ internal sealed class FakeInventory : IMaterialSource
 internal static class ConstructionFixtures
 {
     private static readonly Lazy<StructureCatalog> s_catalog = new(() =>
-        StructureCatalog.LoadFromFile(Path.Combine(AppContext.BaseDirectory, "config", "structures.json")));
+        StructureCatalog.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "structures.json"))));
 
     public static StructureCatalog Catalog => s_catalog.Value;
 }

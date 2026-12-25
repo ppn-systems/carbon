@@ -145,22 +145,20 @@ internal sealed class AoiReplicator
     }
 
     /// <summary>
-    /// Stages a despawn and a fresh spawn of an entity whose looks changed, for those near <paramref name="pos"/>.
-    /// Call under the world lock.
+    /// Stages a new spawn of an entity whose looks changed, for the observers that already know it: their client
+    /// replaces what it holds. Others get the new state with their first spawn. Call under the world lock.
     /// </summary>
-    public void QueueVisualRefresh(ulong networkId, Vector2 pos, AreaOfInterest area)
+    public void QueueSpawnRefresh(ulong networkId)
     {
         if (!this.TryBuildSpawnSnapshot(networkId, out EntitySpawnSnapshot updatedSnap))
         {
             return;
         }
 
-        area.CollectViewers(pos, _refreshScratch);
+        _tracker.CollectKnowers(networkId, _refreshScratch);
         for (int i = 0; i < _refreshScratch.Count; i++)
         {
-            ulong recipient = _refreshScratch[i];
-            _outbound.Pending.Despawns.Add(new OutboundDespawn(recipient, networkId));
-            _outbound.Pending.Spawns.Add(new OutboundSpawn(recipient, updatedSnap));
+            _outbound.Pending.Spawns.Add(new OutboundSpawn(_refreshScratch[i], updatedSnap));
         }
     }
 

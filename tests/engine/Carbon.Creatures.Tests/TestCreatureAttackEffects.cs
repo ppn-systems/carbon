@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
+using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -24,15 +25,33 @@ internal sealed class TestCreatureAttackEffects : IAttackEffects
         ArgumentNullException.ThrowIfNull(world);
 
         float range = request.Velocity.Length() * request.LifetimeTicks * (1f / 30f);
-        if (range > 0.0001f)
+        if (range > 0.0001f && TryFindVictim(world, in request, range, out Entity victim))
         {
-            Ray2D ray = new(request.Origin, request.Velocity, range);
-            if (world.RaycastWorld(in ray, out WorldRaycastHit hit, request.TargetLayerMask, request.Owner))
-            {
-                _ = CombatDamage.Apply(world, request.Owner, hit.Entity, request.Damage);
-            }
+            _ = CombatDamage.Apply(world, request.Owner, victim, request.Damage);
         }
 
         return Entity.Null;
+    }
+
+    // The nearest circle the shot crosses before it meets a wall.
+    private static bool TryFindVictim(WorldSimulation world, in ProjectileLaunchRequest request, float range, out Entity victim)
+    {
+        Ray2D ray = new(request.Origin, request.Velocity, range);
+        float nearest = world.Raycast(in ray, out RaycastHit2D wall) ? wall.Distance : range;
+        victim = Entity.Null;
+        Span<Entity> candidates = stackalloc Entity[32];
+        world.OverlapCircle(request.Origin, range, candidates, out int count, request.TargetLayerMask);
+        for (int i = 0; i < count; i++)
+        {
+            Entity candidate = candidates[i];
+            Circle2D body = new(world.Entities.GetTransform(candidate).Position, world.Entities.GetCollider(candidate).Radius);
+            if (candidate != request.Owner && Raycaster2D.IntersectCircle(in ray, in body, out RaycastHit2D hit) && hit.Distance <= nearest)
+            {
+                nearest = hit.Distance;
+                victim = candidate;
+            }
+        }
+
+        return victim.IsValid;
     }
 }

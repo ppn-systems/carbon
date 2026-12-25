@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -10,6 +11,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
+using Carbon.Progression.Skills;
 using Carbon.Survival.Food;
 
 namespace Carbon.Desktop.Hud.ItemCells;
@@ -52,7 +54,7 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
 
         Span<ItemSlot> inventory = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(inventory);
-        this.Fill(world.Items, world.Foods, in item, slot, inventory, comparesHeld ? world.SelectedHotbarSlot : -1, actions, favorite);
+        this.Fill(world.Items, world.Foods, in item, slot, inventory, comparesHeld ? world.SelectedHotbarSlot : -1, actions, favorite, world.Skills.Current);
         return this.Content;
     }
 
@@ -65,7 +67,8 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
         ReadOnlySpan<ItemSlot> inventory,
         int heldSlot,
         ItemCardActions actions = ItemCardActions.None,
-        bool favorite = false)
+        bool favorite = false,
+        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         Span<uint> ids = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
@@ -78,7 +81,8 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
             foods?.Current,
             (ids[0], ids[1], ids[2], ids[3]),
             actions,
-            favorite);
+            favorite,
+            skills);
         if (key == _key && !this.Content.IsEmpty)
         {
             return;
@@ -136,7 +140,7 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
 
         if (def is not null)
         {
-            ItemCardStats.Append(rules, def, entry, in item, key.Compared, content);
+            ItemCardStats.Append(rules, def, entry, in item, key.Compared, key.Skills, content);
             ItemCardDetails.Enchantments(rules, in item, content);
             ItemCardDetails.Gems(rules, def, in item, content);
             content.Group();
@@ -175,5 +179,6 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
         FoodCatalog? Foods,
         (uint Head, uint Chest, uint Legs, uint Feet) Worn,
         ItemCardActions Actions,
-        bool IsFavorite);
+        bool IsFavorite,
+        DefinitionRegistry<ushort, SkillDefinition>? Skills);
 }

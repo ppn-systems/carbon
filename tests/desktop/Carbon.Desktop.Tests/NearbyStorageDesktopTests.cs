@@ -71,6 +71,21 @@ public sealed class NearbyStorageDesktopTests
     }
 
     [Fact]
+    public void WatchStorage_UnchangedPurposeEveryFrame_AllocatesNothing()
+    {
+        ChestSession session = new(() => null);
+        session.WatchStorage(StorageWatchPurpose.None);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int frame = 0; frame < 100; frame++)
+        {
+            session.WatchStorage(StorageWatchPurpose.None);
+        }
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+    }
+
+    [Fact]
     public void TotalsPushedAfterTheWindowClosed_AreDropped()
     {
         ChestSession session = new(() => null);

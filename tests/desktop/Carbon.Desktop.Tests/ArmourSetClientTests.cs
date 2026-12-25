@@ -42,8 +42,8 @@ public sealed class ArmourSetClientTests
                 inventory.SetSlot(PlayerInventoryLayout.HeadSlot + i, new ItemSlot(members[i], 1, 0, 100f));
             }
 
-            CharacterStatCalculator.Compute(client.Rules, progression, ushort.MaxValue, inventory, byte.MaxValue, null)
-                .Should().Be(CharacterStatCalculator.Compute(server, progression, ushort.MaxValue, inventory, byte.MaxValue, null));
+            CharacterStatCalculator.Compute(client.Rules, progression, inventory, byte.MaxValue, null)
+                .Should().Be(CharacterStatCalculator.Compute(server, progression, inventory, byte.MaxValue, null));
         }
     }
 

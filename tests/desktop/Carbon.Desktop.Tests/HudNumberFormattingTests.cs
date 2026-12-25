@@ -2,7 +2,7 @@
 
 using System;
 using System.Globalization;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -24,7 +24,7 @@ public sealed class HudNumberFormattingTests
     {
         Span<char> buffer = stackalloc char[32];
 
-        string formatted = new(InventoryModalWidget.FormatBalance(value, buffer));
+        string formatted = new(MoneyText.Format(value, buffer));
 
         formatted.Should().Be(value.ToString("N0", CultureInfo.InvariantCulture));
     }
@@ -35,7 +35,7 @@ public sealed class HudNumberFormattingTests
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, i =>
         {
             Span<char> buffer = stackalloc char[32];
-            _ = InventoryModalWidget.FormatBalance(1_234_567L + i, buffer);
+            _ = MoneyText.Format(1_234_567L + i, buffer);
         });
 
         window.Bytes.Should().Be(0, $"the wallet is drawn every frame ({window})");
