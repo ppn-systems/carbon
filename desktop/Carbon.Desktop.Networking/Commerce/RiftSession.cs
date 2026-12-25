@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Rifts;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,13 +20,13 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// replies and pushes.
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
-internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature
+internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature, IRiftSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Lock _gate = new();
     private RiftView _view;
 
-    /// <summary>Gets the latest state.</summary>
+    /// <inheritdoc/>
     public RiftView View
     {
         get
@@ -37,7 +38,7 @@ internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature
         }
     }
 
-    /// <summary>Sends a command; the answer arrives through <see cref="OnStatus"/>.</summary>
+    /// <inheritdoc/>
     public bool TrySend(RiftAction action, ulong npcNetworkId, byte tier)
     {
         if (_tcp() is not { IsConnected: true } session)

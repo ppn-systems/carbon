@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Crafting;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -24,7 +25,7 @@ namespace Carbon.Desktop.Networking.Crafting;
 /// Work on items: upgrading, enchanting and socketing at the anvil and spinning the lucky wheel. It checks only what
 /// would make a request pointless, sends it, and turns the server's result into a notice.
 /// </summary>
-internal sealed class AnvilSession : SessionFeature
+internal sealed class AnvilSession : SessionFeature, IForgeSession, ILuckyWheelSession
 {
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
@@ -62,10 +63,55 @@ internal sealed class AnvilSession : SessionFeature
     /// <summary>Gets the wheel's requests and last result.</summary>
     public LuckyWheelSession LuckyWheel { get; }
 
+    /// <inheritdoc/>
+    public float FeedbackTimer => this.Forge.FeedbackTimer;
+
+    /// <inheritdoc/>
+    public EnhancementOutcome LastOutcome => this.Forge.LastOutcome;
+
+    /// <inheritdoc/>
+    public byte LastNewLevel => this.Forge.LastNewLevel;
+
+    /// <inheritdoc/>
+    public uint ForgeResultSerial => this.Forge.ForgeResultSerial;
+
+    /// <inheritdoc/>
+    public EnchantOutcomeView LastEnchantResult
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return this.Forge.LastEnchantResultLocked;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public uint EnchantResultSerial => this.Forge.EnchantResultSerial;
+
+    /// <inheritdoc/>
+    public LuckyWheelOutcomeView LastResult
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return this.LuckyWheel.LastResultLocked;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool IsPending => this.LuckyWheel.IsPending;
+
+    /// <inheritdoc/>
+    public uint ResultSerial => this.LuckyWheel.ResultSerial;
+
     private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0)
+    /// <inheritdoc/>
+    public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0)
     {
         if (!this.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
@@ -106,8 +152,8 @@ internal sealed class AnvilSession : SessionFeature
         return true;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public bool TryEnchantItem(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
+    /// <inheritdoc/>
+    public bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
         if (!this.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity ||
@@ -144,8 +190,8 @@ internal sealed class AnvilSession : SessionFeature
         return true;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public bool TrySocketItem(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    /// <inheritdoc/>
+    public bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
     {
         // The socket tab only offers actions it could check; the server re-checks everything and rolls the cut (ADR-093).
         if (!this.CanSend ||
@@ -158,8 +204,8 @@ internal sealed class AnvilSession : SessionFeature
         return true;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount)
+    /// <inheritdoc/>
+    public bool TrySpin(ulong npcNetworkId, byte spinCount)
     {
         if (!this.CanSend ||
             npcNetworkId == 0UL ||

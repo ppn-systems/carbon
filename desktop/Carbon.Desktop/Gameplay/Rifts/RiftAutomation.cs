@@ -35,11 +35,11 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
             return;
         }
 
-        RiftView rift = _session.Rift;
+        RiftView rift = _session.Rift.View;
         if (mode == "agree" && rift.Phase == RiftPhase.Offer && (rift.AgreedMask & (1 << rift.SelfIndex)) == 0)
         {
             _nextFrame = frame + 60;
-            _ = _session.TrySendRiftCommand(RiftAction.Agree, 0UL, 0);
+            _ = _session.Rift.TrySend(RiftAction.Agree, 0UL, 0);
         }
         else if (mode == "open" && rift.Phase == RiftPhase.None && _hud.State.Party is { Members.Count: > 1 })
         {
@@ -57,7 +57,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
             }
             else
             {
-                _ = _session.TrySendRiftCommand(RiftAction.Open, keeper, 1);
+                _ = _session.Rift.TrySend(RiftAction.Open, keeper, 1);
             }
         }
     }
@@ -70,7 +70,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
             return false;
         }
 
-        RiftView rift = _session.Rift;
+        RiftView rift = _session.Rift.View;
         bool there = shot switch
         {
             "offer" => rift.Phase == RiftPhase.Offer,

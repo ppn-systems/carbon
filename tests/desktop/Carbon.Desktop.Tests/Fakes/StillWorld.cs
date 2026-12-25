@@ -200,7 +200,17 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public long LocalPlayerGold => 1_234L;
     public long LocalPlayerDiamonds => 5L;
-    public float ForgeFeedbackTimer => 0f;
+    public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
+    public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => QuietFeatures.Instance;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => false;
     public void DrainHudNotifications(List<HudNotice> destination) => destination.Clear();
 

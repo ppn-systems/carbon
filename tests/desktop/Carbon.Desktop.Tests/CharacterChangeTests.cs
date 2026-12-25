@@ -57,7 +57,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Invoke(Get(c, "_action")!, "NextComboStep", default(ActionAnimationKind));
             }),
         ["AnvilSession"] = new(
-            static c => (c.IsLuckyWheelSpinPending, c.ForgeFeedbackTimer),
+            static c => (c.LuckyWheel.IsPending, c.Forge.FeedbackTimer),
             static c =>
             {
                 Set(c, "_anvil.LuckyWheel._pendingFlag", 1);
@@ -177,7 +177,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_quests", "OnStatus", status);
             }),
         ["RiftSession"] = new(
-            static c => c.Rift.Phase,
+            static c => c.Rift.View.Phase,
             static c => Set(c, "_rift._view", new RiftView { Phase = RiftPhase.Offer })),
         ["SeasonSession"] = new(
             static c => c.Season.View,
@@ -211,7 +211,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 c.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
             }),
         ["TowerSession"] = new(
-            static c => c.Tower.Phase,
+            static c => c.Tower.View.Phase,
             static c =>
             {
                 using TowerStatus status = new() { Phase = TowerPhase.Fighting, Floor = 2 };
@@ -219,7 +219,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             }),
         ["TraderSession"] = new(static c => c.Trading.ActiveTrader, static c => Fill(c, "_trading._activeTrader")),
         ["TravelSession"] = new(
-            static c => c.Shrines,
+            static c => c.Travel.Shrines,
             static c =>
             {
                 using ShrineStatus status = new() { TileXs = [1], TileYs = [1] };

@@ -153,7 +153,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
             InteractionKind.Waystone => openWaystone is not null && openWaystone(target.TileX, target.TileY),
-            InteractionKind.Shrine => _session.TryPrayAtShrine(target.TileX, target.TileY),
+            InteractionKind.Shrine => _session.Travel.TryPray(target.TileX, target.TileY),
             InteractionKind.BountyBoard => openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),

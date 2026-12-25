@@ -65,6 +65,16 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.IDeathSession global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Death => this.Inner.Death;
 
+    global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Forge => this.Inner.Forge;
+
+    global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LuckyWheel => this.Inner.LuckyWheel;
+
+    global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Rift => this.Inner.Rift;
+
+    global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Tower => this.Inner.Tower;
+
+    global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Travel => this.Inner.Travel;
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });
@@ -222,24 +232,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LockedTargetNetworkId => this.Inner.LockedTargetNetworkId;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeFeedbackTimer => this.Inner.ForgeFeedbackTimer;
-
-    global::Carbon.Contracts.Common.EnhancementOutcome global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastForgeOutcome => this.Inner.LastForgeOutcome;
-
-    global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastForgeNewLevel => this.Inner.LastForgeNewLevel;
-
-    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeResultSerial => this.Inner.ForgeResultSerial;
-
-    global::Carbon.Desktop.Abstractions.World.EnchantOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastEnchantResult => this.Inner.LastEnchantResult;
-
-    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.EnchantResultSerial => this.Inner.EnchantResultSerial;
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsLuckyWheelSpinPending => this.Inner.IsLuckyWheelSpinPending;
-
-    global::Carbon.Desktop.Abstractions.World.LuckyWheelOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastLuckyWheelResult => this.Inner.LastLuckyWheelResult;
-
-    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LuckyWheelResultSerial => this.Inner.LuckyWheelResultSerial;
-
     global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.StatusEffects.LocalStatusEffect> global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalStatusEffects => this.Inner.LocalStatusEffects;
 
     global::Carbon.Combat.Statuses.Config.StatusEffectCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.StatusEffectDefinitions => this.Inner.StatusEffectDefinitions;
@@ -301,13 +293,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.World.Parties.IPartySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Parties => this.Inner.Parties;
 
     // Default interface members, forwarded so a test can set them.
-    global::Carbon.Desktop.Abstractions.World.TowerView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Tower => this.Inner.Tower;
-
-    global::Carbon.Desktop.Abstractions.World.RiftView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Rift => this.Inner.Rift;
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySendTowerCommand(global::Carbon.Contracts.Items.TowerAction action, global::System.UInt64 npcNetworkId, global::System.Byte floor) => this.Inner.TrySendTowerCommand(action, npcNetworkId, floor);
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySendRiftCommand(global::Carbon.Contracts.Items.RiftAction action, global::System.UInt64 npcNetworkId, global::System.Byte tier) => this.Inner.TrySendRiftCommand(action, npcNetworkId, tier);
 
     global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 
@@ -354,8 +339,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryQuickMoveInventorySlot(global::System.UInt16 slotIndex) => this.Inner.TryQuickMoveInventorySlot(slotIndex);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUpgradeInventoryItem(global::System.UInt16 slotIndex, global::System.UInt16 protectionItemId) => this.Inner.TryUpgradeInventoryItem(slotIndex, protectionItemId);
-
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDropInventoryItem(global::System.UInt16 slotIndex, global::System.Int32 quantity) => this.Inner.TryDropInventoryItem(slotIndex, quantity);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySplitInventorySlot(global::System.UInt16 fromSlot, global::System.Int32 quantity) => this.Inner.TrySplitInventorySlot(fromSlot, quantity);
@@ -373,8 +356,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.PointAllocationKind kind, global::System.UInt16 targetId, global::System.UInt16 amount) => this.Inner.TryAllocateCharacterPoint(kind, targetId, amount);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRespecAttributes() => this.Inner.TryRespecAttributes();
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySpinLuckyWheel(global::System.UInt64 npcNetworkId, global::System.Byte spinCount) => this.Inner.TrySpinLuckyWheel(npcNetworkId, spinCount);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleRest() => this.Inner.TryToggleRest();
 

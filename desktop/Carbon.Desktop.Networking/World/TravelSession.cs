@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Networking.World;
 /// <param name="worldId">The world the player is in.</param>
 /// <param name="notify">Queues a notice for the HUD; called from any thread.</param>
 /// <param name="began">Starts the player's own act on a tile.</param>
-internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId, Action<HudNotice> notify, Action<PlayerAct, int, int> began) : SessionFeature
+internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId, Action<HudNotice> notify, Action<PlayerAct, int, int> began) : SessionFeature, ITravelSession
 {
     private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
@@ -34,7 +34,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     private WaystoneView _waystones;
     private ShrineView _shrines;
 
-    /// <summary>Gets the last waystone answer.</summary>
+    /// <inheritdoc/>
     public WaystoneView Waystones
     {
         get
@@ -46,7 +46,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         }
     }
 
-    /// <summary>Gets the shrines used today.</summary>
+    /// <inheritdoc/>
     public ShrineView Shrines
     {
         get

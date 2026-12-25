@@ -78,7 +78,7 @@ internal sealed class EnchantingPanel
     public void Update(float dt, IWorldEconomyView economy)
     {
         ArgumentNullException.ThrowIfNull(economy);
-        uint serial = economy.EnchantResultSerial;
+        uint serial = economy.Forge.EnchantResultSerial;
         if (!_serialSeeded)
         {
             _seenSerial = serial;
@@ -95,7 +95,7 @@ internal sealed class EnchantingPanel
         this.Effects.EndPending();
 
         // An answer about an item that is no longer shown plays nothing on the one that is.
-        EnchantOutcomeView result = economy.LastEnchantResult;
+        EnchantOutcomeView result = economy.Forge.LastEnchantResult;
         if (result.SlotIndex != _shownSlot)
         {
             return;

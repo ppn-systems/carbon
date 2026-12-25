@@ -99,7 +99,7 @@ internal sealed class ForgeAnvilModalWidget
     {
         ArgumentNullException.ThrowIfNull(world);
         _time += dt;
-        this.Vfx.Update(dt, world.ForgeResultSerial, world.LastForgeOutcome);
+        this.Vfx.Update(dt, world.Forge.ForgeResultSerial, world.Forge.LastOutcome);
         this.Enchanting.Update(dt, world);
         if (open && _tab == ForgeTab.Gems)
         {

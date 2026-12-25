@@ -94,7 +94,7 @@ internal sealed class LuckyWheelSpin
     public void Reset(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _observedSerial = world.LuckyWheelResultSerial;
+        _observedSerial = world.LuckyWheel.ResultSerial;
         _serialPrimed = true;
         _isSpinning = false;
         _showShowcase = false;
@@ -145,7 +145,7 @@ internal sealed class LuckyWheelSpin
 
     private void SyncServerOutcome(IWorldReadModel world, LuckyWheelTable table)
     {
-        uint serial = world.LuckyWheelResultSerial;
+        uint serial = world.LuckyWheel.ResultSerial;
         if (!_serialPrimed)
         {
             _observedSerial = serial;
@@ -159,7 +159,7 @@ internal sealed class LuckyWheelSpin
         }
 
         _observedSerial = serial;
-        LuckyWheelOutcomeView outcome = world.LastLuckyWheelResult;
+        LuckyWheelOutcomeView outcome = world.LuckyWheel.LastResult;
         if (!outcome.Succeeded || !table.IsConfigured || table.Wedges.Length == 0)
         {
             _isSpinning = false;

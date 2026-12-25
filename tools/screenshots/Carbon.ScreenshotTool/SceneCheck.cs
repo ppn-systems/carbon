@@ -69,7 +69,7 @@ internal static class SceneCheck
             "invite" => chatOffer,
             _ => state.Party is not null,
         };
-        RiftView rift = session.Rift;
+        RiftView rift = session.Rift.View;
         bool riftShown = options.RiftCapture switch
         {
             null => true,

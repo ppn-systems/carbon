@@ -2,8 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
@@ -118,26 +116,6 @@ public interface IGameplayController
     /// <summary>Right-click quick-equips armor or shuttles an item between backpack and hotbar.</summary>
     bool TryQuickMoveInventorySlot(ushort slotIndex);
 
-    /// <summary>
-    /// Requests forge enhancement (<c>+1..+10</c>) on the item in <paramref name="slotIndex"/>, spending the protection
-    /// scroll <paramref name="protectionItemId"/> when non-zero. The server rolls the outcome (ADR-024).
-    /// </summary>
-    bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0);
-
-    /// <summary>
-    /// Requests one Enchanting panel action at a forge (ADR-052): <paramref name="action"/> on the item in
-    /// <paramref name="slotIndex"/> with the scroll <paramref name="scrollItemId"/> (and line <paramref name="lineIndex"/>
-    /// for a cleanse or reroll). The server rolls the line and its rank.
-    /// </summary>
-    bool TryEnchantItem(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
-
-    /// <summary>
-    /// Requests one socket action at a forge (ADR-093, ADR-099): insert the gem of <paramref name="gemSlotIndex"/> into
-    /// socket <paramref name="socketIndex"/> of the item in <paramref name="slotIndex"/>, remove it, or cut or combine the
-    /// gem in <paramref name="slotIndex"/>.
-    /// </summary>
-    bool TrySocketItem(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
-
     /// <summary>Drops <paramref name="quantity"/> units from <paramref name="slotIndex"/> onto the ground.</summary>
     bool TryDropInventoryItem(ushort slotIndex, int quantity);
 
@@ -179,31 +157,6 @@ public interface IGameplayController
 
     /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
     bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) => false;
-
-    /// <summary>Requests spinning the Fortune Teller's Lucky Wheel (<c>1x</c> or <c>10x</c>; ADR-082).</summary>
-    bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount) => false;
-
-    /// <summary>Sends a challenge tower command (ADR-095).</summary>
-    /// <param name="action">What to do.</param>
-    /// <param name="npcNetworkId">The nearby Tower Keeper; 0 to leave a run.</param>
-    /// <param name="floor">Floor to start on, or milestone floor to claim.</param>
-    /// <returns><see langword="false"/> when it could not be sent.</returns>
-    bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
-
-    /// <summary>Sends a party rift command (ADR-106).</summary>
-    /// <param name="action">What to do.</param>
-    /// <param name="npcNetworkId">The nearby Rift Keeper, for a query or a new offer; otherwise 0.</param>
-    /// <param name="tier">The tier to open.</param>
-    /// <returns>Whether the command was sent.</returns>
-    bool TrySendRiftCommand(RiftAction action, ulong npcNetworkId, byte tier) => false;
-
-    /// <summary>Lists the destinations of the waystone on the tile, or renames it (ADR-126).</summary>
-    /// <returns>Whether the command was sent.</returns>
-    bool TrySendWaystoneCommand(Carbon.Contracts.Maps.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
-
-    /// <summary>Starts a prayer at the shrine on the tile (ADR-126).</summary>
-    /// <returns>Whether the request was sent.</returns>
-    bool TryPrayAtShrine(int tileX, int tileY) => false;
 
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;

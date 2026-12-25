@@ -89,7 +89,6 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
 
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => this.Record($"Destroy({slotIndex},{quantity})");
 
-    public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0) => this.Record($"Upgrade({slotIndex},{protectionItemId})");
 
     /// <summary>Gets or sets the death the death screen reads (ADR-031); <see langword="null"/> while alive.</summary>
     public DeathView? LocalDeath { get; set; }
@@ -186,6 +185,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
     public bool IsConnected => Unused<bool>();
     public Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines { get; set; }
 
+    public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => new RecordingTravel(this);
+
     public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
@@ -230,13 +231,22 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
     public ActionState CurrentAction => Unused<ActionState>();
     public ulong WorldSeed => Unused<ulong>();
     public ulong LockedTargetNetworkId => Unused<ulong>();
-    public float ForgeFeedbackTimer => Unused<float>();
     public bool LastForgeSucceeded => Unused<bool>();
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
     public float GetSkillCooldown(ushort skillId) => Unused<float>();
     public uint GetAttributePoints(PrimaryAttributeId attribute) => Unused<uint>();
     public byte GetSkillRank(ushort skillId) => Unused<byte>();
+    public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => new RecordingForge(this);
+
+    public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
+
+    public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
     public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();
@@ -337,5 +347,37 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
         public bool TryRepair(ushort slotIndex) => throw NotUsed();
 
         public void Close() => throw NotUsed();
+    }
+
+    private sealed class RecordingTravel(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession
+    {
+        public global::Carbon.Desktop.Abstractions.World.Travel.WaystoneView Waystones => default;
+
+        public global::Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines => owner.Shrines;
+
+        public bool TrySendWaystoneCommand(global::Carbon.Contracts.Maps.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+
+        public bool TryPray(int tileX, int tileY) => false;
+    }
+
+    private sealed class RecordingForge(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession
+    {
+        public float FeedbackTimer => Unused<float>();
+
+        public global::Carbon.Contracts.Common.EnhancementOutcome LastOutcome => global::Carbon.Contracts.Common.EnhancementOutcome.None;
+
+        public byte LastNewLevel => 0;
+
+        public uint ForgeResultSerial => 0U;
+
+        public global::Carbon.Desktop.Abstractions.World.EnchantOutcomeView LastEnchantResult => default;
+
+        public uint EnchantResultSerial => 0U;
+
+        public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0) => owner.Record($"Upgrade({slotIndex},{protectionItemId})");
+
+        public bool TryEnchant(ushort slotIndex, global::Carbon.Contracts.Common.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+
+        public bool TrySocket(global::Carbon.Contracts.Common.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
     }
 }

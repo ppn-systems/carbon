@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Towers;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,14 +23,14 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="ended">Told why a run ended.</param>
-internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason> ended) : SessionFeature
+internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason> ended) : SessionFeature, ITowerSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Action<TowerEndReason> _ended = ended ?? throw new ArgumentNullException(nameof(ended));
     private readonly Lock _gate = new();
     private TowerView _view;
 
-    /// <summary>Gets the latest state.</summary>
+    /// <inheritdoc/>
     public TowerView View
     {
         get
@@ -41,7 +42,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         }
     }
 
-    /// <summary>Sends a command; the answer arrives through <see cref="OnStatus"/>.</summary>
+    /// <inheritdoc/>
     public bool TrySend(TowerAction action, ulong npcNetworkId, byte floor)
     {
         if (_tcp() is not { IsConnected: true } session)

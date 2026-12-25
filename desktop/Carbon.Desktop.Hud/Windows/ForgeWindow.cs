@@ -93,7 +93,7 @@ public sealed class ForgeWindow : HudWindow
         else if (_widget.TryHandleEnchantClick(mouse, p.World, width, height, out EnchantRequest enchant))
         {
             // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
-            if (enchant.IsValid && p.Controller.TryEnchantItem(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
+            if (enchant.IsValid && p.World.Forge.TryEnchant(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
             {
                 _widget.Enchanting.BeginPending();
             }
@@ -102,14 +102,14 @@ public sealed class ForgeWindow : HudWindow
         {
             if (socket.IsValid)
             {
-                _ = p.Controller.TrySocketItem(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
+                _ = p.World.Forge.TrySocket(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
             }
         }
         else if (_widget.TryHitTestForgeButton(mouse, width, height))
         {
             int target = _widget.ResolveTargetSlot(p.World);
             if (target >= 0 && !_widget.Vfx.IsActive && _widget.TryResolveProtection(p.World, out ushort scroll) &&
-                p.Controller.TryUpgradeInventoryItem((ushort)target, scroll))
+                p.World.Forge.TryUpgrade((ushort)target, scroll))
             {
                 // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
                 _widget.Vfx.BeginCharge();

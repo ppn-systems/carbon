@@ -169,7 +169,7 @@ public sealed class RiftHudTests
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         WorldActorRenderer.IsLocalFallen(world).Should().BeFalse();
 
-        world.Rift.Returns(Apply(default, p => Run(p, down: 0b10)));
+        world.Rift.View.Returns(Apply(default, p => Run(p, down: 0b10)));
 
         WorldActorRenderer.IsLocalFallen(world).Should().BeTrue();
     }

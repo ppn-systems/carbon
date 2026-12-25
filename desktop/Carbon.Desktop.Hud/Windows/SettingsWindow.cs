@@ -43,7 +43,7 @@ public sealed class SettingsWindow : HudWindow
         HudUiState state = _surface.State;
         IGraphicsDevice device = _surface.Resources.Device;
         f.DrawScrim(160);
-        _widget.CanLeaveRun = f.World.Rift.IsRunning || f.World.Tower.IsRunning;
+        _widget.CanLeaveRun = f.World.Rift.View.IsRunning || f.World.Tower.View.IsRunning;
         SettingsModalContext context = new(
             state.IsSingleplayer,
             state.LocalCheatsEnabled,
@@ -170,7 +170,7 @@ public sealed class SettingsWindow : HudWindow
             return;
         }
 
-        _widget.CanLeaveRun = world.Rift.IsRunning || world.Tower.IsRunning;
+        _widget.CanLeaveRun = world.Rift.View.IsRunning || world.Tower.View.IsRunning;
         (float ox, float oy, float panelW, _) = SettingsModalLayout.Frame(page, width, height, solo);
         switch (page)
         {

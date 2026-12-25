@@ -360,13 +360,13 @@ internal sealed class EnhanceView
     {
         EnhancementOutcome shown = _vfx.PlayingOutcome != EnhancementOutcome.None
             ? _vfx.PlayingOutcome
-            : economy.ForgeFeedbackTimer > 0f && !_vfx.IsActive ? economy.LastForgeOutcome : EnhancementOutcome.None;
+            : economy.Forge.FeedbackTimer > 0f && !_vfx.IsActive ? economy.Forge.LastOutcome : EnhancementOutcome.None;
         if (shown == EnhancementOutcome.None)
         {
             return;
         }
 
-        byte shownLevel = economy.LastForgeNewLevel;
+        byte shownLevel = economy.Forge.LastNewLevel;
         if (_vfx.IsPreview)
         {
             // A preview has no server result: label it with the level the chosen item would reach.

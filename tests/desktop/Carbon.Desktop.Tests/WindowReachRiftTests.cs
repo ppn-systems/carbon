@@ -21,7 +21,7 @@ public sealed class WindowReachRiftTests
     [Fact]
     public void EnteringAWorldAgain_AfterEarlierPrompts_OpensNothing()
     {
-        _session.Rift.Returns(new RiftView { Prompt = 3U });
+        _session.Rift.View.Returns(new RiftView { Prompt = 3U });
         WindowReach reach = new(_session, _hud, new DesktopOptions());
 
         reach.Update();
@@ -32,9 +32,9 @@ public sealed class WindowReachRiftTests
     [Fact]
     public void APromptThatArrivesWhileTheWorldIsShown_OpensTheWindow()
     {
-        _session.Rift.Returns(new RiftView { Prompt = 3U });
+        _session.Rift.View.Returns(new RiftView { Prompt = 3U });
         WindowReach reach = new(_session, _hud, new DesktopOptions());
-        _session.Rift.Returns(new RiftView { Prompt = 4U });
+        _session.Rift.View.Returns(new RiftView { Prompt = 4U });
 
         reach.Update();
 

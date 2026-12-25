@@ -377,7 +377,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Enter_InTheTower_StartsTheFocusedFloorOnce()
     {
-        _fake.Inner.Tower.Returns(new TowerView { HasProgress = true, HighestFloor = 5 });
+        _fake.Inner.Tower.View.Returns(new TowerView { HasProgress = true, HighestFloor = 5 });
         _state.OpenTower(7UL);
 
         // Tab twice, to the second start button (floor 6), and press Enter with the pointer resting outside the window.
@@ -392,13 +392,13 @@ public sealed class WindowKeyboardContractTests : IDisposable
             }
         }
 
-        _fake.Inner.Received(1).TrySendTowerCommand(TowerAction.Enter, 7UL, 6);
+        _fake.Inner.Tower.Received(1).TrySend(TowerAction.Enter, 7UL, 6);
     }
 
     [Fact]
     public void Enter_InARiftOffer_AgreesOnce()
     {
-        _fake.Inner.Rift.Returns(new RiftView { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, MemberCount = 2, SelfIndex = 1, AgreedMask = 0b01 });
+        _fake.Inner.Rift.View.Returns(new RiftView { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, MemberCount = 2, SelfIndex = 1, AgreedMask = 0b01 });
         _state.OpenRift(0UL);
 
         // Tab once, to Agree, and press Enter with the pointer resting outside the window.
@@ -412,7 +412,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             }
         }
 
-        _fake.Inner.Received(1).TrySendRiftCommand(RiftAction.Agree, 0UL, 0);
+        _fake.Inner.Rift.Received(1).TrySend(RiftAction.Agree, 0UL, 0);
     }
 
     [Fact]

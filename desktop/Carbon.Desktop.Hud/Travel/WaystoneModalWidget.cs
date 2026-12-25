@@ -56,7 +56,7 @@ internal sealed class WaystoneModalWidget
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(state);
-        WaystoneView view = world.Waystones;
+        WaystoneView view = world.Travel.Waystones;
         bool ready = WaystoneWindowModel.IsFor(in view, state.WaystoneTile);
         RectangleF panel = WaystoneWindowLayout.Panel(viewportWidth, viewportHeight);
         int entries = ready ? view.Entries!.Length : 0;

@@ -38,7 +38,7 @@ internal sealed class GroundSky(Wilds wilds)
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
             sky.ReduceFlashes, sky.Gloom > 0.02f);
-        RiftView rift = world.Rift;
+        RiftView rift = world.Rift.View;
         if (world.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();

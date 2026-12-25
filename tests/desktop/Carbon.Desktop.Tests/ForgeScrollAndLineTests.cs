@@ -134,8 +134,8 @@ public sealed class ForgeScrollAndLineTests : IDisposable
 
     private void Receive(ushort slot)
     {
-        _world.Inner.LastEnchantResult.Returns(new EnchantOutcomeView(EnchantError.None, EnchantAction.Enchant, slot, 0, 1, 1));
-        _world.Inner.EnchantResultSerial.Returns(1U);
+        _world.Inner.Forge.LastEnchantResult.Returns(new EnchantOutcomeView(EnchantError.None, EnchantAction.Enchant, slot, 0, 1, 1));
+        _world.Inner.Forge.EnchantResultSerial.Returns(1U);
         _forge.Update(0.016f, _world);
     }
 

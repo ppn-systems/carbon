@@ -62,16 +62,16 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
             hud.ForgeEnchantMode = true;
             hud.PickEnchantScroll(0);
             _slot = hud.ResolveForgeTargetSlot(session);
-            _lastSerial = session.EnchantResultSerial;
+            _lastSerial = session.Forge.EnchantResultSerial;
             Console.WriteLine($"[EnchantPreview] slot {_slot.ToString(CultureInfo.InvariantCulture)}, {_count.ToString(CultureInfo.InvariantCulture)} enchant(s)");
             return;
         }
 
-        uint serial = session.EnchantResultSerial;
+        uint serial = session.Forge.EnchantResultSerial;
         if (serial != _lastSerial)
         {
             _lastSerial = serial;
-            Console.WriteLine($"[EnchantPreview] result {session.LastEnchantResult}");
+            Console.WriteLine($"[EnchantPreview] result {session.Forge.LastEnchantResult}");
             if (_sent >= _count)
             {
                 _doneFrame = frame;
@@ -85,7 +85,7 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
         }
 
         uint scroll = session.Items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor);
-        if (session.TryEnchantItem((ushort)_slot, EnchantAction.Enchant, (ushort)scroll, 0))
+        if (session.Forge.TryEnchant((ushort)_slot, EnchantAction.Enchant, (ushort)scroll, 0))
         {
             hud.BeginEnchantPending();
         }

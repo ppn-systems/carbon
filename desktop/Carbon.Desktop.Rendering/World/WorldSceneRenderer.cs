@@ -548,7 +548,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawDuelRing(); // on the ground, under everything that stands
         this.DrawWarFlags(tileSize);
-        RiftView rift = world.Rift;
+        RiftView rift = world.Rift.View;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
@@ -759,7 +759,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
     {
         if (prop.Type == MapPropKind.AncientShrine &&
-            world.Shrines.IsSpent(
+            world.Travel.Shrines.IsSpent(
                 (int)MathF.Floor(prop.WorldPositionX / tileSize),
                 (int)MathF.Floor(prop.WorldPositionY / tileSize)))
         {

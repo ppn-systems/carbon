@@ -24,30 +24,29 @@ public sealed class RiftRunElement : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        RiftView run = RunCardFold.IsFolded(f.World) ? default : f.World.Rift;
+        RiftView run = RunCardFold.IsFolded(f.World) ? default : f.World.Rift.View;
         RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        RiftView run = RunCardFold.IsFolded(f.World) ? default : f.World.Rift;
+        RiftView run = RunCardFold.IsFolded(f.World) ? default : f.World.Rift.View;
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
     /// <summary>Handles a click on the rift run's Leave button; returns <see langword="true"/> when it took the click.</summary>
-    public bool HandleRiftRunClick(IWorldReadModel world, IGameplayController controller, Vector2 mousePos, int viewportWidth)
+    public bool HandleRiftRunClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(controller);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Rift.IsRunning || RunCardFold.IsFolded(world) || !RiftRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Rift.View.IsRunning || RunCardFold.IsFolded(world) || !RiftRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }
 
         if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
         {
-            _ = controller.TrySendRiftCommand(RiftAction.Leave, 0UL, 0);
+            _ = world.Rift.TrySend(RiftAction.Leave, 0UL, 0);
         }
 
         return true;

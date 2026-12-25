@@ -46,27 +46,27 @@ public sealed class TowerWindow : HudWindow
             return true;
         }
 
-        TowerView view = p.World.Tower;
+        TowerView view = p.World.Tower.View;
         TowerAction action = TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor);
         if (action != TowerAction.Query)
         {
-            _ = p.Controller.TrySendTowerCommand(action, _surface.State.TowerNpcNetworkId, floor);
+            _ = p.World.Tower.TrySend(action, _surface.State.TowerNpcNetworkId, floor);
         }
 
         return true;
     }
 
     /// <summary>Opens the window at the Tower Keeper and asks the server for the player's progress.</summary>
-    public void Open(IGameplayController controller, ulong npcNetworkId)
+    public void Open(IWorldReadModel world, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(world);
         _surface.State.OpenTower(npcNetworkId);
-        _ = controller.TrySendTowerCommand(TowerAction.Query, npcNetworkId, 0);
+        _ = world.Tower.TrySend(TowerAction.Query, npcNetworkId, 0);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        TowerView view = world.Tower;
+        TowerView view = world.Tower.View;
         RectangleF panel = TowerWindowLayout.Panel(width, height);
         for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
         {

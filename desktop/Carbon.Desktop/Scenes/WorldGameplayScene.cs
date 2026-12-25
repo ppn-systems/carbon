@@ -761,8 +761,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
     private bool HandleHudButtons(in DesktopInputFrame input, int width, int height) =>
         _hudState.IsVisible &&
-        ((input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, width) == true) ||
-        (input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, width) == true) ||
+        ((input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, input.MouseScreenPosition, width) == true) ||
+        (input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, input.MouseScreenPosition, width) == true) ||
         (!_hudState.IsSingleplayer &&
             (_party?.HandleHudClick(in input, width, height) == true ||
             _guildWars?.HandleHudClick(in input, width, height) == true ||

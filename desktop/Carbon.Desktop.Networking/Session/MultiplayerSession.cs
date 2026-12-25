@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Desktop.Abstractions.World.Rifts;
+using Carbon.Desktop.Abstractions.World.Crafting;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Abstractions.World.Seasons;
@@ -325,9 +329,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback, ActHere);
-        _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
-        _rift = new RiftSession(() => _connection.Tcp);
-        _travel = new TravelSession(() => _connection.Tcp, () => _world.Id, _feedback.Notify, ActAtTile);
+        _tower = new TowerSession(() => this.IsReady ? _connection.Tcp : null, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
+        _rift = new RiftSession(() => this.IsReady ? _connection.Tcp : null);
+        _travel = new TravelSession(() => this.IsReady ? _connection.Tcp : null, () => _world.Id, _feedback.Notify, ActAtTile);
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
@@ -596,31 +600,28 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public ulong LockedTargetNetworkId => _remotes.LockedTargetNetworkId;
 
     /// <inheritdoc/>
-    public float ForgeFeedbackTimer => _anvil.Forge.FeedbackTimer;
+    public IForgeSession Forge => _anvil;
 
     /// <inheritdoc/>
-    public EnhancementOutcome LastForgeOutcome => _anvil.Forge.LastOutcome;
+    public ILuckyWheelSession LuckyWheel => _anvil;
 
     /// <inheritdoc/>
-    public byte LastForgeNewLevel => _anvil.Forge.LastNewLevel;
+    public IRiftSession Rift => _rift;
 
     /// <inheritdoc/>
-    public uint ForgeResultSerial => _anvil.Forge.ForgeResultSerial;
+    public ITowerSession Tower => _tower;
 
     /// <inheritdoc/>
-    public EnchantOutcomeView LastEnchantResult
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _anvil.Forge.LastEnchantResultLocked;
-            }
-        }
-    }
+    public ITravelSession Travel => _travel;
 
     /// <inheritdoc/>
-    public uint EnchantResultSerial => _anvil.Forge.EnchantResultSerial;
+    public bool LocalPlayerStaminaExhausted => _locomotion.Stamina.IsExhausted;
+
+    /// <inheritdoc/>
+    public float LocalPlayerStaminaFlash => _locomotion.Stamina.Flash;
+
+    /// <inheritdoc/>
+    public WaterView LocalWater => _locomotion.Water;
 
     /// <inheritdoc/>
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);

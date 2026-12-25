@@ -1,5 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Desktop.Abstractions.World.Rifts;
+using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Quests;
@@ -41,7 +46,12 @@ internal sealed class QuietFeatures :
     IPetSession,
     ICodexSession,
     IBountySession,
-    IAchievementSession
+    IAchievementSession,
+    IForgeSession,
+    ILuckyWheelSession,
+    IRiftSession,
+    ITowerSession,
+    ITravelSession
 {
     public static QuietFeatures Instance { get; } = new();
 
@@ -136,4 +146,46 @@ internal sealed class QuietFeatures :
         achievementId = string.Empty;
         return false;
     }
+
+    bool IForgeSession.TryUpgrade(ushort slotIndex, ushort protectionItemId) => false;
+
+    bool IForgeSession.TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+
+    bool IForgeSession.TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
+
+    float IForgeSession.FeedbackTimer => 0f;
+
+    EnhancementOutcome IForgeSession.LastOutcome => EnhancementOutcome.None;
+
+    byte IForgeSession.LastNewLevel => 0;
+
+    uint IForgeSession.ForgeResultSerial => 0U;
+
+    EnchantOutcomeView IForgeSession.LastEnchantResult => default;
+
+    uint IForgeSession.EnchantResultSerial => 0U;
+
+    bool ILuckyWheelSession.TrySpin(ulong npcNetworkId, byte spinCount) => false;
+
+    LuckyWheelOutcomeView ILuckyWheelSession.LastResult => default;
+
+    bool ILuckyWheelSession.IsPending => false;
+
+    uint ILuckyWheelSession.ResultSerial => 0U;
+
+    RiftView IRiftSession.View => default;
+
+    bool IRiftSession.TrySend(RiftAction action, ulong npcNetworkId, byte tier) => false;
+
+    TowerView ITowerSession.View => default;
+
+    bool ITowerSession.TrySend(TowerAction action, ulong npcNetworkId, byte floor) => false;
+
+    WaystoneView ITravelSession.Waystones => default;
+
+    ShrineView ITravelSession.Shrines => default;
+
+    bool ITravelSession.TrySendWaystoneCommand(WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+
+    bool ITravelSession.TryPray(int tileX, int tileY) => false;
 }

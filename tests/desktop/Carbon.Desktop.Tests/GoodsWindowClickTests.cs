@@ -190,7 +190,7 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         this.Click(controller, LuckyWheelLayout.For(this.CanvasWidth, this.CanvasHeight).SpinOne);
 
-        _ = controller.Received(1).TrySpinLuckyWheel(3UL, 1);
+        _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);
     }
 
     private void Click(IGameplayController controller, RectangleF drawn) =>

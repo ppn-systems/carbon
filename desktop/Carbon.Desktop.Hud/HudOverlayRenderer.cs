@@ -569,8 +569,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     // Heights of the cards centred at the top, so none covers another.
     private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
     {
-        TowerView tower = world.Tower;
-        RiftView rift = world.Rift;
+        TowerView tower = world.Tower.View;
+        RiftView rift = world.Rift.View;
         BitmapFont font = _resources.ActiveHudFontSet.Ui;
         TopCards cards = new(
             War: WarCardOf(_state),

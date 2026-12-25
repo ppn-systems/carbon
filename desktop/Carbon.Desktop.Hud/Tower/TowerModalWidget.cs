@@ -67,7 +67,7 @@ internal sealed class TowerModalWidget
     /// <summary>Draws the window on the shared frame (docs/art/hud-ui.md).</summary>
     public void Render(in HudWindowFrame f, bool pointerDown)
     {
-        TowerView view = f.World.Tower;
+        TowerView view = f.World.Tower.View;
         RectangleF panel = TowerWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         int rows = this.Fill(in view, in panel);
 

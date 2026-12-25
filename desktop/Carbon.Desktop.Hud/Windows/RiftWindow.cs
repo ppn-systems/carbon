@@ -39,7 +39,7 @@ public sealed class RiftWindow : HudWindow
     internal override bool HandlePointer(in HudPointer p)
     {
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        RiftView view = p.World.Rift;
+        RiftView view = p.World.Rift.View;
         int tier = RiftModalWidget.ChosenTier(in view, _surface.State.RiftTier);
         switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, _surface.State.RiftTier))
         {
@@ -53,13 +53,13 @@ public sealed class RiftWindow : HudWindow
                 _surface.State.RiftTier = tier + 1;
                 break;
             case RiftWindowAction.Open:
-                _ = p.Controller.TrySendRiftCommand(RiftAction.Open, _surface.State.RiftNpcNetworkId, (byte)tier);
+                _ = p.World.Rift.TrySend(RiftAction.Open, _surface.State.RiftNpcNetworkId, (byte)tier);
                 break;
             case RiftWindowAction.Agree:
-                _ = p.Controller.TrySendRiftCommand(RiftAction.Agree, 0UL, 0);
+                _ = p.World.Rift.TrySend(RiftAction.Agree, 0UL, 0);
                 break;
             case RiftWindowAction.Decline:
-                _ = p.Controller.TrySendRiftCommand(RiftAction.Decline, 0UL, 0);
+                _ = p.World.Rift.TrySend(RiftAction.Decline, 0UL, 0);
                 break;
             case RiftWindowAction.None:
             default:
@@ -70,16 +70,16 @@ public sealed class RiftWindow : HudWindow
     }
 
     /// <summary>Opens the window at the Rift Keeper and asks the server for the player's limits.</summary>
-    public void Open(IGameplayController controller, ulong npcNetworkId)
+    public void Open(IWorldReadModel world, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(world);
         _surface.State.OpenRift(npcNetworkId);
-        _ = controller.TrySendRiftCommand(RiftAction.Query, npcNetworkId, 0);
+        _ = world.Rift.TrySend(RiftAction.Query, npcNetworkId, 0);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        RiftView view = world.Rift;
+        RiftView view = world.Rift.View;
         RectangleF panel = RiftWindowLayout.Panel(width, height);
         if (view.Phase == RiftPhase.Offer)
         {

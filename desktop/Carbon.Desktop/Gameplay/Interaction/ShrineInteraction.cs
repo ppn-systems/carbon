@@ -23,7 +23,7 @@ internal static class ShrineInteraction
         candidate = default;
         if (!session.ChunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) ||
             prop.Type != MapPropKind.AncientShrine ||
-            session.Shrines.IsSpent(tileX, tileY))
+            session.Travel.Shrines.IsSpent(tileX, tileY))
         {
             return false;
         }
