@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
 using Carbon.Progression.Achievements;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
@@ -58,6 +59,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     /// <param name="vault">Saved guild vaults (ADR-085); <see langword="null"/> turns the vault off.</param>
     /// <param name="vaultWorld">The world half of a vault operation.</param>
     /// <param name="vaultConfig">Guild levels and withdrawal rules (economy).</param>
+    /// <param name="characters">Saved characters, which tell when an offline applicant was last seen.</param>
     public SocialService(
         SocialRules rules,
         ISocialOutboundSink sink,
@@ -71,7 +73,8 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         ILogger? logger = null,
         IGuildVaultStore? vault = null,
         IGuildVaultWorld? vaultWorld = null,
-        Func<GuildConfig>? vaultConfig = null)
+        Func<GuildConfig>? vaultConfig = null,
+        ICharacterStore? characters = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
@@ -88,7 +91,8 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
             _vault = new GuildVaultCommands(_state, sink, vault, vaultWorld, vaultConfig ?? (static () => new GuildConfig()), _time);
         }
 
-        _applications = new GuildApplicationCommands(_state, rules, sink, _guilds, _directory, _time);
+        ApplicantLastSeen lastSeen = new(characters, logger ?? NullLogger.Instance);
+        _applications = new GuildApplicationCommands(_state, rules, sink, _guilds, _directory, lastSeen, _time);
         _guilds.AttachApplications(_applications);
     }
 
