@@ -124,7 +124,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
 
         if (hit != InvitationHit.Card && invitation.Line is { } line && _session.Chat.TryAnswer(line.NoticeId, hit == InvitationHit.Accept))
         {
-            _hud.State.Chat.CloseOffer(line);
+            _hud.State.Chat.Offers.Close(line);
         }
 
         return true;
