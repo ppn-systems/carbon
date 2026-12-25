@@ -12,13 +12,9 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Hosting;
-using Carbon.Simulation.Networking;
-using Carbon.Survival.Events;
-using Carbon.Survival.Systems;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Actors;
@@ -54,7 +50,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
-using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures;
 using Carbon.Economy;
@@ -62,7 +57,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Systems;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
@@ -77,9 +71,7 @@ using Carbon.Progression.Actors;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
-using Carbon.Progression.Serialization;
 using Carbon.Progression.Skills;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Config;
@@ -105,7 +97,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// </summary>
     internal const int ChunkRequestReach = StreamChunkRadius + 1;
 
-    private const float DefaultEntityRadius = 7f;
+    internal const float DefaultEntityRadius = 7f;
 
     private readonly ShutdownDoors _shutdownDoors;
     private readonly Lock _gate = new();
@@ -259,7 +251,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
 
-    private readonly PlayerEntryService _playerEntry;
+    private readonly DebugArrival _debugArrival = new();
+    private readonly DepartureRecord _record;
+    private readonly PlayerDepartureService _departure;
+    private readonly PlayerTransferExit _transferExit;
+    private readonly PlayerAdmissionService _admission;
+    private readonly PlayerResumeService _resume;
 
     // Reusable scratch buffers (zero per-tick heap allocations under steady state).
     // Outbound replication, staged under _gate during the tick and dispatched after it (OutboundTickBuffer).
@@ -498,8 +495,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, _clock);
-        _linger = new Players.LingerService(
-            _players, this, !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
         void CollectKnowers(ulong networkId, List<ulong> knowers) => replication.Value.CollectKnowers(networkId, knowers);
         _acts = new PlayerActs(
             _players,
@@ -511,7 +506,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             CollectKnowers);
         ConsumableEffects consumables = new(_simulation, _combat, _statusEffects);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, _boats.IsAboardLocked);
-        _playerEntry = new PlayerEntryService(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _commandExecutor = new WorldCommandExecutor(this, _acts);
@@ -942,8 +936,55 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _moveInputs = new PlayerMoveInputs(_players);
         _night = new Weather.NightState(
             _environment, _clock, this.TickRate, _creatures, _lifecycleEvents, this.WorldId, () => this.LifecycleObserver is not null);
+        _record = new DepartureRecord(_survival, _cooldowns, _cooldownLedger, _persistence, _owed, this.TickRate, _time);
+        ConnectionRelease release = new(_furnaces, _chests, _replication, _chunkWorld);
+        _departure = new PlayerDepartureService(
+            _players, _playerTrade, _duels, _record,
+            new DepartureCleanup(_warfield, _treasure, _worldBounties, _codexSaver, _petSpawner), release, _simulation);
+        _linger = new LingerService(
+            _players, new LingerExit(_departure, _playerTrade, _duels, _survival, _simulation, release, _chunkWorld),
+            !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
+        _transferExit = new PlayerTransferExit(
+            _players, _travel, _duels, _simulation, _departure, _record, new ArenaAbandon(_traits, _arenas, _tower, _rift));
+        (_admission, _resume) = this.ComposeEntry();
         _tick = new Hosting.WorldTickOrder(this.ComposeTick());
     }
+
+    // Entry, fresh or over a lingering character (ADR-124 D6).
+    private (PlayerAdmissionService Admission, PlayerResumeService Resume) ComposeEntry()
+    {
+        PlayerEntryService entry = new(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
+        AdmissionGate admission = new(_players, _record, _departure, _arenas);
+        LookChoice looks = new(_tables, _time);
+        PlayerExploration exploration = new(_traits, _chunkWorld, _codex, _questService, _population, this.TileSize);
+        EntryDescription description = new(
+            this.WorldId, new WorldSurface(this.WorldSeed, this.TileSize, this.Frequency, this.TickRate), _clock, _simulation, _traits);
+        PlayerArrival arrival = new(
+            _debugArrival,
+            new ArrivalSpot(_debugArrival, _traits, _chunkWorld, this.TileSize),
+            new PlayerBodySpawner(_chunkWorld, _population, _ids, _simulation, _traits, _creatures),
+            entry);
+        PlayerJoining joining = new(
+            new PlayerRestore(_progressionService, _creative, _cooldowns, _cooldownLedger, _time, this.TickRate),
+            exploration,
+            new PlayerRegistration(_players, _settlement, () => this.Achievements, _warfield, _replication),
+            new PlayerGreeting(_worldBounties, _codexSaver, _codex, _questService, _shrines),
+            _changes);
+        PlayerWelcome welcome = new(
+            _environment, _clock, _night, _outboundSink, _codexLoader, _treasure,
+            new EntryAnnouncement(_progressionService, () => this.LifecycleObserver, this.WorldId));
+        LingerRefresh refresh = new(
+            exploration, _commerce, _questService, _shrines, new LookChange(looks, _tables, _progressionService, _changes));
+
+        return (
+            new PlayerAdmissionService(_gate, looks, admission, arrival, joining, description, welcome),
+            new PlayerResumeService(
+                _gate, _linger, admission, new LingerReattach(_linger, _chunkWorld, _replication, _simulation), refresh, description,
+                new PlayerReturn(_environment, _clock, _outboundSink, _codexSender)));
+    }
+
+    /// <summary>Gets who takes characters into this world.</summary>
+    internal PlayerAdmissionService Admission => _admission;
 
     // The parts that only tick are made here; the rest the constructor already holds.
     private Hosting.WorldFeatures ComposeTick()
@@ -1401,7 +1442,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         ArgumentNullException.ThrowIfNull(character);
         return ResumeOrRefuse([this], connectionId, character, look, out _)
-            ?? this.Admit(connectionId, character, look, unsaved: false);
+            ?? _admission.Admit(connectionId, character, look, unsaved: false);
     }
 
     /// <summary>
@@ -1418,7 +1459,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         for (int i = 0; i < worlds.Count; i++)
         {
-            if (worlds[i].TryResume(connectionId, character.Id, look) is { } resumed)
+            if (worlds[i]._resume.TryResume(connectionId, character.Id, look) is { } resumed)
             {
                 resumedIn = worlds[i];
                 return resumed;
@@ -1460,100 +1501,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>
-    /// Hands the lingering entity and state of the character to <paramref name="connectionId"/> (ADR-124 D6): no second
-    /// copy, nothing read from the store. <see langword="null"/> when it does not linger here.
-    /// </summary>
-    private EnterWorldOutcome? TryResume(ulong connectionId, Guid characterId, CharacterLook? look)
-    {
-        EnterWorldOutcome outcome;
-        PlayerState player;
-        WorldEnvironmentSnapshot environment;
-        lock (_gate)
-        {
-            if (_linger.Find(characterId) is not { } state)
-            {
-                return null;
-            }
-
-            if (state.IsDead)
-            {
-                _ = this.RemovePlayerLocked(state.Session.ConnectionId);
-                return null;
-            }
-
-            if (_players.ContainsConnection(connectionId))
-            {
-                _ = this.RemovePlayerLocked(connectionId);
-            }
-
-            _arenas.Forget(connectionId);
-            _chunkWorld.ReleaseStream(state.Session.ConnectionId);
-            _linger.ResumeLocked(state, connectionId);
-            _replication.Track(connectionId);
-
-            Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            _chunkWorld.UpdateAroundPosition(position, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
-
-            // Everything the new client has not heard is sent again.
-            state.ForgetSent();
-            state.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / this.TileSize));
-            state.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / this.TileSize));
-            state.IsStatsDirty = true;
-            state.Companion.News.Restate(!state.Pets.IsEmpty);
-            _commerce.QueueWalletSync(state);
-            _questService.EnterQuestLocked(state);
-            _shrines.SendSnapshotLocked(state);
-
-            if (look is { } wanted && !state.SourceCharacter.Look.Equals(wanted) && _tables.Races.Check(in wanted) == CharacterLookStatus.Valid)
-            {
-                state.SourceCharacter = state.SourceCharacter with { Look = wanted, UpdatedAtUtc = _time.GetUtcNow() };
-                state.RaceModifiers = _tables.Races.GetStatModifiers(wanted);
-                _progressionService.RecomputeDerivedStats(state);
-                _changes.MarkDirty(state, inventoryChanged: false);
-            }
-
-            player = state;
-            environment = _environment.Snapshot(_clock.CurrentTick);
-            outcome = this.DescribeEntryLocked(state, position);
-        }
-
-        _outboundSink.SendWorldEnvironment(connectionId, in environment);
-        _codexSender.Resend(player);
-        return outcome;
-    }
-
-    private EnterWorldOutcome DescribeEntryLocked(PlayerState state, Vector2 position) =>
-        new(
-            OpStatus.Ok,
-            state.Session.PlayerNetworkId,
-            this.WorldSeed,
-            GeneratorVersion,
-            this.TileSize,
-            this.Frequency,
-            position.X,
-            position.Y,
-            _clock.CurrentTick,
-            this.TickRate,
-            state.SourceCharacter.Look,
-            state.Session.SelectedHotbarSlot,
-            state.Power,
-            state.Potential,
-            _simulation.Entities.GetHealth(state.Entity).Current,
-            state.Stats.MaxHealth,
-            state.CurrentMana,
-            state.Stats.MaxMana,
-            state.CurrentStamina,
-            state.Stats.MaxStamina,
-            state.Stats.Defense,
-            (byte)state.SourceCharacter.Class,
-            state.SourceCharacter.Flags,
-            (ulong)state.Progression.UnlockedSkillMask,
-            CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression),
-            this.WorldId,
-            this.WorldKind,
-            this.GeneratorKind);
-
-    /// <summary>
     /// Ends every session of the character in this world and returns their connections. Its state stays pending here.
     /// </summary>
     internal List<ulong> EndSessionsOf(Guid characterId)
@@ -1571,7 +1518,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             foreach (ulong connectionId in connections)
             {
-                _ = this.RemovePlayerLocked(connectionId);
+                _ = _departure.RemoveLocked(connectionId);
             }
 
             return connections;
@@ -1592,171 +1539,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            if (_persistence.TryGetPending(_players.Values, characterId, out CharacterRecord? pending))
+            if (_record.TryGetPendingLocked(_players.Values, characterId, out CharacterRecord? pending))
             {
-                this.HandOnLocked(characterId, pending);
+                _record.HandOnLocked(characterId, pending);
             }
         }
-    }
-
-    // What it gave or got here and is not saved yet is saved here together with its own record (ADR-103 D9).
-    private void HandOnLocked(Guid characterId, CharacterRecord? snapshot)
-    {
-        bool exchanged = _persistence.OwesExchange(characterId);
-        _persistence.DiscardPending(characterId);
-        if (snapshot is not null)
-        {
-            _owed.OweUnsaved(snapshot, exchanged);
-        }
-    }
-
-    /// <summary>
-    /// Spawns the record. <paramref name="unsaved"/> says the store does not hold it yet. Answers
-    /// <see cref="OpStatus.Conflict"/> when a newer record waits here to be saved: the caller reads again.
-    /// </summary>
-    internal EnterWorldOutcome Admit(ulong connectionId, CharacterRecord character, CharacterLook? look, bool unsaved)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        CharacterRecord given = character;
-
-        if (look is { } wanted && !character.Look.Equals(wanted) && _tables.Races.Check(in wanted) == CharacterLookStatus.Valid)
-        {
-            character = character with { Look = wanted, UpdatedAtUtc = _time.GetUtcNow() };
-            unsaved = true;
-        }
-
-        EnterWorldOutcome outcome;
-        PlayerState enteredPlayer;
-        WorldEnvironmentSnapshot initialEnvironment;
-        bool joinedNight;
-        bool joinedBloodMoon;
-
-        lock (_gate)
-        {
-            // A commit may have put goods into the waiting record since the caller read it (ADR-103 D9), which gives it
-            // a later time. A character still playing here has no waiting record to lose.
-            bool playing = false;
-            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
-            {
-                playing |= pair.Value.SourceCharacter.Id == given.Id;
-            }
-
-            if (!playing && _persistence.TryGetPending(_players.Values, given.Id, out CharacterRecord? waiting) && waiting is not null &&
-                waiting.UpdatedAtUtc > given.UpdatedAtUtc)
-            {
-                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            }
-
-            if (_players.ContainsConnection(connectionId))
-            {
-                _ = this.RemovePlayerLocked(connectionId);
-            }
-
-            _arenas.Forget(connectionId);
-
-            // Anti-duplication guard: evict any duplicate active session for the same character ID.
-            ulong duplicateConnectionId = 0UL;
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-            {
-                if (kvp.Value.SourceCharacter.Id == character.Id)
-                {
-                    duplicateConnectionId = kvp.Key;
-                    break;
-                }
-            }
-
-            if (duplicateConnectionId != 0UL)
-            {
-                _ = this.RemovePlayerLocked(duplicateConnectionId);
-            }
-
-            // ADR-031: a character saved dead (it logged out before respawning) respawns at the sanctuary with full vitals.
-            bool diedBeforeLogout = character.CurrentHealth <= 0f;
-            bool invalidHubPos = _traits.IsTown && (
-                (character.PositionX == 0f && character.PositionY == 0f) ||
-                _chunkWorld.Generator.SampleTile(
-                    (int)MathF.Floor(character.PositionX / this.TileSize),
-                    (int)MathF.Floor(character.PositionY / this.TileSize)).IsSolid);
-            Vector2 spawnPos = _debugSpawnPosition
-                ?? (diedBeforeLogout || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
-            _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
-            _population.PopulateAround(spawnPos);
-
-            ulong networkId = _ids.Next();
-            Entity entity = _simulation.SpawnNetworkEntity(networkId, spawnPos, DefaultEntityRadius);
-            // Players swim and dive: deep water does not block them (ADR-032 D10); it still blocks land creatures.
-            _simulation.Entities.SetCollider(entity, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, DefaultEntityRadius, default, false, WorldLayers.Player, uint.MaxValue)));
-            _simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
-            _simulation.Entities.SetComponent(entity, default(SpawnAnchorComponent));
-            if (!_traits.IsTown)
-            {
-                _creatures.Spawner.RequestScan();
-            }
-
-            PlayerState playerState = _playerEntry.Admit(
-                connectionId,
-                networkId,
-                entity,
-                ref character,
-                spawnPos,
-                diedBeforeLogout,
-                _debugStartLevel,
-                _debugStatusEffects,
-                out bool refunded,
-                out _);
-            bool completedTraining = _progressionService.TickSkillTraining(playerState, _time.GetUtcNow().ToUnixTimeMilliseconds());
-            _creative.EnforceEntryGameModeLocked(connectionId, playerState);
-            character = playerState.SourceCharacter;
-            _cooldowns.Restore(_cooldownLedger, character.Id, entity, this.TickRate, _time.GetUtcNow());
-            playerState.IsStatsDirty = true;
-            int spawnTileX = (int)MathF.Floor(spawnPos.X / this.TileSize);
-            int spawnTileY = (int)MathF.Floor(spawnPos.Y / this.TileSize);
-            playerState.LastStreamedChunkX = Chunk2D.ToChunkCoord(spawnTileX);
-            playerState.LastStreamedChunkY = Chunk2D.ToChunkCoord(spawnTileY);
-            playerState.LastCodexTileX = spawnTileX;
-            playerState.LastCodexTileY = spawnTileY;
-            BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
-
-            Pets.PetStable.AdmitLocked(playerState, character.Pets);
-            _players.Add(playerState);
-            _settlement.RestoreGoldRoom(playerState);
-            this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
-            _warfield.AttachWarFighterLocked(playerState);
-            _replication.Track(connectionId);
-            _worldBounties.OnPlayerEntered(character.Id);
-            _codexSaver.OnPlayerEnteredLocked(playerState.SourceCharacter.Id);
-            _codex.SeedEntryStateLocked(playerState, spawnBiome);
-            _questService.EnterQuestLocked(playerState);
-            _shrines.SendSnapshotLocked(playerState);
-            enteredPlayer = playerState;
-            if (refunded || diedBeforeLogout || completedTraining || unsaved)
-            {
-                _changes.MarkDirty(playerState, inventoryChanged: false);
-            }
-
-            initialEnvironment = _environment.Snapshot(_clock.CurrentTick);
-            joinedNight = _night.IsNight;
-            joinedBloodMoon = _night.IsBloodMoon;
-            outcome = this.DescribeEntryLocked(playerState, spawnPos);
-        }
-
-        _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
-        _codexLoader.StartHydration(enteredPlayer);
-        _treasure.StartTreasureLoad(connectionId, enteredPlayer);
-        if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
-        {
-            WorldLifecycleEvent ev = new(
-                WorldLifecycleEventKind.PlayerJoined,
-                this.WorldId,
-                IsNight: joinedNight,
-                IsBloodMoon: joinedBloodMoon,
-                PlayerConnectionId: connectionId,
-                PlayerName: character.Name,
-                PlayerLevel: (ushort)_progressionService.Config.GetEquivalentStage(outcome.Power));
-            observer.OnWorldEvent(in ev);
-        }
-
-        return outcome;
     }
 
     /// <inheritdoc/>
@@ -1764,7 +1551,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            return _linger.TryStayLocked(connectionId) || this.RemovePlayerLocked(connectionId);
+            return _linger.TryStayLocked(connectionId) || _departure.RemoveLocked(connectionId);
         }
     }
 
@@ -2095,68 +1882,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         return OpStatus.Ok;
     }
 
-    void ILingerHost.Remove(ulong connectionId) => _ = this.RemovePlayerLocked(connectionId);
-
-    // ADR-124 D5/D7: what belongs to the connection ends now; the character stays as it stands.
-    void ILingerHost.Detach(PlayerState state, ulong connectionId, ulong lingerId)
-    {
-        _playerTrade.RemovePlayerLocked(connectionId);
-        _duels.RemovePlayerLocked(connectionId); // Only an invitation can be open: a fighter never lingers.
-        _survival.WakeLocked(state);
-        state.PendingDirection = default;
-        state.HasPendingInput = false;
-        state.IsPendingSprint = false;
-        state.IsPendingJump = false;
-        state.HasPendingAttack = false;
-        state.PendingPickupLootId = 0UL;
-        state.Build.Clear();
-        state.Fishing = default;
-        _ = EatActionSystem.CancelEat(_simulation, state.Entity, MealInterruptReason.Cancelled);
-        state.EatingSlot = -1;
-        if (_simulation.Entities.HasVelocity(state.Entity))
-        {
-            _simulation.Entities.GetVelocity(state.Entity).Linear = default;
-            _simulation.MarkDirty(state.Entity, EntityDirtyMask.Velocity);
-        }
-
-        _furnaces.RemoveViewerLocked(connectionId);
-        _chests.RemoveViewerLocked(connectionId);
-        _replication.Untrack(connectionId);
-        _chunkWorld.ReleaseStream(connectionId);
-        _chunkWorld.UpdateAroundPosition(
-            _simulation.Entities.GetTransform(state.Entity).Position, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: lingerId);
-    }
-
-    private bool RemovePlayerLocked(ulong connectionId)
-    {
-        // ADR-059: a trade in progress is cancelled while the player is still listed; nothing has moved yet.
-        _playerTrade.RemovePlayerLocked(connectionId);
-        // ADR-084: the duel ends, and both are restored, before the character is snapshotted.
-        _duels.RemovePlayerLocked(connectionId);
-        if (!_players.TryRemove(connectionId, out PlayerState? state))
-        {
-            return false;
-        }
-
-        // Leaving stands the player up first, so a sleeper's Rested buff is in the record.
-        _survival.WakeLocked(state);
-        _cooldowns.Keep(_cooldownLedger, state.SourceCharacter.Id, state.Entity, this.TickRate, _time.GetUtcNow());
-        _persistence.SnapshotOnLeave(state);
-        _owed.Replace(state.SourceCharacter);
-        // After the snapshot: it must hold the values from before the war (ADR-097).
-        this.War?.Fighters.RemoveLocked(state);
-        _treasure.LeaveTreasureLocked(state.SourceCharacter.Id);
-        _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
-        _codexSaver.OnPlayerRemovedLocked(state);
-        _petSpawner.RemoveLocked(state);
-        _furnaces.RemoveViewerLocked(connectionId);
-        _chests.RemoveViewerLocked(connectionId);
-        _replication.Untrack(connectionId);
-        _chunkWorld.ReleaseStream(connectionId);
-        _simulation.DespawnEntity(state.Entity);
-        return true;
-    }
-
     /// <summary>Captures a fresh character snapshot, removes the player from this world, and reports their departure coordinates (ADR-050).</summary>
     public bool TrySnapshotAndLeaveForTransfer(
         ulong connectionId,
@@ -2168,69 +1893,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
-            {
-                snapshot = null;
-                leaveX = 0f;
-                leaveY = 0f;
-                return false;
-            }
-
-            // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known. So does
-            // a world that still has to save them with their plots.
-            if (_travel.IsRecordHeld(state))
-            {
-                snapshot = null;
-                leaveX = 0f;
-                leaveY = 0f;
-                return false;
-            }
-
-            // Entering a world revives, so the dead leave only by respawning (ADR-031). Asked under the same lock as the
-            // removal: a hit on the tick cannot land in between.
-            if (refuseDead && state.IsDead)
-            {
-                snapshot = null;
-                leaveX = 0f;
-                leaveY = 0f;
-                return false;
-            }
-
-            // An operator's move calls the duel off; leaving the world would lose it.
-            if (cancelDuel)
-            {
-                _duels.CancelLocked(state);
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            leaveX = pos.X;
-            leaveY = pos.Y;
-            Guid charId = state.SourceCharacter.Id;
-
-            if (!this.RemovePlayerLocked(connectionId))
-            {
-                snapshot = null;
-                return false;
-            }
-
-            // ADR-095: moving out of the tower ends the run; only a disconnect keeps it for a while.
-            if (_traits.IsTower)
-            {
-                _arenas.Forget(connectionId);
-                _tower.AbandonTowerRunLocked(charId);
-            }
-
-            // ADR-106 D7: likewise out of a rift, which is leaving the run.
-            if (_traits.IsRift)
-            {
-                _arenas.Forget(connectionId);
-                _rift.AbandonRiftLocked(charId);
-            }
-
-            _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
-            this.HandOnLocked(charId, snapshot);
-
-            return snapshot is not null;
+            bool left = _transferExit.TryLeaveLocked(connectionId, out snapshot, out Vector2 position, cancelDuel, refuseDead);
+            leaveX = position.X;
+            leaveY = position.Y;
+            return left;
         }
     }
 
@@ -2430,13 +2096,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come
     // from the host configuration (Debug builds only), never from a client packet.
 
-    // Where every character enters the world while a debug spawn override is active.
-    private Vector2? _debugSpawnPosition;
-
-    private ushort _debugStartLevel; // minimum level of entering characters (CARBON_DEBUG_START_LEVEL)
-
-    private string _debugStatusEffects = string.Empty; // effects of entering characters (CARBON_DEBUG_STATUS_EFFECTS)
-
     /// <summary>Gets the forced debug spawn position, if a debug override set one.</summary>
     internal Vector2? DebugSpawnPosition
     {
@@ -2444,7 +2103,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             lock (_gate)
             {
-                return _debugSpawnPosition;
+                return _debugArrival.SpawnPosition;
             }
         }
     }
@@ -2474,7 +2133,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 (spawnX, spawnY) = DebugSpawnResolver.Resolve(procGen, _chunkWorld.SpawnTile, overrides, out movesSpawn);
                 if (movesSpawn)
                 {
-                    _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
+                    _debugArrival.SpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
                 }
             }
             else if (overrides.SpawnTile is (int tileX, int tileY))
@@ -2482,11 +2141,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 // A hand-crafted hub (Skyhaven, ADR-050) has no biomes or villages to search, but an exact tile still works.
                 (spawnX, spawnY) = (tileX, tileY);
                 movesSpawn = true;
-                _debugSpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
+                _debugArrival.SpawnPosition = new Vector2((spawnX + 0.5f) * this.TileSize, (spawnY + 0.5f) * this.TileSize);
             }
 
-            _debugStartLevel = overrides.StartLevel ?? 0;
-            _debugStatusEffects = overrides.StatusEffects;
+            _debugArrival.StartLevel = overrides.StartLevel ?? 0;
+            _debugArrival.StatusEffects = overrides.StatusEffects;
             if (overrides.StartHour is float hour)
             {
                 // The clock is a pure function of the tick (WorldProgression), so the start hour is a tick offset.

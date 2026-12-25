@@ -74,8 +74,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
-    IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    ILingerHost
+    IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
     private readonly FastTravelService _fastTravel;
     private readonly TravelRules _travel;

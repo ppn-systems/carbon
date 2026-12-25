@@ -1,0 +1,31 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Persistence;
+using Carbon.Maps.Biomes;
+
+namespace Carbon.Application.World.Players;
+
+/// <summary>Makes an arrived player part of the world, in this order. Under the world lock.</summary>
+internal sealed class PlayerJoining(
+    PlayerRestore restore,
+    PlayerExploration exploration,
+    PlayerRegistration registration,
+    PlayerGreeting greeting,
+    CharacterChanges changes)
+{
+    /// <summary>Joins the player; a change made on the way in, or before it, is saved.</summary>
+    public void JoinLocked(ulong connectionId, PlayerState state, Vector2 position, bool unsaved)
+    {
+        bool completedTraining = restore.RestoreLocked(connectionId, state);
+        CharacterRecord character = state.SourceCharacter;
+        BiomeKind biome = exploration.SettleLocked(state, position);
+        registration.RegisterLocked(connectionId, state, character);
+        greeting.GreetLocked(state, biome);
+        if (unsaved || completedTraining)
+        {
+            changes.MarkDirty(state, inventoryChanged: false);
+        }
+    }
+}

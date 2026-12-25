@@ -21,6 +21,26 @@ internal sealed class PlayerExploration(
     WorldPopulation population,
     float tileSize)
 {
+    /// <summary>
+    /// Takes where a player enters as already explored and streamed, and answers the ground there. Under the world lock.
+    /// </summary>
+    public BiomeKind SettleLocked(PlayerState state, Vector2 position)
+    {
+        int tileX = (int)MathF.Floor(position.X / tileSize);
+        int tileY = (int)MathF.Floor(position.Y / tileSize);
+        this.MarkStreamedLocked(state, position);
+        state.LastCodexTileX = tileX;
+        state.LastCodexTileY = tileY;
+        return chunkWorld.GetTileAtWorld(tileX, tileY).Biome;
+    }
+
+    /// <summary>Takes the chunks around <paramref name="position"/> as streamed. Under the world lock.</summary>
+    public void MarkStreamedLocked(PlayerState state, Vector2 position)
+    {
+        state.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / tileSize));
+        state.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / tileSize));
+    }
+
     /// <summary>Follows one player to where they stand now. Call under the world lock.</summary>
     public void StepLocked(PlayerState observer, Vector2 position)
     {
