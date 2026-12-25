@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Trading;
 using Carbon.Maps.Settlements.Buildings;
 
-namespace Carbon.Economy.Trading;
+namespace Carbon.Economy.Settlements;
 
 /// <summary>One villager a settlement has: who, where, how they walk and what they sell.</summary>
 public readonly record struct SettlementPost

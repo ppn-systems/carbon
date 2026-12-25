@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Settlements;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;

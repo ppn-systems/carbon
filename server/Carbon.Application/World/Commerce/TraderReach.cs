@@ -25,19 +25,22 @@ internal sealed class TraderReach
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly WorldTables _tables;
     private readonly TimeProvider _time;
+    private readonly Func<ulong, int> _stageOf;
 
     public TraderReach(
         PlayerRegistry players,
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actors,
         WorldTables tables,
-        TimeProvider time)
+        TimeProvider time,
+        Func<ulong, int> stageOf)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _actors = actors ?? throw new ArgumentNullException(nameof(actors));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _stageOf = stageOf ?? throw new ArgumentNullException(nameof(stageOf));
     }
 
     public OpStatus TryResolve(ulong connectionId, ulong traderNetworkId, out TraderAtCounter counter)
@@ -74,7 +77,12 @@ internal sealed class TraderReach
         }
 
         counter = new TraderAtCounter(
-            state, economy, new TraderIdentity(meta.TraderKey, meta.TraderProfileId, meta.TraderStyle), traderNetworkId, meta.DepartsAtUnixSeconds);
+            state,
+            economy,
+            new TraderIdentity(meta.TraderKey, meta.TraderProfileId, meta.TraderStyle),
+            traderNetworkId,
+            meta.DepartsAtUnixSeconds,
+            (ushort)Math.Clamp(_stageOf(state.Power), 1, economy.Config.MaxLevel));
         return OpStatus.Ok;
     }
 }

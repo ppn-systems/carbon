@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Settlements;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -16,7 +17,6 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Seasons;
-using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

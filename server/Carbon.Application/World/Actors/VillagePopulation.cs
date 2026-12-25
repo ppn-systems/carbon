@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Settlements;
 using Carbon.Maps.Data;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Economy.Trading;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;

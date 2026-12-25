@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Economy.Trading;
+namespace Carbon.Economy.Settlements;
 
 /// <summary>Where a post stands in a village that lacks its building.</summary>
 /// <param name="X">Tiles from the settlement's centre.</param>

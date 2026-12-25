@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Economy.Trading;
+namespace Carbon.Economy.Settlements;
 
 /// <summary>How the tile of a <see cref="SettlementPost"/> is found.</summary>
 public enum PostPlace : byte

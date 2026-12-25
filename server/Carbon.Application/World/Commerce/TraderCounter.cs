@@ -104,7 +104,7 @@ internal sealed class TraderCounter
             lines,
             epoch,
             expectedGold,
-            _stock.PriceStage(in counter),
+            counter.PriceStage,
             Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity),
             _clock.CurrentTick);
         return this.Finish(bought, in counter, before);

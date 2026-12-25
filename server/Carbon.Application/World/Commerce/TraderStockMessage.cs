@@ -21,14 +21,12 @@ internal sealed class TraderStockMessage
     private readonly TraderBook _book;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
-    private readonly Func<ulong, int> _stageOf;
 
-    public TraderStockMessage(TraderBook book, OutboundTickBuffer outbound, TimeProvider time, Func<ulong, int> stageOf)
+    public TraderStockMessage(TraderBook book, OutboundTickBuffer outbound, TimeProvider time)
     {
         _book = book ?? throw new ArgumentNullException(nameof(book));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _time = time ?? throw new ArgumentNullException(nameof(time));
-        _stageOf = stageOf ?? throw new ArgumentNullException(nameof(stageOf));
     }
 
     /// <summary>Maps a profile id to its wire kind.</summary>
@@ -45,10 +43,6 @@ internal sealed class TraderStockMessage
         _ => TraderKind.General,
     };
 
-    /// <summary>Gets the stage the price bands read, the same for the quote and the purchase.</summary>
-    public ushort PriceStage(in TraderAtCounter counter) =>
-        (ushort)Math.Clamp(_stageOf(counter.Player.Power), 1, counter.Economy.Config.MaxLevel);
-
     /// <summary>Queues the trader's stock as it is now for the player at the counter.</summary>
     public OpStatus Queue(in TraderAtCounter counter)
     {
@@ -60,7 +54,7 @@ internal sealed class TraderStockMessage
             economy.Prices,
             trader,
             _time.GetUtcNow().ToUnixTimeSeconds(),
-            this.PriceStage(in counter),
+            counter.PriceStage,
             offers,
             out long epoch,
             out int secondsToRestock);

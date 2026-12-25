@@ -37,6 +37,7 @@ namespace Carbon.Host.Tests;
 /// <summary>
 /// Who stands where in a settlement, what each trader shows and what each refusal answers, recorded before the trade and
 /// the villagers were split into parts. A difference is a change of behaviour, the order of network ids included.
+/// After an intended change of shipped numbers, record anew: copy the file a failing case names over the one in Recordings/.
 /// </summary>
 public sealed class TradingRecordingTests
 {
@@ -320,7 +321,7 @@ public sealed class TradingRecordingTests
         }
     }
 
-    // The recording is read from the test's output. To record anew, copy the file this writes over the one in Recordings/.
+    // The recording is read from the test's output.
     private static void Verify(string name, StringBuilder actual)
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Recordings", name + ".txt");

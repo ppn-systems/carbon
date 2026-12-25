@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Trading;
 using System;
 using Carbon.Economy.Auction;
 using Carbon.Maps.Landmarks;
@@ -7,7 +8,7 @@ using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 
-namespace Carbon.Economy.Trading;
+namespace Carbon.Economy.Settlements;
 
 /// <summary>
 /// Who lives where (ADR-025): the posts of each kind of settlement, in the order they are filled, and the posts that stand

@@ -477,9 +477,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Doors = _shutdownDoors,
         };
         TraderBook traderBook = new(_entropy.TraderStockKey);
-        TraderStockMessage traderStockMessage = new(traderBook, _outbound, _time, this.StageOf);
+        TraderStockMessage traderStockMessage = new(traderBook, _outbound, _time);
         TraderCounter traderCounter = new(
-            new TraderReach(_players, _simulation, _actorsByNetworkId, _tables, _time),
+            new TraderReach(_players, _simulation, _actorsByNetworkId, _tables, _time, this.StageOf),
             traderBook, traderStockMessage, _outbound, _clock, _time, s => _changes.MarkDirty(s));
         _trade = new TradeService(traderCounter, this.IsBagLocked);
         _traderSales = new TraderSalesLedger(traderBook, dependencies.TraderStock);
