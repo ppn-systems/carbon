@@ -28,6 +28,7 @@ using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -116,7 +117,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "repair_tester").ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
+        RepairSession repair = new(Outbox.Over(tcp), text => notice = text, static _ => { });
         Stopwatch clock = new();
 
         for (int i = 0; i < Attempts && repair.LastResult.Status != OpStatus.RateLimited; i++)
@@ -164,7 +165,7 @@ public sealed class RequestRejectionTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
+        RepairSession repair = new(Outbox.Over(tcp), text => notice = text, static _ => { });
         Stopwatch clock = Stopwatch.StartNew();
 
         repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue();
@@ -251,18 +252,19 @@ public sealed class RequestRejectionTests
             SessionTransportRegistry registry = new();
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();
-            HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
+            HostRuntimeOptions file = new();
+            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                WorldSeed = options.WorldSeed,
-                TileSize = options.TileSize,
-                Frequency = options.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            NetworkApplication app = Startup.Build(options, auth, world, registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth, world, registry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
             return new LiveHost(root, database, auth, app, world, tcpPort);
         }

@@ -35,6 +35,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -96,7 +97,7 @@ public sealed class MenuDrawTests : IDisposable
     public void ServerBrowser_DrawsTheListTheFormsAndTheDeleteQuestion(int servers)
     {
         using MenuFlow flow = this.Flow(servers);
-        flow.SelectedServer = flow.Servers.Servers[^1];
+        flow.Target.SelectedServer = flow.Servers.Servers[^1];
         using ServerSelectScene scene = new(flow);
         this.Show(scene);
 
@@ -109,7 +110,7 @@ public sealed class MenuDrawTests : IDisposable
         this.Frame(scene);
         scene.EnterAddMode();
         this.Frame(scene);
-        scene.EnterEditMode(flow.SelectedServer);
+        scene.EnterEditMode(flow.Target.SelectedServer);
         this.Frame(scene);
         scene.EnterDirectConnectMode();
         this.Frame(scene);
@@ -226,15 +227,17 @@ public sealed class MenuDrawTests : IDisposable
         FileUserServerStore store = new(Path.Combine(_dir, "user_servers.ini"));
         ServerDirectory directory = ServerDirectory.FromIni(IniDocument.Parse(ini), "10.0.0.1", 57207, store.Load(), store);
         _ = directory.AddUserServer("Mine", "10.9.9.9", 57207);
-        return new MenuFlow(
-            Substitute.For<IWorldSession>(),
-            new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false },
-            new Camera2D(Width, Height),
-            Substitute.For<IRememberedAccountStore>(),
-            directory,
-            Substitute.For<IServerProbe>(),
-            worlds: _worlds,
-            loadProfileSettings: static () => new UiSettings { Language = "en" });
+        return new MenuFlowBuilder
+        {
+            Session = Substitute.For<IWorldSession>(),
+            Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false },
+            Camera = new Camera2D(Width, Height),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = directory,
+            Probe = Substitute.For<IServerProbe>(),
+            Worlds = _worlds,
+            LoadProfileSettings = static () => new UiSettings { Language = "en" },
+        }.Build();
     }
 
     private BitmapFont Font(float scale)

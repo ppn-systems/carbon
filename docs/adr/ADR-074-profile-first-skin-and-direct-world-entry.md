@@ -26,7 +26,7 @@ Having a 4-slot `CharacterSelectScene` after Singleplayer world loading or Multi
    - `ProfileScene` provides the 4-direction live hero turntable (`CharacterStagePreview`), Hero Name input (`CharacterNameRules`), Race/Body/Appearance pickers driven by `races.json`, Randomize, Save, and Cancel.
 3. **D3 — Direct World Entry & Retirement of 4-Slot Roster UI**:
    - Retire `CharacterSelectScene`, `CharacterRoster`, `CharacterRosterRequests`, `CharacterCreatorPanel`, and `CharacterSelectLayout`.
-   - `MenuFlow.EnterWorldWithProfileAsync` resolves the player's saved profile, auto-creates the account's single character when none exists, or enters the existing character immediately from `WorldLoadingScene`, `LoginScene`, `RegisterScene`, and `StartScene` auto sign-in.
+   - `HeroWorldEntry.EnterAsync` (the menu flow's way into the world) resolves the player's saved profile, auto-creates the account's single character when none exists, or enters the existing character immediately from `WorldLoadingScene`, `LoginScene`, `RegisterScene`, and `StartScene` auto sign-in.
 4. **D4 — Automatic Skin Sync on World Entry**:
    - Extend `C2S.CharacterSelect` with optional `HasLook`, `RaceId`, `BodyType`, and `AppearanceOptions` fields (`SerializeOrder(1..4)`).
    - `IdentityHandlers.HandleCharacterSelectAsync` invokes `IAuthService.ApplyCharacterLookAsync`, validating the submitted `CharacterLook` against the server's `races.json` and persisting any change to `characters.appearance` via `CharacterStoreSql.UpdateSql` before entering the world.

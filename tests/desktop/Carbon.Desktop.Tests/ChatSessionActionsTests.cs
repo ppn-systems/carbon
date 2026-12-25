@@ -101,8 +101,14 @@ public sealed class ChatSessionActionsTests : IDisposable
         window.Input.Returns(input);
         using ISceneDirector scenes = Substitute.For<ISceneDirector>();
         SceneContext context = new(window, new Camera2D(1280f, 720f), scenes);
-        using MenuFlow flow = new(_fake, new DesktopOptions(), new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _fake,
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+        }.Build();
         using WorldGameplayScene scene = new(flow);
         scene.Load(context);
         scene.Enter(context);

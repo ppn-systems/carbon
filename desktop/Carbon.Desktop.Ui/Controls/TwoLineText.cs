@@ -53,11 +53,11 @@ internal static class TwoLineText
     {
         if (centered)
         {
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in box, box.Width, color, UiPalette.TextOutline, scale);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, text, in box, box.Width, color, UiPalette.TextOutline, scale);
         }
         else
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text, new Vector2(box.X, box.Y), box.Width, color, UiPalette.TextOutline, scale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, text, new Vector2(box.X, box.Y), box.Width, color, UiPalette.TextOutline, scale);
         }
     }
 }

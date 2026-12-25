@@ -223,8 +223,38 @@ public sealed class StoreRoundTripTests
         await stores.Bounties.DeleteBeforeDayAsync(20).ConfigureAwait(true);
 
         using PersistenceStores restarted = database.Open();
-        (await restarted.Bounties.LoadByCharacterDayAsync(character, 19).ConfigureAwait(true)).Should().BeEmpty();
-        (await restarted.Bounties.LoadByCharacterDayAsync(character, 20).ConfigureAwait(true)).Should().Equal(latest);
+        (await restarted.Bounties.LoadBoardAsync(character, 20).ConfigureAwait(true)).Should().Equal(latest);
+        await restarted.Bounties.UpsertAsync(latest with { State = BountySlotState.Available }).ConfigureAwait(true);
+        (await restarted.Bounties.LoadBoardAsync(character, 19).ConfigureAwait(true)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task BountyStore_Expiry_KeepsTheWholeBoardThatHoldsAContract(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        Guid character = await CharacterAsync(stores).ConfigureAwait(true);
+        BountyProgressRecord[] held =
+        [
+            new(character, 5, 0, BountySlotState.Available, 0),
+            new(character, 5, 2, BountySlotState.Accepted, 3),
+            new(character, 5, 255, BountySlotState.Available, 2),
+        ];
+        foreach (BountyProgressRecord row in held)
+        {
+            await stores.Bounties.UpsertAsync(row).ConfigureAwait(true);
+        }
+
+        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 4, 1, BountySlotState.Available, 0)).ConfigureAwait(true);
+        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 6, 1, BountySlotState.Available, 0)).ConfigureAwait(true);
+        await stores.Bounties.DeleteBeforeDayAsync(int.MaxValue).ConfigureAwait(true);
+
+        using PersistenceStores restarted = database.Open();
+        (await restarted.Bounties.LoadBoardAsync(character, 6).ConfigureAwait(true)).Should().Equal(held);
+        await restarted.Bounties.UpsertAsync(held[1] with { State = BountySlotState.Available }).ConfigureAwait(true);
+        (await restarted.Bounties.LoadBoardAsync(character, 6).ConfigureAwait(true)).Should().BeEmpty();
+        (await restarted.Bounties.LoadBoardAsync(character, 4).ConfigureAwait(true)).Should().BeEmpty();
     }
 
     [Theory]

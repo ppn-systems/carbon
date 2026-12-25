@@ -365,8 +365,8 @@ internal sealed class ModsScene : MenuScene
             "settings.mods_selected_header",
             new TextArg("count", _packs.Chosen.Count));
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, availHeader, in _availableHeaderRect, UiPalette.TextWarm, black, 0.98f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, selHeader, in _selectedHeaderRect, UiPalette.TextWarm, black, 0.98f);
+        UiText.DrawCenteredText(spriteBatch, font, availHeader, in _availableHeaderRect, UiPalette.TextWarm, black, 0.98f);
+        UiText.DrawCenteredText(spriteBatch, font, selHeader, in _selectedHeaderRect, UiPalette.TextWarm, black, 0.98f);
 
         this.DrawColumnTexts(spriteBatch, font, _availableList, _packs.Available, in _availableListRect, _packs.AvailableEmptyText);
         this.DrawColumnTexts(spriteBatch, font, _chosenList, _packs.Chosen, in _selectedListRect, _packs.ChosenEmptyText);
@@ -384,7 +384,7 @@ internal sealed class ModsScene : MenuScene
         if (packs.Count == 0)
         {
             RectangleF empty = new(column.X + 18f, column.Y + 24f, column.Width - 36f, 60f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, emptyText, in empty, empty.Width - 16f, UiPalette.TextMuted, UiPalette.TextOutline, 0.90f);
             return;
         }
@@ -460,28 +460,7 @@ internal sealed class ModsScene : MenuScene
             return;
         }
 
-        this.SetStatus(Describe(leftOut), true);
-    }
-
-    /// <summary>Names the first pack of <paramref name="leftOut"/> and why, and how many more there are.</summary>
-    internal static string Describe(IReadOnlyList<ModLeftOut> leftOut)
-    {
-        string key = leftOut[0].Reason switch
-        {
-            ModLeftOutReason.NoManifest => "settings.mods_left_out_manifest",
-            ModLeftOutReason.DuplicateId => "settings.mods_left_out_duplicate",
-            ModLeftOutReason.MissingDependency => "settings.mods_left_out_dependency",
-            ModLeftOutReason.DependencyCycle => "settings.mods_left_out_cycle",
-            ModLeftOutReason.UnreadableSettings => "settings.mods_left_out_settings",
-            ModLeftOutReason.Broken or _ => "settings.mods_left_out_broken",
-        };
-        string line = GameText.Format(key, new TextArg("pack", leftOut[0].Pack), new TextArg("detail", leftOut[0].Detail));
-        if (leftOut.Count > 1)
-        {
-            line = GameText.Format("settings.mods_left_out_more", new TextArg("line", line), new TextArg("count", leftOut.Count - 1));
-        }
-
-        return line;
+        this.SetStatus(LeftOutWording.Describe(leftOut), true);
     }
 
     private void ReloadMods()
@@ -557,7 +536,7 @@ internal sealed class ModsScene : MenuScene
             }
 
             _modState.MarkSaved();
-            this.Flow.ReloadLocalModAssets();
+            this.Flow.Mods.ReloadLocalModAssets();
         }
 
         ChangeTo(context, _back);

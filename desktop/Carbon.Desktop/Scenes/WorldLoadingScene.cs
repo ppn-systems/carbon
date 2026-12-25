@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -300,11 +298,11 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         ColorRgba black = UiPalette.TextOutline;
         string heading = GameText.Get("world_loading.loading_terrain");
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, heading, in _titleRect, UiPalette.TextPrimary, black, 1.15f);
+        UiText.DrawCenteredText(spriteBatch, font, heading, in _titleRect, UiPalette.TextPrimary, black, 1.15f);
 
         int pct = Math.Clamp((int)MathF.Round(_displayProgress * 100f), 0, 100);
         string pctLabel = _percentText.Format("world_loading.percent", new TextArg("value", pct));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pctLabel, in _percentRect, UiPalette.TextWarm, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, pctLabel, in _percentRect, UiPalette.TextWarm, black, 1f);
 
         if (this.HasFailed)
         {
@@ -322,7 +320,7 @@ internal sealed class WorldLoadingScene : MenuScene
                 ? "world_loading.entering"
                 : "world_loading.joining";
         RectangleF status = this.MessageLine(0);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in status, UiPalette.TextMuted, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in status, UiPalette.TextMuted, black, 1f);
     }
 
     /// <summary>Breaks <paramref name="message"/> onto the lines under the square, as a failure shows it.</summary>
@@ -340,11 +338,11 @@ internal sealed class WorldLoadingScene : MenuScene
     internal static void DrawMessage(SpriteBatch spriteBatch, BitmapFont font, HudTwoLineText lines, string message, RectangleF line, ColorRgba outline)
     {
         FitError(lines, font, message);
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.First, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, lines.First, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
         if (lines.Second.Length > 0)
         {
             line = line with { Y = line.Y + MessageLineHeight };
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.Second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, lines.Second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
         }
     }
 
@@ -392,14 +390,12 @@ internal sealed class WorldLoadingScene : MenuScene
 
         if (outcome.Succeeded && outcome.UpdatedWorld is { } updatedWorld)
         {
-            this.Flow.IsSingleplayer = true;
-            this.Flow.ActiveLocalWorld = updatedWorld;
+            this.Flow.Target.PlayLocally(updatedWorld);
             _phaseCode = (int)LoadingPhase.Finalizing;
         }
         else if (!outcome.Canceled)
         {
-            this.Flow.IsSingleplayer = false;
-            this.Flow.ActiveLocalWorld = null;
+            this.Flow.Target.LeaveLocalWorld();
             _errorMessage = outcome.ErrorMessage;
             _phaseCode = (int)LoadingPhase.Failed;
         }
@@ -422,11 +418,11 @@ internal sealed class WorldLoadingScene : MenuScene
             }
 
             _phaseCode = (int)LoadingPhase.EnteringWorld;
-            (bool entered, string enterMsg) = await this.Flow.EnterWorldWithProfileAsync(ct).ConfigureAwait(false);
-            if (!entered)
+            WorldEntryOutcome entry = await this.Flow.Hero.EnterAsync(ct).ConfigureAwait(false);
+            if (!entry.Succeeded)
             {
                 _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-                return new LaunchOutcome(false, null, enterMsg, false);
+                return new LaunchOutcome(false, null, entry.Message, false);
             }
 
             return new LaunchOutcome(true, updated, string.Empty, false);
@@ -455,16 +451,8 @@ internal sealed class WorldLoadingScene : MenuScene
         {
             await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
             _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, this.DescribeStartFailure(), false);
+            return new LaunchOutcome(false, null, LocalStartFailure.Describe(this.Flow.Options.ResolveEffectiveModsDirectory()), false);
         }
-    }
-
-    // The local server refuses a bad pack and only stops, so the pack is looked for here to name it.
-    private string DescribeStartFailure()
-    {
-        List<ModLeftOut> leftOut = [];
-        _ = ModDiscovery.DiscoverAvailable(this.Flow.Options.ResolveEffectiveModsDirectory(), leftOut);
-        return leftOut.Count > 0 ? ModsScene.Describe(leftOut) : GameText.Get("singleplayer.error.start_failed");
     }
 
     // Only the order of the list depends on it: a world that cannot be written still opens.
@@ -477,7 +465,7 @@ internal sealed class WorldLoadingScene : MenuScene
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"[Singleplayer] Could not write the world: {ex.Message}");
-            this.Flow.Tell(GameText.Get("singleplayer.status.save_failed"));
+            this.Flow.Notice.Tell(GameText.Get("singleplayer.status.save_failed"));
             return _world;
         }
     }

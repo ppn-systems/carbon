@@ -161,20 +161,20 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
 
-        _ = _flow.PollModAssetRefresh();
+        _ = _flow.Mods.PollModAssetRefresh();
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options, _flow.GetOrLoadVectorArt(), _flow.ModAssets);
-        _appliedModAssetsVersion = _flow.ModAssetsVersion;
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options, _flow.Mods.VectorArt.Value, _flow.Mods.Roots);
+        _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
         _hudState = new HudUiState
         {
-            IsSingleplayer = _flow.IsSingleplayer,
-            LocalCheatsEnabled = _flow.IsSingleplayer && _flow.ActiveLocalWorld?.AllowCheats == true,
-            LocalCheatsUsed = _flow.IsSingleplayer && (_flow.ActiveLocalWorld?.CheatsUsed == true || _flow.ActiveLocalWorld?.AllowCheats == true),
+            IsSingleplayer = _flow.Target.IsSingleplayer,
+            LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
+            LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
         _hudRenderer = new HudOverlayRenderer(context.Device, _options.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui)
         {
-            PlayPlace = _flow.PlayPlace,
+            PlayPlace = _flow.Target.PlayPlace,
             Window = _flow.Window,
         };
         if (_flow.Audio is not null)
@@ -294,11 +294,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
-        _ = _flow.PollModAssetRefresh();
-        if (_appliedModAssetsVersion != _flow.ModAssetsVersion)
+        _ = _flow.Mods.PollModAssetRefresh();
+        if (_appliedModAssetsVersion != _flow.Mods.ModAssetsVersion)
         {
-            _appliedModAssetsVersion = _flow.ModAssetsVersion;
-            _worldRenderer.ReloadModAssets(_flow.ModAssets, _flow.GetOrLoadVectorArt());
+            _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
+            _worldRenderer.ReloadModAssets(_flow.Mods.Roots, _flow.Mods.VectorArt.Value);
             _hudRenderer.UpdateVectorArt(_worldRenderer.VectorArt);
         }
 
@@ -636,7 +636,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     }
 
     /// <summary>Gets whether the screen says the local world is being saved: leaving it has taken over a second.</summary>
-    internal bool IsShowingSavingNotice => _pendingLogoutTask is not null && _flow.IsSingleplayer && _pendingLogoutSeconds > 1f;
+    internal bool IsShowingSavingNotice => _pendingLogoutTask is not null && _flow.Target.IsSingleplayer && _pendingLogoutSeconds > 1f;
 
     private void RenderPendingLogout(SceneContext context, SpriteBatch spriteBatch)
     {
@@ -649,7 +649,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth, context.WindowHeight));
         RectangleF screen = new(0f, 0f, context.WindowWidth, context.WindowHeight);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch, _hudRenderer.Font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
         spriteBatch.End();
     }
@@ -687,7 +687,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private void FlushSessionFeeds()
     {
-        if (_flow.TakeNotice() is { } fileNotice)
+        if (_flow.Notice.Take() is { } fileNotice)
         {
             _hudRenderer!.PushNotification(fileNotice, NoticeTone.Warning);
         }

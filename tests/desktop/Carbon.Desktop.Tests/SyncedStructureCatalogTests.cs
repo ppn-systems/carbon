@@ -9,14 +9,16 @@ using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Settlements;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 
@@ -31,7 +33,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
 
             session.BuildReachTiles.Should().Be(4f, "structures.json placementReachTiles");
             session.PreviewPlacement(0, 0, StructureKind.Workbench, StructureRotation.North, out int width, out int height);
@@ -59,11 +61,11 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            Action early = () => session.CreateWorldGenerator(1337UL);
+            Action early = () => session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
             early.Should().Throw<InvalidOperationException>("villages are not planned from a catalog the server did not send");
 
-            session.ApplyConfigCatalog(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
-            ProceduralWorldGenerator generator = session.CreateWorldGenerator(1337UL);
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
+            ProceduralWorldGenerator generator = session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
 
             generator.Seed.Should().Be(1337UL);
             generator.Structures.Rules.PlacementReachTiles.Should().Be(7, "the generator plans with the synced structures.json");
@@ -76,9 +78,9 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
 
-            IWorldGenerator generator = session.CreateZoneGenerator(
+            IWorldGenerator generator = session.Feature<ZoneWorldSession>().CreateZoneGenerator(
                 WorldGeneratorFactory.WarfieldKind,
                 1337UL,
                 ProceduralWorldGenerator.DefaultFrequency,
@@ -96,9 +98,9 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
 
-            IWorldGenerator generator = session.CreateZoneGenerator(
+            IWorldGenerator generator = session.Feature<ZoneWorldSession>().CreateZoneGenerator(
                 kind,
                 1337UL,
                 ProceduralWorldGenerator.DefaultFrequency,
@@ -115,14 +117,14 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            session.ApplyConfigCatalog(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
 
-            ProceduralWorldGenerator world = session.CreateWorldGenerator(1337UL);
-            session.CreateWorldGenerator(1337UL).Should().BeSameAs(world);
-            session.CreateWorldGenerator(42UL).Should().NotBeSameAs(world, "another world gets its own generator");
+            ProceduralWorldGenerator world = session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
+            session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL).Should().BeSameAs(world);
+            session.Feature<ZoneWorldSession>().CreateWorldGenerator(42UL).Should().NotBeSameAs(world, "another world gets its own generator");
 
-            session.ApplyConfigCatalog(Catalog(2, ServerTuned(reachTiles: 5, workbenchWidth: 3)));
-            ProceduralWorldGenerator resynced = session.CreateWorldGenerator(1337UL);
+            session.Feature<GameConfigSession>().Apply(Catalog(2, ServerTuned(reachTiles: 5, workbenchWidth: 3)));
+            ProceduralWorldGenerator resynced = session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
             resynced.Should().NotBeSameAs(world, "a new structures.json plans villages differently");
             resynced.Structures.Rules.PlacementReachTiles.Should().Be(5);
         }
@@ -134,7 +136,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            session.ApplyConfigCatalog(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
 
             session.BuildReachTiles.Should().Be(7f);
             session.PreviewPlacement(0, 0, StructureKind.Workbench, StructureRotation.North, out int width, out int height);
@@ -148,12 +150,12 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            session.ApplyConfigCatalog(Catalog(1, ShippedJson()));
-            session.ApplyConfigCatalog(Catalog(2, ServerTuned(reachTiles: 6, workbenchWidth: 2)));
+            session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
+            session.Feature<GameConfigSession>().Apply(Catalog(2, ServerTuned(reachTiles: 6, workbenchWidth: 2)));
             session.BuildReachTiles.Should().Be(6f, "a newer manifest replaces the catalog");
 
-            session.ApplyConfigCatalog(Catalog(3, "{\"structures\": 5}"));
-            session.ApplyConfigCatalog(new ConfigCatalog(4, []));
+            session.Feature<GameConfigSession>().Apply(Catalog(3, "{\"structures\": 5}"));
+            session.Feature<GameConfigSession>().Apply(new ConfigCatalog(4, []));
             session.BuildReachTiles.Should().Be(6f, "an invalid or missing document keeps the last valid one");
         }
     }
@@ -175,11 +177,11 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            FluentActions.Invoking(() => session.CreateWorldGenerator(42UL)).Should().Throw<InvalidOperationException>("villages need the server's structures.json");
+            FluentActions.Invoking(() => session.Feature<ZoneWorldSession>().CreateWorldGenerator(42UL)).Should().Throw<InvalidOperationException>("villages need the server's structures.json");
 
             string served = ServerTuned(reachTiles: 4, workbenchWidth: 3);
-            session.ApplyConfigCatalog(Catalog(1, served));
-            ProceduralWorldGenerator client = session.CreateWorldGenerator(42UL);
+            session.Feature<GameConfigSession>().Apply(Catalog(1, served));
+            ProceduralWorldGenerator client = session.Feature<ZoneWorldSession>().CreateWorldGenerator(42UL);
 
             // What the server builds with the same served file (AuthoritativeWorld passes its catalog to the generator).
             ProceduralWorldGenerator server = new(42UL, structures: StructureCatalog.Parse(served));

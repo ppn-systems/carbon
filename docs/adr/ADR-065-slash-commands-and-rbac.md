@@ -22,7 +22,7 @@ Both singleplayer sandbox testing and live MMO server operations require a clean
 
 ### 2. Singleplayer `allow_cheats` Isolation (`ADR-064`)
 - Singleplayer metadata (`world.ini`, `LocalWorldEntry.AllowCheats`) stores `allow_cheats = true|false` (default `false`, configurable when creating/editing/re-creating a world in `SingleplayerWorldScene`).
-- `LocalWorld` forwards `CARBON_SINGLEPLAYER_ALLOW_CHEATS=1` to the loopback sidecar only when `allow_cheats` is enabled. `HostRuntimeOptions` strictly ignores this flag whenever `Singleplayer == false`.
+- `LocalWorld` forwards `CARBON_SINGLEPLAYER_ALLOW_CHEATS=1` to the loopback sidecar only when `allow_cheats` is enabled. The launch keeps nothing of this flag unless it is a singleplayer world (`ServerLaunch.Singleplayer`).
 - On sign-in in singleplayer mode, the `"local"` session receives `roles.SingleplayerCheatsRole` (`"owner"`) when `AllowCheats` is enabled, or `roles.DefaultRole` (`"player"`) when disabled.
 
 ### 3. Wire Protocol (`WireProtocol.Version = 20`)
@@ -38,7 +38,7 @@ Both singleplayer sandbox testing and live MMO server operations require a clean
   - Tier 1 (off world lock): `/help`, `/list`, `/say`, `/seed`, `/mute`, `/unmute`, `/kick`, `/ban`, `/unban`, `/role`, `/op`, `/deop`, `/reload`, `/save` (serialized via `SemaphoreSlim`), `/stop`, `/time query`, and deterministic `/locate` scans after snapshotting tile coordinates.
   - Tier 2 (tick-queued `ConcurrentQueue<AdminWorldAction>` on `AuthoritativeWorld`): drained once per tick only when `!IsEmpty` (literally zero overhead on normal 30 Hz ticks), handling `/tp`, `/spawn`, `/pos`, `/give`, `/clear`, `/gold`, `/diamond`, `/repair`, `/enchant`, `/summon` (capped at 20), `/kill`, `/heal`, `/feed`, `/effect`, `/xp`, `/level`, `/god`, `/time set|add|freeze`, and `/weather`. All packets stage into `_outbound.Pending` and dispatch via pooled `PacketFactory<T>.Acquire()`.
   - Tier 3 (cross-world `WorldDirectory` coordinator): `/zone` and cross-world `/tp`, using atomic single-lock transfers and `WorldZoneTransfer` + `WorldEnvironmentSync`.
-- **Dedicated server console**: When `HostRuntimeOptions.Singleplayer == false`, a non-blocking `Console.In` loop dispatches console commands as `Owner` without competing with singleplayer's `ParentProcessWatchdog`.
+- **Dedicated server console**: When the launch is no singleplayer world, a non-blocking `Console.In` loop dispatches console commands as `Owner` without competing with singleplayer's `ParentProcessWatchdog`.
 
 ### 5. Client Chat UX (Minecraft Brigadier-Style)
 - Pressing `/` in-world (`WorldGameplayScene.OnCharacterReceived`) opens chat pre-filled with `/`.

@@ -37,7 +37,7 @@ public sealed class RemoteCastTests
             CurrentHealth = 10f,
             MaxHealth = 10f,
         };
-        session.OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
         using SkillCastBroadcast cast = new() { CasterNetworkId = 700, AbilitySlot = (byte)skillId, AimX = 190f, AimY = 100f };
 
         RemoteEntitySession remotes = (RemoteEntitySession)typeof(MultiplayerSession)

@@ -146,8 +146,8 @@ internal abstract class MenuScene : GameScene
         UiSettings settings = this.Flow.LoadProfileSettings();
         this.ReducedMotion = settings.ReduceMotion;
         _transition.ReduceMotion = settings.ReduceMotion;
-        this.Skin?.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
-        if (this.Flow.TakeNotice() is { } notice)
+        this.Skin?.Requests.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        if (this.Flow.Notice.Take() is { } notice)
         {
             this.SetStatus(notice, isError: true);
         }
@@ -190,7 +190,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
-        _ = this.Flow.PollModAssetRefresh();
+        _ = this.Flow.Mods.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
         this.Flow.Backdrop.Advance((float)dt, PointerAcross(context));
@@ -319,7 +319,7 @@ internal abstract class MenuScene : GameScene
             if (this.UseFullWidthBandLayout)
             {
                 RectangleF headerRect = new(0f, 14f, canvasWidth, 34f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
+                UiText.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
             }
             else
             {
@@ -332,7 +332,7 @@ internal abstract class MenuScene : GameScene
         if (showStatus)
         {
             ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
         }
 
         spriteBatch.End();
@@ -484,7 +484,7 @@ internal abstract class MenuScene : GameScene
         TitleWordmark.Draw(spriteBatch, skin, displayFont, GameText.Get("login.title"), width * 0.5f, top, arrival);
 
         bool useSplash = this.UseRandomSplashSubtitle;
-        string subtitle = useSplash ? this.Flow.ResolveTitleSplash() : GameText.Get("login.subtitle");
+        string subtitle = useSplash ? this.Flow.Splash.Resolve() : GameText.Get("login.subtitle");
         ColorRgba subtitleColor = useSplash ? new ColorRgba(248, 224, 132, 255) : UiPalette.TextMuted;
         float subtitleScale = useSplash && this.Flow.Options.MenuMotion && !this.ReducedMotion
             ? 1.0f + (0.032f * MathF.Sin(this.Elapsed * 3.4f))
@@ -504,7 +504,7 @@ internal abstract class MenuScene : GameScene
         }
 
         Span<char> scratch = stackalloc char[256];
-        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
+        ReadOnlySpan<char> fitted = UiText.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
     }
 
@@ -551,7 +551,7 @@ internal abstract class MenuScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         RectangleF textBox = new(box.X, box.Y, box.Width, box.Height - 5f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
+        UiText.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
         spriteBatch.End();
     }
 

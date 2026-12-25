@@ -61,7 +61,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
-        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null, static () => { });
+        new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });
 
     /// <summary>Gets the batches asked for: a substitute cannot record a <c>Span</c> parameter.</summary>
     public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Maps.Building.Structures.StructureKind Type, global::Carbon.Maps.Building.Structures.StructureRotation Rotation)> Batches { get; } = [];

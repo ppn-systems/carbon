@@ -11,9 +11,11 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Biomes;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.World;
 
@@ -22,7 +24,7 @@ namespace Carbon.Desktop.Networking.World;
 /// <param name="worldId">The world the player is in.</param>
 /// <param name="notify">Queues a notice for the HUD; called from any thread.</param>
 /// <param name="began">Starts the player's own act on a tile.</param>
-internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId, Action<HudNotice> notify, Action<PlayerAct, int, int> began)
+internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId, Action<HudNotice> notify, Action<PlayerAct, int, int> began) : SessionFeature
 {
     private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
@@ -184,4 +186,17 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             // As above: the interact key can be pressed again.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<WaystoneList>(this.OnWaystoneList));
+        subscriptions.Add(tcp.On<ShrineStatus>(this.OnShrineStatus));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

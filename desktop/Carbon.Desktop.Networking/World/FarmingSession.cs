@@ -24,21 +24,21 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.World;
 
 /// <summary>Farm plots (ADR-103): what the server pushed, and the four requests.</summary>
-/// <param name="tcp">The reliable session once in a world, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="feedback">Where a refusal is told.</param>
 /// <param name="began">Starts the player's own act on a tile.</param>
-internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feedback, Action<PlayerAct, int, int> began)
+internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedback, Action<PlayerAct, int, int> began) : SessionFeature
 {
     private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     private readonly SyncedFarmingRules _rules = new();
 
     /// <summary>Gets the plots the server pushed.</summary>
     public FarmPlotStore Plots { get; } = new();
 
-    /// <summary>Takes the farming rules of a new catalog.</summary>
-    public void ApplyConfig(ConfigCatalog catalog)
+    /// <inheritdoc/>
+    public override void OnConfigApplied(ConfigCatalog catalog)
     {
         if (_rules.Apply(catalog))
         {
@@ -58,7 +58,7 @@ internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feed
     /// <summary>Sends a farm action; the plot push shows what happened.</summary>
     public bool TryFarm(FarmActionKind action, int tileX, int tileY)
     {
-        if (_tcp() is not TcpSession tcp)
+        if (_outbox.Ready is not TcpSession tcp)
         {
             return false;
         }
@@ -105,4 +105,16 @@ internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feed
             _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FarmPlotSync>(this.OnPlotSync));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }
