@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -32,7 +33,7 @@ internal sealed class FarShorePainting : IFlightPainting
 
     private static void Peaks(ICellCanvas canvas, in FlightView view, int horizon)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int tall = view.Rows * 17 / 100;
         for (int x = -CellGrid.Margin; x < view.Columns + CellGrid.Margin; x++)
         {
@@ -55,7 +56,7 @@ internal sealed class FarShorePainting : IFlightPainting
 
     private static void Hills(ICellCanvas canvas, in FlightView view, int horizon)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int before = horizon;
         for (int x = -CellGrid.Margin; x < view.Columns + CellGrid.Margin; x++)
         {
@@ -73,7 +74,7 @@ internal sealed class FarShorePainting : IFlightPainting
     // The plain runs down from the hills; the sea takes its right side behind a beach.
     private static void Shore(ICellCanvas canvas, in FlightView view, int horizon)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int right = view.Columns + CellGrid.Margin;
         for (int y = horizon; y < view.Rows; y++)
         {

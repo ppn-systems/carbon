@@ -39,6 +39,7 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Sky;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -83,6 +84,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
+    private readonly TownSky _townSky = new();
     private readonly LootDropTracker _loot = new();
     private int _dyingCount;
     private readonly GroundPass _ground;
@@ -101,7 +103,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
     private float _frameWindStrength;
-    private float _petalDrift;
 
     private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
@@ -303,6 +304,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Invalidates cached GPU terrain meshes around a modified chunk (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
+        _townSky.Invalidate(chunkX, chunkY);
         if (_gpuReady)
         {
             _terrainRenderer.InvalidateChunk(chunkX, chunkY);
@@ -312,6 +314,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Invalidates the cached GPU terrain mesh of one chunk (nothing is cached before the first draw).</summary>
     public void InvalidateMesh(int chunkX, int chunkY)
     {
+        _townSky.Invalidate(chunkX, chunkY);
         if (_gpuReady)
         {
             _terrainRenderer.InvalidateMesh(chunkX, chunkY);
@@ -435,19 +438,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch.Begin(viewProj);
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            SkyCloudRenderer.DrawSkyAtmosphere(
-                _geometryBatch,
-                chunkWorld,
-                tileSize,
-                minX,
-                maxX,
-                minY,
-                maxY,
-                cameraPos,
-                _animTime,
-                _atmosphere.Hour,
-                _atmosphere.Night,
-                _atmosphere.Rain);
+            _townSky.DrawBelow(_geometryBatch, chunkWorld, new SkyView(
+                new RectangleF(minX, minY, maxX - minX, maxY - minY), cameraPos, _animTime, _atmosphere.Hour, _atmosphere.Night, _atmosphere.Rain,
+                tileSize, _geometryBatch.MinLineThickness > 0f ? _geometryBatch.MinLineThickness : SkyView.DefaultCell,
+                this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion));
         }
 
         // Under the ripples and the waterfalls, which lie on the water.
@@ -503,7 +497,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             ? default
             : SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
         _frameWindStrength = WindField.Strength(_animTime, _atmosphere.Rain);
-        _petalDrift = SkyCloudRenderer.AdvancePetalDrift(_petalDrift, _frameWindStrength, frameDt);
+        _townSky.Advance(_frameWindStrength, frameDt);
         Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
@@ -558,7 +552,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _atmosphere.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
