@@ -137,8 +137,9 @@ public sealed class RoofRendererTests
         IReadOnlyList<VertexColor> low = capture.Draw(batch => houses.Mask.Draw(batch, grid, 1f, in view, stepped: false));
 
         static uint Dusk(byte alpha) => new ColorRgba(0x0F, 0x17, 0x2A, alpha).PackedValue;
-        drawn.Select(v => v.Color).Distinct().Should().BeEquivalentTo([Dusk(50), Dusk(100), Dusk(150)]);
+        drawn.Select(v => v.Color).Distinct().Should().BeEquivalentTo([Dusk(142), Dusk(150)]);
         low.Select(v => v.Color).Distinct().Should().Equal(Dusk(150));
+        (142f / 150f).Should().BeGreaterThan(0.9f, "no bright edge round the house: at most a tenth lighter");
         drawn.Count.Should().BeLessThanOrEqualTo(1200);
     }
 
@@ -378,7 +379,7 @@ public sealed class RoofRendererTests
 
             FireScene scene = new(i / 60f, 1.5f, 0f, true, false, false, true);
             lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true);
-            lamps.DrawGlass(batch, Matrix4x4.Identity, 1280, 720, new RectangleF(player.X - 11f, player.Y - 38f, 22f, 45f), []);
+            lamps.Glass.Draw(batch, Matrix4x4.Identity, 1280, 720, new RectangleF(player.X - 11f, player.Y - 38f, 22f, 45f), []);
             houses.Mask.Draw(batch, grid, 1f, in view, stepped: true);
             batch.End();
         }

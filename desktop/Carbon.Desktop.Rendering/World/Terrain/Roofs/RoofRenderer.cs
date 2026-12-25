@@ -16,6 +16,7 @@ internal sealed class RoofRenderer(
     float tileSize,
     HousesInView houses,
     IrregularRoofLayout layout,
+    RoofArea area,
     RoofOpacity opacity,
     FacadeRenderer facade,
     HouseShadowPainter shadows,
@@ -24,12 +25,14 @@ internal sealed class RoofRenderer(
 {
     private const float DrawMargin = 64f; // smoke above and the long shadow beside a house just off screen
 
+    private const int Uncounted = -1;
+
     // A front lies under the roof on the same line, and both under whoever stands on it.
     private const float FrontBias = 0.02f;
     private const float RoofBias = 0.01f;
 
-    // The quads the fronts of each room took this frame (the roof has the rest of the room's share), and the shingles the
-    // rows of an irregular roof have taken of that.
+    // The quads the fronts of each room take this frame, counted before the first layer of the room is drawn (the roof has
+    // the rest of the room's share), and the shingles the rows of an irregular roof have taken of that.
     private readonly List<int> _frontQuads = new(128);
     private readonly List<int> _shingles = new(128);
 
@@ -62,7 +65,7 @@ internal sealed class RoofRenderer(
         _shingles.Clear();
         for (int i = 0; i < houses.RoomCount; i++)
         {
-            _frontQuads.Add(0);
+            _frontQuads.Add(Uncounted);
             _shingles.Add(0);
             if (opacity.Of(houses.BuildingOf(i)) <= 0.01f || !this.IsInView(i, minX, minY, maxX, maxY))
             {
@@ -77,7 +80,7 @@ internal sealed class RoofRenderer(
             RoofRoom room = houses.Room(i);
             if (room.IsRectangular)
             {
-                into.Add(new HouseLayer(((room.MaxY + 1) * tileSize) - RoofBias, i, room.MaxY, IsRoof: true));
+                into.Add(new HouseLayer(area.FootLineOf(in room) - RoofBias, i, room.MaxY, IsRoof: true));
                 continue;
             }
 
@@ -87,7 +90,7 @@ internal sealed class RoofRenderer(
                 int row = run.Row + run.Rows - 1;
                 if (!HasRoofRow(into, from, row))
                 {
-                    into.Add(new HouseLayer(((row + 1) * tileSize) - RoofBias, i, row, IsRoof: true));
+                    into.Add(new HouseLayer(area.FootLineOf(in run) - RoofBias, i, row, IsRoof: true));
                 }
             }
         }
@@ -104,9 +107,14 @@ internal sealed class RoofRenderer(
         ArgumentNullException.ThrowIfNull(grid);
         RoofRoom room = houses.Room(layer.Room);
         int building = houses.BuildingOf(layer.Room);
+        if (_frontQuads[layer.Room] == Uncounted)
+        {
+            _frontQuads[layer.Room] = this.CountFronts(grid, layer.Room, in room, night);
+        }
+
         if (!layer.IsRoof)
         {
-            _frontQuads[layer.Room] += facade.DrawFront(batch, grid, layer.Room, layer.Row, in room, night, opacity.FrontOf(building));
+            _ = facade.DrawFront(batch, grid, layer.Room, layer.Row, in room, night, opacity.FrontOf(building));
             return;
         }
 
@@ -125,6 +133,17 @@ internal sealed class RoofRenderer(
             runRoofs.Draw(batch, layer.Room, layer.Row, room.Style, alpha, budget, ref spent, joints: moving, snowed);
             _shingles[layer.Room] = spent;
         }
+    }
+
+    private int CountFronts(BuildingGrid grid, int room, in RoofRoom info, float night)
+    {
+        int quads = 0;
+        foreach (int row in facade.RowsOf(room))
+        {
+            quads += facade.CountFront(grid, room, row, in info, night);
+        }
+
+        return quads;
     }
 
     private static bool HasRoofRow(List<HouseLayer> layers, int from, int row)

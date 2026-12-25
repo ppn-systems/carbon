@@ -101,9 +101,8 @@ public sealed class StructureFootTests
     }
 
     [Fact]
-    public void Neighbour_slabs_of_one_patch_share_a_hue()
+    public void Single_stones_carry_the_tint_of_the_paving()
     {
-        Dictionary<(int, int, int), List<PavingBaker.Slab>> patches = [];
         HashSet<PavingBaker.Slab> slabs = [];
         for (int cy = 0; cy < 160; cy++)
         {
@@ -113,28 +112,15 @@ public sealed class StructureFootTests
             }
         }
 
-        // Blocks at the sides of the field are cut: only whole ones are read.
-        foreach (PavingBaker.Slab slab in slabs)
+        // Most stones are plain, a warm and a cool one in six each, and they lie alone: no block changes colour as a whole.
+        foreach (int tinted in new[] { 1, 2 })
         {
-            if (slab.BlockX > 1 && slab.BlockX < 39)
-            {
-                (int, int, int) patch = (slab.BlockX, slab.BlockY, slab.Patch);
-                if (!patches.TryGetValue(patch, out List<PavingBaker.Slab>? members))
-                {
-                    patches.Add(patch, members = []);
-                }
-
-                members.Add(slab);
-            }
+            (slabs.Count(slab => slab.Hue == tinted) / (float)slabs.Count).Should().BeInRange(0.13f, 0.20f);
         }
 
-        foreach (List<PavingBaker.Slab> members in patches.Values)
-        {
-            members.Count.Should().BeInRange(4, 7);
-            members.Select(slab => slab.Hue).Distinct().Should().ContainSingle();
-        }
-
-        patches.Values.Select(members => members[0].Hue).Distinct().Should().BeEquivalentTo([0, 1, 2]);
+        List<IGrouping<(int, int), PavingBaker.Slab>> blocks = [.. slabs.GroupBy(slab => (slab.BlockX, slab.BlockY))];
+        (blocks.Count(block => block.Count() > 3 && block.Select(slab => slab.Hue).Distinct().Count() == 1 && block.First().Hue != 0)
+            / (float)blocks.Count).Should().BeLessThan(0.01f);
 
         // One group of worn slabs to about forty slabs.
         int worn = slabs.Count(slab => slab.Worn);

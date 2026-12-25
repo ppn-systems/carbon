@@ -19,9 +19,6 @@ internal static class PavingBaker
     // function of world cells, so tiles and chunks bake their own part of it and always agree.
     private const int BlockCells = 4;
 
-    // A block is one patch of stone of one hue, or two where it holds eight slabs or more: a patch is 4 to 7 slabs.
-    private const int SlabsForTwoPatches = 8;
-
     // The ring of warm stone around a waystone, in cells of half a tile from its centre, and how far a tile looks for one.
     private const float RingInner = 4f;
     private const float RingOuter = 5.6f;
@@ -30,8 +27,8 @@ internal static class PavingBaker
     private static readonly ColorRgba[] s_hues =
     [
         new(126, 132, 144, 255), // #7E8490
-        new(134, 128, 120, 255), // #868078, the warm one
-        new(116, 122, 136, 255), // #747A88
+        new(130, 130, 132, 255), // #828284, the warm one
+        new(121, 127, 141, 255), // #797F8D
     ];
 
     private static readonly ColorRgba s_ring = new(142, 130, 113, 255); // #8E8271
@@ -55,11 +52,13 @@ internal static class PavingBaker
     /// <param name="Count">How many slabs its block holds.</param>
     internal readonly record struct Slab(int X, int Y, int Width, int Height, uint Hash, int Index, int Count)
     {
-        /// <summary>Which patch of its block the slab belongs to.</summary>
-        public int Patch => this.Count >= SlabsForTwoPatches ? this.Index * 2 / this.Count : 0;
-
-        /// <summary>The hue of the slab's patch, one of three.</summary>
-        public int Hue => (int)(TileVariation.TileHash((this.BlockX * 3) + this.Patch, this.BlockY + 41) % 3u);
+        /// <summary>The hue of this stone, one of three: most are the plain one, one in six warm and one in six cool.</summary>
+        public int Hue => (TileVariation.TileHash(this.X + 61, this.Y + 41) % 6u) switch
+        {
+            0u => 1,
+            1u => 2,
+            _ => 0,
+        };
 
         /// <summary>Block row the slab lies in.</summary>
         public int BlockY => DeterministicMath.FloorDiv(this.Y, BlockCells);

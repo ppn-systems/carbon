@@ -89,15 +89,21 @@ internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFron
         }
     }
 
-    // Which way a door in an outer wall of its room opens; a door to another room opens to no outside.
+    // Which way a door opens to the outside, read from the tiles beside it: floor behind it and none beyond. A door between
+    // two rooms opens to no outside, and one in an inner wall of an L or T room does wherever its own walls stand.
     private bool TryGetOutward(in RoofRoom room, out Vector2 outward)
     {
-        (int dx, int dy) = room.DoorY == room.MaxY ? (0, 1) :
-            room.DoorX == room.MinX ? (-1, 0) :
-            room.DoorX == room.MaxX ? (1, 0) :
-            room.DoorY == room.MinY ? (0, -1) : (0, 0);
-        outward = new Vector2(dx, dy);
-        return (dx, dy) != (0, 0) && !houses.IsRoofedTile(room.DoorX + dx, room.DoorY + dy);
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, 1), (-1, 0), (1, 0), (0, -1)])
+        {
+            if (houses.IsFloorTile(room.DoorX - dx, room.DoorY - dy) && !houses.IsFloorTile(room.DoorX + dx, room.DoorY + dy))
+            {
+                outward = new Vector2(dx, dy);
+                return true;
+            }
+        }
+
+        outward = default;
+        return false;
     }
 
     /// <summary>Adds the light of up to <paramref name="budget"/> lit windows of a room and returns how many it added.</summary>

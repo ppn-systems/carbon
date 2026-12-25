@@ -598,9 +598,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         _sight.BeginFrame(frameDt, HeroOutline.LocalBox(world, _art));
         this.DrawYSortedPass(world, chunkWorld, trample);
-        _actors.DrawActCells(_geometryBatch); // over what is worked and who works it
+        _actors.DrawActCells(_geometryBatch, _houses?.Cover); // over what is worked and who works it
 
-        _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
+        _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime, _houses?.Cover);
 
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies();
@@ -821,6 +821,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _houses.Opacity.Follow(HeroOutline.LocalBox(world, _art), frameDt, this.Feel.ReduceMotion);
         _houses.Renderer.DrawShadows(_geometryBatch, view.X, view.Y, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
         _houses.Lights.Collect(_lights, view.X, view.Y, maxX, maxY, _animTime, _sky.Scene.Light.Night, this.Feel.ReduceFlashes);
+        this.SortFiguresUnderRoofs(world, _houses.Cover);
         _houses.Renderer.CollectLayers(_houseLayers, view.X, view.Y, maxX, maxY);
         for (int i = 0; i < _houseLayers.Count; i++)
         {
@@ -887,7 +888,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             // Lit glass shines over the light map, in this batch so that it costs no draw call. Indoors the yard stays dim.
             if (cameraRig.InteriorBlend <= 0.5f)
             {
-                _sky.Ground.Lanterns.DrawGlass(
+                _sky.Ground.LanternGlass.Draw(
                     _geometryBatch, in viewProj, viewportWidth, viewportHeight, HeroOutline.LocalBox(world, _art), CollectionsMarshal.AsSpan(_groundRemotes));
             }
 

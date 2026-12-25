@@ -16,17 +16,19 @@ internal sealed class Houses
         this.Fronts = new HouseFrontLayout(tileSize);
         this.Survey = new HouseSurvey(tileSize, this.InView, new RoomFinder(), new BuildingGrouper(ground), this.Fronts, roofs);
         this.Place = new PlayerPlace(this.InView, tileSize);
-        RoofArea area = new(tileSize, this.InView, roofs);
-        this.Opacity = new RoofOpacity(this.InView, this.Place, area);
+        this.Area = new RoofArea(tileSize, this.InView, roofs);
+        this.Opacity = new RoofOpacity(this.InView, this.Place, this.Area);
         this.Renderer = new RoofRenderer(
             tileSize,
             this.InView,
             roofs,
+            this.Area,
             this.Opacity,
             new FacadeRenderer(tileSize, this.Fronts),
             new HouseShadowPainter(tileSize, this.Fronts),
-            new RectRoofPainter(tileSize, area, new SideEntrancePainter(tileSize)),
-            new RunsRoofPainter(tileSize, roofs));
+            new RectRoofPainter(tileSize, this.Area, new SideEntrancePainter(tileSize)),
+            new RunsRoofPainter(tileSize, roofs, this.Area));
+        this.Cover = new RoofCover(tileSize, this.InView, this.Area, this.Opacity);
         this.Mask = new ExteriorMaskPainter(tileSize, this.InView, this.Place);
         this.Lights = new HouseLights(tileSize, this.InView, this.Fronts, this.Opacity);
     }
@@ -39,9 +41,13 @@ internal sealed class Houses
 
     public PlayerPlace Place { get; }
 
+    public RoofArea Area { get; }
+
     public RoofOpacity Opacity { get; }
 
     public RoofRenderer Renderer { get; }
+
+    public RoofCover Cover { get; }
 
     public ExteriorMaskPainter Mask { get; }
 

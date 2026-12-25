@@ -62,8 +62,12 @@ internal sealed class FacadeRenderer
     /// <summary>Gets the rows a room has a front on, north first.</summary>
     public RowsOfRoom RowsOf(int room) => new(_layout.SpansOf(room));
 
+    /// <summary>Gets how many quads <see cref="DrawFront"/> takes, without drawing.</summary>
+    public int CountFront(BuildingGrid grid, int room, int row, in RoofRoom info, float night) =>
+        this.DrawFront(null, grid, room, row, in info, night, 1f);
+
     /// <summary>Draws the part of a room's front on one row and returns how many quads it took.</summary>
-    public int DrawFront(GeometryBatch batch, BuildingGrid grid, int room, int row, in RoofRoom info, float night, float alpha)
+    public int DrawFront(GeometryBatch? batch, BuildingGrid grid, int room, int row, in RoofRoom info, float night, float alpha)
     {
         int quads = 0;
         ReadOnlySpan<HouseFrontLayout.Span> spans = _layout.SpansOf(room);
@@ -110,14 +114,14 @@ internal sealed class FacadeRenderer
             }
 
             float y = ((row + 1) * _tileSize) - HouseFrontLayout.Height;
-            batch.FillRectangle(new RectangleF(spans[i].X0 * _tileSize, y, (spans[i].X1 - spans[i].X0) * _tileSize, 4f), s_eaveShadow.WithAlphaFactor(alpha));
+            Fill(batch, spans[i].X0 * _tileSize, y, (spans[i].X1 - spans[i].X0) * _tileSize, 4f, s_eaveShadow, alpha);
             quads++;
         }
 
         return quads;
     }
 
-    private int DrawWall(GeometryBatch batch, HouseFrontLayout.Span span, RoofStyle style, ReadOnlySpan<HouseFrontLayout.Window> windows, float alpha)
+    private int DrawWall(GeometryBatch? batch, HouseFrontLayout.Span span, RoofStyle style, ReadOnlySpan<HouseFrontLayout.Window> windows, float alpha)
     {
         float x = span.X0 * _tileSize;
         float width = (span.X1 - span.X0) * _tileSize;
@@ -200,7 +204,7 @@ internal sealed class FacadeRenderer
         return false;
     }
 
-    private int DrawDoor(GeometryBatch batch, int column, int row, in StructureTile door, bool plain, float alpha)
+    private int DrawDoor(GeometryBatch? batch, int column, int row, in StructureTile door, bool plain, float alpha)
     {
         float cx = (column + 0.5f) * _tileSize;
         float y1 = (row + 1) * _tileSize;
@@ -232,7 +236,7 @@ internal sealed class FacadeRenderer
         return 8;
     }
 
-    private static int DrawWindow(GeometryBatch batch, in HouseFrontLayout.Window window, bool night, float alpha)
+    private static int DrawWindow(GeometryBatch? batch, in HouseFrontLayout.Window window, bool night, float alpha)
     {
         float left = window.X - (FrameSize * 0.5f) - 1f;
         float top = window.Y - (FrameSize * 0.5f) - 1f;
@@ -260,6 +264,6 @@ internal sealed class FacadeRenderer
         return lit ? 8 : 9;
     }
 
-    private static void Fill(GeometryBatch batch, float x, float y, float width, float height, ColorRgba color, float alpha) =>
-        batch.FillRectangle(new RectangleF(x, y, width, height), color.WithAlphaFactor(alpha));
+    private static void Fill(GeometryBatch? batch, float x, float y, float width, float height, ColorRgba color, float alpha) =>
+        batch?.FillRectangle(new RectangleF(x, y, width, height), color.WithAlphaFactor(alpha));
 }

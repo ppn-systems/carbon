@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
@@ -24,6 +25,7 @@ using Carbon.Simulation.World;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -248,6 +250,33 @@ public sealed partial class WorldSceneRenderer
                 this.AddActorFeet(remote.Position, viewCenter);
                 this.AddMonsterRankAura(in remote, 1f);
             }
+        }
+    }
+
+    // A figure on the floor of a house whose roof shows lies under the whole of it.
+    private void SortFiguresUnderRoofs(IWorldReadModel world, RoofCover cover)
+    {
+        Span<GroundSortKey> keys = CollectionsMarshal.AsSpan(_groundKeys);
+        for (int i = 0; i < keys.Length; i++)
+        {
+            GroundSortKey key = keys[i];
+            Vector2 at;
+            switch (key.Kind)
+            {
+                case GroundItemKind.LocalEntity:
+                    at = world.Simulation.Entities.GetTransform(_groundEntities[key.Index]).Position;
+                    break;
+                case GroundItemKind.RemoteEntity:
+                    at = _groundRemotes[key.Index].Position;
+                    break;
+                case GroundItemKind.DyingMonster:
+                    at = _actors.Dying.FootOf(key.Index);
+                    break;
+                case GroundItemKind.Prop or GroundItemKind.FallingProp or GroundItemKind.HouseLayer or _:
+                    continue;
+            }
+
+            keys[i] = new GroundSortKey(cover.SortY(at, key.SortY), key.Kind, key.Index);
         }
     }
 

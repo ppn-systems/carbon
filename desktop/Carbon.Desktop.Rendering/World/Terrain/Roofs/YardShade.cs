@@ -3,17 +3,20 @@
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
-/// How dark the yard is seen from inside a house: it falls away from the walls in steps of half a tile to one dim tone,
-/// never to black.
+/// How dark the yard is seen from inside a house: one dim tone, never black, taken at once from the walls. The half tile
+/// next to the house is a touch lighter, too little to show as a frame.
 /// </summary>
 internal static class YardShade
 {
     /// <summary>UI: the steps from the walls to the full tone.</summary>
-    internal const int Steps = 3;
+    internal const int Steps = 2;
 
-    /// <summary>UI: the alpha of each step's share, and so of the yard further out three times as much.</summary>
-    internal const byte StepAlpha = 50;
+    /// <summary>UI: the alpha of the yard.</summary>
+    internal const byte Alpha = 150;
+
+    /// <summary>UI: the alpha of the half tile next to the walls, under a tenth lighter than the yard.</summary>
+    internal const byte NearAlpha = 142;
 
     /// <summary>The alpha of a cell <paramref name="step"/> steps from the walls: 0 on the house itself.</summary>
-    internal static byte AlphaAt(int step) => (byte)(StepAlpha * System.Math.Clamp(step, 0, Steps));
+    internal static byte AlphaAt(int step) => step <= 0 ? (byte)0 : step < Steps ? NearAlpha : Alpha;
 }

@@ -376,7 +376,7 @@ public sealed class FireLightTests
 
             StallLampLayout lamps = Hang(world, WorldKind.TownHub);
 
-            lamps.Lanterns.Should().HaveCount(2, "only the front pillars carry a lantern");
+            lamps.Lanterns.Should().HaveCount(4, "every lamp of a square burns at night");
             lamps.Lamps.Should().ContainSingle();
             Vector2.Distance(lamps.Lamps[0], trader).Should().BeLessThanOrEqualTo(68f);
 
@@ -412,18 +412,33 @@ public sealed class FireLightTests
         }
 
         lights.Should().BeEquivalentTo(expected);
-        lamps.Shining.Length.Should().Be(2);
+        lamps.Glass.Shining.Length.Should().Be(2);
 
         // By day, and before dusk is over, nothing is lit and no glass shines.
         lights.Clear();
         _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 0.35f, rich: true));
         lights.Should().BeEmpty();
-        lamps.Shining.Length.Should().Be(0);
+        lamps.Glass.Shining.Length.Should().Be(0);
 
         // A plain picture has one light for the pair and no second pass.
         _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: false));
         lights.Should().ContainSingle();
-        lamps.Shining.Length.Should().Be(0);
+        lamps.Glass.Shining.Length.Should().Be(0);
+    }
+
+    [Fact]
+    public void Glass_OfTheLastWorld_DoesNotShineInADungeon()
+    {
+        WorldSky sky = new(22f, 1440f, forcedRain: null);
+        using GeometryCapture capture = new();
+        sky.Ground.LanternGlass.Add(new Vector2(16f, 16f));
+        StillWorld world = new() { WorldKind = WorldKind.Dungeon };
+        List<PointLight> lights = [];
+        SkyFrame frame = sky.Frame(rich: true);
+
+        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, TileSize, lights, in frame, 0f, 0f, 640f, 360f));
+
+        sky.Ground.LanternGlass.Shining.Length.Should().Be(0);
     }
 
     [Theory]

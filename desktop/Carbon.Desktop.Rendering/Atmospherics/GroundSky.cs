@@ -27,8 +27,8 @@ internal sealed class GroundSky(Wilds wilds)
     private readonly PillarLampRenderer _lamps = new();
     private readonly RainSplashes _splashes = new();
 
-    /// <summary>Gets the lanterns, whose glass is drawn again over the light map.</summary>
-    internal PillarLampRenderer Lanterns => _lamps;
+    /// <summary>Gets what draws the glass of the lanterns again over the light map.</summary>
+    internal LanternGlassPainter LanternGlass => _lamps.Glass;
 
     /// <summary>
     /// Draws the ground's part and finds where everything else in the wilds lives this frame (call after the ground, before
@@ -46,6 +46,7 @@ internal sealed class GroundSky(Wilds wilds)
         if (world.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();
+            _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
             _fires.Draw(batch, chunkWorld, lights, in view, in scene);
             RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
             return;
