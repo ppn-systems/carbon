@@ -32,7 +32,7 @@ internal sealed class LanguageScene : MenuScene
     private const float ListWidth = 520f;
 
     private readonly Func<GameScene> _returnFactory;
-    private readonly UiSettings _settings;
+    private readonly UiSettingsStore _settings;
     private readonly bool _isFirstStart;
     private readonly List<LocaleInfo> _filtered = [];
     private readonly ScrollRange _rows = new();
@@ -63,11 +63,11 @@ internal sealed class LanguageScene : MenuScene
         Done,
     }
 
-    public LanguageScene(MenuFlow flow, Func<GameScene>? returnFactory = null, UiSettings? settings = null, bool isFirstStart = false)
+    public LanguageScene(MenuFlow flow, Func<GameScene>? returnFactory = null, bool isFirstStart = false)
         : base(nameof(LanguageScene), flow, "language")
     {
         _returnFactory = returnFactory ?? (() => new StartScene(this.Flow));
-        _settings = settings ?? UiSettings.LoadOrDefault();
+        _settings = flow.Files.Settings;
         _isFirstStart = isFirstStart;
         this.RebuildFilteredList();
     }
@@ -228,10 +228,10 @@ internal sealed class LanguageScene : MenuScene
     // The first start asks once: leaving saves what is shown, picked or not.
     private void Close(SceneContext context, Func<GameScene> next)
     {
-        if (_isFirstStart && _settings.Language.Length == 0)
+        if (_isFirstStart && _settings.Settings.General.Language.Length == 0)
         {
-            _settings.Language = GameText.Current.Language;
-            _settings.Save();
+            _settings.Settings.General.Language = GameText.Current.Language;
+            _settings.Take(_settings.Settings.General);
         }
 
         ChangeTo(context, next);
@@ -243,9 +243,8 @@ internal sealed class LanguageScene : MenuScene
         ArgumentNullException.ThrowIfNull(locale);
         if (GameText.Current.SetLanguage(locale.Code))
         {
-            _settings.Language = GameText.Current.Language;
-            _settings.Save();
-            this.Flow.Ui.ResetFonts();
+            _settings.Settings.General.Language = GameText.Current.Language;
+            _settings.Take(_settings.Settings.General);
             _doneButton.Text = GameText.Get("settings.done");
             _searchField.Placeholder = GameText.Get("menu.language.search_hint");
         }

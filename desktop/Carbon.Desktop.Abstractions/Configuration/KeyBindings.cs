@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// The one table of key bindings: the input controller polls it, the Controls page edits it, hints name keys from it,
-/// and <c>settings.ini</c> stores in <c>[keybinds]</c> only what differs from <see cref="Default"/>.
+/// and <c>settings.ini</c> stores as <c>keys.</c> lines only what differs from <see cref="Default"/>.
 /// </summary>
 public sealed class KeyBindings
 {

@@ -53,7 +53,7 @@ public sealed class WindowWheelTests : IDisposable
     {
         _config.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "monsters", "progression"));
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
     }
 
     public void Dispose()

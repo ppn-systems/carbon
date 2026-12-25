@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
@@ -201,10 +200,9 @@ internal sealed class BootSplashScene : GameScene
     {
         if (!_flow.Options.AutoLogin && _flow.Capture is null && string.IsNullOrEmpty(_readEnv(GameText.LanguageEnvironmentVariable)))
         {
-            UiSettings settings = _flow.LoadProfileSettings();
-            if (settings.Language.Length == 0)
+            if (_flow.Files.Settings.Settings.General.Language.Length == 0)
             {
-                return new LanguageScene(_flow, settings: settings, isFirstStart: true);
+                return new LanguageScene(_flow, isFirstStart: true);
             }
         }
 
