@@ -3,12 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Commands.Selectors;
+using Carbon.Application.Commands.Moderation;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World.Admin;
@@ -29,19 +30,21 @@ public sealed class ModerationCommands
     private readonly IWorldAdminService _world;
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IAccountStore _accounts;
-    private readonly IRememberTokenStore _rememberTokens;
+    private readonly AccountBan _ban;
+    private readonly CommandAuditLogger _audit;
     private readonly IConnectionDisconnectPort? _disconnectPort;
     private readonly KickedAccounts? _kicked;
 
     /// <summary>Initializes a new instance of the <see cref="ModerationCommands"/> class.</summary>
-    public ModerationCommands(
+    internal ModerationCommands(
         IOnlinePlayerRoster roster,
         IChatModerationService chatModeration,
         IWorldAdminService world,
         IConnectionRoleTracker roleTracker,
         IAccountStore accounts,
-        IRememberTokenStore rememberTokens,
+        AccountBan ban,
         IConnectionDisconnectPort? disconnectPort,
+        CommandAuditLogger audit,
         KickedAccounts? kicked = null)
     {
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
@@ -49,7 +52,8 @@ public sealed class ModerationCommands
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
-        _rememberTokens = rememberTokens ?? throw new ArgumentNullException(nameof(rememberTokens));
+        _ban = ban ?? throw new ArgumentNullException(nameof(ban));
+        _audit = audit ?? throw new ArgumentNullException(nameof(audit));
         _disconnectPort = disconnectPort;
         _kicked = kicked;
     }
@@ -116,37 +120,32 @@ public sealed class ModerationCommands
     private async Task<CommandOutcome> ExecuteUnmuteAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         string query = arguments.Word("player")!;
-        if (TargetSelector.LooksLikeSelector(query))
+        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
+            invocation.Caller,
+            _roster,
+            _world,
+            query,
+            missingMeansSelf: false,
+            arguments.ConsoleUsage,
+            ct).ConfigureAwait(false);
+        if (!resolved.Succeeded)
         {
-            CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-                invocation.Caller,
-                _roster,
-                _world,
-                query,
-                missingMeansSelf: false,
-                arguments.ConsoleUsage,
-                ct).ConfigureAwait(false);
-            if (!resolved.Succeeded)
+            return resolved.Error;
+        }
+
+        if (!this.TryFilterTargetsByHierarchy(invocation.Caller, resolved.Targets, query, out List<OnlinePlayerEntry> allowed, out CommandOutcome denied))
+        {
+            return denied;
+        }
+
+        return await CommandTargetResolver.ForEachAsync(
+            [.. allowed],
+            async (target, token) =>
             {
-                return resolved.Error;
-            }
-
-            return await CommandTargetResolver.ForEachAsync(
-                resolved.Targets,
-                async (target, token) =>
-                {
-                    _ = await _chatModeration.UnmutePlayerAsync(target.Name, token).ConfigureAwait(false);
-                    return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, target.Name);
-                },
-                ct).ConfigureAwait(false);
-        }
-
-        if (!await _chatModeration.UnmutePlayerAsync(query, ct).ConfigureAwait(false))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query);
-        }
-
-        return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, query);
+                _ = await _chatModeration.UnmutePlayerAsync(target.Name, token).ConfigureAwait(false);
+                return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, target.Name);
+            },
+            ct).ConfigureAwait(false);
     }
 
     private async Task<CommandOutcome> ExecuteKickAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
@@ -190,35 +189,42 @@ public sealed class ModerationCommands
 
     private async Task<CommandOutcome> ExecuteBanAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        string query = arguments.Word("accountOrPlayer")!;
-        AccountRecord? account = await AccountTargetResolver.ResolveAsync(
+        AccountTargetResolver.Outcome target = await AccountTargetResolver.ResolveAsync(
             invocation.Caller,
-            query,
+            arguments.Word("accountOrPlayer")!,
             _roster,
             _world,
             _roleTracker,
             _accounts,
             arguments.ConsoleUsage,
             ct).ConfigureAwait(false);
-        if (account is null)
+        if (target.Account is not { } account)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query);
+            return target.Refusal;
         }
 
-        CompiledRole targetRole = _roleTracker.ResolveEffectiveRole(account.Username, account.RoleId);
-        if (!invocation.Caller.CanActOn(targetRole))
+        if (!this.Outranks(invocation.Caller, account))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, account.Username);
         }
 
-        _ = await _accounts.SetBannedAsync(account.Id, true, ct).ConfigureAwait(false);
-        _ = await _rememberTokens.RevokeAccountAsync(account.Id, ct).ConfigureAwait(false);
-
         string reason = arguments.Word("reason") ?? string.Empty;
-        _world.ExpelAccount(account.Id);
-        _disconnectPort?.DisconnectAccount(account.Id, 0UL, reason);
+        IReadOnlyList<string> lost = await _ban.RunAsync(
+            account.Id,
+            reason,
+            ex => _audit.LogFailure(ex, invocation.RawText, invocation.Caller.CharacterName),
+            ct).ConfigureAwait(false);
 
-        return CommandOutcome.Ok(CommandFeedbackCode.PlayerBanned, account.Username, reason);
+        // Without the flag nobody is banned, whatever else went through.
+        List<CommandOutcome> lines = [.. lost.Select(step => CommandOutcome.Fail(CommandFeedbackCode.BanStepFailed, account.Username, step))];
+        CommandOutcome answer = CommandOutcome.Ok(CommandFeedbackCode.PlayerBanned, account.Username, reason);
+        if (lost.Contains(CommandFeedbackTokens.BanFlag))
+        {
+            answer = lines[0];
+            lines.RemoveAt(0);
+        }
+
+        return lines.Count > 0 ? answer.WithAdditionalLines(lines) : answer;
     }
 
     private async Task<CommandOutcome> ExecuteUnbanAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
@@ -230,9 +236,17 @@ public sealed class ModerationCommands
             return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query);
         }
 
+        if (!this.Outranks(invocation.Caller, account))
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, account.Username);
+        }
+
         _ = await _accounts.SetBannedAsync(account.Id, false, ct).ConfigureAwait(false);
         return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnbanned, account.Username);
     }
+
+    private bool Outranks(CommandCaller caller, AccountRecord account) =>
+        caller.Outranks(_roleTracker.ResolveEffectiveRole(account.Username, account.RoleId));
 
     private bool TryFilterTargetsByHierarchy(
         CommandCaller caller,
@@ -247,7 +261,7 @@ public sealed class ModerationCommands
         {
             OnlinePlayerEntry entry = targets[i];
             CompiledRole targetRole = _roleTracker.ResolveConnectionRole(entry.ConnectionId);
-            if (!caller.CanActOn(targetRole))
+            if (!caller.Outranks(targetRole))
             {
                 skippedProtected ??= entry.Name;
                 continue;

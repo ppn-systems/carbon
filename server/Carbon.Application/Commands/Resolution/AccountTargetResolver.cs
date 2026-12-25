@@ -7,16 +7,21 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Commands.Selectors;
+using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.Commands.Resolution;
 
 /// <summary>
-/// Resolves target player accounts from exact account names, online character names, or single-target selectors (ADR-065).
+/// Resolves the account a command changes: a name means the account of that name first and an online hero only when no
+/// account bears it (ADR-137); a selector means heroes.
 /// </summary>
 internal static class AccountTargetResolver
 {
-    public static async Task<AccountRecord?> ResolveAsync(
+    /// <summary>The account, or the answer that says why there is none.</summary>
+    public readonly record struct Outcome(AccountRecord? Account, CommandOutcome Refusal);
+
+    public static async Task<Outcome> ResolveAsync(
         CommandCaller caller,
         string query,
         IOnlinePlayerRoster roster,
@@ -26,6 +31,7 @@ internal static class AccountTargetResolver
         string consoleUsage,
         CancellationToken ct)
     {
+        Outcome notFound = new(null, CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query));
         if (TargetSelector.LooksLikeSelector(query))
         {
             CommandTargetResolver.Outcome res = await CommandTargetResolver.ResolvePlayersAsync(
@@ -38,32 +44,33 @@ internal static class AccountTargetResolver
                 ct).ConfigureAwait(false);
             if (!res.Succeeded || res.Targets.Length != 1)
             {
-                return null;
+                return notFound;
             }
 
-            OnlinePlayerEntry matched = res.Targets[0];
-            if (roleTracker.TryGetCaller(matched.ConnectionId, matched.Name, out CommandCaller? selCaller) &&
-                selCaller is not null &&
-                selCaller.AccountId != Guid.Empty)
-            {
-                return await accounts.FindByIdAsync(selCaller.AccountId, ct).ConfigureAwait(false);
-            }
-
-            return null;
+            AccountRecord? selected = await FindByHeroAsync(res.Targets[0], roleTracker, accounts, ct).ConfigureAwait(false);
+            return selected is null ? notFound : new Outcome(selected, default);
         }
 
-        if (roster.TryFindOnlinePlayer(query, out OnlinePlayerEntry online) &&
-            roleTracker.TryGetCaller(online.ConnectionId, online.Name, out CommandCaller? onlineCaller) &&
-            onlineCaller is not null &&
-            onlineCaller.AccountId != Guid.Empty)
+        AccountRecord? named = await accounts.FindByUsernameAsync(query.Trim().ToUpperInvariant(), ct).ConfigureAwait(false);
+        AccountRecord? hero = roster.TryFindOnlinePlayer(query, out OnlinePlayerEntry online)
+            ? await FindByHeroAsync(online, roleTracker, accounts, ct).ConfigureAwait(false)
+            : null;
+        if (named is not null && hero is not null && hero.Id != named.Id)
         {
-            AccountRecord? byOnlineId = await accounts.FindByIdAsync(onlineCaller.AccountId, ct).ConfigureAwait(false);
-            if (byOnlineId is not null)
-            {
-                return byOnlineId;
-            }
+            return new Outcome(null, CommandOutcome.Fail(CommandFeedbackCode.AccountAmbiguous, query, hero.Username));
         }
 
-        return await accounts.FindByUsernameAsync(query.Trim().ToUpperInvariant(), ct).ConfigureAwait(false);
+        return (named ?? hero) is { } account ? new Outcome(account, default) : notFound;
     }
+
+    private static async Task<AccountRecord?> FindByHeroAsync(
+        OnlinePlayerEntry hero,
+        IConnectionRoleTracker roleTracker,
+        IAccountStore accounts,
+        CancellationToken ct) =>
+        roleTracker.TryGetCaller(hero.ConnectionId, hero.Name, out CommandCaller? signedIn) &&
+        signedIn is not null &&
+        signedIn.AccountId != Guid.Empty
+            ? await accounts.FindByIdAsync(signedIn.AccountId, ct).ConfigureAwait(false)
+            : null;
 }

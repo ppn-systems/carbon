@@ -199,7 +199,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
-        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
+        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, MaxUsernameLength) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }
@@ -445,6 +445,9 @@ public sealed class AuthService : IAuthService, IDisposable
         int written = Encoding.UTF8.GetBytes(value, buffer);
         _ = Keccak256.TryHashData(buffer[..written], destination);
     }
+
+    /// <summary>The longest name an account may have.</summary>
+    internal const int MaxUsernameLength = 24;
 
     /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     internal static bool IsValidIdentifier(string? value, int minLen, int maxLen)

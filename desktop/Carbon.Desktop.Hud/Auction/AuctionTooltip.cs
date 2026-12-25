@@ -2,58 +2,72 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;
 
 /// <summary>
-/// The item card of the listing or claim under the cursor, so a buyer sees its enchantments, sockets and gems (ADR-093)
-/// before paying.
+/// The item card of the listing, claim or bag stack under the cursor, so a buyer sees its enchantments, sockets and gems
+/// (ADR-093) before paying.
 /// </summary>
 internal sealed class AuctionTooltip
 {
     private readonly ItemCardPopup _card = new();
 
-    /// <summary>Draws the card of the hovered row, when that row holds an item.</summary>
-    public void Render(
-        in HudWindowFrame frame,
-        AuctionContents contents,
-        AuctionTab tab,
-        Vector2? mouse)
+    /// <summary>Draws the card of the hovered row or bag stack, when it holds an item.</summary>
+    public void Render(in HudWindowFrame frame, AuctionContents contents, AuctionTab tab)
     {
         ArgumentNullException.ThrowIfNull(contents);
-        if (mouse is not Vector2 at || !TryGetHovered(contents, tab, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out _, out RectangleF rect))
+        if (frame.Mouse is not Vector2 at ||
+            !TryGetHovered(contents, tab, frame.World, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
         {
             _card.Hide();
             return;
         }
 
-        _card.Render(in frame, in item, in rect);
+        _card.Render(in frame, in item, in rect, slot);
     }
 
-    /// <summary>Finds the item of the row under <paramref name="mouse"/>; a gold claim has none.</summary>
+    /// <summary>
+    /// Finds the item under <paramref name="mouse"/>: that of a row, where a gold claim has none, or a bag stack of the sale
+    /// panel, whose slot <paramref name="bagSlot"/> then names.
+    /// </summary>
     internal static bool TryGetHovered(
-        AuctionContents contents, AuctionTab tab, int viewportWidth, int viewportHeight, Vector2 mouse,
-        out ItemSlot item, out int row, out RectangleF rect)
+        AuctionContents contents, AuctionTab tab, IWorldInventoryView inventory, int viewportWidth, int viewportHeight, Vector2 mouse,
+        out ItemSlot item, out int bagSlot, out RectangleF rect)
     {
-        (float ox, float oy) = AuctionLayout.Origin(viewportWidth, viewportHeight);
+        AuctionLayout layout = AuctionLayout.For(viewportWidth, viewportHeight);
+        bagSlot = -1;
+        if (tab == AuctionTab.Mine && layout.Bag.TryHit(mouse, out int slot))
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            inventory.CopyInventorySlots(bag);
+            item = bag[slot];
+            bagSlot = slot;
+            rect = layout.Bag.SlotRect(slot);
+            return !item.IsEmpty;
+        }
+
         int count = tab switch
         {
-            AuctionTab.Search => Math.Min(contents.Found.Count, Contracts.Items.AuctionLimits.PageSize),
+            AuctionTab.Search => Math.Min(contents.Found.Count, AuctionLimits.PageSize),
             AuctionTab.Mine => Math.Min(contents.Mine.Count, AuctionLayout.MineRows),
-            AuctionTab.Claims or _ => Math.Min(contents.Claims.Count, Contracts.Items.AuctionLimits.MaxClaimsShown),
+            AuctionTab.Claims or _ => Math.Min(contents.Claims.Count, AuctionLimits.MaxClaimsShown),
         };
-        for (row = 0; row < count; row++)
+        for (int row = 0; row < count; row++)
         {
             (AuctionEntry entry, rect) = tab switch
             {
-                AuctionTab.Search => (contents.Found[row], AuctionLayout.FoundRow(ox, oy, row)),
-                AuctionTab.Mine => (contents.Mine[row], AuctionLayout.MineRow(ox, oy, row)),
-                AuctionTab.Claims or _ => (contents.Claims[row], AuctionLayout.ClaimRect(ox, oy, row)),
+                AuctionTab.Search => (contents.Found[row], layout.FoundRow(row)),
+                AuctionTab.Mine => (contents.Mine[row], layout.MineRow(row)),
+                AuctionTab.Claims or _ => (contents.Claims[row], layout.ClaimRow(row)),
             };
             if (rect.Contains(mouse))
             {

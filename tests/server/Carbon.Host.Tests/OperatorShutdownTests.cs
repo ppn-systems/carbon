@@ -171,7 +171,9 @@ public sealed class OperatorShutdownTests
     {
         (CommandDispatcher dispatcher, IServerLifecyclePort lifecycle) = Dispatcher(new Countdown().Subject);
 
-        (await dispatcher.ExecuteAsync(Caller("owner"), "/stop")).Code.Should().Be(CommandFeedbackCode.ServerStopping);
+        CommandOutcome outcome = await dispatcher.ExecuteAsync(Caller("owner"), "/stop");
+        outcome.Code.Should().Be(CommandFeedbackCode.ServerStopping);
+        outcome.AfterAnswer!.Invoke();
 
         lifecycle.Received(1).RequestShutdown();
     }

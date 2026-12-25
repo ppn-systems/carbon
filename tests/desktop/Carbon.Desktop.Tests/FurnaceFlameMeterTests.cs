@@ -22,12 +22,12 @@ public sealed class FurnaceFlameMeterTests
         DateTimeOffset start = DateTimeOffset.UnixEpoch;
 
         // One coal (8 units) burning; halfway through a copper ingot (1 unit) and a starfall ingot (4 units).
-        float copper = FurnaceModalWidget.FlameShare(Lit("copper_ore", 5f, start), s_table, start.AddSeconds(2.5));
-        float starfall = FurnaceModalWidget.FlameShare(Lit("starfall_ore", 32f, start), s_table, start.AddSeconds(16));
+        float copper = FurnaceReadout.FlameShare(Lit("copper_ore", 5f, start), s_table, start.AddSeconds(2.5));
+        float starfall = FurnaceReadout.FlameShare(Lit("starfall_ore", 32f, start), s_table, start.AddSeconds(16));
 
         copper.Should().BeApproximately(7.5f / 8f, 1e-3f);
         starfall.Should().BeApproximately(6f / 8f, 1e-3f, "a starfall ingot burns four times the fuel of a copper ingot");
-        FurnaceModalWidget.FlameShare(Lit("copper_ore", 5f, start) with { IsLit = false }, s_table, start.AddSeconds(2.5))
+        FurnaceReadout.FlameShare(Lit("copper_ore", 5f, start) with { IsLit = false }, s_table, start.AddSeconds(2.5))
             .Should().Be(1f, "an unlit furnace burns nothing");
     }
 

@@ -100,7 +100,7 @@ public sealed class BuildPaletteAndDragTests
         Vector2 ordersTab = new(ordersRect.X + (ordersRect.Width * 0.5f), ordersRect.Y + (ordersRect.Height * 0.5f));
         widget.TryHandleClick(ordersTab, world, state, 1280, 720).Should().BeTrue();
         state.IsOrdersTabSelected.Should().BeTrue();
-        state.ToolMode.Should().Be(BuildToolMode.Demolish);
+        state.ToolMode.Should().Be(BuildToolMode.None, "the orders tab arms nothing until a tool is chosen");
 
         // Close button top-right
         RectangleF closeRect = BuildPaletteLayout.GetCloseRect(in panel);
@@ -114,6 +114,41 @@ public sealed class BuildPaletteAndDragTests
         inspector.Bottom.Should().BeLessThan(rotRect.Y);
         catalog.TryGet(StructureKind.WoodWall, out StructureDefinition wall).Should().BeTrue();
         wall.Cost.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(BuildToolMode.Demolish)]
+    [InlineData(BuildToolMode.Repair)]
+    [InlineData(BuildToolMode.Uninstall)]
+    [InlineData(BuildToolMode.NoRoof)]
+    public void SelectCategory_PutsAnOrderToolAway(BuildToolMode order)
+    {
+        BuildPaletteState state = new() { IsOpen = true };
+        state.SelectOrderTool(order);
+
+        state.SelectCategory(StructureCategory.Wall);
+
+        state.ToolMode.Should().Be(BuildToolMode.None);
+    }
+
+    [Fact]
+    public void BuildPaletteWidget_OrdersTab_PutsTheBlueprintAwayAndKeepsAChosenOrder()
+    {
+        BuildPaletteWidget widget = new();
+        BuildPaletteState state = new() { IsOpen = true };
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        RectangleF panel = BuildPaletteWidget.ComputePanelBounds(1280, 720);
+        RectangleF tab = BuildPaletteLayout.GetTabRect(in panel, 6);
+        Vector2 ordersTab = new(tab.X + (tab.Width * 0.5f), tab.Y + (tab.Height * 0.5f));
+        state.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
+
+        widget.TryHandleClick(ordersTab, world, state, 1280, 720).Should().BeTrue();
+
+        state.HasActiveTool.Should().BeFalse();
+        state.SelectOrderTool(BuildToolMode.Repair);
+        widget.TryHandleClick(ordersTab, world, state, 1280, 720).Should().BeTrue();
+        state.ToolMode.Should().Be(BuildToolMode.Repair);
     }
 
     [Fact]
