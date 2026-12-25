@@ -379,6 +379,10 @@ public sealed class FireLightTests
             lamps.Lanterns.Should().HaveCount(2, "only the front pillars carry a lantern");
             lamps.Lamps.Should().ContainSingle();
             Vector2.Distance(lamps.Lamps[0], trader).Should().BeLessThanOrEqualTo(68f);
+
+            // Where each lantern has its own light, the nearest one still reaches the trader from its glass.
+            lamps.Lanterns.Min(pillar => Vector2.Distance(new Vector2((pillar.Tx + 0.5f) * TileSize, (pillar.Ty + 0.25f) * TileSize), trader))
+                .Should().BeLessThan(StationLights.StallLamp.Radius);
         }
     }
 
