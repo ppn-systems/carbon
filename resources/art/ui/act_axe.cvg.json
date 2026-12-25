@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "act_axe",
+  "displayName": "Axe",
+  "tier": 1,
+  "accentColor": "#A16207",
+  "gripX": -4.24,
+  "gripY": 4.24,
+  "restAngleDeg": 0.0,
+  "worldScale": 1.0,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.06,
+          6.08
+        ],
+        [
+          6.08,
+          -8.06
+        ],
+        [
+          8.06,
+          -6.08
+        ],
+        [
+          -6.08,
+          8.06
+        ]
+      ],
+      "color": "#B07A43",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.83,
+          -2.83
+        ],
+        [
+          7.07,
+          -7.07
+        ],
+        [
+          13.43,
+          -3.54
+        ],
+        [
+          10.61,
+          0.71
+        ],
+        [
+          7.07,
+          2.83
+        ]
+      ],
+      "color": "#94A3B8",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.2
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          12.02,
+          -3.54
+        ],
+        [
+          9.9,
+          0.0
+        ],
+        [
+          7.35,
+          1.7
+        ],
+        [
+          8.91,
+          -0.99
+        ]
+      ],
+      "color": "#F1F5F9"
+    }
+  ]
+}

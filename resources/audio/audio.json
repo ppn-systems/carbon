@@ -1962,6 +1962,23 @@
       "maxDistance": 720
     },
     {
+      "id": "build_place_other",
+      "files": [
+        "sfx/world/build_place_1.ogg",
+        "sfx/world/build_place_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.4,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 80,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
       "id": "build_break",
       "files": [
         "sfx/world/build_break.ogg"

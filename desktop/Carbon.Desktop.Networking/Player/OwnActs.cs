@@ -88,17 +88,17 @@ internal sealed class OwnActs
     };
 
     /// <summary>Starts an act where the player stands, facing as they do.</summary>
-    public void Begin(PlayerAct act) => this.BeginAimed(act, _action.Facing);
+    public void Begin(PlayerAct act, bool mends = false) => this.BeginAimed(act, _action.Facing, mends: mends);
 
-    /// <summary>Starts an act on a tile.</summary>
-    public void BeginAtTile(PlayerAct act, int tileX, int tileY)
+    /// <summary>Starts an act on a tile; a hammer that <paramref name="mends"/> strikes twice.</summary>
+    public void BeginAtTile(PlayerAct act, int tileX, int tileY, bool mends = false)
     {
         float size = _avatar.TileSize;
-        this.BeginAimed(act, new Vector2((tileX + 0.5f) * size, (tileY + 0.5f) * size) - _avatar.Position, onTile: true);
+        this.BeginAimed(act, new Vector2((tileX + 0.5f) * size, (tileY + 0.5f) * size) - _avatar.Position, onTile: true, mends);
     }
 
     /// <summary>Starts an act towards <paramref name="toward"/>, a direction of any length, with what the hand holds.</summary>
-    public void BeginAimed(PlayerAct act, Vector2 toward, bool onTile = false)
+    public void BeginAimed(PlayerAct act, Vector2 toward, bool onTile = false, bool mends = false)
     {
         if (act == PlayerAct.None)
         {
@@ -112,11 +112,11 @@ internal sealed class OwnActs
         }
 
         _ = _items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item);
-        this.Pose(ActionAnimationRules.KindOf(act, item), held.ItemId, toward, onTile: onTile);
+        this.Pose(ActionAnimationRules.KindOf(act, item), held.ItemId, toward, onTile: onTile, mends: mends);
     }
 
     /// <summary>Poses the hero for an action of <paramref name="kind"/> towards <paramref name="toward"/>.</summary>
-    public void Pose(ActionAnimationKind kind, uint heldItemId, Vector2 toward, float impactDistance = 0f, bool onTile = false)
+    public void Pose(ActionAnimationKind kind, uint heldItemId, Vector2 toward, float impactDistance = 0f, bool onTile = false, bool mends = false)
     {
         Vector2 aim = toward.LengthSquared() > 1e-4f ? Vector2.Normalize(toward) : _action.Facing;
         _action.AimDirection = aim;
@@ -124,7 +124,7 @@ internal sealed class OwnActs
 
         byte comboStep = _action.NextComboStep(kind);
         float seconds = ActionDurations.Seconds(kind, comboStep);
-        _action.Action = new ActionState(kind, seconds, seconds, aim, heldItemId, comboStep, impactDistance, onTile);
+        _action.Action = new ActionState(kind, seconds, seconds, aim, heldItemId, comboStep, impactDistance, onTile, mends);
         if (HeroAttackTiming.IsSwing(kind, comboStep))
         {
             _action.SwingTimer = seconds;

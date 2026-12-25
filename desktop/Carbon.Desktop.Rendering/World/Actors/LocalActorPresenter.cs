@@ -23,11 +23,12 @@ using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -75,6 +76,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
+        bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
+        if (!ActPicture.IsShown(action.Kind, moving, carried))
+        {
+            action = default;
+        }
+
+        bool acting = !downed && action.IsActive && ActPicture.IsAct(action.Kind);
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
@@ -128,6 +136,14 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             clip = sailorClip;
             rowing = boat.SailorFollowsStroke;
         }
+
+        if (acting)
+        {
+            clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(world.ChunkWorld, entityPos, action.AimDirection), action.Mends) ?? clip;
+        }
+
+        ActionState worked = acting ? action : default;
+        acts.Observe(LocalActorTrackKey, in worked, world, footPos, action.AimDirection, !plain && !feel.ReduceMotion);
 
         Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
         bool suppressWade = isFlying || footing.ClearOfWater;
@@ -207,6 +223,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             clip = holding;
         }
 
+        CompiledVectorAnimation? legs = null;
+        float legsTime = 0f;
+        if (acting && hasRig && rig is not null)
+        {
+            (legs, legsTime) = ActLegs.Of(
+                rig, animStates, LocalActorTrackKey, action.Kind, ActLegs.Seat(mounted.RiderClip, footing.Aboard, boat.SailorClip),
+                moving && !carried, velocity, animTime);
+        }
+
         Vector2 rodTip = entityPos + new Vector2(0f, -20f);
         if (art is not null && hasRig && rig is not null)
         {
@@ -219,7 +244,16 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 _ = art.TryGetItem(shownId, out equipped);
             }
 
+            if (acting)
+            {
+                (equipped, shownId) = ActTool.Of(art, world.Items.Rules, action.Kind, shownId, ActorMotion.BagBuildTool(world), VectorRigRenderer.IsMirrored(dir8));
+            }
+
             VisualEquipmentLoadout loadout = WornLoadout.Of(world, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
+            if (acting)
+            {
+                loadout = ActTool.Holding(loadout, shownId);
+            }
 
             ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
@@ -256,6 +290,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.LocalHitFlashTimer, 1f),
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
+                    LegsClip = legs,
+                    LegsTime = legsTime,
+                    Upright = acting && feel.ReduceMotion,
                 }, world.LocalHitFlashTimer, downed),
                 reduceFlashes: feel.ReduceFlashes,
                 heldTipAngle: fishing.RodAngle,

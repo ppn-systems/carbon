@@ -87,8 +87,8 @@ internal static class WorldSoundCues
         ActionAnimationKind.Punch => "combat_swing_punch_other",
         ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => "combat_bow_shot_other",
         ActionAnimationKind.StaffCast => "combat_staff_cast_other",
-        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or
-        ActionAnimationKind.Hammer or ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Fell or
+        ActionAnimationKind.Hammer => "build_place_other",
+        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Fell or
         ActionAnimationKind.Till or ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or
         ActionAnimationKind.Dig or ActionAnimationKind.Kneel or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
         ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or
