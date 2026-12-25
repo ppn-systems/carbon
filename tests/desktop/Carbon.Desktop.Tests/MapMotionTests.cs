@@ -12,6 +12,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -73,6 +74,29 @@ public sealed class MapMotionTests : IDisposable
         MapLook look = new(2f, Still: false);
 
         this.Hero(look, sinceOpened: 0.1f).Count.Should().BeGreaterThan(this.Hero(look, sinceOpened: 1f).Count);
+    }
+
+    [Fact]
+    public void LandWithEveryNeighbourExplored_HasNoCloudsQueuedUnderIt()
+    {
+        ExploredMapData map = new();
+        for (int cy = -9; cy <= 9; cy++)
+        {
+            for (int cx = -9; cx <= 9; cx++)
+            {
+                map.Chunks[Chunk2D.PackKey(cx, cy)] = new ExploredChunkSnapshot(cx, cy, new byte[ExploredChunkSnapshot.PixelByteCount], new byte[ExploredChunkSnapshot.BiomeByteCount]);
+            }
+        }
+
+        ExploredChunks chunks = new ExploredMap(string.Empty).Chunks;
+        chunks.Start(map, savedComing: false);
+
+        _sprites.Begin();
+        FogClouds.Draw(_sprites, _skin, in s_view, in s_plot, 0d, chunks);
+        byte[] queued = BatchContents.SpriteVertexBytes(_sprites);
+        _sprites.End();
+
+        queued.Should().BeEmpty();
     }
 
     private IReadOnlyList<(Vector2, uint)> Hero(MapLook look, float sinceOpened)

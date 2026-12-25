@@ -6,6 +6,7 @@ using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
@@ -20,27 +21,25 @@ internal static class FogClouds
 
     // A lattice step is a power of two of tiles that is this many pixels or more, and less than twice as many.
     private const float MinSpacing = 48f;
-    private const int Columns = 16;
-    private const int Rows = 11;
-    private const int Puffs = 3;
-    private const float PuffStep = 3.2f;
     private const int ChanceSalt = 41;
     private const int PuffSalt = 43;
 
-    /// <summary>Draws the clouds over <paramref name="clip"/>; <paramref name="seconds"/> moves them.</summary>
-    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapView view, in RectangleF clip, double seconds)
+    /// <summary>
+    /// Draws the clouds over <paramref name="clip"/>; <paramref name="seconds"/> moves them. A cluster that the land of
+    /// <paramref name="covered"/> hides entirely is left out.
+    /// </summary>
+    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapView view, in RectangleF clip, double seconds, ExploredChunks? covered = null)
     {
         float step = StepTiles(view.PixelsPerTile);
         float spacing = step * view.PixelsPerTile;
         float drift = (float)(seconds * DriftPerSecond);
         Vector2 origin = view.Project(0f, 0f) + new Vector2(drift, 0f);
-        float reach = Columns * Cell;
+        float reach = CloudShapes.Columns * Cell;
         int firstX = (int)MathF.Floor((clip.X - reach - origin.X) / spacing);
         int lastX = (int)MathF.Ceiling((clip.Right + reach - origin.X) / spacing);
         int firstY = (int)MathF.Floor((clip.Y - reach - origin.Y) / spacing);
         int lastY = (int)MathF.Ceiling((clip.Bottom + reach - origin.Y) / spacing);
         int level = (int)MathF.Round(MathF.Log2(step));
-        Span<bool> cells = stackalloc bool[Columns * Rows];
         for (int j = firstY; j <= lastY; j++)
         {
             for (int i = firstX; i <= lastX; i++)
@@ -56,10 +55,38 @@ internal static class FogClouds
                 float jitterY = Unit(chance >> 16) - 0.5f;
                 float x = origin.X + ((i + (jitterX * 0.9f)) * spacing);
                 float y = origin.Y + ((j + (jitterY * 0.9f)) * spacing);
-                Shape(cells, i, j, level);
-                DrawCells(spriteBatch, skin, cells, new Vector2(MathF.Round(x), MathF.Round(y)), in clip);
+                Vector2 centre = new(MathF.Round(x), MathF.Round(y));
+                if (covered is not null && IsHidden(covered, in view, centre))
+                {
+                    continue;
+                }
+
+                DrawCluster(spriteBatch, skin, CloudShapes.Pick(TileHash.At(i, j, PuffSalt + level)), centre, in clip);
             }
         }
+    }
+
+    // Only land with every neighbour explored has no fog eaten into it, so nothing shows through it.
+    private static bool IsHidden(ExploredChunks covered, in WorldMapView view, Vector2 centre)
+    {
+        Vector2 half = new(CloudShapes.Columns * Cell * 0.5f, CloudShapes.Rows * Cell * 0.5f);
+        Vector2 origin = view.Project(0f, 0f);
+        Vector2 min = (centre - half - origin) / view.PixelsPerTile;
+        Vector2 max = (centre + half - origin) / view.PixelsPerTile;
+        int lastX = Chunk2D.ToChunkCoord((int)MathF.Floor(max.X));
+        int lastY = Chunk2D.ToChunkCoord((int)MathF.Floor(max.Y));
+        for (int cy = Chunk2D.ToChunkCoord((int)MathF.Floor(min.Y)); cy <= lastY; cy++)
+        {
+            for (int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(min.X)); cx <= lastX; cx++)
+            {
+                if (!covered.IsExplored(cx, cy) || covered.ExploredAround(cx, cy) != ExploredNeighbours.All)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     // A number from 0 to 0.99 out of a hash.
@@ -76,63 +103,16 @@ internal static class FogClouds
         return tiles;
     }
 
-    // Flat ellipses side by side: one heap with a bumpy top.
-    private static void Shape(Span<bool> cells, int i, int j, int level)
+    private static void DrawCluster(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<CloudRun> runs, Vector2 centre, in RectangleF clip)
     {
-        cells.Clear();
-
-        // One to three heaps, so a small tuft and a long bank both occur.
-        int puffs = 1 + (int)(TileHash.At(i, j, PuffSalt - level) % Puffs);
-        for (int puff = 0; puff < puffs; puff++)
+        Vector2 corner = centre - new Vector2(CloudShapes.Columns * Cell * 0.5f, CloudShapes.Rows * Cell * 0.5f);
+        for (int i = 0; i < runs.Length; i++)
         {
-            uint h = TileHash.At((i * Puffs) + puff, j, PuffSalt + level);
-            float rx = 2.5f + (Unit(h) * 2.5f);
-            float ry = 1.6f + (Unit(h >> 8) * (puff == 1 ? 2.6f : 1.4f));
-            float cx = (Columns * 0.5f) + ((puff - ((puffs - 1) * 0.5f)) * PuffStep);
-            float cy = 8f - ry + (Unit(h >> 16) * 0.8f);
-            for (int row = 0; row < Rows; row++)
-            {
-                for (int column = 0; column < Columns; column++)
-                {
-                    float dx = (column + 0.5f - cx) / rx;
-                    float dy = (row + 0.5f - cy) / ry;
-                    cells[(row * Columns) + column] |= (dx * dx) + (dy * dy) <= 1f;
-                }
-            }
+            CloudRun run = runs[i];
+            RectangleF rect = new(corner.X + (run.Column * Cell), corner.Y + (run.Row * Cell), run.Length * Cell, Cell);
+            Fill(spriteBatch, skin, rect, in clip, run.Lit ? MapColors.CloudLit : MapColors.Cloud);
         }
     }
-
-    // Runs of one colour in a row make one quad.
-    private static void DrawCells(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<bool> cells, Vector2 centre, in RectangleF clip)
-    {
-        Vector2 corner = centre - new Vector2(Columns * Cell * 0.5f, Rows * Cell * 0.5f);
-        for (int row = 0; row < Rows; row++)
-        {
-            int start = 0;
-            ColorRgba? run = null;
-            for (int column = 0; column <= Columns; column++)
-            {
-                ColorRgba? color = column < Columns && cells[(row * Columns) + column]
-                    ? Lit(cells, column, row) ? MapColors.CloudLit : MapColors.Cloud
-                    : null;
-                if (color == run)
-                {
-                    continue;
-                }
-
-                if (run is ColorRgba ended)
-                {
-                    Fill(spriteBatch, skin, new RectangleF(corner.X + (start * Cell), corner.Y + (row * Cell), (column - start) * Cell, Cell), in clip, ended);
-                }
-
-                run = color;
-                start = column;
-            }
-        }
-    }
-
-    private static bool Lit(ReadOnlySpan<bool> cells, int column, int row) =>
-        row == 0 || column == 0 || !cells[((row - 1) * Columns) + column] || !cells[(row * Columns) + column - 1];
 
     private static void Fill(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, in RectangleF clip, ColorRgba color)
     {
