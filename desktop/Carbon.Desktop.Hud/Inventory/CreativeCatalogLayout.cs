@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
@@ -18,9 +19,9 @@ internal static class CreativeCatalogLayout
 {
     internal const float BaseRightGutter = 64f; // 8px gap + 56px scrollbar/destroy column
     internal const float BaseGutterGap = 8f;
-    internal const float BaseSlotSize = InventoryModalLayout.BaseSlotSize; // 56f
-    internal const float BaseSlotGap = InventoryModalLayout.BaseSlotGap; // 5f
-    internal const float BaseIconSize = InventoryModalLayout.BaseBagIconSize; // 44f
+    internal const float BaseSlotSize = ItemCell.Large;
+    internal const float BaseSlotGap = ItemCell.Gap;
+    internal const float BaseIconSize = 44f;
     internal const float BaseTabSize = 44f;
     internal const float BaseTabGap = 4f;
     internal const float BaseTabProtrude = 38f;

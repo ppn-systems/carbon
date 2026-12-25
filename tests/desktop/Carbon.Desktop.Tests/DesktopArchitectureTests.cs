@@ -29,7 +29,6 @@ public sealed class DesktopArchitectureTests
     [
         "Chat/ChatInputBox.cs",
         "Inventory/InventoryConfirmDialog.cs",
-        "Inventory/InventoryModalWidget.cs",
         "Minimap/MinimapOverlayPainter.cs",
         "StatusEffects/StatusEffectIconPainter.cs",
     ];
