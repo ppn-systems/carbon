@@ -423,6 +423,45 @@ public sealed class ChatPanelWidgetTests
         sent.Should().Equal((PartyAction.Invite, "Ann"));
     }
 
+    [Theory]
+    [InlineData(false, 6)]
+    [InlineData(true, 7)]
+    public void NameMenu_LastEntryReport_FillsTheCommandAndLeavesTheReason(bool officer, int entries)
+    {
+        ChatPanelState state = new() { CanInviteToGuild = officer };
+        ChatPanelWidget widget = new(state);
+        state.OpenMenu("ann", new Vector2(40f, 200f));
+        state.MenuItemCount.Should().Be(entries);
+        RecordingChatSession session = new();
+
+        _ = widget.HandleClick(session, new Vector2(50f, 200f + 2f + (24f * (entries - 0.5f))), 1280, 720);
+
+        state.IsTyping.Should().BeTrue();
+        state.Input.Should().Be("/report ann ");
+        state.IsMenuOpen.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void FormatNotice_PlayerReported_NamesBothAndTheReason(string language)
+    {
+        string previous = GameText.Current.Language;
+        GameText.Current.SetLanguage(language).Should().BeTrue();
+        try
+        {
+            string line = ChatLineFormatter.FormatNotice(
+                new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PlayerReported, Args = ["ann", "bob", "insults"] });
+
+            line.Should().Contain("ann").And.Contain("bob").And.Contain("insults").And.NotContain("{").And.NotContain("notice.");
+            GameText.Get("chat.menu.report").Should().NotBe("chat.menu.report");
+        }
+        finally
+        {
+            _ = GameText.Current.SetLanguage(previous);
+        }
+    }
+
     [Fact]
     public void FormatNotice_EachPartyRefusal_ReadsAsItsOwnSentence()
     {

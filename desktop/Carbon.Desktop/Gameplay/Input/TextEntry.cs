@@ -23,7 +23,11 @@ internal sealed class TextEntry(
 {
     public void Receive(char ch)
     {
-        if (hudState.IsSocialInputCapturingText)
+        if (hudState.IsAccountInputCapturingText)
+        {
+            hudState.AccountForm.AppendChar(ch);
+        }
+        else if (hudState.IsSocialInputCapturingText)
         {
             _ = socialWindow.AppendSocialChar(ch);
         }
@@ -69,7 +73,11 @@ internal sealed class TextEntry(
 
     public void Backspace()
     {
-        if (hudState.IsSocialInputCapturingText)
+        if (hudState.IsAccountInputCapturingText)
+        {
+            hudState.AccountForm.Backspace();
+        }
+        else if (hudState.IsSocialInputCapturingText)
         {
             _ = socialWindow.BackspaceSocialInput();
         }

@@ -22,7 +22,7 @@ using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Tests;
 
-public sealed class SmartStructureBakerTests
+public sealed class StructureBakerTests
 {
     private static readonly StructureKind[] s_wallTypes =
     [
@@ -55,21 +55,21 @@ public sealed class SmartStructureBakerTests
         // East-West corridor at y=4, door at (5,4)
         world.Buildings.ForcePlaceStructure(4, 4, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(6, 4, StructureKind.WoodWall);
-        SmartStructureBaker.IsVerticalDoor(world, 5, 4, StructureRotation.North).Should().BeFalse();
-        SmartStructureBaker.IsVerticalDoor(world, 5, 4, StructureRotation.East).Should().BeFalse("E-W walls snap door horizontally");
+        DoorBaker.IsVerticalDoor(world, 5, 4, StructureRotation.North).Should().BeFalse();
+        DoorBaker.IsVerticalDoor(world, 5, 4, StructureRotation.East).Should().BeFalse("E-W walls snap door horizontally");
 
         // North-South corridor at x=10, door at (10,5)
         world.Buildings.ForcePlaceStructure(10, 4, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(10, 6, StructureKind.WoodWall);
-        SmartStructureBaker.IsVerticalDoor(world, 10, 5, StructureRotation.North).Should().BeTrue("N-S walls snap door vertically");
+        DoorBaker.IsVerticalDoor(world, 10, 5, StructureRotation.North).Should().BeTrue("N-S walls snap door vertically");
 
         // Four-way junction at (15,15): explicit rotation chooses axis
         world.Buildings.ForcePlaceStructure(14, 15, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(16, 15, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(15, 14, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(15, 16, StructureKind.WoodWall);
-        SmartStructureBaker.IsVerticalDoor(world, 15, 15, StructureRotation.North).Should().BeFalse();
-        SmartStructureBaker.IsVerticalDoor(world, 15, 15, StructureRotation.East).Should().BeTrue();
+        DoorBaker.IsVerticalDoor(world, 15, 15, StructureRotation.North).Should().BeFalse();
+        DoorBaker.IsVerticalDoor(world, 15, 15, StructureRotation.East).Should().BeTrue();
     }
 
     [Fact]
@@ -78,14 +78,14 @@ public sealed class SmartStructureBakerTests
         ChunkWorld2D isolatedWorld = CreateWorldWithChunk0();
         isolatedWorld.Buildings.ForcePlaceStructure(4, 4, StructureKind.StoneWall);
         ChunkMeshBuilder isolatedBuilder = new();
-        SmartStructureBaker.BakeWall(isolatedBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, isolatedWorld, 32f);
+        WallBaker.Bake(isolatedBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, isolatedWorld, 32f);
         int isolatedVertices = isolatedBuilder.VertexCount;
 
         ChunkWorld2D connectedWorld = CreateWorldWithChunk0();
         connectedWorld.Buildings.ForcePlaceStructure(4, 4, StructureKind.StoneWall);
         connectedWorld.Buildings.ForcePlaceStructure(4, 5, StructureKind.StoneWall);
         ChunkMeshBuilder connectedNorthBuilder = new();
-        SmartStructureBaker.BakeWall(connectedNorthBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, connectedWorld, 32f);
+        WallBaker.Bake(connectedNorthBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, connectedWorld, 32f);
 
         connectedNorthBuilder.VertexCount.Should().BeLessThan(isolatedVertices,
             "connected northern wall skips the South facade and mid-wall drop shadow");
@@ -115,14 +115,14 @@ public sealed class SmartStructureBakerTests
     }
 
     [Fact]
-    public void SmartStructureBaker_AllWallsDoorsAndFloors_BakeCleanly()
+    public void Bakers_AllWallsDoorsAndFloors_BakeCleanly()
     {
         ChunkWorld2D world = CreateWorldWithChunk0();
         ChunkMeshBuilder builder = new();
 
         foreach (StructureKind wall in s_wallTypes)
         {
-            SmartStructureBaker.BakeWall(builder, 6, 6, 192f, 192f, wall, world, 32f);
+            WallBaker.Bake(builder, 6, 6, 192f, 192f, wall, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }
@@ -131,17 +131,17 @@ public sealed class SmartStructureBakerTests
         {
             StructureTile closed = StructureTile.CreateDoor(door, StructureMaterial.Wood, 100f, 1);
             StructureTile open = closed.WithDoorState(DoorState.Open);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in closed, StructureRotation.North, world, 32f);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in closed, StructureRotation.East, world, 32f);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in open, StructureRotation.South, world, 32f);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in open, StructureRotation.West, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in closed, StructureRotation.North, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in closed, StructureRotation.East, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in open, StructureRotation.South, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in open, StructureRotation.West, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }
 
         foreach (StructureKind floor in s_floorTypes)
         {
-            SmartStructureBaker.BakeFloor(builder, 6, 6, 192f, 192f, floor, world, 32f);
+            FloorBaker.Bake(builder, 6, 6, 192f, 192f, floor, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }
@@ -161,15 +161,15 @@ public sealed class SmartStructureBakerTests
 
         // West and East tiles of an interior row of a 2x4 N-S bridge must emit the same vertex count (vertical run)
         ChunkMeshBuilder westTile = new();
-        SmartStructureBaker.BakeFloor(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
         ChunkMeshBuilder eastTile = new();
-        SmartStructureBaker.BakeFloor(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
 
         // North/South end tiles flanked by a StoneFloor approach must also match orientation with interior tiles
         world.Buildings.ForcePlaceStructure(4, 3, StructureKind.StoneFloor);
         world.Buildings.ForcePlaceStructure(5, 3, StructureKind.StoneFloor);
         ChunkMeshBuilder northEndWest = new();
-        SmartStructureBaker.BakeFloor(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureKind.WoodBridge, world, 32f);
 
         westTile.VertexCount.Should().BeGreaterThan(0);
         eastTile.VertexCount.Should().BeGreaterThan(0);
@@ -188,8 +188,8 @@ public sealed class SmartStructureBakerTests
         // Its end tiles and center tile must all orient East-West so railings sit on the N/S water edges, never blocking the road.
         ChunkMeshBuilder northCenter = new();
         ChunkMeshBuilder midCenter = new();
-        SmartStructureBaker.BakeFloor(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureKind.WoodBridge, world, 32f);
-        SmartStructureBaker.BakeFloor(midCenter, -12, 0, -12 * 32f, 0f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(midCenter, -12, 0, -12 * 32f, 0f, StructureKind.WoodBridge, world, 32f);
         midCenter.VertexCount.Should().BeLessThan(northCenter.VertexCount,
             "E-W road bridge emits railings only on N/S water edges while middle row omits N/S railings");
 
@@ -206,8 +206,8 @@ public sealed class SmartStructureBakerTests
 
         ChunkMeshBuilder plainBridge = new();
         ChunkMeshBuilder underPillar = new();
-        SmartStructureBaker.BakeFloor(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
-        SmartStructureBaker.BakeFloor(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
+        FloorBaker.Bake(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
+        FloorBaker.Bake(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
         underPillar.VertexCount.Should().Be(plainBridge.VertexCount);
     }
 
@@ -253,7 +253,7 @@ public sealed class SmartStructureBakerTests
         BuildViaService(world, 5, 8, StructureKind.WoodBed, StructureRotation.North);
 
         ChunkMeshBuilder floorProbe = new();
-        SmartStructureBaker.BakeFloor(floorProbe, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodFloor, world, 32f);
+        FloorBaker.Bake(floorProbe, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodFloor, world, 32f);
         HashSet<uint> woodFloorColors = [];
         foreach (VertexColor v in floorProbe.Vertices)
         {
