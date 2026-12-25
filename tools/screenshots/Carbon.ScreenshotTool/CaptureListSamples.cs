@@ -6,7 +6,6 @@ using System.Globalization;
 using System.IO;
 using Carbon.Configuration.Ini;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 
 namespace Carbon.ScreenshotTool;
