@@ -97,7 +97,9 @@ internal sealed class NameplateLayout
             float distSq = Vector2.DistanceSquared(playerPos, r.Position);
             bool isTarget = r.NetworkId == target || r.NetworkId == hovered;
             float radiusSq = r.Kind == EntityKind.Npc ? VillagerRadiusSq : NameplateRadiusSq;
-            bool wanted = (distSq <= radiusSq || isTarget) && ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights);
+            // A newcomer gets its plate once it is there (ADR-134).
+            bool wanted = (distSq <= radiusSq || isTarget) && ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights) &&
+                !(r.Kind == EntityKind.Monster && ArrivalBeats.IsArriving(r.Rank, r.ArrivalSeconds));
             if (!wanted && _fades.AlphaOf(r.NetworkId) <= 0f)
             {
                 continue;

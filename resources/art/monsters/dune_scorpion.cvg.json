@@ -4,6 +4,7 @@
   "designHeight": 26.0,
   "worldHeight": 30.0,
   "impactMaterial": "chitin",
+  "arrival": "rise",
   "headTopOffset": 25.0,
   "accentColor": "#F59E0B",
   "bonePivots": {

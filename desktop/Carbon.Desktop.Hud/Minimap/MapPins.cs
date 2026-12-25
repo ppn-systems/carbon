@@ -20,8 +20,18 @@ internal sealed class MapPins
     /// <summary>Gets how many pins there are.</summary>
     public int Count => _map.Pins.Count;
 
+    /// <summary>
+    /// Raised when the pins are bound to another map: another world or character, or the saved map of this one as it
+    /// arrives. A number held from before then names another pin, or none.
+    /// </summary>
+    public event Action? Rebound;
+
     /// <summary>Goes on with the pins of <paramref name="map"/>.</summary>
-    public void Attach(ExploredMapData map) => _map = map;
+    public void Attach(ExploredMapData map)
+    {
+        _map = map;
+        this.Rebound?.Invoke();
+    }
 
     /// <summary>Adds a pin; <see langword="null"/> when <see cref="MapPinEntry.MaxPerMap"/> are saved already.</summary>
     public MapPinEntry? Add(float tileX, float tileY, MapPinIconKind icon, string? name, bool activateNavigation = true)

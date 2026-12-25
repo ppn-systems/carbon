@@ -99,6 +99,7 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 ## 4. Tier 2 — Client Resource Packs (`assets/*`)
 
 - **Vector Art (`assets/art/`)**: Provide `catalog.cvg.json` and `.cvg.json` blueprints; new high IDs (e.g. item `9101`) or overrides apply seamlessly over shipped art.
+  A monster rig must name how it arrives: `"arrival": "rise" | "leap" | "gather" | "burn"` (add `"flies": true` for a flyer, whose leap comes from above). A missing or unknown word refuses the pack with the file's name.
 - **Localization (`assets/localization/<lang>.ini`)**: Keys override or extend base `<lang>.ini` tables (`en.ini`, `vi.ini`, etc.).
 - **Audio (`assets/audio/`)**: `audio.json` merges new or overridden cues by `id`; `.ogg` files resolve from the highest-priority mod first.
 - **VFX (`assets/vfx/`)**: Sprite sheets or `vfx.json` clip definitions override or extend base VFX clips cleanly.

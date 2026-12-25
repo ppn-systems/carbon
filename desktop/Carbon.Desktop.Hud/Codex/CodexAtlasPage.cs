@@ -117,7 +117,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         }
     }
 
-    public void Scroll(int rows, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {
         this.Rebuild(layout, state, world);
         _ = state.AtlasScroll.Step(rows);

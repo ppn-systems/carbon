@@ -125,7 +125,7 @@ public static class HelpCall
         }
 
         entities.GetAttachmentStore<ThreatTable>().GetOrAdd(ally, static () => new ThreatTable()).AddThreat(target, threat);
-        if (brain.State is AiState.Idle or AiState.Patrol)
+        if (brain.State is AiState.Idle or AiState.Patrol || (brain.State == AiState.Arriving && !brain.TargetEntity.IsValid))
         {
             brain = brain.Chasing(target);
         }

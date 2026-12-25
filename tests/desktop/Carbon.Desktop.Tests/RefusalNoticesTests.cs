@@ -40,6 +40,7 @@ public sealed class RefusalNoticesTests
         ItemOpCode.DropInventoryItem,
         EntityOpCode.PickupLoot,
         ItemOpCode.ChestOpen,
+        ItemOpCode.ChestTransfer,
         ItemOpCode.TraderOpen,
         ItemOpCode.QuickStack,
         ItemOpCode.FurnaceOpen,

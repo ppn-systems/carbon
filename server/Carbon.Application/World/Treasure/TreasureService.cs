@@ -616,8 +616,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     {
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
         ScaledMonsterStats stats = _creatures.Spawner.Scaling.Compute(originDistance, _creatures.Spawner.IsNight, def);
-        Entity guard = MonsterFactory.Spawn(
-            _simulation, _creatureCatalog, index, position, in stats, _guardLayer, _targetLayer, rankOverride: MonsterRank.Normal);
+        MonsterBirth birth = new(index, position, stats, _guardLayer, _targetLayer) { Rank = MonsterRank.Normal, IsSeen = true };
+        Entity guard = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
         hunt.Guards.Add(guard);
         _ = _treasureGuards.Add(guard);
     }

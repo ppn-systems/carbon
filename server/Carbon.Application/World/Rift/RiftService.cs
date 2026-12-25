@@ -797,12 +797,14 @@ internal sealed class RiftService
 
     private void SpawnRiftMonsterLocked(RiftRun run, int ordinal, string monsterId, int level, MonsterRank rank, int members, float bandHealth = 1f)
     {
-        (int x, int y) = RiftArenaLayout.GetSpawnTile(run.Zone, run.Room, ordinal);
+        (int x, int y) = RiftArenaLayout.GetOrigin(run.Zone, run.Room);
         _grounds.SpawnMonster(
             monsterId,
             level,
             rank,
-            new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize),
+            x,
+            y,
+            ordinal,
             healthScale: bandHealth * RiftRules.HealthFor(members) * (run.Has(RiftModifier.Fortified) ? RiftRules.FortifiedHealth : 1f),
             damageScale: run.Has(RiftModifier.Frenzied) ? RiftRules.FrenziedDamage : 1f,
             speedScale: run.Has(RiftModifier.Swift) ? RiftRules.SwiftSpeed : 1f);
