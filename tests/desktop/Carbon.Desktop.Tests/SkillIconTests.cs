@@ -109,7 +109,7 @@ public sealed class SkillIconTests
         RectangleF socket = ClassSkillsLayout.GetIconSocketRect(in layout, 0);
         RectangleF card = ClassSkillsLayout.GetCardRect(in layout, 0);
         socket.Width.Should().BeGreaterThanOrEqualTo(icon + 2);
-        socket.Right.Should().BeLessThanOrEqualTo(card.X + MathF.Round(52f * layout.Scale), "the card's text starts there");
+        socket.Right.Should().BeLessThanOrEqualTo(ClassSkillsLayout.GetCardTextRect(in layout, 0).X, "the card's text starts there");
         socket.Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
     }
 
