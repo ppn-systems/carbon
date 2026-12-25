@@ -137,7 +137,7 @@ internal sealed class MonsterSpawnService
             chunkWorld.SpawnWorldPosition,
             entropy,
             effects,
-            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize, monsterLayer),
+            body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, monsterLayer),
             content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
                 ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
                 : null,

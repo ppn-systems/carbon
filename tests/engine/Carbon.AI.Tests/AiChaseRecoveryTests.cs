@@ -25,7 +25,7 @@ public sealed class AiChaseRecoveryTests
     public void Chase_GivenUpBecauseStuck_WalksHomeWithoutTeleportingOrHealingFully()
     {
         WorldSimulation world = new(tickRate: 30);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
         Entity player = world.SpawnEntity(new Vector2(600f, 0f), radius: 5f);
         world.Entities.SetHealth(player, new HealthComponent(100f, 100f));
         Entity mob = world.SpawnEntity(new Vector2(200f, 0f), radius: 8f); // no velocity: it cannot move at all
@@ -113,7 +113,7 @@ public sealed class AiChaseRecoveryTests
         public Maze()
         {
             this.World = new WorldSimulation(tickRate: 30) { WorldPhysics = _walls };
-            this.Ai = new AiBehaviorSystem(this, Tile);
+            this.Ai = new AiBehaviorSystem(new TestAiBody(), this, Tile);
             this.World.RegisterSystem(this.Ai);
         }
 

@@ -96,23 +96,26 @@ public sealed class AiRecordedRunTests(ITestOutputHelper output)
         {
             _writer = new BinaryWriter(_record);
             _world = new WorldSimulation(tickRate: 30) { WorldPhysics = _terrain };
-            _ai = new AiBehaviorSystem(_terrain, Tile, MonsterLayer)
+            TestAiBody body = new()
             {
-                MaxPathSearchesPerTick = 2,
-                WatchRadius = 640f,
-                GetDetectionScale = static position => position.X > 2000f && position.Y < 1100f ? 0.8f : 1f,
-                IsMovementBlocked = (_, entity) => this.IsHeld(entity),
-                IsWindingUp = (_, entity) => (_tick + (ulong)entity.Id) % 50 < 20,
-                GetMoveSpeedScale = (_, entity) =>
+                Held = this.IsHeld,
+                WindingUp = entity => (_tick + (ulong)entity.Id) % 50 < 20,
+                SpeedScale = entity =>
                 {
                     _thoughts[entity] = _thoughts.GetValueOrDefault(entity) + 1;
                     return entity.Id % 7 == 0 ? 0.5f : 1f;
                 },
-                OnFleeStarted = (_, entity) =>
+                Fled = entity =>
                 {
                     this.FleesStarted++;
                     _writer.Write(entity.Id);
                 },
+            };
+            _ai = new AiBehaviorSystem(body, _terrain, Tile, MonsterLayer)
+            {
+                MaxPathSearchesPerTick = 2,
+                WatchRadius = 640f,
+                GetDetectionScale = static position => position.X > 2000f && position.Y < 1100f ? 0.8f : 1f,
             };
             _world.RegisterSystem(_ai);
             this.Build();

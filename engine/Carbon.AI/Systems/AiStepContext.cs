@@ -35,6 +35,5 @@ internal ref struct AiStepContext
     public Span<Entity> AggroScratch;
     public Span<Entity> NeighborScratch;
     public ref AiPathBudget Budget;
-    public Action<WorldSimulation, Entity>? OnFleeStarted;
     public bool IsWindingUp;
 }

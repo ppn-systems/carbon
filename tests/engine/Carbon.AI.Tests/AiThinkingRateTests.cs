@@ -209,17 +209,16 @@ public sealed class AiThinkingRateTests
 
         public Arena()
         {
-            this.Ai = new AiBehaviorSystem
+            TestAiBody body = new()
             {
-                WatchRadius = WatchRadius,
-
-                // Called once for every actor that thinks.
-                GetMoveSpeedScale = (_, entity) =>
+                // Asked once for every actor that thinks.
+                SpeedScale = entity =>
                 {
                     _runs[entity] = this.RunsOf(entity) + 1;
                     return 1f;
                 },
             };
+            this.Ai = new AiBehaviorSystem(body) { WatchRadius = WatchRadius };
             this.World.RegisterSystem(this.Ai);
         }
 

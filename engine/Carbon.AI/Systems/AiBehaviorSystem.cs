@@ -34,40 +34,36 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     private static readonly AiTacticsComponent s_noTactics = new(PackId: 0);
 
+    private readonly IAiBody _body;
     private readonly ITileWalkabilityGrid? _walkabilityGrid;
     private readonly AiStateMachine _stateMachine;
     private readonly AiWatchers _watchers = new();
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="AiBehaviorSystem"/> class with direct line-of-sight steering.
+    /// Initializes a new instance of the <see cref="AiBehaviorSystem"/> class. Without a grid actors steer straight at
+    /// what they see; with one they also path around walls.
     /// </summary>
-    public AiBehaviorSystem()
-        : this(null, 32f)
-    {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AiBehaviorSystem"/> class with optional tile-grid A* pathfinding
-    /// around walls when line of sight is blocked.
-    /// </summary>
+    /// <param name="body">What the bodies of the actors let them do.</param>
     /// <param name="walkabilityGrid">Navigation walkability grid for A* detour pathing.</param>
     /// <param name="tileSize">World dimension of a single navigation tile.</param>
     /// <param name="separationLayerMask">Collider layer bitmask used for crowd separation queries.</param>
-    public AiBehaviorSystem(ITileWalkabilityGrid? walkabilityGrid, float tileSize = 32f, uint separationLayerMask = uint.MaxValue)
+    public AiBehaviorSystem(IAiBody body, ITileWalkabilityGrid? walkabilityGrid = null, float tileSize = 32f, uint separationLayerMask = uint.MaxValue)
     {
+        ArgumentNullException.ThrowIfNull(body);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tileSize);
+        _body = body;
         _walkabilityGrid = walkabilityGrid;
-        _stateMachine = Compose(tileSize, separationLayerMask);
+        _stateMachine = Compose(body, tileSize, separationLayerMask);
     }
 
-    private static AiStateMachine Compose(float tileSize, uint separationLayerMask)
+    private static AiStateMachine Compose(IAiBody body, float tileSize, uint separationLayerMask)
     {
         AiSight sight = new(tileSize);
         PathFollower paths = new(tileSize);
         AiLocomotion locomotion = new(new CliffJump(tileSize));
         AiTargetSelector targets = new(sight);
         Lookout lookout = new(targets, locomotion);
-        FleeOnset flee = new();
+        FleeOnset flee = new(body);
         return new AiStateMachine(
             new IdleState(lookout),
             new PatrolState(lookout, locomotion, new PatrolSteering(sight, tileSize)),
@@ -94,28 +90,6 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     /// <summary>Gets the number of A* searches postponed by the per-tick budget during the last tick.</summary>
     public int PathSearchesDeferredLastTick { get; private set; }
-
-    /// <summary>
-    /// Gets or sets an optional predicate returning <see langword="true"/> when an entity's movement is blocked by
-    /// crowd control (e.g. Stunned/Rooted), freezing AI steering across all states.
-    /// </summary>
-    public Func<EntityRegistry, Entity, bool>? IsMovementBlocked { get; set; }
-
-    /// <summary>
-    /// Gets or sets an optional callback telling that an actor is winding up a strike, which keeps it in
-    /// <see cref="AiState.Attack"/>. The host that adds the attack system sets it.
-    /// </summary>
-    public Func<EntityRegistry, Entity, bool>? IsWindingUp { get; set; }
-
-    /// <summary>
-    /// Gets or sets an optional status movement speed multiplier callback (1 = normal, &gt; 1 haste, &lt; 1 slow).
-    /// </summary>
-    public Func<EntityRegistry, Entity, float>? GetMoveSpeedScale { get; set; }
-
-    /// <summary>
-    /// Gets or sets an optional callback invoked when an actor transitions into <see cref="AiState.Flee"/>.
-    /// </summary>
-    public Action<WorldSimulation, Entity>? OnFleeStarted { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether it is night. The host sets it from its authoritative clock; at night
@@ -173,7 +147,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
             }
 
             ref AiBrainComponent brain = ref brains[i];
-            if (this.IsMovementBlocked is { } blocked && blocked(entities, aiEntity))
+            if (_body.IsHeld(entities, aiEntity))
             {
                 AiLocomotion.Stop(world, aiEntity);
                 continue;
@@ -211,15 +185,14 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 AggroMultiplier = (this.IsNight && tactics.NightAggroMultiplier > 0f ? tactics.NightAggroMultiplier : 1f) * nightBonus,
                 DetectionScale = this.GetDetectionScale is { } detection ? detection(position) : 1f,
                 LeashRadiusSquared = leashRadius * leashRadius,
-                StatusSpeedScale = this.GetMoveSpeedScale is { } speedScale ? MathF.Max(0f, speedScale(entities, aiEntity)) : 1f,
+                StatusSpeedScale = MathF.Max(0f, _body.MoveSpeedScale(entities, aiEntity)),
                 TickIndex = tick.TickIndex,
                 DeltaTime = tick.DeltaTime * elapsedTicks,
                 ElapsedTicks = elapsedTicks,
                 AggroScratch = aggroScratch,
                 NeighborScratch = neighborScratch,
                 Budget = ref budget,
-                OnFleeStarted = this.OnFleeStarted,
-                IsWindingUp = this.IsWindingUp is { } windingUp && windingUp(entities, aiEntity),
+                IsWindingUp = _body.IsWindingUp(entities, aiEntity),
             };
             _stateMachine.Step(in context, ref brain);
         }

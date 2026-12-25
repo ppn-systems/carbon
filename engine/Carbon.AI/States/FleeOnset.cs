@@ -11,6 +11,10 @@ namespace Carbon.AI.States;
 /// <summary>When a wounded fighter breaks off, once in an engagement, and calls its pack to it.</summary>
 internal sealed class FleeOnset
 {
+    private readonly IAiBody _body;
+
+    public FleeOnset(IAiBody body) => _body = body;
+
     public bool TryBegin(in AiStepContext context, ref AiBrainComponent brain)
     {
         ref readonly AiTacticsComponent tactics = ref context.Tactics;
@@ -37,7 +41,7 @@ internal sealed class FleeOnset
             health.Max * 0.5f,
             context.AggroMultiplier,
             context.AggroScratch);
-        context.OnFleeStarted?.Invoke(context.World, context.Entity);
+        _body.StartFleeing(context.World, context.Entity);
         return true;
     }
 }
