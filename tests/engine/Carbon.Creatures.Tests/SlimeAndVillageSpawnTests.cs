@@ -132,7 +132,7 @@ public sealed class SlimeAndVillageSpawnTests
         brain.State.Should().Be(AiState.Flee);
         StatusEffectBuffer buffer = world.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(slime, static () => new StatusEffectBuffer());
         buffer.TryGet(16, out ActiveStatusEffect warHaste).Should().BeTrue("low-HP wild_slime gains war_haste");
-        warHaste.Level.Should().Be(3);
+        warHaste.Values.Level.Should().Be(3);
         buffer.MoveSpeedScale.Should().BeApproximately(1.38f, 1e-3f);
         buffer.DamageDealtMultiplier.Should().BeApproximately(1.28f, 1e-3f);
         float speed = world.Entities.GetVelocity(slime).Linear.Length();

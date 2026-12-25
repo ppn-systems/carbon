@@ -146,7 +146,7 @@ public sealed class StatusEffectStripTests
     [Fact]
     public void ForEffect_PoisonAndBleedPulses_AreTintedByTheirKey()
     {
-        StatusEffectCatalog shipped = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog shipped = StatusEffectLoader.ShippedDefaults();
 
         StatusEffectTints.ForEffect(shipped, 1).Should().Be(new ColorRgba(132, 204, 22, 255), "poison numbers are green");
         StatusEffectTints.ForEffect(shipped, 3).Should().Be(new ColorRgba(220, 38, 80, 255), "bleeding numbers are crimson");

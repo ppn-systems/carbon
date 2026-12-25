@@ -35,7 +35,7 @@ public sealed class MealBuffTests
 
     private static readonly string s_config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_config);
-    private static readonly StatusEffectCatalog s_statuses = StatusEffectCatalog.LoadFromJson(Read("status_effects.json"));
+    private static readonly StatusEffectCatalog s_statuses = StatusEffectLoader.FromJson(Read("status_effects.json"));
     private static readonly NeedsConfig s_needs = NeedsConfig.LoadFromJson(Read("needs.json"));
     private static readonly FoodCatalog s_foods = FoodCatalog.LoadFromJson(Read("food.json"), s_needs.FoodMax);
 
@@ -225,7 +225,7 @@ public sealed class MealBuffTests
             {
                 if (s_statuses.TryGet(effect.EffectId, out StatusEffectDefinition definition) && definition.Group == MealGroup)
                 {
-                    meals.Add((definition.Key, (int)(effect.RemainingTicks / 30)));
+                    meals.Add((definition.Key, (int)(effect.Time.RemainingTicks / 30)));
                 }
             }
 

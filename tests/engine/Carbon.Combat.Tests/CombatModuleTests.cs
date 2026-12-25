@@ -39,17 +39,7 @@ public sealed class CombatModuleTests
         Entity caster = new(1, 1);
         Entity target = new(2, 1);
 
-        ActiveStatusEffect poison = new(
-            EffectId: 40,
-            Caster: caster,
-            ControlMask: CrowdControlMask.Slowed,
-            MagnitudePerStack: 5f,
-            RemainingTicks: 4,
-            PulseIntervalTicks: 2,
-            TicksUntilNextPulse: 2,
-            Stacks: 1,
-            MaxStacks: 3,
-            IsDamage: true);
+        ActiveStatusEffect poison = Effect(40, caster, CrowdControlMask.Slowed, 5f, 4, 2, maxStacks: 3);
 
         buffer.ApplyOrRefresh(in poison);
         buffer.ApplyOrRefresh(in poison); // Stacks -> 2
@@ -120,17 +110,7 @@ public sealed class CombatModuleTests
         world.Entities.SetVelocity(target, new Velocity2D(50f, 0f));
 
         StatusEffectBuffer buffer = world.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(target, static () => new StatusEffectBuffer());
-        buffer.ApplyOrRefresh(new ActiveStatusEffect(
-            EffectId: 101,
-            Caster: caster,
-            ControlMask: CrowdControlMask.Stunned,
-            MagnitudePerStack: 15f,
-            RemainingTicks: 2,
-            PulseIntervalTicks: 1,
-            TicksUntilNextPulse: 1,
-            Stacks: 1,
-            MaxStacks: 1,
-            IsDamage: true));
+        buffer.ApplyOrRefresh(Effect(101, caster, CrowdControlMask.Stunned, 15f, 2, 1, maxStacks: 1));
 
         _ = world.Update(0.05);
 
@@ -140,17 +120,7 @@ public sealed class CombatModuleTests
         world.Events.Read<StatusPulseEvent>().Length.Should().Be(1);
 
         // Apply invulnerability before tick 2 -> second burn pulse must deal zero damage
-        buffer.ApplyOrRefresh(new ActiveStatusEffect(
-            EffectId: 202,
-            Caster: target,
-            ControlMask: CrowdControlMask.Invulnerable,
-            MagnitudePerStack: 0f,
-            RemainingTicks: 5,
-            PulseIntervalTicks: 0,
-            TicksUntilNextPulse: 0,
-            Stacks: 1,
-            MaxStacks: 1,
-            IsDamage: false));
+        buffer.ApplyOrRefresh(Effect(202, target, CrowdControlMask.Invulnerable, 0f, 5, 0, maxStacks: 1));
 
         _ = world.Update(0.05);
         world.Entities.GetHealth(target).Current.Should().BeApproximately(85f, 0.001f);
@@ -203,4 +173,15 @@ public sealed class CombatModuleTests
         dealt.Should().BeApproximately(20f, 1e-4f, "armor 100 halves damage");
         world.Entities.GetHealth(target).Current.Should().Be(100f, "resolving does not apply the damage");
     }
+
+    private static ActiveStatusEffect Effect(
+        uint id, Entity caster, CrowdControlMask control, float magnitude, uint ticks, uint pulseInterval, byte maxStacks) =>
+        new(
+            id,
+            StatusStacking.Stack,
+            maxStacks,
+            new StatusEffectValues(
+                1, control, new StatusModifiers(1f, 1f, 1f, 1f, 1f), new StatusPulse(magnitude, pulseInterval, Lethal: true, IsPercentMaxHealth: false), false, default),
+            new StatusOrigin(caster, StatusSource.None, 0, 0f),
+            new StatusTimer(ticks, 0U, pulseInterval));
 }
