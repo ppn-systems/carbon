@@ -7,7 +7,6 @@ using System.Reflection;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Vertices;
@@ -16,6 +15,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

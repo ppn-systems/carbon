@@ -37,5 +37,7 @@
     <ItemGroup>
         <Compile Include="..\..\shared\TestSkillIds.cs" Link="shared\TestSkillIds.cs" />
         <Compile Include="..\..\shared\RectangleOverlap.cs" Link="shared\RectangleOverlap.cs" />
+        <Compile Include="..\..\shared\HeadlessGl.cs" Link="shared\HeadlessGl.cs" />
+        <Compile Include="..\..\shared\TestFonts.cs" Link="shared\TestFonts.cs" />
     </ItemGroup>
 </Project>
