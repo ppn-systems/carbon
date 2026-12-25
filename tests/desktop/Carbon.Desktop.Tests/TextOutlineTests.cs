@@ -37,7 +37,7 @@ public sealed class TextOutlineTests : IDisposable
     public void DrawOutlinedString_StampsRings_NoFurtherApartThanOneAndAHalfUnits(float scale, int copies)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == "en");
-        using BitmapFont font = TestFonts.Bake(GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
 
         _sprites.Begin();
         _sprites.DrawOutlinedString(font, "I", Vector2.Zero, ColorRgba.White, ColorRgba.Black, 1, scale);

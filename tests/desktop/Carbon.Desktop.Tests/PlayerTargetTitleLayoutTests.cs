@@ -60,11 +60,11 @@ public sealed class PlayerTargetTitleLayoutTests
     }
 
     private static string GameTextTables() =>
-        Path.Combine(Path.GetDirectoryName(GameFontLoader.TryFindFontsDirectory()!)!, "localization");
+        Path.Combine(Path.GetDirectoryName(GameFontFiles.TryFindDirectory()!)!, "localization");
 
     private static BitmapFont Bake()
     {
         LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
-        return TestFonts.Bake(GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!));
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(vi));
     }
 }

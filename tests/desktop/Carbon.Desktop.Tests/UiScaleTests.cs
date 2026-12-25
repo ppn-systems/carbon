@@ -283,8 +283,8 @@ public sealed class UiScaleTests : IDisposable
     public void EveryString_LaysOutAtEveryScaleAsItDoesAtOne(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
-        List<FontFaceSource> faces = GameFontLoader.LoadFaces(locale, fontsDirectory);
+        string fontsDirectory = GameFontFiles.TryFindDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
+        List<FontFaceSource> faces = new GameFontFiles(fontsDirectory).Faces(locale);
         faces.Should().NotBeEmpty();
         using BitmapFont baseline = TestFonts.Bake(faces, 1f);
         IReadOnlyList<IniEntry> strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini")).Entries;
@@ -310,8 +310,8 @@ public sealed class UiScaleTests : IDisposable
     public void ForgeLabels_WrapOrShrinkWithoutCutting(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory()!;
-        using BitmapFont font = TestFonts.Bake(GameFontLoader.LoadFaces(locale, fontsDirectory), 1f);
+        string fontsDirectory = GameFontFiles.TryFindDirectory()!;
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(locale), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
 
         foreach (string key in new[] { "forge.risk.break", "forge.risk.drop", "forge.risk.safe" })
@@ -342,8 +342,8 @@ public sealed class UiScaleTests : IDisposable
     public void SettingsUiScaleButtons_FitTheirLabels(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory()!;
-        using BitmapFont font = TestFonts.Bake(GameFontLoader.LoadFaces(locale, fontsDirectory), 1f);
+        string fontsDirectory = GameFontFiles.TryFindDirectory()!;
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(locale), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
 
         (string LabelKey, string[] ValueKeys)[] options =

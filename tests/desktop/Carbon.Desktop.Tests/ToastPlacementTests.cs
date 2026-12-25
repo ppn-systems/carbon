@@ -159,7 +159,7 @@ public sealed class ToastPlacementTests
     private static BitmapFont Bake()
     {
         LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
-        return TestFonts.Bake(GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!));
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(vi));
     }
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>

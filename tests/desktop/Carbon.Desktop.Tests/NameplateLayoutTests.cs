@@ -108,6 +108,6 @@ public sealed class NameplateLayoutTests
     private static BitmapFont Bake(float scale)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(static info => info.Code == "en");
-        return TestFonts.Bake(GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!), scale);
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), scale);
     }
 }

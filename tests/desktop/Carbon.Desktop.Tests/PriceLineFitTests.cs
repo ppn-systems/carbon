@@ -267,6 +267,6 @@ public sealed class PriceLineFitTests
     private static BitmapFont Bake(string code)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-        return TestFonts.Bake(GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!));
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
     }
 }

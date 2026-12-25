@@ -44,7 +44,7 @@ public sealed class ItemTooltipGeometryTests : IDisposable
 
     private static BitmapFont Bake()
     {
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
+        string fontsDirectory = GameFontFiles.TryFindDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
         LocaleInfo? en = null;
         foreach (LocaleInfo locale in GameText.Current.Locales)
         {
@@ -54,6 +54,6 @@ public sealed class ItemTooltipGeometryTests : IDisposable
             }
         }
 
-        return TestFonts.Bake(GameFontLoader.LoadFaces(en!, fontsDirectory));
+        return TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(en!));
     }
 }
