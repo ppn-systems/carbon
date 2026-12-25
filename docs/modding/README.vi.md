@@ -89,6 +89,8 @@ Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu
 - **Mọi mảng khác được nối thêm** vào mảng của game gốc, kể cả `ingredients` của công thức hay `entries` của thương nhân. Muốn thay cả mảng, đặt `"$replace": true` trong object chứa nó và viết lại toàn bộ object đó, ví dụ cả công thức.
 - **`npcs.json` chỉ sửa người đã có** (tên, cấp, bán kính, khả năng). Nó không đặt thêm người mới: `archetypeId` thêm vào không xuất hiện ở đâu trong thế giới.
 - **Nối mảng**: dùng `{"$append": [...]}` để thêm phần tử vào mảng có sẵn.
+- **Trong mảng không được có `null`**, và chỗ cần giá trị cũng vậy: tệp bị từ chối. `null` dùng để xóa khóa (ở trên) là trường hợp duy nhất.
+- **`roles.json` là của riêng người vận hành máy chủ**: overlay của nó bị bỏ qua, và log máy chủ ghi lại điều đó.
 - Client tự đồng bộ snapshot mới nhất từ server nên không bao giờ lệch dữ liệu.
 - **ID kỹ năng**: kỹ năng chủ động (mọi `effectKind` trừ nội tại, `6`) phải có id từ `1` đến `109`, là dải mà lệnh thi triển gửi được. Kỹ năng gốc dùng các số nhỏ, nên hãy đánh số kỹ năng của mod từ `109` trở xuống. `skills.json` có id cao hơn sẽ không nạp được, và lỗi nêu tên kỹ năng.
 
@@ -139,7 +141,10 @@ Thú cưỡi gồm một vật phẩm và hình một con vật; không phải s
 - **Điều kiện**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`.
 - **Hành động**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
 - **An toàn**: mod không thể chiếm quyền lệnh hệ thống có sẵn (như `/op`, `/ban`, `/stop`), và mỗi lần kích hoạt sự kiện bị giới hạn tối đa `64` bước thực thi.
-- Gõ `/mods` trong chat để xem các mod đang chạy và `/reload` để tải lại đồng bộ cả config, script lẫn gói tài nguyên gửi cho client đang online.
+- **Mỗi lệnh thuộc về một mod.** Hai mod khai báo cùng một tên lệnh sẽ bị từ chối khi nạp, kèm tên cả hai.
+- **Mỗi rule một quyền.** `requiredPermission` được hỏi cho từng rule `on_command` khi lệnh chạy; rule không ghi quyền dành cho bất kỳ ai được dùng `/mods`. Rule mà người gọi không được chạy bị bỏ qua, và lệnh chỉ bị từ chối khi không còn rule nào. Lệnh hiện trong danh sách của người được chạy ít nhất một rule.
+- **Không đoán trước được `chance`**: kết quả được tung từ khóa bí mật của máy chủ, và hai sự kiện giống hệt nhau vẫn tung riêng.
+- Gõ `/mods` trong chat để xem các mod đang chạy và `/reload` để nhận config, script và gói tài nguyên đã sửa. `/reload` nhận tất cả hoặc không nhận gì: tệp hay script hỏng được nêu tên trong câu trả lời và máy chủ giữ nguyên dữ liệu cũ. Các tệp cần khởi động lại được liệt kê trong [server settings](../server-settings.md#reloading-the-config-while-the-server-runs).
 
 ## 6. Đồng Bộ Resource Pack Server → Client & Quản Lý Trong Game
 

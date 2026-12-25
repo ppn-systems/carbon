@@ -15,4 +15,5 @@ internal sealed record CompiledScriptRule(
     string RequiredPermission,
     bool HasCondition,
     CompiledScriptCondition Condition,
-    CompiledScriptAction[] Actions);
+    CompiledScriptAction[] Actions,
+    string Source);

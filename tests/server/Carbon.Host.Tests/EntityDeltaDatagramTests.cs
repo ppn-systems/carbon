@@ -20,6 +20,7 @@ using Carbon.Host.Networking;
 using Carbon.Application.Identity;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -67,7 +68,7 @@ public sealed class EntityDeltaDatagramTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={database}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher());
+            using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
             HostRuntimeOptions options = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };

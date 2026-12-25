@@ -323,8 +323,8 @@ public sealed class BountyAndWaystoneTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync();
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
             InMemoryBountyStore bountyStore = new();
 

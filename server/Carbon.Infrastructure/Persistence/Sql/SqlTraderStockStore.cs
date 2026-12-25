@@ -13,6 +13,15 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// <summary>Trader sales per restock epoch in SQL (table <c>trader_stock</c>, ADR-025).</summary>
 public sealed class SqlTraderStockStore : ITraderStockStore
 {
+    private const string LoadAllSql = "SELECT trader_key, epoch, sold FROM trader_stock;";
+
+    private const string UpsertSql = """
+        INSERT INTO trader_stock (trader_key, epoch, sold, updated_at_utc)
+        VALUES (@key, @epoch, @sold, @updated)
+        ON CONFLICT (trader_key) DO UPDATE
+        SET epoch = excluded.epoch, sold = excluded.sold, updated_at_utc = excluded.updated_at_utc;
+        """;
+
     private readonly SqlDatabase _database;
 
     /// <summary>Initializes a new instance of the <see cref="SqlTraderStockStore"/> class.</summary>
@@ -24,9 +33,19 @@ public sealed class SqlTraderStockStore : ITraderStockStore
     {
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, PersistenceStoreSql.TraderStockLoadAllSql);
+        DbCommand cmd = SqlStatements.Command(conn, null, LoadAllSql);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        return await PersistenceStoreSql.ReadTraderStocksAsync(cmd, ct).ConfigureAwait(false);
+        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
+
+        List<TraderStockRecord> results = [];
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            byte[] sold = await reader.GetFieldValueAsync<byte[]>(2, ct).ConfigureAwait(false);
+            results.Add(new TraderStockRecord(reader.GetInt64(0), reader.GetInt64(1), sold));
+        }
+
+        return results;
     }
 
     /// <inheritdoc/>
@@ -49,7 +68,7 @@ public sealed class SqlTraderStockStore : ITraderStockStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await _database.ExecuteRowsAsync(conn, tx, PersistenceStoreSql.TraderStockUpsertSql, rows, ct).ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, UpsertSql, rows, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 }

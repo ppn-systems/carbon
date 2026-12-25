@@ -132,7 +132,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         folder.Edit("props.json", "\"respawnSeconds\": 45", "\"respawnSeconds\": 60");
         folder.Edit("races.json", "\"race.human\"", "\"race.human_reloaded\"");
         folder.Edit("skills.json", "\"baseManaCost\": 12", "\"baseManaCost\": 13");
-        ConfigReloadOutcome outcome = config.Reload();
+        ConfigReloadOutcome outcome = config.Reload().Outcome;
         text.Note($"reloaded {string.Join(',', outcome.Changed.Order(StringComparer.Ordinal))}", config.ManifestVersion);
         stage.Step(2 * TestWorld.TickRate);
     }
