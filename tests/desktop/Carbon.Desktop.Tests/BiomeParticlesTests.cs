@@ -36,6 +36,16 @@ public sealed class BiomeParticlesTests
         BiomeParticles.KindsFor(BiomeKind.FrozenTundra).ToArray().Should().Equal(AmbientParticleKind.Snow);
 
     [Fact]
+    public void KindsFor_ShedsSnow_ExactlyWhereItSnows()
+    {
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
+        {
+            BiomeParticles.KindsFor(biome).Contains(AmbientParticleKind.Snow)
+                .Should().Be(Precipitation.IsSnowBiome(biome), $"of {biome}");
+        }
+    }
+
+    [Fact]
     public void KindsFor_VolcanicAshland_IsAshAndEmbers() =>
         BiomeParticles.KindsFor(BiomeKind.VolcanicAshland).ToArray().Should().Equal(AmbientParticleKind.Ash, AmbientParticleKind.Embers);
 
