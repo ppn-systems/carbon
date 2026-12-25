@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Abstractions.Events;
@@ -19,6 +20,8 @@ namespace Carbon.Desktop.Abstractions.Events;
 /// <param name="HarvestTier">Minimum tool tier required to harvest the prop.</param>
 /// <param name="IsDestroyed">Whether the hit destroyed the prop.</param>
 /// <param name="WasTierBlocked">Whether the equipped tool tier was too low to damage the prop.</param>
+/// <param name="Previous">The prop as it stood before the blow, what a felled tree falls as; default for a structure.</param>
+/// <param name="Structure">The structure that was struck, known only before a demolition; none for a prop.</param>
 public readonly record struct PropImpactEvent(
     int TileX,
     int TileY,
@@ -30,4 +33,6 @@ public readonly record struct PropImpactEvent(
     float MaxDurability,
     byte HarvestTier,
     bool IsDestroyed,
-    bool WasTierBlocked);
+    bool WasTierBlocked,
+    MapProp Previous = default,
+    StructureKind Structure = StructureKind.None);

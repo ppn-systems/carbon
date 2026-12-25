@@ -70,6 +70,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
+    private readonly PropImpactPresenter _propImpacts;
     private readonly ImpactTargetResolver _impactTargets = new();
     private readonly FoliageTrampleCache _trample = new();
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
@@ -133,6 +134,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _atmosphere, _lights);
         _impact.Targets = _impactTargets;
+        _propImpacts = new PropImpactPresenter(_feedback, _impact);
         this.RefreshQuality();
     }
 
@@ -236,6 +238,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             _feedback.SoundSink = value;
             _impact.SoundSink = value;
+            _propImpacts.SoundSink = value;
             _vfxLayer.SoundSink = value;
         }
     }
@@ -372,6 +375,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         this.UpdateBiomeMood(world, chunkWorld, frameDt);
         this.UpdateImpact(world, ViewOf(cameraRig, viewportWidth, viewportHeight), frameDt);
+        _propImpacts.Update(world, world, frameDt, _animTime);
         this.UpdateLightning(world, chunkWorld.TileSize, frameDt);
         _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
@@ -697,7 +701,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], _impact, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], _impact, this.Feel, _lights, _animTime, this.Quality == GraphicsQuality.Low, isNight);
+                    RemoteEntityView figure = Struck(in remotes[key.Index], _impact.RecoilFor(remotes[key.Index].NetworkId), this.Feel.ReduceMotion);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in figure, _impact, this.Feel, _lights, _animTime, this.Quality == GraphicsQuality.Low, isNight);
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
                 case GroundItemKind.DyingMonster:
@@ -708,6 +713,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
     }
+
+    /// <summary>
+    /// Gets the view a struck monster is drawn from. A monster the hero's blade has just reached gives way as one struck by
+    /// others does: the hit window counted from contact stands in for the session's, which does not count the hero's own
+    /// hits. With reduced motion nothing is copied, so only the flash stays.
+    /// </summary>
+    internal static RemoteEntityView Struck(in RemoteEntityView remote, float window, bool reduceMotion) =>
+        !reduceMotion && remote.Kind == EntityKind.Monster && window > remote.HitFlashRemaining
+            ? remote with { HitFlashRemaining = window }
+            : remote;
 
     // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)

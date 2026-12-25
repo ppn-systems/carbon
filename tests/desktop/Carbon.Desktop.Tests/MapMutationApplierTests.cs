@@ -89,7 +89,7 @@ public sealed class MapMutationApplierTests
     }
 
     [Fact]
-    public void ApplyPropChanged_Damaged_UpdatesWorldAndQueuesImpactAndDamageNumber()
+    public void ApplyPropChanged_Damaged_UpdatesWorldAndQueuesAnImpactWithoutANumber()
     {
         (int x, int y, MapProp prop) = this.FindProp(PropCategory.Flora, minTier: 0);
         this.Hold(this.FindChopTool(prop.Destructibility.HarvestTier));
@@ -106,15 +106,13 @@ public sealed class MapMutationApplierTests
         impact.DamageDealt.Should().BeApproximately(10f, 0.001f);
         impact.IsDestroyed.Should().BeFalse();
         impact.WasTierBlocked.Should().BeFalse();
-        CombatFeedbackEvent number = _combat.Should().ContainSingle().Subject;
-        number.Amount.Should().BeApproximately(10f, 0.001f);
-        number.IsCritical.Should().BeFalse();
-        number.WorldPosition.Should().Be(after.WorldPosition);
+        impact.Previous.Destructibility.CurrentDurability.Should().Be(before);
+        _combat.Should().BeEmpty("the number is written when the blow is shown");
         _hud.Should().BeEmpty();
     }
 
     [Fact]
-    public void ApplyPropChanged_Destroyed_QueuesACriticalNumberAndDestroysTheProp()
+    public void ApplyPropChanged_Destroyed_CarriesThePropAsItStoodAndDestroysIt()
     {
         (int x, int y, MapProp prop) = this.FindProp(PropCategory.Flora, minTier: 0);
         this.Hold(this.FindChopTool(prop.Destructibility.HarvestTier));
@@ -123,8 +121,11 @@ public sealed class MapMutationApplierTests
 
         _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.IsDestroyed.Should().BeTrue();
-        _impacts.Should().ContainSingle().Which.IsDestroyed.Should().BeTrue();
-        _combat.Should().ContainSingle().Which.IsCritical.Should().BeTrue();
+        PropImpactEvent impact = _impacts.Should().ContainSingle().Subject;
+        impact.IsDestroyed.Should().BeTrue();
+        impact.Previous.Destructibility.IsDestroyed.Should().BeFalse();
+        impact.Previous.Type.Should().Be(prop.Type);
+        _combat.Should().BeEmpty("the last blow is no critical hit");
         _hud.Should().BeEmpty();
     }
 
@@ -231,19 +232,19 @@ public sealed class MapMutationApplierTests
     }
 
     [Fact]
-    public void ApplyPropChanged_SwordChopsWood_QueuesTheDamageAndTheMisuseWarning()
+    public void ApplyPropChanged_SwordChopsWood_QueuesTheMisuseWarning()
     {
         (int x, int y, MapProp prop) = this.FindProp(PropCategory.Flora, minTier: 0);
         this.Hold(this.FindItem(static def => def.Category == ItemCategory.Weapon));
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability - 5f, isDestroyed: false);
 
-        _combat.Should().ContainSingle().Which.Amount.Should().BeApproximately(5f, 0.001f);
+        _impacts.Should().ContainSingle().Which.DamageDealt.Should().BeApproximately(5f, 0.001f);
         _hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, prop.Destructibility.HarvestTier));
     }
 
     [Fact]
-    public void ApplyPropChanged_SwordChipsStone_QueuesTheDamageWithoutTheWoodWarning()
+    public void ApplyPropChanged_SwordChipsStone_WarnsOfNoWood()
     {
         // Stone is evaluated as a mineral strike (blunted blade), whose warning is not surfaced on a damaging hit.
         (int x, int y, MapProp prop) = this.FindProp(PropCategory.Mineral, minTier: 0);
@@ -251,7 +252,7 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability - 5f, isDestroyed: false);
 
-        _combat.Should().ContainSingle().Which.Amount.Should().BeApproximately(5f, 0.001f);
+        _impacts.Should().ContainSingle().Which.DamageDealt.Should().BeApproximately(5f, 0.001f);
         _hud.Should().BeEmpty();
     }
 

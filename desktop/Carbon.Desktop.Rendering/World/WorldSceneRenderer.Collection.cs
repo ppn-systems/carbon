@@ -78,10 +78,10 @@ public sealed partial class WorldSceneRenderer
                 int propWy = baseTileY + prop.LocalTileY;
                 Vector2 shakeOffset = Vector2.Zero;
                 float hitFlash = 0f;
-                bool hasRecentHit = _feedback.TryGetPropHit(propWx, propWy, out PropHitState hitState);
+                bool hasRecentHit = _propImpacts.TryGetHit(propWx, propWy, out PropHitState hitState);
                 if (hasRecentHit && hitState.ShakeTimer > 0f)
                 {
-                    float frac = hitState.ShakeTimer / 0.26f;
+                    float frac = hitState.ShakeTimer / PropImpactPresenter.ShakeSeconds;
                     float amp = frac * 4.5f;
                     shakeOffset = new Vector2(MathF.Sin(_animTime * 68f) * amp, MathF.Cos(_animTime * 54f) * amp * 0.45f);
                     hitFlash = Math.Clamp(frac * 0.72f, 0f, 0.72f);
