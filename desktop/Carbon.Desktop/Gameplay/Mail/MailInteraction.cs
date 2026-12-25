@@ -2,7 +2,6 @@
 
 using System;
 using System.Globalization;
-using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
@@ -125,9 +124,10 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             return;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
-        MailTarget target = MailLayout.HitTest(mouse, width, height, this.View.Tab, out int index);
-        if (target == MailTarget.Close || !MailLayout.Contains(mouse, width, height))
+        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        MailLayout layout = MailLayout.For(canvas.Width, canvas.Height);
+        MailTarget target = layout.HitTest(canvas.Mouse, this.View.Tab, out int index);
+        if (target == MailTarget.Close || !layout.Window.Contains(canvas.Mouse))
         {
             _hud.State.Mail = null;
             return;

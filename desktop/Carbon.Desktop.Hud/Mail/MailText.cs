@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Globalization;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
@@ -21,9 +20,6 @@ public static class MailText
             MailRequestKind.Arrived => GameText.Get("mail.done.arrived"),
             MailRequestKind.Query or MailRequestKind.Read or _ => null,
         };
-
-    /// <summary>Gets a gold amount with thousands separators.</summary>
-    public static string Gold(long value) => value.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
 
     private static string Error(MailResultCode result) => result switch
     {
