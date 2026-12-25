@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Minimap.Land;
 internal static class ChunkBaker
 {
     /// <summary>
-    /// Bakes one chunk to RGBA pixels: the biome colour with height shading (cliff contours also across chunk edges when
+    /// Bakes one chunk to RGBA pixels: the biome colour with ledges as rock bands (also across chunk edges when
     /// the neighbouring chunk is loaded in <paramref name="world"/>), a dark shoreline on land touching water, a light rim
     /// on water touching land, darker tree canopies, and buildings (roofs, walls, floors and streets) from
     /// <paramref name="world"/>'s building grid. Allocation-free.
@@ -55,7 +55,14 @@ internal static class ChunkBaker
                 MapTile w = Neighbour(chunk, north, south, west, east, lx - 1, ly);
                 MapTile e = Neighbour(chunk, north, south, west, east, lx + 1, ly);
                 int idx = (ly * Chunk2D.Size) + lx;
-                ColorRgba c = MinimapPalette.GetTileColor(in tile, n.HeightLevel, art, w.HeightLevel);
+                LedgeHeights heights = new(
+                    n.HeightLevel,
+                    Neighbour(chunk, north, south, west, east, lx, ly - 2).HeightLevel,
+                    w.HeightLevel,
+                    Neighbour(chunk, north, south, west, east, lx - 2, ly).HeightLevel,
+                    s.HeightLevel,
+                    e.HeightLevel);
+                ColorRgba c = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, art), tile.HeightLevel, in heights, baseX + lx, baseY + ly);
                 bool water = WaterWading.IsWater(tile.Biome);
                 bool touchesOther = WaterWading.IsWater(n.Biome) != water || WaterWading.IsWater(s.Biome) != water ||
                     WaterWading.IsWater(w.Biome) != water || WaterWading.IsWater(e.Biome) != water;
@@ -88,28 +95,27 @@ internal static class ChunkBaker
         }
     }
 
-    // The tile at a local coordinate one step outside the chunk comes from the loaded neighbour, else the edge tile itself.
+    // The tile at a local coordinate up to two steps outside the chunk comes from the loaded neighbour, else the edge tile.
     private static MapTile Neighbour(Chunk2D chunk, Chunk2D? north, Chunk2D? south, Chunk2D? west, Chunk2D? east, int lx, int ly)
     {
-        const int Last = Chunk2D.Size - 1;
         if (ly < 0)
         {
-            return north is null ? chunk.GetTile(lx, 0) : north.GetTile(lx, Last);
+            return north is null ? chunk.GetTile(lx, 0) : north.GetTile(lx, Chunk2D.Size + ly);
         }
 
-        if (ly > Last)
+        if (ly >= Chunk2D.Size)
         {
-            return south is null ? chunk.GetTile(lx, Last) : south.GetTile(lx, 0);
+            return south is null ? chunk.GetTile(lx, Chunk2D.Size - 1) : south.GetTile(lx, ly - Chunk2D.Size);
         }
 
         if (lx < 0)
         {
-            return west is null ? chunk.GetTile(0, ly) : west.GetTile(Last, ly);
+            return west is null ? chunk.GetTile(0, ly) : west.GetTile(Chunk2D.Size + lx, ly);
         }
 
-        if (lx > Last)
+        if (lx >= Chunk2D.Size)
         {
-            return east is null ? chunk.GetTile(Last, ly) : east.GetTile(0, ly);
+            return east is null ? chunk.GetTile(Chunk2D.Size - 1, ly) : east.GetTile(lx - Chunk2D.Size, ly);
         }
 
         return chunk.GetTile(lx, ly);

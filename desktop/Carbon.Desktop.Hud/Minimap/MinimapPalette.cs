@@ -10,8 +10,7 @@ using Carbon.Maps.Data;
 namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
-/// Map tile colours: the biome's <c>minimapColor</c> from its <c>.cvg.json</c>, shaded by terrain height (higher
-/// is lighter, a cliff edge facing north casts a dark line).
+/// Map tile colours: the biome's <c>minimapColor</c> from its <c>.cvg.json</c>, a little lighter the higher the ground.
 /// </summary>
 internal static class MinimapPalette
 {
@@ -38,38 +37,22 @@ internal static class MinimapPalette
             BiomeKind.AlpinePeaks => new ColorRgba(154, 163, 174, 255),
             BiomeKind.VolcanicAshland => new ColorRgba(78, 66, 68, 255),
             BiomeKind.BlossomWoods => new ColorRgba(180, 139, 164, 255),
-            BiomeKind.SkyAbyss => new ColorRgba(59, 130, 246, 255),
+            BiomeKind.SkyAbyss => new ColorRgba(27, 32, 54, 255),
             BiomeKind.Cavern => new ColorRgba(74, 82, 100, 255),
             BiomeKind.LushPlains => new ColorRgba(95, 160, 78, 255),
             _ => new ColorRgba(95, 160, 78, 255),
         };
     }
 
-    /// <summary>Returns the shaded colour of one tile.</summary>
+    /// <summary>Returns the flat colour of one tile: its biome's, a little lighter the higher it lies.</summary>
     /// <param name="tile">The tile.</param>
-    /// <param name="northHeightLevel">Height level of the tile to the north (same as the tile when unknown).</param>
     /// <param name="art">Art library for biome colours.</param>
-    /// <param name="westHeightLevel">Optional height level of the tile to the west for east-west contour shading.</param>
-    internal static ColorRgba GetTileColor(in MapTile tile, byte northHeightLevel, IVectorArtLibrary? art, byte? westHeightLevel = null)
+    internal static ColorRgba GetTileColor(in MapTile tile, IVectorArtLibrary? art)
     {
         ColorRgba baseColor = tile.Biome == BiomeKind.Cavern && tile.IsSolid
             ? new ColorRgba(20, 22, 28, 255)
             : GetBiomeColor(tile.Biome, art);
-        float shade = 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3));
-        if (northHeightLevel < tile.HeightLevel)
-        {
-            shade *= 1.12f; // lit cliff top
-        }
-        else if (northHeightLevel > tile.HeightLevel)
-        {
-            shade *= 0.72f; // shadow under a cliff
-        }
-        else if (westHeightLevel is byte wH && wH != tile.HeightLevel)
-        {
-            shade *= wH > tile.HeightLevel ? 0.80f : 1.08f; // crisp east-west cliff contour
-        }
-
-        return Scale(baseColor, shade);
+        return Scale(baseColor, 0.92f + (0.05f * Math.Min((int)tile.HeightLevel, 3)));
     }
 
     /// <summary>Roof colour of a roofed building tile on the map.</summary>

@@ -184,7 +184,7 @@ public sealed class MinimapTests
     }
 
     [Fact]
-    public void Prepare_BakedPixels_InlandTilesUseThePaletteWithCliffContoursAcrossChunkEdges()
+    public void Prepare_BakedPixels_InlandTilesUseThePaletteWithLedgesAcrossChunkEdges()
     {
         ChunkWorld2D world = StreamedWorld(out (int X, int Y) centre);
         world.TryGetChunk(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
@@ -204,8 +204,14 @@ public sealed class MinimapTests
                 }
 
                 MapTile tile = chunk!.GetTile(lx, ly);
-                ColorRgba expected = MinimapPalette.GetTileColor(
-                    in tile, world.PeekTileAtWorld(wx, wy - 1).HeightLevel, null, world.PeekTileAtWorld(wx - 1, wy).HeightLevel);
+                LedgeHeights heights = new(
+                    world.PeekTileAtWorld(wx, wy - 1).HeightLevel,
+                    world.PeekTileAtWorld(wx, wy - 2).HeightLevel,
+                    world.PeekTileAtWorld(wx - 1, wy).HeightLevel,
+                    world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
+                    world.PeekTileAtWorld(wx, wy + 1).HeightLevel,
+                    world.PeekTileAtWorld(wx + 1, wy).HeightLevel);
+                ColorRgba expected = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, wx, wy);
                 Pixel(baked, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
                 checkedTiles++;
             }
@@ -262,7 +268,14 @@ public sealed class MinimapTests
                         if (!IsWater(tile) && (IsWater(chunk.GetTile(lx + 1, ly)) || IsWater(chunk.GetTile(lx - 1, ly)) ||
                             IsWater(chunk.GetTile(lx, ly + 1)) || IsWater(chunk.GetTile(lx, ly - 1))))
                         {
-                            ColorRgba plain = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, null, chunk.GetTile(lx - 1, ly).HeightLevel);
+                            LedgeHeights heights = new(
+                                chunk.GetTile(lx, ly - 1).HeightLevel,
+                                world.PeekTileAtWorld(wx, wy - 2).HeightLevel,
+                                chunk.GetTile(lx - 1, ly).HeightLevel,
+                                world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
+                                chunk.GetTile(lx, ly + 1).HeightLevel,
+                                chunk.GetTile(lx + 1, ly).HeightLevel);
+                            ColorRgba plain = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, wx, wy);
                             (pixel.R + pixel.G + pixel.B).Should().BeLessThan(plain.R + plain.G + plain.B, $"shore tile ({wx},{wy}) is shaded");
                             shore++;
                         }
