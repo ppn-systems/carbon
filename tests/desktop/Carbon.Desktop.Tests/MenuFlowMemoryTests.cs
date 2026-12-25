@@ -74,7 +74,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         _session.CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new CharacterCreationOutcome(CharacterCreationStatus.NameTaken)));
 
-        WorldEntryOutcome outcome = await _flow.Hero.EnterAsync().ConfigureAwait(true);
+        WorldEntryOutcome outcome = await _flow.Hero.EnterAsync(_flow.Files.Heroes.Profile.Name).ConfigureAwait(true);
 
         outcome.NameTaken.Should().BeTrue();
         outcome.Message.Should().Be(GameText.Get("auth.name_taken"));

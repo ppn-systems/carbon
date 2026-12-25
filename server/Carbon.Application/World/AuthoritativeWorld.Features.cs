@@ -418,10 +418,21 @@ public sealed partial class AuthoritativeWorld :
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
 
     /// <inheritdoc/>
+    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _fastTravel.IsHomeBed(ownerId, tileX, tileY);
+
+    /// <inheritdoc cref="FastTravelService.TryFindArrivalBeside"/>
+    internal bool TryFindArrivalBeside(int tileX, int tileY, out Vector2 position) =>
+        _fastTravel.TryFindArrivalBeside(tileX, tileY, out position);
+
+    /// <inheritdoc/>
     public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _fastTravel.CollectWaystones(ownerId, results);
 
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) => _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
+        _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+
+    /// <inheritdoc cref="FastTravelService.HomeOf"/>
+    public CharacterHome HomeOf(ulong connectionId) => _fastTravel.HomeOf(connectionId);
 
     /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
     public bool TryValidateStructureAccess(

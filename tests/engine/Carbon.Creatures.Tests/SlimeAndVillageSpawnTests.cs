@@ -157,9 +157,9 @@ public sealed class SlimeAndVillageSpawnTests
         List<MonsterTraits> spawnedTraits = [];
         for (int t = 1; t <= 400; t++)
         {
-            world.ClearEvents<MonsterSpawnedEvent>();
+            world.Events.Clear<MonsterSpawnedEvent>();
             world.Tick(new FixedTickArgs((ulong)t, 1f / 30f, t / 30.0));
-            ReadOnlySpan<MonsterSpawnedEvent> events = world.ReadEvents<MonsterSpawnedEvent>();
+            ReadOnlySpan<MonsterSpawnedEvent> events = world.Events.Read<MonsterSpawnedEvent>();
             for (int i = 0; i < events.Length; i++)
             {
                 spawnedTraits.Add(world.Entities.GetComponent<MonsterComponent>(events[i].Monster).Traits);

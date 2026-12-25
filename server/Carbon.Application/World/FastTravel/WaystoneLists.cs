@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
@@ -24,8 +25,9 @@ internal static class WaystoneLists
             return WaystoneListOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
+        CharacterHome home = source.HomeOf(connectionId);
         List<WaystoneDestination> destinations = [];
-        WaystoneTravelService.CollectDestinations(worlds, ownerId, hub.WorldId, hub.SpawnTile, destinations);
+        WaystoneTravelService.CollectDestinations(worlds, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
         WaystoneEntry[] entries = new WaystoneEntry[destinations.Count];
         for (int i = 0; i < entries.Length; i++)
         {

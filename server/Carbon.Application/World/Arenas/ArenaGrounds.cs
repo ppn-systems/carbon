@@ -138,7 +138,7 @@ internal sealed class ArenaGrounds
         }
 
         Vector2 center = new((originX + (size / 2f)) * _tileSize, (originY + (size / 2f)) * _tileSize);
-        _simulation.OverlapCircle(
+        _simulation.Overlaps.Circle(
             center,
             size * _tileSize,
             _hitScratch,

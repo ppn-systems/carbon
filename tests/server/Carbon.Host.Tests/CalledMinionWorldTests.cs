@@ -52,7 +52,7 @@ public sealed class CalledMinionWorldTests
 
         // The attack that calls: what the combat system publishes on its first active tick.
         ushort profile = SummoningProfile(creatures);
-        world.Simulation.PublishEvent(new AttackUtilityEvent(summoner, profile, 0f, 2));
+        world.Simulation.Events.Publish(new AttackUtilityEvent(summoner, profile, 0f, 2));
         world.StepFixedTick();
         Monsters(world).Length.Should().Be(3);
         if (summonerDies)

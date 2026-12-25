@@ -58,7 +58,7 @@ internal sealed class TameSearch
         bool notYours = false;
         TameFind best = default;
         Vector2 origin = _simulation.Entities.GetTransform(state.Entity).Position;
-        _simulation.OverlapCircle(origin, rules.Settings.TameReachTiles * _tileSize, _scratch, out int count, _monsterLayer);
+        _simulation.Overlaps.Circle(origin, rules.Settings.TameReachTiles * _tileSize, _scratch, out int count, _monsterLayer);
         Span<PartyMemberRef> party = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
         party = party[..(_partyShare.Roster?.CopyMembers(state.Session.CharacterId, party) ?? 0)];
         float bestSq = float.MaxValue;

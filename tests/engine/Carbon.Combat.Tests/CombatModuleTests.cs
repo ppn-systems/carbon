@@ -73,12 +73,12 @@ public sealed class CombatModuleTests
         world.Entities.GetHealth(enemy).IsDead.Should().BeTrue();
         world.GetDirtyFlags(enemy).HasFlag(EntityDirtyMask.Health).Should().BeTrue();
 
-        ReadOnlySpan<DamageEvent> damages = world.ReadEvents<DamageEvent>();
+        ReadOnlySpan<DamageEvent> damages = world.Events.Read<DamageEvent>();
         damages.Length.Should().Be(1);
         damages[0].Amount.Should().Be(30f);
         damages[0].IsCritical.Should().BeTrue();
 
-        ReadOnlySpan<EntityKilledEvent> kills = world.ReadEvents<EntityKilledEvent>();
+        ReadOnlySpan<EntityKilledEvent> kills = world.Events.Read<EntityKilledEvent>();
         kills.Length.Should().Be(1);
         kills[0].Victim.Should().Be(enemy);
     }
@@ -117,7 +117,7 @@ public sealed class CombatModuleTests
         world.Entities.GetComponent<CombatStateComponent>(target).CanMove.Should().BeFalse();
         world.Entities.GetVelocity(target).Linear.Should().Be(Vector2.Zero);
         world.Entities.GetHealth(target).Current.Should().BeApproximately(85f, 0.001f);
-        world.ReadEvents<StatusPulseEvent>().Length.Should().Be(1);
+        world.Events.Read<StatusPulseEvent>().Length.Should().Be(1);
 
         // Apply invulnerability before tick 2 -> second burn pulse must deal zero damage
         buffer.ApplyOrRefresh(Effect(202, target, CrowdControlMask.Invulnerable, 0f, 5, 0, maxStacks: 1));

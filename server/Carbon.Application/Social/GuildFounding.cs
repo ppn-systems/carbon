@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -74,10 +75,12 @@ internal sealed class GuildFounding(
                 return;
             }
 
-            guild = new Guild(Guid.NewGuid(), name, tag, _time.GetUtcNow());
-            GuildMemberRecord founder = new(me.CharacterId, me.Name, GuildRank.Leader, me.Power, me.ClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds());
+            Guid guildId = Guid.NewGuid();
+            DateTimeOffset createdUtc = _time.GetUtcNow();
+            GuildMember founder = new(me.CharacterId, me.Name, GuildRank.Leader, me.Power, me.ClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds());
             HashSet<Guid> touchedGuilds = [];
-            _registry.FoundLocked(guild, founder, touchedGuilds);
+            guild = Guild.Found(guildId, name, tag, createdUtc, founder);
+            _registry.FoundLocked(guild, touchedGuilds);
             _broadcast.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
             everyone.AddRange(_state.ByConnection.Keys);
         }

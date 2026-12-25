@@ -141,8 +141,8 @@ public sealed class StatusEffectTests
         Step(world, 30);
 
         world.Entities.GetHealth(target).Current.Should().Be(0f);
-        world.ReadEvents<EntityKilledEvent>().Length.Should().Be(1);
-        world.ReadEvents<StatusPulseEvent>()[0].Applied.Should().Be(0.5f, "the pulse reports what it actually removed");
+        world.Events.Read<EntityKilledEvent>().Length.Should().Be(1);
+        world.Events.Read<StatusPulseEvent>()[0].Applied.Should().Be(0.5f, "the pulse reports what it actually removed");
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class StatusEffectTests
 
         levelOneWorld.Entities.GetHealth(levelOneTarget).Current.Should().BeApproximately(97.5f, 1e-4f, "poison I deals 2.5% max HP per pulse");
         levelTwoWorld.Entities.GetHealth(levelTwoTarget).Current.Should().BeApproximately(96.75f, 1e-4f, "poison II deals 3.25% max HP per pulse");
-        levelTwoWorld.ReadEvents<StatusPulseEvent>()[0].Level.Should().Be(2, "the pulse carries the level to the tinted combat hit");
+        levelTwoWorld.Events.Read<StatusPulseEvent>()[0].Level.Should().Be(2, "the pulse carries the level to the tinted combat hit");
     }
 
     [Fact]
@@ -432,9 +432,9 @@ public sealed class StatusEffectTests
         for (int i = 0; i < ticks; i++)
         {
             ulong tick = (ulong)i + 1UL; // StatusEffectSystem counts its own ticks; the index is informational.
-            world.ClearEvents<StatusPulseEvent>();
-            world.ClearEvents<EntityKilledEvent>();
-            world.ClearEvents<DamageEvent>();
+            world.Events.Clear<StatusPulseEvent>();
+            world.Events.Clear<EntityKilledEvent>();
+            world.Events.Clear<DamageEvent>();
             world.Tick(new FixedTickArgs(tick, 1f / TickRate, tick / (double)TickRate));
         }
     }

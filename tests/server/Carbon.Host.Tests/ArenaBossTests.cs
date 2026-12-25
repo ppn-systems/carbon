@@ -216,11 +216,11 @@ public sealed class ArenaBossTests
                 MonsterSpawnService spawns = WorldProbe.MonsterSpawns(world);
                 lock (WorldProbe.Gate(world))
                 {
-                    simulation.ClearEvents<AttackUtilityEvent>();
-                    simulation.PublishEvent(new AttackUtilityEvent(boss, profile, 0f, definition.SummonCount));
+                    simulation.Events.Clear<AttackUtilityEvent>();
+                    simulation.Events.Publish(new AttackUtilityEvent(boss, profile, 0f, definition.SummonCount));
                     spawns.ProcessAttackUtilities();
                     spawns.BindSpawned();
-                    simulation.ClearEvents<AttackUtilityEvent>();
+                    simulation.Events.Clear<AttackUtilityEvent>();
                 }
 
                 return;

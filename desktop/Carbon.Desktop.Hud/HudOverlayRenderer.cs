@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
@@ -557,7 +557,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
-        this.ArrangeTopStack(world, viewportWidth);
+        this.ArrangeTopStack(world, viewportWidth, frameDt);
         this.ArrangeLeftColumn(world, viewportWidth);
     }
 
@@ -585,7 +585,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public HudLeftColumn LeftColumn => _surface.LeftColumn;
 
     // Heights of the cards centred at the top, so none covers another.
-    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
+    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth, float frameDt)
     {
         TowerView tower = world.Tower;
         RiftView rift = world.Rift;
@@ -595,14 +595,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             Connection: _connection.CardOf(font, viewportWidth),
             ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
-            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
+            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : this.RiftRunDisplay.CardOf(in rift),
             Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth),
             Duel: _duelBanner.CardOf());
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.Display.ShowMinimap);
-        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
+        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _resources.UiScale.CanvasHeight, frameDt);
     }
 
     /// <summary>
@@ -621,7 +621,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         float timeOfDayHour = 12f,
         float nightFactor = 0f,
         float rainIntensity = 0f,
-        float nightDepth = 0f)
+        float nightDepth = 0f,
+        float cameraZoom = CameraRig2D.RestingZoom)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -654,7 +655,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
             viewportWidth, viewportHeight, this.Input.WindowPointer(mouseScreenPos), _animTime, TransitionAlpha: 1f,
             _surface.QualityInUse, this.Settings.Display.ReduceMotion);
-        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth);
+        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth, CameraZoom: cameraZoom);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
@@ -671,13 +672,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
         _modalLayer.Render(in windowFrame);
 
-        // The death screen covers everything else while the player is dead (ADR-031).
-        if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
+        // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open
+        // window instead: the window stays on top and takes the clicks.
+        bool covered = _state.HasActiveModal || _state.ModalTransition.IsVisible;
+        HeroDown down = HeroDown.Of(_state.DeathPreview, world);
+        if (down.Death is not null || (down.RiftWait > 0 && !covered))
         {
             HudFrame deathFrame = frame with
             {
                 BackgroundMouse = mouseScreenPos,
-                Death = death,
+                Death = down.Death,
+                RespawnWait = down.RiftWait,
                 RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
@@ -689,7 +694,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawFocusRing(in focused, in screenProj);
         }
 
-        if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.LocalDeath) is not null)
+        if (covered || down.IsDown)
         {
             this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
         }

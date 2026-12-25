@@ -134,6 +134,10 @@ internal static class WorldProbe
         return stacks;
     }
 
+    /// <summary>The network id of every stack on the ground.</summary>
+    public static List<ulong> GroundStackIds(AuthoritativeWorld world) =>
+        [.. Field<IDictionary>(world.GroundLoot, "_byNetworkId").Keys.Cast<ulong>()];
+
     /// <summary>The world's network ids, to take the next one.</summary>
     public static NetworkIds Ids(AuthoritativeWorld world) => Field<NetworkIds>(world, "_ids");
 

@@ -27,6 +27,8 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | `ChunkGenerationBenchmarks` | `ProceduralWorldGenerator.PopulateChunk`, one warm chunk |
 | `ChunkStreamingBenchmarks` | One player crossing a chunk among 200 others (streamer only, terrain stubbed) |
 | `WorldTickBenchmarks` | One engine tick of a populated world |
+| `OverlapBenchmarks` | The circle overlap query over entities |
+| `EntityLifeBenchmarks` | Spawning and despawning entities |
 | `EntityDeltaBatchBenchmarks` | `EntityDeltaBatch` serialize / deserialize |
 
 Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only.

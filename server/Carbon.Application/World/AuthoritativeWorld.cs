@@ -616,7 +616,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld, villages, _flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _villagerRest = new VillagerRest(_simulation, _chunkWorld, this.TileSize);
         _villagerSpawner = new VillagerSpawner(
-            _simulation, _actorsByNetworkId, _ids, _npcs, _villagerRest, this.TileSize, new VillagerBody(DefaultEntityRadius, WorldLayers.Npc));
+            _simulation, _actorsByNetworkId, _ids, _npcs, _villagerRest, this.TileSize, new VillagerBody(DefaultEntityRadius, WorldLayers.Npc, this.TickRate));
         VillagerPlacer villagerPlacer = new(_chunkWorld, _actorsByNetworkId, this.TileSize);
         VillagerStaffing villagerStaffing = new(villagerPlacer, _villagerSpawner);
         _villagePopulation = new VillagePopulation(_chunkWorld, _villageSites, villagerPlacer, _villagerSpawner, this.TileSize);
@@ -681,10 +681,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Fishing.CatchBag(_codex, _groundLoot, _tables, _outbound, _changes, _clock, this.TickRate),
             _playerDeeds, _mapSources, _wear, _fishingLines);
         _reel = new Fishing.FishingReel(_gate, _players, _tables, _fishingLines, landing, _clock, this.TickRate);
+        FastTravel.HomeBedRule homeBeds = new(_chunkWorld.Buildings, _chunkWorld.Construction, buildRights.Table);
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, consumables,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishingLines, _vehicles);
+            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishingLines, _vehicles,
+            new Needs.HomeClaim(homeBeds, _changes, _chat, this.WorldId));
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
         // Farming (ADR-103): a world without fields has no parts of it, and still answers a build.
@@ -735,7 +737,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             saves);
         _travel = new FastTravel.TravelRules(_persistence, _clock, this.TickRate, _traits.IsWar);
         _fastTravel = new FastTravel.FastTravelService(
-            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel,
+            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel, homeBeds,
             recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _outbound, _logger);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,
@@ -825,6 +827,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _clock,
             _outbound,
             state => _changes.MarkDirty(state, inventoryChanged: true),
+            _reach.HasClearLine,
             _codex.RecordItemDiscoveredLocked,
             state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
             _partyRewards,

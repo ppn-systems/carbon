@@ -68,7 +68,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
             Vector2 toArcher = arena.Position(archer) - arena.Position(player);
             arena.SetVelocity(player, Vector2.Normalize(toArcher) * 55f);
             arena.StepTick();
-            launches += arena.World.ReadEvents<ProjectileLaunchedEvent>().Length;
+            launches += arena.World.Events.Read<ProjectileLaunchedEvent>().Length;
             engagedTicks++;
             if (i >= 30)
             {
@@ -449,7 +449,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         for (int i = 0; i < 200 && activeTick < 0; i++)
         {
             arena.StepTick();
-            foreach (AttackPhaseChangedEvent e in arena.World.ReadEvents<AttackPhaseChangedEvent>())
+            foreach (AttackPhaseChangedEvent e in arena.World.Events.Read<AttackPhaseChangedEvent>())
             {
                 if (e.Attacker != wraith || e.Kind != AttackKind.Spell)
                 {
@@ -797,7 +797,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
 
         public void StepTick()
         {
-            this.World.ClearAllEvents();
+            this.World.Events.ClearAll();
             this.World.Tick(new FixedTickArgs(this.TickIndex, (float)TickSeconds, this.TickIndex * TickSeconds));
             this.TickIndex++;
         }

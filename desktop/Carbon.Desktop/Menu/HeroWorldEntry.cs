@@ -28,14 +28,16 @@ internal sealed class HeroWorldEntry
     }
 
     /// <summary>
-    /// Enters the world with the player's saved name and look (ADR-074): takes the hero the account has, with the saved
-    /// look, or makes one first. The outcome says when the name is taken (ADR-075).
+    /// Enters the world with the player's saved look (ADR-074): takes the hero the account has, with that look, or makes
+    /// one first under <paramref name="heroName"/>, the name the player signed in with (ADR-075 D1). A name the rules
+    /// refuse makes the default one. The outcome says when the name is taken.
     /// </summary>
-    public async Task<WorldEntryOutcome> EnterAsync(CancellationToken ct = default)
+    public async Task<WorldEntryOutcome> EnterAsync(string heroName, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(heroName);
         try
         {
-            return await this.EnterSavedHeroAsync(ct).ConfigureAwait(false);
+            return await this.EnterHeroAsync(heroName, ct).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -48,7 +50,7 @@ internal sealed class HeroWorldEntry
         }
     }
 
-    private async Task<WorldEntryOutcome> EnterSavedHeroAsync(CancellationToken ct)
+    private async Task<WorldEntryOutcome> EnterHeroAsync(string heroName, CancellationToken ct)
     {
         HeroProfile profile = _heroes.Profile;
         RaceCatalog? races = _session.Races.Current;
@@ -60,7 +62,7 @@ internal sealed class HeroWorldEntry
             return new WorldEntryOutcome(enteredExisting, enterExistingMsg);
         }
 
-        CharacterCreationOutcome created = await _session.CreateCharacterAsync(profile.Name, desiredLook, ct).ConfigureAwait(false);
+        CharacterCreationOutcome created = await _session.CreateCharacterAsync(ProfileName(heroName), desiredLook, ct).ConfigureAwait(false);
         if (!created.Succeeded)
         {
             return new WorldEntryOutcome(false, SignInWording.Of(in created), created.Status == CharacterCreationStatus.NameTaken);
@@ -75,6 +77,9 @@ internal sealed class HeroWorldEntry
         (bool entered, string enterMsg) = await _session.EnterWorldAsync(updated[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
         return new WorldEntryOutcome(entered, enterMsg);
     }
+
+    // The profile is where a name the rules refuse becomes the default one.
+    private static string ProfileName(string name) => new HeroProfile { Name = name }.Name;
 
     // A look the server's races do not allow is brought to the nearest one they do.
     private static CharacterLook ResolveValidLook(CharacterLook look, RaceCatalog? races)
