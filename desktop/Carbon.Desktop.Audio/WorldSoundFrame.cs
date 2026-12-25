@@ -91,8 +91,11 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the open modal.</summary>
     public HudModalKind Modal { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the hero's furnace is lit.</summary>
-    public bool FurnaceLit { get; set; }
+    /// <summary>Gets or sets a value indicating whether a lit furnace is near (see <see cref="FurnacePosition"/>).</summary>
+    public bool HasLitFurnace { get; set; }
+
+    /// <summary>Gets or sets the nearest lit furnace position.</summary>
+    public Vector2 FurnacePosition { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a campfire is near (see <see cref="CampfirePosition"/>).</summary>
     public bool HasCampfire { get; set; }

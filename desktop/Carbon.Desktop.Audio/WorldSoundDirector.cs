@@ -414,7 +414,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateLoops(in WorldSoundFrame frame)
     {
-        _furnaceLoop = this.KeepLoop(_furnaceLoop, frame.FurnaceLit, AudioCueIds.Furnace, frame.PlayerPosition);
+        _furnaceLoop = this.KeepLoop(_furnaceLoop, frame.HasLitFurnace, AudioCueIds.Furnace, frame.FurnacePosition);
         _campfireLoop = this.KeepLoop(_campfireLoop, frame.HasCampfire, AudioCueIds.Campfire, frame.CampfirePosition);
         _rainLoop = this.KeepLoop(_rainLoop, frame.Rain > 0.15f && frame.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, AudioCueIds.Rain, frame.PlayerPosition);
     }

@@ -17,8 +17,11 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>A door sounds when that door moves, at the door's place, and at no other time.</summary>
-public sealed class DoorSoundsTests : IDisposable
+/// <summary>
+/// What the hero hears of the structures around: a door when that door moves and a furnace while it burns, each from
+/// where it stands.
+/// </summary>
+public sealed class WorldSoundProbeTests : IDisposable
 {
     private const float Frame = 0.05f;
     private const int HeroX = 20;
@@ -32,7 +35,7 @@ public sealed class DoorSoundsTests : IDisposable
     private readonly WorldSoundDirector _director;
     private Vector2 _hero;
 
-    public DoorSoundsTests()
+    public WorldSoundProbeTests()
     {
         _director = new WorldSoundDirector(_sound.Audio);
         _session.Inner.ChunkWorld.Returns(_world);
@@ -110,6 +113,45 @@ public sealed class DoorSoundsTests : IDisposable
         this.Heard().Should().Be(0);
     }
 
+    [Fact]
+    public void ALitFurnace_IsHeardWhereItBurns_WithItsWindowClosed()
+    {
+        this.Furnace(HeroX - 5, HeroY, lit: true);
+        this.Furnace(HeroX + 2, HeroY, lit: true);
+
+        this.Look();
+        this.Look();
+
+        _sound.Count("furnace_loop").Should().Be(1);
+        _sound.Pans.Should().ContainSingle().Which.Should().BePositive("the nearer furnace is to the right");
+    }
+
+    [Fact]
+    public void AFurnace_FallsSilent_WhenItsFireGoesOut()
+    {
+        this.Furnace(HeroX + 2, HeroY, lit: false);
+        this.Look();
+        _sound.Count("furnace_loop").Should().Be(0, "a cold furnace is silent");
+
+        _world.Buildings.SetFurnaceLit(HeroX + 2, HeroY, lit: true, out _);
+        this.Look();
+        _world.Buildings.SetFurnaceLit(HeroX + 2, HeroY, lit: false, out _);
+        this.Look();
+
+        _sound.Count("furnace_loop").Should().Be(1);
+        _sound.VoicesStopped.Should().Be(1);
+    }
+
+    [Fact]
+    public void ALitFurnace_OutOfReach_IsSilent()
+    {
+        this.Furnace(HeroX + WorldSoundProbe.FireRadiusTiles + 1, HeroY, lit: true);
+
+        this.Look();
+
+        _sound.Count("furnace_loop").Should().Be(0);
+    }
+
     public void Dispose()
     {
         ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -143,6 +185,12 @@ public sealed class DoorSoundsTests : IDisposable
     {
         _world.Buildings.ForcePlaceStructure(tileX, tileY, StructureKind.WoodDoor);
         _world.Buildings.SetDoorState(tileX, tileY, state, out _);
+    }
+
+    private void Furnace(int tileX, int tileY, bool lit)
+    {
+        _world.Buildings.ForcePlaceStructure(tileX, tileY, StructureKind.Furnace);
+        _world.Buildings.SetFurnaceLit(tileX, tileY, lit, out _);
     }
 
     private void Set(int tileX, int tileY, DoorState state) =>

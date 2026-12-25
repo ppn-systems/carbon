@@ -19,12 +19,12 @@ namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>
 /// Reads the world state the audio director needs from the session once per frame (ADR-057): surface under the hero,
-/// nearby campfires and doors that moved, bag size, wallet, results serials. Read only and allocation-free after construction.
+/// nearby campfires, lit furnaces and doors that moved, bag size, wallet, results serials. Read only and allocation-free after construction.
 /// </summary>
 internal sealed class WorldSoundProbe
 {
-    /// <summary>Tiles around the hero scanned for campfires.</summary>
-    public const int CampfireRadiusTiles = 7;
+    /// <summary>Tiles around the hero scanned for campfires and lit furnaces.</summary>
+    public const int FireRadiusTiles = 7;
 
     private readonly ItemSlot[] _bag = new ItemSlot[128];
     private readonly DoorSounds _doors = new();
@@ -97,7 +97,6 @@ internal sealed class WorldSoundProbe
             BagItemCount = bagCount,
             Modal = hud.CurrentModalKind,
             PingSerial = session.Parties.PingSerial,
-            FurnaceLit = session.Smelting.Active is { IsLit: true },
             EnchantSerial = session.EnchantResultSerial,
             EnchantSucceeded = session.LastEnchantResult.Succeeded,
             RepairSerial = session.Repair.ResultSerial,
@@ -121,10 +120,11 @@ internal sealed class WorldSoundProbe
 
     private static void ScanStructures(BuildingGrid buildings, int ptx, int pty, float tileSize, ref WorldSoundFrame frame)
     {
-        int nearest = int.MaxValue;
-        for (int dy = -CampfireRadiusTiles; dy <= CampfireRadiusTiles; dy++)
+        int nearestCampfire = int.MaxValue;
+        int nearestFurnace = int.MaxValue;
+        for (int dy = -FireRadiusTiles; dy <= FireRadiusTiles; dy++)
         {
-            for (int dx = -CampfireRadiusTiles; dx <= CampfireRadiusTiles; dx++)
+            for (int dx = -FireRadiusTiles; dx <= FireRadiusTiles; dx++)
             {
                 if (!buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) || st.IsDestroyed)
                 {
@@ -132,11 +132,19 @@ internal sealed class WorldSoundProbe
                 }
 
                 int d2 = (dx * dx) + (dy * dy);
-                if (st.Type == StructureKind.Campfire && d2 < nearest)
+                Vector2 middle = new((ptx + dx + 0.5f) * tileSize, (pty + dy + 0.5f) * tileSize);
+                if (st.Type == StructureKind.Campfire && d2 < nearestCampfire)
                 {
-                    nearest = d2;
+                    nearestCampfire = d2;
                     frame.HasCampfire = true;
-                    frame.CampfirePosition = new Vector2((ptx + dx + 0.5f) * tileSize, (pty + dy + 0.5f) * tileSize);
+                    frame.CampfirePosition = middle;
+                }
+                else if (st.Type == StructureKind.Furnace && st.DoorState == DoorState.Open && d2 < nearestFurnace)
+                {
+                    // A furnace burns while its structure says so (see BuildingGrid.SetFurnaceLit), window or none.
+                    nearestFurnace = d2;
+                    frame.HasLitFurnace = true;
+                    frame.FurnacePosition = middle;
                 }
             }
         }
