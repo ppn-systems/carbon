@@ -40,7 +40,7 @@ internal sealed class CodexDiscoveries(
         }
     }
 
-    /// <summary>Zero-allocation monster kill hook called under <c>_gate</c>.</summary>
+    /// <summary>Zero-allocation monster kill hook called under the world lock.</summary>
     public void RecordMonsterKillLocked(PlayerState killer, ushort archetypeId)
     {
         uint next = killer.Codex.RecordMonsterKill(archetypeId);
@@ -64,7 +64,7 @@ internal sealed class CodexDiscoveries(
         sender.QueueProgressLocked(killer, CodexProgressKind.MonsterKill, archetypeId, next, unlockedDrops);
     }
 
-    /// <summary>Zero-allocation biome discovery hook called under <c>_gate</c>.</summary>
+    /// <summary>Zero-allocation biome discovery hook called under the world lock.</summary>
     public void RecordBiomeLocked(PlayerState player, BiomeKind biome)
     {
         if (!player.Codex.TryDiscoverBiome(biome))
@@ -80,7 +80,7 @@ internal sealed class CodexDiscoveries(
         sender.QueueProgressLocked(player, CodexProgressKind.BiomeDiscovered, (byte)biome, 1U, []);
     }
 
-    /// <summary>Zero-allocation item discovery hook called under <c>_gate</c>.</summary>
+    /// <summary>Zero-allocation item discovery hook called under the world lock.</summary>
     public void RecordItemDiscoveredLocked(PlayerState player, uint itemId)
     {
         if (!player.Codex.TryDiscoverItem(itemId))
@@ -96,7 +96,7 @@ internal sealed class CodexDiscoveries(
         sender.QueueProgressLocked(player, CodexProgressKind.ItemDiscovered, (ushort)itemId, 1U, []);
     }
 
-    /// <summary>Zero-allocation scan of the player's inventory slots called under <c>_gate</c> whenever inventory mutates.</summary>
+    /// <summary>Zero-allocation scan of the player's inventory slots called under the world lock whenever inventory mutates.</summary>
     public void RecordInventoryItemsLocked(PlayerState player)
     {
         ReadOnlySpan<ItemSlot> slots = player.Inventory.Slots;

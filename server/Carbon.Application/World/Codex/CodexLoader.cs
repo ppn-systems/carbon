@@ -29,7 +29,7 @@ internal sealed class CodexLoader(
     // Players whose codex is being read, under gate.
     private readonly HashSet<PlayerState> _loading = [];
 
-    /// <summary>Starts async hydration for <paramref name="player"/> after <c>TryEnterWorld</c> releases <c>gate</c>.</summary>
+    /// <summary>Starts async hydration for <paramref name="player"/> after <c>TryEnterWorld</c> releases the world lock.</summary>
     public void StartHydration(PlayerState player)
     {
         ArgumentNullException.ThrowIfNull(player);
