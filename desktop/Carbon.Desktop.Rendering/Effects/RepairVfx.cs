@@ -1,26 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
-using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// The hammer-on-anvil animation of the repair window (ADR-028), in the forge animation's style
-/// (<see cref="ForgeEnhancementVfx"/>): while the server checks the repair the hammer strikes and throws sparks and the
-/// durability bar creeps up; when the server's answer arrives (<c>IRepairSession.ResultSerial</c>) a success fills the bar
-/// to its new value and flashes, and a refusal clanks and drains the bar back. It only shows the answer; it never
-/// decides it. Drawing allocates nothing.
+/// The repair window's stage (ADR-028), the same place as the forge's: while the server checks the repair the hammer
+/// gives short blows and the item's cuts close, and the durability bar creeps up; a success fills the bar and runs a
+/// glint along the item, a refusal clanks and drains the bar back. It only shows the answer; it never decides it.
+/// Drawing allocates nothing.
 /// </summary>
 public sealed class RepairVfx
 {
     /// <summary>Seconds of one hammer swing.</summary>
-    public const float StrikePeriod = ForgeEnhancementVfx.StrikePeriod;
+    public const float StrikePeriod = SmithTimeline<bool>.BlowPeriod;
 
     /// <summary>Minimum work before the answer plays (three strikes).</summary>
-    public const float WorkDuration = StrikePeriod * 3f;
+    public const float WorkDuration = SmithTimeline<bool>.WorkDuration;
 
     /// <summary>Seconds the success or refusal effect lasts.</summary>
     public const float ResultDuration = 1.2f;
@@ -28,60 +26,37 @@ public sealed class RepairVfx
     /// <summary>Share of the planned gain the bar shows while the server works.</summary>
     public const float WorkFillShare = 0.6f;
 
-    private const float MaxWait = 6f;
     private const float FillTime = 0.45f;
-    private const float RaisedAngle = 4.4f;
-    private const float StrikeAngle = 3.24f;
-    private const float RestAngle = 4.0f;
 
-    private static readonly ColorRgba s_spark = new(255, 196, 64, 255);
-    private static readonly ColorRgba s_ember = new(249, 115, 22, 255);
-    private static readonly ColorRgba s_mend = new(134, 239, 172, 255);
-    private static readonly ColorRgba s_flash = new(240, 253, 244, 255);
-    private static readonly ColorRgba s_dull = new(148, 163, 184, 255);
-
-    private Phase _phase;
-    private float _time;
+    private readonly SmithTimeline<bool> _timeline = new(ResultDuration);
+    private readonly StageItem _item = new();
     private float _from;
     private float _to;
-    private bool _succeeded;
-    private bool _hasPending;
-    private bool _pendingSuccess;
-    private uint _seenSerial;
-    private bool _serialSeen;
-    private bool _frozen;
-
-    private enum Phase : byte
-    {
-        Idle = 0,
-        Working = 1,
-        Result = 2,
-    }
 
     /// <summary>Gets whether the hammer is working or a result is playing.</summary>
-    public bool IsActive => _phase != Phase.Idle;
+    public bool IsActive => _timeline.Phase != SmithPhase.Idle;
 
     /// <summary>Gets whether the hammer is still waiting for the server.</summary>
-    public bool IsWorking => _phase == Phase.Working;
+    public bool IsWorking => _timeline.Phase == SmithPhase.Working;
 
     /// <summary>Gets whether the effect is a screenshot preview rather than a server answer.</summary>
-    public bool IsPreview { get; private set; }
+    public bool IsPreview => _timeline.IsPreview;
 
     /// <summary>Gets whether a success is playing.</summary>
-    public bool IsPlayingSuccess => _phase == Phase.Result && _succeeded;
+    public bool IsPlayingSuccess => _timeline.Phase == SmithPhase.Resolved && _timeline.Result;
+
+    /// <summary>Gets the success flash strength (<c>0..1</c>) for the bar.</summary>
+    public float FlashStrength => this.IsPlayingSuccess && _timeline.Time >= FillTime * 0.6f
+        ? MathF.Max(0f, 1f - ((_timeline.Time - (FillTime * 0.6f)) / 0.55f))
+        : 0f;
 
     /// <summary>Starts the work when the client sends a repair.</summary>
     /// <param name="fromFraction">Durability share before the repair (<c>0..1</c>).</param>
     /// <param name="toFraction">Durability share the repair would reach.</param>
     public void Begin(float fromFraction, float toFraction)
     {
-        _phase = Phase.Working;
-        _time = 0f;
-        _from = Math.Clamp(fromFraction, 0f, 1f);
-        _to = Math.Clamp(toFraction, _from, 1f);
-        _hasPending = false;
-        _frozen = false;
-        this.IsPreview = false;
+        this.Aim(fromFraction, toFraction);
+        _timeline.Begin();
     }
 
     /// <summary>
@@ -95,61 +70,16 @@ public sealed class RepairVfx
     /// <param name="freeze">Whether time stays fixed.</param>
     public void Preview(bool success, float fromFraction, float toFraction, float seconds, bool freeze)
     {
-        this.Begin(fromFraction, toFraction);
-        _phase = success ? Phase.Result : Phase.Working;
-        _succeeded = success;
-        _time = MathF.Max(0f, seconds);
-        _frozen = freeze;
-        this.IsPreview = true;
+        this.Aim(fromFraction, toFraction);
+        _timeline.Preview(success ? SmithPhase.Resolved : SmithPhase.Working, success, seconds, freeze);
     }
 
     /// <summary>Advances the effect and picks up a new server answer.</summary>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="resultSerial">The repair session's answer counter.</param>
     /// <param name="lastSucceeded">Whether the latest answer was a success.</param>
-    public void Update(float dt, uint resultSerial, bool lastSucceeded)
-    {
-        if (!_serialSeen)
-        {
-            _seenSerial = resultSerial;
-            _serialSeen = true;
-        }
-        else if (resultSerial != _seenSerial)
-        {
-            _seenSerial = resultSerial;
-            if (_phase == Phase.Working && _time < WorkDuration)
-            {
-                _pendingSuccess = lastSucceeded;
-                _hasPending = true;
-            }
-            else if (_phase == Phase.Working)
-            {
-                this.StartResult(lastSucceeded);
-            }
-        }
-
-        if (_frozen || _phase == Phase.Idle)
-        {
-            return;
-        }
-
-        _time += MathF.Max(0f, dt);
-        if (_phase == Phase.Working)
-        {
-            if (_hasPending && _time >= WorkDuration)
-            {
-                this.StartResult(_pendingSuccess);
-            }
-            else if (_time > MaxWait)
-            {
-                _phase = Phase.Idle;
-            }
-        }
-        else if (_time >= ResultDuration)
-        {
-            _phase = Phase.Idle;
-        }
-    }
+    public void Update(float dt, uint resultSerial, bool lastSucceeded) =>
+        _ = _timeline.Update(dt, resultSerial, lastSucceeded, playUnasked: false);
 
     /// <summary>
     /// Returns the durability share the bar shows: <paramref name="idleFraction"/> when idle, creeping toward the planned
@@ -160,99 +90,64 @@ public sealed class RepairVfx
     public float GetBarFraction(float idleFraction)
     {
         float work = _from + ((_to - _from) * WorkFillShare);
-        return _phase switch
+        float time = _timeline.Time;
+        return _timeline.Phase switch
         {
-            Phase.Working => float.Lerp(_from, work, EaseOut(MathF.Min(1f, _time / WorkDuration))),
-            Phase.Result when _succeeded => float.Lerp(work, _to, EaseOut(MathF.Min(1f, _time / FillTime))),
-            Phase.Result => float.Lerp(work, _from, EaseOut(MathF.Min(1f, _time / FillTime))),
-            Phase.Idle => idleFraction,
+            SmithPhase.Working => float.Lerp(_from, work, SmithMath.EaseOut(MathF.Min(1f, time / WorkDuration))),
+            SmithPhase.Resolved => float.Lerp(work, _timeline.Result ? _to : _from, SmithMath.EaseOut(MathF.Min(1f, time / FillTime))),
+            SmithPhase.Idle => idleFraction,
             _ => idleFraction,
         };
     }
 
-    /// <summary>Gets the success flash strength (<c>0..1</c>) for the bar and the stage.</summary>
-    public float FlashStrength => _phase == Phase.Result && _succeeded && _time >= FillTime * 0.6f
-        ? MathF.Max(0f, 1f - ((_time - (FillTime * 0.6f)) / 0.55f))
-        : 0f;
-
-    /// <summary>Draws the glow behind the item: a warm glow while working, a green mend glow on success.</summary>
-    /// <param name="batch">Geometry batch.</param>
-    /// <param name="center">Item center on screen.</param>
-    /// <param name="stage">The anvil stage box.</param>
-    public void DrawBehind(GeometryBatch batch, Vector2 center, RectangleF stage)
+    /// <summary>
+    /// Draws the whole stage. The frame's level is the item's forge level; an item drawn here is damaged, or was when the
+    /// work began.
+    /// </summary>
+    internal void Draw(GeometryBatch batch, in SmithStageFrame frame)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (_phase == Phase.Working)
+        _item.Show(frame.Item, frame.Level);
+        float time = _timeline.Time;
+        StageStyle style = frame.Style;
+        HammerBeat beat = _timeline.Phase switch
         {
-            float p = MathF.Min(1f, _time / WorkDuration);
-            float pulse = 0.85f + (0.15f * MathF.Sin(_time * 18f));
-            batch.FillCircle(center, (12f + (10f * p)) * pulse, s_ember.WithAlpha((byte)(40 + (int)(90 * p))), 28);
-            return;
-        }
+            SmithPhase.Working => HammerChoreography.Mend(time, in style),
+            SmithPhase.Resolved => HammerChoreography.Answer(time, in style),
+            SmithPhase.Idle => HammerBeat.Rest,
+            _ => HammerBeat.Rest,
+        };
 
-        if (_phase == Phase.Result && _succeeded)
+        StageCanvas canvas = new(batch, frame.Stage);
+        SmithyBackdrop.Paint(in canvas, ForgePalette.Fire, frame.Time, in style);
+        StageCanvas shaken = canvas.Shifted(beat.Shake, beat.Shake);
+        AnvilArt.Paint(in shaken);
+
+        SmithAnchors at = SmithAnchors.For(_item.Cells);
+        SmithScene scene = new(shaken, _item.Cells, at, beat.Dip, time, StageItem.RimOf(frame.Level, frame.Glow, frame.Time), style);
+        switch (_timeline.Phase)
         {
-            float fade = 1f - MathF.Min(1f, _time / ResultDuration);
-            float e = EaseOut(MathF.Min(1f, _time / 0.5f));
-            batch.FillCircle(center, 16f + (22f * e), s_mend.WithAlpha((byte)(80 * fade)), 32);
-            batch.FillRectangle(stage, s_flash.WithAlpha((byte)(110 * this.FlashStrength)));
+            case SmithPhase.Working:
+                MendPainter.PaintWork(in scene, _item.Scratches);
+                SmithHand.Paint(in shaken, beat.Pose, at.ContactRow + beat.Dip);
+                MendPainter.PaintWorkSparks(in scene);
+                break;
+            case SmithPhase.Resolved:
+                MendPainter.PaintResult(in scene, _item.Scratches, _timeline.Result);
+                SmithHand.Paint(in shaken, beat.Pose, at.ContactRow + beat.Dip);
+                MendPainter.PaintResultOver(in scene, _timeline.Result);
+                break;
+            case SmithPhase.Idle:
+            default:
+                scene.PaintItem(new MendShade(_item.Scratches, Scratches.Count, 0f));
+                SmithHand.Paint(in shaken, beat.Pose, at.ContactRow);
+                break;
         }
     }
 
-    /// <summary>Draws the hammer and the sparks of each strike in front of the item.</summary>
-    /// <param name="batch">Geometry batch.</param>
-    /// <param name="center">Item center on screen.</param>
-    public void DrawFront(GeometryBatch batch, Vector2 center)
+    private void Aim(float fromFraction, float toFraction)
     {
-        ArgumentNullException.ThrowIfNull(batch);
-        Vector2 impact = center + new Vector2(4f, -16f);
-        if (_phase == Phase.Working)
-        {
-            int strikes = (int)(_time / StrikePeriod);
-            if (strikes > 0)
-            {
-                ForgeEnhancementVfx.DrawSparks(batch, impact, _time - (strikes * StrikePeriod), seed: (strikes * 23) + 5, count: 8, speed: 0.9f, s_spark);
-            }
-        }
-        else if (_phase == Phase.Result)
-        {
-            ForgeEnhancementVfx.DrawSparks(batch, impact, _time, seed: _succeeded ? 404 : 505, count: _succeeded ? 12 : 5, speed: _succeeded ? 1.2f : 0.55f, _succeeded ? s_mend : s_dull);
-            if (_succeeded)
-            {
-                float fade = 1f - MathF.Min(1f, _time / ResultDuration);
-                batch.DrawCircle(center, 10f + (34f * EaseOut(MathF.Min(1f, _time / 0.7f))), s_mend.WithAlpha((byte)(220 * fade)), 36, 2.5f);
-            }
-        }
-
-        ForgeEnhancementVfx.DrawHammer(batch, center, this.HammerAngle());
+        _from = Math.Clamp(fromFraction, 0f, 1f);
+        _to = Math.Clamp(toFraction, _from, 1f);
     }
-
-    private float HammerAngle()
-    {
-        if (_phase == Phase.Working)
-        {
-            float u = _time % StrikePeriod / StrikePeriod;
-            return u < 0.7f
-                ? float.Lerp(StrikeAngle, RaisedAngle, EaseOut(u / 0.7f))
-                : float.Lerp(RaisedAngle, StrikeAngle, (u - 0.7f) / 0.3f);
-        }
-
-        if (_phase == Phase.Result)
-        {
-            float back = MathF.Min(1f, _time / 0.45f);
-            return float.Lerp(StrikeAngle, RestAngle, EaseOut(back));
-        }
-
-        return RestAngle;
-    }
-
-    private void StartResult(bool succeeded)
-    {
-        _phase = Phase.Result;
-        _succeeded = succeeded;
-        _time = 0f;
-        _hasPending = false;
-    }
-
-    private static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
 }

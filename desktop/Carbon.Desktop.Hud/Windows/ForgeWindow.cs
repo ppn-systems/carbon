@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
 
@@ -51,7 +52,9 @@ public sealed class ForgeWindow : HudWindow
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, ForgeSheen.QualityFor(settings), f.ReduceMotion);
+        _widget.DrawGeometry(
+            f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, ForgeSheen.QualityFor(settings), f.ReduceMotion,
+            new StageStyle(f.Quality, f.ReduceMotion, settings.ReduceFlashes));
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

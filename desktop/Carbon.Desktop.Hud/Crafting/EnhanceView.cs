@@ -8,13 +8,12 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -25,7 +24,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
-using Carbon.Maps.Building.Structures;
 using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
@@ -37,13 +35,12 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class EnhanceView
 {
-    private const float ItemSize = 48f;
-
     private readonly EnhancePanel _panel;
     private readonly ForgeEnhancementVfx _vfx;
     private readonly ForgeOddsBar _oddsBar = new();
     private readonly CachedText _name = new();
     private readonly CachedLabel<int> _levelNow = new();
+    private readonly CachedLabel<int> _stageLevel = new();
     private readonly CachedLabel<int> _levelNext = new();
     private readonly CachedLabel<int> _powerNow = new();
     private readonly CachedLabel<int> _powerNext = new();
@@ -112,11 +109,10 @@ internal sealed class EnhanceView
         float ox,
         float oy,
         float time,
-        GraphicsQuality quality)
+        GraphicsQuality quality,
+        in StageStyle style)
     {
         ArgumentNullException.ThrowIfNull(world);
-        RectangleF stage = GetStageRect(ox, oy);
-        Vector2 itemCenter = new(stage.X + (stage.Width * 0.5f), stage.Y + 52f);
         if (!_vfx.IsActive && !item.IsEmpty)
         {
             _lastItemId = item.ItemId;
@@ -125,22 +121,16 @@ internal sealed class EnhanceView
         uint shown = _vfx.IsActive && _lastItemId != 0U ? _lastItemId : item.ItemId;
         CompiledItemVectorArt? itemArt = null;
         _ = shown != 0U && art is not null && art.TryGetItem(shown, out itemArt);
-        DrawAnvil(batch, art, new Vector2(itemCenter.X, stage.Bottom - 34f));
-        _vfx.DrawBehind(batch, itemCenter, stage);
-        if (itemArt is not null && !_vfx.HidesItem)
-        {
-            GearIcon.Draw(
-                batch,
+        _vfx.Draw(
+            batch,
+            new SmithStageFrame(
+                GetStageRect(ox, oy),
                 itemArt,
-                itemCenter + _vfx.GetItemOffset(),
-                ItemSize,
                 ItemEnhancementPolicy.GetUpgradeLevel(in item),
                 world.Items.Rules.Enchantments.GetGlow(item.Enchantments),
                 time,
-                quality);
-        }
+                style));
 
-        _vfx.DrawFront(batch, itemCenter, itemArt?.AccentColor ?? UiPalette.TextMuted);
         if (!ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in item, out EnhancementStep? step))
         {
             return;
@@ -258,23 +248,6 @@ internal sealed class EnhanceView
 
     private static RectangleF InfoRect(float ox, float oy, float top, float height) =>
         new(ox + InfoX, GetStageRect(ox, oy).Y + top, InfoWidth, height);
-
-    private static void DrawAnvil(GeometryBatch batch, IVectorArtLibrary? art, Vector2 center)
-    {
-        if (art is null || !art.TryGetStructure((byte)StructureKind.ForgeAnvil, out CompiledStructureArt? anvil))
-        {
-            return;
-        }
-
-        const float Scale = 2f;
-        Vector2 origin = center - new Vector2(16f * Scale, 16f * Scale);
-        BonePose pose = BonePose.Identity;
-        CompiledVectorShape[] shapes = anvil.Shapes;
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, Scale, Scale, hitFlash: 0f, alpha: 255);
-        }
-    }
 
     // "+8 -> +9" with a pixel arrow, and under it what the step is worth.
     private void DrawStep(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, ItemRules rules, uint itemId, byte level, float ox, float oy)
@@ -412,5 +385,18 @@ internal sealed class EnhanceView
             ForgeOutcomeStyle.DescribeOutcome(_outcome, shown, shownLevel),
             InfoRect(ox, oy, 120f, 30f),
             ForgeOutcomeStyle.OutcomeTextColor(shown));
+        if (_vfx.ShowsNewLevel)
+        {
+            this.DrawStageLevel(spriteBatch, font, shownLevel, GetStageRect(ox, oy));
+        }
+    }
+
+    // The new level standing over the item on the stage.
+    private void DrawStageLevel(SpriteBatch spriteBatch, BitmapFont font, byte level, RectangleF stage)
+    {
+        string text = _stageLevel.Get(level, static l => $"+{l}");
+        float width = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.TitleScale).Width;
+        Vector2 at = new(MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)), stage.Y + UiMetrics.Space2);
+        spriteBatch.DrawOutlinedString(font, text, at, ForgeOutcomeStyle.OutcomeTextColor(EnhancementOutcome.Success), UiPalette.TextOutline, 1, UiMetrics.TitleScale);
     }
 }

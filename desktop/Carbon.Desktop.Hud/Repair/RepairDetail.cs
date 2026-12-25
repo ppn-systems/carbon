@@ -7,12 +7,12 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -29,8 +29,6 @@ namespace Carbon.Desktop.Hud.Repair;
 /// </summary>
 internal sealed class RepairDetail
 {
-    private const float ItemSize = 40f;
-
     private static readonly ColorRgba s_flash = new(240, 253, 244, 255);
 
     private readonly CachedText _durability = new();
@@ -105,20 +103,14 @@ internal sealed class RepairDetail
         float ox,
         float oy,
         float time,
-        GraphicsQuality quality)
+        in StageStyle style)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(state);
-        RectangleF stage = RepairLayout.StageRect(ox, oy);
-        Vector2 center = new(stage.X + (stage.Width * 0.5f), stage.Y + 56f);
-        DrawAnvil(batch, art, new Vector2(center.X, stage.Bottom - 28f), 64f);
-        state.Vfx.DrawBehind(batch, center, stage);
-        if (plan.HasItem && art is not null && art.TryGetItem(plan.ItemId, out CompiledItemVectorArt? item))
-        {
-            GearIcon.Draw(batch, item, center, ItemSize, 0, default, time, quality);
-        }
-
-        state.Vfx.DrawFront(batch, center);
+        CompiledItemVectorArt? item = null;
+        _ = plan.HasItem && art is not null && art.TryGetItem(plan.ItemId, out item);
+        state.Vfx.Draw(batch, new SmithStageFrame(RepairLayout.StageRect(ox, oy), item, 0, default, time, style));
+        GraphicsQuality quality = style.Quality;
         for (int i = 0; i < rows.Length; i++)
         {
             if (rows[i].Kind == RepairRequirementKind.Material)

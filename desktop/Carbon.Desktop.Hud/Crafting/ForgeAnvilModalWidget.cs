@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -307,7 +308,8 @@ internal sealed class ForgeAnvilModalWidget
         int viewportHeight,
         float animTime = 0f,
         GraphicsQuality quality = GraphicsQuality.Medium,
-        bool reduceMotion = false)
+        bool reduceMotion = false,
+        StageStyle? stage = null)
     {
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
         UiWindowFrame.DrawCloseGlyph(batch, GetWindowRect(ox, oy));
@@ -324,7 +326,7 @@ internal sealed class ForgeAnvilModalWidget
                 break;
             case ForgeTab.Enhance:
             default:
-                _enhanceView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality);
+                _enhanceView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality, stage ?? new StageStyle(quality, reduceMotion, ReduceFlashes: false));
                 break;
         }
     }
