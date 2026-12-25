@@ -152,7 +152,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            _pets.StepPetsLocked(dt);
+            _petStep.StepLocked(dt);
             _building.StepJobs(dt);
             _doors.StepAutoDoorsLocked();
             _siege.Step();

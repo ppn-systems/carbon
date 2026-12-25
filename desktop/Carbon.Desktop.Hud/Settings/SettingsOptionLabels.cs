@@ -2,27 +2,18 @@
 
 using System;
 using System.Globalization;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Configuration;
 
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// Shared localization label resolvers, tile drawing primitives, and prebuilt numeric labels for settings pages
-/// and menu screens (SRP / zero-allocation rendering).
+/// Shared localization label resolvers and prebuilt numeric labels for settings pages and menu screens
+/// (zero-allocation rendering).
 /// </summary>
 internal static class SettingsOptionLabels
 {
-    internal static readonly ColorRgba ToggleOnFill = new(26, 62, 48, 236);
-    internal static readonly ColorRgba ToggleOnHoverFill = new(38, 92, 68, 240);
-    internal static readonly ColorRgba ToggleOnValueText = new(120, 226, 150, 255);
     internal static readonly string[] PercentText = BuildPercentText();
 
     private static readonly string[] s_zoomLabels = ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"];
@@ -72,58 +63,6 @@ internal static class SettingsOptionLabels
         pixelScaleChoice is { } pixelScale
             ? PercentText[Math.Clamp(pixelScale, 0, 100)]
             : GameText.Get("settings.ui_scale.auto");
-
-    internal static void DrawToggleButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF rect, bool on, bool hover)
-    {
-        ColorRgba fill = on
-            ? (hover ? ToggleOnHoverFill : ToggleOnFill)
-            : (hover ? UiPalette.SlotHoverFill : UiPalette.SlotFill);
-        ColorRgba border = hover
-            ? UiPalette.BorderActive
-            : (on ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
-        skin.DrawButton(spriteBatch, in rect, fill, border);
-    }
-
-    internal static void DrawOptionTileText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        in RectangleF rect,
-        string labelText,
-        string valueText,
-        bool isToggle,
-        bool toggleOn,
-        ColorRgba outline)
-    {
-        const float padX = 14f;
-        ColorRgba labelColor = isToggle && !toggleOn ? UiPalette.TextMuted : UiPalette.TextPrimary;
-        ColorRgba valueColor = isToggle
-            ? (toggleOn ? ToggleOnValueText : UiPalette.TextMuted)
-            : UiPalette.TextWarm;
-
-        TextMeasureOutcome valMeasure = font.MeasureString(valueText, TextLayoutOptions.Default, 1f);
-        TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
-        float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f);
-        float valueX = rect.Right - padX - valMeasure.Width;
-        float maxLabelW = MathF.Max(0f, valueX - (rect.X + padX) - 10f);
-
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            labelText,
-            new Vector2(rect.X + padX, textY),
-            maxLabelW,
-            labelColor,
-            outline,
-            1f);
-        spriteBatch.DrawOutlinedString(
-            font,
-            valueText,
-            new Vector2(valueX, textY),
-            valueColor,
-            outline,
-            1,
-            1f);
-    }
 
     private static string[] BuildPercentText()
     {

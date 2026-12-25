@@ -63,7 +63,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Application.World.Replication;
 using Carbon.Maps.Building;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Navigation;
@@ -150,7 +149,14 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly Enchanting.EnchantingService _enchanting;
 
-    private readonly PetService _pets;
+    private readonly PetStep _petStep;
+    private readonly PetSpawner _petSpawner;
+    private readonly PetStable _petStable;
+    private readonly TameClaims _tameClaims;
+    private readonly PetAttention _petAttention;
+    private readonly PetGrowth _petGrowth;
+    private readonly PetTaming _petTaming;
+    private readonly PetIdentities _petIdentities;
 
     private readonly PropRegrowthService _propRegrowth;
 
@@ -213,7 +219,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal WorldBossService WorldBoss => _worldBoss;
 
-    internal PetService Pets => _pets;
 
     internal LuckyWheelService LuckyWheel => _luckyWheel;
 
@@ -867,7 +872,6 @@ public sealed partial class AuthoritativeWorld :
     private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
         _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);
 
-    private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity) => _pets.TryResolvePetIdentity(networkId, out identity);
 
     private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
 
@@ -914,7 +918,7 @@ public sealed partial class AuthoritativeWorld :
             return true;
         }
 
-        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner._pets.TryUseTamingTreatLocked(state, itemId);
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner._petTaming.TryUseTreatLocked(state, itemId);
 
         public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner._treasure.TryUseTreasureMapLocked(state, itemId);
 
@@ -938,9 +942,9 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
         _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
 
-    /// <inheritdoc cref="PetService.TryPetCommand"/>
+    /// <inheritdoc cref="PetStable.TryCommand"/>
     public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _pets.TryPetCommand(connectionId, action, slot, bagSlot);
+        _petStable.TryCommand(connectionId, action, slot, bagSlot);
 
     // Prop regrowth.
 

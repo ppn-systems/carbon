@@ -32,7 +32,6 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -465,11 +464,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             _groundLoot,
-            _construction,
+            new StructureBlowService(_construction, _tables, _outbound),
             _outbound,
             _flusher.DirtyChunks,
             _area.AppendTileRecipients,
-            _reach.IsWithinRange,
+            _reach.IsInSight,
             _wear.WearActiveTool,
             (state, xp) =>
             {
@@ -598,7 +597,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             _settlements.SpawnSkyhavenHub();
         }
-        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, _tables, this.TickRate, this.TryResolvePetIdentity).Resolve);
+        _petIdentities = new Pets.PetIdentities(_monsterIdByArchetype, _creatureCatalog, creatureContent.Pets);
+        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, _tables, this.TickRate, _petIdentities.TryResolve).Resolve);
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
@@ -693,11 +693,36 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Doors = _shutdownDoors,
         };
-        _pets = new Pets.PetService(
-            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
-            _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, _tables, _ids, _entropy, _outbound,
-            _time, _traits.IsArena, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, _clock, _changes, _bagLocks, _worldBoss, _treasure,
-            _vehicles, _playerDeeds);
+        Pets.LivingMonsters livingMonsters = new(_simulation);
+        Pets.PetBag petBag = new(_bagLocks, _outbound);
+        _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
+        _tameClaims = new Pets.TameClaims(_simulation, _actorsByNetworkId, creatureContent.Pets);
+        _petAttention = new Pets.PetAttention(_simulation, _clock, this.TickRate);
+        _petGrowth = new Pets.PetGrowth(creatureContent.Pets, _changes);
+        _petTaming = new Pets.PetTaming(
+            creatureContent.Pets,
+            new Pets.TameSearch(_simulation, _actorsByNetworkId, livingMonsters, _treasure, _combat, _partyShare, this.TileSize, WorldLayers.Monster),
+            petBag, _simulation, _actorsByNetworkId, _entropy, _clock, _playerDeeds, _changes, _traits.IsArena);
+        Pets.PetDistraction petDistraction = new(_simulation, livingMonsters, _worldBoss, _clock, this.TickRate);
+        Pets.PetTraits petTraits = new(
+            new Pets.PetFetch(_groundLoot, _lootPickup, this.TileSize, DefaultEntityRadius),
+            new Pets.PetLookout(_simulation, livingMonsters, _chunkWorld, this.TileSize, WorldLayers.Monster),
+            petDistraction, _clock, this.TickRate);
+        _petSpawner = new Pets.PetSpawner(_simulation, _ids, _petIdentities, petDistraction, DefaultEntityRadius);
+        Pets.PetVitals petVitals = new(_simulation, _changes);
+        Pets.PetFight petFight = new(
+            _simulation,
+            new Pets.PetPursuit(_simulation, livingMonsters, _combat, _clock, this.TileSize),
+            new Pets.PetMovement(_simulation),
+            new Pets.PetWounds(_simulation, _worldBoss, petVitals, _petSpawner, _time, _clock, this.TickRate),
+            new Pets.PetBite(_combat, _tables, new Pets.PetSlow(_statusEffects, livingMonsters, _worldBoss), _clock, this.TickRate),
+            _clock, this.TickRate);
+        _petStep = new Pets.PetStep(
+            creatureContent.Pets, _players, _simulation,
+            new Pets.PetKeeper(_petSpawner, _vehicles, _changes, _time, _traits.IsArena),
+            new Pets.PetUpkeep(petVitals, _changes, _clock, this.TickRate),
+            petFight, petTraits, new Pets.PetStatusReport(_time, _outbound));
+
 
         _partyRewards = new Parties.PartyRewards(
             _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, _changes, _power);
@@ -710,13 +735,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _bouts = new Bouts.BoutService(
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, _warfield, _survival, _mounts);
 
-        _claims = new Combat.KillClaims(_pets, _worldBoss, _treasure, _rift);
-        _sharing = new Combat.KillSharing(_pets, _partyRewards);
-        _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons, _pets);
+        _claims = new Combat.KillClaims(_worldBoss, _treasure, _rift);
+        _sharing = new Combat.KillSharing(_partyRewards);
+        _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons);
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
-            _claims, _sharing, _spoils, this.WorldId, this.TickRate, _traits.IsArena,
+            _claims, _sharing, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena,
             _crypts.OnMonsterDiedLocked);
         _pulses = new StatusEffects.MonsterPulses(_crypts, _worldBoss, _rewards);
         _statusPulses = new StatusEffects.StatusPulseService(
@@ -781,10 +806,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
             ChunkRequestReach);
 
-        _blows = new Combat.MonsterBlowReactions(_tower, _boats, _mounts, _survival, _pets, _rift, _chunkWorld);
+        _blows = new Combat.MonsterBlowReactions(_tower, _boats, _mounts, _survival, _rift, _chunkWorld);
         _damage = new Combat.PlayerDamageService(
             _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _monsterHits, _creatures,
-            _creatureCatalog, _projectiles, _clock, _death, _blows);
+            _creatureCatalog, _projectiles, _clock, _death, _blows, _petAttention);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, _blows, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
@@ -1331,7 +1356,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / this.TileSize));
             state.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / this.TileSize));
             state.IsStatsDirty = true;
-            state.Companion.IsDirty = !state.Pets.IsEmpty;
+            state.Companion.News.Restate(!state.Pets.IsEmpty);
             _commerce.QueueWalletSync(state);
             _questService.EnterQuestLocked(state);
             _shrines.SendSnapshotLocked(state);
@@ -1530,7 +1555,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             playerState.LastCodexTileY = spawnTileY;
             BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
-            PetService.AdmitLocked(playerState, character.Pets);
+            Pets.PetStable.AdmitLocked(playerState, character.Pets);
             _players.Add(playerState);
             _settlement.RestoreGoldRoom(playerState);
             this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
@@ -2020,7 +2045,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _treasure.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codexSaver.OnPlayerRemovedLocked(state);
-        _pets.RemovePetLocked(state);
+        _petSpawner.RemoveLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);

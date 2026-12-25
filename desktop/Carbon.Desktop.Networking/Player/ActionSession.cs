@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
@@ -191,6 +192,7 @@ internal sealed class ActionSession
         }
 
         byte slot = _inventory.SelectedSlot;
+        _avatar.RecordSwing(aimWorldPosition, Stopwatch.GetElapsedTime(0).TotalSeconds);
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
         // The wait starts with the send: the server's word of it comes only with the next stats.
         float wait = archetype is null ? 0f : ItemUseRules.WaitAfter(_items, _foods, archetype.Id);

@@ -21,6 +21,7 @@ internal sealed class LoopbackRelay : IAsyncDisposable
     private readonly ushort _serverPort;
     private readonly List<Task> _pumps = [];
     private readonly Task _accepting;
+    private long _serverDelayTicks;
 
     public LoopbackRelay(string fromAddress, ushort serverPort)
     {
@@ -32,6 +33,13 @@ internal sealed class LoopbackRelay : IAsyncDisposable
     }
 
     public ushort Port { get; }
+
+    /// <summary>Gets or sets how long the relay holds what the server sends: a server that answers late.</summary>
+    public TimeSpan ServerDelay
+    {
+        get => TimeSpan.FromTicks(Interlocked.Read(ref _serverDelayTicks));
+        set => Interlocked.Exchange(ref _serverDelayTicks, value.Ticks);
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -64,10 +72,10 @@ internal sealed class LoopbackRelay : IAsyncDisposable
         using Socket server = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         server.Bind(new IPEndPoint(_from, 0));
         await server.ConnectAsync(new IPEndPoint(IPAddress.Loopback, _serverPort), _stop.Token).ConfigureAwait(false);
-        await Task.WhenAll(this.PumpAsync(client, server), this.PumpAsync(server, client)).ConfigureAwait(false);
+        await Task.WhenAll(this.PumpAsync(client, server, fromServer: false), this.PumpAsync(server, client, fromServer: true)).ConfigureAwait(false);
     }
 
-    private async Task PumpAsync(Socket source, Socket target)
+    private async Task PumpAsync(Socket source, Socket target, bool fromServer)
     {
         byte[] buffer = new byte[65536];
         try
@@ -75,6 +83,11 @@ internal sealed class LoopbackRelay : IAsyncDisposable
             int read;
             while ((read = await source.ReceiveAsync(buffer.AsMemory(), _stop.Token).ConfigureAwait(false)) > 0)
             {
+                if (fromServer && this.ServerDelay > TimeSpan.Zero)
+                {
+                    await Task.Delay(this.ServerDelay, _stop.Token).ConfigureAwait(false);
+                }
+
                 _ = await target.SendAsync(buffer.AsMemory(0, read), _stop.Token).ConfigureAwait(false);
             }
 

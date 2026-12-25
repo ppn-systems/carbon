@@ -26,7 +26,7 @@ public sealed class TowerWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown);
+        _widget.Render(in f, _surface.State.PointerDown);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)

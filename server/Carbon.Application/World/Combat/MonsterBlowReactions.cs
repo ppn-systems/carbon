@@ -3,7 +3,6 @@
 using Carbon.Application.World.Boats;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
@@ -18,7 +17,6 @@ internal sealed class MonsterBlowReactions(
     BoatService boats,
     MountService mounts,
     SurvivalService survival,
-    PetService pets,
     RiftService rift,
     ChunkWorld2D chunkWorld)
 {
@@ -39,9 +37,6 @@ internal sealed class MonsterBlowReactions(
         survival.WakeLocked(state);
         survival.InterruptMealOnDamageLocked(state);
     }
-
-    /// <summary>A monster struck at the player, so the player's pet knows whom to answer.</summary>
-    public void NoteAttacker(PlayerState victim, Entity attacker) => pets.NotePetOwnerAttackerLocked(victim, attacker);
 
     /// <summary>A monster's attack dealt <paramref name="dealt"/> damage.</summary>
     public void Struck(Entity attacker, float dealt) => rift.OnRiftMonsterHit(attacker, dealt);
