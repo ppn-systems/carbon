@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Audio;
@@ -15,7 +16,9 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -392,6 +395,34 @@ public sealed class PropFallTests
             _time += dt;
             this.Presenter.Update(_model, _model, dt, _time, this.Feel, low);
         }
+    }
+
+    [Theory]
+    [InlineData(MapPropKind.OakTree)]
+    [InlineData(MapPropKind.IronVein)]
+    public void LeavingProp_KeepsItsNotchOrCracks_ItsFlashAndAFlatShadow(MapPropKind kind)
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        MapProp whole = MapProp.Create(kind, 0, 0, 64f, 64f, 14f, true, 0u, 0u);
+        MapProp worn = whole with { Destructibility = whole.Destructibility with { CurrentDurability = 1f } };
+
+        VertexColor[] Draw(MapProp prop, float radians, float flash)
+        {
+            HeadlessGeometry geometry = new(1.5f);
+            VectorPropRenderer.DrawFalling(geometry.Batch, in prop, art, radians, 1f, 255, flash);
+            return geometry.Vertices.ToArray();
+        }
+
+        VertexColor[] plain = Draw(worn, 0f, 0f);
+        VertexColor[] flashed = Draw(worn, 0f, 0.7f);
+        VertexColor[] turned = Draw(worn, 1f, 0f);
+
+        plain.Length.Should().BeGreaterThan(Draw(whole, 0f, 0f).Length, "the marks of its damage are drawn");
+        flashed.Select(v => v.Color).Should().NotEqual(plain.Select(v => v.Color));
+
+        // The contact shadow comes first and does not turn with the rest.
+        turned[..8].Select(v => v.Position).Should().Equal(plain[..8].Select(v => v.Position));
+        turned[^1].Position.Should().NotBe(plain[^1].Position);
     }
 
     private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);

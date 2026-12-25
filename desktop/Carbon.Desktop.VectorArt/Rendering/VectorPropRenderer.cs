@@ -123,26 +123,31 @@ internal static class VectorPropRenderer
             RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
         }
 
+        DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale));
+        DrawDamage(batch, in prop, propArt, in marks, scale, (leanRad + DamageLean(in prop)) * 26f);
+        if (shine > 0f && prop.Category == PropCategory.Mineral)
+        {
+            DrawShine(batch, in marks, shine);
+        }
+    }
+
+    // The axe notch of a tree or the cracks of a rock, as far as it is worn.
+    private static void DrawDamage(GeometryBatch batch, in MapProp prop, CompiledPropArt propArt, in DamageMarks marks, float scale, float leanOffset)
+    {
         int stage = DamageStage(in prop);
-        float cell = SnappedCell(batch.MinLineThickness, scale);
+        if (stage == 0)
+        {
+            return;
+        }
+
+        uint h = Seed(in prop);
         if (propArt.IsWoody)
         {
-            if (stage > 0)
-            {
-                DrawAxeNotch(batch, origin, 10f * scale, (leanRad + DamageLean(in prop)) * 26f, stage, h, cell);
-            }
+            DrawAxeNotch(batch, in marks, 10f * scale, leanOffset, stage, h);
         }
         else if (prop.Category == PropCategory.Mineral)
         {
-            if (stage > 0)
-            {
-                DrawRockCracks(batch, origin, stage, h, propArt.IsIcy, cell);
-            }
-
-            if (shine > 0f)
-            {
-                DrawShine(batch, origin, shine, cell);
-            }
+            DrawRockCracks(batch, in marks, stage, h, propArt.IsIcy);
         }
     }
 
@@ -165,9 +170,10 @@ internal static class VectorPropRenderer
 
     /// <summary>
     /// Draws a prop that is leaving: trunk and crown turned about the foot by <paramref name="radians"/> (positive to the
-    /// right), pressed by <paramref name="scaleY"/> and faded by <paramref name="alpha"/>.
+    /// right), pressed by <paramref name="scaleY"/> and faded by <paramref name="alpha"/>. It keeps the notch or cracks it
+    /// had and the flash of the blow; its contact shadow stays flat on the ground.
     /// </summary>
-    public static void DrawFalling(GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, float radians, float scaleY, byte alpha)
+    public static void DrawFalling(GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, float radians, float scaleY, byte alpha, float hitFlash = 0f)
     {
         if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
         {
@@ -184,10 +190,21 @@ internal static class VectorPropRenderer
         Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(ground) * scale));
 
         // The shadow under it does not turn with it.
-        for (int i = IsContactShadow(ground) ? 1 : 0; i < ground.Length; i++)
+        int first = IsContactShadow(ground) ? 1 : 0;
+        if (first == 1)
         {
-            RigShapePainter.DrawShapeAt(batch, in ground[i], in pose, AboutFoot(foot, prop.WorldPosition, radians, scaleY), mirror ? -scale : scale, scale * scaleY, 0f, alpha);
+            BonePose flat = BonePose.Identity;
+            RigShapePainter.DrawShapeAt(batch, in ground[0], in flat, prop.WorldPosition, mirror ? -scale : scale, scale, 0f, alpha);
         }
+
+        Vector2 body = AboutFoot(foot, prop.WorldPosition, radians, scaleY);
+        for (int i = first; i < ground.Length; i++)
+        {
+            RigShapePainter.DrawShapeAt(batch, in ground[i], in pose, body, mirror ? -scale : scale, scale * scaleY, hitFlash, alpha);
+        }
+
+        DamageMarks marks = new(body, radians, SnappedCell(batch.MinLineThickness, scale), alpha);
+        DrawDamage(batch, in prop, propArt, in marks, scale, 0f);
 
         if (!propArt.HasCanopy || !prop.IsFullStage)
         {
@@ -429,13 +446,21 @@ internal static class VectorPropRenderer
         return MathF.Max(1f, MathF.Round(CellUnits * MathF.Max(1f, scale) / grid)) * grid;
     }
 
-    private static void DrawCell(GeometryBatch batch, Vector2 origin, float x, float y, float cell, ColorRgba color) =>
-        batch.FillRectangle(new RectangleF(MathF.Round((origin.X + (x * cell)) / cell) * cell, MathF.Round((origin.Y + (y * cell)) / cell) * cell, cell, cell), color);
+    // A square of the grid at an offset from the prop's origin; the offset turns with a prop that is going over.
+    private static void DrawCell(GeometryBatch batch, in DamageMarks marks, Vector2 offset, ColorRgba color)
+    {
+        Vector2 at = marks.Origin + RigTilt.Rotate(offset, marks.Turn);
+        float cell = marks.Cell;
+        batch.FillRectangle(
+            new RectangleF(MathF.Round(at.X / cell) * cell, MathF.Round(at.Y / cell) * cell, cell, cell),
+            color.WithAlpha((byte)(color.A * marks.Alpha / 255)));
+    }
 
-    private static void DrawAxeNotch(GeometryBatch batch, Vector2 pos, float trunkWidth, float leanOffset, int stage, uint h, float cell)
+    private static void DrawAxeNotch(GeometryBatch batch, in DamageMarks marks, float trunkWidth, float leanOffset, int stage, uint h)
     {
         float side = (h & 1u) == 0 ? 1f : -1f;
-        Vector2 mouth = new(pos.X + (leanOffset * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), pos.Y + 4f);
+        float cell = marks.Cell;
+        Vector2 mouth = new((leanOffset * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), 4f);
         ColorRgba heartwood = new(226, 188, 138, 255);
         ColorRgba crease = new(78, 44, 22, 255);
         (int In, int Down)[] cells = s_notches[stage - 1];
@@ -443,18 +468,18 @@ internal static class VectorPropRenderer
         {
             // The deepest cell of each row is in shadow.
             bool deepest = Array.IndexOf(cells, (inward + 1, down)) < 0;
-            DrawCell(batch, mouth, -side * inward, down, cell, deepest ? crease : heartwood);
+            DrawCell(batch, in marks, mouth + (new Vector2(-side * inward, down) * cell), deepest ? crease : heartwood);
         }
 
         for (int i = 0; i <= stage; i++)
         {
             float dx = side * (4f + (VectorArtHash.Hash01(h, 210 + i) * 10f));
             float dy = 13f + (VectorArtHash.Hash01(h, 220 + i) * 5f);
-            DrawCell(batch, pos + new Vector2(dx, dy), 0f, 0f, cell, heartwood);
+            DrawCell(batch, in marks, new Vector2(dx, dy), heartwood);
         }
     }
 
-    private static void DrawRockCracks(GeometryBatch batch, Vector2 pos, int stage, uint h, bool icy, float cell)
+    private static void DrawRockCracks(GeometryBatch batch, in DamageMarks marks, int stage, uint h, bool icy)
     {
         float side = (h & 1u) == 0 ? 1f : -1f;
         ColorRgba crack = icy ? new ColorRgba(240, 249, 255, 235) : new ColorRgba(20, 24, 36, 235);
@@ -462,17 +487,20 @@ internal static class VectorPropRenderer
         for (int i = 0; i < s_crackCells[stage - 1]; i++)
         {
             (int x, int y) = s_cracks[i];
-            DrawCell(batch, pos, (side * x) + 1f, y, cell, bevel);
-            DrawCell(batch, pos, side * x, y, cell, crack);
+            DrawCell(batch, in marks, new Vector2((side * x) + 1f, y) * marks.Cell, bevel);
+            DrawCell(batch, in marks, new Vector2(side * x, y) * marks.Cell, crack);
         }
     }
 
-    private static void DrawShine(GeometryBatch batch, Vector2 pos, float strength, float cell)
+    private static void DrawShine(GeometryBatch batch, in DamageMarks marks, float strength)
     {
         ColorRgba glint = new(255, 248, 220, (byte)(255f * Math.Clamp(strength, 0f, 1f)));
         foreach ((int x, int y) in s_shine)
         {
-            DrawCell(batch, pos, x, y, cell, glint);
+            DrawCell(batch, in marks, new Vector2(x, y) * marks.Cell, glint);
         }
     }
+
+    // Where the marks of damage are painted: the prop's origin, how far it has turned, the cell of the grid and its alpha.
+    private readonly record struct DamageMarks(Vector2 Origin, float Turn, float Cell, byte Alpha = 255);
 }

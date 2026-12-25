@@ -146,8 +146,13 @@ public sealed partial class WorldSceneRenderer
         }
 
         float radians = VectorPropRenderer.DamageLean(fallen.Prop) + (fallen.Side * pose.Radians);
-        VectorPropRenderer.DrawFalling(_geometryBatch, fallen.Prop, _art, radians, pose.ScaleY, (byte)(255f * pose.Opacity));
+        float flash = _propImpacts.TryGetHit(fallen.TileX, fallen.TileY, out PropHitState hit) ? this.FlashOf(in hit) : 0f;
+        VectorPropRenderer.DrawFalling(_geometryBatch, fallen.Prop, _art, radians, pose.ScaleY, (byte)(255f * pose.Opacity), flash);
     }
+
+    // The white of a struck prop, fading over its time of motion.
+    private float FlashOf(in PropHitState hit) =>
+        hit.ShakeTimer > 0f ? this.Feel.ScaleFlash(hit.ShakeTimer / PropImpactPresenter.ShakeSeconds * 0.72f) : 0f;
 
     // How a standing prop shows the last blow on it: where trunk and crown are pushed, its flash and its glint.
     private StruckLook LookOfStruck(in MapProp prop, bool struck, in PropHitState hit)
@@ -161,7 +166,7 @@ public sealed partial class WorldSceneRenderer
         }
 
         float age = PropImpactPresenter.ShakeSeconds - hit.ShakeTimer;
-        look = look with { HitFlash = this.Feel.ScaleFlash(hit.ShakeTimer / PropImpactPresenter.ShakeSeconds * 0.72f) };
+        look = look with { HitFlash = this.FlashOf(in hit) };
         if (mineral && !this.Feel.ReduceFlashes && age < ShineSeconds)
         {
             look = look with { Shine = 1f };
