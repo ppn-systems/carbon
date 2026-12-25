@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -7,7 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Networking.Pets;
-using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -76,7 +77,7 @@ public sealed class PetWindowTests
         controller.DidNotReceive().TrySendPetCommand(PetAction.Release, Arg.Any<byte>(), Arg.Any<byte>());
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 2));
         controller.DidNotReceive().TrySendPetCommand(PetAction.Release, Arg.Any<byte>(), Arg.Any<byte>());
-        clock.Advance(1.0);
+        clock.Advance(TimeSpan.FromSeconds(1.0));
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 2));
         controller.Received(1).TrySendPetCommand(PetAction.Release, 1, 0);
 
