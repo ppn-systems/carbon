@@ -95,7 +95,8 @@ internal sealed class SocialGuildTab : ISocialPage
     {
         SocialModalState state = frame.State;
         SocialSnapshot snapshot = frame.Snapshot;
-        bool runs = GuildMemberRights.CanRun(snapshot.MyRank);
+        bool runs = GuildPermissions.CanInvite(snapshot.MyRank);
+        bool edits = GuildPermissions.CanEditNotice(snapshot.MyRank);
         GuildLayout layout = GuildLayout.For(in content, runs);
 
         if (layout.Filter.Search.Contains(mouse))
@@ -110,13 +111,13 @@ internal sealed class SocialGuildTab : ISocialPage
             return true;
         }
 
-        if (runs && state.IsEditingNotice && layout.NoticeInput.Contains(mouse))
+        if (edits && state.IsEditingNotice && layout.NoticeInput.Contains(mouse))
         {
             state.FocusInput(state.NoticeInput);
             return true;
         }
 
-        if (runs && layout.NoticeEdit.Contains(mouse))
+        if (edits && layout.NoticeEdit.Contains(mouse))
         {
             if (state.IsEditingNotice)
             {
@@ -177,11 +178,11 @@ internal sealed class SocialGuildTab : ISocialPage
     }
 
     public void Drag(in SocialFrame frame, in RectangleF content, Vector2 mouse) =>
-        this.List.Drag(GuildLayout.For(in content, GuildMemberRights.CanRun(frame.Snapshot.MyRank)).List, mouse);
+        this.List.Drag(GuildLayout.For(in content, GuildPermissions.CanInvite(frame.Snapshot.MyRank)).List, mouse);
 
     public bool Wheel(in SocialFrame frame, in RectangleF content, Vector2 mouse, int notches)
     {
-        GuildLayout layout = GuildLayout.For(in content, GuildMemberRights.CanRun(frame.Snapshot.MyRank));
+        GuildLayout layout = GuildLayout.For(in content, GuildPermissions.CanInvite(frame.Snapshot.MyRank));
         if (!layout.ListCard.Contains(mouse))
         {
             return false;
@@ -197,7 +198,7 @@ internal sealed class SocialGuildTab : ISocialPage
         SocialModalState state = frame.State;
         SocialPointer pointer = frame.Pointer;
         SocialSnapshot snapshot = frame.Snapshot;
-        bool runs = GuildMemberRights.CanRun(snapshot.MyRank);
+        bool runs = GuildPermissions.CanInvite(snapshot.MyRank);
         GuildLayout layout = GuildLayout.For(in content, runs);
 
         UiSurface.DrawCard(spriteBatch, skin, layout.Banner);
@@ -209,7 +210,7 @@ internal sealed class SocialGuildTab : ISocialPage
         SocialControls.Button(spriteBatch, skin, in chat, UiButtonKind.Secondary, pointer.State(in chat));
         layout.Filter.DrawSkin(spriteBatch, skin, state.MemberSearchInput, state.GuildOnlineOnly, pointer);
 
-        if (runs)
+        if (GuildPermissions.CanEditNotice(snapshot.MyRank))
         {
             RectangleF edit = layout.NoticeEdit;
             SocialControls.Button(spriteBatch, skin, in edit, state.IsEditingNotice ? UiButtonKind.Primary : UiButtonKind.Secondary, pointer.State(in edit));
@@ -218,7 +219,10 @@ internal sealed class SocialGuildTab : ISocialPage
                 RectangleF notice = layout.NoticeInput;
                 UiTextField.Draw(spriteBatch, skin, notice, state.NoticeInput, pointer.Over(in notice));
             }
+        }
 
+        if (runs)
+        {
             RectangleF input = layout.InviteInput;
             UiTextField.Draw(spriteBatch, skin, input, state.InviteMemberInput, pointer.Over(in input));
             RectangleF invite = layout.InviteButton;
@@ -264,7 +268,7 @@ internal sealed class SocialGuildTab : ISocialPage
     public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in SocialFrame frame, in RectangleF content)
     {
         SocialSnapshot snapshot = frame.Snapshot;
-        GuildLayout layout = GuildLayout.For(in content, GuildMemberRights.CanRun(snapshot.MyRank));
+        GuildLayout layout = GuildLayout.For(in content, GuildPermissions.CanInvite(snapshot.MyRank));
         this.DrawBanner(spriteBatch, fonts, in frame, in layout);
         layout.Filter.DrawText(spriteBatch, skin, fonts, frame.State.MemberSearchInput, frame.State.GuildOnlineOnly);
         string myRank = _myRank.Get(
@@ -370,12 +374,12 @@ internal sealed class SocialGuildTab : ISocialPage
     {
         SocialModalState state = frame.State;
         SocialSnapshot snapshot = frame.Snapshot;
-        bool runs = GuildMemberRights.CanRun(snapshot.MyRank);
+        bool edits = GuildPermissions.CanEditNotice(snapshot.MyRank);
         RectangleF inner = SocialModalLayout.Inner(layout.NoticeCard);
         SocialControls.Line(
             spriteBatch, fonts.Ui, GameText.Get("social.guild.notice_title"), inner.X, inner.Y - 2f,
             layout.NoticeEdit.X - UiMetrics.Space2 - inner.X, UiPalette.TextPrimary);
-        if (runs)
+        if (edits)
         {
             RectangleF edit = layout.NoticeEdit;
             UiButton.DrawLabel(
@@ -383,7 +387,7 @@ internal sealed class SocialGuildTab : ISocialPage
                 frame.Pointer.State(in edit), UiMetrics.CaptionScale);
         }
 
-        if (runs && state.IsEditingNotice)
+        if (edits && state.IsEditingNotice)
         {
             UiTextField.DrawText(spriteBatch, skin, fonts.Ui, layout.NoticeInput, state.NoticeInput, GameText.Get("social.guild.notice_placeholder"));
             return;
@@ -440,7 +444,7 @@ internal sealed class SocialGuildTab : ISocialPage
     {
         SocialSnapshot snapshot = frame.Snapshot;
         SocialModalState state = frame.State;
-        if (GuildMemberRights.CanRun(snapshot.MyRank))
+        if (GuildPermissions.CanInvite(snapshot.MyRank))
         {
             UiTextField.DrawText(spriteBatch, skin, fonts.Ui, layout.InviteInput, state.InviteMemberInput, GameText.Get("social.guild.invite_placeholder"));
             RectangleF invite = layout.InviteButton;

@@ -212,7 +212,7 @@ internal sealed class SocialFriendsTab : ISocialPage
     internal static bool CanInviteToGuild(ISocialSession social, string playerName)
     {
         SocialSnapshot snapshot = social.Snapshot;
-        if (!snapshot.InGuild || !GuildMemberRights.CanRun(snapshot.MyRank) || social.GetGuildTag(playerName).Length > 0)
+        if (!snapshot.InGuild || !GuildPermissions.CanInvite(snapshot.MyRank) || social.GetGuildTag(playerName).Length > 0)
         {
             return false;
         }

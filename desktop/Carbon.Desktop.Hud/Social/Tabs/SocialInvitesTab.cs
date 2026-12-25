@@ -180,7 +180,7 @@ internal sealed class SocialInvitesTab : ISocialPage
         SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
 
     private static IReadOnlyList<GuildApplicationEntry> ApplicationsOf(SocialSnapshot snapshot) =>
-        snapshot.InGuild && GuildMemberRights.CanRun(snapshot.MyRank) ? snapshot.ApplicationsOrEmpty : [];
+        snapshot.InGuild && GuildPermissions.CanManageApplications(snapshot.MyRank) ? snapshot.ApplicationsOrEmpty : [];
 
     private static SocialSign SignOf(SystemNoticeKind kind)
     {
@@ -253,7 +253,7 @@ internal sealed class SocialInvitesTab : ISocialPage
         if (applications.Count == 0)
         {
             string key = !snapshot.InGuild ? "social.invites.apps_no_guild"
-                : !GuildMemberRights.CanRun(snapshot.MyRank) ? "social.guild.officer_only"
+                : !GuildPermissions.CanManageApplications(snapshot.MyRank) ? "social.guild.officer_only"
                 : "social.invites.apps_empty";
             SocialControls.Hint(spriteBatch, fonts.Ui, GameText.Get(key), layout.Applications);
             return;

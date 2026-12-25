@@ -30,7 +30,6 @@ internal sealed class RiftModalWidget
     private readonly CachedLabel<(int Tier, int Level, int Seconds, int Version)> _offer = new();
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftWindowLayout.MemberRows);
     private readonly RewardCells _reward = new();
-    private readonly CachedLabel<(int Gold, int Version)> _gold = new();
 
     /// <summary>The tier the keeper's view opens: the chosen one, kept inside what the player may open.</summary>
     public static int ChosenTier(in RiftView view, int chosen)
@@ -278,18 +277,11 @@ internal sealed class RiftModalWidget
     }
 
     /// <summary>
-    /// What the result of a cleared run says about its gold: the amount; that the day's rewards are used up when nothing
-    /// at all was given; or null when only items were, the gold waiting for room in the wallet (the chat line says why).
+    /// The line under a cleared run that gave nothing at all: the day's rewards are used up. Null otherwise: gold stands
+    /// beside the cells as money, and gold that waits for room in the wallet is told by the chat line.
     /// </summary>
-    internal string? GoldLine(in RiftView view, int version)
-    {
-        if (view.Gold > 0)
-        {
-            return _gold.Get((view.Gold, version), static k => GameText.Format("rift.reward", new TextArg("gold", k.Gold)));
-        }
-
-        return view.Shards == 0 && view.Scrolls == 0 ? GameText.Get("rift.reward_spent") : null;
-    }
+    internal static string? SpentLine(in RiftView view) =>
+        view.Gold == 0 && view.Shards == 0 && view.Scrolls == 0 ? GameText.Get("rift.reward_spent") : null;
 
     private void DrawResult(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
@@ -305,8 +297,7 @@ internal sealed class RiftModalWidget
         }
         else
         {
-            // With gold the amount stands beside the cells; only the "used up" line takes this place.
-            if (view.Gold == 0 && this.GoldLine(in view, GameText.Current.Version) is { } spent)
+            if (SpentLine(in view) is { } spent)
             {
                 NineSliceUiSkin.DrawCenteredText(spriteBatch, font, spent, in body, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             }

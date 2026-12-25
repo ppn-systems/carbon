@@ -11,6 +11,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
@@ -234,6 +235,34 @@ public sealed class BooksWindowAllocationTests : IDisposable
             widget.DrawText(_sprites, _font, settings, Width, Height, context);
             _sprites.End();
         }).Should().Be(0L);
+    }
+
+    // A card opens its own sprite batches and only after its fade, so a frame at time zero never shows a batch left open.
+    [Fact]
+    public void RewardCard_FadedIn_IsDrawnOutsideTheWindowsBatches()
+    {
+        using TowerStatus status = new()
+        {
+            IsReply = true,
+            HighestFloor = 12,
+            RewardGolds = [200],
+            RewardItemIds = [1, 0],
+            RewardItemCounts = [5, 0],
+        };
+        _world.OnTowerStatus(status);
+        TowerModalWidget widget = new();
+        RectangleF panel = TowerWindowLayout.Panel(Width, Height);
+        RectangleF row = TowerWindowLayout.Row(in panel, 0);
+        RewardCells cells = new();
+        cells.Begin(TowerWindowLayout.Reward(in row), ItemCellSize.Small);
+        cells.Add(1, 5);
+        Vector2 mouse = cells.CellRect(0).Center;
+
+        for (float time = 0f; time < 1f; time += 0.1f)
+        {
+            HudWindowFrame frame = this.Frame(mouse) with { AnimTime = time };
+            widget.Render(in frame, pointerDown: false);
+        }
     }
 
     private static RiftStatus Offer() =>

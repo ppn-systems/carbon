@@ -302,7 +302,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         CodexText.At(spriteBatch, font, _killsText.Format("codex.kills_label", new TextArg("count", knows.Kills)), facts.X, facts.Y + 28f, facts.Width, UiPalette.TextMuted);
         if (knows.Seen)
         {
-            string level = monster.MaxLevel >= 100 || monster.MaxLevel <= monster.MinLevel
+            string level = !monster.HasLevelCap || monster.MaxLevel <= monster.MinLevel
                 ? _levelText.Format("codex.level_unbounded", new TextArg("min", monster.MinLevel))
                 : _levelText.Format("codex.level_range", new TextArg("min", monster.MinLevel), new TextArg("max", monster.MaxLevel));
             CodexText.At(spriteBatch, font, level, facts.X, facts.Y + 50f, facts.Width, UiPalette.TextPrimary);

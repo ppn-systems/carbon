@@ -71,6 +71,6 @@ public sealed class SocialDisbandLeaveTests
         _state.Open(SocialTab.Guild);
         _widget.Update(_social, "Me", 0f);
         RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));
-        this.Click(Middle(GuildLayout.For(in content, GuildMemberRights.CanRun(rank)).Leave));
+        this.Click(Middle(GuildLayout.For(in content, GuildPermissions.CanInvite(rank)).Leave));
     }
 }
