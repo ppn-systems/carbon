@@ -38,7 +38,7 @@ internal sealed class GroundLootService
     private readonly Func<ItemRules> _itemRules;
     private readonly Func<ulong> _allocateNetworkId;
     private readonly Func<ulong> _currentTick;
-    private readonly Action<ulong, Vector2> _onStackChanged;
+    private readonly Action<ulong> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
     private readonly Func<GroundLootConfig?> _groundLootRules;
     private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
@@ -64,7 +64,7 @@ internal sealed class GroundLootService
         Func<ItemRules> itemRules,
         Func<ulong> allocateNetworkId,
         Func<ulong> currentTick,
-        Action<ulong, Vector2> onStackChanged,
+        Action<ulong> onStackChanged,
         Func<Guid, ulong>? ownerNetworkId = null,
         Func<GroundLootConfig?>? groundLootRules = null)
     {
@@ -393,7 +393,7 @@ internal sealed class GroundLootService
         ItemSlot merged = existing.Item with { Quantity = existing.Item.Quantity + added };
         _byNetworkId[existingNetId] = existing with { Item = merged };
         _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _currentTick() + this.UnclaimedLifetimeTicks()));
-        _onStackChanged(existingNetId, existingPos);
+        _onStackChanged(existingNetId);
 
         int leftQty = item.Quantity - added;
         if (leftQty > 0)
@@ -427,7 +427,7 @@ internal sealed class GroundLootService
     /// Records that a pickup left <paramref name="remainder"/> units of the stack: removes and despawns it at zero,
     /// otherwise shrinks it, renews its lifetime and refreshes observers.
     /// </summary>
-    public void ApplyPickup(ulong networkId, Entity lootEntity, Vector2 lootPosition, in GroundLootEntry entry, int remainder)
+    public void ApplyPickup(ulong networkId, Entity lootEntity, in GroundLootEntry entry, int remainder)
     {
         if (remainder <= 0)
         {
@@ -439,7 +439,7 @@ internal sealed class GroundLootService
         ItemSlot left = entry.Item with { Quantity = remainder };
         _byNetworkId[networkId] = entry with { Item = left };
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(left, 0, _currentTick() + entry.LifetimeTicks));
-        _onStackChanged(networkId, lootPosition);
+        _onStackChanged(networkId);
     }
 
     /// <summary>Forgets <paramref name="networkId"/> (its entity was despawned).</summary>

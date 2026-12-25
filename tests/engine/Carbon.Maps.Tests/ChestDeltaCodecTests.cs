@@ -4,6 +4,7 @@ using System;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -49,6 +50,19 @@ public sealed class ChestDeltaCodecTests
         gear.UpgradeLevel.Should().Be(8);
         gear.EnchantLines.Should().Be(0x0503_0201UL);
         gear.EnchantCount.Should().Be(4);
+    }
+
+    [Fact]
+    public void ChunkDelta_EmptiedChest_KeepsItsFillTime()
+    {
+        ChunkDelta delta = new(0, 0);
+        delta.SetChest(4, 9, new ChestState { FilledAtUnixMs = 1_772_366_400_000L });
+
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL, TestStructures.Shipped);
+
+        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue("a looted crypt chest waits its hours across a restart");
+        loaded!.IsEmpty.Should().BeTrue();
+        loaded.FilledAtUnixMs.Should().Be(1_772_366_400_000L);
     }
 
     [Fact]

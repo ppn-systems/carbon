@@ -41,8 +41,8 @@ internal static class WorldSoundCues
         };
     }
 
-    /// <summary>Cue for the start of a local action (swing per weapon, skill cast per element, eat, build).</summary>
-    public static string? ActionCue(ActionAnimationKind kind, bool consumableIsDrink) => kind switch
+    /// <summary>Cue for the start of a local action (swing per weapon, skill cast per element, meal or drink, build).</summary>
+    public static string? ActionCue(ActionAnimationKind kind, ConsumedSound consumed) => kind switch
     {
         ActionAnimationKind.SwordSlash or ActionAnimationKind.SpinSlash => "combat_swing_sword",
         ActionAnimationKind.AxeChop => "combat_swing_axe",
@@ -50,7 +50,7 @@ internal static class WorldSoundCues
         ActionAnimationKind.Punch => "combat_swing_punch",
         ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => "combat_bow_shot",
         ActionAnimationKind.StaffCast => "combat_staff_cast",
-        ActionAnimationKind.ConsumeItem => consumableIsDrink ? AudioCueIds.Drink : AudioCueIds.Eat,
+        ActionAnimationKind.ConsumeItem => ConsumeCue(consumed),
         ActionAnimationKind.PlaceStructure => AudioCueIds.BuildPlace,
         ActionAnimationKind.FlameBurst => "combat_skill_fire",
         ActionAnimationKind.LightningStrike => "combat_skill_lightning",
@@ -61,6 +61,16 @@ internal static class WorldSoundCues
         ActionAnimationKind.SelfAura => "combat_skill_nature",
         ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or _ => null,
     };
+
+    private static string? ConsumeCue(ConsumedSound consumed)
+    {
+        if (consumed == ConsumedSound.Drink)
+        {
+            return AudioCueIds.Drink;
+        }
+
+        return consumed == ConsumedSound.Meal ? AudioCueIds.Eat : null;
+    }
 
     /// <summary>
     /// Cue for another player's weapon swing, placed in the world. Its ids are not the hero's, so that others never use up

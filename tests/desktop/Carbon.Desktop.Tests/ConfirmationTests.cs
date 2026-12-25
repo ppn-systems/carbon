@@ -70,7 +70,7 @@ public sealed class ConfirmationTests : IDisposable
             [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
             [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []);
         AuctionLayout layout = AuctionLayout.For(Width, Height);
-        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height, 0.016f);
+        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height);
 
         this.DoubleClick(() => Click(layout.Buy(0)));
         _state.AuctionView.Tab = AuctionTab.Mine;
@@ -99,10 +99,10 @@ public sealed class ConfirmationTests : IDisposable
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         _state.AuctionView.Price.SetText("40");
 
-        auction.HandleWindowInput(At(layout.Sell), Width, Height, 0.016f);
+        auction.HandleWindowInput(At(layout.Sell), Width, Height);
         _clock.Advance(1.0);
         _state.AuctionView.Price.SetText("400");
-        auction.HandleWindowInput(At(layout.Sell), Width, Height, 0.016f);
+        auction.HandleWindowInput(At(layout.Sell), Width, Height);
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
         _state.AuctionView.ConfirmSell.Should().BeTrue();
@@ -117,7 +117,7 @@ public sealed class ConfirmationTests : IDisposable
         _state.MailView.Recipient.SetText("Ann");
         _state.MailView.Gold.SetText("10");
         MailLayout layout = MailLayout.For(Width, Height);
-        void Click() => mail.HandleWindowInput(At(layout.Send), Width, Height, 0.016f);
+        void Click() => mail.HandleWindowInput(At(layout.Send), Width, Height);
 
         this.DoubleClick(Click);
         _state.MailView.Gold.SetText("1000");
@@ -139,13 +139,13 @@ public sealed class ConfirmationTests : IDisposable
         MailLayout layout = MailLayout.For(Width, Height);
         DesktopInputFrame press = At(layout.Claim);
 
-        mail.HandleWindowInput(press, Width, Height, 0.016f);
+        mail.HandleWindowInput(press, Width, Height);
         _state.Mail = Letter(gold: 0L);
-        mail.HandleWindowInput(press, Width, Height, 0.016f);
+        mail.HandleWindowInput(press, Width, Height);
 
         _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
         _ = _session.Inner.Mail.DidNotReceiveWithAnyArgs().TryDelete(default);
-        mail.HandleWindowInput(At(layout.Delete), Width, Height, 0.016f);
+        mail.HandleWindowInput(At(layout.Delete), Width, Height);
         _ = _session.Inner.Mail.Received(1).TryDelete(3UL);
     }
 

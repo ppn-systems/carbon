@@ -42,7 +42,6 @@ internal static class ItemCell
     private static readonly ColorRgba s_filled = new(255, 255, 255, 20);
     private static readonly ColorRgba s_empty = new(255, 255, 255, 12);
     private static readonly ColorRgba s_emptyRing = new(255, 255, 255, 32);
-    private static readonly ColorRgba s_locked = new(6, 8, 14, 150);
 
     public static float Side(ItemCellSize size) => size switch
     {
@@ -78,7 +77,7 @@ internal static class ItemCell
         ArgumentNullException.ThrowIfNull(skin);
         if (state.Locked)
         {
-            skin.DrawFill(spriteBatch, in cell, s_locked);
+            skin.DrawFill(spriteBatch, in cell, UiPalette.CellVeil);
             return;
         }
 
@@ -109,8 +108,9 @@ internal static class ItemCell
         if (state.Wear is { } wear)
         {
             RectangleF bar = WearRect(in cell);
-            // A dark rim round the track, so a nearly broken piece shows its short bar on any icon.
-            skin.DrawFill(spriteBatch, new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
+            // A dark rim above and beside the track, so a nearly broken piece shows its short bar on any icon. None below:
+            // the ring of a chosen cell with a rarity bar starts there.
+            skin.DrawFill(spriteBatch, new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 1f), UiPalette.BarRim);
             UiGauge.Draw(spriteBatch, skin, in bar, wear.Share, wear.Color);
         }
 

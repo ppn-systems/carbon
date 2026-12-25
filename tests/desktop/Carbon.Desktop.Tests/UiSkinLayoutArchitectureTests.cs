@@ -52,7 +52,6 @@ public sealed class UiSkinLayoutArchitectureTests
 
             Func<Vector2, bool>[] compactChecks =
             [
-                p => bag.ContainsPoint(p, vw, vh),
                 p => character.ContainsPoint(p, vw, vh),
             ];
             foreach (Func<Vector2, bool> contains in compactChecks)
@@ -76,11 +75,14 @@ public sealed class UiSkinLayoutArchitectureTests
             skills.ContainsPoint(new Vector2(skillsLayout.Ox - 4f, skillsLayout.Oy + (skillsLayout.PanelH * 0.5f)), vw, vh).Should().BeFalse();
             skills.ContainsPoint(new Vector2(skillsLayout.Ox + (skillsLayout.PanelW * 0.5f), skillsLayout.Oy + skillsLayout.PanelH + 4f), vw, vh).Should().BeFalse();
 
-            RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in compact, 0);
-            RectangleF hotbar8 = InventoryModalWidget.GetSlotRectForTesting(in compact, 8);
-            hotbar0.X.Should().Be(compact.ContentX);
-            hotbar8.Right.Should().Be(compact.ContentX + compact.ContentW);
-            hotbar0.Bottom.Should().Be(compact.ContentY + compact.ContentH);
+            PlayerModalLayout inventory = InventoryModalLayout.Compute(vw, vh, showCreativeCatalog: false);
+            bag.ContainsPoint(new Vector2(inventory.Ox + 4f, inventory.Oy + 4f), vw, vh).Should().BeTrue();
+            bag.ContainsPoint(new Vector2(inventory.Ox - 4f, inventory.Oy + 4f), vw, vh).Should().BeFalse();
+            RectangleF hotbar0 = InventoryModalWidget.GetSlotRectForTesting(in inventory, 0);
+            RectangleF hotbar8 = InventoryModalWidget.GetSlotRectForTesting(in inventory, 8);
+            hotbar0.X.Should().Be(inventory.ContentX);
+            hotbar8.Right.Should().Be(inventory.ContentX + inventory.ContentW);
+            hotbar0.Bottom.Should().Be(inventory.ContentY + inventory.ContentH);
         }
     }
 

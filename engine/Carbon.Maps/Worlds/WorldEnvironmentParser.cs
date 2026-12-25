@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using Carbon.Contracts.Maps;
 
 namespace Carbon.Maps.Worlds;
@@ -9,6 +10,12 @@ namespace Carbon.Maps.Worlds;
 /// </summary>
 public static class WorldEnvironmentParser
 {
+    /// <summary>Gets the weather names to offer; <see cref="TryParseWeather"/> takes each of them.</summary>
+    public static IReadOnlyList<string> WeatherWords { get; } = ["clear", "rain", "thunder"];
+
+    /// <summary>Gets the night event names to offer; <see cref="TryParseNightEvent"/> takes each of them.</summary>
+    public static IReadOnlyList<string> NightEventWords { get; } = ["bloodmoon", "clear"];
+
     /// <summary>Parses a weather name (<c>clear|rain|thunder|storm</c>).</summary>
     public static bool TryParseWeather(string raw, out WeatherKind weather)
     {

@@ -134,7 +134,7 @@ internal sealed class CharacterStatsPreview
         }
 
         InventoryContainer inventory = this.FillInventory(slots);
-        this.Current = CharacterStatCalculator.Compute(rules, config, ushort.MaxValue, inventory, selectedHotbarSlot, _current);
+        this.Current = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _current);
 
         if (hovered is PrimaryAttributeId attr &&
             config.Attributes.Get(attr) is not null)
@@ -146,7 +146,7 @@ internal sealed class CharacterStatsPreview
             {
                 _current.CopyTo(_preview);
                 _preview.AddAttribute(attr, 1U);
-                this.Preview = CharacterStatCalculator.Compute(rules, config, ushort.MaxValue, inventory, selectedHotbarSlot, _preview);
+                this.Preview = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _preview);
                 this.PreviewAttribute = attr;
                 return true;
             }

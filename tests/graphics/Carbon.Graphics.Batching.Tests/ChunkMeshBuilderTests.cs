@@ -41,7 +41,7 @@ public sealed class ChunkMeshBuilderTests
         ChunkMeshBuilder builder = new();
         RectangleF rect = new(10f, 20f, 32f, 32f);
 
-        builder.AddRectangle(rect, ColorRgba.Green, depth: 0.1f);
+        builder.AddRectangle(rect, new ColorRgba(0, 255, 0), depth: 0.1f);
 
         builder.VertexCount.Should().Be(4);
         builder.IndexCount.Should().Be(6);
@@ -55,7 +55,7 @@ public sealed class ChunkMeshBuilderTests
         Vector2 p1 = new(10f, 0f);
         Vector2 p2 = new(0f, 10f);
 
-        builder.AddTriangle(p0, p1, p2, ColorRgba.Blue);
+        builder.AddTriangle(p0, p1, p2, new ColorRgba(0, 0, 255));
 
         builder.VertexCount.Should().Be(3);
         builder.IndexCount.Should().Be(3);
@@ -66,7 +66,7 @@ public sealed class ChunkMeshBuilderTests
     {
         ChunkMeshBuilder builder = new();
 
-        builder.AddTriangle(new Vector2(0f, 0f), new Vector2(10f, 0f), new Vector2(0f, 10f), ColorRgba.Red, ColorRgba.Green, ColorRgba.Blue);
+        builder.AddTriangle(new Vector2(0f, 0f), new Vector2(10f, 0f), new Vector2(0f, 10f), ColorRgba.Red, new ColorRgba(0, 255, 0), new ColorRgba(0, 0, 255));
 
         builder.VertexCount.Should().Be(3);
         builder.IndexCount.Should().Be(3);
@@ -80,8 +80,8 @@ public sealed class ChunkMeshBuilderTests
         builder.AddGradientRectangle(
             new RectangleF(0f, 0f, 32f, 32f),
             ColorRgba.Red,
-            ColorRgba.Green,
-            ColorRgba.Blue,
+            new ColorRgba(0, 255, 0),
+            new ColorRgba(0, 0, 255),
             ColorRgba.White,
             ColorRgba.Black);
 

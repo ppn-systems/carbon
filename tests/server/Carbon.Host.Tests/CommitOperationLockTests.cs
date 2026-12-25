@@ -12,8 +12,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -58,7 +58,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task GuildVaultStore_CommitAndLookUp_TakeTheOperationLockBeforeAnythingElse()
     {
-        VaultStore store = new(this);
+        SqlGuildVaultStore store = new(new LockingDatabase(this));
         Guid operation = Guid.NewGuid();
         GuildVaultCommit commit = new(
             operation, Guid.NewGuid(), null!, [], 1, 0L, new GuildVaultLogEntry(Guid.NewGuid(), "a", GuildVaultLogKind.Donate, 0, 1L, 0L), 0L);
@@ -77,7 +77,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task AuctionStore_CommitAndLookUp_TakeTheOperationLockBeforeAnythingElse()
     {
-        AuctionStore store = new(this);
+        SqlAuctionStore store = new(new LockingDatabase(this));
         Guid operation = Guid.NewGuid();
         AuctionCommit commit = new(
             operation, AuctionRequestKind.Claim, null, new AuctionListingRecord(1L, Guid.NewGuid(), Guid.NewGuid(), "a", default, 0, 0, 1L, 0L),
@@ -98,10 +98,8 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     {
         await using NpgsqlDataSource source = PostgresDataSourceFactory.Create("Host=localhost;Username=u;Database=d");
 
-        new PostgresGuildVaultStore(source).OperationLockSql.Should().Contain(Lock);
-        new PostgresAuctionStore(source).OperationLockSql.Should().Contain(Lock);
-        new SqliteGuildVaultStore(_factory).OperationLockSql.Should().BeNull();
-        new SqliteAuctionStore(_factory).OperationLockSql.Should().BeNull();
+        new PostgresDatabase(source).OperationLockSql.Should().Contain(Lock);
+        new SqliteDatabase(_factory).OperationLockSql.Should().BeNull();
     }
 
     private List<string> AfterBegin() =>
@@ -124,30 +122,29 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     private static string PostgresSql()
     {
         using NpgsqlDataSource source = PostgresDataSourceFactory.Create("Host=localhost;Username=u;Database=d");
-        return new PostgresGuildVaultStore(source).OperationLockSql;
+        return new PostgresDatabase(source).OperationLockSql;
     }
 
-    private sealed class VaultStore(CommitOperationLockTests test) : SqlGuildVaultStore
+    private sealed class LockingDatabase(CommitOperationLockTests test) : SqlDatabase
     {
-        protected internal override string? OperationLockSql => PostgresSql();
+        public override string? OperationLockSql => PostgresSql();
 
-        protected override Task<DbConnection> OpenAsync(CancellationToken ct) => test.OpenAsync(ct);
+        public override Task<DbConnection> OpenAsync(CancellationToken ct) => test.OpenAsync(ct);
 
-        protected override object IdValue(Guid id) => id.ToString("D");
+        public override object IdValue(Guid id) => id.ToString("D");
 
-        protected override Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct) =>
-            Task.CompletedTask;
-    }
+        public override object TimeValue(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
 
-    private sealed class AuctionStore(CommitOperationLockTests test) : SqlAuctionStore
-    {
-        protected internal override string? OperationLockSql => PostgresSql();
+        public override Task ExecuteRowsAsync(
+            DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct) =>
+            throw new NotSupportedException();
 
-        protected override Task<DbConnection> OpenAsync(CancellationToken ct) => test.OpenAsync(ct);
+        public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal) => throw new NotSupportedException();
 
-        protected override object IdValue(Guid id) => id.ToString("D");
+        public override string Larger(string first, string second) => throw new NotSupportedException();
 
-        protected override Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct) =>
+        protected override Task UpdateCharacterRowsAsync(
+            DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
             Task.CompletedTask;
     }
 }

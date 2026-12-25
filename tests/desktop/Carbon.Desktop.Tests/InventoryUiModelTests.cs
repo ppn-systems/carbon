@@ -218,7 +218,7 @@ public sealed class InventoryUiModelTests
     [InlineData(1024, 600)]
     public void InventoryLayout_AllSlotsDollSummaryAndDetailsButton_FitThePanelWithoutOverlapping(int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(width, height);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, showCreativeCatalog: false);
         RectangleF panel = new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
         List<RectangleF> rects = [];
         for (int i = 0; i < PlayerInventoryLayout.TotalCapacity; i++)
@@ -230,8 +230,10 @@ public sealed class InventoryUiModelTests
         RectangleF chest = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.ChestSlot);
         RectangleF ring1 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory1Slot);
         RectangleF ring2 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory2Slot);
-        ring1.Y.Should().Be(head.Y, "first ring slot aligns flush to the top with the helmet slot");
-        ring2.Y.Should().Be(chest.Y, "second ring slot aligns directly beneath the first with the chest slot");
+        RectangleF feet = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.FeetSlot);
+        feet.Y.Should().Be(head.Y, "the fourth column starts level with the helmet");
+        ring1.Y.Should().Be(chest.Y, "the boots stand on top of the fourth column, the first ring beside the chest");
+        ring2.Y.Should().BeGreaterThan(ring1.Y);
 
         rects.Add(InventoryModalLayout.GetPaperDollRect(in layout));
         RectangleF summary = InventoryModalLayout.GetSummaryCardRect(in layout);
@@ -252,9 +254,5 @@ public sealed class InventoryUiModelTests
                 overlaps.Should().BeFalse($"rects {i} and {j} must not overlap");
             }
         }
-
-        RectangleF confirm = InventoryModalWidget.GetDialogButtonRectForTesting(in layout, InventoryDialogButton.Confirm);
-        RectangleF cancel = InventoryModalWidget.GetDialogButtonRectForTesting(in layout, InventoryDialogButton.Cancel);
-        (confirm.Right <= cancel.X).Should().BeTrue("the dialog buttons sit side by side");
     }
 }

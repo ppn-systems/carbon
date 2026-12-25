@@ -82,7 +82,6 @@ public sealed class MailReplyTests : IDisposable
                 LeftClickPressed = true,
             },
             Width,
-            Height,
-            0.016f);
+            Height);
     }
 }

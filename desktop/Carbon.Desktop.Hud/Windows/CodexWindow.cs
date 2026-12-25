@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Elements;
 
@@ -51,17 +49,10 @@ public sealed class CodexWindow : HudWindow
         _surface.State.ShowCodexModal = true;
     }
 
-    /// <summary>Handles mouse-wheel scrolling inside the Codex &amp; Cosmetic Wardrobe modal.</summary>
-    public bool HandleCodexScroll(IWorldReadModel world, int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (!_surface.State.IsVisible || !_surface.State.ShowCodexModal || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _widget.HandleScroll(delta, mousePos, _surface.State.Codex, world, viewportWidth, viewportHeight);
+        _ = _widget.HandleScroll(notches, p.Mouse, _surface.State.Codex, p.World, p.ViewportWidth, p.ViewportHeight);
+        return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

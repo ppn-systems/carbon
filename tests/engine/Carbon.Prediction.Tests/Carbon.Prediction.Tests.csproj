@@ -7,4 +7,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\engine\Carbon.Prediction\Carbon.Prediction.csproj" />
     </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\shared\TileObstacleGrid.cs" Link="shared\TileObstacleGrid.cs" />
+  </ItemGroup>
 </Project>

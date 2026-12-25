@@ -97,16 +97,13 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
-    /// <param name="dt">Frame seconds, for the caret.</param>
-    public void HandleWindowInput(in DesktopInputFrame input, int width, int height, float dt)
+    public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
         if (_hud.State.Auction is not AuctionContents contents)
         {
             return;
         }
 
-        this.View.Name.Step(dt);
-        this.View.Price.Step(dt);
         if (this.View.Tab == AuctionTab.Search && input.ScrollSlotDelta != 0)
         {
             this.Turn(contents, Math.Sign(input.ScrollSlotDelta));

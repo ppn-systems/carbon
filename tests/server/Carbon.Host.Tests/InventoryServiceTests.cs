@@ -18,6 +18,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -35,7 +36,7 @@ public sealed class InventoryServiceTests
         h.Player.Inventory.SetSlot(0, new ItemSlot(StackableItemId, 3));
         List<(ushort SlotIndex, ItemSlot Slot)> modified = [];
 
-        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 0, 5, ushort.MaxValue, modified).Should().Be(OpStatus.Ok);
+        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 0, 5, modified).Should().Be(OpStatus.Ok);
 
         h.Player.Inventory.GetSlot(5).Should().Be(new ItemSlot(StackableItemId, 3));
         h.Player.Inventory.GetSlot(0).IsEmpty.Should().BeTrue();
@@ -47,7 +48,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 0, ushort.MaxValue, ushort.MaxValue, []).Should().Be(OpStatus.Invalid);
+        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 0, ushort.MaxValue, []).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
@@ -221,20 +222,8 @@ public sealed class InventoryServiceTests
 
         h.Player.Inventory.SetSlot(1, new ItemSlot(bestTool!.Id, 1));
 
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1, 99).Should().Be(bestTool.HarvestTier);
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 0, 99).Should().Be(0);
-    }
-
-    [Fact]
-    public void ResolveHarvestTier_AnyPlayerLevel_ReturnsToolTier()
-    {
-        InventoryServiceTests.Harness h = new();
-        ItemRules rules = h.Rules;
-        _ = rules.ItemCatalog.TryGetByCode("crystal_pickaxe", out ItemCatalogEntry? pick);
-        h.Player.Inventory.SetSlot(1, new ItemSlot(pick!.Id, 1));
-
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1, 1).Should().Be(pick.HarvestTier, "ADR-080 removed item level gates");
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1, (ushort)pick.RequiredLevel).Should().Be(pick.HarvestTier);
+        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1).Should().Be(bestTool.HarvestTier);
+        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 0).Should().Be(0);
     }
 
     [Fact]
@@ -267,7 +256,7 @@ public sealed class InventoryServiceTests
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, () => this.Rules, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, (_, _) => { });
+            this.GroundLoot = new GroundLootService(this.Simulation, () => this.Rules, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, _ => { });
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
@@ -300,7 +289,7 @@ public sealed class InventoryServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new();
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
 
         public OutboundTickBuffer Outbound { get; } = new();
 

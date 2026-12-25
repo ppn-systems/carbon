@@ -17,6 +17,8 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Tests.Fakes;
@@ -161,6 +163,29 @@ public sealed class ItemCardTests
 
             lines.Should().NotBeEmpty();
             lines.Should().NotContain(line => line.Contains(GameText.Get("tooltip.equipped")));
+        }
+        finally
+        {
+            await world.DisposeAsync();
+        }
+    }
+
+    // The numbers a hint used to carry are read from the config the server sends.
+    [Theory]
+    [InlineData("enchant_scroll_greater", "tooltip.stat.max_gear_tier", "5")]
+    [InlineData("forge_ward_scroll", "tooltip.stat.protects_from", "+5")]
+    [InlineData("scroll_blade_mastery", "tooltip.stat.max_rank", "7")]
+    public async Task ScrollCard_ShowsItsNumberAsAStat(string code, string label, string value)
+    {
+        MultiplayerSession world = new(new DesktopOptions());
+        try
+        {
+            world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "enhancement", "enchantments", "skills"));
+            uint id = world.Items.Rules.ItemCatalog.All.ToArray().First(item => item.Code == code).Id;
+
+            string[] lines = CardText.Of(new ItemCard(), world, new ItemSlot(id, 1));
+
+            lines.Should().Contain(line => line.Contains(GameText.Get(label)) && line.Contains(value));
         }
         finally
         {

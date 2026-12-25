@@ -7,8 +7,12 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
+using Carbon.Application.World.Commands;
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -19,6 +23,7 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
@@ -28,13 +33,11 @@ namespace Carbon.Application.World.Bounties;
 
 /// <summary>
 /// Tick-safe, zero-allocation coordinator for daily bounty contracts (ADR-077).
-/// Hydrates character day state outside the world lock, executes accept/abandon/claim/kill transitions
-/// atomically under the world gate, and flushes dirty records asynchronously.
+/// Hydrates character day state outside the world lock; accept, abandon and claim are commands of the world that run on
+/// its tick, like kills, and dirty records are flushed asynchronously.
 /// </summary>
 internal sealed class WorldBountyCoordinator : IWorldBountyService
 {
-    private const float BountyBoardReachTiles = 4.5f;
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -51,6 +54,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly Action<PlayerState, ulong> _grantExperienceLocked;
     private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
     private readonly ILogger _logger;
+    private readonly WorldCommandQueue _commands;
+    private readonly ISystemNotices _notices;
 
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modifiedSlotsScratch = new(PlayerInventoryLayout.TotalCapacity);
 
@@ -81,6 +86,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         Action<PlayerState, ulong> grantExperienceLocked,
         Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
         ILogger logger,
+        WorldCommandQueue commands,
+        ISystemNotices notices,
         BountyService? bounties = null,
         BountyProgressBook? book = null)
     {
@@ -100,6 +107,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
         _spawnGroundLootLocked = spawnGroundLootLocked ?? throw new ArgumentNullException(nameof(spawnGroundLootLocked));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+        _notices = notices ?? throw new ArgumentNullException(nameof(notices));
         _bounties = bounties;
         _book = book ?? new BountyProgressBook();
     }
@@ -187,142 +196,16 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
         await this.EnsureHydratedAsync(characterId, dayNumber, service, ct).ConfigureAwait(false);
 
-        OpStatus status;
-        BountyContractEntry[] entries;
-        bool shouldFlush = false;
-
-        lock (_gate)
+        OpStatus status = action switch
         {
-            using Lock.Scope held = _book.Gate.EnterScope();
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
-            {
-                return new WorldBountyOutcome(OpStatus.NotFound, dayNumber, []);
-            }
+            BountyActionKind.Query => OpStatus.Ok,
+            BountyActionKind.Accept => await this.RunOnTickAsync(WorldCommandKind.BountyAccept, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false),
+            BountyActionKind.Abandon => await this.RunOnTickAsync(WorldCommandKind.BountyAbandon, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false),
+            BountyActionKind.Claim => await this.RunOnTickAsync(WorldCommandKind.BountyClaim, connectionId, slotIndex, tileX, tileY, dayNumber).ConfigureAwait(false),
+            BountyActionKind.None or _ => OpStatus.Invalid,
+        };
 
-            BountyProgressBook.Character charState = _book.GetOrCreateLocked(characterId);
-            charState.Holder = this;
-            if (action is BountyActionKind.Accept or BountyActionKind.Claim &&
-                !this.IsNearBountyBoardLocked(state, tileX, tileY))
-            {
-                entries = this.ProjectEntriesLocked(service, dayNumber, state, charState);
-                return new WorldBountyOutcome(OpStatus.OutOfRange, dayNumber, entries);
-            }
-
-            switch (action)
-            {
-                case BountyActionKind.Query:
-                    status = OpStatus.Ok;
-                    break;
-
-                case BountyActionKind.Accept:
-                    if (slotIndex >= BountyService.DailySlotCount)
-                    {
-                        status = OpStatus.Invalid;
-                    }
-                    else if (HasActiveSlot(charState) ||
-                             charState.DailyTurnsUsed >= BountyService.MaxDailyTurns ||
-                             charState.Slots[slotIndex].State != BountySlotState.Available)
-                    {
-                        status = OpStatus.Conflict;
-                    }
-                    else
-                    {
-                        charState.DailyTurnsUsed++;
-                        charState.MetaDirty = true;
-                        service.FillCharacterContracts(characterId, dayNumber, charState.DailyTurnsUsed, charState.Templates);
-                        charState.Slots[slotIndex] = new BountyProgressBook.SlotState { State = BountySlotState.Accepted, Progress = 0 };
-                        charState.AcceptedSlotMask |= (byte)(1 << slotIndex);
-                        charState.DirtySlotMask |= (byte)(1 << slotIndex);
-                        _book.HasDirtySlots = true;
-                        status = OpStatus.Ok;
-                        this.QueueSimpleNoticeLocked(connectionId, SystemNoticeKind.BountyAccepted, []);
-                        shouldFlush = true;
-                    }
-                    break;
-
-                case BountyActionKind.Abandon:
-                    if (slotIndex >= BountyService.DailySlotCount)
-                    {
-                        status = OpStatus.Invalid;
-                    }
-                    else if (charState.Slots[slotIndex].State is not (BountySlotState.Accepted or BountySlotState.Completed))
-                    {
-                        status = OpStatus.Conflict;
-                    }
-                    else
-                    {
-                        charState.Slots[slotIndex] = new BountyProgressBook.SlotState { State = BountySlotState.Available, Progress = 0 };
-                        charState.AcceptedSlotMask &= (byte)~(1 << slotIndex);
-                        charState.DirtySlotMask |= (byte)(1 << slotIndex);
-                        _book.HasDirtySlots = true;
-                        status = OpStatus.Ok;
-                        shouldFlush = true;
-                    }
-                    break;
-
-                case BountyActionKind.Claim:
-                    if (slotIndex >= BountyService.DailySlotCount)
-                    {
-                        status = OpStatus.Invalid;
-                        break;
-                    }
-
-                    ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
-                    BountyContractTemplate template = templates[slotIndex];
-                    BountySlotState currentState = charState.Slots[slotIndex].State;
-
-                    // The claim is saved apart from the character, items or not (see AuthoritativeWorld.IsBagLocked).
-                    if (currentState == BountySlotState.Claimed || _isBagLocked(connectionId))
-                    {
-                        status = OpStatus.Conflict;
-                        break;
-                    }
-
-                    if (template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
-                    {
-                        if (currentState is not (BountySlotState.Accepted or BountySlotState.Completed))
-                        {
-                            status = OpStatus.Conflict;
-                            break;
-                        }
-
-                        if (!this.TryConsumeBountyMaterialLocked(state, template.TargetId, template.RequiredCount))
-                        {
-                            status = OpStatus.Conflict;
-                            break;
-                        }
-                    }
-                    else if (currentState != BountySlotState.Completed)
-                    {
-                        status = OpStatus.Conflict;
-                        break;
-                    }
-
-                    charState.Slots[slotIndex] = new BountyProgressBook.SlotState { State = BountySlotState.Available, Progress = 0 };
-                    charState.AcceptedSlotMask &= (byte)~(1 << slotIndex);
-                    charState.DirtySlotMask |= (byte)(1 << slotIndex);
-                    _book.HasDirtySlots = true;
-                    status = OpStatus.Ok;
-                    this.GrantBountyRewardsLocked(
-                        state,
-                        (int)Math.Min(template.RewardGold, _goldCap(state.Power)),
-                        template.RewardPotential,
-                        template.RewardItemId,
-                        template.RewardItemCount,
-                        template.RewardDiamonds);
-                    shouldFlush = true;
-                    break;
-
-                case BountyActionKind.None:
-                default:
-                    status = OpStatus.Invalid;
-                    break;
-            }
-
-            entries = this.ProjectEntriesLocked(service, dayNumber, state, charState);
-        }
-
-        if (shouldFlush)
+        if (status == OpStatus.Ok && action != BountyActionKind.Query)
         {
             try
             {
@@ -334,13 +217,152 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             }
         }
 
-        byte turnsUsed;
-        lock (_book.Gate)
+        // The board as it is now, a read like any other.
+        lock (_gate)
         {
-            turnsUsed = _book.States.TryGetValue(characterId, out BountyProgressBook.Character? cs) ? cs.DailyTurnsUsed : (byte)0;
+            using Lock.Scope held = _book.Gate.EnterScope();
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                return new WorldBountyOutcome(OpStatus.NotFound, dayNumber, []);
+            }
+
+            BountyProgressBook.Character charState = _book.GetOrCreateLocked(characterId);
+            charState.Holder = this;
+            return new WorldBountyOutcome(
+                status,
+                dayNumber,
+                this.ProjectEntriesLocked(service, dayNumber, state, charState),
+                charState.DailyTurnsUsed,
+                BountyService.MaxDailyTurns);
+        }
+    }
+
+    /// <summary>Accepts, abandons or claims a contract of <paramref name="dayNumber"/>. Call under the world lock.</summary>
+    public OpStatus TryActLocked(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber)
+    {
+        BountyService? service = _bounties;
+        if (service is null || !_players.TryGetByConnection(connectionId, out PlayerState? state))
+        {
+            return OpStatus.NotFound;
         }
 
-        return new WorldBountyOutcome(status, dayNumber, entries, turnsUsed, BountyService.MaxDailyTurns);
+        if (action != BountyActionKind.Abandon && !this.IsNearBountyBoardLocked(state, tileX, tileY))
+        {
+            return OpStatus.OutOfRange;
+        }
+
+        if (slotIndex >= BountyService.DailySlotCount)
+        {
+            return OpStatus.Invalid;
+        }
+
+        using Lock.Scope held = _book.Gate.EnterScope();
+
+        // A day that changed since the request was made leaves nothing to act on.
+        if (!_book.States.TryGetValue(state.SourceCharacter.Id, out BountyProgressBook.Character? charState) ||
+            charState.IsHydrating || charState.HydratedDay != dayNumber)
+        {
+            return OpStatus.Conflict;
+        }
+
+        charState.Holder = this;
+        return action switch
+        {
+            BountyActionKind.Accept => this.AcceptLocked(service, state, charState, slotIndex, dayNumber),
+            BountyActionKind.Abandon => this.AbandonLocked(charState, slotIndex),
+            BountyActionKind.Claim => this.ClaimLocked(state, charState, slotIndex),
+            BountyActionKind.Query or BountyActionKind.None or _ => OpStatus.Invalid,
+        };
+    }
+
+    private async ValueTask<OpStatus> RunOnTickAsync(WorldCommandKind kind, ulong connectionId, byte slotIndex, int tileX, int tileY, int dayNumber)
+    {
+        WorldMutationOutcome outcome = await _commands.SubmitTileSlotAsync(kind, connectionId, tileX, tileY, slotIndex, dayNumber).ConfigureAwait(false);
+        return outcome.Status;
+    }
+
+    private OpStatus AcceptLocked(BountyService service, PlayerState state, BountyProgressBook.Character charState, byte slotIndex, int dayNumber)
+    {
+        if (HasActiveSlot(charState) ||
+            charState.DailyTurnsUsed >= BountyService.MaxDailyTurns ||
+            charState.Slots[slotIndex].State != BountySlotState.Available)
+        {
+            return OpStatus.Conflict;
+        }
+
+        charState.DailyTurnsUsed++;
+        charState.MetaDirty = true;
+        service.FillCharacterContracts(state.SourceCharacter.Id, dayNumber, charState.DailyTurnsUsed, charState.Templates);
+        charState.Slots[slotIndex] = new BountyProgressBook.SlotState { State = BountySlotState.Accepted, Progress = 0 };
+        charState.AcceptedSlotMask |= (byte)(1 << slotIndex);
+        charState.DirtySlotMask |= (byte)(1 << slotIndex);
+        _book.HasDirtySlots = true;
+        this.QueueSimpleNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BountyAccepted, []);
+        return OpStatus.Ok;
+    }
+
+    private OpStatus AbandonLocked(BountyProgressBook.Character charState, byte slotIndex)
+    {
+        if (charState.Slots[slotIndex].State is not (BountySlotState.Accepted or BountySlotState.Completed))
+        {
+            return OpStatus.Conflict;
+        }
+
+        this.OpenSlotLocked(charState, slotIndex);
+        return OpStatus.Ok;
+    }
+
+    private OpStatus ClaimLocked(PlayerState state, BountyProgressBook.Character charState, byte slotIndex)
+    {
+        BountyContractTemplate template = charState.Templates[slotIndex];
+        BountySlotState currentState = charState.Slots[slotIndex].State;
+
+        // The claim is saved apart from the character, items or not (see AuthoritativeWorld.IsBagLocked).
+        if (currentState == BountySlotState.Claimed || _isBagLocked(state.Session.ConnectionId))
+        {
+            return OpStatus.Conflict;
+        }
+
+        bool delivers = template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial;
+        bool ready = delivers
+            ? currentState is BountySlotState.Accepted or BountySlotState.Completed &&
+              template.RequiredCount > 0 && CountBagItemsLocked(state.Inventory, template.TargetId) >= template.RequiredCount
+            : currentState == BountySlotState.Completed;
+        if (!ready)
+        {
+            return OpStatus.Conflict;
+        }
+
+        // ADR-120: gold and diamonds are both asked before anything is taken.
+        int gold = (int)Math.Min(template.RewardGold, _goldCap(state.Power));
+        if (!WalletRoom.Fits(state, gold, template.RewardDiamonds))
+        {
+            WalletRoom.Tell(_notices, state, gold, template.RewardDiamonds);
+            return OpStatus.Conflict;
+        }
+
+        if (delivers)
+        {
+            this.ConsumeBountyMaterialLocked(state, template.TargetId, template.RequiredCount);
+        }
+
+        this.OpenSlotLocked(charState, slotIndex);
+        this.GrantBountyRewardsLocked(
+            state,
+            gold,
+            template.RewardPotential,
+            template.RewardItemId,
+            template.RewardItemCount,
+            template.RewardDiamonds);
+        return OpStatus.Ok;
+    }
+
+    private void OpenSlotLocked(BountyProgressBook.Character charState, byte slotIndex)
+    {
+        charState.Slots[slotIndex] = new BountyProgressBook.SlotState { State = BountySlotState.Available, Progress = 0 };
+        charState.AcceptedSlotMask &= (byte)~(1 << slotIndex);
+        charState.DirtySlotMask |= (byte)(1 << slotIndex);
+        _book.HasDirtySlots = true;
     }
 
     /// <summary>
@@ -794,13 +816,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             return false;
         }
 
-        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-        float cx = (tileX + 0.5f) * _tileSize;
-        float cy = (tileY + 0.5f) * _tileSize;
-        float maxDist = BountyBoardReachTiles * _tileSize;
-        float dx = pos.X - cx;
-        float dy = pos.Y - cy;
-        if ((dx * dx) + (dy * dy) > maxDist * maxDist)
+        if (!InteractionReach.Of(StructureKind.BountyBoard).Covers(_simulation.Entities.GetTransform(state.Entity).Position, _tileSize, tileX, tileY))
         {
             return false;
         }
@@ -822,19 +838,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         return false;
     }
 
-    private bool TryConsumeBountyMaterialLocked(PlayerState state, ushort itemId, ushort requiredQty)
+    // The caller has counted the material.
+    private void ConsumeBountyMaterialLocked(PlayerState state, ushort itemId, ushort requiredQty)
     {
-        if (requiredQty == 0)
-        {
-            return false;
-        }
-
         InventoryContainer inv = state.Inventory;
-        if (CountBagItemsLocked(inv, itemId) < requiredQty)
-        {
-            return false;
-        }
-
         Span<ItemSlot> before = stackalloc ItemSlot[inv.Slots.Length];
         inv.Slots.CopyTo(before);
 
@@ -855,7 +862,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
         this.StageSlotDiffsLocked(state, before);
         _markCharacterDirtyLocked(state, true);
-        return true;
     }
 
     private void GrantBountyRewardsLocked(
@@ -869,18 +875,18 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         ulong connectionId = state.Session.ConnectionId;
         ulong tick = _currentTick();
 
-        bool walletChanged = false;
+        // The claim asked the wallet first (WalletRoom), so neither credit is refused.
         if (gold > 0)
         {
-            walletChanged |= state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.QuestReward, tick).IsOk;
+            _ = state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.QuestReward, tick);
         }
 
         if (diamonds > 0)
         {
-            walletChanged |= state.Wallet.TryCredit(CurrencyKind.Diamond, diamonds, CurrencyReason.QuestReward, tick).IsOk;
+            _ = state.Wallet.TryCredit(CurrencyKind.Diamond, diamonds, CurrencyReason.QuestReward, tick);
         }
 
-        if (walletChanged)
+        if (gold > 0 || diamonds > 0)
         {
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
                 connectionId,

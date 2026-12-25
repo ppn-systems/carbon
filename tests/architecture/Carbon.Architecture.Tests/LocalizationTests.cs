@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Maps.Building.Structures;
@@ -153,6 +154,9 @@ public sealed class LocalizationTests
 
         // A structure may say what it does; GameText.StructureHint reads the key only where it exists (ADR-125).
         used.UnionWith(Enum.GetValues<StructureKind>().Select(k => $"{GameText.StructureKey(k)}.hint"));
+
+        // The chat names a kind of command argument from its enum (ADR-132).
+        used.UnionWith(Enum.GetValues<CommandArgumentKind>().Select(k => $"cmd.kind.{GameText.ToSnakeCase(k.ToString())}"));
 
         string[] unused = [.. LocalizationStore.English.Keys.Where(k => !used.Contains(k)).Order(StringComparer.Ordinal)];
         unused.Should().BeEmpty("en.ini keys must be referenced by code or derived from a config id; delete stale keys from every locale");

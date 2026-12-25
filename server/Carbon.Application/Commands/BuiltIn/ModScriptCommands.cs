@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Configuration.Modding.Scripting;
@@ -58,10 +57,7 @@ public sealed class ModScriptCommands
             string permission = string.IsNullOrWhiteSpace(reg.RequiredPermission)
                 ? CommandPermissions.Mods
                 : reg.RequiredPermission;
-            CommandDescriptor desc = new(reg.Command, [], reg.Description, permission);
-            string commandName = reg.Command;
-            ModScriptCommandExecutor executor = _executor;
-            list.Add(new DelegateSlashCommand(desc, (inv, _) => Task.FromResult(executor.Execute(commandName, inv))));
+            list.Add(new ModScriptSlashCommand(_executor, reg.Command, reg.Description, permission));
         }
 
         return list;

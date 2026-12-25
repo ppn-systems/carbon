@@ -206,7 +206,7 @@ public sealed class ChunkDelta
     public void SetChest(int localX, int localY, ChestState? state)
     {
         int key = ToLocalIndex(localX, localY);
-        if (state is null || (state.IsEmpty && state.FilledAtUnixMs == 0L))
+        if (state is null || state.IsBlank)
         {
             _ = _chests.Remove(key);
         }
@@ -253,9 +253,6 @@ public sealed class ChunkDelta
     /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
     public ReadOnlySet<int> NoRoofTiles => _noRoofView;
 
-    /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
-    internal bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));
-
     /// <summary>Marks or clears a tile as a no-roof zone within this chunk delta.</summary>
     public void SetNoRoof(int localX, int localY, bool noRoof)
     {
@@ -292,21 +289,6 @@ public sealed class ChunkDelta
         _tiles[ToLocalIndex(localX, localY)] = tile;
         this.Revision++;
     }
-
-    /// <summary>Records a prop state override (damage, destruction).</summary>
-    /// <param name="localX">Local tile X of the prop anchor.</param>
-    /// <param name="localY">Local tile Y of the prop anchor.</param>
-    /// <param name="state">The new prop state.</param>
-    internal void SetPropState(int localX, int localY, PropDestructibility state) =>
-        this.SetPropState(localX, localY, state, respawnAtTick: 0);
-
-    /// <summary>Records a prop state override with an optional simulation respawn tick.</summary>
-    /// <param name="localX">Local tile X of the prop anchor.</param>
-    /// <param name="localY">Local tile Y of the prop anchor.</param>
-    /// <param name="state">The new prop state.</param>
-    /// <param name="respawnAtTick">World tick after which the destroyed prop state expires (0 = permanent).</param>
-    public void SetPropState(int localX, int localY, PropDestructibility state, ulong respawnAtTick) =>
-        this.SetPropState(localX, localY, state, respawnAtTick, default);
 
     /// <summary>
     /// Records a prop state override with its tree growth stage (ADR-040 D1) and an optional tick: for a destroyed prop,
@@ -584,7 +566,11 @@ public sealed class ChunkDelta
             int index = chunk.FindPropIndexAt(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
             if (index >= 0)
             {
-                chunk.SetProp(index, chunk.Props[index] with { Destructibility = kvp.Value, GrowthStage = this.GrowthStageAt(kvp.Key) });
+                MapProp prop = chunk.Props[index];
+                TreeGrowthStage stage = this.GrowthStageAt(kvp.Key);
+                chunk.SetProp(index, kvp.Value.IsRemainderOnly
+                    ? prop.WithRemaining(kvp.Value.CurrentDurability, kvp.Value.IsDestroyed, stage)
+                    : prop with { Destructibility = kvp.Value, GrowthStage = stage });
             }
         }
 

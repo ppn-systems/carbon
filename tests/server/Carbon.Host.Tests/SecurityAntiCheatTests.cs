@@ -19,6 +19,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -27,7 +28,6 @@ using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Commerce;
 
@@ -48,7 +48,7 @@ public sealed class SecurityAntiCheatTests
         int ty = (int)MathF.Floor(pos.Y / TileSize);
 
         // Hero has only materials (wood logs + stone), NO Builder's Hammer.
-        byte[] invWithoutHammer = SerializeBag(new ItemSlot(StarterGameCatalog.WoodLog, 10), new ItemSlot(StarterGameCatalog.StoneChunk, 10));
+        byte[] invWithoutHammer = SerializeBag(new ItemSlot(StarterGameCatalog.WoodLog, 10), new ItemSlot(TestItemIds.StoneChunk, 10));
         world.TryEnterWorld(Conn, Character("NoHammer", pos.X, pos.Y, invWithoutHammer)).Status.Should().Be(OpStatus.Ok);
 
         (int buildTx, int buildTy) = FindFreeAdjacentTile(world, tx, ty);
@@ -61,7 +61,7 @@ public sealed class SecurityAntiCheatTests
         byte[] invWithTier1Hammer = SerializeBag(
             new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
             new ItemSlot(StarterGameCatalog.WoodLog, 10),
-            new ItemSlot(StarterGameCatalog.StoneChunk, 10));
+            new ItemSlot(TestItemIds.StoneChunk, 10));
         world.TryEnterWorld(Conn, Character("WithWoodHammer", pos.X, pos.Y, invWithTier1Hammer)).Status.Should().Be(OpStatus.Ok);
 
         ValueTask<WorldMutationOutcome> stoneRefusedTask = world.SubmitPlaceStructureAsync(Conn, buildTx, buildTy, StructureKind.StoneWall);
@@ -234,15 +234,11 @@ public sealed class SecurityAntiCheatTests
     }
 
     private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink) =>
-        new(
-            1337UL,
-            TileSize,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(1UL));
+        TestWorld.Create(sink, d => d with
+        {
+            TileSize = TileSize,
+            Entropy = TestGameplayEntropy.Create(1UL),
+        });
 
     private static CharacterRecord Character(string name, float x, float y, byte[] invBlob) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, x, y, 100f, 100f, 0, invBlob, DateTimeOffset.UnixEpoch);

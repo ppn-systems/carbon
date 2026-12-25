@@ -3,6 +3,7 @@
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -16,7 +17,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_SingleAndHorizontalPair_ReturnsSymmetricHalves()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         PlaceChest(grid, 10, 10);
 
         ChestPair single = ChestPairing.Resolve(grid, 10, 10);
@@ -36,7 +37,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_VerticalPairAndRunSplitting_NeverChainsThreeChests()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         PlaceChest(grid, 5, 5);
         PlaceChest(grid, 5, 6);
 
@@ -61,7 +62,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_LShapeAndTwoByTwoGrid_StayConsistentAndSymmetric()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         // 2x2 grid forms 2 horizontal double chests (horizontal precedence).
         PlaceChest(grid, 30, 30);
         PlaceChest(grid, 31, 30);
@@ -81,7 +82,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_DifferentOwnersOrDestroyedHalf_PreventsPairing()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         PlaceChest(grid, 40, 40);
         PlaceChest(grid, 41, 40);
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Combat.Attacks;
@@ -12,7 +13,6 @@ using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;
-using Carbon.Physics.Obstacles;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -161,6 +161,47 @@ public sealed class MonsterFightTests
         arena.Velocity(boss).Length().Should().BeApproximately(speed * (enraged ? def.Enrage.SpeedMultiplier : 1f), 0.01f);
     }
 
+    [Fact]
+    public void Attack_FromChaseToStrike_KeepsItsRecordOfStatesAndTicks()
+    {
+        Arena arena = new();
+        Entity monster = arena.SpawnChaser("wild_slime", new Vector2(420f, 320f), MonsterRank.Normal);
+
+        arena.Record(monster, 90).Should().Equal(
+            "0: Chase None",
+            "28: Attack Windup",
+            "40: Attack Travel",
+            "50: Attack Active",
+            "52: Attack Recovery",
+            "66: Attack None",
+            "67: Attack Windup",
+            "75: Attack Travel",
+            "78: Attack Active",
+            "81: Attack Recovery");
+    }
+
+    [Fact]
+    public void Attack_TargetStepsOutOfReachDuringWindup_HoldsTheAttackUntilTheWindupEnds()
+    {
+        Arena arena = new();
+        Entity monster = arena.SpawnChaser("wild_slime", new Vector2(215f, 320f), MonsterRank.Normal);
+        while (arena.Attack(monster).Phase != AttackPhase.Windup)
+        {
+            arena.Step(1);
+        }
+
+        arena.World.Entities.SetTransform(arena.Player, new Transform2D(new Vector2(40f, 40f)));
+
+        while (arena.Attack(monster).Phase == AttackPhase.Windup)
+        {
+            arena.State(monster).Should().Be(AiState.Attack);
+            arena.Step(1);
+        }
+
+        arena.Step(1);
+        arena.State(monster).Should().Be(AiState.Chase);
+    }
+
     /// <summary>An open 40 by 20 tile field with a player at (200, 320), run by the real creature systems.</summary>
     private sealed class Arena
     {
@@ -214,7 +255,8 @@ public sealed class MonsterFightTests
                 leap++;
             }
 
-            _systems.Attacks.TryBeginAttack(this.World, monster, leap, this.Player, aim, 1f, _config.TargetLayerMask, _tick).Should().BeTrue();
+            AttackOrder order = new(leap, Entity.Null, 1f, _config.TargetLayerMask, Accuracy: 1f) { Point = aim };
+            _systems.Attacks.TryBeginAttack(this.World, monster, in order, new FixedTickArgs(_tick, TickSeconds, _tick * TickSeconds)).Should().BeTrue();
         }
 
         // What CombatService does to a surviving monster.
@@ -229,6 +271,27 @@ public sealed class MonsterFightTests
                 this.World.Tick(new FixedTickArgs(_tick, TickSeconds, _tick * TickSeconds));
                 _tick++;
             }
+        }
+
+        public AiState State(Entity entity) => this.World.Entities.GetComponent<AiBrainComponent>(entity).State;
+
+        // One entry per change of the brain state or the attack phase, stamped with the tick it happened in.
+        public List<string> Record(Entity monster, int ticks)
+        {
+            List<string> record = new();
+            string last = string.Empty;
+            for (int i = 0; i < ticks; i++)
+            {
+                this.Step(1);
+                string now = $"{this.State(monster)} {this.Attack(monster).Phase}";
+                if (now != last)
+                {
+                    record.Add($"{i}: {now}");
+                    last = now;
+                }
+            }
+
+            return record;
         }
 
         public Vector2 Position(Entity entity) => this.World.Entities.GetTransform(entity).Position;

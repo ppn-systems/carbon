@@ -10,8 +10,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Entropy;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
@@ -19,19 +17,17 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
-using Carbon.Primitives.Random;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -69,7 +65,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyBoard_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndExclusiveMysteryRewards()
     {
-        Board board = new();
+        BountyBoardFixture board = new();
         BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
 
         // Query while Available: all 8 tiers must mask TargetId and RequiredCount to 0.
@@ -131,7 +127,7 @@ public sealed class BountyAndWaystoneTests
     public async Task BountyGold_OfALowStageHero_IsCappedPerStage_OnTheBoardAndAtTheClaim()
     {
         GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-        Board board = new(economy: economy);
+        BountyBoardFixture board = new(economy: economy);
         long cap = economy.Config.Bounty.GetGoldCap(1);
         BountyTierSpec spec = BountyTierCatalog.ForSlot(0);
         cap.Should().BeLessThan(spec.MinGold, "the case must cap the roll");
@@ -162,7 +158,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
     {
-        WorldBountyOutcome outcome = await new Board().ActAsync(BountyActionKind.Query);
+        WorldBountyOutcome outcome = await new BountyBoardFixture().ActAsync(BountyActionKind.Query);
 
         outcome.Entries[0].RewardGold.Should().Be(BountyTierCatalog.ForSlot(0).MaxGold);
     }
@@ -232,7 +228,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyTickets_WithAFullBag_NeverFillTheWornSlots_AndLieThereForTheirOwner()
     {
-        Board board = new(fullBag: true);
+        BountyBoardFixture board = new(fullBag: true);
         BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
         int day = (await board.ActAsync(BountyActionKind.Query)).DayNumber;
         for (int i = 0; i < accepted.RequiredCount; i++)
@@ -277,7 +273,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyBoard_PerCharacterRandomization_AndAbandonUnlocksOtherTiers()
     {
-        Board board = new();
+        BountyBoardFixture board = new();
         BountyContractTemplate[] templatesA = board.Service.GetCharacterContracts(Guid.NewGuid(), 3);
         BountyContractTemplate[] templatesB = board.Service.GetCharacterContracts(Guid.NewGuid(), 3);
         templatesA.Should().HaveCount(8);
@@ -302,78 +298,6 @@ public sealed class BountyAndWaystoneTests
         other.Status.Should().Be(OpStatus.Ok);
         other.Entries[3].State.Should().Be(BountySlotState.Accepted);
         other.Entries[3].TargetId.Should().NotBe(0);
-    }
-
-    /// <summary>A world with a bounty board next to one hero.</summary>
-    private sealed class Board
-    {
-        private const ulong Connection = 9UL;
-
-        // The contracts are rolled per character, day and turn. With the constant key below, this hero's first one on
-        // day 1 is a kill contract that pays a ticket.
-        private static readonly Guid s_heroId = new("0000000e-0000-0000-0000-000000000000");
-
-        private readonly AuthoritativeWorld _world;
-        private readonly int _tileX;
-        private readonly int _tileY;
-
-        public Board(bool fullBag = false, GameEconomy? economy = null)
-        {
-            this.Service = new BountyService(
-                new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
-                new InMemoryBountyStore());
-            _world = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                Substitute.For<IChunkDeltaStore>(),
-                Substitute.For<ICharacterStore>(),
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1UL));
-            _world.BountyCoordinator.SetBountyService(this.Service);
-
-            Vector2 spawn = _world.DefaultSpawnWorldPosition;
-            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-            for (int i = 0; fullBag && i < PlayerInventoryLayout.BagLimit; i++)
-            {
-                bag.SetSlot(i, new ItemSlot(362U, 1));
-            }
-
-            CharacterRecord hero = new(
-                this.HeroId, Guid.NewGuid(), "Hunter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0,
-                InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch,
-                Flags: CharacterTraits.StarterLoadoutGranted);
-            _world.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);
-            _tileX = (int)MathF.Floor(spawn.X / 32f) + 1;
-            _tileY = (int)MathF.Floor(spawn.Y / 32f);
-            _world.Chunks.Buildings.ForcePlaceStructure(_tileX, _tileY, StructureKind.BountyBoard);
-        }
-
-        public Guid HeroId { get; } = s_heroId;
-
-        public BountyService Service { get; }
-
-        public Carbon.Application.World.Loot.GroundLootService Loot => _world.GroundLoot;
-
-        public PlayerState Hero
-        {
-            get
-            {
-                _world.Players.TryGetByConnection(Connection, out PlayerState? hunter).Should().BeTrue();
-                return hunter!;
-            }
-        }
-
-        public ValueTask<WorldBountyOutcome> ActAsync(BountyActionKind action, byte slot = 0) =>
-            _world.Bounties.SubmitBountyActionAsync(Connection, action, slot, _tileX, _tileY);
-
-        public void Kill(ushort archetypeId, int dayNumber)
-        {
-            _world.Players.TryGetByConnection(Connection, out PlayerState? hunter).Should().BeTrue();
-            _world.BountyCoordinator.OnMonsterKilledLocked(hunter!, archetypeId, dayNumber);
-        }
     }
 
     [Fact]
@@ -401,7 +325,7 @@ public sealed class BountyAndWaystoneTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
             InMemoryBountyStore bountyStore = new();
 
             Guid accountId = Guid.NewGuid();
@@ -435,20 +359,11 @@ public sealed class BountyAndWaystoneTests
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
                 BountyStore = bountyStore,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             await directory.InitializeAllFromStoreAsync();

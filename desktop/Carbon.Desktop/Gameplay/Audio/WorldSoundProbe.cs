@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -19,17 +20,15 @@ namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>
 /// Reads the world state the audio director needs from the session once per frame (ADR-057): surface under the hero,
-/// nearby campfires and doors, bag size, wallet, results serials. Read only and allocation-free after construction.
+/// nearby campfires, lit furnaces and doors that moved, bag size, wallet, results serials. Read only and allocation-free after construction.
 /// </summary>
 internal sealed class WorldSoundProbe
 {
-    /// <summary>Tiles around the hero scanned for campfires.</summary>
-    public const int CampfireRadiusTiles = 7;
-
-    /// <summary>Tiles around the hero scanned for doors.</summary>
-    public const int DoorRadiusTiles = 4;
+    /// <summary>Tiles around the hero scanned for campfires and lit furnaces.</summary>
+    public const int FireRadiusTiles = 7;
 
     private readonly ItemSlot[] _bag = new ItemSlot[128];
+    private readonly DoorSounds _doors = new();
 
     /// <summary>Builds this frame's snapshot.</summary>
     /// <param name="session">The world session.</param>
@@ -91,7 +90,7 @@ internal sealed class WorldSoundProbe
             WorldKind = session.WorldKind,
             WorldId = session.WorldId,
             Action = session.CurrentAction,
-            ConsumableIsDrink = IsDrink(session, session.CurrentAction.EquippedItemId),
+            Consumed = SoundOf(session, session.CurrentAction.EquippedItemId),
             Dead = session.LocalDeath is not null,
             Level = session.IsReady ? (session.Progression.Current?.PowerRealms.ResolveTier(session.LocalPlayerPower) ?? (ushort)1) : (ushort)0,
             Gold = session.LocalPlayerGold,
@@ -99,7 +98,6 @@ internal sealed class WorldSoundProbe
             BagItemCount = bagCount,
             Modal = hud.CurrentModalKind,
             PingSerial = session.Parties.PingSerial,
-            FurnaceLit = session.Smelting.Active is { IsLit: true },
             EnchantSerial = session.EnchantResultSerial,
             EnchantSucceeded = session.LastEnchantResult.Succeeded,
             RepairSerial = session.Repair.ResultSerial,
@@ -110,23 +108,33 @@ internal sealed class WorldSoundProbe
         };
         (frame.LandedStrikes, frame.StrikePosition) = session.LandedStrikes;
 
+        frame.DoorsMoved = _doors.Look(buildings, ptx, pty, tileSize, frame.WorldId);
         ScanStructures(buildings, ptx, pty, tileSize, ref frame);
         return frame;
     }
 
-    private static bool IsDrink(IWorldSession session, uint itemId) =>
-        itemId != 0 && session.Items.TryGet(itemId, out ItemCatalogEntry? item) &&
-        (item.Code.Contains("potion", StringComparison.Ordinal) || item.Code.Contains("water", StringComparison.Ordinal) ||
-         item.Code.Contains("tea", StringComparison.Ordinal) || item.Code.Contains("juice", StringComparison.Ordinal) ||
-         item.Code.Contains("milk", StringComparison.Ordinal));
+    private static ConsumedSound SoundOf(IWorldSession session, uint itemId)
+    {
+        if (itemId == 0 || !session.Items.TryGet(itemId, out ItemCatalogEntry? item))
+        {
+            return ConsumedSound.Silent;
+        }
+
+        if (ConsumableRules.IsDrink(item))
+        {
+            return ConsumedSound.Drink;
+        }
+
+        return session.Foods.TryGet(session.Items, itemId, out _) ? ConsumedSound.Meal : ConsumedSound.Silent;
+    }
 
     private static void ScanStructures(BuildingGrid buildings, int ptx, int pty, float tileSize, ref WorldSoundFrame frame)
     {
-        int nearest = int.MaxValue;
-        int openDoors = 0;
-        for (int dy = -CampfireRadiusTiles; dy <= CampfireRadiusTiles; dy++)
+        int nearestCampfire = int.MaxValue;
+        int nearestFurnace = int.MaxValue;
+        for (int dy = -FireRadiusTiles; dy <= FireRadiusTiles; dy++)
         {
-            for (int dx = -CampfireRadiusTiles; dx <= CampfireRadiusTiles; dx++)
+            for (int dx = -FireRadiusTiles; dx <= FireRadiusTiles; dx++)
             {
                 if (!buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) || st.IsDestroyed)
                 {
@@ -134,20 +142,21 @@ internal sealed class WorldSoundProbe
                 }
 
                 int d2 = (dx * dx) + (dy * dy);
-                if (st.Type == StructureKind.Campfire && d2 < nearest)
+                Vector2 middle = new((ptx + dx + 0.5f) * tileSize, (pty + dy + 0.5f) * tileSize);
+                if (st.Type == StructureKind.Campfire && d2 < nearestCampfire)
                 {
-                    nearest = d2;
+                    nearestCampfire = d2;
                     frame.HasCampfire = true;
-                    frame.CampfirePosition = new Vector2((ptx + dx + 0.5f) * tileSize, (pty + dy + 0.5f) * tileSize);
+                    frame.CampfirePosition = middle;
                 }
-                else if (st.Category == StructureCategory.Door && st.DoorState == DoorState.Open &&
-                    Math.Abs(dx) <= DoorRadiusTiles && Math.Abs(dy) <= DoorRadiusTiles)
+                else if (st.Type == StructureKind.Furnace && st.DoorState == DoorState.Open && d2 < nearestFurnace)
                 {
-                    openDoors++;
+                    // A furnace burns while its structure says so (see BuildingGrid.SetFurnaceLit), window or none.
+                    nearestFurnace = d2;
+                    frame.HasLitFurnace = true;
+                    frame.FurnacePosition = middle;
                 }
             }
         }
-
-        frame.OpenDoorsNearby = openDoors;
     }
 }

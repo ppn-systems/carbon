@@ -10,6 +10,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
+using Carbon.Application.Commands.Binding;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -42,35 +44,39 @@ public sealed class RoleCommands
         _treeSynchronizer = treeSynchronizer;
     }
 
-    /// <summary>Creates the role-management command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
-    [
-        new DelegateSlashCommand(new CommandDescriptor("role", [], "/role <accountOrPlayer> <roleId>", CommandPermissions.Role), this.ExecuteRoleAsync),
-        new DelegateSlashCommand(new CommandDescriptor("op", [], "/op <accountOrPlayer>", CommandPermissions.Op), this.ExecuteOpAsync),
-        new DelegateSlashCommand(new CommandDescriptor("deop", [], "/deop <accountOrPlayer>", CommandPermissions.Deop), this.ExecuteDeopAsync),
-    ];
+    /// <summary>Creates the role-management commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder)
+    {
+        CommandParameter target = CommandParameter.Required("accountOrPlayer", CommandArgumentKind.Player);
+        CommandParameter role = CommandParameter.Required("roleId", CommandArgumentKind.None) with
+        {
+            LiveWords = () => _authorization.CurrentCatalog.RoleIds,
+        };
 
-    private Task<CommandOutcome> ExecuteRoleAsync(CommandInvocation invocation, CancellationToken ct) =>
-        invocation.Args.Length < 2
-            ? Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/role <accountOrPlayer> <roleId>"))
-            : this.ChangeAccountRoleAsync(invocation.Caller, invocation.Args[0], invocation.Args[1], ct);
+        return
+        [
+            new BuiltInSlashCommand(binder, "role", CommandPermissions.Role, new CommandGrammar([target, role]), this.ExecuteRoleAsync),
+            new BuiltInSlashCommand(binder, "op", CommandPermissions.Op, new CommandGrammar([target]), this.ExecuteOpAsync),
+            new BuiltInSlashCommand(binder, "deop", CommandPermissions.Deop, new CommandGrammar([target]), this.ExecuteDeopAsync),
+        ];
+    }
 
-    private Task<CommandOutcome> ExecuteOpAsync(CommandInvocation invocation, CancellationToken ct) =>
-        invocation.Args.Length < 1
-            ? Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/op <accountOrPlayer>"))
-            : this.ChangeAccountRoleAsync(invocation.Caller, invocation.Args[0], _authorization.CurrentCatalog.OperatorRoleId, ct);
+    private Task<CommandOutcome> ExecuteRoleAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        this.ChangeAccountRoleAsync(invocation.Caller, arguments, arguments.Word("roleId")!, ct);
 
-    private Task<CommandOutcome> ExecuteDeopAsync(CommandInvocation invocation, CancellationToken ct) =>
-        invocation.Args.Length < 1
-            ? Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/deop <accountOrPlayer>"))
-            : this.ChangeAccountRoleAsync(invocation.Caller, invocation.Args[0], _authorization.CurrentCatalog.DefaultRoleId, ct);
+    private Task<CommandOutcome> ExecuteOpAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        this.ChangeAccountRoleAsync(invocation.Caller, arguments, _authorization.CurrentCatalog.OperatorRoleId, ct);
+
+    private Task<CommandOutcome> ExecuteDeopAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        this.ChangeAccountRoleAsync(invocation.Caller, arguments, _authorization.CurrentCatalog.DefaultRoleId, ct);
 
     private async Task<CommandOutcome> ChangeAccountRoleAsync(
         CommandCaller caller,
-        string targetQuery,
+        CommandArguments arguments,
         string rawRoleId,
         CancellationToken ct)
     {
+        string targetQuery = arguments.Word("accountOrPlayer")!;
         IRoleCatalog catalog = _authorization.CurrentCatalog;
         if (!catalog.TryGetRole(rawRoleId, out CompiledRole? newRole) || newRole is null)
         {
@@ -89,7 +95,7 @@ public sealed class RoleCommands
             _world,
             _roleTracker,
             _accounts,
-            "/role <accountOrPlayer> <roleId>",
+            arguments.ConsoleUsage,
             ct).ConfigureAwait(false);
         if (account is null)
         {

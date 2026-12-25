@@ -24,12 +24,10 @@ namespace Carbon.Desktop.Tests;
 
 public sealed class DesktopArchitectureTests
 {
-    // Icons that stand in no item cell: the wallet, a fee badge, the minimap, status effects and the dialog's large one.
+    // Icons that stand in no item cell: a fee badge, the minimap and status effects.
     private static readonly string[] s_iconsOutsideCells =
     [
         "Chat/ChatInputBox.cs",
-        "Inventory/InventoryConfirmDialog.cs",
-        "Inventory/InventoryModalWidget.cs",
         "Minimap/MinimapOverlayPainter.cs",
         "StatusEffects/StatusEffectIconPainter.cs",
     ];

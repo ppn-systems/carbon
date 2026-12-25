@@ -19,7 +19,6 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Stamina;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Application.World.Props;
@@ -142,12 +141,9 @@ internal sealed class PropHarvestCommandService
                     return new WorldMutationOutcome(OpStatus.Forbidden, 0);
                 }
 
-                ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
-                    _itemRules(),
-                    state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                        ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                        : ItemSlot.Empty,
-                    ushort.MaxValue);
+                ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+                    ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+                    : ItemSlot.Empty;
 
                 // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
                 if (!state.IsCreative && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, _itemRules(), in activeSlot)))
