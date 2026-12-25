@@ -312,7 +312,7 @@ internal sealed class ClassSkillsModalWidget
                 UiPalette.TextMuted);
         }
 
-        this.DrawStripText(spriteBatch, fonts, in layout);
+        this.DrawStripText(spriteBatch, font, in layout);
     }
 
     private void DrawTrainingHeader(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in PlayerModalLayout layout, float left)
@@ -341,9 +341,8 @@ internal sealed class ClassSkillsModalWidget
             UiMetrics.BodyScale);
     }
 
-    private void DrawStripText(SpriteBatch spriteBatch, GameFontSet fonts, in PlayerModalLayout layout)
+    private void DrawStripText(SpriteBatch spriteBatch, BitmapFont font, in PlayerModalLayout layout)
     {
-        BitmapFont font = fonts.Ui;
         ColorRgba black = UiPalette.TextOutline;
         RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
         float left = strip.X + UiMetrics.Space3;
@@ -369,7 +368,7 @@ internal sealed class ClassSkillsModalWidget
         {
             RectangleF slot = ClassSkillsLayout.GetBarSlotRect(in layout, b);
             spriteBatch.DrawOutlinedString(
-                fonts.Numeric,
+                font,
                 s_slotNumbers[b],
                 new Vector2(slot.X + 4f, slot.Y + 2f),
                 _equippedSlots[b] != 0 ? UiPalette.TextWarm : UiPalette.TextMuted,

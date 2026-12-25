@@ -81,7 +81,7 @@ internal sealed class CharacterNumbersCard
             RectangleF box = layout.StatRow(row, groups);
             if (stat == Caption)
             {
-                Draw(spriteBatch, fonts.Caption, GameText.Get(s_captions[caption++]), new Vector2(box.X, box.Y + 2f), box.Width, UiPalette.TextWarm, 1f);
+                Draw(spriteBatch, font, GameText.Get(s_captions[caption++]), new Vector2(box.X, box.Y + 2f), box.Width, UiPalette.TextWarm, UiMetrics.CaptionScale);
                 continue;
             }
 

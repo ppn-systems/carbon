@@ -101,9 +101,9 @@ internal sealed class AttributeList
                 string price = _costs[row].Get(
                     (cost, GameText.Current.Version),
                     static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatExact(k.Cost))));
-                priceWidth = fonts.Caption.MeasureString(price).Width;
+                priceWidth = fonts.Ui.MeasureString(price, scale: UiMetrics.CaptionScale).Width;
                 ColorRgba priceColor = world.LocalPlayerPotential >= cost ? UiPalette.TextWarm : UiPalette.DangerText;
-                spriteBatch.DrawOutlinedString(fonts.Caption, price, new Vector2(left + width - priceWidth, box.Y + 7f), priceColor, UiPalette.TextOutline);
+                spriteBatch.DrawOutlinedString(fonts.Ui, price, new Vector2(left + width - priceWidth, box.Y + 7f), priceColor, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
             }
 
             string name = _names[row].Get(
@@ -116,11 +116,11 @@ internal sealed class AttributeList
             if (maxed)
             {
                 (string reason, ColorRgba color) = this.Reason(row, cfg!, attribute, steps, power);
-                Draw(spriteBatch, fonts.Caption, reason, second, width, color, 1f);
+                Draw(spriteBatch, fonts.Ui, reason, second, width, color, UiMetrics.CaptionScale);
             }
             else
             {
-                Draw(spriteBatch, fonts.Caption, preview.DescribePerPoint(attribute), second, width, UiPalette.TextMuted, 1f);
+                Draw(spriteBatch, fonts.Ui, preview.DescribePerPoint(attribute), second, width, UiPalette.TextMuted, UiMetrics.CaptionScale);
             }
         }
     }
