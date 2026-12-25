@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.ECS.Components;
+using Carbon.Application.World.Actions;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -25,6 +27,7 @@ using Xunit;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -44,7 +47,7 @@ public sealed class PropHarvestServiceTests
         for (int i = 0; i < 200 && !last.Prop.Destructibility.IsDestroyed; i++)
         {
             _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
-            last = h.Props.Strike(h.Player, tx, ty, in current, in strongestTool, replicateToolWear: false, out _);
+            last = h.Strikes.Strike(h.Player, tx, ty, in current, in strongestTool, out _);
             last.Damaged.Should().BeTrue("the strongest tool always damages a destructible prop");
         }
 
@@ -60,7 +63,7 @@ public sealed class PropHarvestServiceTests
         Harness h = new();
         (int tx, int ty, MapProp prop) = h.FindDestructibleProp(minimumTier: 2);
 
-        PropStrikeOutcome strike = h.Props.Strike(h.Player, tx, ty, in prop, ItemSlot.Empty, replicateToolWear: false, out ItemSlot? wear);
+        PropStrikeOutcome strike = h.Strikes.Strike(h.Player, tx, ty, in prop, ItemSlot.Empty, out ItemSlot? wear);
 
         strike.Damaged.Should().BeFalse();
         strike.Prop.Should().Be(prop);
@@ -70,15 +73,18 @@ public sealed class PropHarvestServiceTests
     }
 
     [Fact]
-    public void Strike_ReplicatingToolWear_QueuesTheWornSlot()
+    public void SwingAtWorld_WearingTheTool_QueuesTheWornSlot()
     {
-        Harness h = new() { WearReturns = true };
+        Harness h = new();
         (int tx, int ty, MapProp prop) = h.FindDestructibleProp();
+        Vector2 centre = new((tx + 0.5f) * TileSize, (ty + 0.5f) * TileSize);
+        h.Simulation.Entities.SetTransform(h.Player.Entity, new Transform2D(centre));
+        h.Player.PendingAttackAim = centre;
         ItemSlot tool = h.StrongestToolFor(prop);
+        h.Player.Inventory.SetSlot(h.Player.Session.SelectedHotbarSlot, in tool);
 
-        _ = h.Props.Strike(h.Player, tx, ty, in prop, in tool, replicateToolWear: true, out ItemSlot? wear);
+        h.Swing.SwingAtWorld(h.Player, centre, Vector2.UnitX, in tool);
 
-        wear.Should().NotBeNull();
         h.Outbound.Pending.SlotChanges.Should().ContainSingle();
     }
 
@@ -95,7 +101,7 @@ public sealed class PropHarvestServiceTests
         for (int i = 0; i < 200 && !last.Prop.Destructibility.IsDestroyed; i++)
         {
             _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
-            last = h.Props.Strike(h.Player, tx, ty, in current, in tool, replicateToolWear: false, out _);
+            last = h.Strikes.Strike(h.Player, tx, ty, in current, in tool, out _);
         }
 
         last.Prop.Destructibility.IsDestroyed.Should().BeTrue();
@@ -106,27 +112,6 @@ public sealed class PropHarvestServiceTests
         {
             at.Should().Be(100UL + delayTicks, "the prop comes back the configured ticks after it broke");
         }
-    }
-
-    [Fact]
-    public void IsWithinHarvestRange_UsesTheTileCenterAndTheSwingReach()
-    {
-        Harness h = new();
-
-        h.Props.IsWithinHarvestRange(new Vector2(16f, 16f), 1, 0).Should().BeTrue("32px between centers");
-        h.Props.IsWithinHarvestRange(new Vector2(16f, 16f), 2, 0).Should().BeFalse("64px is past the 52px reach");
-    }
-
-    [Theory]
-    [InlineData(28f, 16f, true)] // 52 px from tile (2,0)'s centre (80,16): the edge of the reach
-    [InlineData(27.5f, 16f, false)] // 52.5 px
-    [InlineData(48f, 56f, true)] // (32,40) off the centre: 51.2 px
-    [InlineData(40f, 64f, false)] // (40,48) off the centre: 62.5 px
-    public void IsWithinHarvestRange_PlayerAt_ReachesTileTwoZeroWithin52PxOfItsCentre(float x, float y, bool expected)
-    {
-        Harness h = new();
-
-        h.Props.IsWithinHarvestRange(new Vector2(x, y), 2, 0).Should().Be(expected);
     }
 
     [Fact]
@@ -143,7 +128,7 @@ public sealed class PropHarvestServiceTests
         while (baseStrikes < 200 && !baseOutcome.Prop.Destructibility.IsDestroyed)
         {
             _ = hBase.Chunks.TryGetPropAt(tx, ty, out MapProp current);
-            baseOutcome = hBase.Props.Strike(hBase.Player, tx, ty, in current, in axe, replicateToolWear: false, out _);
+            baseOutcome = hBase.Strikes.Strike(hBase.Player, tx, ty, in current, in axe, out _);
             baseStrikes++;
         }
 
@@ -152,7 +137,7 @@ public sealed class PropHarvestServiceTests
         while (masterStrikes < 200 && !masterOutcome.Prop.Destructibility.IsDestroyed)
         {
             _ = hMaster.Chunks.TryGetPropAt(tx, ty, out MapProp current);
-            masterOutcome = hMaster.Props.Strike(hMaster.Player, tx, ty, in current, in axe, replicateToolWear: false, out _);
+            masterOutcome = hMaster.Strikes.Strike(hMaster.Player, tx, ty, in current, in axe, out _);
             masterStrikes++;
         }
 
@@ -187,7 +172,7 @@ public sealed class PropHarvestServiceTests
         for (int i = 0; i < 200 && last.Prop.GrowthStage != TreeGrowthStage.Stump; i++)
         {
             _ = h.Chunks.TryGetPropAt(tx, ty, out MapProp current);
-            last = h.Props.Strike(h.Player, tx, ty, in current, in axe, replicateToolWear: false, out _);
+            last = h.Strikes.Strike(h.Player, tx, ty, in current, in axe, out _);
         }
 
         last.Prop.GrowthStage.Should().Be(TreeGrowthStage.Stump, "a felled mature tree leaves a stump");
@@ -203,8 +188,8 @@ public sealed class PropHarvestServiceTests
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL), _ => { });
-            this.Loot = loot;
+            GroundLootRig loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL));
+            this.Loot = loot.Book;
             ConstructionService construction = new(
                 this.Chunks,
                 StructureCatalog.LoadEmbedded(),
@@ -216,24 +201,22 @@ public sealed class PropHarvestServiceTests
                 this.DirtyChunks,
                 (_, _) => (0, 1),
                 (_, _) => { });
-            this.Props = new PropHarvestService(
-                this.Simulation,
-                this.Chunks,
-                TileSize,
-                (_, _, _) => this.RegrowDelayTicks,
+            this.Reach = new PropSwingTarget(this.Chunks, TileSize, (_, _, _) => true);
+            this.Strikes = new PropStrikeService(
+                new PropDamage(
+                    this.Chunks, () => PropRegrowthRules.LoadEmbedded().Trees, _ => this.RegrowDelayTicks, TestClock.At(100UL), 30, this.DirtyChunks),
                 () => PropRegrowthRules.LoadEmbedded().Trees,
                 _tables,
-                30,
-                TestGameplayEntropy.Create(Seed),
-                TestClock.At(100UL),
-                loot,
-                new StructureBlowService(construction, _tables, this.Outbound),
+                new EquipmentWearService(_tables, this.Outbound, new RecordingCharacterChanges(), new NoWornGear()),
+                new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
+                new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f));
+            this.Swing = new PropSwing(
+                this.Simulation,
+                this.Reach,
+                this.Strikes,
+                new PropChangeNotice(this.Outbound, (_, _) => (0, 1)),
                 this.Outbound,
-                this.DirtyChunks,
-                (_, _) => (0, 1),
-                (_, _, _) => true,
-                this.Wear,
-                (_, xp) => this.ExperienceGrants.Add(xp));
+                new StructureBlowService(construction, _tables, this.Outbound));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -249,14 +232,14 @@ public sealed class PropHarvestServiceTests
             init => _tables.SwapPropHarvest(value);
         }
 
-        public GroundLootService Loot { get; private set; } = null!;
+        public GroundLootBook Loot { get; private set; } = null!;
 
         public List<uint> DroppedItemIds()
         {
             List<uint> ids = [];
             for (ulong id = 8001UL; id <= _ids.Last; id++)
             {
-                if (this.Loot.TryGet(id, out GroundLootEntry entry))
+                if (this.Loot.TryGet(id, out GroundDrop entry))
                 {
                     ids.Add(entry.Item.ItemId);
                 }
@@ -278,11 +261,13 @@ public sealed class PropHarvestServiceTests
 
         public List<uint> ExperienceGrants { get; } = [];
 
-        public PropHarvestService Props { get; }
+        public PropStrikeService Strikes { get; }
+
+        public PropSwingTarget Reach { get; }
+
+        public PropSwing Swing { get; }
 
         public PlayerState Player { get; }
-
-        public bool WearReturns { get; init; }
 
         public (int TileX, int TileY, MapProp Prop) FindDestructibleProp(byte minimumTier = 0, bool trees = false)
         {
@@ -325,12 +310,6 @@ public sealed class PropHarvestServiceTests
             }
 
             return best.IsEmpty ? throw new InvalidOperationException("No shipped tool fits the prop.") : best;
-        }
-
-        private bool Wear(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot)
-        {
-            updatedSlot = activeSlot with { Durability = activeSlot.Durability - loss };
-            return this.WearReturns;
         }
     }
 }

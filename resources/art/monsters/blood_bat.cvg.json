@@ -89,8 +89,8 @@
       "outlineColor": "$outline",
       "outlineThickness": 0.5
     },
-    { "kind": "capsule", "bone": "tail", "facing": "any", "x1": -2.2, "y1": -11.5, "x2": -3.2, "y2": -7.5, "radius": 0.9, "color": "$furDark", "outlineColor": "$outline", "outlineThickness": 0.6 },
-    { "kind": "capsule", "bone": "tail", "facing": "any", "x1": 2.2, "y1": -11.5, "x2": 3.2, "y2": -7.5, "radius": 0.9, "color": "$furDark", "outlineColor": "$outline", "outlineThickness": 0.6 },
+    { "kind": "capsule", "bone": "tail", "facing": "any", "x": -2.2, "y": -11.5, "x2": -3.2, "y2": -7.5, "thickness": 1.8, "color": "$furDark", "outlineColor": "$outline", "outlineThickness": 0.6 },
+    { "kind": "capsule", "bone": "tail", "facing": "any", "x": 2.2, "y": -11.5, "x2": 3.2, "y2": -7.5, "thickness": 1.8, "color": "$furDark", "outlineColor": "$outline", "outlineThickness": 0.6 },
     { "kind": "polygon", "bone": "tail", "facing": "any", "points": [[-3.6, -7.6], [-2.5, -7.6], [-3.3, -5.8]], "color": "$fang" },
     { "kind": "polygon", "bone": "tail", "facing": "any", "points": [[2.5, -7.6], [3.6, -7.6], [3.3, -5.8]], "color": "$fang" },
     { "kind": "ellipse", "bone": "body", "facing": "any", "x": 0.0, "y": -14.8, "rx": 4.8, "ry": 4.4, "color": "$fur", "outlineColor": "$outline", "outlineThickness": 1.1 },

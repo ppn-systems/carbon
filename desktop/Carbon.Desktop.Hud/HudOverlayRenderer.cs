@@ -424,6 +424,22 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the toasts on screen.</summary>
     internal ToastFeedWidget Toasts => _toasts.Feed;
 
+    /// <summary>
+    /// Returns the plate over the world that <paramref name="mouse"/>, in window pixels, is on. There is none while the HUD
+    /// is hidden or a window stands in its place.
+    /// </summary>
+    internal PlateKind PlateAt(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        _state.IsVisible && !_state.HasActiveModal && windowWidth > 0 && windowHeight > 0
+            ? _elements.HitPlate(HudComposition.MainHud, world, mouse, windowWidth, windowHeight)
+            : PlateKind.None;
+
+    /// <summary>Closes what a press beside it closes: the open effect details and the chat's name menu.</summary>
+    internal void CloseMenus()
+    {
+        _ = this.StatusStrip.CloseStatusEffectDetails();
+        _state.Chat.Menu.Close();
+    }
+
     /// <summary>Holds the realm breakthrough banner on screen for the current realm (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
     {

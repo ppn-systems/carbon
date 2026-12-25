@@ -34,6 +34,9 @@ public sealed class SkillBarElement : HudElementView
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, _hoveredSkill, hideBar: _surface.State.IsBuildPaletteShown);
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverSkillBar(world, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
+
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or beside one.</summary>
     public bool IsOverSkillBar(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {

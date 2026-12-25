@@ -32,7 +32,7 @@ internal sealed class TreasureInteraction
         Func<bool> dig,
         Func<bool> giveUp)
     {
-        if (!hunt.IsShown || !TreasureTrackerWidget.Rect(canvasWidth, top).Contains(mouse))
+        if (!TreasureTrackerWidget.Covers(in hunt, canvasWidth, top, mouse))
         {
             return false;
         }

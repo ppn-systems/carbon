@@ -188,16 +188,16 @@ public sealed record AuthoritativeWorldDependencies
     internal Bounties.BountyProgressBook? SharedBountyProgress { get; init; }
 
     /// <summary>Gets whether this host runs in singleplayer mode (ADR-078).</summary>
-    public bool SingleplayerMode { get; init; }
+    public required bool SingleplayerMode { get; init; }
 
     /// <summary>Gets the default game mode configured for singleplayer worlds (ADR-078).</summary>
-    public GameMode SingleplayerDefaultGameMode { get; init; } = GameMode.Survival;
+    public required GameMode SingleplayerDefaultGameMode { get; init; }
 
-    /// <summary>Gets the optional singleplayer cheats override used to enforce cheat-lock on entry (ADR-078).</summary>
-    public Carbon.Abstractions.Permissions.ISingleplayerCheatsOverride? SingleplayerCheatsOverride { get; init; }
+    /// <summary>Gets the singleplayer cheats override that locks cheats on entry (ADR-078), or null for no cheats.</summary>
+    public required Carbon.Abstractions.Permissions.ISingleplayerCheatsOverride? SingleplayerCheatsOverride { get; init; }
 
-    /// <summary>Gets the optional RBAC connection role tracker used to strip unauthorized Creative traits (ADR-078).</summary>
-    public Carbon.Abstractions.Permissions.IConnectionRoleTracker? RoleTracker { get; init; }
+    /// <summary>Gets the role tracker that strips an unallowed Creative Mode (ADR-078), or null for no role check.</summary>
+    public required Carbon.Abstractions.Permissions.IConnectionRoleTracker? RoleTracker { get; init; }
 
     /// <summary>Gets the doors a stopping server closes to newcomers.</summary>
     public required ShutdownDoors Doors { get; init; }

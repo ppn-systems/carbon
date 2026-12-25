@@ -3,6 +3,7 @@
 using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
@@ -67,8 +68,11 @@ internal abstract class SettingsPageView
     /// <summary>Gets whether keyboard stop <paramref name="index"/> is a volume slider.</summary>
     public virtual bool IsSliderStop(int index) => false;
 
-    /// <summary>Moves a slider by <paramref name="notches"/> steps and saves; <see langword="true"/> when it changed.</summary>
-    public virtual bool StepSlider(int index, int notches) => false;
+    /// <summary>
+    /// Gives an editing key to keyboard stop <paramref name="index"/>: Left and Right move a slider a step and save.
+    /// <see langword="true"/> when something changed.
+    /// </summary>
+    public virtual bool TakeKey(int index, EditingKey key) => false;
 
     /// <summary>Adds the stops of the page's rows for a window that walks them over a world.</summary>
     public virtual void CollectStops(HudFocusTargets targets, float ox, float oy)

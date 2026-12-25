@@ -47,6 +47,15 @@ public sealed class RiftRunElement : HudElementView
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _open, this.IsAsking, _surface.TopStack.Instance);
     }
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        RiftView run = Shown(world);
+        (Vector2 point, int width) = _surface.ToCanvas(mouse, windowWidth);
+        return run.IsRunning && RiftRunCardLayout.Panel(width, in run, _open, _surface.TopStack.Instance).Contains(point)
+            ? PlateKind.Plate
+            : PlateKind.None;
+    }
+
     private bool IsAsking => _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds);
 
     private static RiftView Shown(IWorldReadModel world) => RunCardFold.IsFolded(world) ? default : world.Rift.View;

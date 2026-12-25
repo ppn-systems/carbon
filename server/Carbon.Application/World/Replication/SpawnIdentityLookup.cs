@@ -4,7 +4,6 @@ using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Contracts.Entities;
@@ -16,10 +15,9 @@ internal sealed class SpawnIdentityLookup
 {
     private readonly PlayerRegistry _players;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly GroundLootService _groundLoot;
+    private readonly LootSpawnIdentity _loot;
     private readonly ProjectileService _projectiles;
     private readonly WorldTables _tables;
-    private readonly ushort _tickRate;
     private readonly PetResolver? _pets;
 
     /// <summary>Tells what a pet's network id is (ADR-104).</summary>
@@ -28,26 +26,23 @@ internal sealed class SpawnIdentityLookup
     /// <summary>Initializes a new instance of the <see cref="SpawnIdentityLookup"/> class.</summary>
     /// <param name="players">Players in the world.</param>
     /// <param name="actorsByNetworkId">Monsters and NPCs by network id.</param>
-    /// <param name="groundLoot">Loot stacks on the ground.</param>
+    /// <param name="loot">Names the stacks on the ground.</param>
     /// <param name="projectiles">Projectiles in flight.</param>
     /// <param name="tables">The tables as they are when read.</param>
-    /// <param name="tickRate">Fixed simulation tick rate (loot protection time).</param>
     /// <param name="pets">Names the pets (ADR-104).</param>
     public SpawnIdentityLookup(
         PlayerRegistry players,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        GroundLootService groundLoot,
+        LootSpawnIdentity loot,
         ProjectileService projectiles,
         WorldTables tables,
-        ushort tickRate,
         PetResolver? pets = null)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
-        _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
+        _loot = loot ?? throw new ArgumentNullException(nameof(loot));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _tickRate = tickRate;
         _pets = pets;
     }
 
@@ -98,7 +93,7 @@ internal sealed class SpawnIdentityLookup
             return petIdentity;
         }
 
-        if (_groundLoot.TryGetSpawnIdentity(networkId, _tickRate, out SpawnIdentity lootIdentity))
+        if (_loot.TryResolve(networkId, out SpawnIdentity lootIdentity))
         {
             return lootIdentity;
         }

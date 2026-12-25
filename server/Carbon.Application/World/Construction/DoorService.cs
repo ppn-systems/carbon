@@ -24,7 +24,7 @@ internal sealed class DoorService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
-    private readonly GroundLootService _groundLoot;
+    private readonly GroundLootBook _groundLoot;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly Func<int, int, bool> _isLivingEntityOnTile;
     private readonly Func<int, int, bool> _isHostileNearDoor;
@@ -37,7 +37,7 @@ internal sealed class DoorService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         ConstructionService construction,
-        GroundLootService groundLoot,
+        GroundLootBook groundLoot,
         WorldPersistenceFlusher flusher,
         Func<int, int, bool> isLivingEntityOnTile,
         Func<int, int, bool> isHostileNearDoor,

@@ -779,24 +779,27 @@ public sealed class PlayerActionServiceTests
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
             WorldTables tables = TestTables.Of(this.Rules, skills: skills);
-            GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
+            GroundLootService loot = new GroundLootRig(this.Simulation, tables, _ids, this.Clock).Drops;
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), _ => { }, this.Clock);
             this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids);
             NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
-            PropHarvestService props = new(
-                this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, tables, 30, TestGameplayEntropy.Create(1UL), this.Clock, loot, new StructureBlowService(construction, tables, this.Outbound), this.Outbound, dirty,
-                (_, _) => (0, 0), (_, _, _) => false, (_, in slot, _, out updated) =>
-                {
-                    updated = slot;
-                    return false;
-                },
-                (_, _) => { });
+            PropSwingTarget swingTarget = new(chunks, 32f, (_, _, _) => false);
+            PropChangeNotice propNotice = new(this.Outbound, (_, _) => (0, 0));
+            PropStrikeService strikes = new(
+                new PropDamage(chunks, () => PropRegrowthRules.LoadEmbedded().Trees, _ => 900UL, this.Clock, 30, dirty),
+                () => PropRegrowthRules.LoadEmbedded().Trees,
+                tables,
+                new EquipmentWearService(tables, this.Outbound, new RecordingCharacterChanges(), new NoWornGear()),
+                new PropHarvestReward(_ => { }, _ => { }, (_, _) => { }),
+                new PropYieldOnGround(tables, TestGameplayEntropy.Create(1UL), this.Clock, loot, 32f, _ => 1f));
+            PropSwing swing = new(
+                this.Simulation, swingTarget, strikes, propNotice, this.Outbound, new StructureBlowService(construction, tables, this.Outbound));
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, new ConsumableEffects(this.Simulation, combat), this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, swingTarget, swing, inventory, needs, this.Stamina, new ConsumableEffects(this.Simulation, combat), this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
                 new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, static (_, _) => { }));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);

@@ -6,7 +6,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Application.World.Actions;
@@ -27,14 +26,13 @@ internal sealed class PropHarvestCommandService
 
     private readonly Lock _gate;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly PropHarvestService _props;
+    private readonly PropStrikeService _strikes;
+    private readonly PropChangeNotice _notice;
     private readonly TileReach _reach;
     private readonly AbilityCooldowns _cooldowns;
     private readonly StaminaService _stamina;
     private readonly NeedsService _needs;
-    private readonly AreaOfInterest _area;
     private readonly PlayerUpdateReplicator _updates;
-    private readonly OutboundTickBuffer _outbound;
     private readonly WorldTables _tables;
     private readonly PlayerVehicles _riders;
     private readonly ushort _tickRate;
@@ -44,14 +42,13 @@ internal sealed class PropHarvestCommandService
     public PropHarvestCommandService(
         Lock gate,
         ChunkWorld2D chunkWorld,
-        PropHarvestService props,
+        PropStrikeService strikes,
+        PropChangeNotice notice,
         TileReach reach,
         AbilityCooldowns cooldowns,
         StaminaService stamina,
         NeedsService needs,
-        AreaOfInterest area,
         PlayerUpdateReplicator updates,
-        OutboundTickBuffer outbound,
         WorldTables tables,
         PlayerVehicles riders,
         ushort tickRate,
@@ -59,14 +56,13 @@ internal sealed class PropHarvestCommandService
     {
         _gate = gate;
         _chunkWorld = chunkWorld;
-        _props = props;
+        _strikes = strikes;
+        _notice = notice;
         _reach = reach;
         _cooldowns = cooldowns;
         _stamina = stamina;
         _needs = needs;
-        _area = area;
         _updates = updates;
-        _outbound = outbound;
         _tables = tables;
         _riders = riders;
         _tickRate = tickRate;
@@ -133,24 +129,18 @@ internal sealed class PropHarvestCommandService
             _cooldowns.Start(state.Entity, AttackAbilityId, PlayerActionService.TakeAttackCooldownTicks(_tickRate, state, _needs));
 
             _slotScratch.Clear();
-            PropStrikeOutcome strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);
+            PropStrikeOutcome strike = _strikes.Strike(state, tileX, tileY, in existing, in activeSlot, out ItemSlot? toolWear);
             if (toolWear.HasValue)
             {
                 _slotScratch.Add((state.Session.SelectedHotbarSlot, toolWear.Value));
             }
 
-            (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
-            if (count > 0)
-            {
-                _outbound.Pending.PropChanges.Add(new OutboundPropChange(
-                    offset,
-                    count,
-                    tileX,
-                    tileY,
-                    strike.Prop.Destructibility.CurrentDurability,
-                    strike.Damaged && strike.Prop.Destructibility.IsDestroyed,
-                    strike.Prop.GrowthStage));
-            }
+            _notice.Tell(
+                tileX,
+                tileY,
+                strike.Prop.Destructibility.CurrentDurability,
+                strike.Damaged && strike.Prop.Destructibility.IsDestroyed,
+                strike.Prop.GrowthStage);
 
             _updates.StageSlots(connectionId, _slotScratch);
             if (strike.Damaged)
