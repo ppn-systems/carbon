@@ -8,6 +8,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Xunit;
@@ -47,7 +48,7 @@ public sealed class FarLandsTests
         {
             foreach ((string hour, bool isNight, bool isBloodMoon) in new[] { ("day", false, false), ("night", true, false), ("blood moon", true, true) })
             {
-                int[] empty = [.. Levels.Where(level => !s_rolls.All(roll => table.TryPick(roll, isNight, isBloodMoon, level, out _, out _)))];
+                int[] empty = [.. Levels.Where(level => level >= LowestLevel(name) && !s_rolls.All(roll => table.TryPick(roll, isNight, isBloodMoon, level, out _, out _)))];
                 empty.Should().BeEmpty($"{name} has to hold a species by {hour} at every level");
             }
         }
@@ -77,7 +78,7 @@ public sealed class FarLandsTests
         foreach (MonsterDefinition def in s_catalog.Definitions.ToArray().Where(d => !d.IsBoss && !d.IsElite && d.Habitat is null))
         {
             BiomeKind[] listed = [.. s_config.SpawnTables.Where(t => t.Entries.Any(e => e.Monster == def.Id)).Select(t => t.Biome)];
-            def.PreferredBiomes.Should().BeEquivalentTo(listed, $"'{def.Id}' says where it lives");
+            def.PreferredBiomes.Order().Should().Equal(listed.Order(), $"'{def.Id}' says where it lives");
         }
     }
 
@@ -90,7 +91,7 @@ public sealed class FarLandsTests
         foreach (MonsterDefinition elite in all.Where(d => d.IsElite))
         {
             MonsterDefinition baseDef = all.Single(d => d.EliteVariant == elite.Id);
-            elite.PreferredBiomes.Should().BeEquivalentTo(baseDef.PreferredBiomes, $"'{elite.Id}' lives where '{baseDef.Id}' does");
+            elite.PreferredBiomes.Order().Should().Equal(baseDef.PreferredBiomes.Order(), $"'{elite.Id}' lives where '{baseDef.Id}' does");
         }
     }
 
@@ -122,6 +123,14 @@ public sealed class FarLandsTests
 
         run.CountWithin(hero, run.Config.SpawnRadius).Should().BePositive($"LushPlains is alive at level {level}");
     }
+
+    // Deep water is not for newcomers: its lowest species live there from a later level on (issue #564).
+    private static int LowestLevel(string table) => table switch
+    {
+        nameof(WaterDepthTier.Deep) => 10,
+        nameof(WaterDepthTier.Abyss) => 25,
+        _ => 1,
+    };
 
     private static MonsterDefinition Definition(string id) => s_catalog.GetDefinition(s_catalog.GetIndex(id));
 

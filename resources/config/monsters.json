@@ -44,7 +44,7 @@
       "patrolRadius": 48,
       "behavior": { "role": "Melee", "surroundRadius": 26, "pack": "slime", "assistRadius": 220, "giveUpTicks": 300, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
       "rareProc": { "spawnChance": 0.25, "effectKey": "slimed", "hitChance": 0.5 },
-      "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "Cavern" ],
+      "preferredBiomes": [ "BeachSand", "LushPlains", "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "BlossomWoods", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland", "Cavern" ],
       "attacks": [
         { "kind": "Spell", "requiredRank": 2, "maxHpFraction": 0.65, "minRange": 0, "maxRange": 140, "windupTicks": 24, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 16, "cooldownTicks": 330, "damageMultiplier": 1.3, "areaRadius": 56, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.05, "summonMonsterId": "wild_slime", "summonCount": 2, "procEffectKey": "slowed" },
         { "kind": "Spell", "minRange": 0, "maxRange": 90, "windupTicks": 22, "travelTicks": 8, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 110, "damageMultiplier": 1.5, "areaRadius": 62, "shape": "Circle", "visualVfxId": 35, "procEffectKey": "poisoned" },
@@ -68,7 +68,7 @@
       "retreatRange": 0,
       "patrolRadius": 64,
       "behavior": { "role": "Melee", "surroundRadius": 20, "pack": "golem", "assistRadius": 150, "giveUpTicks": 300, "threatSwitchMargin": 1.25, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
-      "preferredBiomes": [ "DuneDesert", "RedMesa", "Cavern" ],
+      "preferredBiomes": [ "DuneDesert", "RedMesa", "Cavern", "VolcanicAshland" ],
       "attacks": [
         { "kind": "Spell", "requiredRank": 1, "minRange": 0, "maxRange": 60, "windupTicks": 24, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 18, "cooldownTicks": 135, "damageMultiplier": 1.5, "areaRadius": 48, "shape": "Circle", "visualVfxId": 41, "procEffectKey": "stunned" },
         { "kind": "Melee", "minRange": 0, "maxRange": 30, "windupTicks": 18, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 20, "cooldownTicks": 48, "damageMultiplier": 1.2, "areaRadius": 34, "halfAngleDegrees": 80, "lungeDistance": 10, "visualVfxId": 5 }
@@ -232,7 +232,7 @@
       "retreatRange": 0,
       "patrolRadius": 72,
       "behavior": { "role": "Melee", "surroundRadius": 22, "pack": "slime", "assistRadius": 220, "giveUpTicks": 280, "threatSwitchMargin": 1.2, "nightAggroMultiplier": 1.35, "nightLeashMultiplier": 1.25 },
-      "preferredBiomes": [ "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland", "Cavern" ],
+      "preferredBiomes": [ "AncientForest", "MistySwamp", "TropicalJungle", "Savanna", "DuneDesert", "RedMesa", "FrozenTundra", "AlpinePeaks", "VolcanicAshland" ],
       "attacks": [
         { "kind": "Spell", "maxHpFraction": 0.85, "minRange": 0, "maxRange": 96, "windupTicks": 20, "travelTicks": 6, "activeTicks": 1, "recoveryTicks": 14, "cooldownTicks": 240, "damageMultiplier": 1.35, "areaRadius": 54, "shape": "Circle", "visualVfxId": 22, "selfHealFraction": 0.06, "procEffectKey": "frostbite" },
         { "kind": "Melee", "minRange": 0, "maxRange": 28, "windupTicks": 12, "travelTicks": 3, "activeTicks": 4, "recoveryTicks": 14, "cooldownTicks": 36, "areaRadius": 30, "halfAngleDegrees": 70, "lungeDistance": 12, "visualVfxId": 3 }
@@ -580,7 +580,7 @@
       "retreatRange": 0,
       "patrolRadius": 48,
       "behavior": { "role": "Melee", "pack": "lurker", "assistRadius": 180, "surroundRadius": 20, "giveUpTicks": 200, "nightAggroMultiplier": 1.4, "nightLeashMultiplier": 1.2 },
-      "preferredBiomes": [ "MistySwamp", "Cavern" ],
+      "preferredBiomes": [ "MistySwamp" ],
       "attacks": [
         {
           "requiredRank": 2,
@@ -616,7 +616,7 @@
       "retreatRange": 80,
       "patrolRadius": 72,
       "behavior": { "role": "Ranged", "preferredRange": 150, "rangeTolerance": 25, "strafeSpeedFactor": 0.45, "strafeSwitchTicks": 45, "pack": "scorpion", "assistRadius": 180, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
-      "preferredBiomes": [ "DuneDesert", "RedMesa", "Cavern" ],
+      "preferredBiomes": [ "DuneDesert", "RedMesa", "Cavern", "BeachSand" ],
       "attacks": [
         {
           "requiredRank": 2,
@@ -656,7 +656,7 @@
       "retreatRange": 0,
       "patrolRadius": 96,
       "behavior": { "role": "Melee", "surroundRadius": 20, "fleeHealthFraction": 0.25, "fleeTicks": 75, "giveUpTicks": 220, "nightAggroMultiplier": 1.45, "nightLeashMultiplier": 1.25 },
-      "preferredBiomes": [ "TropicalJungle" ],
+      "preferredBiomes": [ "TropicalJungle", "BlossomWoods" ],
       "attacks": [
         {
           "requiredRank": 2,
@@ -692,7 +692,7 @@
       "retreatRange": 70,
       "patrolRadius": 96,
       "behavior": { "role": "Caster", "preferredRange": 130, "rangeTolerance": 25, "strafeSpeedFactor": 0.4, "strafeSwitchTicks": 50, "pack": "moth", "assistRadius": 180, "giveUpTicks": 240, "nightAggroMultiplier": 1.3, "nightLeashMultiplier": 1.2 },
-      "preferredBiomes": [ "BlossomWoods", "TropicalJungle", "Cavern" ],
+      "preferredBiomes": [ "BlossomWoods", "TropicalJungle" ],
       "attacks": [
         {
           "requiredRank": 2,
@@ -882,11 +882,7 @@
         "nightAggroMultiplier": 1.3,
         "nightLeashMultiplier": 1.15
       },
-      "preferredBiomes": [
-        "BeachSand",
-        "DuneDesert",
-        "Cavern"
-      ],
+      "preferredBiomes": [ "BeachSand", "DuneDesert" ],
       "attacks": [
         {
           "kind": "Melee",
@@ -1012,9 +1008,7 @@
         "nightAggroMultiplier": 1.3,
         "nightLeashMultiplier": 1.15
       },
-      "preferredBiomes": [
-        "Savanna"
-      ],
+      "preferredBiomes": [ "Savanna", "LushPlains" ],
       "attacks": [
         {
           "requiredRank": 2,
@@ -1090,9 +1084,7 @@
         "nightAggroMultiplier": 1.3,
         "nightLeashMultiplier": 1.2
       },
-      "preferredBiomes": [
-        "Savanna"
-      ],
+      "preferredBiomes": [ "Savanna", "LushPlains" ],
       "attacks": [
         {
           "requiredRank": 2,
@@ -1255,11 +1247,7 @@
         "nightAggroMultiplier": 1.35,
         "nightLeashMultiplier": 1.2
       },
-      "preferredBiomes": [
-        "DuneDesert",
-        "RedMesa",
-        "Cavern"
-      ],
+      "preferredBiomes": [ "DuneDesert", "RedMesa" ],
       "attacks": [
         {
           "requiredRank": 2,
