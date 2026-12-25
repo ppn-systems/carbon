@@ -9,12 +9,12 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
@@ -43,7 +43,7 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly ServerClock _clock;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly SignInSession _signIn;
     private readonly GameConfigSession _gameData;
     private readonly ZoneWorldSession _zone;
@@ -63,10 +63,7 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly ChestSession _chest;
     private readonly TowerSession _tower;
     private readonly string _fallbackCharacterName;
-    private readonly Func<bool> _isDisposed;
-    private readonly Action _onSignInRejected;
     private readonly Action _leaveZone;
-    private readonly CancellationToken _disposeToken;
 
     /// <summary>Initializes the way into a world.</summary>
     /// <param name="world">The replicated world.</param>
@@ -93,16 +90,13 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="chest">The open chest.</param>
     /// <param name="tower">The tower arena.</param>
     /// <param name="fallbackCharacterName">The name shown when the roster has none.</param>
-    /// <param name="isDisposed">Whether the session is disposed.</param>
-    /// <param name="onSignInRejected">Called when the server no longer accepts the player's credentials.</param>
     /// <param name="leaveZone">Tells the features that the zone is being left.</param>
-    /// <param name="disposeToken">Cancelled when the session is disposed.</param>
     public WorldEntrySession(
         ReplicatedWorld world,
         LocalAvatar avatar,
         LocalPlayerState local,
         ServerClock clock,
-        SessionTransport connection,
+        ServerConnection connection,
         SignInSession signIn,
         GameConfigSession gameData,
         ZoneWorldSession zone,
@@ -122,10 +116,7 @@ internal sealed class WorldEntrySession : SessionFeature
         ChestSession chest,
         TowerSession tower,
         string fallbackCharacterName,
-        Func<bool> isDisposed,
-        Action onSignInRejected,
-        Action leaveZone,
-        CancellationToken disposeToken)
+        Action leaveZone)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -151,10 +142,7 @@ internal sealed class WorldEntrySession : SessionFeature
         _chest = chest ?? throw new ArgumentNullException(nameof(chest));
         _tower = tower ?? throw new ArgumentNullException(nameof(tower));
         _fallbackCharacterName = fallbackCharacterName ?? throw new ArgumentNullException(nameof(fallbackCharacterName));
-        _isDisposed = isDisposed ?? throw new ArgumentNullException(nameof(isDisposed));
-        _onSignInRejected = onSignInRejected ?? throw new ArgumentNullException(nameof(onSignInRejected));
         _leaveZone = leaveZone ?? throw new ArgumentNullException(nameof(leaveZone));
-        _disposeToken = disposeToken;
     }
 
     /// <summary>Selects a character and builds the world the server puts it in.</summary>
@@ -277,148 +265,50 @@ internal sealed class WorldEntrySession : SessionFeature
         }
 
         await _inventory.FetchSnapshotAsync(tcp, reqOpts, answered).ConfigureAwait(false);
-        _connection.OnEnteredWorld();
         _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
         _ = _bounties.TryQuery();
-        _connection.ScheduleUdpReconnect(1.5f);
-        await _connection.TryOpenAuthenticatedUdpAsync(tcp, ct).ConfigureAwait(false);
+        await _connection.HeroEnteredAsync(tcp, ct).ConfigureAwait(false);
 
         return (true, GameText.Get("auth.entered"));
     }
 
-    /// <summary>Signs in again after a lost connection and returns the character to the world it was in.</summary>
-    public async Task ReconnectAsync()
+    /// <summary>
+    /// Returns the character to the world it was in, over a link a reconnect signed in on.
+    /// </summary>
+    /// <returns>Whether the server let it in.</returns>
+    public async Task<bool> RejoinAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
     {
-        try
+        using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
+        selectLease.Value.CharacterId = _avatar.CharacterId;
+
+        // Both are pushed again on entry, possibly before the reply.
+        lock (_world.Gate)
         {
-            TcpSession? restoredTcp = null;
-            Vector2 rejoinPos = Vector2.Zero;
-
-            if (_isDisposed())
-            {
-                return;
-            }
-
-            await _connection.AcquireConnectGateAsync(_disposeToken).ConfigureAwait(false);
-            try
-            {
-                if (_isDisposed() ||
-                    !_connection.IsAutoReconnectEnabled ||
-                    !_avatar.IsReady ||
-                    _avatar.CharacterId == Guid.Empty ||
-                    string.IsNullOrWhiteSpace(_connection.ReconnectHost) ||
-                    _connection.ReconnectPort == 0 ||
-                    ((string.IsNullOrEmpty(_connection.LastUsername) || string.IsNullOrEmpty(_connection.LastPassword)) && _connection.LastToken.IsZero))
-                {
-                    return;
-                }
-
-                if (_connection.IsAuthenticated)
-                {
-                    return;
-                }
-
-                bool enteredWorld = false;
-                bool refused = false;
-                try
-                {
-                    using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
-                    TcpSession tcp = await _connection.OpenFreshTcpTransportLockedAsync(_connection.ReconnectHost, _connection.ReconnectPort, opCts.Token, allowResume: true).ConfigureAwait(false);
-                    RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
-
-                    // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
-                    using AuthResult authRes = string.IsNullOrEmpty(_connection.LastPassword)
-                        ? await SignInSession.RequestTokenSignInAsync(tcp, reqOpts, _connection.LastToken, opCts.Token).ConfigureAwait(false)
-                        : await SignInSession.RequestPasswordSignInAsync(tcp, reqOpts, _connection.LastUsername, _connection.LastPassword, opCts.Token).ConfigureAwait(false);
-
-                    if (authRes.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
-                    {
-                        _connection.DisableAutoReconnect();
-                        _onSignInRejected();
-                        _feedback.Notify(HudNotice.Error(GameText.Get("net.reconnect_auth_rejected")));
-
-                        return;
-                    }
-
-                    if (authRes.Status != AuthStatus.Ok)
-                    {
-                        // The server answered and said not now. A transport resumed after that gets no reply to the next
-                        // sign-in, so the next try starts with a handshake.
-                        refused = true;
-                        return;
-                    }
-
-                    using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
-                    selectLease.Value.CharacterId = _avatar.CharacterId;
-
-                    // Both are pushed again on entry, possibly before the reply.
-                    lock (_world.Gate)
-                    {
-                        _world.ClearEntities();
-                        _remotes.InvalidateLocked();
-                        _local.ResetWalletAndNeeds();
-                    }
-
-                    _achievements.Reset();
-
-                    using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
-                        selectLease.Value,
-                        reqOpts,
-                        predicate: null,
-                        opCts.Token).ConfigureAwait(false);
-
-                    if (enter.Status != OpStatus.Ok)
-                    {
-                        return;
-                    }
-
-                    _connection.IsSignedIn = true;
-                    enteredWorld = true;
-                    restoredTcp = tcp;
-                    rejoinPos = new Vector2(enter.PositionX, enter.PositionY);
-
-                    this.ApplyReconnectedWorldState(enter);
-                    // Outside this attempt's deadline and gate: it asks again until the bag is complete.
-                    _ = _inventory.RefillAsync(tcp, reqOpts, _connection.SessionToken);
-
-                    _zone.RequestMissingChunkDeltasAround(rejoinPos);
-                    _ = _bounties.TryQuery();
-                    _connection.ScheduleUdpReconnect(1.5f);
-                }
-                finally
-                {
-                    if (!enteredWorld)
-                    {
-                        _connection.IsSignedIn = false;
-                        await _connection.TearDownTransportsAsync(clearResumeState: refused).ConfigureAwait(false);
-                    }
-                }
-            }
-            finally
-            {
-                _connection.ReleaseConnectGate();
-            }
-
-            if (restoredTcp is not null)
-            {
-                CancellationToken sessionToken = _connection.SessionToken;
-                await _connection.TryOpenAuthenticatedUdpAsync(restoredTcp, sessionToken).ConfigureAwait(false);
-                _connection.MarkTcpRestored();
-                _feedback.Notify(HudNotice.Success(GameText.Get("net.reconnected")));
-            }
+            _world.ClearEntities();
+            _remotes.InvalidateLocked();
+            _local.ResetWalletAndNeeds();
         }
-        catch (ServerBusyException busy)
+
+        _achievements.Reset();
+
+        using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
+            selectLease.Value,
+            reqOpts,
+            predicate: null,
+            ct).ConfigureAwait(false);
+
+        if (enter.Status != OpStatus.Ok)
         {
-            _feedback.Notify(HudNotice.Warning(busy.Message));
+            return false;
         }
-        catch (OperationCanceledException)
-        {
-            // Session disposed or timed out during reconnect.
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Next tick backoff will retry automatically.
-        }
+
+        this.ApplyReconnectedWorldState(enter);
+        // Outside the reconnect's deadline and gate: it asks again until the bag is complete.
+        _ = _inventory.RefillAsync(tcp, reqOpts, _connection.LinkToken);
+
+        _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
+        _ = _bounties.TryQuery();
+        return true;
     }
 
     private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter)
