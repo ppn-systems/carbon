@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
@@ -241,7 +242,7 @@ public sealed class MinimapTests
             for (int cx = Chunk2D.ToChunkCoord(village.TileX) - 2; cx <= Chunk2D.ToChunkCoord(village.TileX) + 2; cx++)
             {
                 world.TryGetChunk(cx, cy, out Chunk2D? chunk).Should().BeTrue();
-                MinimapPalette.BakeChunk(chunk!, world, null, pixels);
+                ChunkBaker.Bake(chunk!, world, null, pixels);
                 for (int ly = 1; ly < Chunk2D.Size - 1; ly++)
                 {
                     for (int lx = 1; lx < Chunk2D.Size - 1; lx++)

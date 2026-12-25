@@ -31,12 +31,12 @@ internal sealed class WorldMapTerrainPainter : IDisposable
     public WorldMapTerrainPainter(IGraphicsDevice device) => _atlas = new WorldMapAtlasCache(device);
 
     /// <summary>Brings the atlas up to date; call it before a batch is open.</summary>
-    public void Prepare(ExploredChunks chunks, ChunkWorld2D world, in WorldMapView view) => _atlas.PrepareAtlas(chunks, world, in view);
+    public void Prepare(ExploredChunks chunks, ChunkWorld2D world, in WorldMapView view) => _atlas.Prepare(chunks, world, in view);
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ChunkWorld2D world, in WorldMapLayout layout, in WorldMapView view)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout, in WorldMapView view)
     {
         skin.DrawFill(spriteBatch, in layout.MapViewport, s_fog);
-        _atlas.DrawExploredTerrain(spriteBatch, world, in view);
+        _atlas.Draw(spriteBatch, in view, ColorRgba.White);
     }
 
     public static void DrawGeometry(GeometryBatch batch, ExploredChunks chunks, in WorldMapLayout layout, in WorldMapView view)
