@@ -32,8 +32,9 @@ internal sealed class RoofSurfaceRenderer
     private readonly float _tileSize;
     private readonly Vector2[] _poly = new Vector2[3];
 
-    // The roof of each irregular room as horizontal runs of tiles, laid out once per grid revision.
-    private readonly List<(int X0, int X1, int Row, bool Front)> _runs = [];
+    // The roof of each irregular room as rectangles of tiles, laid out once per grid revision: runs of one row, joined
+    // with the equal runs below. Only a row over a front is shorter than its tiles, so it joins nothing.
+    private readonly List<(int X0, int X1, int Row, int Rows, bool Front)> _runs = [];
     private readonly List<(int Start, int Count, bool RidgeX, float Mid)> _rooms = [];
     private readonly List<(int Y, int X)> _cells = [];
     private readonly HashSet<(int X, int Y)> _seen = [];
@@ -137,13 +138,15 @@ internal sealed class RoofSurfaceRenderer
                 bool front = IsFront(fronts, x, y);
                 if (_runs.Count > start && _runs[^1].Row == y && _runs[^1].X1 == x && _runs[^1].Front == front)
                 {
-                    _runs[^1] = (_runs[^1].X0, x + 1, y, front);
+                    _runs[^1] = (_runs[^1].X0, x + 1, y, 1, front);
                 }
                 else
                 {
-                    _runs.Add((x, x + 1, y, front));
+                    _runs.Add((x, x + 1, y, 1, front));
                 }
             }
+
+            this.JoinRows(start);
         }
 
         // The ridge of an irregular roof runs along the long side of its bounds.
@@ -154,6 +157,32 @@ internal sealed class RoofSurfaceRenderer
         _rooms.Add((start, _runs.Count - start, ridgeX, mid));
     }
 
+    // Joins the runs of a room that lie under one another: fewer, larger rectangles spend the budget on shingles.
+    private void JoinRows(int start)
+    {
+        int kept = start;
+        for (int i = start; i < _runs.Count; i++)
+        {
+            (int x0, int x1, int row, int rows, bool front) = _runs[i];
+            int above = kept - 1;
+            while (above >= start && !(_runs[above].X0 == x0 && _runs[above].X1 == x1 && _runs[above].Row + _runs[above].Rows == row))
+            {
+                above--;
+            }
+
+            if (above >= start && !front && !_runs[above].Front)
+            {
+                _runs[above] = (x0, x1, _runs[above].Row, _runs[above].Rows + rows, false);
+            }
+            else
+            {
+                _runs[kept++] = _runs[i];
+            }
+        }
+
+        _runs.RemoveRange(kept, _runs.Count - kept);
+    }
+
     /// <summary>Draws the roof of an irregular room, spending at most <paramref name="budget"/> quads.</summary>
     public void DrawRuns(GeometryBatch batch, int room, RoofStyle style, float alpha, int budget, bool joints, bool snowed)
     {
@@ -161,20 +190,22 @@ internal sealed class RoofSurfaceRenderer
         (int start, int count, bool ridgeX, float mid) = _rooms[room];
         float area = 0f;
         float height = 0f;
+        int bottomRow = int.MinValue;
         for (int i = start; i < start + count; i++)
         {
-            float tall = _runs[i].Front ? _tileSize + Lift - 1f - HouseFrontLayout.Height : _tileSize;
+            float tall = this.HeightOf(i);
+            bottomRow = Math.Max(bottomRow, _runs[i].Row + _runs[i].Rows);
             area += (_runs[i].X1 - _runs[i].X0) * _tileSize * tall;
             height += tall;
         }
 
         budget -= count * (snowed ? 8 : 4); // two halves and two ridge quads at most, and the snow over them
-        float snowLine = snowed ? (_runs[start].Row * _tileSize) - Lift + 1f + this.SnowDepth(style, start, count, ridgeX) : float.MinValue;
+        float snowLine = snowed ? (_runs[start].Row * _tileSize) - Lift + 1f + this.SnowDepth(style, bottomRow - _runs[start].Row, ridgeX) : float.MinValue;
         (float rowHeight, float shingle) = ShingleSize(area, height, budget, joints, LinesPerRow(in p));
         for (int i = start; i < start + count; i++)
         {
-            (int x0, int x1, int row, bool front) = _runs[i];
-            float tall = front ? _tileSize + Lift - 1f - HouseFrontLayout.Height : _tileSize;
+            (int x0, int x1, int row, _, _) = _runs[i];
+            float tall = this.HeightOf(i);
             float x = x0 * _tileSize;
             float width = (x1 - x0) * _tileSize;
             float y = (row * _tileSize) - Lift + 1f;
@@ -200,10 +231,11 @@ internal sealed class RoofSurfaceRenderer
     }
 
     // The snow of an irregular roof, from the top of its first row: a rim on a clay roof, a cap on any other.
-    private float SnowDepth(RoofStyle style, int start, int count, bool ridgeX) =>
-        style == RoofStyle.FlatClay
-            ? RoofSnowPainter.RimDepth
-            : MathF.Floor((_runs[start + count - 1].Row - _runs[start].Row + 1) * _tileSize * RoofSnowPainter.DepthShare(ridgeX));
+    private float SnowDepth(RoofStyle style, int rows, bool ridgeX) =>
+        style == RoofStyle.FlatClay ? RoofSnowPainter.RimDepth : MathF.Floor(rows * _tileSize * RoofSnowPainter.DepthShare(ridgeX));
+
+    private float HeightOf(int run) =>
+        _runs[run].Front ? _tileSize + Lift - 1f - HouseFrontLayout.Height : _runs[run].Rows * _tileSize;
 
     private static bool IsFront(ReadOnlySpan<HouseFrontLayout.Span> fronts, int x, int y)
     {
@@ -383,7 +415,8 @@ internal sealed class RoofSurfaceRenderer
                 float x = (c * shingle) + shift;
                 Fill(batch, x, y, 1f, depth, p.Line);
                 budget--;
-                if (c == cluster * Cluster && Mix(cluster, r) % 11u == 0u && budget > 0)
+                // A lit shingle is a fleck; on a large roof's wide shingles it would read as a hatch.
+                if (shingle <= 2f * ShingleWidth && c == cluster * Cluster && Mix(cluster, r) % 11u == 0u && budget > 0)
                 {
                     Fill(batch, x + 1f, y, shingle - 1f, depth, highlight);
                     budget--;

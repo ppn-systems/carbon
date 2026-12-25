@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
@@ -28,6 +29,7 @@ internal sealed partial class RoofRenderer
         _roomTiles.Clear();
         _floorTiles.Clear();
         _tileToRoom.Clear();
+        _openGround.Clear();
 
         int minCellX = _scanned.MinX >> 4;
         int maxCellX = _scanned.MaxX >> 4;
@@ -63,7 +65,7 @@ internal sealed partial class RoofRenderer
                         {
                             int nx = wx + s_cardinal[i].X;
                             int ny = wy + s_cardinal[i].Y;
-                            if (!_tileToRoom.ContainsKey((nx, ny)) && !grid.IsRoomBoundaryAt(nx, ny))
+                            if (!_tileToRoom.ContainsKey((nx, ny)) && !_openGround.Contains((nx, ny)) && !grid.IsRoomBoundaryAt(nx, ny))
                             {
                                 this.TryDetectRoom(grid, nx, ny);
                             }
@@ -150,8 +152,9 @@ internal sealed partial class RoofRenderer
         while (_queue.Count > 0)
         {
             (int cx, int cy) = _queue.Dequeue();
-            if (_roomTiles.Count - tileStart >= MaxRoomTiles)
+            if (_roomTiles.Count - tileStart >= RoomDetector.DefaultMaxRoomTiles || _openGround.Contains((cx, cy)))
             {
+                _openGround.UnionWith(_visited);
                 _roomTiles.RemoveRange(tileStart, _roomTiles.Count - tileStart);
                 return;
             }

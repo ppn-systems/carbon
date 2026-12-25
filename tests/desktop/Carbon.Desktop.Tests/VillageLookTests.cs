@@ -64,6 +64,8 @@ public sealed class VillageLookTests : IDisposable
     [InlineData(14, 5, false)]
     [InlineData(40, 5, false)]
     [InlineData(14, 10, true)]
+    [InlineData(19, 19, false)]
+    [InlineData(19, 19, true)]
     public void Draw_VisibleHouse_StaysWithinItsQuadBudget(int wide, int high, bool stone)
     {
         (RoofRenderer roofs, BuildingGrid grid) = House(wide, high, 2, smithy: true, stone ? StructureKind.StoneWall : StructureKind.WoodWall);

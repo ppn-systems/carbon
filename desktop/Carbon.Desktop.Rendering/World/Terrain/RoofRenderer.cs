@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 
@@ -23,9 +24,6 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// </summary>
 internal sealed partial class RoofRenderer
 {
-    /// <summary>Largest interior (tiles) treated as a room; bigger enclosures are courtyards and stay open.</summary>
-    public const int MaxRoomTiles = 120;
-
     /// <summary>UI: distance in tiles from a building's walls beyond which its roof is fully opaque.</summary>
     internal const float FadeStartTiles = 3.5f;
 
@@ -53,14 +51,20 @@ internal sealed partial class RoofRenderer
     private readonly HashSet<(int X, int Y)> _floorTiles = new(1024);
     private readonly List<(int X, int Y)> _scratchDoors = new(8);
     private readonly Dictionary<(int X, int Y), int> _tileToRoom = new(1024);
-    private readonly Queue<(int X, int Y)> _queue = new(MaxRoomTiles * 2);
-    private readonly HashSet<(int X, int Y)> _visited = new(MaxRoomTiles * 2);
+    private readonly Queue<(int X, int Y)> _queue = new(RoomDetector.DefaultMaxRoomTiles * 2);
+    private readonly HashSet<(int X, int Y)> _visited = new(RoomDetector.DefaultMaxRoomTiles * 2);
+
+    // Tiles a flood of this scan proved to lie in no room, so that open ground is walked once.
+    private readonly HashSet<(int X, int Y)> _openGround = new(1024);
     private readonly RoofSurfaceRenderer _surface;
     private readonly FacadeRenderer _facade;
     private readonly HouseFrontLayout _layout;
     private readonly List<int> _roomsInBuilding = new(32);
+    private readonly List<int> _tilesInBuilding = new(32);
     private int _cachedRevision = -1;
-    private int _lastActiveBuilding = -1;
+
+    // The house the player last stood in, by its bounds: its place in the list changes with every scan.
+    private (int MinX, int MinY, int MaxX, int MaxY)? _lastActive;
     private int _cutAway = -1;
     private (int MinX, int MinY, int MaxX, int MaxY) _scanned;
 
@@ -105,16 +109,16 @@ internal sealed partial class RoofRenderer
         int current = this.PlayerBuilding(grid, playerWorld);
         if (current >= 0)
         {
-            _lastActiveBuilding = current;
+            _lastActive = _buildings[current];
             return current;
         }
 
-        if (interiorBlend > 0.005f && (uint)_lastActiveBuilding < (uint)_buildings.Count)
+        if (interiorBlend > 0.005f && _lastActive is { } left)
         {
-            return _lastActiveBuilding;
+            return _buildings.IndexOf(left);
         }
 
-        _lastActiveBuilding = -1;
+        _lastActive = null;
         return -1;
     }
 
@@ -257,15 +261,18 @@ internal sealed partial class RoofRenderer
         _layout.Clear();
         _surface.Clear();
         _roomsInBuilding.Clear();
+        _tilesInBuilding.Clear();
         for (int i = 0; i < _buildings.Count; i++)
         {
             _roomsInBuilding.Add(0);
+            _tilesInBuilding.Add(0);
         }
 
         for (int i = 0; i < _rooms.Count; i++)
         {
             RoofRoom room = _rooms[i];
             _roomsInBuilding[_buildingOf[i]]++;
+            _tilesInBuilding[_buildingOf[i]] += room.TileCount;
             _layout.AddRoom(grid, in room, CollectionsMarshal.AsSpan(_roomTiles).Slice(room.TileStart, room.TileCount), _tileToRoom);
         }
 
@@ -275,6 +282,16 @@ internal sealed partial class RoofRenderer
             RoofRoom room = _rooms[i];
             _surface.AddRoom(grid, in room, CollectionsMarshal.AsSpan(_roomTiles).Slice(room.TileStart, room.TileCount), _layout.AllSpans);
         }
+    }
+
+    // The rooms of one house share its quad budget: half of it evenly, so a closet keeps the rows of its roof, and half
+    // by floor, so a hall beside closets keeps its own.
+    private int QuadShare(int room)
+    {
+        int building = _buildingOf[room];
+        int rooms = _roomsInBuilding[building];
+        int evenly = MaxQuadsPerHouse / (2 * rooms);
+        return evenly + ((MaxQuadsPerHouse - (evenly * rooms)) * _rooms[room].TileCount / _tilesInBuilding[building]);
     }
 
     private int PlayerBuilding(Vector2 playerWorld) => this.PlayerBuilding(grid: null, playerWorld);
