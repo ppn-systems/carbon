@@ -316,7 +316,7 @@ internal sealed class EnhanceView
             ColorRgba color = !EnhancePanel.CanPickProtection(table, step, slots, i) ? UiPalette.TextDisabled
                 : i == _panel.ProtectionChoice ? UiPalette.TextPrimary
                 : UiPalette.TextMuted;
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, label, in text, text.Width - UiMetrics.Space1, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, label, in text, text.Width - UiMetrics.Space1, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

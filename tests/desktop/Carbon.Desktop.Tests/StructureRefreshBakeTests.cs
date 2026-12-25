@@ -52,19 +52,20 @@ public sealed class StructureRefreshBakeTests
             SessionTransportRegistry registry = new();
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();
-            HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
+            HostRuntimeOptions file = new();
+            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                WorldSeed = options.WorldSeed,
-                TileSize = options.TileSize,
-                Frequency = options.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(
-                options, auth, world, registry, NullLogger.Instance,
+                listeners, auth, world, registry, NullLogger.Instance,
                 GameConfigStore.Load(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions
@@ -104,8 +105,8 @@ public sealed class StructureRefreshBakeTests
                     }).ConfigureAwait(true);
 
                 Vector2 hereAt = client.LocalPlayerInterpolatedPosition;
-                int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.X / options.TileSize));
-                int cy = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.Y / options.TileSize));
+                int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.X / file.TileSize));
+                int cy = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.Y / file.TileSize));
                 int toldX = (cx * Chunk2D.Size) + 16;
                 int toldY = (cy * Chunk2D.Size) + 16;
                 int silentX = (cx * Chunk2D.Size) + Chunk2D.Size - 1;

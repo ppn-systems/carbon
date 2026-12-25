@@ -36,7 +36,7 @@ internal static class SocialRow
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, bool hover, bool chosen)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        skin.ControlSink?.Add(row);
+        skin.Requests.ControlSink?.Add(row);
         UiRow.Draw(spriteBatch, skin, in row, hover, chosen);
     }
 
@@ -93,10 +93,10 @@ internal static class SocialRow
         ArgumentNullException.ThrowIfNull(pointer);
         float x = TextX(in row);
         float width = MathF.Max(40f, right - x);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, title, new Vector2(x, row.Y + TitleTop), width, titleColor, UiPalette.TextOutline, UiMetrics.BodyScale);
         pointer.OfferCutText(title, font.MeasureString(title, TextLayoutOptions.Default, UiMetrics.BodyScale).Width, width, in row);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, sub, new Vector2(x, row.Y + SubTop), width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 

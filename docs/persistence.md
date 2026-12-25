@@ -14,7 +14,7 @@ A chunk delta also carries the generator version of its world. When that number 
 
 ## The terrain of a world
 
-The database keeps the world seed, the frequency and the tile size it was first started with ([ADR-128](adr/ADR-128-server-keeps-its-terrain-and-its-last-save.md)). A server started with others stops with exit code 5 and a message that names both values; nothing is changed. A numeric `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place.
+The database keeps the world seed, the frequency and the tile size it was first started with ([ADR-128](adr/ADR-128-server-keeps-its-terrain-and-its-last-save.md)). A server started with others stops with exit code 5 and a message that names both values; nothing is changed. A `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place ([server settings](server-settings.md#what-stops-the-start)).
 
 ## The last save
 

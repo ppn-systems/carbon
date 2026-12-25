@@ -67,8 +67,8 @@ internal sealed class DefenceBannerWidget
         string detail = _detail.Get((language, view.Phase, view.MonstersLeft, view.PostPercent, view.Seconds), static key =>
             Detail(new DefenceView(key.Item2, 0, 0, key.Item3, key.Item4, key.Item5)));
         RectangleF box = this.Box(viewportWidth);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, title, new RectangleF(box.X, box.Y + 4f, box.Width, 34f), UiPalette.TextWarm, UiPalette.TextOutline, 1.3f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, detail, new RectangleF(box.X, box.Y + 36f, box.Width, 22f), UiPalette.TextPrimary, UiPalette.TextOutline, 0.94f);
+        UiText.DrawCenteredText(spriteBatch, font, title, new RectangleF(box.X, box.Y + 4f, box.Width, 34f), UiPalette.TextWarm, UiPalette.TextOutline, 1.3f);
+        UiText.DrawCenteredText(spriteBatch, font, detail, new RectangleF(box.X, box.Y + 36f, box.Width, 22f), UiPalette.TextPrimary, UiPalette.TextOutline, 0.94f);
     }
 
     private RectangleF Box(int viewportWidth)

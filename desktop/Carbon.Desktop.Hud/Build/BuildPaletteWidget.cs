@@ -167,7 +167,7 @@ internal sealed class BuildPaletteWidget
             if (BuildOrdersView.Describe(state, in panel, _mouse) is { } order)
             {
                 RectangleF strip = BuildPaletteLayout.GetInspectorRect(in panel);
-                NineSliceUiSkin.DrawCenteredTruncatedText(
+                UiText.DrawCenteredTruncatedText(
                     spriteBatch, font, order, in strip, strip.Width - UiMetrics.Space3, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             }
         }

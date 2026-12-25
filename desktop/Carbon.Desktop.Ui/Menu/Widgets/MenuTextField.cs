@@ -276,7 +276,7 @@ internal sealed class MenuTextField
         float ty = b.Y + MathF.Floor((b.Height - font.LineHeight) * 0.5f);
         if (empty)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.Placeholder, new Vector2(this.TextLeft(), ty), this.TextRight() - this.TextLeft(), textColor, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.Placeholder, new Vector2(this.TextLeft(), ty), this.TextRight() - this.TextLeft(), textColor, black, 1f);
         }
         else
         {
@@ -296,7 +296,7 @@ internal sealed class MenuTextField
         {
             bool badged = this.ShowsCapsLockWarning || this.Feedback == FieldFeedback.Error;
             float lx = b.X + (badged ? 18f : 0f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(lx, b.Bottom + 4f), b.Right - lx, color, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(lx, b.Bottom + 4f), b.Right - lx, color, black, 1f);
         }
     }
 
@@ -364,6 +364,6 @@ internal sealed class MenuTextField
             return raw[^1..];
         }
 
-        return NineSliceUiSkin.TruncateToWidth(font, raw, maxWidth, 1f);
+        return UiText.TruncateToWidth(font, raw, maxWidth, 1f);
     }
 }
