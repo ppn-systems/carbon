@@ -44,7 +44,6 @@ internal sealed partial class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            0U,
             PatrolRadius: 6f,
             TraderProfileId: WanderingSchedule.ProfileId,
             TraderKey: traderKey,

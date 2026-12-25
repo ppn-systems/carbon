@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.AI.Threat;
 using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Auction;
@@ -27,7 +26,7 @@ namespace Carbon.Application.World.Actors;
 /// <see cref="AuthoritativeWorld"/>): per site, the village's real buildings (<see cref="VillageMaterializer"/>,
 /// ADR-025) and a guard at the well plus the blacksmith at the smithy's forge; a harbour master, shrine keeper or guard
 /// at other settlements. Each site is populated once.
-/// <see cref="SpawnActor"/> creates the replicated entity (collider, AI brain, health, threat table for monsters) and
+/// <see cref="SpawnActor"/> creates the replicated villager (collider, AI brain, health) and
 /// registers its <see cref="NpcActorProfile"/>. Called only under the world lock.
 /// </summary>
 internal sealed partial class SettlementNpcSpawner
@@ -40,10 +39,7 @@ internal sealed partial class SettlementNpcSpawner
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly Func<ulong> _allocateNetworkId;
     private readonly float _tileSize;
-    private readonly int _tickRate;
     private readonly float _defaultRadius;
-    private readonly uint _playerLayer;
-    private readonly uint _monsterLayer;
     private readonly uint _npcLayer;
     private readonly HashSet<long> _populatedChunks = new();
     private readonly HashSet<long> _populatedSites = new();
@@ -62,10 +58,7 @@ internal sealed partial class SettlementNpcSpawner
         Dictionary<ulong, NpcActorProfile> actors,
         Func<ulong> allocateNetworkId,
         float tileSize,
-        int tickRate,
         float defaultRadius,
-        uint playerLayer,
-        uint monsterLayer,
         uint npcLayer,
         VillageMaterializer? villages = null,
         ISet<long>? dirtyChunks = null,
@@ -81,10 +74,7 @@ internal sealed partial class SettlementNpcSpawner
         _actors = actors ?? throw new ArgumentNullException(nameof(actors));
         _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
         _tileSize = tileSize;
-        _tickRate = tickRate;
         _defaultRadius = defaultRadius;
-        _playerLayer = playerLayer;
-        _monsterLayer = monsterLayer;
         _npcLayer = npcLayer;
 
         // ALLOC-7: a chunk's entry ends with the chunk. When it streams in again, PopulateAround revisits it; the site sets
@@ -161,7 +151,6 @@ internal sealed partial class SettlementNpcSpawner
                     spec.Radius,
                     0f,
                     0U,
-                    0U,
                     PatrolRadius: 8f));
             }
         }
@@ -193,7 +182,6 @@ internal sealed partial class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            0U,
             PatrolRadius: 0f));
     }
 
@@ -219,7 +207,6 @@ internal sealed partial class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            0U,
             PatrolRadius: 0f));
     }
 
@@ -237,7 +224,6 @@ internal sealed partial class SettlementNpcSpawner
             0f,
             spec.Radius,
             0f,
-            0U,
             0U,
             PatrolRadius: 0f));
     }
@@ -261,7 +247,6 @@ internal sealed partial class SettlementNpcSpawner
             40f,
             spec.Radius,
             0f,
-            0U,
             0U,
             PatrolRadius: 6f,
             TraderProfileId: profile,
@@ -384,7 +369,6 @@ internal sealed partial class SettlementNpcSpawner
                 70f,
                 npcSpec.Radius,
                 0f,
-                0U,
                 0U));
         }
 
@@ -422,7 +406,6 @@ internal sealed partial class SettlementNpcSpawner
                 45f,
                 vSmith.Radius,
                 0f,
-                0U,
                 0U,
                 PatrolRadius: patrol,
                 TraderProfileId: TradeService.BlacksmithProfile,
@@ -476,7 +459,6 @@ internal sealed partial class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            0U,
             PatrolRadius: 6f,
             TraderProfileId: profile,
             TraderKey: TraderKeyOf(in poi, role),
@@ -501,7 +483,6 @@ internal sealed partial class SettlementNpcSpawner
             40f,
             spec.Radius,
             0f,
-            0U,
             0U,
             PatrolRadius: 6f,
             TraderProfileId: TradeService.ScrollMerchantProfile,
@@ -528,7 +509,6 @@ internal sealed partial class SettlementNpcSpawner
             40f,
             spec.Radius,
             0f,
-            0U,
             0U,
             PatrolRadius: 6f));
     }
@@ -621,37 +601,22 @@ internal sealed partial class SettlementNpcSpawner
         ulong netId = _allocateNetworkId();
         float radius = meta.Radius > 0f ? meta.Radius : _defaultRadius;
         Entity entity = _simulation.SpawnNetworkEntity(netId, meta.HomePos, radius);
-        uint layer = meta.Kind == EntityKind.Monster ? _monsterLayer : _npcLayer;
-        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, radius, default, false, layer, uint.MaxValue));
+        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, radius, default, false, _npcLayer, uint.MaxValue));
         _simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
         _simulation.Entities.SetHealth(entity, new HealthComponent(meta.MaxHealth, meta.MaxHealth));
 
-        float aggro = meta.Kind == EntityKind.Monster ? MathF.Max(192f, meta.AttackRange + 48f) : 0f;
-        float attackRange = meta.Kind == EntityKind.Monster ? MathF.Max(36f, meta.AttackRange) : 0f;
-        uint targetMask = meta.Kind == EntityKind.Monster ? _playerLayer : 0U;
         AiBrainComponent brain = new(
             AiState.Patrol,
             meta.HomePos,
-            aggro,
-            attackRange,
+            AggroRadius: 0f,
+            AttackRange: 0f,
             LeashRadius: 384f,
             meta.MoveSpeed,
-            TargetLayerMask: targetMask,
-            AttackCooldownTicks: (uint)Math.Max(15, _tickRate),
-            PatrolRadius: meta.Kind == EntityKind.Monster ? 96f : meta.PatrolRadius,
-            WindupTicks: meta.WindupTicks);
+            TargetLayerMask: 0U,
+            PatrolRadius: meta.PatrolRadius);
         _simulation.Entities.SetComponent(entity, in brain);
 
-        if (meta.Kind == EntityKind.Monster)
-        {
-            _ = _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(entity, static () => new ThreatTable());
-        }
-
-        if (meta.Kind == EntityKind.Npc)
-        {
-            _villagers.Add(entity);
-        }
-
+        _villagers.Add(entity);
         _actors[netId] = meta;
         return netId;
     }

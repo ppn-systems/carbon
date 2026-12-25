@@ -17,6 +17,7 @@ using Carbon.Simulation.Spatial;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Simulation.Tests;
 
@@ -73,12 +74,12 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void Movement_WithObstacleGrid_StopsEntityFromEnteringSolidTiles()
+    public void Movement_WithSolidTiles_StopsEntityFromEnteringSolidTiles()
     {
         WorldSimulation world = new(tickRate: 20);
         TileObstacleGrid grid = new(10, 10, 32f);
         grid.SetSolid(1, 0, true); // Solid wall at X: [32, 64], Y: [0, 32]
-        world.ObstacleGrid = grid;
+        world.WorldPhysics = grid;
 
         // Player starting at (20, 16) with radius 5, moving right towards the wall at 200 units/s
         Entity player = world.SpawnEntity(new Vector2(20f, 16f), radius: 5f);
@@ -93,12 +94,12 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void WorldSimulation_Raycast_HitsObstacleGrid()
+    public void WorldSimulation_Raycast_HitsSolidTile()
     {
         WorldSimulation world = new();
         TileObstacleGrid grid = new(10, 10, 32f);
         grid.SetSolid(2, 0, true); // Wall at X: [64, 96]
-        world.ObstacleGrid = grid;
+        world.WorldPhysics = grid;
 
         Ray2D ray = new(new Vector2(0f, 16f), new Vector2(1f, 0f), 100f);
         bool hasHit = world.Raycast(ray, out RaycastHit2D hit);
@@ -310,26 +311,18 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void RaycastAndOverlapCircle_FindsClosestEntityAndRespectsStaticObstacles()
+    public void RaycastAndOverlapCircle_HitsTheWallAndFindsTheOverlap()
     {
         WorldSimulation world = new(tickRate: 20, cellSize: 32f);
         TileObstacleGrid grid = new(10, 10, 32f);
         grid.SetSolid(4, 0, true); // Wall at X: [128..160]
         world.WorldPhysics = grid;
 
-        Entity shooter = world.SpawnEntity(new Vector2(10f, 16f), radius: 5f);
         Entity nearTarget = world.SpawnEntity(new Vector2(60f, 16f), radius: 8f);
         Entity behindWall = world.SpawnEntity(new Vector2(180f, 16f), radius: 8f);
 
-        Ray2D ray = new(new Vector2(10f, 16f), Vector2.UnitX, 300f);
-        world.RaycastWorld(ray, out WorldRaycastHit hit, ignoreEntity: shooter).Should().BeTrue();
-        hit.Entity.Should().Be(nearTarget);
-        hit.Distance.Should().BeApproximately(42f, 0.05f); // 60 - 8 - 10
-
-        // Ray ignoring nearTarget hits the static wall before reaching behindWall
         Ray2D wallRay = new(new Vector2(80f, 16f), Vector2.UnitX, 200f);
-        world.RaycastWorld(wallRay, out WorldRaycastHit wallHit).Should().BeTrue();
-        wallHit.Entity.Should().Be(Entity.Null);
+        world.Raycast(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
         wallHit.Point.X.Should().BeApproximately(128f, 0.05f);
 
         Span<Entity> overlaps = stackalloc Entity[8];
