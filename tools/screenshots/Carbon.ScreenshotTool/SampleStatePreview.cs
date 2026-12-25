@@ -8,6 +8,8 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
@@ -163,7 +165,7 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
             CurrentHealth = 1000f * share,
             MaxHealth = 1000f,
         };
-        client.OnEntitySpawn(boss);
+        client.Feature<RemoteEntitySession>().OnEntitySpawn(boss);
         _pushed = true;
     }
 
@@ -190,7 +192,7 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
                 LootOwnerNetworkId = locked ? LootNetworkIdBase : 0UL,
                 LootProtectionMs = locked ? 600_000U : 0U,
             };
-            client.OnEntitySpawn(spawn);
+            client.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
         }
 
         _pushed = true;
@@ -227,7 +229,7 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
             CooldownSkillIds = cooling ? slots : ReadOnlyMemory<ushort>.Empty,
             CooldownRemainingSeconds = cooling ? s_cooldownSeconds : ReadOnlyMemory<float>.Empty,
         };
-        client.OnPlayerStatsSync(stats);
+        client.Feature<LocalStatsSession>().OnPlayerStatsSync(stats);
         _pushed = true;
     }
 }

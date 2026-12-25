@@ -1,20 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Travel;
-using Carbon.Desktop.Networking.World;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Economy.Seasons;
 using Carbon.Progression.Quests;
@@ -98,13 +96,8 @@ public sealed partial class MultiplayerSession
     public bool TrySendRiftCommand(RiftAction action, ulong npcNetworkId, byte tier) =>
         this.IsReady && _rift.TrySend(action, npcNetworkId, tier);
 
-    internal void OnRiftStatus(Contracts.Items.S2C.RiftStatus packet) => _rift.OnStatus(packet);
-
     /// <inheritdoc/>
     public WaystoneView Waystones => _travel.Waystones;
-
-    /// <summary>The waystone and shrine state, for the capture tool's sample list.</summary>
-    internal TravelSession Travel => _travel;
 
     /// <inheritdoc/>
     public ShrineView Shrines => _travel.Shrines;
@@ -123,16 +116,11 @@ public sealed partial class MultiplayerSession
     public bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) =>
         this.IsReady && _tower.TrySend(action, npcNetworkId, floor);
 
-    internal void OnTowerStatus(Contracts.Items.S2C.TowerStatus packet) => _tower.OnStatus(packet);
-
     /// <inheritdoc/>
     public int CopyLightning(Span<LightningView> destination) => _lightning.Copy(destination);
 
     /// <inheritdoc/>
     public (uint Count, Vector2 Position) LandedStrikes => _lightning.Landed();
-
-    private void OnLightningWarning(LightningWarning packet) =>
-        _lightning.OnWarning(packet, _clock.Time, _clock.TickRate);
 
     /// <inheritdoc/>
     public bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount) => _anvil.TrySpinLuckyWheel(npcNetworkId, spinCount);

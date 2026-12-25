@@ -6,6 +6,9 @@ using System.Threading;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Bosses;
 
@@ -15,7 +18,7 @@ namespace Carbon.Desktop.Networking.Bosses;
 /// </summary>
 /// <param name="nameKey">Gets the localization key of a monster archetype's name.</param>
 /// <param name="clock">Client clock.</param>
-public sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvider? clock = null)
+internal sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvider? clock = null) : SessionFeature
 {
     private const int StaleSeconds = 5;
 
@@ -73,4 +76,16 @@ public sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvider
             _staleAt = default;
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<WorldBossStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }

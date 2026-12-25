@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Combat;
+using Carbon.Application.World.Death;
+using Carbon.Application.World.Deeds;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Parties;
@@ -13,7 +16,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -47,7 +49,7 @@ internal sealed class RiftService
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
     private readonly RiftPayouts _payouts;
     private readonly RiftItemRewards _rewards;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private ulong _riftRollOrdinal;
     private ulong _riftWaveOrdinal;
     private readonly Lock _gate;
@@ -68,8 +70,9 @@ internal sealed class RiftService
     private readonly ArenaGrounds _grounds;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerFates _fates;
+    private readonly BagLocks _bags;
+    private readonly PlayerRevival _revival;
+    private readonly MonsterAggro _aggro;
     private readonly WorldChatService _notices;
 
     public RiftService(
@@ -84,7 +87,7 @@ internal sealed class RiftService
         OutboundTickBuffer outbound,
         TimeProvider time,
         ILogger logger,
-        IRiftStore? riftStore,
+        RiftLedger? ledger,
         PartyShare partyShare,
         bool isRiftWorld,
         float tileSize,
@@ -92,17 +95,15 @@ internal sealed class RiftService
         ArenaGrounds grounds,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
-        IPlayerFates fates,
+        BagLocks bags,
+        PlayerRevival revival,
+        MonsterAggro aggro,
         WorldChatService notices,
         RiftPayouts payouts,
         RiftItemRewards rewards,
-        IPlayerDeeds deeds)
+        PlayerDeeds deeds)
     {
-        // Only the rift world clears rifts, and it cannot without the progress it pays by.
-        this.RiftLedger = isRiftWorld || riftStore is not null
-            ? new RiftLedger(riftStore ?? throw new ArgumentNullException(nameof(riftStore)))
-            : null;
+        this.RiftLedger = ledger;
         _deeds = deeds;
         _rewards = rewards;
         _payouts = payouts;
@@ -125,7 +126,8 @@ internal sealed class RiftService
         _clock = clock;
         _characters = characters;
         _bags = bags;
-        _fates = fates;
+        _revival = revival;
+        _aggro = aggro;
         _notices = notices;
     }
 
@@ -361,7 +363,7 @@ internal sealed class RiftService
         victim.IsPendingJump = false;
         victim.HasPendingAttack = false;
         victim.PendingPickupLootId = 0UL;
-        _fates.DropAggro(victim.Entity, _simulation.Entities.GetTransform(victim.Entity).Position);
+        _aggro.Drop(victim.Entity, _simulation.Entities.GetTransform(victim.Entity).Position);
         _statusEffects.Clear(victim.Entity);
         victim.IsStatsDirty = true;
     }
@@ -371,7 +373,7 @@ internal sealed class RiftService
     {
         if (state.IsDead)
         {
-            _fates.Respawn(state, teleportToSanctuary: false);
+            _revival.Revive(state, teleportToSanctuary: false);
         }
 
         HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
@@ -609,7 +611,7 @@ internal sealed class RiftService
             member.LastHealth = -1f;
             if (state.IsDead)
             {
-                _fates.Respawn(state, teleportToSanctuary: false);
+                _revival.Revive(state, teleportToSanctuary: false);
             }
         }
         else if (member.RespawnTick != 0UL)
@@ -620,7 +622,7 @@ internal sealed class RiftService
                 member.LastHealth = -1f;
                 if (state.IsDead)
                 {
-                    _fates.Respawn(state, teleportToSanctuary: false);
+                    _revival.Revive(state, teleportToSanctuary: false);
                 }
             }
             else if (!state.IsDead)
@@ -659,13 +661,13 @@ internal sealed class RiftService
             float reach = RiftRules.ExplosionTiles * _tileSize;
             if (Vector2.DistanceSquared(position, run.Blasts[i]) <= reach * reach)
             {
-                this.HurtInRiftLocked(state, RiftRules.ExplosionShare, position);
+                this.HurtInRiftLocked(state, RiftRules.ExplosionShare);
             }
         }
 
         if (second && !state.IsDead && run.Has(RiftModifier.ToxicFloor) && this.IsInRiftPool(run, position))
         {
-            this.HurtInRiftLocked(state, RiftRules.PoolShare, position);
+            this.HurtInRiftLocked(state, RiftRules.PoolShare);
         }
 
         member.LastHealth = _simulation.Entities.GetHealth(state.Entity).Current;
@@ -687,7 +689,7 @@ internal sealed class RiftService
         return false;
     }
 
-    private void HurtInRiftLocked(PlayerState victim, float share, Vector2 position)
+    private void HurtInRiftLocked(PlayerState victim, float share)
     {
         if (victim.IsGodMode || victim.IsCreative)
         {
@@ -700,7 +702,12 @@ internal sealed class RiftService
         float left = hp.Current - (hp.Max * share);
         if (left <= 0f)
         {
-            _fates.Kill(victim, 0UL, position, DeathCause.Unknown);
+            // The rift's own pool: the member is laid down as a death in the rift is.
+            if (!victim.IsDead)
+            {
+                this.DieInRiftLocked(victim);
+            }
+
             return;
         }
 

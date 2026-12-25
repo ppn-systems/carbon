@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Monsters;
 using Carbon.Creatures;
 using Carbon.Simulation.World;
 using System;
@@ -15,7 +16,6 @@ using Carbon.Simulation.ECS;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Arenas;
 
@@ -32,7 +32,7 @@ internal sealed class ArenaGrounds
     private readonly float _tileSize;
     private readonly uint _monsterLayer;
     private readonly uint _playerLayer;
-    private readonly IMonsterBinding _monsters;
+    private readonly MonsterSpawnService _monsters;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly List<ulong> _sweepScratch = new(16);
     private readonly HashSet<ulong> _sentOut = new();
@@ -50,7 +50,7 @@ internal sealed class ArenaGrounds
         float tileSize,
         uint monsterLayer,
         uint playerLayer,
-        IMonsterBinding monsters)
+        MonsterSpawnService monsters)
     {
         _actorsByNetworkId = actorsByNetworkId;
         _simulation = simulation;
@@ -64,7 +64,7 @@ internal sealed class ArenaGrounds
 
     public void SetReturnCallback(Func<ulong, Task> callback) => _returnCallback = callback;
 
-    public void BindSpawned() => _monsters.BindSpawnedMonsters();
+    public void BindSpawned() => _monsters.BindSpawned();
 
     /// <summary>Queues the move home of a player who is done here, once.</summary>
     /// <returns>Whether this call queued it.</returns>

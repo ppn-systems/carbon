@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.Duels;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -28,7 +29,7 @@ public sealed class DuelClientTests
     [Fact]
     public void ARefusal_LeavesTheDuelOnScreen_AndItsEndTakesItAway()
     {
-        DuelSession session = new(static () => null);
+        DuelSession session = new(Outbox.Offline);
         using DuelStatus fighting = new() { Phase = DuelPhase.Fighting, OpponentNetworkId = 7UL, Radius = 384f, TimeLeftMs = 1_000U };
         using DuelStatus refused = new() { Phase = DuelPhase.Ended, Result = DuelResult.Busy, OpponentNetworkId = 9UL };
         using DuelStatus won = new() { Phase = DuelPhase.Ended, Result = DuelResult.Victory, OpponentNetworkId = 7UL, Radius = 384f };

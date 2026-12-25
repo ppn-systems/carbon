@@ -24,30 +24,32 @@ public sealed class SharedVectorArtFlowTests
     {
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        using MenuFlow flow = new(
-            session,
-            new DesktopOptions(),
-            new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(),
-            ServerDirectory.FromIni(null, "127.0.0.1", 7777));
-        IVectorArtLibrary? first = flow.GetOrLoadVectorArt();
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = session,
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+        }.Build();
+        IVectorArtLibrary? first = flow.Mods.VectorArt.Value;
 
         // What signing in to a server without art mods does.
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
-        flow.PollModAssetRefresh().Should().BeTrue();
+        flow.Mods.PollModAssetRefresh().Should().BeTrue();
 
-        flow.GetOrLoadVectorArt().Should().BeSameAs(first);
+        flow.Mods.VectorArt.Value.Should().BeSameAs(first);
 
         session.RaiseServerModAssets(new SyncedServerModAssets(1, [], null, ["no-such-art-directory"], [], [], []));
-        flow.PollModAssetRefresh().Should().BeTrue();
+        flow.Mods.PollModAssetRefresh().Should().BeTrue();
 
-        IVectorArtLibrary? modded = flow.GetOrLoadVectorArt();
+        IVectorArtLibrary? modded = flow.Mods.VectorArt.Value;
         modded.Should().NotBeSameAs(first);
 
         // Leaving that server takes the overlay away again, which is also a new version.
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
-        flow.PollModAssetRefresh().Should().BeTrue();
+        flow.Mods.PollModAssetRefresh().Should().BeTrue();
 
-        flow.GetOrLoadVectorArt().Should().NotBeSameAs(modded);
+        flow.Mods.VectorArt.Value.Should().NotBeSameAs(modded);
     }
 }

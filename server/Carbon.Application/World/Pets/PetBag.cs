@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -11,10 +10,10 @@ namespace Carbon.Application.World.Pets;
 /// <summary>What pets take out of their owner's bag: taming bait and food. Call under the world lock.</summary>
 internal sealed class PetBag
 {
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly OutboundTickBuffer _outbound;
 
-    public PetBag(IBagLocks bags, OutboundTickBuffer outbound)
+    public PetBag(BagLocks bags, OutboundTickBuffer outbound)
     {
         _bags = bags;
         _outbound = outbound;

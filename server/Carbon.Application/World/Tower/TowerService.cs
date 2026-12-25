@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Replication;
@@ -47,7 +48,7 @@ namespace Carbon.Application.World.Tower;
 internal sealed class TowerService
 {
     private readonly TowerRun?[] _towerRuns = new TowerRun?[TowerArenaLayout.ArenaCount];
-    private readonly Dictionary<Guid, int> _unsavedTowerBest = new();
+    private readonly TowerBests _bests;
     private ulong _towerRunOrdinal;
     private readonly ConcurrentQueue<PendingTowerPayment> _towerPayments = new();
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
@@ -69,8 +70,8 @@ internal sealed class TowerService
     private readonly ArenaGrounds _grounds;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
 
     public TowerService(
         Lock gate,
@@ -85,14 +86,15 @@ internal sealed class TowerService
         TimeProvider time,
         ILogger logger,
         ITowerStore? towerStore,
+        TowerBests bests,
         bool isTowerWorld,
         float tileSize,
         ushort tickRate,
         ArenaGrounds grounds,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
-        IPlayerDeeds deeds)
+        BagLocks bags,
+        PlayerDeeds deeds)
     {
         _gate = gate;
         _players = players;
@@ -106,6 +108,7 @@ internal sealed class TowerService
         _time = time;
         _logger = logger;
         _towerStore = towerStore;
+        _bests = bests;
         _isTowerWorld = isTowerWorld;
         _tileSize = tileSize;
         _tickRate = tickRate;
@@ -115,9 +118,6 @@ internal sealed class TowerService
         _bags = bags;
         _deeds = deeds;
     }
-
-    /// <summary>Gets whether tower progress is kept at all.</summary>
-    public bool HasStore => _towerStore is not null;
 
     /// <summary>Gets whether the character has a run here, connected or not.</summary>
     public bool HasTowerRun(Guid characterId)
@@ -485,69 +485,9 @@ internal sealed class TowerService
 
     private void RecordTowerBestLocked(Guid characterId, int floor)
     {
-        _unsavedTowerBest[characterId] = Math.Max(floor, _unsavedTowerBest.GetValueOrDefault(characterId));
+        _bests.NoteLocked(characterId, floor);
         _grounds.RequestProgressSave();
         _deeds.ReachCounter(characterId, AchievementCounter.TowerFloor, (uint)Math.Max(0, floor));
-    }
-
-    public async Task SaveTowerBestAsync(CancellationToken ct)
-    {
-        if (_towerStore is not { } store)
-        {
-            return;
-        }
-
-        KeyValuePair<Guid, int>[] rows;
-        lock (_gate)
-        {
-            if (_unsavedTowerBest.Count == 0)
-            {
-                return;
-            }
-
-            rows = [.. _unsavedTowerBest];
-        }
-
-        foreach ((Guid characterId, int floor) in rows)
-        {
-            try
-            {
-                await store.SaveHighestFloorAsync(characterId, floor, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                // Kept in memory; the next flush tries again.
-                if (_logger.IsEnabled(LogLevel.Warning))
-                {
-                    _logger.LogWarning(ex, "Tower progress was not saved.");
-                }
-
-                continue;
-            }
-
-            lock (_gate)
-            {
-                if (_unsavedTowerBest.GetValueOrDefault(characterId) == floor)
-                {
-                    _ = _unsavedTowerBest.Remove(characterId);
-                }
-            }
-        }
-    }
-
-    /// <summary>Loads the character's progress, including a floor cleared here that is not stored yet.</summary>
-    public async Task<TowerProgressRecord> LoadTowerProgressAsync(Guid characterId, int unsavedBest)
-    {
-        TowerProgressRecord row = await _towerStore!.LoadAsync(characterId).ConfigureAwait(false);
-        return row with { HighestFloor = Math.Max(row.HighestFloor, unsavedBest) };
-    }
-
-    public int GetUnsavedTowerBest(Guid characterId)
-    {
-        lock (_gate)
-        {
-            return _unsavedTowerBest.GetValueOrDefault(characterId);
-        }
     }
 
     /// <summary>Checks that the player is alive and next to the Tower Keeper of this world.</summary>
@@ -598,7 +538,7 @@ internal sealed class TowerService
         TowerProgressRecord row;
         try
         {
-            row = await this.LoadTowerProgressAsync(characterId, unsavedBest).ConfigureAwait(false);
+            row = await _bests.LoadAsync(characterId, unsavedBest).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -678,7 +618,7 @@ internal sealed class TowerService
         TowerProgressRecord row;
         try
         {
-            row = await this.LoadTowerProgressAsync(characterId, unsavedBest).ConfigureAwait(false);
+            row = await _bests.LoadAsync(characterId, unsavedBest).ConfigureAwait(false);
             if (row.HighestFloor < floor)
             {
                 return Refuse(TowerError.NotReached);

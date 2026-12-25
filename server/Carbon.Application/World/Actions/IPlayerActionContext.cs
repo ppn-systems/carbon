@@ -13,7 +13,7 @@ using Carbon.Progression.Skills;
 namespace Carbon.Application.World.Actions;
 
 /// <summary>World-side effects of a player action that belong to other parts of the world.</summary>
-internal interface IPlayerActionContext : ICharacterChanges, IWornGear
+internal interface IPlayerActionContext : ICharacterChanges
 {
     /// <summary>Stands a resting player up.</summary>
     void Wake(PlayerState state);

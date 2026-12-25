@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -40,7 +41,7 @@ internal sealed class ForgeEnhancementService
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
     private readonly PowerAwardService _power;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
 
     /// <summary>Initializes a new instance of the <see cref="ForgeEnhancementService"/> class.</summary>
     public ForgeEnhancementService(
@@ -57,7 +58,7 @@ internal sealed class ForgeEnhancementService
         ICharacterChanges changes,
         IWorldClock clock,
         PowerAwardService power,
-        IPlayerDeeds deeds)
+        PlayerDeeds deeds)
     {
         _gate = gate;
         _players = players;

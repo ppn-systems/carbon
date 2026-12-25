@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Rift;
 /// progress which earned it is stored.
 /// </summary>
 internal sealed class RiftItemRewards(
-    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, IBagLocks bags)
+    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, BagLocks bags)
 {
     private readonly Lock _lettersGate = new();
     private List<RiftLetter> _letters = [];

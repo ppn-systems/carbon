@@ -14,6 +14,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
@@ -49,8 +50,8 @@ public sealed class ArrivalPresentationTests
         using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         using EntitySpawn resident = Spawn(Id + 1, ActorVisualEffectMask.None);
 
-        session.OnEntitySpawn(newcomer);
-        session.OnEntitySpawn(resident);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(resident);
         session.AdvanceRemoteEntityPresentation(0.1f);
 
         View(session, Id).ArrivalSeconds.Should().BeApproximately(0.1f, 1e-4f);
@@ -63,10 +64,10 @@ public sealed class ArrivalPresentationTests
     {
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
-        session.OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
         session.AdvanceRemoteEntityPresentation(0.3f);
 
-        session.OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
 
         View(session, Id).ArrivalSeconds.Should().BeApproximately(0.3f, 1e-4f);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -80,10 +81,10 @@ public sealed class ArrivalPresentationTests
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving, rank);
         using EntitySpawn done = Spawn(Id, ActorVisualEffectMask.None, rank);
-        session.OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
         session.AdvanceRemoteEntityPresentation(0.2f);
 
-        session.OnEntitySpawn(done);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(done);
 
         float duration = MonsterArrival.SecondsOf((MonsterRank)rank);
         View(session, Id).ArrivalSeconds.Should().BeApproximately(duration - ArrivalBeats.CatchUpSeconds, 1e-4f);
@@ -101,12 +102,12 @@ public sealed class ArrivalPresentationTests
         resident.PositionX = 96f;
         resident.PositionY = 0f;
 
-        session.OnEntitySpawn(newcomer);
-        session.OnEntitySpawn(resident);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(resident);
         Vector2 toPlayer = Vector2.Normalize(session.LocalPlayerInterpolatedPosition - new Vector2(96f, 0f));
         View(session, Id).FacingDirection.Should().Be(toPlayer);
         View(session, Id + 1).FacingDirection.Should().Be(new Vector2(0f, 1f));
-        session.OnEntitySpawn(newcomer);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
 
         View(session, Id).FacingDirection.Should().Be(toPlayer);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -127,11 +128,11 @@ public sealed class ArrivalPresentationTests
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
         using EntitySpawn boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
-        session.OnEntitySpawn(ordinary);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(ordinary);
         session.AdvanceRemoteEntityPresentation(0.1f);
         RunCardFold.IsFolded(session).Should().BeFalse("only a boss folds it");
 
-        session.OnEntitySpawn(boss);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(boss);
         session.AdvanceRemoteEntityPresentation(0.1f);
         RunCardFold.IsFolded(session).Should().BeTrue();
         session.AdvanceRemoteEntityPresentation(MonsterArrival.BossSeconds);
@@ -162,7 +163,7 @@ public sealed class ArrivalPresentationTests
         string broken = Path.Combine(Path.GetTempPath(), $"broken_{Guid.NewGuid():N}.cvg.json");
         File.WriteAllText(broken, File.ReadAllText(source).Replace("\"gather\"", "\"teleport\"", StringComparison.Ordinal));
 
-        Action compile = () => CvgBlueprintCompiler.CompileRig(broken, "Slime", 1, "#ffffff");
+        Action compile = () => RigCompiler.Compile(broken, "Slime", 1, "#ffffff");
 
         compile.Should().Throw<InvalidDataException>().WithMessage($"*teleport*{Path.GetFileName(broken)}*");
         File.Delete(broken);
