@@ -37,7 +37,7 @@ public sealed class PetBehaviourTests
         f.MoveHero(far);
         f.Step(3);
 
-        Vector2.Distance(f.Position(f.Hero.Companion.Entity), far).Should().BeLessThan(40f);
+        Vector2.Distance(f.Position(f.Hero.Companion.Body.Entity), far).Should().BeLessThan(40f);
     }
 
     [Theory]
@@ -56,11 +56,10 @@ public sealed class PetBehaviourTests
             f.World.Chunks.Buildings.ForcePlaceStructure(x + 1, y + dy, StructureKind.WoodWall);
         }
 
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
 
         // Put the pet beside the monster: only the owner's sight of it decides now, not the pet's way there.
-        f.World.Simulation.Entities.SetTransform(f.Hero.Companion.Entity, new Transform2D(f.Position(target) - new Vector2(16f, 0f)));
+        f.World.Simulation.Entities.SetTransform(f.Hero.Companion.Body.Entity, new Transform2D(f.Position(target) - new Vector2(16f, 0f)));
         f.Step(6 * TickRate);
 
         f.Sink.CombatHits.Any(h => h.DefenderNetworkId == f.NetworkId(target)).Should().Be(!wall);
@@ -81,8 +80,7 @@ public sealed class PetBehaviourTests
         hero.Pets.TryChoose(0).Should().BeTrue();
         f.Step(1);
         Entity target = boss ? f.World.WorldBoss.WorldBossEntity : Golem(f.World, f.World.Simulation.Entities.GetTransform(hero.Entity).Position + new Vector2(32f, 0f));
-        hero.Companion.OwnerTarget = target;
-        hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
         float before = f.World.Simulation.Entities.GetHealth(target).Current;
 
         f.Step(3 * TickRate);
@@ -145,8 +143,7 @@ public sealed class PetBehaviourTests
         pet.Health.Should().BeApproximately(0.5f + (3f / 60f), 0.0001f);
 
         Entity target = f.SpawnMonster("wild_slime", health: 1f, maxHealth: 1f);
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
         f.Step(3 * TickRate);
         f.Sink.CombatHits.Should().BeEmpty();
         f.Attack(1);
@@ -174,8 +171,7 @@ public sealed class PetBehaviourTests
         f.Step(1);
         foreach (PlayerState hero in heroes)
         {
-            hero.Companion.OwnerTarget = f.World.WorldBoss.WorldBossEntity;
-            hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+            hero.Companion.Aim.NoteStruck(f.World.WorldBoss.WorldBossEntity, ulong.MaxValue);
         }
 
         f.Step(5 * TickRate);
@@ -190,8 +186,8 @@ public sealed class PetBehaviourTests
     {
         PetWorldFixture f = new();
         _ = f.GivePet();
-        Entity pet = f.Hero.Companion.Entity;
-        ulong id = f.Hero.Companion.NetworkId;
+        Entity pet = f.Hero.Companion.Body.Entity;
+        ulong id = f.Hero.Companion.Body.NetworkId;
         WorldProbe.Pets(f.World).TryResolvePetIdentity(id, out _).Should().BeTrue();
 
         f.World.LeaveWorld(Conn).Should().BeTrue();

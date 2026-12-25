@@ -200,8 +200,7 @@ public sealed partial class WorldMessageStreamTests
                 step(3);
                 this.Strike(world, Hero, Spawn("wild_slime", 1f), step);
                 Entity weak = Spawn("wild_slime", 1f, max: 1f);
-                hero.Companion.OwnerTarget = weak;
-                hero.Companion.OwnerTargetUntil = world.CurrentTick + (20 * TickRate);
+                hero.Companion.Aim.NoteStruck(weak, world.CurrentTick + (20 * TickRate));
                 step(5 * TickRate);
                 Gone(weak);
                 Move(world, hero.Entity, stand + new Vector2(12f * 32f, 0f));
@@ -230,10 +229,9 @@ public sealed partial class WorldMessageStreamTests
             WorldProbe.SetPet(hero.Pets[0], fullness: 80f);
             WorldProbe.SetPet(hero.Pets[0], health: 0.01f);
             Entity brute = Spawn("rock_golem", 1f, max: 100_000f);
-            for (int i = 0; i < 30 * TickRate && hero.Companion.Presence != PetPresence.KnockedOut; i++)
+            for (int i = 0; i < 30 * TickRate && hero.Companion.News.Presence != PetPresence.KnockedOut; i++)
             {
-                hero.Companion.OwnerTarget = brute;
-                hero.Companion.OwnerTargetUntil = world.CurrentTick + TickRate;
+                hero.Companion.Aim.NoteStruck(brute, world.CurrentTick + TickRate);
                 step(1);
             }
 

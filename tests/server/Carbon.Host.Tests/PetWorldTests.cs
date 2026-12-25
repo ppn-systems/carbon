@@ -63,8 +63,8 @@ public sealed class PetWorldTests
 
         _ = f.GivePet();
 
-        f.Hero.Companion.Spawned.Should().NotBeNull();
-        f.World.Simulation.Entities.HasComponent<AiBrainComponent>(f.Hero.Companion.Entity).Should().BeFalse(
+        f.Hero.Companion.Body.Record.Should().NotBeNull();
+        f.World.Simulation.Entities.HasComponent<AiBrainComponent>(f.Hero.Companion.Body.Entity).Should().BeFalse(
             "a pet is stepped by the world on every tick, not by the AI system (ADR-112 D3)");
     }
 
@@ -158,8 +158,7 @@ public sealed class PetWorldTests
         PetWorldFixture f = new();
         _ = f.GivePet();
         Entity target = f.SpawnMonster("frost_wolf", health: 1f, maxHealth: 40f);
-        f.Hero.Companion.Attacker = target;
-        f.Hero.Companion.AttackerUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteAttacker(target, ulong.MaxValue);
         f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.5f, 40f));
 
         f.Step(6 * TickRate);
@@ -173,8 +172,7 @@ public sealed class PetWorldTests
         PetWorldFixture f = new();
         PetRecord pet = f.GivePet();
         Entity target = f.SpawnMonster("wild_slime", health: 1f, maxHealth: 40f);
-        f.Hero.Companion.Attacker = target;
-        f.Hero.Companion.AttackerUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteAttacker(target, ulong.MaxValue);
         f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.5f, 40f));
         ulong power = f.Hero.Power;
 
@@ -192,8 +190,7 @@ public sealed class PetWorldTests
         PetWorldFixture f = new();
         _ = f.GivePet();
         Entity target = f.SpawnMonster("rock_golem", health: 1f, tiles: 8f, maxHealth: 1000f);
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
 
         f.Step(6 * TickRate);
 
@@ -207,11 +204,10 @@ public sealed class PetWorldTests
         PetRecord pet = f.GivePet();
         WorldProbe.SetPet(pet, fullness: 0f);
         Entity target = f.SpawnMonster("rock_golem", health: 1f, maxHealth: 1000f);
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
         f.Step(3 * TickRate);
         f.Sink.CombatHits.Should().BeEmpty();
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Following);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Following);
 
         uint wheat = f.Economy.ItemRules.ItemCatalog.ResolveId("wheat");
         f.Hero.Inventory.SetSlot(3, new ItemSlot(wheat, 2));
@@ -301,8 +297,7 @@ public sealed class PetWorldTests
         Entity target = f.SpawnMonster(QuestCatalog.Embedded[quest].Target, health: 1f, maxHealth: 1f);
         f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.001f, 100f));
         f.Hero.Quest = QuestWorldFixture.QuestAt(quest);
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
 
         f.Step(5 * TickRate);
 
@@ -321,8 +316,7 @@ public sealed class PetWorldTests
         hero.Pets.TryAdd(123).Should().BeTrue("the boar draws monsters away");
         hero.Pets.TryChoose(0).Should().BeTrue();
         f.Step(1);
-        hero.Companion.OwnerTarget = f.World.WorldBoss.WorldBossEntity;
-        hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        hero.Companion.Aim.NoteStruck(f.World.WorldBoss.WorldBossEntity, ulong.MaxValue);
         float before = f.BossHealth;
 
         f.Step(5 * 30);
@@ -331,7 +325,7 @@ public sealed class PetWorldTests
         share.Damage.Should().BeGreaterThan(0f).And.BeApproximately(before - f.BossHealth, 0.5f);
         share.Hits.Should().Be(0, "a bite is not one of the owner's blows");
         hero.Pets[0].Health.Should().Be(1f);
-        hero.Companion.Distracted.IsValid.Should().BeFalse();
+        hero.Companion.Hold.Monster.IsValid.Should().BeFalse();
     }
 
     [Fact]
@@ -344,11 +338,11 @@ public sealed class PetWorldTests
         f.Hero.Inventory.SetSlot(5, new ItemSlot(horse, 1, InstanceId: 9, Durability: def!.MaxDurability));
         f.World.TrySelectHotbarSlot(Conn, 5).Should().Be(OpStatus.Ok);
         f.Step(2);
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Hidden);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Hidden);
 
         f.World.TrySelectHotbarSlot(Conn, 1).Should().Be(OpStatus.Ok);
         f.Step(2);
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Following);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Following);
     }
 
     [Fact]
@@ -374,9 +368,9 @@ public sealed class PetWorldTests
         _ = f.GivePet();
         f.EnterOther();
         f.Step(2 * TickRate);
-        ulong petId = f.Hero.Companion.NetworkId;
-        Vector2 at = f.Position(f.Hero.Companion.Entity);
-        float health = f.World.Simulation.Entities.GetHealth(f.Hero.Companion.Entity).Current;
+        ulong petId = f.Hero.Companion.Body.NetworkId;
+        Vector2 at = f.Position(f.Hero.Companion.Body.Entity);
+        float health = f.World.Simulation.Entities.GetHealth(f.Hero.Companion.Body.Entity).Current;
 
         foreach (ulong conn in new[] { Conn, Other })
         {
@@ -386,7 +380,7 @@ public sealed class PetWorldTests
         f.Step(TickRate);
 
         f.Sink.CombatHits.Should().NotContain(h => h.DefenderNetworkId == petId);
-        f.World.Simulation.Entities.GetHealth(f.Hero.Companion.Entity).Current.Should().Be(health);
+        f.World.Simulation.Entities.GetHealth(f.Hero.Companion.Body.Entity).Current.Should().Be(health);
     }
 
     [Fact]
@@ -404,12 +398,12 @@ public sealed class PetWorldTests
         _ = f.World.Duels.SubmitDuelCommandAsync(Other, DuelAction.Accept, f.HeroNetworkId).AsTask();
         f.Step(2);
 
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Hidden);
-        f.Hero.Companion.Spawned.Should().BeNull();
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Hidden);
+        f.Hero.Companion.Body.Record.Should().BeNull();
 
         _ = f.World.Duels.SubmitDuelCommandAsync(Conn, DuelAction.Forfeit, otherId).AsTask();
         f.Step(2);
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Following);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Following);
     }
 
     [Theory]
@@ -429,10 +423,10 @@ public sealed class PetWorldTests
         f.MoveHeroToDeepWater();
         f.Step(2);
 
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Hidden);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Hidden);
         f.MoveHero(land);
         f.Step(2);
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Following);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Following);
     }
 
     [Fact]
@@ -442,8 +436,8 @@ public sealed class PetWorldTests
         _ = f.GivePet();
         f.Step(2);
 
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Hidden);
-        f.Hero.Companion.Spawned.Should().BeNull();
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Hidden);
+        f.Hero.Companion.Body.Record.Should().BeNull();
     }
 
     [Fact]
@@ -453,25 +447,24 @@ public sealed class PetWorldTests
         PetRecord pet = f.GivePet();
         WorldProbe.SetPet(pet, health: 0.01f);
         Entity target = f.SpawnMonster("rock_golem", health: 1f, maxHealth: 100_000f);
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
-        for (int i = 0; i < 20 * TickRate && f.Hero.Companion.Presence != PetPresence.KnockedOut; i++)
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
+        for (int i = 0; i < 20 * TickRate && f.Hero.Companion.News.Presence != PetPresence.KnockedOut; i++)
         {
             f.Step(1);
         }
 
-        f.Hero.Companion.Presence.Should().Be(PetPresence.KnockedOut);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.KnockedOut);
         f.World.Simulation.DespawnEntity(target);
 
         CharacterRecord saved = f.Relog();
         saved.Pets.Should().NotBeNull();
         f.Time.Now += TimeSpan.FromSeconds(179);
         f.Step(2);
-        f.Hero.Companion.Presence.Should().Be(PetPresence.KnockedOut);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.KnockedOut);
 
         f.Time.Now += TimeSpan.FromSeconds(2);
         f.Step(2);
-        f.Hero.Companion.Presence.Should().Be(PetPresence.Following);
+        f.Hero.Companion.News.Presence.Should().Be(PetPresence.Following);
         f.LastStatus.Slots[0].Health.Should().Be(100);
     }
 
@@ -481,15 +474,14 @@ public sealed class PetWorldTests
         PetWorldFixture f = new();
         _ = f.GivePet(species: 118);
         Entity target = f.SpawnMonster("rock_golem", health: 1f, maxHealth: 100_000f);
-        f.Hero.Companion.OwnerTarget = target;
-        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
-        for (int i = 0; i < 3 * TickRate && !f.Hero.Companion.Distracted.IsValid; i++)
+        f.Hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
+        for (int i = 0; i < 3 * TickRate && !f.Hero.Companion.Hold.Monster.IsValid; i++)
         {
             f.Step(1);
         }
 
-        Entity petEntity = f.Hero.Companion.Entity;
-        f.Hero.Companion.Distracted.Should().Be(target);
+        Entity petEntity = f.Hero.Companion.Body.Entity;
+        f.Hero.Companion.Hold.Monster.Should().Be(target);
         f.Step((2 * TickRate) + 2);
 
         f.World.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(target, out ThreatTable? threats).Should().BeTrue();
@@ -506,7 +498,7 @@ public sealed class PetWorldTests
         f.World.TryPetCommand(Conn, PetAction.Dismiss, 0, 0).Should().Be(OpStatus.Ok);
         f.Step(1);
         f.LastStatus.Presence.Should().Be(PetPresence.None);
-        f.Hero.Companion.Spawned.Should().BeNull();
+        f.Hero.Companion.Body.Record.Should().BeNull();
         f.World.TryPetCommand(Conn, PetAction.Release, 0, 0).Should().Be(OpStatus.Ok);
         f.Step(1);
         f.LastStatus.Result.Should().Be(PetResult.Released);

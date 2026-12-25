@@ -1282,7 +1282,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / this.TileSize));
             state.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / this.TileSize));
             state.IsStatsDirty = true;
-            state.Companion.IsDirty = !state.Pets.IsEmpty;
+            state.Companion.News.Restate(!state.Pets.IsEmpty);
             _commerce.QueueWalletSync(state);
             this.EnterQuestLocked(state);
             _shrines.SendSnapshotLocked(state);
