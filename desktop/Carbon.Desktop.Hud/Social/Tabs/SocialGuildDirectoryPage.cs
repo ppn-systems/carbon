@@ -38,9 +38,24 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
     private readonly CachedLabel<(string Tag, string Name)> _detailTitle = new();
     private readonly CachedLabel<(byte Members, byte Max, byte Online, ulong Power, ulong Average, long Created, int Version)> _detailStats = new();
 
+    // Apply, cancel and full are one button, and the guild it is about can change under it.
+    private readonly UiChangeGuard<(string Tag, bool Applied, bool Full)> _apply = new();
+
     public SocialList List { get; } = new();
 
-    public void Reset() => this.List.Reset();
+    public void Reset()
+    {
+        this.List.Reset();
+        _apply.Forget();
+    }
+
+    public void Observe(in SocialFrame frame)
+    {
+        if (this.TryGetChosen(frame.Snapshot, frame.State, out GuildDirectoryEntry chosen))
+        {
+            _apply.Show(MeaningOfApply(frame.Snapshot, in chosen), frame.Seconds);
+        }
+    }
 
     public bool Click(in SocialFrame frame, in RectangleF content, Vector2 mouse)
     {
@@ -79,12 +94,18 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
         if (this.List.Rows(layout.List, directory.Entries.Count).TryHit(mouse, out int index))
         {
             state.SelectedDirectoryTag = directory.Entries[index].Tag;
+            _apply.Forget();
             return true;
         }
 
         if (!layout.Apply.Contains(mouse) || !this.TryGetChosen(frame.Snapshot, state, out GuildDirectoryEntry chosen))
         {
             return false;
+        }
+
+        if (!_apply.Takes(MeaningOfApply(frame.Snapshot, in chosen), frame.Seconds))
+        {
+            return true;
         }
 
         if (frame.Snapshot.HasAppliedTo(chosen.Tag))
@@ -178,6 +199,9 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
             layout.Total.Y + 6f, layout.Total.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
         this.DrawChosen(spriteBatch, fonts, in frame, in layout);
     }
+
+    private static (string Tag, bool Applied, bool Full) MeaningOfApply(SocialSnapshot snapshot, in GuildDirectoryEntry entry) =>
+        (entry.Tag, snapshot.HasAppliedTo(entry.Tag), entry.MemberCount >= entry.MaxMembers);
 
     private static int Pages(GuildDirectorySnapshot directory) =>
         Math.Max(1, (directory.TotalGuilds + SocialLimits.GuildDirectoryPageSize - 1) / SocialLimits.GuildDirectoryPageSize);

@@ -35,6 +35,7 @@ internal sealed class SocketPanel
     private readonly string[] _socketText = [string.Empty, string.Empty];
     private readonly int[] _owned = new int[Gem.MaxCode + 1];
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private readonly UiChangeGuard<SocketAction> _guard = new();
     private int _socket;
     private Gem _gem;
     private ViewKey _key;
@@ -67,6 +68,16 @@ internal sealed class SocketPanel
         }
     }
 
+    /// <summary>Takes what the action button means at <paramref name="now"/>, in the window's seconds.</summary>
+    public void Observe(IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot, double now)
+    {
+        this.Refresh(inventory, economy, targetSlot);
+        _guard.Show(_state.Action, now);
+    }
+
+    /// <summary>Takes a change of the button the player made: another piece, another tab, a new opening.</summary>
+    public void Forget() => _guard.Forget();
+
     /// <summary>Gets whether the action button is drawn enabled for the piece in <paramref name="targetSlot"/>.</summary>
     internal bool CanAct(IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot)
     {
@@ -78,7 +89,7 @@ internal sealed class SocketPanel
     /// Handles a click in the detail column. A socket or gem pick is consumed; the action button fills
     /// <paramref name="request"/> when the action can run.
     /// </summary>
-    public bool HandleClick(Vector2 mouse, float ox, float oy, IWorldReadModel world, int targetSlot, out SocketRequest request)
+    public bool HandleClick(Vector2 mouse, float ox, float oy, IWorldReadModel world, int targetSlot, double now, out SocketRequest request)
     {
         ArgumentNullException.ThrowIfNull(world);
         request = default;
@@ -88,6 +99,7 @@ internal sealed class SocketPanel
             if (SocketLayout.SocketRect(ox, oy, i).Contains(mouse))
             {
                 _socket = i;
+                _guard.Forget();
                 return true;
             }
         }
@@ -99,6 +111,7 @@ internal sealed class SocketPanel
                 if (SocketLayout.GemRect(ox, oy, new Gem(code)).Contains(mouse))
                 {
                     _gem = new Gem(code);
+                    _guard.Forget();
                     return true;
                 }
             }
@@ -109,7 +122,8 @@ internal sealed class SocketPanel
             return false;
         }
 
-        if (_state.Enabled)
+        // Set and remove are one button: a double click must not undo, and pay for, what its first half did.
+        if (_guard.Takes(_state.Action, now) && _state.Enabled)
         {
             request = new SocketRequest(_state.Action, (ushort)targetSlot, (byte)_socket, (ushort)Math.Max(0, _state.GemSlot));
         }

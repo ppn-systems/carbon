@@ -89,7 +89,7 @@ public sealed class SocialWindow : HudWindow
         long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
-        _widget.Update(social, selfName, frameDt, chatSession, localBalance);
+        _widget.Update(social, _surface.State.Chat, selfName, frameDt, chatSession, localBalance);
 
         SocialSnapshot snapshot = social.Snapshot;
         _surface.State.Chat.InGuild = snapshot.InGuild;
