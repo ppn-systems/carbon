@@ -18,179 +18,147 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Characterization of which open modal wins when several are open at once (written against the separate Show* flags
-/// before they became one modal set): the drawn kind, the close-button hit-test and the contains-point hit-test each
-/// keep their own priority order, and the open/close methods keep closing exactly what they closed.
+/// One window is open at a time: the one opened later takes the place of the earlier one, and Settings stands above the other.
+/// Every ordered pair says which window is drawn, takes the clicks and closes. The names are listed in the order of drawing.
 /// </summary>
 public sealed class HudModalPriorityTests : IDisposable
 {
     private const int Width = 1280;
     private const int Height = 720;
+    private const string Settings = nameof(SettingsWindow);
 
-    // Priority orders as the dispatch had them, highest first.
-    private static readonly HudModalKind[] s_drawOrder =
-        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap];
+    private static readonly string[] s_windows =
+    [
+        Settings, nameof(PlayerWindow), nameof(SkillMasterWindow), nameof(LuckyWheelWindow), nameof(TowerWindow), nameof(FestivalWindow),
+        nameof(QuestWindow), nameof(RiftWindow), nameof(WaystoneWindow), nameof(TradeWindow), nameof(RepairWindow), nameof(FurnaceWindow),
+        nameof(ChestWindow), nameof(GuildVaultWindow), nameof(AuctionWindow), nameof(MailWindow), nameof(PlayerTradeWindow),
+        nameof(ForgeWindow), nameof(SocialWindow), nameof(BountyBoardWindow), nameof(CodexWindow), nameof(PetsWindow), nameof(WorldMapWindow),
+    ];
 
-    private static readonly HudModalKind[] s_closeOrder =
-        [HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player];
+    // The windows the scene gives no input of its own: the click goes to the window.
+    private static readonly string[] s_pointerOnly =
+    [
+        nameof(SkillMasterWindow), nameof(LuckyWheelWindow), nameof(RiftWindow), nameof(WaystoneWindow), nameof(TowerWindow),
+        nameof(PetsWindow), nameof(QuestWindow), nameof(FestivalWindow), nameof(CodexWindow),
+    ];
 
-    private static readonly HudModalKind[] s_containsOrder =
-        [HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social];
-
-    private static readonly HudModalKind[] s_clickOrder =
-        [HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Tower, HudModalKind.Pets, HudModalKind.Quests, HudModalKind.Festival, HudModalKind.Codex];
-
-    private readonly HudUiState _state = new();
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudOverlayRenderer _hud = Renderer();
     private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
 
-    public HudModalPriorityTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+    private HudWindowRegistry Windows => _hud.State.Windows;
 
     public void Dispose() => _hud.Dispose();
 
-    public static TheoryData<HudModalKind> Kinds() => [.. s_drawOrder];
+    public static TheoryData<string> Names() => [.. s_windows];
 
-    public static TheoryData<HudModalKind, HudModalKind> Pairs()
+    public static TheoryData<string, string> Pairs()
     {
-        TheoryData<HudModalKind, HudModalKind> pairs = new();
-        foreach (HudModalKind a in s_drawOrder)
+        TheoryData<string, string> pairs = new();
+        foreach (string first in s_windows)
         {
-            foreach (HudModalKind b in s_drawOrder)
+            foreach (string second in s_windows.Where(name => name != first))
             {
-                if (a < b)
-                {
-                    pairs.Add(a, b);
-                }
+                pairs.Add(first, second);
             }
         }
 
         return pairs;
     }
 
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void Open_SingleKind_IsTheCurrentKindAndCountsAsActive(HudModalKind kind)
-    {
-        Open(_state, kind);
+    [Fact]
+    public void Registry_HoldsTheWindowsInTheOrderTheyAreDrawnIn() =>
+        this.Windows.All.Select(window => window.GetType().Name).Should().Equal(s_windows);
 
-        _state.HasActiveModal.Should().BeTrue();
-        _state.CurrentModalKind.Should().Be(kind);
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void Open_OneWindow_IsTheCurrentOne(string name)
+    {
+        Open(_hud, name);
+
+        this.Windows.Current.Should().BeSameAs(Window(_hud, name));
+        this.Windows.HasOpen.Should().BeTrue();
     }
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void CurrentModalKind_TwoOpen_FollowsTheDrawOrder(HudModalKind a, HudModalKind b)
+    public void Open_SecondWindow_ReplacesTheFirstUnlessSettingsStandsAbove(string first, string second)
     {
-        Open(_state, a);
-        Open(_state, b);
+        Open(_hud, first);
+        Open(_hud, second);
+        bool both = first == Settings || second == Settings;
 
-        _state.CurrentModalKind.Should().Be(Winner(s_drawOrder, a, b));
+        this.Windows.Current.Should().BeSameAs(Window(_hud, Winner(first, second)));
+        Window(_hud, second).IsOpen.Should().BeTrue();
+        Window(_hud, first).IsOpen.Should().Be(both);
+
+        this.Windows.Step(0.01f);
+
+        this.Windows.Displayed.Should().BeSameAs(this.Windows.Current, "the same window is drawn and takes the wheel");
     }
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void TryHitTestModalCloseButton_TwoOpen_AnswersLikeTheCloseOrderWinnerAlone(HudModalKind a, HudModalKind b)
+    public void HitTests_TwoOpened_AnswerLikeTheCurrentWindowAlone(string first, string second)
     {
-        Open(_state, a);
-        Open(_state, b);
-        HudModalKind winner = Winner(s_closeOrder, a, b);
+        Open(_hud, first);
+        Open(_hud, second);
+        string winner = Winner(first, second);
+        using HudOverlayRenderer alone = Renderer();
+        Open(alone, winner);
 
-        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), Single(winner));
         foreach (Vector2 point in Grid())
         {
             _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
-                alone.Input.TryHitTestModalCloseButton(point, Width, Height),
-                $"{a}+{b} at {point}: the close button belongs to {winner}");
-        }
-    }
-
-    [Theory]
-    [MemberData(nameof(Pairs))]
-    public void IsPointInActiveModal_TwoOpen_AnswersLikeTheContainsOrderWinnerAlone(HudModalKind a, HudModalKind b)
-    {
-        Open(_state, a);
-        Open(_state, b);
-        HudModalKind winner = Winner(s_containsOrder, a, b);
-
-        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), Single(winner));
-        foreach (Vector2 point in Grid())
-        {
+                alone.Input.TryHitTestModalCloseButton(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
             _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
-                alone.Input.IsPointInActiveModal(point, Width, Height),
-                $"{a}+{b} at {point}: the window under the cursor is {winner}");
+                alone.Input.IsPointInActiveModal(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
         }
     }
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void Drawn_TwoOpen_FollowsTheDrawOrder(HudModalKind a, HudModalKind b)
+    public void RouteWindowClick_TwoOpened_GoesToTheCurrentWindow(string first, string second)
     {
-        Open(_state, a);
-        Open(_state, b);
-
-        _state.StepModalTransition(0.01f);
-
-        _state.DisplayedModalKind.Should().Be(Winner(s_drawOrder, a, b), "the same window is drawn and takes the wheel");
-    }
-
-    // A pointer-only window that closes on a click beside it shows which one had the click.
-    [Theory]
-    [MemberData(nameof(Pairs))]
-    public void RouteWindowClick_TwoOpen_GoesToTheClickOrderWinner(HudModalKind a, HudModalKind b)
-    {
-        Open(_state, a);
-        Open(_state, b);
-        bool pointerOnly = s_clickOrder.Contains(a) || s_clickOrder.Contains(b);
-        HudModalKind winner = pointerOnly ? Winner(s_clickOrder, a, b) : HudModalKind.None;
+        Open(_hud, first);
+        Open(_hud, second);
 
         bool taken = _hud.Input.RouteWindowClick(
             _world, Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(),
             new Vector2(1f, 1f), leftClickPressed: true, Width, Height);
 
-        taken.Should().Be(pointerOnly);
-        foreach (HudModalKind kind in new[] { a, b })
-        {
-            if (kind != winner)
-            {
-                _state.IsOpen(kind).Should().BeTrue($"{a}+{b}: only {winner} had the click");
-            }
-        }
+        taken.Should().Be(s_pointerOnly.Contains(Winner(first, second)));
     }
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void CloseAllModals_TwoOpen_EscapeClosesBoth(HudModalKind a, HudModalKind b)
+    public void CloseAll_TwoOpened_LeavesNoneOpen(string first, string second)
     {
-        Open(_state, a);
-        Open(_state, b);
+        Open(_hud, first);
+        Open(_hud, second);
 
-        _state.CloseAllModals();
+        this.Windows.CloseAll();
 
-        _state.HasActiveModal.Should().BeFalse();
+        this.Windows.HasOpen.Should().BeFalse();
+        s_windows.Where(name => Window(_hud, name).IsOpen).Should().BeEmpty();
     }
 
     [Fact]
     public void CloseButtonAndContains_SettingsAndInventory_OnlyTheInventoryHasAWindowCloseButton()
     {
-        foreach (HudModalKind kind in new[] { HudModalKind.Settings, HudModalKind.Player })
+        foreach (string name in new[] { Settings, nameof(PlayerWindow) })
         {
-            HudUiState state = Single(kind);
-            using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-                Substitute.For<IVectorArtLibrary>(), state);
+            using HudOverlayRenderer hud = Renderer();
+            Open(hud, name);
             bool anyClose = false;
             bool anyInside = false;
             foreach (Vector2 point in Grid())
@@ -199,220 +167,119 @@ public sealed class HudModalPriorityTests : IDisposable
                 anyInside |= hud.Input.IsPointInActiveModal(point, Width, Height);
             }
 
-            anyClose.Should().Be(kind == HudModalKind.Player, $"the inventory has the shared frame's close button, settings pages close through their own ({kind})");
-            anyInside.Should().BeTrue($"{kind} covers part of the screen");
+            anyClose.Should().Be(name != Settings, $"the inventory has the shared frame's close button, settings pages close through their own ({name})");
+            anyInside.Should().BeTrue($"{name} covers part of the screen");
         }
     }
 
     [Fact]
-    public void OpenOrTogglePlayerTab_Open_ClosesEveryOtherKindIncludingFurnaceAndPlayerTrade()
+    public void OpenOrToggle_Open_ClosesSettingsAndTheWindowUnderIt()
     {
-        foreach (HudModalKind kind in s_drawOrder)
-        {
-            Open(_state, kind);
-        }
+        Open(_hud, nameof(FurnaceWindow));
+        _hud.FurnaceWindow.DragSlot = 4;
+        Open(_hud, Settings);
 
-        _state.FurnaceDragSlot = 4;
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Crafting).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Crafting).Should().BeTrue();
 
-        _state.CurrentModalKind.Should().Be(HudModalKind.Player);
-        _state.ShowForgeModal.Should().BeFalse();
-        _state.ShowSettingsModal.Should().BeFalse();
-        _state.ShowWorldMapModal.Should().BeFalse();
-        _state.Trader.Should().BeNull();
-        _state.Furnace.Should().BeNull();
-        _state.PlayerTrade.Should().BeNull();
-        _state.Repair.IsOpen.Should().BeFalse();
-        _state.FurnaceDragSlot.Should().Be(-1);
+        s_windows.Where(name => Window(_hud, name).IsOpen).Should().Equal(nameof(PlayerWindow));
+        _hud.FurnaceWindow.DragSlot.Should().Be(-1);
     }
 
     [Fact]
-    public void OpenOrTogglePlayerTab_ToggleOff_ClosesOnlyThePlayerWindowAndTrader()
+    public void OpenOrToggle_ToggleOff_LeavesSettingsAboveOpen()
     {
-        _ = _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);
-        Open(_state, HudModalKind.Trade);
-        Open(_state, HudModalKind.Furnace);
-        Open(_state, HudModalKind.PlayerTrade);
-        Open(_state, HudModalKind.Forge);
+        _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        Open(_hud, Settings);
 
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory).Should().BeTrue();
 
-        _state.ShowPlayerModal.Should().BeFalse();
-        _state.Trader.Should().BeNull();
-        _state.Furnace.Should().NotBeNull("the toggle-off path never closed the furnace");
-        _state.PlayerTrade.Should().NotBeNull("the toggle-off path never closed the player trade");
-        _state.ShowForgeModal.Should().BeTrue("the toggle-off path never closed the forge");
-        _state.CurrentModalKind.Should().Be(HudModalKind.Furnace);
-    }
-
-    [Fact]
-    public void CloseAllModals_EveryKindOpen_LeavesNoneOpen()
-    {
-        // Every value of the enum, so a kind added later must be opened by Open (it throws otherwise) and closed here.
-        HudModalKind[] kinds = [.. Enum.GetValues<HudModalKind>().Where(k => k != HudModalKind.None)];
-        foreach (HudModalKind kind in kinds)
-        {
-            Open(_state, kind);
-            _state.IsOpen(kind).Should().BeTrue($"{kind} was just opened");
-        }
-
-        _state.FurnaceDragSlot = 4;
-        _state.CloseAllModals();
-
-        kinds.Where(_state.IsOpen).Should().BeEmpty();
-        _state.HasActiveModal.Should().BeFalse();
-        _state.FurnaceDragSlot.Should().Be(-1);
-    }
-
-    [Fact]
-    public void CloseAllModals_KeepSettings_LeavesSettingsOpen()
-    {
-        Open(_state, HudModalKind.Settings);
-        Open(_state, HudModalKind.Forge);
-
-        _state.CloseAllModals(keepSettings: true);
-
-        _state.CurrentModalKind.Should().Be(HudModalKind.Settings);
-        _state.ShowForgeModal.Should().BeFalse();
+        this.Windows.Current.Should().BeSameAs(_hud.SettingsWindow);
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
     public void OpenSettings_ClosesTheRest()
     {
-        Open(_state, HudModalKind.Forge);
-        Open(_state, HudModalKind.PlayerTrade);
-        Open(_state, HudModalKind.Furnace);
+        Open(_hud, nameof(ForgeWindow));
 
-        _state.OpenSettings();
+        _hud.OpenSettings();
 
-        _state.ShowSettingsModal.Should().BeTrue();
-        _state.ShowForgeModal.Should().BeFalse();
-        _state.PlayerTrade.Should().BeNull();
-        _state.Furnace.Should().BeNull();
+        s_windows.Where(name => Window(_hud, name).IsOpen).Should().Equal(Settings);
     }
 
     [Fact]
-    public void DisplayedViews_AfterClose_ShowTheLastOpenViewWhileTheWindowFadesOut()
+    public void Displayed_AfterClose_ShowsTheLastViewWhileTheWindowFadesOut()
     {
         FurnaceView furnace = Furnace();
-        _state.Furnace = furnace;
-        _state.StepModalTransition(1f);
+        _hud.FurnaceWindow.Show(furnace);
+        this.Windows.Step(1f);
 
-        _state.Furnace = null;
-        _state.StepModalTransition(0.01f);
+        _hud.FurnaceWindow.Show(null);
+        this.Windows.Step(0.01f);
 
-        _state.HasActiveModal.Should().BeFalse();
-        _state.DisplayedModalKind.Should().Be(HudModalKind.Furnace);
-        _state.DisplayedFurnace.Should().BeSameAs(furnace);
+        this.Windows.HasOpen.Should().BeFalse();
+        this.Windows.Displayed.Should().BeSameAs(_hud.FurnaceWindow);
+        _hud.FurnaceWindow.Furnace.Should().BeNull();
+        _hud.FurnaceWindow.Displayed.Should().BeSameAs(furnace);
 
-        _state.StepModalTransition(10f);
-        _state.DisplayedFurnace.Should().BeNull("the snapshot is only drawn while the close animation plays");
+        this.Windows.Step(10f);
+        _hud.FurnaceWindow.Displayed.Should().BeNull("the snapshot is only drawn while the close animation plays");
     }
 
     [Fact]
-    public void Setters_ClearingOneKind_LeaveTheOthersOpen()
+    public void Close_TheWindowUnderSettings_LeavesSettingsOpen()
     {
-        Open(_state, HudModalKind.Trade);
-        Open(_state, HudModalKind.WorldMap);
+        Open(_hud, nameof(TradeWindow));
+        Open(_hud, Settings);
 
-        _state.Trader = null;
+        _hud.TradeWindow.Show(null);
 
-        _state.CurrentModalKind.Should().Be(HudModalKind.WorldMap);
-        _state.ShowWorldMapModal = false;
-        _state.HasActiveModal.Should().BeFalse();
-        _state.CurrentModalKind.Should().Be(HudModalKind.None);
+        this.Windows.Current.Should().BeSameAs(_hud.SettingsWindow);
+        this.Windows.Close(_hud.SettingsWindow);
+        this.Windows.HasOpen.Should().BeFalse();
     }
 
-    private static HudModalKind Winner(HudModalKind[] order, HudModalKind a, HudModalKind b)
-    {
-        int ia = Array.IndexOf(order, a);
-        int ib = Array.IndexOf(order, b);
-        return ia < 0 ? b : ib < 0 ? a : ia < ib ? a : b;
-    }
+    private static string Winner(string first, string second) => first == Settings ? first : second;
 
-    private static HudUiState Single(HudModalKind kind)
-    {
-        HudUiState state = new();
-        Open(state, kind);
-        return state;
-    }
+    private static HudOverlayRenderer Renderer() =>
+        new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
 
-    private static void Open(HudUiState state, HudModalKind kind)
+    private static HudWindow Window(HudOverlayRenderer hud, string name) =>
+        hud.State.Windows.All.Single(window => window.GetType().Name == name);
+
+    // A window that mirrors the server is opened by what it shows.
+    private static void Open(HudOverlayRenderer hud, string name)
     {
-        switch (kind)
+        switch (name)
         {
-            case HudModalKind.Settings:
-                state.ShowSettingsModal = true;
+            case nameof(TradeWindow):
+                hud.TradeWindow.Show(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false));
                 break;
-            case HudModalKind.Player:
-                state.ShowPlayerModal = true;
+            case nameof(RepairWindow):
+                hud.RepairWindow.State.Begin(RepairVenue.Blacksmith);
+                hud.State.Windows.Open(hud.RepairWindow);
                 break;
-            case HudModalKind.Quests:
-                state.ShowQuestModal = true;
+            case nameof(FurnaceWindow):
+                hud.FurnaceWindow.Show(Furnace());
                 break;
-            case HudModalKind.Tower:
-                state.ShowTowerModal = true;
+            case nameof(ChestWindow):
+                hud.ChestWindow.Show(new ChestView(0, 0, 27, new ItemSlot[27]));
                 break;
-            case HudModalKind.Rift:
-                state.ShowRiftModal = true;
+            case nameof(GuildVaultWindow):
+                hud.GuildVaultWindow.Show(new GuildVaultContents(1, 18, 0L, 0L, 10_000L, 5, new ItemSlot[54], []));
                 break;
-            case HudModalKind.Waystones:
-                state.ShowWaystoneModal = true;
+            case nameof(MailWindow):
+                hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L));
                 break;
-            case HudModalKind.Trade:
-                state.Trader = new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
+            case nameof(AuctionWindow):
+                hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
                 break;
-            case HudModalKind.Repair:
-                state.Repair.Open(RepairVenue.Blacksmith);
+            case nameof(PlayerTradeWindow):
+                hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
                 break;
-            case HudModalKind.Furnace:
-                state.Furnace = Furnace();
-                break;
-            case HudModalKind.Chest:
-                state.Chest = new ChestView(0, 0, 27, new ItemSlot[27]);
-                break;
-            case HudModalKind.GuildVault:
-                state.GuildVault = new GuildVaultContents(1, 18, 0L, 0L, 10_000L, 5, new ItemSlot[54], []);
-                break;
-            case HudModalKind.Mail:
-                state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
-                break;
-            case HudModalKind.Festival:
-                state.ShowFestivalModal = true;
-                break;
-            case HudModalKind.Auction:
-                state.Auction = new AuctionContents(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
-                break;
-            case HudModalKind.PlayerTrade:
-                state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
-                break;
-            case HudModalKind.Forge:
-                state.ShowForgeModal = true;
-                break;
-            case HudModalKind.Social:
-                state.ShowSocialModal = true;
-                break;
-            case HudModalKind.BountyBoard:
-                state.ShowBountyBoardModal = true;
-                break;
-            case HudModalKind.SkillMaster:
-                state.ShowSkillMasterModal = true;
-                break;
-            case HudModalKind.LuckyWheel:
-                state.ShowLuckyWheelModal = true;
-                break;
-            case HudModalKind.Codex:
-                state.ShowCodexModal = true;
-                break;
-            case HudModalKind.Pets:
-                state.ShowPetModal = true;
-                break;
-            case HudModalKind.WorldMap:
-                state.ShowWorldMapModal = true;
-                break;
-            case HudModalKind.None:
             default:
-                throw new ArgumentOutOfRangeException(nameof(kind));
+                hud.State.Windows.Open(Window(hud, name));
+                break;
         }
     }
 

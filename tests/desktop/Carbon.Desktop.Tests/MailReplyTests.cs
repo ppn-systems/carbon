@@ -43,32 +43,32 @@ public sealed class MailReplyTests : IDisposable
     [InlineData("Bob", "", "")]
     public void Reply_KeepsTheDraftOnlyWhenItWasNotForSomebodyElse(string draftFor, string message, string gold)
     {
-        _state.Mail = new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 0L, 60, [])], 20L, 30L, 2, 100_000L);
-        _state.MailView.Selected = 3UL;
-        _state.MailView.Recipient.SetText(draftFor);
-        _state.MailView.Message.SetText("kept");
-        _state.MailView.Gold.SetText("7");
+        _hud.MailWindow.Show(new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 0L, 60, [])], 20L, 30L, 2, 100_000L));
+        _hud.MailWindow.View.Selected = 3UL;
+        _hud.MailWindow.View.Recipient.SetText(draftFor);
+        _hud.MailWindow.View.Message.SetText("kept");
+        _hud.MailWindow.View.Gold.SetText("7");
         this.ClickReply();
 
-        _state.MailView.Tab.Should().Be(MailTab.Write);
-        _state.MailView.Recipient.Text.Should().Be("Ann");
-        _state.MailView.Message.Text.Should().Be(message);
-        _state.MailView.Gold.Text.Should().Be(gold);
+        _hud.MailWindow.View.Tab.Should().Be(MailTab.Write);
+        _hud.MailWindow.View.Recipient.Text.Should().Be("Ann");
+        _hud.MailWindow.View.Message.Text.Should().Be(message);
+        _hud.MailWindow.View.Gold.Text.Should().Be(gold);
     }
 
     [Fact]
     public void Reply_OnALetterFromTheGame_DoesNothing()
     {
-        _state.Mail = new MailContents(0, 1, [new MailEntry(3UL, true, false, string.Empty, string.Empty, 0L, 60, [])], 20L, 30L, 2, 100_000L);
-        _state.MailView.Selected = 3UL;
-        _state.MailView.Recipient.SetText("Bob");
-        _state.MailView.Message.SetText("kept");
+        _hud.MailWindow.Show(new MailContents(0, 1, [new MailEntry(3UL, true, false, string.Empty, string.Empty, 0L, 60, [])], 20L, 30L, 2, 100_000L));
+        _hud.MailWindow.View.Selected = 3UL;
+        _hud.MailWindow.View.Recipient.SetText("Bob");
+        _hud.MailWindow.View.Message.SetText("kept");
 
         this.ClickReply();
 
-        _state.MailView.Tab.Should().Be(MailTab.Inbox);
-        _state.MailView.Recipient.Text.Should().Be("Bob");
-        _state.MailView.Message.Text.Should().Be("kept");
+        _hud.MailWindow.View.Tab.Should().Be(MailTab.Inbox);
+        _hud.MailWindow.View.Recipient.Text.Should().Be("Bob");
+        _hud.MailWindow.View.Message.Text.Should().Be("kept");
     }
 
     private void ClickReply()

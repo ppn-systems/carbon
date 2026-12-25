@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.VectorArt;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -84,10 +86,11 @@ public sealed class MakingWindowScrollTests : IDisposable
     public void Repair_HeldPointerOnTheThumb_DragsTheListAndANewPressEndsTheDrag()
     {
         this.Damage(RepairLayout.MaxRows + 4);
-        HudUiState hud = new();
-        hud.Repair.Open(RepairVenue.Station);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        hud.RepairWindow.Open(RepairVenue.Station);
         using UiScaleState scale = new(static () => null);
-        RepairInteraction interaction = new(_world, hud, new DesktopOptions(), scale);
+        RepairInteraction interaction = new(_world, hud.State.Windows, hud.RepairWindow, new DesktopOptions(), scale);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         Vector2 row = Center(RepairLayout.ItemRowRect(ox, oy, 0));
         interaction.HandleWindowInput(Pointer(row, pressed: true), Width, Height);
@@ -97,11 +100,11 @@ public sealed class MakingWindowScrollTests : IDisposable
         interaction.HandleWindowInput(Pointer(grab, pressed: true), Width, Height);
         interaction.HandleWindowInput(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height);
 
-        hud.Repair.Range.First.Should().Be(hud.Repair.Range.Max).And.BePositive();
+        hud.RepairWindow.State.Range.First.Should().Be(hud.RepairWindow.State.Range.Max).And.BePositive();
         interaction.HandleWindowInput(Pointer(row, pressed: true), Width, Height);
-        hud.Repair.Scroll(-100);
+        hud.RepairWindow.State.Scroll(-100);
         interaction.HandleWindowInput(Pointer(row, pressed: false), Width, Height);
-        hud.Repair.Range.First.Should().Be(0);
+        hud.RepairWindow.State.Range.First.Should().Be(0);
     }
 
     [Fact]

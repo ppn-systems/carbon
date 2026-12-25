@@ -152,12 +152,12 @@ public sealed class ChangedControlTests : IDisposable
         HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
-        hud.ForgeSocketMode = true;
+        hud.ForgeWindow.SocketMode = true;
 
         hud.ForgeWindow.Step(LaterSeconds, _world);
         _ = _world.Inner.DidNotReceive().Items;
 
-        state.ShowForgeModal = true;
+        hud.State.Windows.Open(hud.ForgeWindow);
         hud.ForgeWindow.Step(LaterSeconds, _world);
         _ = _world.Inner.Received().Items;
     }
@@ -183,7 +183,7 @@ public sealed class ChangedControlTests : IDisposable
     {
         _social.Snapshot.Returns(snapshot);
         _social.GetGuildTag(Arg.Any<string>()).Returns(string.Empty);
-        _state.Open(tab);
+        _state.OnOpened(tab);
         _widget.Update(_social, _chat, "Me", LaterSeconds, _chatSession);
     }
 

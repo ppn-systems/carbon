@@ -21,9 +21,8 @@ using Carbon.Desktop.Hud.Targeting;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// The HUD's window rules (audit OOP-3): which windows are open, which tab shows, what opening one closes, and what the
-/// carried slot and minimap wheel do around them. Pinned on <see cref="HudOverlayRenderer"/> before the state moved out,
-/// then pointed at <see cref="HudUiState"/>.
+/// The HUD's window rules (audit OOP-3): which window is open, which tab shows, what opening one closes, and what the
+/// carried slot and minimap wheel do around them.
 /// </summary>
 public sealed class HudUiStateRulesTests : IDisposable
 {
@@ -33,7 +32,6 @@ public sealed class HudUiStateRulesTests : IDisposable
     private readonly HudOverlayRenderer _hud;
     private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
 
-    // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
     public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
         Substitute.For<IVectorArtLibrary>(), _state);
 
@@ -41,42 +39,38 @@ public sealed class HudUiStateRulesTests : IDisposable
     public void NewHud_StartsVisibleWithNoWindowOpen()
     {
         _state.IsVisible.Should().BeTrue();
-        _state.HasActiveModal.Should().BeFalse();
-        _state.ShowPlayerModal.Should().BeFalse();
-        _state.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
-        _state.TradeDragSlot.Should().Be(-1);
-        _state.CarriedInventorySlot.Should().Be(-1);
+        _hud.State.Windows.HasOpen.Should().BeFalse();
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
+        _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _hud.TradeWindow.DragSlot.Should().Be(-1);
+        _hud.InventoryTab.CarriedSlot.Should().Be(-1);
     }
 
     [Fact]
     public void OpenOrTogglePlayerTab_FromOtherWindows_OpensTheTabAndClosesForgeSettingsTraderAndRepair()
     {
-        _state.ShowForgeModal = true;
-        _state.ShowSettingsModal = true;
-        _state.Trader = Trader();
-        _state.Repair.Open(RepairVenue.Blacksmith);
+        _hud.TradeWindow.Show(Trader());
+        _hud.State.Windows.Open(_hud.SettingsWindow);
 
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Crafting).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Crafting).Should().BeTrue();
 
-        _state.ShowPlayerModal.Should().BeTrue();
-        _state.ActivePlayerTab.Should().Be(PlayerModalTab.Crafting);
-        _state.ShowForgeModal.Should().BeFalse();
-        _state.ShowSettingsModal.Should().BeFalse();
-        _state.Trader.Should().BeNull();
-        _state.Repair.IsOpen.Should().BeFalse();
+        _hud.PlayerWindow.IsOpen.Should().BeTrue();
+        _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Crafting);
+        _hud.SettingsWindow.IsOpen.Should().BeFalse();
+        _hud.TradeWindow.Trader.Should().BeNull();
     }
 
     [Fact]
     public void OpenOrTogglePlayerTab_TheShownTab_ClosesTheWindowAndDropsTheCarriedSlot()
     {
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);
-        _state.CarriedInventorySlot = 7;
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.InventoryTab.CarriedSlot = 7;
 
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory).Should().BeTrue();
 
-        _state.ShowPlayerModal.Should().BeFalse();
-        _state.CarriedInventorySlot.Should().Be(-1);
-        _state.HasActiveModal.Should().BeFalse();
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
+        _hud.InventoryTab.CarriedSlot.Should().Be(-1);
+        _hud.State.Windows.HasOpen.Should().BeFalse();
     }
 
     [Theory]
@@ -84,37 +78,37 @@ public sealed class HudUiStateRulesTests : IDisposable
     [InlineData(PlayerModalTab.Crafting, -1)]
     public void OpenOrTogglePlayerTab_SwitchingAwayFromInventory_DropsTheCarriedSlot(PlayerModalTab tab, int expectedCarried)
     {
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);
-        _state.CarriedInventorySlot = 7;
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.InventoryTab.CarriedSlot = 7;
 
-        _state.OpenOrTogglePlayerTab(_world, tab);
+        _hud.PlayerWindow.OpenOrToggle(_world, tab);
 
-        _state.ActivePlayerTab.Should().Be(tab);
-        _state.CarriedInventorySlot.Should().Be(expectedCarried);
+        _hud.PlayerWindow.ActiveTab.Should().Be(tab);
+        _hud.InventoryTab.CarriedSlot.Should().Be(expectedCarried);
     }
 
     [Fact]
     public void OpenOrTogglePlayerTab_SwitchingToInventory_KeepsTheCarriedSlot()
     {
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Character);
-        _state.CarriedInventorySlot = 7;
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Character);
+        _hud.InventoryTab.CarriedSlot = 7;
 
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
 
-        _state.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
-        _state.CarriedInventorySlot.Should().Be(7);
+        _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
+        _hud.InventoryTab.CarriedSlot.Should().Be(7);
     }
 
     [Fact]
     public void OpenOrTogglePlayerTab_SkillsWithoutRaceSkills_IsRefusedAndChangesNothing()
     {
         _world.LocalPlayerRaceId.Returns((ushort)99);
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
 
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Skills).Should().BeFalse();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Skills).Should().BeFalse();
 
-        _state.ShowPlayerModal.Should().BeFalse();
-        _state.ShowForgeModal.Should().BeTrue("a refused tab closes nothing");
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
+        _hud.ForgeWindow.IsOpen.Should().BeTrue("a refused tab closes nothing");
     }
 
     [Fact]
@@ -122,45 +116,38 @@ public sealed class HudUiStateRulesTests : IDisposable
     {
         _world.LocalPlayerRaceId.Returns((ushort)1);
 
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Skills).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Skills).Should().BeTrue();
 
-        _state.ShowPlayerModal.Should().BeTrue();
-        _state.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
+        _hud.PlayerWindow.IsOpen.Should().BeTrue();
+        _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Skills);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CloseAllModals_ClosesEveryWindowAndKeepsSettingsOnlyWhenAsked(bool keepSettings)
+    [Fact]
+    public void CloseAll_ClosesSettingsAndTheWindowUnderIt()
     {
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);
-        _state.CarriedInventorySlot = 3;
-        _state.ShowForgeModal = true;
-        _state.Trader = Trader();
-        _state.Repair.Open(RepairVenue.Station);
-        _state.ShowSettingsModal = true;
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.InventoryTab.CarriedSlot = 3;
+        _hud.State.Windows.Open(_hud.SettingsWindow);
 
-        _state.CloseAllModals(keepSettings);
+        _hud.State.Windows.CloseAll();
 
-        _state.ShowPlayerModal.Should().BeFalse();
-        _state.ShowForgeModal.Should().BeFalse();
-        _state.Trader.Should().BeNull();
-        _state.Repair.IsOpen.Should().BeFalse();
-        _state.CarriedInventorySlot.Should().Be(-1);
-        _state.ShowSettingsModal.Should().Be(keepSettings);
+        _hud.State.Windows.HasOpen.Should().BeFalse();
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
+        _hud.SettingsWindow.IsOpen.Should().BeFalse();
+        _hud.InventoryTab.CarriedSlot.Should().Be(-1);
     }
 
     [Fact]
     public void OpenSettings_ClosesTheOtherWindowsAndOpensSettings()
     {
-        _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Character);
-        _state.Trader = Trader();
+        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Character);
+        _hud.TradeWindow.Show(Trader());
 
         _hud.OpenSettings(SettingsPage.Controls);
 
-        _state.ShowSettingsModal.Should().BeTrue();
-        _state.ShowPlayerModal.Should().BeFalse();
-        _state.Trader.Should().BeNull();
+        _hud.SettingsWindow.IsOpen.Should().BeTrue();
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
+        _hud.TradeWindow.Trader.Should().BeNull();
         _hud.CurrentSettingsPage.Should().Be(SettingsPage.Controls);
     }
 
@@ -171,7 +158,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     {
         CaptureModalOpener.Open(_hud, _world, modal);
 
-        _state.ShowSettingsModal.Should().BeTrue();
+        _hud.SettingsWindow.IsOpen.Should().BeTrue();
         _hud.CurrentSettingsPage.Should().Be(expectedPage);
     }
 
@@ -181,7 +168,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         CaptureModalOpener.Open(_hud, _world, "build");
 
         _state.BuildPalette.IsOpen.Should().BeTrue("the build palette capture needs the palette docked");
-        _state.ShowSettingsModal.Should().BeFalse();
+        _hud.SettingsWindow.IsOpen.Should().BeFalse();
     }
 
     [Theory]
@@ -195,23 +182,23 @@ public sealed class HudUiStateRulesTests : IDisposable
         switch (window)
         {
             case "player":
-                _state.ShowPlayerModal = true;
+                _hud.State.Windows.Open(_hud.PlayerWindow);
                 break;
             case "forge":
-                _state.ShowForgeModal = true;
+                _hud.State.Windows.Open(_hud.ForgeWindow);
                 break;
             case "settings":
-                _state.ShowSettingsModal = true;
+                _hud.State.Windows.Open(_hud.SettingsWindow);
                 break;
             case "trader":
-                _state.Trader = Trader();
+                _hud.TradeWindow.Show(Trader());
                 break;
             default:
-                _state.Repair.Open(RepairVenue.Blacksmith);
+                _hud.RepairWindow.Open(RepairVenue.Blacksmith);
                 break;
         }
 
-        _state.HasActiveModal.Should().BeTrue();
+        _hud.State.Windows.HasOpen.Should().BeTrue();
     }
 
     [Fact]
@@ -219,7 +206,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     {
         _state.InteractPrompt = default(InteractionPrompt);
 
-        _state.HasActiveModal.Should().BeFalse();
+        _hud.State.Windows.HasOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -229,9 +216,9 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.Settings.Display.ShowMinimap = true;
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeTrue();
 
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
-        _state.ShowForgeModal = false;
+        _hud.State.Windows.Close(_hud.ForgeWindow);
 
         _state.IsVisible = false;
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");

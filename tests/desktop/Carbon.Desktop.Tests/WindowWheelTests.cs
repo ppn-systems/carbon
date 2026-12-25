@@ -115,34 +115,34 @@ public sealed class WindowWheelTests : IDisposable
         switch (window)
         {
             case "crafting":
-                _state.ActivePlayerTab = PlayerModalTab.Crafting;
-                _state.ShowPlayerModal = true;
+                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
+                _hud.State.Windows.Open(_hud.PlayerWindow);
                 CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(_hud.CraftingTab);
                 // A list knows how far it can turn once the window has looked at the world.
                 crafting.CollectFocus(new HudFocusTargets(), _config, Width, Height);
                 return (middle, () => crafting.Browser.List.Range.First);
             case "forge":
-                _state.ShowForgeModal = true;
+                _hud.State.Windows.Open(_hud.ForgeWindow);
                 ForgeAnvilModalWidget forge = WidgetOf<ForgeAnvilModalWidget>(_hud.ForgeWindow);
                 this.FillBagWithSwords();
                 _ = forge.ResolveTargetSlot(_config);
                 return (middle, () => forge.Gear.Range.First);
             case "creative catalogue":
-                _state.ActivePlayerTab = PlayerModalTab.Inventory;
-                _state.ShowPlayerModal = true;
+                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
+                _hud.State.Windows.Open(_hud.PlayerWindow);
                 _state.IsCreativeMode = true;
-                _ = _state.CreativeCatalog.GetFilteredItems(_config.Items.Rules.ItemCatalog);
+                _ = _hud.InventoryTab.Creative.GetFilteredItems(_config.Items.Rules.ItemCatalog);
                 PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
-                return (Centre(CreativeCatalogLayout.GetCatalogAreaRect(in layout)), () => _state.CreativeCatalog.ScrollRow);
+                return (Centre(CreativeCatalogLayout.GetCatalogAreaRect(in layout)), () => _hud.InventoryTab.Creative.ScrollRow);
             case "trade":
-                _state.Trader = new TraderView(
+                _hud.TradeWindow.Show(new TraderView(
                     1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch,
-                    [.. Enumerable.Repeat((ushort)1, 40)], [.. Enumerable.Repeat(1, 40)], [], [], [], [], CanRepair: false);
-                return (middle, () => _state.TradeStockScrollOffset);
+                    [.. Enumerable.Repeat((ushort)1, 40)], [.. Enumerable.Repeat(1, 40)], [], [], [], [], CanRepair: false));
+                return (middle, () => _hud.TradeWindow.StockScrollOffset);
             case "social":
                 _social.Social = Substitute.For<ISocialSession>();
                 _social.Social.Snapshot.Returns(SocialSnapshot.Empty with { BlockedPlayers = [.. Enumerable.Range(0, 30).Select(i => $"player{i}")] });
-                _state.Social.Open(SocialTab.Blocked);
+                _hud.SocialWindow.Open(SocialTab.Blocked);
                 RectangleF social = SocialModalLayout.WindowRect(Width, Height);
                 RectangleF list = BlockedLayout.For(SocialModalLayout.ContentRect(social)).List;
                 SocialModalWidget widget = (SocialModalWidget)_hud.SocialWindow.GetType()
@@ -155,11 +155,11 @@ public sealed class WindowWheelTests : IDisposable
                 return (Centre(list), () => widget.Blocked.List.Range.First);
             case "codex":
                 _hud.CodexWindow.Open();
-                _state.Codex.ActiveTab = CodexModalTab.Bestiary;
-                return (middle, () => _state.Codex.BestiaryScroll.First);
+                _hud.CodexWindow.State.ActiveTab = CodexModalTab.Bestiary;
+                return (middle, () => _hud.CodexWindow.State.BestiaryScroll.First);
             default:
-                _state.ShowWorldMapModal = true;
-                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.RadiusTiles);
+                _hud.State.Windows.Open(_hud.WorldMapWindow);
+                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _hud.WorldMapWindow.Map.RadiusTiles);
         }
     }
 

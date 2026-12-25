@@ -69,7 +69,7 @@ public sealed class SocialDisbandLeaveTests
         }
 
         _social.Snapshot.Returns(SocialSnapshot.Empty with { GuildName = "Knights", GuildTag = "KN", MyRank = rank, Members = roster });
-        _state.Open(SocialTab.Guild);
+        _state.OnOpened(SocialTab.Guild);
         _widget.Update(_social, new ChatPanelState(), "Me", 0f);
         RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));
         this.Click(Middle(GuildLayout.For(in content, GuildPermissions.CanInvite(rank)).Leave));

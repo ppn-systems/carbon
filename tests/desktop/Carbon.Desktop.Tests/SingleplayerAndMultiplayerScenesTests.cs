@@ -465,13 +465,13 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             state,
             _flow.Ui);
         InventoryInputController inv = new(_session);
-        RepairInteraction repair = new(_session, state, _flow.Options, _flow.Ui);
+        RepairInteraction repair = new(_session, state.Windows, hud.RepairWindow, _flow.Options, _flow.Ui);
         GameplayHotkeyRouter router = new(_session, hud, state, inv, repair, static () => { });
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };
         router.RouteToggles(in frame);
 
-        state.Social.IsOpen.Should().BeFalse("singleplayer disables the Friends & Guild panel");
+        hud.SocialWindow.IsOpen.Should().BeFalse("singleplayer disables the Friends & Guild panel");
     }
 
     [Fact]
