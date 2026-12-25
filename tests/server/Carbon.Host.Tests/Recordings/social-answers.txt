@@ -1,0 +1,3360 @@
+Nobody friend None null
+Nobody friend None '  '
+Nobody friend None 'xxx…'x40
+Nobody friend None 'Nobody'
+Nobody friend None 'self'
+Nobody friend None 'Str'
+Nobody friend None 'Blk'
+Nobody friend None 'Solo'
+Nobody friend None 'mem'
+Nobody friend None 'Mem'
+Nobody friend None 'Off'
+Nobody friend None 'Odo'
+Nobody friend None 'Lea'
+Nobody friend None 'Gone'
+Nobody friend None 'App'
+Nobody friend None 'Abs'
+Nobody friend None 'Pal'
+Nobody friend Request null
+Nobody friend Request '  '
+Nobody friend Request 'xxx…'x40
+Nobody friend Request 'Nobody'
+Nobody friend Request 'self'
+Nobody friend Request 'Str'
+Nobody friend Request 'Blk'
+Nobody friend Request 'Solo'
+Nobody friend Request 'mem'
+Nobody friend Request 'Mem'
+Nobody friend Request 'Off'
+Nobody friend Request 'Odo'
+Nobody friend Request 'Lea'
+Nobody friend Request 'Gone'
+Nobody friend Request 'App'
+Nobody friend Request 'Abs'
+Nobody friend Request 'Pal'
+Nobody friend Remove null
+Nobody friend Remove '  '
+Nobody friend Remove 'xxx…'x40
+Nobody friend Remove 'Nobody'
+Nobody friend Remove 'self'
+Nobody friend Remove 'Str'
+Nobody friend Remove 'Blk'
+Nobody friend Remove 'Solo'
+Nobody friend Remove 'mem'
+Nobody friend Remove 'Mem'
+Nobody friend Remove 'Off'
+Nobody friend Remove 'Odo'
+Nobody friend Remove 'Lea'
+Nobody friend Remove 'Gone'
+Nobody friend Remove 'App'
+Nobody friend Remove 'Abs'
+Nobody friend Remove 'Pal'
+Nobody friend 200 null
+Nobody friend 200 '  '
+Nobody friend 200 'xxx…'x40
+Nobody friend 200 'Nobody'
+Nobody friend 200 'self'
+Nobody friend 200 'Str'
+Nobody friend 200 'Blk'
+Nobody friend 200 'Solo'
+Nobody friend 200 'mem'
+Nobody friend 200 'Mem'
+Nobody friend 200 'Off'
+Nobody friend 200 'Odo'
+Nobody friend 200 'Lea'
+Nobody friend 200 'Gone'
+Nobody friend 200 'App'
+Nobody friend 200 'Abs'
+Nobody friend 200 'Pal'
+Nobody guild Invite null
+Nobody guild Invite '  '
+Nobody guild Invite 'xxx…'x40
+Nobody guild Invite 'Nobody'
+Nobody guild Invite 'self'
+Nobody guild Invite 'Str'
+Nobody guild Invite 'Blk'
+Nobody guild Invite 'Solo'
+Nobody guild Invite 'mem'
+Nobody guild Invite 'Mem'
+Nobody guild Invite 'Off'
+Nobody guild Invite 'Odo'
+Nobody guild Invite 'Lea'
+Nobody guild Invite 'Gone'
+Nobody guild Invite 'App'
+Nobody guild Invite 'Abs'
+Nobody guild Invite 'Pal'
+Nobody guild Kick null
+Nobody guild Kick '  '
+Nobody guild Kick 'xxx…'x40
+Nobody guild Kick 'Nobody'
+Nobody guild Kick 'self'
+Nobody guild Kick 'Str'
+Nobody guild Kick 'Blk'
+Nobody guild Kick 'Solo'
+Nobody guild Kick 'mem'
+Nobody guild Kick 'Mem'
+Nobody guild Kick 'Off'
+Nobody guild Kick 'Odo'
+Nobody guild Kick 'Lea'
+Nobody guild Kick 'Gone'
+Nobody guild Kick 'App'
+Nobody guild Kick 'Abs'
+Nobody guild Kick 'Pal'
+Nobody guild Promote null
+Nobody guild Promote '  '
+Nobody guild Promote 'xxx…'x40
+Nobody guild Promote 'Nobody'
+Nobody guild Promote 'self'
+Nobody guild Promote 'Str'
+Nobody guild Promote 'Blk'
+Nobody guild Promote 'Solo'
+Nobody guild Promote 'mem'
+Nobody guild Promote 'Mem'
+Nobody guild Promote 'Off'
+Nobody guild Promote 'Odo'
+Nobody guild Promote 'Lea'
+Nobody guild Promote 'Gone'
+Nobody guild Promote 'App'
+Nobody guild Promote 'Abs'
+Nobody guild Promote 'Pal'
+Nobody guild Demote null
+Nobody guild Demote '  '
+Nobody guild Demote 'xxx…'x40
+Nobody guild Demote 'Nobody'
+Nobody guild Demote 'self'
+Nobody guild Demote 'Str'
+Nobody guild Demote 'Blk'
+Nobody guild Demote 'Solo'
+Nobody guild Demote 'mem'
+Nobody guild Demote 'Mem'
+Nobody guild Demote 'Off'
+Nobody guild Demote 'Odo'
+Nobody guild Demote 'Lea'
+Nobody guild Demote 'Gone'
+Nobody guild Demote 'App'
+Nobody guild Demote 'Abs'
+Nobody guild Demote 'Pal'
+Nobody guild TransferLeader null
+Nobody guild TransferLeader '  '
+Nobody guild TransferLeader 'xxx…'x40
+Nobody guild TransferLeader 'Nobody'
+Nobody guild TransferLeader 'self'
+Nobody guild TransferLeader 'Str'
+Nobody guild TransferLeader 'Blk'
+Nobody guild TransferLeader 'Solo'
+Nobody guild TransferLeader 'mem'
+Nobody guild TransferLeader 'Mem'
+Nobody guild TransferLeader 'Off'
+Nobody guild TransferLeader 'Odo'
+Nobody guild TransferLeader 'Lea'
+Nobody guild TransferLeader 'Gone'
+Nobody guild TransferLeader 'App'
+Nobody guild TransferLeader 'Abs'
+Nobody guild TransferLeader 'Pal'
+Nobody guild AcceptApplication null
+Nobody guild AcceptApplication '  '
+Nobody guild AcceptApplication 'xxx…'x40
+Nobody guild AcceptApplication 'Nobody'
+Nobody guild AcceptApplication 'self'
+Nobody guild AcceptApplication 'Str'
+Nobody guild AcceptApplication 'Blk'
+Nobody guild AcceptApplication 'Solo'
+Nobody guild AcceptApplication 'mem'
+Nobody guild AcceptApplication 'Mem'
+Nobody guild AcceptApplication 'Off'
+Nobody guild AcceptApplication 'Odo'
+Nobody guild AcceptApplication 'Lea'
+Nobody guild AcceptApplication 'Gone'
+Nobody guild AcceptApplication 'App'
+Nobody guild AcceptApplication 'Abs'
+Nobody guild AcceptApplication 'Pal'
+Nobody guild DeclineApplication null
+Nobody guild DeclineApplication '  '
+Nobody guild DeclineApplication 'xxx…'x40
+Nobody guild DeclineApplication 'Nobody'
+Nobody guild DeclineApplication 'self'
+Nobody guild DeclineApplication 'Str'
+Nobody guild DeclineApplication 'Blk'
+Nobody guild DeclineApplication 'Solo'
+Nobody guild DeclineApplication 'mem'
+Nobody guild DeclineApplication 'Mem'
+Nobody guild DeclineApplication 'Off'
+Nobody guild DeclineApplication 'Odo'
+Nobody guild DeclineApplication 'Lea'
+Nobody guild DeclineApplication 'Gone'
+Nobody guild DeclineApplication 'App'
+Nobody guild DeclineApplication 'Abs'
+Nobody guild DeclineApplication 'Pal'
+Nobody guild None
+Nobody guild Leave
+Nobody guild Disband
+Nobody guild 200
+Nobody guild Create null null
+Nobody guild Create 'ab' 'AB'
+Nobody guild Create 'Wolves' 'A'
+Nobody guild Create 'Wolves' 'A-B'
+Nobody guild Create '123' 'WW'
+Nobody guild Create 'fuck' 'WW'
+Nobody guild Create 'Wolves' 'fuck'
+Nobody guild Create '  Grey   Wolves ' ' gw '
+Nobody guild Create 'KNIGHTS' 'XX'
+Nobody guild Create 'Wolves' 'kn'
+Nobody guild Create 'Thi…'x25 'WW'
+Nobody guild Apply null
+Nobody guild Apply '  '
+Nobody guild Apply 'KN'
+Nobody guild Apply ' kn '
+Nobody guild Apply 'RG'
+Nobody guild Apply 'ZZ'
+Nobody guild CancelApplication null
+Nobody guild CancelApplication '  '
+Nobody guild CancelApplication 'KN'
+Nobody guild CancelApplication ' kn '
+Nobody guild CancelApplication 'RG'
+Nobody guild CancelApplication 'ZZ'
+Nobody guild SetNotice null
+Nobody guild SetNotice '  '
+Nobody guild SetNotice '  R…'x22
+Nobody guild SetNotice 'nnn…'x200
+Nobody guild SetNotice 'ab'
+Nobody guild SetNotice 'Old notice'
+Nobody directory Rank null page 0
+Nobody directory Rank '  kn ' page 0
+Nobody directory Rank 'rang' page 3
+Nobody directory Rank 'nothing' page 1
+Nobody directory Members null page 0
+Nobody directory Members '  kn ' page 0
+Nobody directory Members 'rang' page 3
+Nobody directory Members 'nothing' page 1
+Nobody directory Online null page 0
+Nobody directory Online '  kn ' page 0
+Nobody directory Online 'rang' page 3
+Nobody directory Online 'nothing' page 1
+Nobody directory Newest null page 0
+Nobody directory Newest '  kn ' page 0
+Nobody directory Newest 'rang' page 3
+Nobody directory Newest 'nothing' page 1
+Nobody directory 200 null page 0
+Nobody directory 200 '  kn ' page 0
+Nobody directory 200 'rang' page 3
+Nobody directory 200 'nothing' page 1
+App grows
+vault of a server without one
+
+Str friend None null
+Str friend None '  '
+Str friend None 'xxx…'x40
+Str friend None 'Nobody'
+Str friend None 'self'
+Str friend None 'Str'
+Str friend None 'Blk'
+Str friend None 'Solo'
+Str friend None 'mem'
+Str friend None 'Mem'
+Str friend None 'Off'
+Str friend None 'Odo'
+Str friend None 'Lea'
+Str friend None 'Gone'
+Str friend None 'App'
+Str friend None 'Abs'
+Str friend None 'Pal'
+Str friend Request 'self'
+Str friend Request 'Str'
+Str friend 200 null
+Str friend 200 '  '
+Str friend 200 'xxx…'x40
+Str friend 200 'Nobody'
+Str friend 200 'self'
+Str friend 200 'Str'
+Str friend 200 'Blk'
+Str friend 200 'Solo'
+Str friend 200 'mem'
+Str friend 200 'Mem'
+Str friend 200 'Off'
+Str friend 200 'Odo'
+Str friend 200 'Lea'
+Str friend 200 'Gone'
+Str friend 200 'App'
+Str friend 200 'Abs'
+Str friend 200 'Pal'
+Str guild None
+Str guild 200
+  notice [Str] MessageRejected()
+
+Str friend Request null
+Str friend Request '  '
+Str friend Remove null
+Str friend Remove '  '
+Str guild Invite null
+Str guild Invite '  '
+Str guild Kick null
+Str guild Kick '  '
+Str guild Promote null
+Str guild Promote '  '
+Str guild Demote null
+Str guild Demote '  '
+Str guild TransferLeader null
+Str guild TransferLeader '  '
+  notice [Str] PlayerNotFound()
+
+Str friend Request 'xxx…'x40
+Str friend Remove 'xxx…'x40
+Str guild Invite 'xxx…'x40
+Str guild Kick 'xxx…'x40
+Str guild Promote 'xxx…'x40
+Str guild Demote 'xxx…'x40
+Str guild TransferLeader 'xxx…'x40
+  notice [Str] PlayerNotFound(xxxxxxxxxxxxxxxxxxxx)
+
+Str friend Request 'Nobody'
+Str friend Remove 'Nobody'
+  notice [Str] PlayerNotFound(Nobody)
+
+Str friend Request 'Blk'
+  notice [Str] FriendRequestSent(Blk)
+
+Str friend Request 'Solo'
+  offer [Solo] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Solo)
+  > accept
+  friends [Str] Pal:1:110:3:0,Solo:1:105:3:0
+  friends [Solo] Pal:1:110:3:0,Str:1:106:3:0
+  notice [Str] FriendAdded(Solo)
+  notice [Solo] FriendAdded(Str)
+  store friendship Str:106:3:0 Solo:105:3:0
+
+Str friend Request 'Solo' (declined)
+  offer [Solo] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Solo)
+  > decline
+  notice [Str] RequestDeclined(Solo)
+
+Str friend Request 'mem'
+Str friend Request 'Mem'
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  > accept
+  friends [Str] Pal:1:110:3:0,Mem:1:104:3:0
+  friends [Mem] Pal:1:110:3:0,Str:1:106:3:0
+  notice [Str] FriendAdded(Mem)
+  notice [Mem] FriendAdded(Str)
+  store friendship Str:106:3:0 Mem:104:3:0
+
+Str friend Request 'mem' (declined)
+Str friend Request 'Mem' (declined)
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  > decline
+  notice [Str] RequestDeclined(Mem)
+
+Str friend Request 'Off'
+  offer [Off] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Off)
+  > accept
+  friends [Str] Pal:1:110:3:0,Off:1:103:3:0
+  friends [Off] Pal:1:110:3:0,Str:1:106:3:0
+  notice [Str] FriendAdded(Off)
+  notice [Off] FriendAdded(Str)
+  store friendship Str:106:3:0 Off:103:3:0
+
+Str friend Request 'Off' (declined)
+  offer [Off] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Off)
+  > decline
+  notice [Str] RequestDeclined(Off)
+
+Str friend Request 'Odo'
+  offer [Odo] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Odo)
+  > accept
+  friends [Str] Pal:1:110:3:0,Odo:1:109:3:0
+  friends [Odo] Str:1:106:3:0
+  notice [Str] FriendAdded(Odo)
+  notice [Odo] FriendAdded(Str)
+  store friendship Str:106:3:0 Odo:109:3:0
+
+Str friend Request 'Odo' (declined)
+  offer [Odo] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Odo)
+  > decline
+  notice [Str] RequestDeclined(Odo)
+
+Str friend Request 'Lea'
+  offer [Lea] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Lea)
+  > accept
+  friends [Str] Pal:1:110:3:0,Lea:1:102:3:0
+  friends [Lea] Pal:1:110:3:0,Str:1:106:3:0
+  notice [Str] FriendAdded(Lea)
+  notice [Lea] FriendAdded(Str)
+  store friendship Str:106:3:0 Lea:102:3:0
+
+Str friend Request 'Lea' (declined)
+  offer [Lea] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Lea)
+  > decline
+  notice [Str] RequestDeclined(Lea)
+
+Str friend Request 'Gone'
+Str friend Remove 'Gone'
+  notice [Str] PlayerNotFound(Gone)
+
+Str friend Request 'App'
+  offer [App] FriendInvite(Str)
+  notice [Str] FriendRequestSent(App)
+  > accept
+  friends [Str] Pal:1:110:3:0,App:1:107:3:0
+  friends [App] Str:1:106:3:0
+  notice [Str] FriendAdded(App)
+  notice [App] FriendAdded(Str)
+  store friendship Str:106:3:0 App:107:3:0
+
+Str friend Request 'App' (declined)
+  offer [App] FriendInvite(Str)
+  notice [Str] FriendRequestSent(App)
+  > decline
+  notice [Str] RequestDeclined(App)
+
+Str friend Request 'Abs'
+Str friend Remove 'Abs'
+  notice [Str] PlayerNotFound(Abs)
+
+Str friend Request 'Pal'
+full list: Str asks Pal
+  notice [Str] AlreadyFriends(Pal)
+
+Str friend Remove 'self'
+  notice [Str] PlayerNotFound(STR)
+
+Str friend Remove 'Str'
+  notice [Str] PlayerNotFound(Str)
+
+Str friend Remove 'Blk'
+  notice [Str] PlayerNotFound(Blk)
+
+Str friend Remove 'Solo'
+  notice [Str] PlayerNotFound(Solo)
+
+Str friend Remove 'mem'
+  notice [Str] PlayerNotFound(mem)
+
+Str friend Remove 'Mem'
+  notice [Str] PlayerNotFound(Mem)
+
+Str friend Remove 'Off'
+  notice [Str] PlayerNotFound(Off)
+
+Str friend Remove 'Odo'
+  notice [Str] PlayerNotFound(Odo)
+
+Str friend Remove 'Lea'
+  notice [Str] PlayerNotFound(Lea)
+
+Str friend Remove 'App'
+  notice [Str] PlayerNotFound(App)
+
+Str friend Remove 'Pal'
+  friends [Str] -
+  notice [Str] FriendRemoved(Pal)
+  friends [Pal] Mem:1:104:3:0,Off:1:103:3:0,Lea:1:102:3:0,Solo:1:105:3:0
+  notice [Pal] FriendRemoved(Str)
+  store unfriend Str Pal
+
+Mem friend None null
+Mem friend None '  '
+Mem friend None 'xxx…'x40
+Mem friend None 'Nobody'
+Mem friend None 'self'
+Mem friend None 'Str'
+Mem friend None 'Blk'
+Mem friend None 'Solo'
+Mem friend None 'mem'
+Mem friend None 'Mem'
+Mem friend None 'Off'
+Mem friend None 'Odo'
+Mem friend None 'Lea'
+Mem friend None 'Gone'
+Mem friend None 'App'
+Mem friend None 'Abs'
+Mem friend None 'Pal'
+Mem friend Request 'self'
+Mem friend Request 'mem'
+Mem friend Request 'Mem'
+Mem friend 200 null
+Mem friend 200 '  '
+Mem friend 200 'xxx…'x40
+Mem friend 200 'Nobody'
+Mem friend 200 'self'
+Mem friend 200 'Str'
+Mem friend 200 'Blk'
+Mem friend 200 'Solo'
+Mem friend 200 'mem'
+Mem friend 200 'Mem'
+Mem friend 200 'Off'
+Mem friend 200 'Odo'
+Mem friend 200 'Lea'
+Mem friend 200 'Gone'
+Mem friend 200 'App'
+Mem friend 200 'Abs'
+Mem friend 200 'Pal'
+Mem guild None
+Mem guild 200
+  notice [Mem] MessageRejected()
+
+Mem friend Request null
+Mem friend Request '  '
+Mem friend Remove null
+Mem friend Remove '  '
+Mem guild Invite null
+Mem guild Invite '  '
+Mem guild Kick null
+Mem guild Kick '  '
+Mem guild Promote null
+Mem guild Promote '  '
+Mem guild Demote null
+Mem guild Demote '  '
+Mem guild TransferLeader null
+Mem guild TransferLeader '  '
+  notice [Mem] PlayerNotFound()
+
+Mem friend Request 'xxx…'x40
+Mem friend Remove 'xxx…'x40
+Mem guild Invite 'xxx…'x40
+Mem guild Kick 'xxx…'x40
+Mem guild Promote 'xxx…'x40
+Mem guild Demote 'xxx…'x40
+Mem guild TransferLeader 'xxx…'x40
+  notice [Mem] PlayerNotFound(xxxxxxxxxxxxxxxxxxxx)
+
+Mem friend Request 'Nobody'
+Mem friend Remove 'Nobody'
+  notice [Mem] PlayerNotFound(Nobody)
+
+Mem friend Request 'Str'
+  offer [Str] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Str)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Str)
+  notice [Str] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Str:106:3:0
+
+Mem friend Request 'Str' (declined)
+  offer [Str] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Str)
+  > decline
+  notice [Mem] RequestDeclined(Str)
+
+Mem friend Request 'Blk'
+  notice [Mem] FriendRequestSent(Blk)
+
+Mem friend Request 'Solo'
+  offer [Solo] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Solo)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Solo:1:105:3:0
+  friends [Solo] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Solo)
+  notice [Solo] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Solo:105:3:0
+
+Mem friend Request 'Solo' (declined)
+  offer [Solo] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Solo)
+  > decline
+  notice [Mem] RequestDeclined(Solo)
+
+Mem friend Request 'Off'
+  offer [Off] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Off)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Off:1:103:3:0
+  friends [Off] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Off)
+  notice [Off] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Off:103:3:0
+
+Mem friend Request 'Off' (declined)
+  offer [Off] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Off)
+  > decline
+  notice [Mem] RequestDeclined(Off)
+
+Mem friend Request 'Odo'
+  offer [Odo] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Odo)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Odo:1:109:3:0
+  friends [Odo] Mem:1:104:3:0
+  notice [Mem] FriendAdded(Odo)
+  notice [Odo] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Odo:109:3:0
+
+Mem friend Request 'Odo' (declined)
+  offer [Odo] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Odo)
+  > decline
+  notice [Mem] RequestDeclined(Odo)
+
+Mem friend Request 'Lea'
+  offer [Lea] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Lea)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Lea:1:102:3:0
+  friends [Lea] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Lea)
+  notice [Lea] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Lea:102:3:0
+
+Mem friend Request 'Lea' (declined)
+  offer [Lea] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Lea)
+  > decline
+  notice [Mem] RequestDeclined(Lea)
+
+Mem friend Request 'Gone'
+Mem friend Remove 'Gone'
+  notice [Mem] PlayerNotFound(Gone)
+
+Mem friend Request 'App'
+  offer [App] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(App)
+  > accept
+  friends [Mem] Pal:1:110:3:0,App:1:107:3:0
+  friends [App] Mem:1:104:3:0
+  notice [Mem] FriendAdded(App)
+  notice [App] FriendAdded(Mem)
+  store friendship Mem:104:3:0 App:107:3:0
+
+Mem friend Request 'App' (declined)
+  offer [App] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(App)
+  > decline
+  notice [Mem] RequestDeclined(App)
+
+Mem friend Request 'Abs'
+Mem friend Remove 'Abs'
+  notice [Mem] PlayerNotFound(Abs)
+
+Mem friend Request 'Pal'
+  notice [Mem] AlreadyFriends(Pal)
+
+Mem friend Remove 'self'
+  notice [Mem] PlayerNotFound(MEM)
+
+Mem friend Remove 'Str'
+  notice [Mem] PlayerNotFound(Str)
+
+Mem friend Remove 'Blk'
+  notice [Mem] PlayerNotFound(Blk)
+
+Mem friend Remove 'Solo'
+  notice [Mem] PlayerNotFound(Solo)
+
+Mem friend Remove 'mem'
+  notice [Mem] PlayerNotFound(mem)
+
+Mem friend Remove 'Mem'
+  notice [Mem] PlayerNotFound(Mem)
+
+Mem friend Remove 'Off'
+  notice [Mem] PlayerNotFound(Off)
+
+Mem friend Remove 'Odo'
+  notice [Mem] PlayerNotFound(Odo)
+
+Mem friend Remove 'Lea'
+  notice [Mem] PlayerNotFound(Lea)
+
+Mem friend Remove 'App'
+  notice [Mem] PlayerNotFound(App)
+
+Mem friend Remove 'Pal'
+  friends [Mem] -
+  notice [Mem] FriendRemoved(Pal)
+  friends [Pal] Str:1:106:3:0,Off:1:103:3:0,Lea:1:102:3:0,Solo:1:105:3:0
+  notice [Pal] FriendRemoved(Mem)
+  store unfriend Mem Pal
+
+Off friend None null
+Off friend None '  '
+Off friend None 'xxx…'x40
+Off friend None 'Nobody'
+Off friend None 'self'
+Off friend None 'Str'
+Off friend None 'Blk'
+Off friend None 'Solo'
+Off friend None 'mem'
+Off friend None 'Mem'
+Off friend None 'Off'
+Off friend None 'Odo'
+Off friend None 'Lea'
+Off friend None 'Gone'
+Off friend None 'App'
+Off friend None 'Abs'
+Off friend None 'Pal'
+Off friend Request 'self'
+Off friend Request 'Off'
+Off friend 200 null
+Off friend 200 '  '
+Off friend 200 'xxx…'x40
+Off friend 200 'Nobody'
+Off friend 200 'self'
+Off friend 200 'Str'
+Off friend 200 'Blk'
+Off friend 200 'Solo'
+Off friend 200 'mem'
+Off friend 200 'Mem'
+Off friend 200 'Off'
+Off friend 200 'Odo'
+Off friend 200 'Lea'
+Off friend 200 'Gone'
+Off friend 200 'App'
+Off friend 200 'Abs'
+Off friend 200 'Pal'
+Off guild None
+Off guild 200
+  notice [Off] MessageRejected()
+
+Off friend Request null
+Off friend Request '  '
+Off friend Remove null
+Off friend Remove '  '
+Off guild Invite null
+Off guild Invite '  '
+Off guild Kick null
+Off guild Kick '  '
+Off guild Promote null
+Off guild Promote '  '
+Off guild Demote null
+Off guild Demote '  '
+Off guild TransferLeader null
+Off guild TransferLeader '  '
+  notice [Off] PlayerNotFound()
+
+Off friend Request 'xxx…'x40
+Off friend Remove 'xxx…'x40
+Off guild Invite 'xxx…'x40
+Off guild Kick 'xxx…'x40
+Off guild Promote 'xxx…'x40
+Off guild Demote 'xxx…'x40
+Off guild TransferLeader 'xxx…'x40
+  notice [Off] PlayerNotFound(xxxxxxxxxxxxxxxxxxxx)
+
+Off friend Request 'Nobody'
+Off friend Remove 'Nobody'
+Off guild Invite 'Nobody'
+  notice [Off] PlayerNotFound(Nobody)
+
+Off friend Request 'Str'
+  offer [Str] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Str)
+  > accept
+  friends [Off] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Off:1:103:3:0
+  notice [Off] FriendAdded(Str)
+  notice [Str] FriendAdded(Off)
+  store friendship Off:103:3:0 Str:106:3:0
+
+Off friend Request 'Str' (declined)
+  offer [Str] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Str)
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off friend Request 'Blk'
+  notice [Off] FriendRequestSent(Blk)
+
+Off friend Request 'Solo'
+  offer [Solo] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Solo)
+  > accept
+  friends [Off] Pal:1:110:3:0,Solo:1:105:3:0
+  friends [Solo] Pal:1:110:3:0,Off:1:103:3:0
+  notice [Off] FriendAdded(Solo)
+  notice [Solo] FriendAdded(Off)
+  store friendship Off:103:3:0 Solo:105:3:0
+
+Off friend Request 'Solo' (declined)
+  offer [Solo] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Solo)
+  > decline
+  notice [Off] RequestDeclined(Solo)
+
+Off friend Request 'mem'
+Off friend Request 'Mem'
+  offer [Mem] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Mem)
+  > accept
+  friends [Off] Pal:1:110:3:0,Mem:1:104:3:0
+  friends [Mem] Pal:1:110:3:0,Off:1:103:3:0
+  notice [Off] FriendAdded(Mem)
+  notice [Mem] FriendAdded(Off)
+  store friendship Off:103:3:0 Mem:104:3:0
+
+Off friend Request 'mem' (declined)
+Off friend Request 'Mem' (declined)
+  offer [Mem] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Mem)
+  > decline
+  notice [Off] RequestDeclined(Mem)
+
+Off friend Request 'Odo'
+  offer [Odo] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Odo)
+  > accept
+  friends [Off] Pal:1:110:3:0,Odo:1:109:3:0
+  friends [Odo] Off:1:103:3:0
+  notice [Off] FriendAdded(Odo)
+  notice [Odo] FriendAdded(Off)
+  store friendship Off:103:3:0 Odo:109:3:0
+
+Off friend Request 'Odo' (declined)
+  offer [Odo] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Odo)
+  > decline
+  notice [Off] RequestDeclined(Odo)
+
+Off friend Request 'Lea'
+  offer [Lea] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Lea)
+  > accept
+  friends [Off] Pal:1:110:3:0,Lea:1:102:3:0
+  friends [Lea] Pal:1:110:3:0,Off:1:103:3:0
+  notice [Off] FriendAdded(Lea)
+  notice [Lea] FriendAdded(Off)
+  store friendship Off:103:3:0 Lea:102:3:0
+
+Off friend Request 'Lea' (declined)
+  offer [Lea] FriendInvite(Off)
+  notice [Off] FriendRequestSent(Lea)
+  > decline
+  notice [Off] RequestDeclined(Lea)
+
+Off friend Request 'Gone'
+Off friend Remove 'Gone'
+Off guild Invite 'Gone'
+  notice [Off] PlayerNotFound(Gone)
+
+Off friend Request 'App'
+  offer [App] FriendInvite(Off)
+  notice [Off] FriendRequestSent(App)
+  > accept
+  friends [Off] Pal:1:110:3:0,App:1:107:3:0
+  friends [App] Off:1:103:3:0
+  notice [Off] FriendAdded(App)
+  notice [App] FriendAdded(Off)
+  store friendship Off:103:3:0 App:107:3:0
+
+Off friend Request 'App' (declined)
+  offer [App] FriendInvite(Off)
+  notice [Off] FriendRequestSent(App)
+  > decline
+  notice [Off] RequestDeclined(App)
+
+Off friend Request 'Abs'
+Off friend Remove 'Abs'
+Off guild Invite 'Abs'
+  notice [Off] PlayerNotFound(Abs)
+
+Off friend Request 'Pal'
+  notice [Off] AlreadyFriends(Pal)
+
+Off friend Remove 'self'
+  notice [Off] PlayerNotFound(OFF)
+
+Off friend Remove 'Str'
+  notice [Off] PlayerNotFound(Str)
+
+Off friend Remove 'Blk'
+  notice [Off] PlayerNotFound(Blk)
+
+Off friend Remove 'Solo'
+  notice [Off] PlayerNotFound(Solo)
+
+Off friend Remove 'mem'
+  notice [Off] PlayerNotFound(mem)
+
+Off friend Remove 'Mem'
+  notice [Off] PlayerNotFound(Mem)
+
+Off friend Remove 'Off'
+  notice [Off] PlayerNotFound(Off)
+
+Off friend Remove 'Odo'
+  notice [Off] PlayerNotFound(Odo)
+
+Off friend Remove 'Lea'
+  notice [Off] PlayerNotFound(Lea)
+
+Off friend Remove 'App'
+  notice [Off] PlayerNotFound(App)
+
+Off friend Remove 'Pal'
+  friends [Off] -
+  notice [Off] FriendRemoved(Pal)
+  friends [Pal] Str:1:106:3:0,Mem:1:104:3:0,Lea:1:102:3:0,Solo:1:105:3:0
+  notice [Pal] FriendRemoved(Off)
+  store unfriend Off Pal
+
+Lea friend None null
+Lea friend None '  '
+Lea friend None 'xxx…'x40
+Lea friend None 'Nobody'
+Lea friend None 'self'
+Lea friend None 'Str'
+Lea friend None 'Blk'
+Lea friend None 'Solo'
+Lea friend None 'mem'
+Lea friend None 'Mem'
+Lea friend None 'Off'
+Lea friend None 'Odo'
+Lea friend None 'Lea'
+Lea friend None 'Gone'
+Lea friend None 'App'
+Lea friend None 'Abs'
+Lea friend None 'Pal'
+Lea friend Request 'self'
+Lea friend Request 'Lea'
+Lea friend 200 null
+Lea friend 200 '  '
+Lea friend 200 'xxx…'x40
+Lea friend 200 'Nobody'
+Lea friend 200 'self'
+Lea friend 200 'Str'
+Lea friend 200 'Blk'
+Lea friend 200 'Solo'
+Lea friend 200 'mem'
+Lea friend 200 'Mem'
+Lea friend 200 'Off'
+Lea friend 200 'Odo'
+Lea friend 200 'Lea'
+Lea friend 200 'Gone'
+Lea friend 200 'App'
+Lea friend 200 'Abs'
+Lea friend 200 'Pal'
+Lea guild None
+Lea guild 200
+  notice [Lea] MessageRejected()
+
+Lea friend Request null
+Lea friend Request '  '
+Lea friend Remove null
+Lea friend Remove '  '
+Lea guild Invite null
+Lea guild Invite '  '
+Lea guild Kick null
+Lea guild Kick '  '
+Lea guild Promote null
+Lea guild Promote '  '
+Lea guild Demote null
+Lea guild Demote '  '
+Lea guild TransferLeader null
+Lea guild TransferLeader '  '
+  notice [Lea] PlayerNotFound()
+
+Lea friend Request 'xxx…'x40
+Lea friend Remove 'xxx…'x40
+Lea guild Invite 'xxx…'x40
+Lea guild Kick 'xxx…'x40
+Lea guild Promote 'xxx…'x40
+Lea guild Demote 'xxx…'x40
+Lea guild TransferLeader 'xxx…'x40
+  notice [Lea] PlayerNotFound(xxxxxxxxxxxxxxxxxxxx)
+
+Lea friend Request 'Nobody'
+Lea friend Remove 'Nobody'
+Lea guild Invite 'Nobody'
+  notice [Lea] PlayerNotFound(Nobody)
+
+Lea friend Request 'Str'
+  offer [Str] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Str)
+  > accept
+  friends [Lea] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Lea:1:102:3:0
+  notice [Lea] FriendAdded(Str)
+  notice [Str] FriendAdded(Lea)
+  store friendship Lea:102:3:0 Str:106:3:0
+
+Lea friend Request 'Str' (declined)
+  offer [Str] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Str)
+  > decline
+  notice [Lea] RequestDeclined(Str)
+
+Lea friend Request 'Blk'
+  notice [Lea] FriendRequestSent(Blk)
+
+Lea friend Request 'Solo'
+  offer [Solo] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Solo)
+  > accept
+  friends [Lea] Pal:1:110:3:0,Solo:1:105:3:0
+  friends [Solo] Pal:1:110:3:0,Lea:1:102:3:0
+  notice [Lea] FriendAdded(Solo)
+  notice [Solo] FriendAdded(Lea)
+  store friendship Lea:102:3:0 Solo:105:3:0
+
+Lea friend Request 'Solo' (declined)
+  offer [Solo] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Solo)
+  > decline
+  notice [Lea] RequestDeclined(Solo)
+
+Lea friend Request 'mem'
+Lea friend Request 'Mem'
+  offer [Mem] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Mem)
+  > accept
+  friends [Lea] Pal:1:110:3:0,Mem:1:104:3:0
+  friends [Mem] Pal:1:110:3:0,Lea:1:102:3:0
+  notice [Lea] FriendAdded(Mem)
+  notice [Mem] FriendAdded(Lea)
+  store friendship Lea:102:3:0 Mem:104:3:0
+
+Lea friend Request 'mem' (declined)
+Lea friend Request 'Mem' (declined)
+  offer [Mem] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Mem)
+  > decline
+  notice [Lea] RequestDeclined(Mem)
+
+Lea friend Request 'Off'
+  offer [Off] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Off)
+  > accept
+  friends [Lea] Pal:1:110:3:0,Off:1:103:3:0
+  friends [Off] Pal:1:110:3:0,Lea:1:102:3:0
+  notice [Lea] FriendAdded(Off)
+  notice [Off] FriendAdded(Lea)
+  store friendship Lea:102:3:0 Off:103:3:0
+
+Lea friend Request 'Off' (declined)
+  offer [Off] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Off)
+  > decline
+  notice [Lea] RequestDeclined(Off)
+
+Lea friend Request 'Odo'
+  offer [Odo] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Odo)
+  > accept
+  friends [Lea] Pal:1:110:3:0,Odo:1:109:3:0
+  friends [Odo] Lea:1:102:3:0
+  notice [Lea] FriendAdded(Odo)
+  notice [Odo] FriendAdded(Lea)
+  store friendship Lea:102:3:0 Odo:109:3:0
+
+Lea friend Request 'Odo' (declined)
+  offer [Odo] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Odo)
+  > decline
+  notice [Lea] RequestDeclined(Odo)
+
+Lea friend Request 'Gone'
+Lea friend Remove 'Gone'
+Lea guild Invite 'Gone'
+  notice [Lea] PlayerNotFound(Gone)
+
+Lea friend Request 'App'
+  offer [App] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(App)
+  > accept
+  friends [Lea] Pal:1:110:3:0,App:1:107:3:0
+  friends [App] Lea:1:102:3:0
+  notice [Lea] FriendAdded(App)
+  notice [App] FriendAdded(Lea)
+  store friendship Lea:102:3:0 App:107:3:0
+
+Lea friend Request 'App' (declined)
+  offer [App] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(App)
+  > decline
+  notice [Lea] RequestDeclined(App)
+
+Lea friend Request 'Abs'
+Lea friend Remove 'Abs'
+Lea guild Invite 'Abs'
+  notice [Lea] PlayerNotFound(Abs)
+
+Lea friend Request 'Pal'
+  notice [Lea] AlreadyFriends(Pal)
+
+Lea friend Remove 'self'
+  notice [Lea] PlayerNotFound(LEA)
+
+Lea friend Remove 'Str'
+  notice [Lea] PlayerNotFound(Str)
+
+Lea friend Remove 'Blk'
+  notice [Lea] PlayerNotFound(Blk)
+
+Lea friend Remove 'Solo'
+  notice [Lea] PlayerNotFound(Solo)
+
+Lea friend Remove 'mem'
+  notice [Lea] PlayerNotFound(mem)
+
+Lea friend Remove 'Mem'
+  notice [Lea] PlayerNotFound(Mem)
+
+Lea friend Remove 'Off'
+  notice [Lea] PlayerNotFound(Off)
+
+Lea friend Remove 'Odo'
+  notice [Lea] PlayerNotFound(Odo)
+
+Lea friend Remove 'Lea'
+  notice [Lea] PlayerNotFound(Lea)
+
+Lea friend Remove 'App'
+  notice [Lea] PlayerNotFound(App)
+
+Lea friend Remove 'Pal'
+  friends [Lea] -
+  notice [Lea] FriendRemoved(Pal)
+  friends [Pal] Str:1:106:3:0,Mem:1:104:3:0,Off:1:103:3:0,Solo:1:105:3:0
+  notice [Pal] FriendRemoved(Lea)
+  store unfriend Lea Pal
+
+Solo friend None null
+Solo friend None '  '
+Solo friend None 'xxx…'x40
+Solo friend None 'Nobody'
+Solo friend None 'self'
+Solo friend None 'Str'
+Solo friend None 'Blk'
+Solo friend None 'Solo'
+Solo friend None 'mem'
+Solo friend None 'Mem'
+Solo friend None 'Off'
+Solo friend None 'Odo'
+Solo friend None 'Lea'
+Solo friend None 'Gone'
+Solo friend None 'App'
+Solo friend None 'Abs'
+Solo friend None 'Pal'
+Solo friend Request 'self'
+Solo friend Request 'Solo'
+Solo friend 200 null
+Solo friend 200 '  '
+Solo friend 200 'xxx…'x40
+Solo friend 200 'Nobody'
+Solo friend 200 'self'
+Solo friend 200 'Str'
+Solo friend 200 'Blk'
+Solo friend 200 'Solo'
+Solo friend 200 'mem'
+Solo friend 200 'Mem'
+Solo friend 200 'Off'
+Solo friend 200 'Odo'
+Solo friend 200 'Lea'
+Solo friend 200 'Gone'
+Solo friend 200 'App'
+Solo friend 200 'Abs'
+Solo friend 200 'Pal'
+Solo guild None
+Solo guild 200
+  notice [Solo] MessageRejected()
+
+Solo friend Request null
+Solo friend Request '  '
+Solo friend Remove null
+Solo friend Remove '  '
+Solo guild Invite null
+Solo guild Invite '  '
+Solo guild Kick null
+Solo guild Kick '  '
+Solo guild Promote null
+Solo guild Promote '  '
+Solo guild Demote null
+Solo guild Demote '  '
+Solo guild TransferLeader null
+Solo guild TransferLeader '  '
+  notice [Solo] PlayerNotFound()
+
+Solo friend Request 'xxx…'x40
+Solo friend Remove 'xxx…'x40
+Solo guild Invite 'xxx…'x40
+Solo guild Kick 'xxx…'x40
+Solo guild Promote 'xxx…'x40
+Solo guild Demote 'xxx…'x40
+Solo guild TransferLeader 'xxx…'x40
+  notice [Solo] PlayerNotFound(xxxxxxxxxxxxxxxxxxxx)
+
+Solo friend Request 'Nobody'
+Solo friend Remove 'Nobody'
+Solo guild Invite 'Nobody'
+  notice [Solo] PlayerNotFound(Nobody)
+
+Solo friend Request 'Str'
+  offer [Str] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Str)
+  > accept
+  friends [Solo] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Solo:1:105:3:0
+  notice [Solo] FriendAdded(Str)
+  notice [Str] FriendAdded(Solo)
+  store friendship Solo:105:3:0 Str:106:3:0
+
+Solo friend Request 'Str' (declined)
+  offer [Str] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Str)
+  > decline
+  notice [Solo] RequestDeclined(Str)
+
+Solo friend Request 'Blk'
+  notice [Solo] FriendRequestSent(Blk)
+
+Solo friend Request 'mem'
+Solo friend Request 'Mem'
+  offer [Mem] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Mem)
+  > accept
+  friends [Solo] Pal:1:110:3:0,Mem:1:104:3:0
+  friends [Mem] Pal:1:110:3:0,Solo:1:105:3:0
+  notice [Solo] FriendAdded(Mem)
+  notice [Mem] FriendAdded(Solo)
+  store friendship Solo:105:3:0 Mem:104:3:0
+
+Solo friend Request 'mem' (declined)
+Solo friend Request 'Mem' (declined)
+  offer [Mem] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Mem)
+  > decline
+  notice [Solo] RequestDeclined(Mem)
+
+Solo friend Request 'Off'
+  offer [Off] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Off)
+  > accept
+  friends [Solo] Pal:1:110:3:0,Off:1:103:3:0
+  friends [Off] Pal:1:110:3:0,Solo:1:105:3:0
+  notice [Solo] FriendAdded(Off)
+  notice [Off] FriendAdded(Solo)
+  store friendship Solo:105:3:0 Off:103:3:0
+
+Solo friend Request 'Off' (declined)
+  offer [Off] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Off)
+  > decline
+  notice [Solo] RequestDeclined(Off)
+
+Solo friend Request 'Odo'
+  offer [Odo] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Odo)
+  > accept
+  friends [Solo] Pal:1:110:3:0,Odo:1:109:3:0
+  friends [Odo] Solo:1:105:3:0
+  notice [Solo] FriendAdded(Odo)
+  notice [Odo] FriendAdded(Solo)
+  store friendship Solo:105:3:0 Odo:109:3:0
+
+Solo friend Request 'Odo' (declined)
+  offer [Odo] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Odo)
+  > decline
+  notice [Solo] RequestDeclined(Odo)
+
+Solo friend Request 'Lea'
+  offer [Lea] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Lea)
+  > accept
+  friends [Solo] Pal:1:110:3:0,Lea:1:102:3:0
+  friends [Lea] Pal:1:110:3:0,Solo:1:105:3:0
+  notice [Solo] FriendAdded(Lea)
+  notice [Lea] FriendAdded(Solo)
+  store friendship Solo:105:3:0 Lea:102:3:0
+
+Solo friend Request 'Lea' (declined)
+  offer [Lea] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(Lea)
+  > decline
+  notice [Solo] RequestDeclined(Lea)
+
+Solo friend Request 'Gone'
+Solo friend Remove 'Gone'
+Solo guild Invite 'Gone'
+  notice [Solo] PlayerNotFound(Gone)
+
+Solo friend Request 'App'
+  offer [App] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(App)
+  > accept
+  friends [Solo] Pal:1:110:3:0,App:1:107:3:0
+  friends [App] Solo:1:105:3:0
+  notice [Solo] FriendAdded(App)
+  notice [App] FriendAdded(Solo)
+  store friendship Solo:105:3:0 App:107:3:0
+
+Solo friend Request 'App' (declined)
+  offer [App] FriendInvite(Solo)
+  notice [Solo] FriendRequestSent(App)
+  > decline
+  notice [Solo] RequestDeclined(App)
+
+Solo friend Request 'Abs'
+Solo friend Remove 'Abs'
+Solo guild Invite 'Abs'
+  notice [Solo] PlayerNotFound(Abs)
+
+Solo friend Request 'Pal'
+  notice [Solo] AlreadyFriends(Pal)
+
+Solo friend Remove 'self'
+  notice [Solo] PlayerNotFound(SOLO)
+
+Solo friend Remove 'Str'
+  notice [Solo] PlayerNotFound(Str)
+
+Solo friend Remove 'Blk'
+  notice [Solo] PlayerNotFound(Blk)
+
+Solo friend Remove 'Solo'
+  notice [Solo] PlayerNotFound(Solo)
+
+Solo friend Remove 'mem'
+  notice [Solo] PlayerNotFound(mem)
+
+Solo friend Remove 'Mem'
+  notice [Solo] PlayerNotFound(Mem)
+
+Solo friend Remove 'Off'
+  notice [Solo] PlayerNotFound(Off)
+
+Solo friend Remove 'Odo'
+  notice [Solo] PlayerNotFound(Odo)
+
+Solo friend Remove 'Lea'
+  notice [Solo] PlayerNotFound(Lea)
+
+Solo friend Remove 'App'
+  notice [Solo] PlayerNotFound(App)
+
+Solo friend Remove 'Pal'
+  friends [Solo] -
+  notice [Solo] FriendRemoved(Pal)
+  friends [Pal] Str:1:106:3:0,Mem:1:104:3:0,Off:1:103:3:0,Lea:1:102:3:0
+  notice [Pal] FriendRemoved(Solo)
+  store unfriend Solo Pal
+
+Str guild Invite 'Nobody'
+Str guild Invite 'self'
+Str guild Invite 'Str'
+Str guild Invite 'Blk'
+Str guild Invite 'Solo'
+Str guild Invite 'mem'
+Str guild Invite 'Mem'
+Str guild Invite 'Off'
+Str guild Invite 'Odo'
+Str guild Invite 'Lea'
+Str guild Invite 'Gone'
+Str guild Invite 'App'
+Str guild Invite 'Abs'
+Str guild Invite 'Pal'
+Str guild Kick 'Nobody'
+Str guild Kick 'self'
+Str guild Kick 'Str'
+Str guild Kick 'Blk'
+Str guild Kick 'Solo'
+Str guild Kick 'mem'
+Str guild Kick 'Mem'
+Str guild Kick 'Off'
+Str guild Kick 'Odo'
+Str guild Kick 'Lea'
+Str guild Kick 'Gone'
+Str guild Kick 'App'
+Str guild Kick 'Abs'
+Str guild Kick 'Pal'
+Str guild Promote 'Nobody'
+Str guild Promote 'self'
+Str guild Promote 'Str'
+Str guild Promote 'Blk'
+Str guild Promote 'Solo'
+Str guild Promote 'mem'
+Str guild Promote 'Mem'
+Str guild Promote 'Off'
+Str guild Promote 'Odo'
+Str guild Promote 'Lea'
+Str guild Promote 'Gone'
+Str guild Promote 'App'
+Str guild Promote 'Abs'
+Str guild Promote 'Pal'
+Str guild Demote 'Nobody'
+Str guild Demote 'self'
+Str guild Demote 'Str'
+Str guild Demote 'Blk'
+Str guild Demote 'Solo'
+Str guild Demote 'mem'
+Str guild Demote 'Mem'
+Str guild Demote 'Off'
+Str guild Demote 'Odo'
+Str guild Demote 'Lea'
+Str guild Demote 'Gone'
+Str guild Demote 'App'
+Str guild Demote 'Abs'
+Str guild Demote 'Pal'
+Str guild TransferLeader 'Nobody'
+Str guild TransferLeader 'self'
+Str guild TransferLeader 'Str'
+Str guild TransferLeader 'Blk'
+Str guild TransferLeader 'Solo'
+Str guild TransferLeader 'mem'
+Str guild TransferLeader 'Mem'
+Str guild TransferLeader 'Off'
+Str guild TransferLeader 'Odo'
+Str guild TransferLeader 'Lea'
+Str guild TransferLeader 'Gone'
+Str guild TransferLeader 'App'
+Str guild TransferLeader 'Abs'
+Str guild TransferLeader 'Pal'
+Str guild AcceptApplication 'Nobody'
+Str guild AcceptApplication 'self'
+Str guild AcceptApplication 'Str'
+Str guild AcceptApplication 'Blk'
+Str guild AcceptApplication 'Solo'
+Str guild AcceptApplication 'mem'
+Str guild AcceptApplication 'Mem'
+Str guild AcceptApplication 'Off'
+Str guild AcceptApplication 'Odo'
+Str guild AcceptApplication 'Lea'
+Str guild AcceptApplication 'Gone'
+Str guild AcceptApplication 'App'
+Str guild AcceptApplication 'Abs'
+Str guild AcceptApplication 'Pal'
+Str guild DeclineApplication 'Nobody'
+Str guild DeclineApplication 'self'
+Str guild DeclineApplication 'Str'
+Str guild DeclineApplication 'Blk'
+Str guild DeclineApplication 'Solo'
+Str guild DeclineApplication 'mem'
+Str guild DeclineApplication 'Mem'
+Str guild DeclineApplication 'Off'
+Str guild DeclineApplication 'Odo'
+Str guild DeclineApplication 'Lea'
+Str guild DeclineApplication 'Gone'
+Str guild DeclineApplication 'App'
+Str guild DeclineApplication 'Abs'
+Str guild DeclineApplication 'Pal'
+Str guild Leave
+Str guild Disband
+Str guild Apply null
+Str guild Apply '  '
+Str guild Apply 'ZZ'
+Str guild SetNotice null
+Str guild SetNotice '  '
+Str guild SetNotice '  R…'x22
+Str guild SetNotice 'ab'
+Str guild SetNotice 'Old notice'
+  notice [Str] NotInGuild()
+
+Str guild AcceptApplication null
+Str guild AcceptApplication '  '
+Str guild AcceptApplication 'xxx…'x40
+Str guild DeclineApplication null
+Str guild DeclineApplication '  '
+Str guild DeclineApplication 'xxx…'x40
+Str guild CancelApplication null
+Str guild CancelApplication '  '
+Str guild CancelApplication 'KN'
+Str guild CancelApplication ' kn '
+Str guild CancelApplication 'RG'
+Str guild CancelApplication 'ZZ'
+Str guild CancelApplication 'KN'
+Str guild CancelApplication 'RG'
+  notice [Str] GuildApplicationNotFound()
+
+Str guild Create null null
+Str guild Create 'ab' 'AB'
+Str guild Create 'Wolves' 'A'
+Str guild Create 'Wolves' 'A-B'
+Str guild Create '123' 'WW'
+Str guild Create 'fuck' 'WW'
+Str guild Create 'Wolves' 'fuck'
+Str guild Create 'Thi…'x25 'WW'
+  notice [Str] GuildNameInvalid()
+
+Str guild Create '  Grey   Wolves ' ' gw '
+  notice [Str] GuildCreated(Grey Wolves,GW)
+  info [Str] Grey Wolves/GW Leader cost=0 created=1796126400 rank=2 total=106 notice='' Str:Leader:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=GW
+  store guild Grey Wolves/GW created=1796126400 renown=0 notice='' Str:Leader:106:3:0:1796126400
+
+Str guild Create 'KNIGHTS' 'XX'
+Str guild Create 'Wolves' 'kn'
+  notice [Str] GuildNameTaken()
+
+Str guild Apply 'KN'
+Str guild Apply ' kn '
+Str guild Apply 'KN'
+  notice [Str] GuildApplicationSent(Knights)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied=KN 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  notice [Lea] GuildApplicationReceived(Str)
+  notice [Off] GuildApplicationReceived(Str)
+  notice [Odo] GuildApplicationReceived(Str)
+  applications [Lea,Off,Odo] Str:106:3:1:1796126400,Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store application Str to Knights 1796126400 106 3
+
+Str guild Apply 'RG'
+Str guild Apply 'RG'
+  notice [Str] GuildApplicationSent(Rangers)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied=RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  notice [Solo] GuildApplicationReceived(Str)
+  applications [Solo] Str:106:3:1:1796126400,App:107:3:1:1796119200
+  store application Str to Rangers 1796126400 106 3
+
+Str guild SetNotice 'nnn…'x200
+  notice [Str] GuildNoticeInvalid()
+
+Mem guild Invite 'Nobody'
+Mem guild Invite 'self'
+Mem guild Invite 'Str'
+Mem guild Invite 'Blk'
+Mem guild Invite 'Solo'
+Mem guild Invite 'mem'
+Mem guild Invite 'Mem'
+Mem guild Invite 'Off'
+Mem guild Invite 'Odo'
+Mem guild Invite 'Lea'
+Mem guild Invite 'Gone'
+Mem guild Invite 'App'
+Mem guild Invite 'Abs'
+Mem guild Invite 'Pal'
+Mem guild Kick 'self'
+Mem guild Kick 'mem'
+Mem guild Kick 'Mem'
+Mem guild Kick 'Off'
+Mem guild Kick 'Odo'
+Mem guild Kick 'Lea'
+Mem guild Kick 'Gone'
+Mem guild Promote 'self'
+Mem guild Promote 'mem'
+Mem guild Promote 'Mem'
+Mem guild Promote 'Off'
+Mem guild Promote 'Odo'
+Mem guild Promote 'Lea'
+Mem guild Promote 'Gone'
+Mem guild Demote 'self'
+Mem guild Demote 'mem'
+Mem guild Demote 'Mem'
+Mem guild Demote 'Off'
+Mem guild Demote 'Odo'
+Mem guild Demote 'Lea'
+Mem guild Demote 'Gone'
+Mem guild TransferLeader 'self'
+Mem guild TransferLeader 'mem'
+Mem guild TransferLeader 'Mem'
+Mem guild TransferLeader 'Off'
+Mem guild TransferLeader 'Odo'
+Mem guild TransferLeader 'Lea'
+Mem guild TransferLeader 'Gone'
+Mem guild AcceptApplication 'Nobody'
+Mem guild AcceptApplication 'self'
+Mem guild AcceptApplication 'Str'
+Mem guild AcceptApplication 'Blk'
+Mem guild AcceptApplication 'Solo'
+Mem guild AcceptApplication 'mem'
+Mem guild AcceptApplication 'Mem'
+Mem guild AcceptApplication 'Off'
+Mem guild AcceptApplication 'Odo'
+Mem guild AcceptApplication 'Lea'
+Mem guild AcceptApplication 'Gone'
+Mem guild AcceptApplication 'App'
+Mem guild AcceptApplication 'Abs'
+Mem guild AcceptApplication 'Pal'
+Mem guild DeclineApplication 'Nobody'
+Mem guild DeclineApplication 'self'
+Mem guild DeclineApplication 'Str'
+Mem guild DeclineApplication 'Blk'
+Mem guild DeclineApplication 'Solo'
+Mem guild DeclineApplication 'mem'
+Mem guild DeclineApplication 'Mem'
+Mem guild DeclineApplication 'Off'
+Mem guild DeclineApplication 'Odo'
+Mem guild DeclineApplication 'Lea'
+Mem guild DeclineApplication 'Gone'
+Mem guild DeclineApplication 'App'
+Mem guild DeclineApplication 'Abs'
+Mem guild DeclineApplication 'Pal'
+Mem guild Disband
+Mem guild SetNotice null
+Mem guild SetNotice '  '
+Mem guild SetNotice '  R…'x22
+Mem guild SetNotice 'ab'
+Mem guild SetNotice 'Old notice'
+  notice [Mem] GuildPermissionDenied()
+
+Mem guild Kick 'Nobody'
+Mem guild Kick 'Str'
+Mem guild Kick 'Blk'
+Mem guild Kick 'Solo'
+Mem guild Kick 'App'
+Mem guild Kick 'Abs'
+Mem guild Kick 'Pal'
+Mem guild Promote 'Nobody'
+Mem guild Promote 'Str'
+Mem guild Promote 'Blk'
+Mem guild Promote 'Solo'
+Mem guild Promote 'App'
+Mem guild Promote 'Abs'
+Mem guild Promote 'Pal'
+Mem guild Demote 'Nobody'
+Mem guild Demote 'Str'
+Mem guild Demote 'Blk'
+Mem guild Demote 'Solo'
+Mem guild Demote 'App'
+Mem guild Demote 'Abs'
+Mem guild Demote 'Pal'
+Mem guild TransferLeader 'Nobody'
+Mem guild TransferLeader 'Str'
+Mem guild TransferLeader 'Blk'
+Mem guild TransferLeader 'Solo'
+Mem guild TransferLeader 'App'
+Mem guild TransferLeader 'Abs'
+Mem guild TransferLeader 'Pal'
+Mem guild Apply null
+Mem guild Apply '  '
+  notice [Mem] NotInGuild()
+
+Mem guild AcceptApplication null
+Mem guild AcceptApplication '  '
+Mem guild AcceptApplication 'xxx…'x40
+Mem guild DeclineApplication null
+Mem guild DeclineApplication '  '
+Mem guild DeclineApplication 'xxx…'x40
+Mem guild CancelApplication null
+Mem guild CancelApplication '  '
+Mem guild CancelApplication 'KN'
+Mem guild CancelApplication ' kn '
+Mem guild CancelApplication 'RG'
+Mem guild CancelApplication 'ZZ'
+  notice [Mem] GuildApplicationNotFound()
+
+Mem guild Leave
+  notice [Lea] GuildLeft(Mem)
+  notice [Off] GuildLeft(Mem)
+  notice [Mem] GuildLeft(Mem)
+  notice [Odo] GuildLeft(Mem)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Mem] -
+  info [Mem] none cost=0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Mem=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Mem guild Create null null
+Mem guild Create 'ab' 'AB'
+Mem guild Create 'Wolves' 'A'
+Mem guild Create 'Wolves' 'A-B'
+Mem guild Create '123' 'WW'
+Mem guild Create 'fuck' 'WW'
+Mem guild Create 'Wolves' 'fuck'
+Mem guild Create 'Thi…'x25 'WW'
+  notice [Mem] GuildNameInvalid()
+
+Mem guild Create '  Grey   Wolves ' ' gw '
+Mem guild Create 'KNIGHTS' 'XX'
+Mem guild Create 'Wolves' 'kn'
+Mem guild Apply 'KN'
+Mem guild Apply ' kn '
+Mem guild Apply 'RG'
+Mem guild Apply 'ZZ'
+  notice [Mem] AlreadyInGuild(Mem)
+
+Mem guild SetNotice 'nnn…'x200
+  notice [Mem] GuildNoticeInvalid()
+
+Off guild Invite 'self'
+Off guild Invite 'Off'
+Off guild Create '  Grey   Wolves ' ' gw '
+Off guild Create 'KNIGHTS' 'XX'
+Off guild Create 'Wolves' 'kn'
+Off guild Apply 'KN'
+Off guild Apply ' kn '
+Off guild Apply 'RG'
+Off guild Apply 'ZZ'
+  notice [Off] AlreadyInGuild(Off)
+
+Off guild Invite 'Str'
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  > accept
+  notice [Lea] GuildJoined(Str)
+  notice [Off] GuildJoined(Str)
+  notice [Mem] GuildJoined(Str)
+  notice [Odo] GuildJoined(Str)
+  notice [Str] GuildJoined(Str)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Str] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=KN
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Str:Member:106:3:0:1796126400
+
+Off guild Invite 'Str' (declined)
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off guild Invite 'Blk'
+  notice [Off] GuildInviteSent(Blk)
+
+Off guild Invite 'Solo'
+  notice [Off] AlreadyInGuild(Solo)
+
+Off guild Invite 'mem'
+Off guild Invite 'Mem'
+full: Off invites Mem
+  notice [Off] AlreadyInGuild(Mem)
+
+Off guild Invite 'Odo'
+  notice [Off] AlreadyInGuild(Odo)
+
+Off guild Invite 'Lea'
+  notice [Off] AlreadyInGuild(Lea)
+
+Off guild Invite 'App'
+  offer [App] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(App)
+  > accept
+  notice [Lea] GuildJoined(App)
+  notice [Off] GuildJoined(App)
+  notice [Mem] GuildJoined(App)
+  notice [Odo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [App] Knights/KN Member cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=KN
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,App:Member:107:3:0:1796126400
+
+Off guild Invite 'App' (declined)
+  offer [App] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(App)
+  > decline
+  notice [Off] RequestDeclined(App)
+
+Off guild Invite 'Pal'
+  offer [Pal] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Pal)
+  > accept
+  notice [Lea] GuildJoined(Pal)
+  notice [Off] GuildJoined(Pal)
+  notice [Mem] GuildJoined(Pal)
+  notice [Odo] GuildJoined(Pal)
+  notice [Pal] GuildJoined(Pal)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Pal] Knights/KN Member cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Pal=KN
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Pal:Member:110:3:0:1796126400
+
+Off guild Invite 'Pal' (declined)
+  offer [Pal] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Pal)
+  > decline
+  notice [Off] RequestDeclined(Pal)
+
+Off guild Kick 'Nobody'
+Off guild Kick 'Str'
+Off guild Kick 'Blk'
+Off guild Kick 'Solo'
+Off guild Kick 'App'
+Off guild Kick 'Abs'
+Off guild Kick 'Pal'
+Off guild Promote 'Nobody'
+Off guild Promote 'Str'
+Off guild Promote 'Blk'
+Off guild Promote 'Solo'
+Off guild Promote 'App'
+Off guild Promote 'Abs'
+Off guild Promote 'Pal'
+Off guild Demote 'Nobody'
+Off guild Demote 'Str'
+Off guild Demote 'Blk'
+Off guild Demote 'Solo'
+Off guild Demote 'App'
+Off guild Demote 'Abs'
+Off guild Demote 'Pal'
+Off guild TransferLeader 'Nobody'
+Off guild TransferLeader 'Str'
+Off guild TransferLeader 'Blk'
+Off guild TransferLeader 'Solo'
+Off guild TransferLeader 'App'
+Off guild TransferLeader 'Abs'
+Off guild TransferLeader 'Pal'
+Off guild Apply null
+Off guild Apply '  '
+  notice [Off] NotInGuild()
+
+Off guild Kick 'self'
+Off guild Kick 'Off'
+Off guild Kick 'Odo'
+Off guild Kick 'Lea'
+Off guild Promote 'self'
+Off guild Promote 'mem'
+Off guild Promote 'Mem'
+Off guild Promote 'Off'
+Off guild Promote 'Odo'
+Off guild Promote 'Lea'
+Off guild Promote 'Gone'
+Off guild Demote 'self'
+Off guild Demote 'mem'
+Off guild Demote 'Mem'
+Off guild Demote 'Off'
+Off guild Demote 'Odo'
+Off guild Demote 'Lea'
+Off guild Demote 'Gone'
+Off guild TransferLeader 'self'
+Off guild TransferLeader 'mem'
+Off guild TransferLeader 'Mem'
+Off guild TransferLeader 'Off'
+Off guild TransferLeader 'Odo'
+Off guild TransferLeader 'Lea'
+Off guild TransferLeader 'Gone'
+Off guild Disband
+  notice [Off] GuildPermissionDenied()
+
+Off guild Kick 'mem'
+Off guild Kick 'Mem'
+Lea guild Kick 'mem'
+Lea guild Kick 'Mem'
+  notice [Lea] GuildKicked(Mem)
+  notice [Off] GuildKicked(Mem)
+  notice [Mem] GuildKicked(Mem)
+  notice [Odo] GuildKicked(Mem)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] none cost=0
+  applications [Mem] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Mem=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Off guild Kick 'Gone'
+Lea guild Kick 'Gone'
+  notice [Lea] GuildKicked(Gone)
+  notice [Off] GuildKicked(Gone)
+  notice [Mem] GuildKicked(Gone)
+  notice [Odo] GuildKicked(Gone)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=418 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=418 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=418 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=418 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Odo:Officer:1:109:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Gone=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Odo:Officer:109:3:0:1796125400
+
+Off guild AcceptApplication null
+Off guild AcceptApplication '  '
+Off guild AcceptApplication 'xxx…'x40
+Off guild AcceptApplication 'Nobody'
+Off guild AcceptApplication 'self'
+Off guild AcceptApplication 'Str'
+Off guild AcceptApplication 'Blk'
+Off guild AcceptApplication 'Solo'
+Off guild AcceptApplication 'mem'
+Off guild AcceptApplication 'Mem'
+Off guild AcceptApplication 'Off'
+Off guild AcceptApplication 'Odo'
+Off guild AcceptApplication 'Lea'
+Off guild AcceptApplication 'Gone'
+Off guild AcceptApplication 'Pal'
+Off guild DeclineApplication null
+Off guild DeclineApplication '  '
+Off guild DeclineApplication 'xxx…'x40
+Off guild DeclineApplication 'Nobody'
+Off guild DeclineApplication 'self'
+Off guild DeclineApplication 'Str'
+Off guild DeclineApplication 'Blk'
+Off guild DeclineApplication 'Solo'
+Off guild DeclineApplication 'mem'
+Off guild DeclineApplication 'Mem'
+Off guild DeclineApplication 'Off'
+Off guild DeclineApplication 'Odo'
+Off guild DeclineApplication 'Lea'
+Off guild DeclineApplication 'Gone'
+Off guild DeclineApplication 'Pal'
+Off guild CancelApplication null
+Off guild CancelApplication '  '
+Off guild CancelApplication 'KN'
+Off guild CancelApplication ' kn '
+Off guild CancelApplication 'RG'
+Off guild CancelApplication 'ZZ'
+  notice [Off] GuildApplicationNotFound()
+
+Off guild AcceptApplication 'App'
+Lea guild AcceptApplication 'App'
+  notice [Lea] GuildJoined(App)
+  notice [Off] GuildJoined(App)
+  notice [Mem] GuildJoined(App)
+  notice [Odo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  notice [App] GuildApplicationAccepted(Knights)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [App] Knights/KN Member cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=KN
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,App:Member:107:3:0:1796126400
+
+Off guild AcceptApplication 'Abs'
+Lea guild AcceptApplication 'Abs'
+  notice [Lea] GuildJoined(Abs)
+  notice [Off] GuildJoined(Abs)
+  notice [Mem] GuildJoined(Abs)
+  notice [Odo] GuildJoined(Abs)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=678 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Abs:Member:0:160:2:1796122800
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=678 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Abs:Member:0:160:2:1796122800
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=678 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Abs:Member:0:160:2:1796122800
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=678 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Abs:Member:0:160:2:1796122800
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Abs=KN
+  applications [Lea,Off,Odo] App:107:3:1:1796119200
+  store delete applications of Abs
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Abs:Member:160:2:1796122800:1796126400
+
+Off guild DeclineApplication 'App'
+Lea guild DeclineApplication 'App'
+  notice [App] GuildApplicationDeclined(Knights)
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  store delete application App to Knights
+
+Off guild DeclineApplication 'Abs'
+Lea guild DeclineApplication 'Abs'
+  applications [Lea,Off,Odo] App:107:3:1:1796119200
+  store delete application Abs to Knights
+
+Off guild Leave
+  notice [Lea] GuildLeft(Off)
+  notice [Off] GuildLeft(Off)
+  notice [Mem] GuildLeft(Off)
+  notice [Odo] GuildLeft(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Off] -
+  info [Off] none cost=0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Off=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Off guild Create null null
+Off guild Create 'ab' 'AB'
+Off guild Create 'Wolves' 'A'
+Off guild Create 'Wolves' 'A-B'
+Off guild Create '123' 'WW'
+Off guild Create 'fuck' 'WW'
+Off guild Create 'Wolves' 'fuck'
+Off guild Create 'Thi…'x25 'WW'
+  notice [Off] GuildNameInvalid()
+
+Off guild SetNotice null
+Off guild SetNotice '  '
+  notice [Lea] GuildNoticeUpdated(Off)
+  notice [Off] GuildNoticeUpdated(Off)
+  notice [Mem] GuildNoticeUpdated(Off)
+  notice [Odo] GuildNoticeUpdated(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Off guild SetNotice '  R…'x22
+  notice [Lea] GuildNoticeUpdated(Off)
+  notice [Off] GuildNoticeUpdated(Off)
+  notice [Mem] GuildNoticeUpdated(Off)
+  notice [Odo] GuildNoticeUpdated(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='Raid **** at 20:00' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Off guild SetNotice 'nnn…'x200
+  notice [Off] GuildNoticeInvalid()
+
+Off guild SetNotice 'ab'
+  notice [Lea] GuildNoticeUpdated(Off)
+  notice [Off] GuildNoticeUpdated(Off)
+  notice [Mem] GuildNoticeUpdated(Off)
+  notice [Odo] GuildNoticeUpdated(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='ab' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Off guild SetNotice 'Old notice'
+  notice [Lea] GuildNoticeUpdated(Off)
+  notice [Off] GuildNoticeUpdated(Off)
+  notice [Mem] GuildNoticeUpdated(Off)
+  notice [Odo] GuildNoticeUpdated(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild Invite 'self'
+Lea guild Invite 'Lea'
+Lea guild Create '  Grey   Wolves ' ' gw '
+Lea guild Create 'KNIGHTS' 'XX'
+Lea guild Create 'Wolves' 'kn'
+Lea guild Apply 'KN'
+Lea guild Apply ' kn '
+Lea guild Apply 'RG'
+Lea guild Apply 'ZZ'
+  notice [Lea] AlreadyInGuild(Lea)
+
+Lea guild Invite 'Str'
+  offer [Str] GuildInvite(Lea,Knights)
+  notice [Lea] GuildInviteSent(Str)
+  > accept
+  notice [Lea] GuildJoined(Str)
+  notice [Off] GuildJoined(Str)
+  notice [Mem] GuildJoined(Str)
+  notice [Odo] GuildJoined(Str)
+  notice [Str] GuildJoined(Str)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Str] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=KN
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Str:Member:106:3:0:1796126400
+
+Lea guild Invite 'Str' (declined)
+  offer [Str] GuildInvite(Lea,Knights)
+  notice [Lea] GuildInviteSent(Str)
+  > decline
+  notice [Lea] RequestDeclined(Str)
+
+Lea guild Invite 'Blk'
+  notice [Lea] GuildInviteSent(Blk)
+
+Lea guild Invite 'Solo'
+  notice [Lea] AlreadyInGuild(Solo)
+
+Lea guild Invite 'mem'
+Lea guild Invite 'Mem'
+  notice [Lea] AlreadyInGuild(Mem)
+
+Lea guild Invite 'Off'
+  notice [Lea] AlreadyInGuild(Off)
+
+Lea guild Invite 'Odo'
+  notice [Lea] AlreadyInGuild(Odo)
+
+Lea guild Invite 'App'
+  offer [App] GuildInvite(Lea,Knights)
+  notice [Lea] GuildInviteSent(App)
+  > accept
+  notice [Lea] GuildJoined(App)
+  notice [Off] GuildJoined(App)
+  notice [Mem] GuildJoined(App)
+  notice [Odo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  info [App] Knights/KN Member cost=0 created=1795953600 rank=1 total=625 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,App:Member:1:107:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=KN
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,App:Member:107:3:0:1796126400
+
+Lea guild Invite 'App' (declined)
+  offer [App] GuildInvite(Lea,Knights)
+  notice [Lea] GuildInviteSent(App)
+  > decline
+  notice [Lea] RequestDeclined(App)
+
+Lea guild Invite 'Pal'
+  offer [Pal] GuildInvite(Lea,Knights)
+  notice [Lea] GuildInviteSent(Pal)
+  > accept
+  notice [Lea] GuildJoined(Pal)
+  notice [Off] GuildJoined(Pal)
+  notice [Mem] GuildJoined(Pal)
+  notice [Odo] GuildJoined(Pal)
+  notice [Pal] GuildJoined(Pal)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  info [Pal] Knights/KN Member cost=0 created=1795953600 rank=1 total=628 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Pal:Member:1:110:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Pal=KN
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Pal:Member:110:3:0:1796126400
+
+Lea guild Invite 'Pal' (declined)
+  offer [Pal] GuildInvite(Lea,Knights)
+  notice [Lea] GuildInviteSent(Pal)
+  > decline
+  notice [Lea] RequestDeclined(Pal)
+
+Lea guild Kick 'Nobody'
+Lea guild Kick 'Str'
+Lea guild Kick 'Blk'
+Lea guild Kick 'Solo'
+Lea guild Kick 'App'
+Lea guild Kick 'Abs'
+Lea guild Kick 'Pal'
+Lea guild Promote 'Nobody'
+Lea guild Promote 'Str'
+Lea guild Promote 'Blk'
+Lea guild Promote 'Solo'
+Lea guild Promote 'App'
+Lea guild Promote 'Abs'
+Lea guild Promote 'Pal'
+Lea guild Demote 'Nobody'
+Lea guild Demote 'Str'
+Lea guild Demote 'Blk'
+Lea guild Demote 'Solo'
+Lea guild Demote 'App'
+Lea guild Demote 'Abs'
+Lea guild Demote 'Pal'
+Lea guild TransferLeader 'Nobody'
+Lea guild TransferLeader 'Str'
+Lea guild TransferLeader 'Blk'
+Lea guild TransferLeader 'Solo'
+Lea guild TransferLeader 'App'
+Lea guild TransferLeader 'Abs'
+Lea guild TransferLeader 'Pal'
+Lea guild Apply null
+Lea guild Apply '  '
+  notice [Lea] NotInGuild()
+
+Lea guild Kick 'self'
+Lea guild Kick 'Lea'
+Lea guild Promote 'self'
+Lea guild Promote 'Off'
+Lea guild Promote 'Odo'
+Lea guild Promote 'Lea'
+Lea guild Demote 'self'
+Lea guild Demote 'mem'
+Lea guild Demote 'Mem'
+Lea guild Demote 'Lea'
+Lea guild Demote 'Gone'
+Lea guild TransferLeader 'self'
+Lea guild TransferLeader 'Lea'
+Lea guild Leave
+  notice [Lea] GuildPermissionDenied()
+
+Lea guild Kick 'Off'
+  notice [Lea] GuildKicked(Off)
+  notice [Off] GuildKicked(Off)
+  notice [Mem] GuildKicked(Off)
+  notice [Odo] GuildKicked(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] none cost=0
+  applications [Off] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Off=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild Kick 'Odo'
+  notice [Lea] GuildKicked(Odo)
+  notice [Off] GuildKicked(Odo)
+  notice [Mem] GuildKicked(Odo)
+  notice [Odo] GuildKicked(Odo)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=409 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=409 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=409 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400
+  info [Odo] none cost=0
+  applications [Odo] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Odo=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400
+
+Lea guild Promote 'mem'
+Lea guild Promote 'Mem'
+  notice [Lea] GuildRankChanged(Mem,2)
+  notice [Off] GuildRankChanged(Mem,2)
+  notice [Mem] GuildRankChanged(Mem,2)
+  notice [Odo] GuildRankChanged(Mem,2)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Officer:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Officer:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Officer:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Officer:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Mem] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Officer:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild Promote 'Gone'
+  notice [Lea] GuildRankChanged(Gone,2)
+  notice [Off] GuildRankChanged(Gone,2)
+  notice [Mem] GuildRankChanged(Gone,2)
+  notice [Odo] GuildRankChanged(Gone,2)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Officer:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Officer:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Officer:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Officer:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Officer:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild Demote 'Off'
+  notice [Lea] GuildRankChanged(Off,1)
+  notice [Off] GuildRankChanged(Off,1)
+  notice [Mem] GuildRankChanged(Off,1)
+  notice [Odo] GuildRankChanged(Off,1)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Off] -
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Member:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild Demote 'Odo'
+  notice [Lea] GuildRankChanged(Odo,1)
+  notice [Off] GuildRankChanged(Odo,1)
+  notice [Mem] GuildRankChanged(Odo,1)
+  notice [Odo] GuildRankChanged(Odo,1)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Member:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Member:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Member:1:109:3:0
+  info [Odo] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Member:1:109:3:0
+  applications [Odo] -
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Member:109:3:0:1796125400
+
+Lea guild TransferLeader 'mem'
+Lea guild TransferLeader 'Mem'
+  notice [Lea] GuildLeaderChanged(Mem)
+  notice [Off] GuildLeaderChanged(Mem)
+  notice [Mem] GuildLeaderChanged(Mem)
+  notice [Odo] GuildLeaderChanged(Mem)
+  info [Lea] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Leader:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Leader:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Leader:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Leader:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Mem] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Officer:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Leader:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild TransferLeader 'Off'
+  notice [Lea] GuildLeaderChanged(Off)
+  notice [Off] GuildLeaderChanged(Off)
+  notice [Mem] GuildLeaderChanged(Off)
+  notice [Odo] GuildLeaderChanged(Off)
+  info [Lea] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Leader:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Leader:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Leader:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Leader:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Off] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Officer:102:3:0:1796125400,Off:Leader:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild TransferLeader 'Odo'
+  notice [Lea] GuildLeaderChanged(Odo)
+  notice [Off] GuildLeaderChanged(Odo)
+  notice [Mem] GuildLeaderChanged(Odo)
+  notice [Odo] GuildLeaderChanged(Odo)
+  info [Lea] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Leader:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Leader:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Leader:1:109:3:0
+  info [Odo] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Leader:1:109:3:0
+  applications [Odo] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Officer:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Leader:109:3:0:1796125400
+
+Lea guild TransferLeader 'Gone'
+  notice [Lea] GuildLeaderChanged(Gone)
+  notice [Off] GuildLeaderChanged(Gone)
+  notice [Mem] GuildLeaderChanged(Gone)
+  notice [Odo] GuildLeaderChanged(Gone)
+  info [Lea] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Leader:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Leader:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Leader:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Officer:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Leader:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Officer:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Leader:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild AcceptApplication null
+Lea guild AcceptApplication '  '
+Lea guild AcceptApplication 'xxx…'x40
+Lea guild AcceptApplication 'Nobody'
+Lea guild AcceptApplication 'self'
+Lea guild AcceptApplication 'Str'
+Lea guild AcceptApplication 'Blk'
+Lea guild AcceptApplication 'Solo'
+Lea guild AcceptApplication 'mem'
+Lea guild AcceptApplication 'Mem'
+Lea guild AcceptApplication 'Off'
+Lea guild AcceptApplication 'Odo'
+Lea guild AcceptApplication 'Lea'
+Lea guild AcceptApplication 'Gone'
+Lea guild AcceptApplication 'Pal'
+Lea guild DeclineApplication null
+Lea guild DeclineApplication '  '
+Lea guild DeclineApplication 'xxx…'x40
+Lea guild DeclineApplication 'Nobody'
+Lea guild DeclineApplication 'self'
+Lea guild DeclineApplication 'Str'
+Lea guild DeclineApplication 'Blk'
+Lea guild DeclineApplication 'Solo'
+Lea guild DeclineApplication 'mem'
+Lea guild DeclineApplication 'Mem'
+Lea guild DeclineApplication 'Off'
+Lea guild DeclineApplication 'Odo'
+Lea guild DeclineApplication 'Lea'
+Lea guild DeclineApplication 'Gone'
+Lea guild DeclineApplication 'Pal'
+Lea guild CancelApplication null
+Lea guild CancelApplication '  '
+Lea guild CancelApplication 'KN'
+Lea guild CancelApplication ' kn '
+Lea guild CancelApplication 'RG'
+Lea guild CancelApplication 'ZZ'
+  notice [Lea] GuildApplicationNotFound()
+
+Lea guild Disband
+  notice [Lea] GuildDisbanded(Knights)
+  notice [Off] GuildDisbanded(Knights)
+  notice [Mem] GuildDisbanded(Knights)
+  notice [Odo] GuildDisbanded(Knights)
+  info [Lea] none cost=0
+  applications [Lea] -
+  info [Off] none cost=0
+  applications [Off] -
+  info [Mem] none cost=0
+  applications [Mem] -
+  info [Odo] none cost=0
+  applications [Odo] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Lea=,Off=,Mem=,Gone=,Odo=
+  store delete guild Knights
+
+Lea guild Create null null
+Lea guild Create 'ab' 'AB'
+Lea guild Create 'Wolves' 'A'
+Lea guild Create 'Wolves' 'A-B'
+Lea guild Create '123' 'WW'
+Lea guild Create 'fuck' 'WW'
+Lea guild Create 'Wolves' 'fuck'
+Lea guild Create 'Thi…'x25 'WW'
+  notice [Lea] GuildNameInvalid()
+
+Lea guild SetNotice null
+Lea guild SetNotice '  '
+  notice [Lea] GuildNoticeUpdated(Lea)
+  notice [Off] GuildNoticeUpdated(Lea)
+  notice [Mem] GuildNoticeUpdated(Lea)
+  notice [Odo] GuildNoticeUpdated(Lea)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild SetNotice '  R…'x22
+  notice [Lea] GuildNoticeUpdated(Lea)
+  notice [Off] GuildNoticeUpdated(Lea)
+  notice [Mem] GuildNoticeUpdated(Lea)
+  notice [Odo] GuildNoticeUpdated(Lea)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Raid **** at 20:00' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='Raid **** at 20:00' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild SetNotice 'nnn…'x200
+  notice [Lea] GuildNoticeInvalid()
+
+Lea guild SetNotice 'ab'
+  notice [Lea] GuildNoticeUpdated(Lea)
+  notice [Off] GuildNoticeUpdated(Lea)
+  notice [Mem] GuildNoticeUpdated(Lea)
+  notice [Odo] GuildNoticeUpdated(Lea)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='ab' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='ab' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Lea guild SetNotice 'Old notice'
+  notice [Lea] GuildNoticeUpdated(Lea)
+  notice [Off] GuildNoticeUpdated(Lea)
+  notice [Mem] GuildNoticeUpdated(Lea)
+  notice [Odo] GuildNoticeUpdated(Lea)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+
+Solo guild Invite 'self'
+Solo guild Invite 'Solo'
+Solo guild Create '  Grey   Wolves ' ' gw '
+Solo guild Create 'KNIGHTS' 'XX'
+Solo guild Create 'Wolves' 'kn'
+Solo guild Apply 'KN'
+Solo guild Apply ' kn '
+Solo guild Apply 'RG'
+Solo guild Apply 'ZZ'
+  notice [Solo] AlreadyInGuild(Solo)
+
+Solo guild Invite 'Str'
+  offer [Str] GuildInvite(Solo,Rangers)
+  notice [Solo] GuildInviteSent(Str)
+  > accept
+  notice [Solo] GuildJoined(Str)
+  notice [Str] GuildJoined(Str)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=211 notice='' Solo:Leader:1:105:3:0,Str:Member:1:106:3:0
+  info [Str] Rangers/RG Member cost=0 created=1796040000 rank=2 total=211 notice='' Solo:Leader:1:105:3:0,Str:Member:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=RG
+  store guild Rangers/RG created=1796040000 renown=0 notice='' Solo:Leader:105:3:0:1796125400,Str:Member:106:3:0:1796126400
+
+Solo guild Invite 'Str' (declined)
+  offer [Str] GuildInvite(Solo,Rangers)
+  notice [Solo] GuildInviteSent(Str)
+  > decline
+  notice [Solo] RequestDeclined(Str)
+
+Solo guild Invite 'Blk'
+  notice [Solo] GuildInviteSent(Blk)
+
+Solo guild Invite 'mem'
+Solo guild Invite 'Mem'
+  notice [Solo] AlreadyInGuild(Mem)
+
+Solo guild Invite 'Off'
+  notice [Solo] AlreadyInGuild(Off)
+
+Solo guild Invite 'Odo'
+  notice [Solo] AlreadyInGuild(Odo)
+
+Solo guild Invite 'Lea'
+  notice [Solo] AlreadyInGuild(Lea)
+
+Solo guild Invite 'App'
+  offer [App] GuildInvite(Solo,Rangers)
+  notice [Solo] GuildInviteSent(App)
+  > accept
+  notice [Solo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=212 notice='' Solo:Leader:1:105:3:0,App:Member:1:107:3:0
+  info [App] Rangers/RG Member cost=0 created=1796040000 rank=2 total=212 notice='' Solo:Leader:1:105:3:0,App:Member:1:107:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=RG
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Rangers/RG created=1796040000 renown=0 notice='' Solo:Leader:105:3:0:1796125400,App:Member:107:3:0:1796126400
+
+Solo guild Invite 'App' (declined)
+  offer [App] GuildInvite(Solo,Rangers)
+  notice [Solo] GuildInviteSent(App)
+  > decline
+  notice [Solo] RequestDeclined(App)
+
+Solo guild Invite 'Pal'
+  offer [Pal] GuildInvite(Solo,Rangers)
+  notice [Solo] GuildInviteSent(Pal)
+  > accept
+  notice [Solo] GuildJoined(Pal)
+  notice [Pal] GuildJoined(Pal)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=215 notice='' Solo:Leader:1:105:3:0,Pal:Member:1:110:3:0
+  info [Pal] Rangers/RG Member cost=0 created=1796040000 rank=2 total=215 notice='' Solo:Leader:1:105:3:0,Pal:Member:1:110:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Pal=RG
+  store guild Rangers/RG created=1796040000 renown=0 notice='' Solo:Leader:105:3:0:1796125400,Pal:Member:110:3:0:1796126400
+
+Solo guild Invite 'Pal' (declined)
+  offer [Pal] GuildInvite(Solo,Rangers)
+  notice [Solo] GuildInviteSent(Pal)
+  > decline
+  notice [Solo] RequestDeclined(Pal)
+
+Solo guild Kick 'Nobody'
+Solo guild Kick 'Str'
+Solo guild Kick 'Blk'
+Solo guild Kick 'mem'
+Solo guild Kick 'Mem'
+Solo guild Kick 'Off'
+Solo guild Kick 'Odo'
+Solo guild Kick 'Lea'
+Solo guild Kick 'Gone'
+Solo guild Kick 'App'
+Solo guild Kick 'Abs'
+Solo guild Kick 'Pal'
+Solo guild Promote 'Nobody'
+Solo guild Promote 'Str'
+Solo guild Promote 'Blk'
+Solo guild Promote 'mem'
+Solo guild Promote 'Mem'
+Solo guild Promote 'Off'
+Solo guild Promote 'Odo'
+Solo guild Promote 'Lea'
+Solo guild Promote 'Gone'
+Solo guild Promote 'App'
+Solo guild Promote 'Abs'
+Solo guild Promote 'Pal'
+Solo guild Demote 'Nobody'
+Solo guild Demote 'Str'
+Solo guild Demote 'Blk'
+Solo guild Demote 'mem'
+Solo guild Demote 'Mem'
+Solo guild Demote 'Off'
+Solo guild Demote 'Odo'
+Solo guild Demote 'Lea'
+Solo guild Demote 'Gone'
+Solo guild Demote 'App'
+Solo guild Demote 'Abs'
+Solo guild Demote 'Pal'
+Solo guild TransferLeader 'Nobody'
+Solo guild TransferLeader 'Str'
+Solo guild TransferLeader 'Blk'
+Solo guild TransferLeader 'mem'
+Solo guild TransferLeader 'Mem'
+Solo guild TransferLeader 'Off'
+Solo guild TransferLeader 'Odo'
+Solo guild TransferLeader 'Lea'
+Solo guild TransferLeader 'Gone'
+Solo guild TransferLeader 'App'
+Solo guild TransferLeader 'Abs'
+Solo guild TransferLeader 'Pal'
+Solo guild Apply null
+Solo guild Apply '  '
+  notice [Solo] NotInGuild()
+
+Solo guild Kick 'self'
+Solo guild Kick 'Solo'
+Solo guild Promote 'self'
+Solo guild Promote 'Solo'
+Solo guild Demote 'self'
+Solo guild Demote 'Solo'
+Solo guild TransferLeader 'self'
+Solo guild TransferLeader 'Solo'
+  notice [Solo] GuildPermissionDenied()
+
+Solo guild AcceptApplication null
+Solo guild AcceptApplication '  '
+Solo guild AcceptApplication 'xxx…'x40
+Solo guild AcceptApplication 'Nobody'
+Solo guild AcceptApplication 'self'
+Solo guild AcceptApplication 'Str'
+Solo guild AcceptApplication 'Blk'
+Solo guild AcceptApplication 'Solo'
+Solo guild AcceptApplication 'mem'
+Solo guild AcceptApplication 'Mem'
+Solo guild AcceptApplication 'Off'
+Solo guild AcceptApplication 'Odo'
+Solo guild AcceptApplication 'Lea'
+Solo guild AcceptApplication 'Gone'
+Solo guild AcceptApplication 'Abs'
+Solo guild AcceptApplication 'Pal'
+Solo guild DeclineApplication null
+Solo guild DeclineApplication '  '
+Solo guild DeclineApplication 'xxx…'x40
+Solo guild DeclineApplication 'Nobody'
+Solo guild DeclineApplication 'self'
+Solo guild DeclineApplication 'Str'
+Solo guild DeclineApplication 'Blk'
+Solo guild DeclineApplication 'Solo'
+Solo guild DeclineApplication 'mem'
+Solo guild DeclineApplication 'Mem'
+Solo guild DeclineApplication 'Off'
+Solo guild DeclineApplication 'Odo'
+Solo guild DeclineApplication 'Lea'
+Solo guild DeclineApplication 'Gone'
+Solo guild DeclineApplication 'Abs'
+Solo guild DeclineApplication 'Pal'
+Solo guild CancelApplication null
+Solo guild CancelApplication '  '
+Solo guild CancelApplication 'KN'
+Solo guild CancelApplication ' kn '
+Solo guild CancelApplication 'RG'
+Solo guild CancelApplication 'ZZ'
+  notice [Solo] GuildApplicationNotFound()
+
+Solo guild AcceptApplication 'App'
+  notice [Solo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  notice [App] GuildApplicationAccepted(Rangers)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=212 notice='' Solo:Leader:1:105:3:0,App:Member:1:107:3:0
+  info [App] Rangers/RG Member cost=0 created=1796040000 rank=2 total=212 notice='' Solo:Leader:1:105:3:0,App:Member:1:107:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=RG
+  applications [Solo] -
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  store delete applications of App
+  store guild Rangers/RG created=1796040000 renown=0 notice='' Solo:Leader:105:3:0:1796125400,App:Member:107:3:0:1796126400
+
+Solo guild DeclineApplication 'App'
+  notice [App] GuildApplicationDeclined(Rangers)
+  applications [Solo] -
+  store delete application App to Rangers
+
+Solo guild Leave
+  notice [Solo] GuildDisbanded(Rangers)
+  applications [Solo] -
+  info [Solo] none cost=0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Solo=
+  store delete guild Rangers
+
+Solo guild Disband
+  notice [Solo] GuildDisbanded(Rangers)
+  info [Solo] none cost=0
+  applications [Solo] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Solo=
+  store delete guild Rangers
+
+Solo guild Create null null
+Solo guild Create 'ab' 'AB'
+Solo guild Create 'Wolves' 'A'
+Solo guild Create 'Wolves' 'A-B'
+Solo guild Create '123' 'WW'
+Solo guild Create 'fuck' 'WW'
+Solo guild Create 'Wolves' 'fuck'
+Solo guild Create 'Thi…'x25 'WW'
+  notice [Solo] GuildNameInvalid()
+
+Solo guild SetNotice null
+Solo guild SetNotice '  '
+  notice [Solo] GuildNoticeUpdated(Solo)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=105 notice='' Solo:Leader:1:105:3:0
+  store guild Rangers/RG created=1796040000 renown=0 notice='' Solo:Leader:105:3:0:1796125400
+
+Solo guild SetNotice '  R…'x22
+  notice [Solo] GuildNoticeUpdated(Solo)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=105 notice='Raid **** at 20:00' Solo:Leader:1:105:3:0
+  store guild Rangers/RG created=1796040000 renown=0 notice='Raid **** at 20:00' Solo:Leader:105:3:0:1796125400
+
+Solo guild SetNotice 'nnn…'x200
+  notice [Solo] GuildNoticeInvalid()
+
+Solo guild SetNotice 'ab'
+  notice [Solo] GuildNoticeUpdated(Solo)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=105 notice='ab' Solo:Leader:1:105:3:0
+  store guild Rangers/RG created=1796040000 renown=0 notice='ab' Solo:Leader:105:3:0:1796125400
+
+Solo guild SetNotice 'Old notice'
+  notice [Solo] GuildNoticeUpdated(Solo)
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=105 notice='Old notice' Solo:Leader:1:105:3:0
+  store guild Rangers/RG created=1796040000 renown=0 notice='Old notice' Solo:Leader:105:3:0:1796125400
+
+App guild Apply 'KN'
+  notice [App] GuildApplicationExists(Knights)
+
+App guild Apply 'RG'
+  notice [App] GuildApplicationExists(Rangers)
+
+App guild CancelApplication 'KN'
+  notice [App] GuildApplicationCancelled(Knights)
+  directory [App] page=0 matching=2 all=2 sort=Rank applied=RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  store delete application App to Knights
+
+App guild CancelApplication 'RG'
+  notice [App] GuildApplicationCancelled(Rangers)
+  directory [App] page=0 matching=2 all=2 sort=Rank applied=KN 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  applications [Solo] -
+  store delete application App to Rangers
+
+Str guild Create unpaid 500
+  notice [Str] InsufficientGold(500)
+
+App guild Create with applications
+  notice [App] GuildCreated(Wolves,WW)
+  info [App] Wolves/WW Leader cost=0 created=1796126400 rank=2 total=107 notice='' App:Leader:1:107:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=WW
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Wolves/WW created=1796126400 renown=0 notice='' App:Leader:107:3:0:1796126400
+
+Str directory Rank null page 0
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Rank '  kn ' page 0
+  directory [Str] page=0 matching=1 all=2 sort=Rank applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Str directory Rank 'rang' page 3
+  directory [Str] page=0 matching=1 all=2 sort=Rank applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Rank 'nothing' page 1
+  directory [Str] page=0 matching=0 all=2 sort=Rank applied= -
+
+Str directory Members null page 0
+  directory [Str] page=0 matching=2 all=2 sort=Members applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Members '  kn ' page 0
+  directory [Str] page=0 matching=1 all=2 sort=Members applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Str directory Members 'rang' page 3
+  directory [Str] page=0 matching=1 all=2 sort=Members applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Members 'nothing' page 1
+  directory [Str] page=0 matching=0 all=2 sort=Members applied= -
+
+Str directory Online null page 0
+  directory [Str] page=0 matching=2 all=2 sort=Online applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Online '  kn ' page 0
+  directory [Str] page=0 matching=1 all=2 sort=Online applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Str directory Online 'rang' page 3
+  directory [Str] page=0 matching=1 all=2 sort=Online applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Online 'nothing' page 1
+  directory [Str] page=0 matching=0 all=2 sort=Online applied= -
+
+Str directory Newest null page 0
+  directory [Str] page=0 matching=2 all=2 sort=Newest applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0,1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Str directory Newest '  kn ' page 0
+  directory [Str] page=0 matching=1 all=2 sort=Newest applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Str directory Newest 'rang' page 3
+  directory [Str] page=0 matching=1 all=2 sort=Newest applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory Newest 'nothing' page 1
+  directory [Str] page=0 matching=0 all=2 sort=Newest applied= -
+
+Str directory 200 null page 0
+  directory [Str] page=0 matching=2 all=2 sort=200 applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory 200 '  kn ' page 0
+  directory [Str] page=0 matching=1 all=2 sort=200 applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Str directory 200 'rang' page 3
+  directory [Str] page=0 matching=1 all=2 sort=200 applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Str directory 200 'nothing' page 1
+  directory [Str] page=0 matching=0 all=2 sort=200 applied= -
+
+Mem directory Rank null page 0
+  directory [Mem] page=0 matching=2 all=2 sort=Rank applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Rank '  kn ' page 0
+  directory [Mem] page=0 matching=1 all=2 sort=Rank applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Mem directory Rank 'rang' page 3
+  directory [Mem] page=0 matching=1 all=2 sort=Rank applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Rank 'nothing' page 1
+  directory [Mem] page=0 matching=0 all=2 sort=Rank applied= -
+
+Mem directory Members null page 0
+  directory [Mem] page=0 matching=2 all=2 sort=Members applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Members '  kn ' page 0
+  directory [Mem] page=0 matching=1 all=2 sort=Members applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Mem directory Members 'rang' page 3
+  directory [Mem] page=0 matching=1 all=2 sort=Members applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Members 'nothing' page 1
+  directory [Mem] page=0 matching=0 all=2 sort=Members applied= -
+
+Mem directory Online null page 0
+  directory [Mem] page=0 matching=2 all=2 sort=Online applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Online '  kn ' page 0
+  directory [Mem] page=0 matching=1 all=2 sort=Online applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Mem directory Online 'rang' page 3
+  directory [Mem] page=0 matching=1 all=2 sort=Online applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Online 'nothing' page 1
+  directory [Mem] page=0 matching=0 all=2 sort=Online applied= -
+
+Mem directory Newest null page 0
+  directory [Mem] page=0 matching=2 all=2 sort=Newest applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0,1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Mem directory Newest '  kn ' page 0
+  directory [Mem] page=0 matching=1 all=2 sort=Newest applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Mem directory Newest 'rang' page 3
+  directory [Mem] page=0 matching=1 all=2 sort=Newest applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory Newest 'nothing' page 1
+  directory [Mem] page=0 matching=0 all=2 sort=Newest applied= -
+
+Mem directory 200 null page 0
+  directory [Mem] page=0 matching=2 all=2 sort=200 applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory 200 '  kn ' page 0
+  directory [Mem] page=0 matching=1 all=2 sort=200 applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+Mem directory 200 'rang' page 3
+  directory [Mem] page=0 matching=1 all=2 sort=200 applied= 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+Mem directory 200 'nothing' page 1
+  directory [Mem] page=0 matching=0 all=2 sort=200 applied= -
+
+App directory Rank null page 0
+  directory [App] page=0 matching=2 all=2 sort=Rank applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Rank '  kn ' page 0
+  directory [App] page=0 matching=1 all=2 sort=Rank applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+App directory Rank 'rang' page 3
+  directory [App] page=0 matching=1 all=2 sort=Rank applied=KN+RG 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Rank 'nothing' page 1
+  directory [App] page=0 matching=0 all=2 sort=Rank applied=KN+RG -
+
+App directory Members null page 0
+  directory [App] page=0 matching=2 all=2 sort=Members applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Members '  kn ' page 0
+  directory [App] page=0 matching=1 all=2 sort=Members applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+App directory Members 'rang' page 3
+  directory [App] page=0 matching=1 all=2 sort=Members applied=KN+RG 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Members 'nothing' page 1
+  directory [App] page=0 matching=0 all=2 sort=Members applied=KN+RG -
+
+App directory Online null page 0
+  directory [App] page=0 matching=2 all=2 sort=Online applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Online '  kn ' page 0
+  directory [App] page=0 matching=1 all=2 sort=Online applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+App directory Online 'rang' page 3
+  directory [App] page=0 matching=1 all=2 sort=Online applied=KN+RG 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Online 'nothing' page 1
+  directory [App] page=0 matching=0 all=2 sort=Online applied=KN+RG -
+
+App directory Newest null page 0
+  directory [App] page=0 matching=2 all=2 sort=Newest applied=KN+RG 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0,1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+App directory Newest '  kn ' page 0
+  directory [App] page=0 matching=1 all=2 sort=Newest applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+App directory Newest 'rang' page 3
+  directory [App] page=0 matching=1 all=2 sort=Newest applied=KN+RG 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory Newest 'nothing' page 1
+  directory [App] page=0 matching=0 all=2 sort=Newest applied=KN+RG -
+
+App directory 200 null page 0
+  directory [App] page=0 matching=2 all=2 sort=200 applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory 200 '  kn ' page 0
+  directory [App] page=0 matching=1 all=2 sort=200 applied=KN+RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4
+
+App directory 200 'rang' page 3
+  directory [App] page=0 matching=1 all=2 sort=200 applied=KN+RG 2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+
+App directory 200 'nothing' page 1
+  directory [App] page=0 matching=0 all=2 sort=200 applied=KN+RG -
+
+Str leaves and comes back
+  presence [Pal] Str off 106 3 1796126430
+  > back
+  friends [Str] Pal:1:110:3:0
+  presence [Pal] Str on 106 3 0
+  info [Str] none cost=0
+  tags [Str] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+
+Str grows
+  presence [Pal] Str on 5000 3 0
+
+Mem leaves and comes back
+  presence [Pal] Mem off 104 3 1796126430
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126430,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126430,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126430,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > back
+  friends [Mem] Pal:1:110:3:0
+  presence [Pal] Mem on 104 3 0
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  tags [Mem] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+  tags [Lea,Off,Solo,Str,App,Blk,Odo,Pal] Mem=KN
+
+Mem grows
+  presence [Pal] Mem on 5000 3 0
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=5414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:5000:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:5000:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=5414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:5000:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5414 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:5000:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+
+Off leaves and comes back
+  presence [Pal] Off off 103 3 1796126430
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126430,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126430,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126430,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > back
+  friends [Off] Pal:1:110:3:0
+  presence [Pal] Off on 103 3 0
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Off] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  tags [Off] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+  tags [Lea,Mem,Solo,Str,App,Blk,Odo,Pal] Off=KN
+
+Off grows
+  presence [Pal] Off on 5000 3 0
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=5415 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:5000:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5415 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:5000:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=5415 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:5000:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5415 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:5000:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+
+Lea leaves and comes back
+  presence [Pal] Lea off 102 3 1796126430
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:0:102:3:1796126430,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:0:102:3:1796126430,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:0:102:3:1796126430,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > back
+  friends [Lea] Pal:1:110:3:0
+  presence [Pal] Lea on 102 3 0
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Lea] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  tags [Lea] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+  tags [Off,Mem,Solo,Str,App,Blk,Odo,Pal] Lea=KN
+
+Lea grows
+  presence [Pal] Lea on 5000 3 0
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=5416 notice='Old notice' Lea:Leader:1:5000:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5416 notice='Old notice' Lea:Leader:1:5000:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=5416 notice='Old notice' Lea:Leader:1:5000:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5416 notice='Old notice' Lea:Leader:1:5000:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+
+Solo leaves and comes back
+  presence [Pal] Solo off 105 3 1796126430
+  > back
+  friends [Solo] Pal:1:110:3:0
+  presence [Pal] Solo on 105 3 0
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=2 total=105 notice='' Solo:Leader:1:105:3:0
+  applications [Solo] App:107:3:1:1796119200
+  tags [Solo] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+  tags [Lea,Off,Mem,Str,App,Blk,Odo,Pal] Solo=RG
+
+Solo grows
+  presence [Pal] Solo on 5000 3 0
+  info [Solo] Rangers/RG Leader cost=0 created=1796040000 rank=1 total=5000 notice='' Solo:Leader:1:5000:3:0
+
+App leaves and comes back
+  > back
+  friends [App] -
+  info [App] none cost=0
+  tags [App] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+
+full: Off invites Str
+full: Off accepts App
+  notice [Off] GuildFull()
+
+full: Str applies
+  notice [Str] GuildFull()
+
+full list: Str asks Mem
+  notice [Str] FriendListFull(Str)
+
+full list: Mem asks Str
+  notice [Mem] FriendListFull(Str)
+
+five applications: Str applies to KN
+  notice [Str] GuildApplicationLimitReached(5)
+
+five applications: Str applies to G0 again
+  notice [Str] GuildApplicationExists(Guild 0)
+
+thirty applicants: Str applies
+  notice [Str] GuildApplicationLimitReached(30)
+
+budget of two: a blocked invite, a request, then more
+  notice [Lea] GuildInviteSent(Blk)
+  notice [Lea] FriendRequestSent(Blk)
+  notice [Lea] TooManyRequests()
+  notice [Lea] TooManyRequests()
+  notice [Lea] PlayerNotFound(Nobody)
+  notice [Lea] AlreadyInGuild(Mem)
+  notice [Lea] TooManyRequests()
+  offer [Str] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Str)
+  > accept
+  friends [Lea] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Lea:1:102:3:0
+  notice [Lea] FriendAdded(Str)
+  notice [Str] FriendAdded(Lea)
+  store friendship Lea:102:3:0 Str:106:3:0
+
+budget of two: a blocked invite, a request, then more (declined)
+  notice [Lea] GuildInviteSent(Blk)
+  notice [Lea] FriendRequestSent(Blk)
+  notice [Lea] TooManyRequests()
+  notice [Lea] TooManyRequests()
+  notice [Lea] PlayerNotFound(Nobody)
+  notice [Lea] AlreadyInGuild(Mem)
+  notice [Lea] TooManyRequests()
+  offer [Str] FriendInvite(Lea)
+  notice [Lea] FriendRequestSent(Str)
+  > decline
+  notice [Lea] RequestDeclined(Str)
+
+budget of two: applications
+  notice [Str] GuildApplicationSent(Knights)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied=KN 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  notice [Lea] GuildApplicationReceived(Str)
+  notice [Off] GuildApplicationReceived(Str)
+  notice [Odo] GuildApplicationReceived(Str)
+  applications [Lea,Off,Odo] Str:106:3:1:1796126400,Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store application Str to Knights 1796126400 106 3
+  notice [Str] GuildApplicationCancelled(Knights)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store delete application Str to Knights
+  notice [Str] GuildApplicationSent(Knights)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied=KN 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  notice [Lea] GuildApplicationReceived(Str)
+  notice [Off] GuildApplicationReceived(Str)
+  notice [Odo] GuildApplicationReceived(Str)
+  applications [Lea,Off,Odo] Str:106:3:1:1796126400,Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store application Str to Knights 1796126400 106 3
+  notice [Str] GuildApplicationCancelled(Knights)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied= 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800,App:107:3:1:1796119200
+  store delete application Str to Knights
+  notice [Str] TooManyRequests()
+
+unread list: Str friend Request Mem
+unread list: Str friend Remove Mem
+  notice [Str] FriendsUnavailable()
+
+Off invites Str, Off is demoted, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildRankChanged(Off,1)
+  notice [Off] GuildRankChanged(Off,1)
+  notice [Mem] GuildRankChanged(Off,1)
+  notice [Odo] GuildRankChanged(Off,1)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Off] -
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Member:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+  > later
+  > accept
+  notice [Str] OfferExpired()
+
+Off invites Str, Off is demoted, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildRankChanged(Off,1)
+  notice [Off] GuildRankChanged(Off,1)
+  notice [Mem] GuildRankChanged(Off,1)
+  notice [Odo] GuildRankChanged(Off,1)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Member:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  applications [Off] -
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Member:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+  > later
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off invites Str, Off is kicked, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildKicked(Off)
+  notice [Off] GuildKicked(Off)
+  notice [Mem] GuildKicked(Off)
+  notice [Odo] GuildKicked(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] none cost=0
+  applications [Off] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Off=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+  > later
+  > accept
+  notice [Str] OfferExpired()
+
+Off invites Str, Off is kicked, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildKicked(Off)
+  notice [Off] GuildKicked(Off)
+  notice [Mem] GuildKicked(Off)
+  notice [Odo] GuildKicked(Off)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=415 notice='Old notice' Lea:Leader:1:102:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] none cost=0
+  applications [Off] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Off=
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400
+  > later
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off invites Str, the guild ends, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildDisbanded(Knights)
+  notice [Off] GuildDisbanded(Knights)
+  notice [Mem] GuildDisbanded(Knights)
+  notice [Odo] GuildDisbanded(Knights)
+  info [Lea] none cost=0
+  applications [Lea] -
+  info [Off] none cost=0
+  applications [Off] -
+  info [Mem] none cost=0
+  applications [Mem] -
+  info [Odo] none cost=0
+  applications [Odo] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Lea=,Off=,Mem=,Gone=,Odo=
+  store delete guild Knights
+  > later
+  > accept
+  notice [Str] OfferExpired()
+
+Off invites Str, the guild ends, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildDisbanded(Knights)
+  notice [Off] GuildDisbanded(Knights)
+  notice [Mem] GuildDisbanded(Knights)
+  notice [Odo] GuildDisbanded(Knights)
+  info [Lea] none cost=0
+  applications [Lea] -
+  info [Off] none cost=0
+  applications [Off] -
+  info [Mem] none cost=0
+  applications [Mem] -
+  info [Odo] none cost=0
+  applications [Odo] -
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Lea=,Off=,Mem=,Gone=,Odo=
+  store delete guild Knights
+  > later
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off invites Str, Str founds, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Str] GuildCreated(Wolves,WW)
+  info [Str] Wolves/WW Leader cost=0 created=1796126400 rank=2 total=106 notice='' Str:Leader:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=WW
+  store guild Wolves/WW created=1796126400 renown=0 notice='' Str:Leader:106:3:0:1796126400
+  > later
+  > accept
+  notice [Str] AlreadyInGuild(Str)
+
+Off invites Str, Str founds, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Str] GuildCreated(Wolves,WW)
+  info [Str] Wolves/WW Leader cost=0 created=1796126400 rank=2 total=106 notice='' Str:Leader:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=WW
+  store guild Wolves/WW created=1796126400 renown=0 notice='' Str:Leader:106:3:0:1796126400
+  > later
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off invites Str, Off leaves the game, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  presence [Pal] Off off 103 3 1796126400
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > later
+  > accept
+  notice [Lea] GuildJoined(Str)
+  notice [Mem] GuildJoined(Str)
+  notice [Odo] GuildJoined(Str)
+  notice [Str] GuildJoined(Str)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Str] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  tags [Lea,Mem,Solo,Str,App,Blk,Odo,Pal] Str=KN
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:1796126400:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Str:Member:106:3:0:1796126400
+
+Off invites Str, Off leaves the game, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  presence [Pal] Off off 103 3 1796126400
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:0:103:3:1796126400,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > later
+  > decline
+
+Off invites Str, Str leaves the game, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  presence [Pal] Str off 106 3 1796126400
+  > later
+  > accept
+
+Off invites Str, Str leaves the game, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  presence [Pal] Str off 106 3 1796126400
+  > later
+  > decline
+
+Off invites Str, Str applied elsewhere, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Str] GuildApplicationSent(Rangers)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied=RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  notice [Solo] GuildApplicationReceived(Str)
+  applications [Solo] Str:106:3:1:1796126400,App:107:3:1:1796119200
+  store application Str to Rangers 1796126400 106 3
+  > later
+  > accept
+  notice [Lea] GuildJoined(Str)
+  notice [Off] GuildJoined(Str)
+  notice [Mem] GuildJoined(Str)
+  notice [Odo] GuildJoined(Str)
+  notice [Str] GuildJoined(Str)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  info [Str] Knights/KN Member cost=0 created=1795953600 rank=1 total=624 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,Str:Member:1:106:3:0
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] Str=KN
+  applications [Solo] App:107:3:1:1796119200
+  store delete applications of Str
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,Str:Member:106:3:0:1796126400
+
+Off invites Str, Str applied elsewhere, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Str] GuildApplicationSent(Rangers)
+  directory [Str] page=0 matching=2 all=2 sort=Rank applied=RG 1.Knights/KN Lea 5/50 on=4 total=518 avg=103 created=1795953600 notice='Old notice' renown=4,2.Rangers/RG Solo 1/50 on=1 total=105 avg=105 created=1796040000 notice='' renown=0
+  notice [Solo] GuildApplicationReceived(Str)
+  applications [Solo] Str:106:3:1:1796126400,App:107:3:1:1796119200
+  store application Str to Rangers 1796126400 106 3
+  > later
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Off invites Str, a minute passes, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  > later
+  > accept
+  notice [Str] OfferExpired()
+
+Off invites Str, a minute passes, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  > later
+  > decline
+  notice [Str] OfferExpired()
+
+Str asks Mem, Str leaves the game, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  presence [Pal] Str off 106 3 1796126400
+  > later
+  > accept
+  notice [Mem] OfferExpired()
+
+Str asks Mem, Str leaves the game, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  presence [Pal] Str off 106 3 1796126400
+  > later
+  > decline
+
+Str asks Mem, Mem leaves the game, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  presence [Pal] Mem off 104 3 1796126400
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126400,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126400,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126400,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > later
+  > accept
+
+Str asks Mem, Mem leaves the game, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  presence [Pal] Mem off 104 3 1796126400
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126400,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126400,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=518 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:0:104:3:1796126400,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0
+  > later
+  > decline
+
+Str asks Mem, Mem asked back and was accepted, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  offer [Str] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Str)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Str)
+  notice [Str] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Str:106:3:0
+  > later
+  > accept
+  notice [Mem] AlreadyFriends(Str)
+
+Str asks Mem, Mem asked back and was accepted, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  offer [Str] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Str)
+  > accept
+  friends [Mem] Pal:1:110:3:0,Str:1:106:3:0
+  friends [Str] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Str)
+  notice [Str] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Str:106:3:0
+  > later
+  > decline
+  notice [Str] RequestDeclined(Mem)
+
+Str asks Mem, a minute passes, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  > later
+  > accept
+  notice [Mem] OfferExpired()
+
+Str asks Mem, a minute passes, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  > later
+  > decline
+  notice [Mem] OfferExpired()
+
+Str asks Mem, Str comes back with an unread list, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  presence [Pal] Str off 106 3 1796126400
+  info [Str] none cost=0
+  tags [Str] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+  > later
+  > accept
+  notice [Mem] FriendsUnavailable()
+  offer [Mem] FriendInvite(Str)
+
+Str asks Mem, Str comes back with an unread list, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  presence [Pal] Str off 106 3 1796126400
+  info [Str] none cost=0
+  tags [Str] replace Lea=KN,Off=KN,Mem=KN,Solo=RG,Odo=KN
+  > later
+  > decline
+  notice [Str] RequestDeclined(Mem)
+
