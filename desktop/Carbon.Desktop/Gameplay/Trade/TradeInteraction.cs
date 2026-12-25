@@ -55,7 +55,7 @@ internal sealed class TradeInteraction(
     private readonly TraderFilter _isTrader = isTrader ?? throw new ArgumentNullException(nameof(isTrader));
     private readonly Func<bool> _openForge = openForge ?? throw new ArgumentNullException(nameof(openForge));
     private readonly Action _openRepair = openRepair ?? throw new ArgumentNullException(nameof(openRepair));
-    private readonly TradeWindowController _window = new(hud.State.TradeBasket);
+    private readonly TradeWindowController _window = new(hud.TradeWindow.Basket);
     private bool _shown;
     private bool _previewed;
 
@@ -78,21 +78,21 @@ internal sealed class TradeInteraction(
         ITraderSession trading = _session.Trading;
         TraderView? active = trading.ActiveTrader;
         if (active is not null &&
-            ((_shown && _hud.State.Trader is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal || _hud.State.Repair.IsOpen || !this.IsNear(active.TraderNetworkId, WindowRadius)))
+            ((_shown && _hud.TradeWindow.Trader is null) || _hud.PlayerWindow.IsOpen || _hud.ForgeWindow.IsOpen || _hud.RepairWindow.IsOpen || !this.IsNear(active.TraderNetworkId, WindowRadius)))
         {
             trading.Close();
             active = null;
         }
 
-        _hud.State.Trader = active;
+        _hud.TradeWindow.Show(active);
         if (active is null)
         {
-            _hud.State.TradeStockScrollOffset = 0;
+            _hud.TradeWindow.StockScrollOffset = 0;
         }
         else
         {
             int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows);
-            _hud.State.TradeStockScrollOffset = Math.Clamp(_hud.State.TradeStockScrollOffset, 0, maxScroll);
+            _hud.TradeWindow.StockScrollOffset = Math.Clamp(_hud.TradeWindow.StockScrollOffset, 0, maxScroll);
             this.AskForRestock(trading, active);
         }
 
@@ -100,7 +100,7 @@ internal sealed class TradeInteraction(
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(bag);
         _window.Sync(active, bag, trading);
-        _hud.State.TradeDragSlot = _window.DraggedSlot;
+        _hud.TradeWindow.DragSlot = _window.DraggedSlot;
         if (active is not null)
         {
             this.StagePreview(active, bag);
@@ -145,7 +145,7 @@ internal sealed class TradeInteraction(
     /// </summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.Trader is not TraderView trader)
+        if (_hud.TradeWindow.Trader is not TraderView trader)
         {
             return;
         }
@@ -154,7 +154,7 @@ internal sealed class TradeInteraction(
         if (input.LeftClickPressed &&
             (_hud.Input.TryHitTestModalCloseButton(mouse, width, height) || !_hud.Input.IsPointInActiveModal(mouse, width, height)))
         {
-            _hud.State.Trader = null;
+            _hud.TradeWindow.Show(null);
             return;
         }
 
@@ -166,14 +166,13 @@ internal sealed class TradeInteraction(
             return;
         }
 
-        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, canvasWidth, canvasHeight, _hud.State.TradeStockScrollOffset);
+        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.TradeWindow.Basket, _session, canvasWidth, canvasHeight, _hud.TradeWindow.StockScrollOffset);
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.Repair)
         {
             if (trader.Kind == Contracts.Items.TraderKind.ScrollMerchant)
             {
-                _hud.State.SkillMasterNpcNetworkId = trader.TraderNetworkId;
-                _hud.State.Trader = null;
-                _hud.State.ShowSkillMasterModal = true;
+                _hud.TradeWindow.Show(null);
+                _hud.SkillMasterWindow.Open(trader.TraderNetworkId);
             }
             else
             {
@@ -193,7 +192,7 @@ internal sealed class TradeInteraction(
         _session.CopyInventorySlots(bag);
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.SellMaterials)
         {
-            if (_hud.State.TradeBasket.AddRawMaterials(bag, trader, _session.Items.Rules) == 0 && !_hud.State.TradeBasket.IsSellPending)
+            if (_hud.TradeWindow.Basket.AddRawMaterials(bag, trader, _session.Items.Rules) == 0 && !_hud.TradeWindow.Basket.IsSellPending)
             {
                 _hud.PushNotification(GameText.Get("trade_basket.no_materials"));
             }
@@ -203,7 +202,7 @@ internal sealed class TradeInteraction(
 
         long balance = trader.UsesDiamonds ? _session.LocalPlayerDiamonds : _session.LocalPlayerGold;
         string? toast = _window.Handle(hit, input.LeftClickPressed, input.LeftMouseDown, input.ShiftHeld, mouse, bag, trader, balance, _session.Trading);
-        _hud.State.TradeDragSlot = _window.DraggedSlot;
+        _hud.TradeWindow.DragSlot = _window.DraggedSlot;
         if (toast is not null)
         {
             _hud.PushNotification(toast);
@@ -220,7 +219,7 @@ internal sealed class TradeInteraction(
         }
 
         _previewed = true;
-        TradeBasket basket = _hud.State.TradeBasket;
+        TradeBasket basket = _hud.TradeWindow.Basket;
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {
             _ = basket.AddFromBag(s, bag[s], trader, wholeStack: true);

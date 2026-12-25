@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
@@ -28,13 +29,41 @@ public sealed class ForgeWindow : HudWindow
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
     internal ForgeAnvilModalWidget Widget => _widget;
 
-    internal override HudModalKind Kind => HudModalKind.Forge;
+    /// <summary>Gets the forge hammer animation (outcome VFX and sound cues, ADR-020).</summary>
+    public ForgeEnhancementVfx Vfx => _widget.Vfx;
+
+    /// <summary>Gets or sets a value indicating whether the window shows its gem sockets tab (ADR-093).</summary>
+    public bool SocketMode
+    {
+        get => _widget.SocketMode;
+        set => _widget.SocketMode = value;
+    }
+
+    /// <summary>Gets or sets a value indicating whether the window shows its Enchant tab (ADR-052).</summary>
+    public bool EnchantMode
+    {
+        get => _widget.EnchantMode;
+        set => _widget.EnchantMode = value;
+    }
+
+    /// <summary>Starts the Enchant tab's weaving effect after a request was sent.</summary>
+    public void BeginEnchantPending() => _widget.Enchanting.BeginPending();
+
+    /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
+    public void PickEnchantScroll(int choice) => _widget.Enchanting.Pick(choice);
+
+    /// <summary>Resolves the selected upgradable gear slot.</summary>
+    public int ResolveTargetSlot(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return _widget.ResolveTargetSlot(world);
+    }
 
     internal override int FocusPage => (int)_widget.Tab;
 
     internal void Step(float frameDt, IWorldReadModel world)
     {
-        bool open = _surface.State.ShowForgeModal;
+        bool open = this.IsOpen;
         if (!open)
         {
             _widget.Forget();
@@ -88,7 +117,7 @@ public sealed class ForgeWindow : HudWindow
         int height = p.ViewportHeight;
         if (this.HitCloseButton(mouse, width, height) || !this.Contains(mouse, width, height))
         {
-            _surface.State.ShowForgeModal = false;
+            this.Registry.Close(this);
         }
         else if (_widget.TryHandleEnchantClick(mouse, p.World, width, height, out EnchantRequest enchant))
         {

@@ -5,7 +5,6 @@ using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Mail;
@@ -22,18 +21,45 @@ public sealed class MailWindow : HudWindow
 
     internal MailWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Mail;
+    /// <summary>Gets the window's own state.</summary>
+    public MailViewState View { get; } = new();
 
-    internal override int FocusPage => (int)_surface.State.MailView.Tab;
+    /// <inheritdoc/>
+    public override bool IsCapturingText => this.IsOpen && this.View.IsCapturingText;
+
+    private MailContents? _view;
+
+    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
+    public MailContents? Mail => this.IsOpen ? _view : null;
+
+    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
+    public MailContents? Displayed => _view;
+
+    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
+    public void Show(MailContents? view)
+    {
+        if (view is null)
+        {
+            this.Registry.Close(this);
+            return;
+        }
+
+        _view = view;
+        this.Registry.Open(this);
+    }
+
+    internal override void OnFadeEnded() => _view = null;
+
+    internal override int FocusPage => (int)this.View.Tab;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
         f.DrawScrim(UiPalette.Scrim.A);
-        if (state.DisplayedMail is MailContents mail)
+        if (this.Displayed is MailContents mail)
         {
-            _widget.Render(in f, mail, state.MailView, state.PointerDown);
-            _tooltip.Render(in f, mail, state.MailView);
+            _widget.Render(in f, mail, this.View, state.PointerDown);
+            _tooltip.Render(in f, mail, this.View);
         }
     }
 
@@ -45,14 +71,14 @@ public sealed class MailWindow : HudWindow
     {
         get
         {
-            MailViewState view = _surface.State.MailView;
+            MailViewState view = this.View;
             return view.Recipient.IsFocused ? view.Recipient : view.Message.IsFocused ? view.Message : view.Gold;
         }
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (_surface.State.Mail is not { } contents)
+        if (this.Mail is not { } contents)
         {
             return;
         }
@@ -63,14 +89,14 @@ public sealed class MailWindow : HudWindow
             targets.Add(UiTabStrip.TabRect(layout.Tabs, i, MailLayout.TabCount));
         }
 
-        if (_surface.State.MailView.Tab == MailTab.Inbox)
+        if (this.View.Tab == MailTab.Inbox)
         {
             for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
             {
                 targets.Add(layout.Letter(i));
             }
 
-            if (MailLabels.Opened(contents, _surface.State.MailView) is { } opened)
+            if (MailLabels.Opened(contents, this.View) is { } opened)
             {
                 if (opened.Sender.Length > 0)
                 {

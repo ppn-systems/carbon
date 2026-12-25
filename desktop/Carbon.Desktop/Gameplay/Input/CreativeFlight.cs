@@ -19,7 +19,7 @@ internal sealed class CreativeFlight(IWorldSession session, Action<string, Notic
     public bool Jump(in DesktopInputFrame input, float dt)
     {
         _sinceLastPress = MathF.Min(999f, _sinceLastPress + dt);
-        bool canJumpInput = !hudState.IsCapturingText && !hudState.HasActiveModal;
+        bool canJumpInput = !hudState.IsCapturingText && !hudState.Windows.HasOpen;
         bool jump = (canJumpInput && input.JumpPressed) ||
             string.Equals(options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase);
         if (canJumpInput && input.JumpPressed && session.IsLocalPlayerCreative)

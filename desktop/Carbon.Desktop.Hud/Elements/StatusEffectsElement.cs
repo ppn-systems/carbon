@@ -20,8 +20,6 @@ public sealed class StatusEffectsElement : HudElementView
         _strip = strip;
     }
 
-    internal override HudElement Element => HudElement.StatusEffects;
-
     internal override void Prepare(in HudStep step)
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.

@@ -3,7 +3,6 @@
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Storage;
@@ -21,17 +20,43 @@ public sealed class GuildVaultWindow : HudWindow
 
     internal GuildVaultWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.GuildVault;
+    /// <summary>Gets the window's own state.</summary>
+    public GuildVaultViewState View { get; } = new();
 
-    internal override int FocusPage => (_surface.State.GuildVaultView.ShowLog ? 1 : 0) | (_surface.State.GuildVaultView.ConfirmDonate >= 0 ? 2 : 0);
+    internal override bool IsCarryingStack => this.View.DragBagSlot >= 0 || this.View.DragVaultSlot >= 0;
+
+    private GuildVaultContents? _view;
+
+    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
+    public GuildVaultContents? Vault => this.IsOpen ? _view : null;
+
+    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
+    public GuildVaultContents? Displayed => _view;
+
+    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
+    public void Show(GuildVaultContents? view)
+    {
+        if (view is null)
+        {
+            this.Registry.Close(this);
+            return;
+        }
+
+        _view = view;
+        this.Registry.Open(this);
+    }
+
+    internal override void OnFadeEnded() => _view = null;
+
+    internal override int FocusPage => (this.View.ShowLog ? 1 : 0) | (this.View.ConfirmDonate >= 0 ? 2 : 0);
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        if (state.DisplayedGuildVault is GuildVaultContents vault)
+        if (this.Displayed is GuildVaultContents vault)
         {
-            _widget.Render(in f, vault, state.GuildVaultView, state.PointerDown);
-            GuildVaultViewState view = state.GuildVaultView;
+            _widget.Render(in f, vault, this.View, state.PointerDown);
+            GuildVaultViewState view = this.View;
             if (!view.ShowLog && view.DragBagSlot < 0 && view.DragVaultSlot < 0 && f.Mouse is { } mouse &&
                 GuildVaultModalWidget.TryGetHovered(mouse, vault, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
@@ -47,7 +72,7 @@ public sealed class GuildVaultWindow : HudWindow
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         GuildVaultLayout layout = GuildVaultLayout.For(width, height);
-        if (_surface.State.GuildVaultView.ConfirmDonate >= 0)
+        if (this.View.ConfirmDonate >= 0)
         {
             targets.Add(layout.Confirm);
             targets.Add(layout.Cancel);

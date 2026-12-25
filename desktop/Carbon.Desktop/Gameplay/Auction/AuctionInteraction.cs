@@ -40,7 +40,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     private bool _shown;
     private bool _listening;
 
-    private AuctionViewState View => _hud.State.AuctionView;
+    private AuctionViewState View => _hud.AuctionWindow.View;
 
     /// <summary>Once per frame: shows what the server pushed, or closes.</summary>
     public void Sync()
@@ -54,13 +54,13 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
         AuctionContents? active = auction.Active;
         if (active is not null &&
-            ((_shown && _hud.State.Auction is null) ||
-             _hud.State.ShowPlayerModal ||
-             _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null ||
-             _hud.State.Repair.IsOpen ||
-             _hud.State.Furnace is not null ||
-             _hud.State.Chest is not null ||
+            ((_shown && _hud.AuctionWindow.Auction is null) ||
+             _hud.PlayerWindow.IsOpen ||
+             _hud.ForgeWindow.IsOpen ||
+             _hud.TradeWindow.Trader is not null ||
+             _hud.RepairWindow.IsOpen ||
+             _hud.FurnaceWindow.Furnace is not null ||
+             _hud.ChestWindow.Chest is not null ||
              !this.IsNear()))
         {
             auction.Close();
@@ -78,7 +78,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
             this.View.Price.IsFocused = false;
         }
 
-        _hud.State.Auction = active;
+        _hud.AuctionWindow.Show(active);
         _shown = active is not null;
     }
 
@@ -99,7 +99,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     /// <param name="height">Viewport height.</param>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.Auction is not AuctionContents contents)
+        if (_hud.AuctionWindow.Auction is not AuctionContents contents)
         {
             return;
         }
@@ -119,7 +119,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         AuctionTarget target = layout.HitTest(canvas.Mouse, this.View.Tab, out int index);
         if (target == AuctionTarget.Close || !layout.Window.Contains(canvas.Mouse))
         {
-            _hud.State.Auction = null;
+            _hud.AuctionWindow.Show(null);
             return;
         }
 
@@ -262,7 +262,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         this.View.SellTax = 0L;
         this.View.SellProceeds = 0L;
         long price = AuctionSale.Price(this.View.Price.Text);
-        if (_hud.State.Auction is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
+        if (_hud.AuctionWindow.Auction is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
         {
             // The server's arithmetic on the server's terms, so the window shows what will be charged.
             AuctionConfig terms = new() { FeePercent = contents.Terms.FeePercent, TaxPercent = contents.Terms.TaxPercent, MinFee = contents.Terms.MinFee };

@@ -11,8 +11,6 @@ namespace Carbon.Desktop.Hud.Elements;
 /// <summary>The underwater post-filter over the world, under the rest of the HUD (ADR-032).</summary>
 internal sealed class UnderwaterVeilElement(HudSurface surface) : HudElementView
 {
-    internal override HudElement Element => HudElement.UnderwaterVeil;
-
     internal override void DrawGeometry(in HudFrame f)
     {
         WaterView water = f.World.LocalWater;

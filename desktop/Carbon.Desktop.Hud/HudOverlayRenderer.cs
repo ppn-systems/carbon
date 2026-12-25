@@ -27,7 +27,6 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.StatusEffects;
-using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Contracts.Maps;
@@ -53,13 +52,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 {
     private readonly HudResourceSet _resources;
     private readonly HudSurface _surface;
-    private readonly HudElementRegistry _elements = new();
     private readonly HudColumn _column;
     private readonly InvitationElement _invitations;
     private readonly DuelBannerElement _duelBanner;
     private readonly WorldExplorationTracker _exploration;
     private readonly TownFlight _townFlight = new();
-    private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
     private readonly MinimapRadarWidget _minimap;
@@ -68,6 +65,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HotbarWidget _hotbar;
     private readonly SkillBarWidget _skillBar;
     private readonly HudUiState _state;
+    private readonly HudComposition _composition;
     private readonly BuildPaletteWidget _buildPalette = new();
     private readonly ModPackIconCache _modIconCache = new();
     private readonly StatusEffectStripWidget _statusStrip = new();
@@ -115,7 +113,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state = state ?? new HudUiState();
         _hotbar = new HotbarWidget(_state.Reactions);
         _skillBar = new SkillBarWidget(_state.Reactions);
-        _modalLayer = new ModalLayerRenderer(_state, _windows);
+        _modalLayer = new ModalLayerRenderer(_state.Windows);
         _chat = new ChatPanelWidget(_state.Chat);
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
@@ -123,84 +121,116 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _surface = new HudSurface(_state, files, _resources) { Art = _art };
         _column = new HudColumn(_surface, _minimap, _worldMap, _clock, _statusStrip);
 
-        // Every element is registered here, once; HudComposition alone says where and when it draws.
         this.WorldMapWindow = new WorldMapWindow(_surface, _worldMap, _exploration);
-
-        _toasts = _elements.Register(new ToastsElement(_surface, _column));
-        _ = _elements.Register(new PlayerFrameElement(_surface));
-        _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
-        _connection = _elements.Register(new ConnectionBannerElement(_surface));
-        _ = _elements.Register(new BountyTrackerElement(_column));
-        _levelUp = _elements.Register(new LevelUpBannerElement(_surface));
-        _achievement = _elements.Register(new AchievementBannerElement(_surface));
-        this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar));
-        _ = _elements.Register(new UnderwaterVeilElement(_surface));
-        _target = _elements.Register(new TargetFrameElement(_surface));
-        _ = _elements.Register(new ClockElement(_surface, _clock));
-        _ = _elements.Register(new MailIconElement(_surface, _column));
-        this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
-        _ = _elements.Register(new WayArrowsElement(_surface));
-        _ = _elements.Register(new PetFrameElement(_surface));
-        _invitations = _elements.Register(new InvitationElement(_surface));
-        _duelBanner = _elements.Register(new DuelBannerElement(_surface));
-        _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
-        _ = _elements.Register(new WorldBossElement(_column));
-        _ = _elements.Register(new GuildWarElement(_surface));
-        _ = _elements.Register(new QuestTrackerElement(_column));
-        _ = _elements.Register(new PartyFrameElement(_surface));
-        _ = _elements.Register(new PinnedTrackerElement(_surface, _column, _toasts.Feed));
-        this.Hotbar = _elements.Register(new HotbarElement(_surface, _hotbar));
-        this.BuildPalette = _elements.Register(new BuildPaletteElement(_surface, _buildPalette));
-        _ = _elements.Register(new OxygenBarElement());
-        this.TowerRunDisplay = _elements.Register(new TowerRunElement(_surface));
-        this.RiftRunDisplay = _elements.Register(new RiftRunElement(_surface));
-        _ = _elements.Register(new InteractPromptElement(_surface));
-        _worldEvent = _elements.Register(new WorldEventBannerElement(_surface));
-        DefenceBannerElement defence = _elements.Register(new DefenceBannerElement(_surface));
+        _toasts = new ToastsElement(_surface, _column);
+        _playerTarget = new PlayerTargetElement(_surface);
+        _connection = new ConnectionBannerElement(_surface);
+        _levelUp = new LevelUpBannerElement(_surface);
+        _achievement = new AchievementBannerElement(_surface);
+        _target = new TargetFrameElement(_surface);
+        _modSync = new ModAssetSyncBannerElement(_surface);
+        _worldEvent = new WorldEventBannerElement(_surface);
+        this.SkillBar = new SkillBarElement(_surface, _skillBar);
+        this.StatusStrip = new StatusEffectsElement(_surface, _statusStrip);
+        this.DeathScreenPanel = new DeathScreenElement(_surface);
+        _invitations = new InvitationElement(_surface);
+        _duelBanner = new DuelBannerElement(_surface);
+        this.RiftRunDisplay = new RiftRunElement(_surface);
+        PlayerFrameElement playerFrame = new(_surface);
+        PinnedTrackerElement pinned = new(_surface, _column, _toasts.Feed);
+        BountyTrackerElement bounties = new(_column);
+        QuestTrackerElement quests = new(_column);
+        DefenceBannerElement defence = new(_surface);
         _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence, _duelBanner);
-        this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
-        this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
-        _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
-        _ = _elements.Register(new DeathVeilElement(_surface));
-        this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
 
-        // Every window is registered here, once, under its HudModalKind; HudComposition says which one is on top.
+        // Every element is named here: its line in the list that says when it draws is all a new one needs.
+        _composition = new HudComposition
+        {
+            MainHud =
+            [
+                new UnderwaterVeilElement(_surface),
+                _target,
+                new ClockElement(_surface, _clock),
+                new MailIconElement(_surface, _column),
+                this.MinimapPanel = new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow),
+                new WayArrowsElement(_surface),
+                playerFrame,
+                _playerTarget,
+                new PetFrameElement(_surface),
+                _invitations,
+                new TreasureTrackerElement(_surface, _column),
+                new WorldBossElement(_column),
+                new GuildWarElement(_surface),
+                quests,
+                new PartyFrameElement(_surface),
+                pinned,
+                bounties,
+                this.Hotbar = new HotbarElement(_surface, _hotbar),
+                this.BuildPalette = new BuildPaletteElement(_surface, _buildPalette),
+                new OxygenBarElement(),
+                this.TowerRunDisplay = new TowerRunElement(_surface),
+                this.RiftRunDisplay,
+                this.SkillBar,
+                new InteractPromptElement(_surface),
+                _levelUp,
+                _achievement,
+                _worldEvent,
+                defence,
+                _duelBanner,
+                this.ChatPanel = new ChatElement(_surface, _chat),
+                _toasts,
+                this.StatusStrip,
+            ],
+
+            // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
+            // banner stepped before it.
+            StepOrder = [playerFrame, _worldEvent, _connection, _modSync, _levelUp, _achievement, pinned, this.DeathScreenPanel],
+            WorldReadOrder = [_target, _playerTarget],
+
+            // After the column inset is applied; the skill bar starts under the status strip's last row.
+            LayoutOrder = [this.StatusStrip, this.SkillBar, quests, bounties, _duelBanner, this.RiftRunDisplay],
+            DeathVeil = [new DeathVeilElement(_surface)],
+            DeathScreen = [this.DeathScreenPanel],
+            CoveredNotices = [_toasts],
+            ConnectionBanner = [_connection],
+            ModAssetSyncBanner = [_modSync],
+        };
+
+        // Every window is registered here, once, in the order they are drawn in.
         this.InventoryTab = new InventoryTab(_surface);
         this.CharacterTab = new CharacterTab(_surface);
         this.CraftingTab = new CraftingTab(_surface);
         this.SkillsTab = new SkillsTab(_surface);
-        _ = _windows.Register(new PlayerWindow(_surface, this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab));
-        this.SettingsWindow = _windows.Register(new SettingsWindow(_surface, _modIconCache));
-        this.TradeWindow = _windows.Register(new TradeWindow(_surface));
-        this.ForgeWindow = _windows.Register(new ForgeWindow(_surface));
-        _ = _windows.Register(this.WorldMapWindow);
-        this.SocialWindow = _windows.Register(new SocialWindow(_surface, _playerTarget));
-        this.CodexWindow = _windows.Register(new CodexWindow(_surface));
-        this.PetsWindow = _windows.Register(new PetsWindow(_surface));
-        this.SkillMasterWindow = _windows.Register(new SkillMasterWindow(_surface));
-        this.LuckyWheelWindow = _windows.Register(new LuckyWheelWindow(_surface));
-        this.TowerWindow = _windows.Register(new TowerWindow(_surface));
-        this.QuestWindow = _windows.Register(new QuestWindow(_surface));
-        this.FestivalWindow = _windows.Register(new FestivalWindow(_surface));
-        this.RiftWindow = _windows.Register(new RiftWindow(_surface));
-        this.WaystoneWindow = _windows.Register(new WaystoneWindow(_surface));
-        _ = _windows.Register(new RepairWindow(_surface));
-        _ = _windows.Register(new FurnaceWindow(_surface));
-        _ = _windows.Register(new ChestWindow(_surface));
-        _ = _windows.Register(new GuildVaultWindow(_surface));
-        _ = _windows.Register(new AuctionWindow(_surface));
-        _ = _windows.Register(new MailWindow(_surface));
-        _ = _windows.Register(new BountyBoardWindow(_surface));
-        _ = _windows.Register(new PlayerTradeWindow(_surface));
+        HudWindowRegistry windows = _state.Windows;
+        this.SettingsWindow = windows.Register(new SettingsWindow(_surface, _modIconCache));
+        this.PlayerWindow = windows.Register(new PlayerWindow(this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab));
+        this.SkillMasterWindow = windows.Register(new SkillMasterWindow(_surface));
+        this.LuckyWheelWindow = windows.Register(new LuckyWheelWindow(_surface));
+        this.TowerWindow = windows.Register(new TowerWindow(_surface));
+        this.FestivalWindow = windows.Register(new FestivalWindow(_surface));
+        this.QuestWindow = windows.Register(new QuestWindow(_surface));
+        this.RiftWindow = windows.Register(new RiftWindow(_surface));
+        this.WaystoneWindow = windows.Register(new WaystoneWindow(_surface));
+        this.TradeWindow = windows.Register(new TradeWindow(_surface));
+        this.RepairWindow = windows.Register(new RepairWindow(_surface));
+        this.FurnaceWindow = windows.Register(new FurnaceWindow(_surface));
+        this.ChestWindow = windows.Register(new ChestWindow(_surface));
+        this.GuildVaultWindow = windows.Register(new GuildVaultWindow(_surface));
+        this.AuctionWindow = windows.Register(new AuctionWindow(_surface));
+        this.MailWindow = windows.Register(new MailWindow(_surface));
+        this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(_surface));
+        this.ForgeWindow = windows.Register(new ForgeWindow(_surface));
+        this.SocialWindow = windows.Register(new SocialWindow(_surface, _playerTarget));
+        this.BountyBoardWindow = windows.Register(new BountyBoardWindow(_surface));
+        this.CodexWindow = windows.Register(new CodexWindow(_surface));
+        this.PetsWindow = windows.Register(new PetsWindow(_surface));
+        _ = windows.Register(this.WorldMapWindow);
 
-        this.Input = new HudInput(_surface, _windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
+        this.Input = new HudInput(_surface, windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
     }
 
-    /// <summary>Gets the registered elements (tests).</summary>
-    internal HudElementRegistry Elements => _elements;
-
-    /// <summary>Gets the registered windows (tests).</summary>
-    internal HudWindowRegistry Windows => _windows;
+    /// <summary>Gets the elements in the order each pass takes them (tests).</summary>
+    internal HudComposition Composition => _composition;
 
     /// <summary>Gets the minimap and its hit-tests.</summary>
     public MinimapElement MinimapPanel { get; }
@@ -240,6 +270,33 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the Skills tab of the player window.</summary>
     public SkillsTab SkillsTab { get; }
+
+    /// <summary>Gets the player window.</summary>
+    public PlayerWindow PlayerWindow { get; }
+
+    /// <summary>Gets the repair window.</summary>
+    public RepairWindow RepairWindow { get; }
+
+    /// <summary>Gets the furnace window.</summary>
+    public FurnaceWindow FurnaceWindow { get; }
+
+    /// <summary>Gets the chest window.</summary>
+    public ChestWindow ChestWindow { get; }
+
+    /// <summary>Gets the guild vault window.</summary>
+    public GuildVaultWindow GuildVaultWindow { get; }
+
+    /// <summary>Gets the auction window.</summary>
+    public AuctionWindow AuctionWindow { get; }
+
+    /// <summary>Gets the mail window.</summary>
+    public MailWindow MailWindow { get; }
+
+    /// <summary>Gets the player trade window.</summary>
+    public PlayerTradeWindow PlayerTradeWindow { get; }
+
+    /// <summary>Gets the bounty board window.</summary>
+    public BountyBoardWindow BountyBoardWindow { get; }
 
     /// <summary>Gets the settings window.</summary>
     public SettingsWindow SettingsWindow { get; }
@@ -328,15 +385,25 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <inheritdoc/>
     bool IInventoryInputHud.ShowPlayerModal
     {
-        get => _state.ShowPlayerModal;
-        set => _state.ShowPlayerModal = value;
+        get => this.PlayerWindow.IsOpen;
+        set
+        {
+            if (value)
+            {
+                _state.Windows.Open(this.PlayerWindow);
+            }
+            else
+            {
+                _state.Windows.Close(this.PlayerWindow);
+            }
+        }
     }
 
     /// <inheritdoc/>
     int IInventoryInputHud.CarriedInventorySlot
     {
-        get => _state.CarriedInventorySlot;
-        set => _state.CarriedInventorySlot = value;
+        get => this.InventoryTab.CarriedSlot;
+        set => this.InventoryTab.CarriedSlot = value;
     }
 
     /// <summary>Sets where the world is played, so each server and local world keeps its own explored map (ADR-116).</summary>
@@ -352,7 +419,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         // The inventory's close button counts as outside its window, so inventory input closes the window from it as
         // from any click outside. Not while an item is carried: a click outside drops that item.
-        !(_state.CarriedInventorySlot < 0 && _state.ActivePlayerTab == PlayerModalTab.Inventory &&
+        !(this.InventoryTab.CarriedSlot < 0 && this.PlayerWindow.ActiveTab == PlayerModalTab.Inventory &&
             this.Input.TryHitTestModalCloseButton(mousePos, viewportWidth, viewportHeight)) &&
         this.Input.IsPointInActiveModal(mousePos, viewportWidth, viewportHeight);
 
@@ -385,7 +452,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void OpenSettings(SettingsPage page = SettingsPage.Menu)
     {
         _state.IsVisible = true; // a menu that is not drawn would still block the keys
-        _state.OpenSettings();
+        _state.Windows.CloseAll();
+        _state.Windows.Open(this.SettingsWindow);
         this.SettingsWindow.Widget.SelectTab(page);
     }
 
@@ -429,8 +497,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// is hidden or a window stands in its place.
     /// </summary>
     internal PlateKind PlateAt(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
-        _state.IsVisible && !_state.HasActiveModal && windowWidth > 0 && windowHeight > 0
-            ? _elements.HitPlate(HudComposition.MainHud, world, mouse, windowWidth, windowHeight)
+        _state.IsVisible && !_state.Windows.HasOpen && windowWidth > 0 && windowHeight > 0
+            ? HudElementPasses.HitPlate(_composition.MainHud, world, mouse, windowWidth, windowHeight)
             : PlateKind.None;
 
     /// <summary>Closes what a press beside it closes: the open effect details and the chat's name menu.</summary>
@@ -463,9 +531,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connection.State;
 
-    /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
-    public ForgeEnhancementVfx ForgeVfx => this.ForgeWindow.Widget.Vfx;
-
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
     {
@@ -473,33 +538,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: false);
         RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, slotIndex);
         return _resources.UiScale.ToWindow(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)));
-    }
-
-    /// <summary>Starts the Enchant tab's weaving effect after a request was sent.</summary>
-    public void BeginEnchantPending() => this.ForgeWindow.Widget.Enchanting.BeginPending();
-
-    /// <summary>Gets or sets a value indicating whether the forge window shows its gem sockets tab (ADR-093).</summary>
-    public bool ForgeSocketMode
-    {
-        get => this.ForgeWindow.Widget.SocketMode;
-        set => this.ForgeWindow.Widget.SocketMode = value;
-    }
-
-    /// <summary>Gets or sets a value indicating whether the forge window shows its Enchant tab (ADR-052).</summary>
-    public bool ForgeEnchantMode
-    {
-        get => this.ForgeWindow.Widget.EnchantMode;
-        set => this.ForgeWindow.Widget.EnchantMode = value;
-    }
-
-    /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
-    public void PickEnchantScroll(int choice) => this.ForgeWindow.Widget.Enchanting.Pick(choice);
-
-    /// <summary>Resolves the selected upgradable gear slot inside the Forge Anvil modal.</summary>
-    public int ResolveForgeTargetSlot(IWorldReadModel world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        return this.ForgeWindow.Widget.ResolveTargetSlot(world);
     }
 
     /// <summary>Gets the screen centre of status icon <paramref name="index"/> (screenshot previews).</summary>
@@ -564,19 +602,24 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
         this.ForgeWindow.Step(frameDt, world);
-        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
-        _elements.Step(HudComposition.StepOrder, in step);
+        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.Windows.IsCovering);
+        HudElementPasses.Step(_composition.StepOrder, in step);
 
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
-        _elements.Prepare(HudComposition.WorldReadOrder, in step);
+        HudElementPasses.Prepare(_composition.WorldReadOrder, in step);
         _invitations.Arrange(frameDt);
         _column.ApplyInset(DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
 
-        _state.ModalTransition.ReduceMotion = this.Settings.Display.ReduceMotion;
-        _state.StepModalTransition(frameDt);
-        HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
-        _elements.Prepare(HudComposition.LayoutOrder, in layout);
+        _state.Windows.Transition.ReduceMotion = this.Settings.Display.ReduceMotion;
+        if (_state.Windows.HasOpen)
+        {
+            _state.Chat.Menu.Close(); // a window has the screen, however it opened: no menu stays behind it
+        }
+
+        _state.Windows.Step(frameDt);
+        HudStep layout = step with { BackgroundMouse = _state.Windows.HasOpen ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
+        HudElementPasses.Prepare(_composition.LayoutOrder, in layout);
         this.ArrangeTopStack(world, viewportWidth, frameDt);
         this.ArrangeLeftColumn(world, viewportWidth);
     }
@@ -586,7 +629,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     // The war card is not drawn behind a window, so it holds no place there.
     internal static TopCard WarCardOf(HudUiState state) =>
-        !state.IsSingleplayer && state.GuildWar is { } war && !state.HasActiveModal && !state.ModalTransition.IsVisible
+        !state.IsSingleplayer && state.GuildWar is { } war && !state.Windows.IsCovering
             ? GuildWarWidget.CardOf(war)
             : default;
 
@@ -664,9 +707,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.UiSkin.Requests.SoftShadows = _surface.QualityInUse != GraphicsQuality.Low;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;
-        Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
+        Vector2? bgMouse = _state.Windows.HasOpen ? null : mouseScreenPos;
 
-        _surface.LowHealth.Step(world, _animTime, _state.HasActiveModal, this.Settings.Display);
+        _surface.LowHealth.Step(world, _animTime, _state.Windows.HasOpen, this.Settings.Display);
         _resources.GeometryBatch.Begin(screenProj);
         _vignette.DrawGeometry(
             _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _surface.LowHealth.Alpha);
@@ -677,10 +720,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             viewportWidth, viewportHeight, this.Input.WindowPointer(mouseScreenPos), _animTime, TransitionAlpha: 1f,
             _surface.QualityInUse, this.Settings.Display.ReduceMotion);
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth, CameraZoom: cameraZoom);
-        if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
+        if (!_state.Windows.IsCovering)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
-            this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
+            this.DrawElements(_composition.MainHud, spriteBatch, screenProj, in frame);
             if (_chat.HasOverlay && !_state.IsBuildPaletteShown)
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
@@ -695,7 +738,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open
         // window instead: the window stays on top and takes the clicks.
-        bool covered = _state.HasActiveModal || _state.ModalTransition.IsVisible;
+        bool covered = _state.Windows.IsCovering;
         HeroDown down = HeroDown.Of(_state.DeathPreview, world);
         if (down.Death is not null || (down.RiftWait > 0 && !covered))
         {
@@ -706,8 +749,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 RespawnWait = down.RiftWait,
                 RespawnPending = _state.DeathPreview is null && world.Death.IsRespawnPending,
             };
-            this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
-            this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
+            this.DrawElements(_composition.DeathVeil, spriteBatch, screenProj, in deathFrame);
+            this.DrawElements(_composition.DeathScreen, spriteBatch, screenProj, in deathFrame);
         }
 
         if (this.Input.FocusedRect is { } focused)
@@ -717,17 +760,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         if (covered || down.IsDown)
         {
-            this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
+            this.DrawElements(_composition.CoveredNotices, spriteBatch, screenProj, in frame);
         }
 
-        if (_elements[HudElement.ConnectionBanner].IsShown)
+        if (_connection.IsShown)
         {
-            this.DrawElements(HudComposition.ConnectionBanner, spriteBatch, screenProj, in frame);
+            this.DrawElements(_composition.ConnectionBanner, spriteBatch, screenProj, in frame);
         }
 
-        if (_elements[HudElement.ModAssetSyncBanner].IsShown)
+        if (_modSync.IsShown)
         {
-            this.DrawElements(HudComposition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
+            this.DrawElements(_composition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
         if (_townFlight.Remaining > 0f)
@@ -765,18 +808,18 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// Draws <paramref name="elements"/> in three passes (skins, geometry, text). Every list goes through this one
     /// dispatcher, so whatever a <see cref="HudComposition"/> list names is exactly what reaches the screen.
     /// </summary>
-    private void DrawElements(ReadOnlySpan<HudElement> elements, SpriteBatch spriteBatch, Matrix4x4 screenProj, in HudFrame frame)
+    private void DrawElements(ReadOnlySpan<HudElementView> elements, SpriteBatch spriteBatch, Matrix4x4 screenProj, in HudFrame frame)
     {
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        _elements.DrawSkins(elements, spriteBatch, in frame);
+        HudElementPasses.DrawSkins(elements, spriteBatch, in frame);
         spriteBatch.End();
 
         _resources.GeometryBatch.Begin(screenProj);
-        _elements.DrawGeometries(elements, in frame);
+        HudElementPasses.DrawGeometries(elements, in frame);
         _resources.GeometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        _elements.DrawTexts(elements, spriteBatch, in frame);
+        HudElementPasses.DrawTexts(elements, spriteBatch, in frame);
         spriteBatch.End();
     }
 

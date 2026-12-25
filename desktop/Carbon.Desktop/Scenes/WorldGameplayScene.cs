@@ -42,7 +42,6 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
@@ -192,11 +191,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             _sound = new WorldSoundDirector(_flow.Audio);
             _worldRenderer.SoundSink = _sound;
-            _hudRenderer.ForgeVfx.SfxCue += _sound.OnForgeCue;
+            _hudRenderer.ForgeWindow.Vfx.SfxCue += _sound.OnForgeCue;
             _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
         }
         _inventoryInput.AttachHud(_hudRenderer);
-        _repair = new RepairInteraction(_session, _hudState, _options, _flow.Ui);
+        _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
         _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
         _chest = new ChestInteraction(_session, _hudRenderer);
         _guildVault = new GuildVaultInteraction(_session, _hudRenderer);
@@ -220,7 +219,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
-        _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudRenderer.ForgeVfx, _hudState, _inventoryInput, _options);
+        _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
             new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow, _bountyBoard.Open));
@@ -235,10 +234,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             task => _pendingLogoutTask = task);
         _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _furnace, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
-        _windowReach = new WindowReach(_session, _hudState, _options);
+        _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
-        _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
+        _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SettingsWindow, _hudRenderer.Input, _hudRenderer.Settings);
         _pointer = new PointerOverHud(_session, _hudRenderer);
         _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _playerTrade);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
@@ -367,9 +366,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
-            if (_hudState.HasActiveModal)
+            if (_hudState.Windows.HasOpen)
             {
-                _hudState.CloseAllModals();
+                _hudState.Windows.CloseAll();
                 _inventoryInput.ResetDragState();
                 _hudRenderer.SettingsWindow.ReleaseSlider();
 
@@ -391,12 +390,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _accountPassword!.Update(in input, (float)dt);
-        bool wasSettingsOpen = _hudState.ShowSettingsModal;
+        bool wasSettingsOpen = _hudRenderer.SettingsWindow.IsOpen;
         _hotkeys!.RouteEscape(in input);
         _modalRouter!.SaveModChoicesOnLeave();
         // A held slider follows the pointer, and is written once its window is gone, whichever way it went.
         _hudRenderer.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
-        if (!wasSettingsOpen && _hudState.ShowSettingsModal)
+        if (!wasSettingsOpen && _hudRenderer.SettingsWindow.IsOpen)
         {
             _hudRenderer.ModSettings.Load(
                 _options.ResolveEffectiveModsDirectory(),
@@ -437,7 +436,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
         // A hidden HUD draws no window, so none takes input from the player who cannot see it.
-        if (_hudState.ShowSettingsModal && _hudState.IsVisible)
+        if (_hudRenderer.SettingsWindow.IsOpen && _hudState.IsVisible)
         {
             _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
@@ -454,7 +453,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         bool chatUsedClick = _chatInput!.Route(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        if (input.LeftClickPressed && _hudState.HasActiveModal && _hudState.IsVisible)
+        if (input.LeftClickPressed && _hudState.Windows.HasOpen && _hudState.IsVisible)
         {
             _flow.Audio?.Click();
         }
@@ -470,7 +469,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _hotbarKeys!.Handle(in input, context.WindowWidth, context.WindowHeight);
 
-        if (!_hudState.ShowPlayerModal || _hudState.ActivePlayerTab != PlayerModalTab.Inventory)
+        if (_hudRenderer?.InventoryTab.IsShowing != true)
         {
             _hudRenderer?.InventoryDialog.Close();
         }

@@ -15,8 +15,13 @@ public sealed class SocialModalState
 {
     private readonly TextFieldBuffer[] _allInputs;
     private float _directorySearchDelay;
+    private readonly Action? _dismiss;
 
-    /// <summary>Initializes a new instance of the <see cref="SocialModalState"/> class.</summary>
+    /// <summary>Initializes the panel of a window, which <paramref name="dismiss"/> closes.</summary>
+    internal SocialModalState(Action dismiss)
+        : this() => _dismiss = dismiss;
+
+    /// <summary>Initializes a panel without a window: dismissing it closes the panel itself.</summary>
     public SocialModalState()
     {
         this.FriendSearchInput = new TextFieldBuffer(ChatLimits.MaxNameLength);
@@ -136,8 +141,21 @@ public sealed class SocialModalState
     /// <summary>Gets how many times the window has been opened.</summary>
     public int OpenCount { get; private set; }
 
+    /// <summary>Asks for the panel to be closed: its own close button, or leaving for another screen.</summary>
+    internal void Dismiss()
+    {
+        if (_dismiss is null)
+        {
+            this.OnClosed();
+        }
+        else
+        {
+            _dismiss();
+        }
+    }
+
     /// <summary>Opens the modal on a tab.</summary>
-    public void Open(SocialTab tab)
+    internal void OnOpened(SocialTab tab)
     {
         if (!this.IsOpen)
         {
@@ -149,7 +167,7 @@ public sealed class SocialModalState
     }
 
     /// <summary>Closes the modal, clearing focus and dialogs.</summary>
-    public void Close()
+    internal void OnClosed()
     {
         this.IsOpen = false;
         this.CloseConfirm();

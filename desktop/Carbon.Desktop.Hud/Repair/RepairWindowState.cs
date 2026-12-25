@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Hud.Repair;
 /// <summary>
 /// The repair window's state and rules (ADR-028; split from <see cref="RepairModalWidget"/>, which only draws it): which
 /// venue it is open for, the damaged items listed and the selected one, the scroll, the click handling, and the repair
-/// request with its anvil animation. Needs no GL context; the scene owns it through <see cref="HudUiState.Repair"/>.
+/// request with its anvil animation. Needs no GL context; the <see cref="Windows.RepairWindow"/> owns it.
 /// </summary>
 public sealed class RepairWindowState
 {
@@ -27,26 +27,20 @@ public sealed class RepairWindowState
     private readonly UiScrollBar _scrollBar = new();
     private int _selectedSlot = -1;
 
-    /// <summary>Gets the venue the window is open for, or <see cref="RepairVenue.None"/> when it is closed.</summary>
+    /// <summary>Gets the venue the window was last opened for, or <see cref="RepairVenue.None"/> before it ever was.</summary>
     public RepairVenue Venue { get; private set; }
-
-    /// <summary>Gets whether the window is open.</summary>
-    public bool IsOpen => this.Venue != RepairVenue.None;
 
     /// <summary>Gets the hammer-on-anvil animation.</summary>
     public RepairVfx Vfx { get; } = new();
 
-    /// <summary>Opens the window for <paramref name="venue"/>.</summary>
+    /// <summary>Starts the window over for <paramref name="venue"/>.</summary>
     /// <param name="venue">Station or blacksmith.</param>
-    public void Open(RepairVenue venue)
+    internal void Begin(RepairVenue venue)
     {
         this.Venue = venue;
         _scrollBar.Release();
         _ = this.Range.MoveTo(0);
     }
-
-    /// <summary>Closes the window.</summary>
-    public void Close() => this.Venue = RepairVenue.None;
 
     /// <summary>
     /// Copies the fields the widget draws from, so a closing window can keep drawing its last view. Copies only fixed-size

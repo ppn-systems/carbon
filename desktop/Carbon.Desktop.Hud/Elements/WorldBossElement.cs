@@ -11,8 +11,6 @@ internal sealed class WorldBossElement(HudColumn column) : HudElementView
 {
     private readonly WorldBossWidget _widget = new();
 
-    internal override HudElement Element => HudElement.WorldBoss;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         if (f.World.WorldBoss.View.IsShown)

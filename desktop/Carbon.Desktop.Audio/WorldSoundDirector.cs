@@ -12,7 +12,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Audio;
 
@@ -329,10 +328,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(AudioCueIds.LevelUp);
         }
 
-        bool trading = frame.Modal == HudModalKind.Trade;
         if (frame.Gold != _previous.Gold)
         {
-            if (trading)
+            if (frame.TraderOpen)
             {
                 _audio.Play(frame.Gold < _previous.Gold ? AudioCueIds.TradeBuy : AudioCueIds.TradeSell);
             }
@@ -347,14 +345,14 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(AudioCueIds.LootDiamond);
         }
 
-        if (frame.BagItemCount > _previous.BagItemCount && frame.Modal == HudModalKind.None && frame.Gold == _previous.Gold)
+        if (frame.BagItemCount > _previous.BagItemCount && !frame.WindowOpen && frame.Gold == _previous.Gold)
         {
             _audio.Play(AudioCueIds.LootItem);
         }
 
-        if (frame.Modal != _previous.Modal)
+        if (frame.WindowSerial != _previous.WindowSerial)
         {
-            _audio.Play(frame.Modal == HudModalKind.None ? AudioCueIds.UiClose : AudioCueIds.UiOpen);
+            _audio.Play(frame.WindowOpen ? AudioCueIds.UiOpen : AudioCueIds.UiClose);
         }
 
         if (frame.PingSerial != _previous.PingSerial)
@@ -419,7 +417,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateHeartbeat(in WorldSoundFrame frame, float dt)
     {
-        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health, frame.MaxHealth, frame.Dead, frame.Modal != HudModalKind.None);
+        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health, frame.MaxHealth, frame.Dead, frame.WindowOpen);
         if (!_lowHealth)
         {
             _beatTimer = 0f;

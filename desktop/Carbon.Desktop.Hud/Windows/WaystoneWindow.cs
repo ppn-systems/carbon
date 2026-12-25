@@ -5,7 +5,6 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
@@ -24,15 +23,27 @@ public sealed class WaystoneWindow : HudWindow
 
     internal WaystoneWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Waystones;
+    internal override bool TakesPointerOnly => true;
 
-    internal override int FocusPage => _surface.State.WaystonePage;
+    /// <summary>Gets the tile of the waystone the window was opened at.</summary>
+    public (int TileX, int TileY) Tile { get; private set; }
+
+    /// <summary>Gets or sets the page of destinations shown.</summary>
+    public int Page { get; set; }
+
+    /// <summary>Gets the new name being typed for the waystone used.</summary>
+    public TextFieldBuffer Name { get; } = new(WaystoneLimits.MaxNameLength, WaystoneNameLetters.Accept);
+
+    /// <inheritdoc/>
+    public override bool IsCapturingText => this.IsOpen && this.Name.IsFocused;
+
+    internal override int FocusPage => this.Page;
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
         _widget.Render(
-            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _worldId, _surface.State, f.ViewportWidth, f.ViewportHeight,
+            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _worldId, this, f.ViewportWidth, f.ViewportHeight,
             f.Mouse, _surface.State.PointerDown);
     }
 
@@ -49,19 +60,23 @@ public sealed class WaystoneWindow : HudWindow
     internal void Show(string worldId, int tileX, int tileY)
     {
         _worldId = worldId;
-        _surface.State.OpenWaystone(tileX, tileY);
+        this.Registry.CloseAll();
+        this.Tile = (tileX, tileY);
+        this.Page = 0;
+        this.Name.Clear();
+        this.Name.IsFocused = false;
+        this.Registry.Open(this);
     }
 
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        HudUiState state = _surface.State;
         WaystoneView view = p.World.Travel.Waystones;
-        if (!WaystoneWindowModel.IsFor(in view, state.WaystoneTile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        if (!WaystoneWindowModel.IsFor(in view, this.Tile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
             return false;
         }
 
-        state.WaystonePage = Math.Clamp(state.WaystonePage + Math.Sign(notches), 0, WaystoneWindowModel.PageCount(view.Entries!.Length) - 1);
+        this.Page = Math.Clamp(this.Page + Math.Sign(notches), 0, WaystoneWindowModel.PageCount(view.Entries!.Length) - 1);
         return true;
     }
 
@@ -75,48 +90,47 @@ public sealed class WaystoneWindow : HudWindow
 
     internal override bool HandlePointer(in HudPointer p)
     {
-        HudUiState state = _surface.State;
         RectangleF panel = WaystoneWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         WaystoneView view = p.World.Travel.Waystones;
-        state.WaystoneName.IsFocused = false;
+        this.Name.IsFocused = false;
         if (!panel.Contains(p.Mouse) || WaystoneWindowLayout.Close(in panel).Contains(p.Mouse))
         {
-            state.ShowWaystoneModal = false;
+            this.Registry.Close(this);
             return true;
         }
 
-        if (!WaystoneWindowModel.IsFor(in view, state.WaystoneTile))
+        if (!WaystoneWindowModel.IsFor(in view, this.Tile))
         {
             return true;
         }
 
-        (int tileX, int tileY) = state.WaystoneTile;
+        (int tileX, int tileY) = this.Tile;
         int pages = WaystoneWindowModel.PageCount(view.Entries!.Length);
         int here = WaystoneWindowModel.Here(in view, _worldId);
         RectangleF pager = WaystoneWindowLayout.Pager(in panel);
-        int turn = UiPager.HitTest(in pager, p.Mouse, state.WaystonePage, pages);
+        int turn = UiPager.HitTest(in pager, p.Mouse, this.Page, pages);
         if (turn != 0)
         {
-            state.WaystonePage += turn;
+            this.Page += turn;
         }
         else if (here >= 0 && WaystoneWindowLayout.NameField(in panel).Contains(p.Mouse))
         {
-            state.WaystoneName.IsFocused = true;
+            this.Name.IsFocused = true;
         }
         else if (here >= 0 && WaystoneWindowLayout.Rename(in panel).Contains(p.Mouse))
         {
-            _ = p.World.Travel.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, state.WaystoneName.Text);
+            _ = p.World.Travel.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, this.Name.Text);
         }
         else
         {
             for (int row = 0; row < WaystoneWindowLayout.Rows; row++)
             {
-                int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(state.WaystonePage, pages - 1), row);
+                int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(this.Page, pages - 1), row);
                 if (entry >= 0 && entry != here && WaystoneWindowLayout.Row(in panel, row).Contains(p.Mouse))
                 {
                     string target = WorldPortalTargets.WaystoneTravelPrefix + view.Entries[entry].Id.ToString(CultureInfo.InvariantCulture);
                     _ = p.Controller.RequestPortalInteractAsync(target, tileX, tileY);
-                    state.ShowWaystoneModal = false;
+                    this.Registry.Close(this);
                     break;
                 }
             }
@@ -125,20 +139,19 @@ public sealed class WaystoneWindow : HudWindow
         return true;
     }
 
-    internal override TextFieldBuffer? TextField => _surface.State.WaystoneName;
+    internal override TextFieldBuffer? TextField => this.Name;
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        HudUiState state = _surface.State;
         WaystoneView view = world.Travel.Waystones;
         RectangleF panel = WaystoneWindowLayout.Panel(width, height);
-        if (WaystoneWindowModel.IsFor(in view, state.WaystoneTile))
+        if (WaystoneWindowModel.IsFor(in view, this.Tile))
         {
             int pages = WaystoneWindowModel.PageCount(view.Entries!.Length);
             int here = WaystoneWindowModel.Here(in view, _worldId);
             for (int row = 0; row < WaystoneWindowLayout.Rows; row++)
             {
-                int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(state.WaystonePage, pages - 1), row);
+                int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(this.Page, pages - 1), row);
                 if (entry >= 0 && entry != here)
                 {
                     targets.Add(WaystoneWindowLayout.Row(in panel, row));

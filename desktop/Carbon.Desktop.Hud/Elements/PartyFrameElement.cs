@@ -12,8 +12,6 @@ internal sealed class PartyFrameElement(HudSurface surface) : HudElementView
 {
     private readonly PartyFrameWidget _widget = new();
 
-    internal override HudElement Element => HudElement.Party;
-
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, _) = surface.ToCanvas(mouse, windowWidth);

@@ -3,7 +3,6 @@
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -18,12 +17,33 @@ public sealed class PlayerTradeWindow : HudWindow
 
     internal PlayerTradeWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.PlayerTrade;
+    private PlayerTradeView? _view;
+
+    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
+    public PlayerTradeView? Trade => this.IsOpen ? _view : null;
+
+    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
+    public PlayerTradeView? Displayed => _view;
+
+    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
+    public void Show(PlayerTradeView? view)
+    {
+        if (view is null)
+        {
+            this.Registry.Close(this);
+            return;
+        }
+
+        _view = view;
+        this.Registry.Open(this);
+    }
+
+    internal override void OnFadeEnded() => _view = null;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        if (state.DisplayedPlayerTrade is PlayerTradeView trade)
+        if (this.Displayed is PlayerTradeView trade)
         {
             _widget.Render(in f, trade, state.FrameTime, state.PointerDown);
         }

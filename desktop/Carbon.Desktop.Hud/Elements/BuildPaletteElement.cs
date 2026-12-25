@@ -20,13 +20,11 @@ public sealed class BuildPaletteElement : HudElementView
         _palette = palette;
     }
 
-    internal override HudElement Element => HudElement.BuildPalette;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         if (_surface.State.IsBuildPaletteShown)
         {
-            _palette.DrawSkin(spriteBatch, f.Skin, f.World, f.World, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, _surface.State.ModalTransition.ReduceMotion);
+            _palette.DrawSkin(spriteBatch, f.Skin, f.World, f.World, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, _surface.State.Windows.Transition.ReduceMotion);
         }
     }
 
@@ -53,7 +51,7 @@ public sealed class BuildPaletteElement : HudElementView
     public bool IsOverBuildPalette(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && !_surface.State.HasActiveModal &&
+        return _surface.State.IsVisible && !_surface.State.Windows.HasOpen &&
             _palette.ContainsPoint(mousePos, _surface.State.BuildPalette, viewportWidth, viewportHeight);
     }
 
@@ -62,7 +60,7 @@ public sealed class BuildPaletteElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && !_surface.State.HasActiveModal &&
+        return _surface.State.IsVisible && !_surface.State.Windows.HasOpen &&
             _palette.TryHandleClick(mousePos, world, _surface.State.BuildPalette, viewportWidth, viewportHeight);
     }
 
@@ -71,7 +69,7 @@ public sealed class BuildPaletteElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && !_surface.State.HasActiveModal &&
+        return _surface.State.IsVisible && !_surface.State.Windows.HasOpen &&
             _palette.TryHandleWheel(mousePos, notches, world, _surface.State.BuildPalette, viewportWidth, viewportHeight);
     }
 }

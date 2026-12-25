@@ -57,20 +57,20 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         IFurnaceSession smelting = _session.Smelting;
         FurnaceView? active = smelting.Active;
         if (active is not null &&
-            ((_shown && _hud.State.Furnace is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || _hud.State.Chest is not null || !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
+            ((_shown && _hud.FurnaceWindow.Furnace is null) || _hud.PlayerWindow.IsOpen || _hud.ForgeWindow.IsOpen ||
+             _hud.TradeWindow.Trader is not null || _hud.RepairWindow.IsOpen || _hud.ChestWindow.Chest is not null || !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             smelting.Close();
             active = null;
         }
 
-        _hud.State.Furnace = active;
+        _hud.FurnaceWindow.Show(active);
         _shown = active is not null;
         if (active is null)
         {
             _pressedSlot = -1;
             _dragging = false;
-            _hud.State.FurnaceDragSlot = -1;
+            _hud.FurnaceWindow.DragSlot = -1;
         }
 
         if (_options.OpenFurnace && active is null && frame >= 6 && frame % 10 == 6 && this.TryFindNearestFurnace(out int x, out int y))
@@ -82,7 +82,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
     /// <summary>Handles the mouse in the open window, once a frame.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.Furnace is not FurnaceView furnace)
+        if (_hud.FurnaceWindow.Furnace is not FurnaceView furnace)
         {
             return;
         }
@@ -97,7 +97,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         {
             if (target == FurnaceTarget.Close || !layout.Window.Contains(mouse))
             {
-                _hud.State.Furnace = null;
+                _hud.FurnaceWindow.Show(null);
                 return;
             }
 
@@ -113,7 +113,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         if (input.LeftMouseDown)
         {
             _dragging |= Vector2.DistanceSquared(mouse, _pressedAt) > DragThreshold * DragThreshold;
-            _hud.State.FurnaceDragSlot = _dragging ? _pressedSlot : -1;
+            _hud.FurnaceWindow.DragSlot = _dragging ? _pressedSlot : -1;
             return;
         }
 
@@ -123,7 +123,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             bool dragged = _dragging;
             _pressedSlot = -1;
             _dragging = false;
-            _hud.State.FurnaceDragSlot = -1;
+            _hud.FurnaceWindow.DragSlot = -1;
             if (!dragged && target == FurnaceTarget.Bag && bagIndex == slot)
             {
                 this.Load(slot, null);
@@ -231,7 +231,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             return;
         }
 
-        if (_hud.State.Furnace is FurnaceView furnace &&
+        if (_hud.FurnaceWindow.Furnace is FurnaceView furnace &&
             PutRefusal(furnace, target, (ushort)item.ItemId, _session.Items.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
         {
             _hud.PushNotification(GameText.Get(blocked), NoticeTone.Warning);
