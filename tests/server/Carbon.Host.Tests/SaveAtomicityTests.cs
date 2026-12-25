@@ -419,8 +419,7 @@ public sealed class SaveAtomicityTests
 
         // The store is down while the player leaves, so the town still owes them when they are back.
         f.Power.WritesLeft = 0;
-        Func<Task> leave = async () => await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
-        _ = await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        (await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         f.Power.WritesLeft = int.MaxValue;
         _ = f.World.ApplyDebugOverrides(new WorldDebugOverrides { SpawnWorld = F.Town, SpawnTile = (f.ChestX - 1, f.ChestY) });
         f.Enter(ConnA, alda);

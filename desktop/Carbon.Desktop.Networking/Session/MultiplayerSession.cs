@@ -635,7 +635,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public SessionLinkState LinkState =>
-        Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
+        _connection.IsDismissed ? SessionLinkState.PlayedElsewhere
+        : Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
         : this.IsConnected ? SessionLinkState.Online
         : _connection.IsTcpReconnectInFlight ? SessionLinkState.Reconnecting
         : SessionLinkState.Offline;

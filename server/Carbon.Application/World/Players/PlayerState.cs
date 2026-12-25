@@ -63,7 +63,14 @@ internal sealed class PlayerState
         this.OxygenSyncedWater = -1;
         this.StaminaStatusSent = default;
         this.ToldSeason = -1;
+        this.KnowsWorld = false;
     }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the client has said that it draws this world (ADR-138): from then on it is
+    /// told what belongs to the visit.
+    /// </summary>
+    public bool KnowsWorld { get; set; }
 
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
