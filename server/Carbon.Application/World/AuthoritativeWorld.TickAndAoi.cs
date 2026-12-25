@@ -126,7 +126,9 @@ public sealed partial class AuthoritativeWorld
                 _survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             _monsterSpawns.ProcessAttackUtilities();
-            _treasure.StepTreasureLocked();
+            _mapStudy.StepLocked();
+            _huntStep.StepLocked();
+            _prizeDrop.StepLocked();
             _baseDefence.StepDefenceLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
@@ -151,7 +153,7 @@ public sealed partial class AuthoritativeWorld
             _siege.Step();
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
-            _fishing.StepLocked();
+            _fishingLines.StepLocked();
             _fields?.Pace?.Step();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
