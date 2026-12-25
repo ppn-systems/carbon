@@ -3,6 +3,7 @@
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Enchanting;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
@@ -40,6 +41,20 @@ public sealed class StorageSplitTests
         CraftingRecipe recipe = new(1, [new(1, 3)], new ItemSlot(2, 1));
 
         StorageSplit.Covers(recipe, [new ItemSlot(1, inBag)], [inStorage]).Should().Be(covered);
+    }
+
+    [Fact]
+    public void AnEnchantedPieceInTheBag_IsNotPartOfTheBagsShare()
+    {
+        CraftingRecipe recipe = new(1, [new(1, 1)], new ItemSlot(2, 1));
+        ItemSlot[] bag = [new ItemSlot(1, 1, Enchantments: new ItemEnchantments(0x0101UL, 1))];
+        int[] missing = new int[1];
+
+        StorageSplit.Covers(recipe, bag, [0]).Should().BeFalse();
+        CraftingRecipe fromBag = StorageSplit.ForBag(recipe, bag, [1], missing);
+
+        missing.Should().Equal(1);
+        fromBag.Ingredients[0].Quantity.Should().Be(0);
     }
 
     [Theory]

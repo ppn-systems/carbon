@@ -22,6 +22,18 @@ public static class UiMetrics
     /// <summary>Gap between unrelated groups (16 units).</summary>
     public const float Space4 = 16f;
 
+    /// <summary>Inset of a window's content from its sides and bottom.</summary>
+    public const float WindowInset = 16f;
+
+    /// <summary>Where a window's content starts below its top edge.</summary>
+    public const float WindowContentTop = 46f;
+
+    /// <summary>Gap between the cards of a window.</summary>
+    public const float WindowCardGap = 8f;
+
+    /// <summary>Inset of the content of a card.</summary>
+    public const float CardInset = 12f;
+
     /// <summary>Text scale of captions, badges and key hints: 12 px from the 16 px baked fonts, the smallest readable size.</summary>
     public const float CaptionScale = 0.75f;
 

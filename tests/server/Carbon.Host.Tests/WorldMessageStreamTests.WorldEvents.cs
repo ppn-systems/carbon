@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -24,7 +25,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
 
 using Carbon.Testing;
@@ -275,7 +275,7 @@ public sealed partial class WorldMessageStreamTests
                     name, "overworld", at, (0, "war_horn", 5), (1, "wheat_seed", 20), (2, "watering_can", 1), (3, "hoe", 1),
                     (4, "pumpkin_seed", 8), (5, "wood_log", 99), (6, "copper_sword", 1));
                 _ = await database.Accounts.TryCreateAsync(new AccountRecord(
-                    record.AccountId, name, name, Bytes32.Zero, [3], _clock.Now, false)).ConfigureAwait(true);
+                    record.AccountId, name, name, new PasswordVerifier(string.Empty), _clock.Now, false)).ConfigureAwait(true);
                 _ = await database.Characters.TryCreateAsync(record).ConfigureAwait(true);
                 return record;
             }

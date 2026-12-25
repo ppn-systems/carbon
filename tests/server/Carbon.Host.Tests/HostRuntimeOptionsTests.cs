@@ -329,7 +329,7 @@ public sealed class HostRuntimeOptionsTests
             string iniText = File.ReadAllText(tempPath);
             iniText.Should().Contain("[Security]");
             iniText.Should().Contain("Pbkdf2Iterations = 310000");
-            iniText.Should().Contain("Do not change Pbkdf2Iterations", "a change locks every account out");
+            iniText.Should().Contain("Pbkdf2Iterations may be raised at any time", "the file says what a change of the count does");
 
             string[] lines = File.ReadAllLines(tempPath);
             int editedLine = -1;

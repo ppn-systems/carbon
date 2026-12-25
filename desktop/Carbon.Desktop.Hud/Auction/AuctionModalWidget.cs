@@ -1,16 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -32,7 +33,7 @@ public static class AuctionModalWidget
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
+        GameFontSet fonts,
         IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
@@ -42,12 +43,15 @@ public static class AuctionModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        bool pointerDown)
+        bool pointerDown,
+        float time = 0f,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(fonts);
+        BitmapFont font = fonts.Ui;
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
@@ -60,21 +64,22 @@ public static class AuctionModalWidget
         view.Labels.RefreshWallet(gold);
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, contents, view, bag, gold, ox, oy, mouse, pointerDown);
+        DrawSkin(spriteBatch, skin, inventory, contents, view, bag, gold, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, font, art, contents, view, bag, gold, ox, oy);
+        DrawGeometry(geometryBatch, font, art, inventory, contents, view, bag, gold, ox, oy, time, quality);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, font, contents, view, bag, ox, oy);
+        DrawText(spriteBatch, skin, fonts, inventory, contents, view, bag, ox, oy);
         spriteBatch.End();
     }
 
     private static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
+        IWorldInventoryView inventory,
         AuctionContents contents,
         AuctionViewState view,
         ReadOnlySpan<ItemSlot> bag,
@@ -94,7 +99,7 @@ public static class AuctionModalWidget
         switch (view.Tab)
         {
             case AuctionTab.Search:
-                view.Name.DrawSkin(spriteBatch, skin, AuctionLayout.NameRect(ox, oy), Hovered(AuctionLayout.NameRect(ox, oy), mouse));
+                UiTextField.Draw(spriteBatch, skin, AuctionLayout.NameRect(ox, oy), view.Name, Hovered(AuctionLayout.NameRect(ox, oy), mouse));
                 Button(spriteBatch, skin, AuctionLayout.CategoryRect(ox, oy), mouse, pointerDown, view.Category != AuctionLimits.Any ? UiButtonKind.Primary : UiButtonKind.Secondary);
                 Button(spriteBatch, skin, AuctionLayout.TierRect(ox, oy), mouse, pointerDown, view.Tier != AuctionLimits.Any ? UiButtonKind.Primary : UiButtonKind.Secondary);
                 Button(spriteBatch, skin, AuctionLayout.SortRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
@@ -121,12 +126,10 @@ public static class AuctionModalWidget
                 for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
                 {
                     RectangleF rect = AuctionLayout.BagRect(ox, oy, i);
-                    bool chosen = i == view.SellSlot;
-                    bool hover = Hovered(rect, mouse) && !bag[i].IsEmpty;
-                    UiSurface.DrawSlot(spriteBatch, skin, in rect, bag[i].IsEmpty, hover, chosen ? UiPalette.Ember : default);
+                    ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, bag[i]) with { Chosen = i == view.SellSlot, Hover = Hovered(rect, mouse) && !bag[i].IsEmpty });
                 }
 
-                view.Price.DrawSkin(spriteBatch, skin, AuctionLayout.PriceRect(ox, oy), Hovered(AuctionLayout.PriceRect(ox, oy), mouse));
+                UiTextField.Draw(spriteBatch, skin, AuctionLayout.PriceRect(ox, oy), view.Price, Hovered(AuctionLayout.PriceRect(ox, oy), mouse));
                 Button(spriteBatch, skin, AuctionLayout.SellRect(ox, oy), mouse, pointerDown, UiButtonKind.Primary);
                 break;
             case AuctionTab.Claims:
@@ -145,17 +148,19 @@ public static class AuctionModalWidget
         GeometryBatch batch,
         BitmapFont font,
         IVectorArtLibrary? art,
+        IWorldInventoryView inventory,
         AuctionContents contents,
         AuctionViewState view,
         ReadOnlySpan<ItemSlot> bag,
         long gold,
         float ox,
-        float oy)
+        float oy,
+        float time,
+        GraphicsQuality quality)
     {
         UiWindowFrame.DrawCloseGlyph(batch, AuctionLayout.Window(ox, oy));
         if (view.Tab == AuctionTab.Search)
         {
-            view.Name.DrawCaret(batch, font, AuctionLayout.NameRect(ox, oy));
             AuctionRow[] rows = view.Labels.Found;
             for (int i = 0; i < rows.Length && i < contents.Found.Count; i++)
             {
@@ -176,33 +181,24 @@ public static class AuctionModalWidget
             return;
         }
 
-        view.Price.DrawCaret(batch, font, AuctionLayout.PriceRect(ox, oy));
-        if (art is null)
-        {
-            return;
-        }
-
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (!bag[i].IsEmpty && art.TryGetItem(bag[i].ItemId, out CompiledItemVectorArt? icon))
-            {
-                RectangleF slot = AuctionLayout.BagRect(ox, oy, i);
-                Vector2 center = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
-                ItemTierBackdrop.Draw(batch, icon, center, slot.Width);
-                VectorRigRenderer.DrawItemIcon(batch, icon, center, 26f);
-            }
+            ItemCell.DrawIcon(batch, art, AuctionLayout.BagRect(ox, oy, i), Cell(inventory, bag[i]), time, quality);
         }
     }
 
     private static void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        IWorldInventoryView inventory,
         AuctionContents contents,
         AuctionViewState view,
         ReadOnlySpan<ItemSlot> bag,
         float ox,
         float oy)
     {
+        BitmapFont font = fonts.Ui;
         AuctionLabels labels = view.Labels;
         UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("auction.title"), ox + 16f, oy, AuctionLayout.PanelW - 300f);
         Right(spriteBatch, font, labels.Wallet, ox + AuctionLayout.PanelW - 52f, oy + 12f, UiPalette.TextWarm);
@@ -214,7 +210,7 @@ public static class AuctionModalWidget
         switch (view.Tab)
         {
             case AuctionTab.Search:
-                view.Name.DrawText(spriteBatch, font, AuctionLayout.NameRect(ox, oy), GameText.Get("auction.search.name"));
+                UiTextField.DrawText(spriteBatch, skin, font, AuctionLayout.NameRect(ox, oy), view.Name, GameText.Get("auction.search.name"));
                 Center(spriteBatch, font, labels.Category, AuctionLayout.CategoryRect(ox, oy));
                 Center(spriteBatch, font, labels.Tier, AuctionLayout.TierRect(ox, oy));
                 Center(spriteBatch, font, labels.Sort, AuctionLayout.SortRect(ox, oy));
@@ -256,15 +252,12 @@ public static class AuctionModalWidget
 
                 for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
                 {
-                    if (bag[i].Quantity > 1 && !bag[i].IsEmpty)
-                    {
-                        DrawCount(spriteBatch, font, bag[i].Quantity, AuctionLayout.BagRect(ox, oy, i));
-                    }
+                    ItemCell.DrawText(spriteBatch, skin, fonts, AuctionLayout.BagRect(ox, oy, i), Cell(inventory, bag[i]));
                 }
 
                 RectangleF price = AuctionLayout.PriceRect(ox, oy);
                 Write(spriteBatch, font, labels.Chosen, price.X, price.Y - 22f, UiPalette.TextWarm);
-                view.Price.DrawText(spriteBatch, font, price, GameText.Get("auction.sell.price"));
+                UiTextField.DrawText(spriteBatch, skin, font, price, view.Price, GameText.Get("auction.sell.price"));
                 Write(spriteBatch, font, labels.Fee, price.X, AuctionLayout.SellLine(ox, oy, 0).Y, UiPalette.TextPrimary);
                 Write(spriteBatch, font, labels.Tax, price.X, AuctionLayout.SellLine(ox, oy, 1).Y, UiPalette.TextPrimary);
                 Write(spriteBatch, font, labels.Proceeds, price.X, AuctionLayout.SellLine(ox, oy, 2).Y, UiPalette.TextWarm);
@@ -306,19 +299,7 @@ public static class AuctionModalWidget
     private static void Center(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect) =>
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text, in rect, UiPalette.TextPrimary, UiPalette.TextOutline);
 
-    private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot)
-    {
-        Span<char> buffer = stackalloc char[16];
-        if (!count.TryFormat(buffer, out int length, provider: CultureInfo.InvariantCulture))
-        {
-            return;
-        }
-
-        ReadOnlySpan<char> text = buffer[..length];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-        spriteBatch.DrawOutlinedString(
-            font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
-    }
+    private static ItemCellState Cell(IWorldInventoryView inventory, in ItemSlot slot) => ItemCellState.Of(inventory.Items.Rules, in slot);
 
     private static bool Hovered(RectangleF rect, Vector2? mouse) => mouse.HasValue && rect.Contains(mouse.Value);
 }

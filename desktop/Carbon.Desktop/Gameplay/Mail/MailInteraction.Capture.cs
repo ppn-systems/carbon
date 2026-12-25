@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -8,7 +9,6 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Mail;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -121,7 +121,7 @@ internal sealed partial class MailInteraction
     }
 
     // A box takes characters only while it has the keyboard.
-    private static void Type(SocialTextInput box, string text)
+    private static void Type(TextFieldBuffer box, string text)
     {
         box.IsFocused = true;
         foreach (char ch in text)
