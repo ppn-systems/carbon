@@ -20,23 +20,27 @@ internal sealed class TowerEntryService
     private readonly IReadOnlyDictionary<string, TowerService> _worlds;
     private readonly TowerService _tower;
     private readonly string _towerWorldId;
+    private readonly TowerBests _bests;
     private readonly ShutdownDoors _doors;
 
     /// <summary>Initializes the way into one tower.</summary>
     /// <param name="journeys">Takes a climber into the tower.</param>
     /// <param name="worlds">What the Keeper of each world does, by world id.</param>
     /// <param name="towerWorldId">The tower world.</param>
+    /// <param name="bests">The best floors of the tower world's climbers.</param>
     /// <param name="doors">A stopping server starts no new run.</param>
     public TowerEntryService(
         IWorldJourneys journeys,
         IReadOnlyDictionary<string, TowerService> worlds,
         string towerWorldId,
+        TowerBests bests,
         ShutdownDoors doors)
     {
         _journeys = journeys;
         _worlds = worlds;
         _tower = worlds[towerWorldId];
         _towerWorldId = towerWorldId;
+        _bests = bests;
         _doors = doors;
     }
 
@@ -64,7 +68,7 @@ internal sealed class TowerEntryService
             return TowerStatusSnapshot.Refused(error == TowerError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, error);
         }
 
-        int unsavedBest = _tower.Bests.Unsaved(characterId);
+        int unsavedBest = _bests.Unsaved(characterId);
         if (action == TowerAction.Claim)
         {
             return await source.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor, unsavedBest).ConfigureAwait(false);

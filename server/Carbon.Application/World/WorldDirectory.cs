@@ -266,6 +266,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                 _transfers,
                 this.ByWorldId(static world => true, static world => world.Towers),
                 tower.WorldId,
+                tower.TowerBests,
                 _shutdownDoors);
         }
     }

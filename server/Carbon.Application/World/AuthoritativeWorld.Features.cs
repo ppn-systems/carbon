@@ -249,6 +249,8 @@ public sealed partial class AuthoritativeWorld :
 
     internal TowerService Towers => _tower;
 
+    internal TowerBests TowerBests => _towerBests;
+
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
 
     private void DispatchTowerOutputs()
@@ -871,7 +873,6 @@ public sealed partial class AuthoritativeWorld :
 
     private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
         _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);
-
 
     private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
 

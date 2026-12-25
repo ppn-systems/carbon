@@ -153,7 +153,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly MonsterAggro _aggro;
     private readonly Monsters.SpawnedMonsterRules _spawnedRules;
     private readonly Combat.KillClaims _claims;
-    private readonly Combat.KillSharing _sharing;
     private readonly Combat.KillSpoils _spoils;
     private readonly StatusEffects.MonsterPulses _pulses;
     private readonly Combat.MonsterBlowReactions _blows;
@@ -736,12 +735,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, _warfield, _survival, _mounts);
 
         _claims = new Combat.KillClaims(_worldBoss, _treasure, _rift);
-        _sharing = new Combat.KillSharing(_partyRewards);
         _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons);
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
-            _claims, _sharing, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena,
+            _claims, _partyRewards, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena,
             _crypts.OnMonsterDiedLocked);
         _pulses = new StatusEffects.MonsterPulses(_crypts, _worldBoss, _rewards);
         _statusPulses = new StatusEffects.StatusPulseService(

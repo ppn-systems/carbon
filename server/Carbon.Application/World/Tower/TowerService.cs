@@ -119,9 +119,6 @@ internal sealed class TowerService
         _deeds = deeds;
     }
 
-    /// <summary>Gets the climbers' best floors.</summary>
-    public TowerBests Bests => _bests;
-
     /// <summary>Gets whether the character has a run here, connected or not.</summary>
     public bool HasTowerRun(Guid characterId)
     {
