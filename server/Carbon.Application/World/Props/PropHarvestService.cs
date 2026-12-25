@@ -12,6 +12,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -56,7 +57,7 @@ internal sealed class PropHarvestService
     private readonly OutboundTickBuffer _outbound;
     private readonly HashSet<long> _dirtyChunks;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
-    private readonly Func<Entity, int, int, bool> _isWithinInteractRange;
+    private readonly Func<Entity, int, int, bool> _isInSight;
     private readonly ToolWearHandler _wearTool;
     private readonly Action<PlayerState, uint> _grantHarvestExperience;
 
@@ -83,7 +84,7 @@ internal sealed class PropHarvestService
         OutboundTickBuffer outbound,
         HashSet<long> dirtyChunks,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
-        Func<Entity, int, int, bool> isWithinInteractRange,
+        Func<Entity, int, int, bool> isInSight,
         ToolWearHandler wearTool,
         Action<PlayerState, uint> grantHarvestExperience)
     {
@@ -102,7 +103,7 @@ internal sealed class PropHarvestService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
         _appendTileRecipients = appendTileRecipients ?? throw new ArgumentNullException(nameof(appendTileRecipients));
-        _isWithinInteractRange = isWithinInteractRange ?? throw new ArgumentNullException(nameof(isWithinInteractRange));
+        _isInSight = isInSight ?? throw new ArgumentNullException(nameof(isInSight));
         _wearTool = wearTool ?? throw new ArgumentNullException(nameof(wearTool));
         _grantHarvestExperience = grantHarvestExperience ?? throw new ArgumentNullException(nameof(grantHarvestExperience));
     }
@@ -256,15 +257,16 @@ internal sealed class PropHarvestService
             }
         }
 
-        return _isWithinInteractRange(state.Entity, aimTx, aimTy) &&
-            _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile structure) &&
-            structure.Type != StructureKind.None;
+        return _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile structure) &&
+            structure.Type != StructureKind.None &&
+            _isInSight(state.Entity, aimTx, aimTy);
     }
 
     /// <summary>
     /// A swing that hit no monster: strikes the prop at the aim point, else the first prop in three probes ahead of the
     /// player. When a prop resists the tool, clients are told its unchanged durability. With no prop, a structure at the
-    /// aim point within reach takes tool damage if the tool's tier allows.
+    /// aim point in reach and sight takes tool damage if the player may change it and the tool's tier allows; a player who
+    /// may not is told its unchanged state (ADR-136 D2).
     /// </summary>
     public void SwingAtWorld(PlayerState state, Vector2 attackerPos, Vector2 aimDir, in ItemSlot heldSlot)
     {
@@ -334,28 +336,52 @@ internal sealed class PropHarvestService
             return;
         }
 
-        if (_isWithinInteractRange(state.Entity, aimTx, aimTy) &&
-            _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
-            targetStruct.Type != StructureKind.None)
+        if (_chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile targetStruct) &&
+            targetStruct.Type != StructureKind.None &&
+            _isInSight(state.Entity, aimTx, aimTy))
         {
-            if (state.IsCreative)
-            {
-                _ = _construction.DamageStructure(aimTx, aimTy, 999999f, dropRefund: false);
-                return;
-            }
-
-            float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
-                _itemRules(),
-                in heldSlot,
-                state.Progression,
-                targetStruct.Material == StructureMaterial.Wood,
-                out byte toolTier);
-
-            if (toolTier >= targetStruct.Destructibility.HarvestTier)
-            {
-                _ = _construction.DamageStructure(aimTx, aimTy, dmg);
-            }
+            this.StrikeStructure(state, aimTx, aimTy, in targetStruct, in heldSlot);
         }
+    }
+
+    private void StrikeStructure(PlayerState state, int tileX, int tileY, in StructureTile target, in ItemSlot heldSlot)
+    {
+        if (!_construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out BuildActor actor, state.IsCreative))
+        {
+            return;
+        }
+
+        if (_construction.JudgeStructure(actor, tileX, tileY) != BuildOutcomeCode.Ok)
+        {
+            this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY, in target);
+            return;
+        }
+
+        if (state.IsCreative)
+        {
+            _ = _construction.DamageStructure(actor, tileX, tileY, 999999f, dropRefund: false);
+            return;
+        }
+
+        float damage = SkillMasteryPolicy.EvaluateStructureDamage(
+            _itemRules(),
+            in heldSlot,
+            state.Progression,
+            target.Material == StructureMaterial.Wood,
+            out byte toolTier);
+
+        if (toolTier >= target.Destructibility.HarvestTier)
+        {
+            _ = _construction.DamageStructure(actor, tileX, tileY, damage);
+        }
+    }
+
+    // A refused blow answers as a prop that resists does, to the striker alone: the piece's state is as it was.
+    private void QueueUnchanged(ulong connectionId, int tileX, int tileY, in StructureTile tile)
+    {
+        int offset = _outbound.Pending.Recipients.Count;
+        _outbound.Pending.Recipients.Add(connectionId);
+        _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, 1, tileX, tileY, (byte)tile.Type, (byte)tile.DoorState));
     }
 
     /// <summary>

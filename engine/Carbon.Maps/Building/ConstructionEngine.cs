@@ -22,6 +22,7 @@ public sealed class ConstructionEngine
     private readonly BuildingGrid _grid;
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
+    private readonly BuildAuthority _authority;
     private readonly PlacementValidator _validator;
     private readonly StructureMaintenance _maintenance;
 
@@ -43,8 +44,9 @@ public sealed class ConstructionEngine
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
-        _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, permissions);
-        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, permissions, _validator);
+        _authority = new BuildAuthority(_grid, _ledger, permissions);
+        _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
+        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, _validator);
     }
 
     /// <summary>Gets the structure catalog.</summary>
@@ -80,7 +82,7 @@ public sealed class ConstructionEngine
     /// <param name="rotation">Placement rotation.</param>
     /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
     public BuildOutcomeCode ValidatePlacement(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
-        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId: null, out _);
+        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor: null, out _);
 
     /// <summary>
     /// Places a validated blueprint owned by the actor. No materials are consumed yet.
@@ -94,7 +96,7 @@ public sealed class ConstructionEngine
     public BuildMutationOutcome PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
     {
         rotation = _validator.AdjustDoorRotation(worldTileX, worldTileY, type, rotation);
-        BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor.ActorId, out bool isReplacement);
+        BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor, out bool isReplacement);
         if (code != BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(code);
@@ -303,7 +305,7 @@ public sealed class ConstructionEngine
         _maintenance.TryUninstallStructure(in actor, worldTileX, worldTileY, refundSink, out uninstalledType);
 
     /// <summary>
-    /// Damages every tile of a completed structure (monster attacks, explosions). When it is destroyed the footprint
+    /// Damages every tile of a completed structure (monster attacks, explosions, spikes). When it is destroyed the footprint
     /// is removed, a covered floor is restored and <see cref="BuildingRules.DestroyedDropFraction"/> of each material
     /// is dropped into <paramref name="dropSink"/>.
     /// </summary>
@@ -313,20 +315,35 @@ public sealed class ConstructionEngine
     /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
     /// <returns>The result; <see cref="BuildMutationOutcome.Progress"/> is the remaining hit point fraction.</returns>
     public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink) =>
-        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink, attackerId: null);
+        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink);
 
     /// <summary>
-    /// Damages a completed structure on behalf of a player (tool strikes). Structures owned by a world faction
-    /// (<see cref="StructureOwners"/>) are refused with <see cref="BuildOutcomeCode.ProtectedSettlement"/>.
+    /// A player's tool strike: a change like any other, so it needs the right to change the piece (ADR-136 D2). Reach and
+    /// line of sight are the caller's.
     /// </summary>
-    /// <param name="attackerId">Owner id of the striking player.</param>
+    /// <param name="actor">Server-resolved acting player.</param>
     /// <param name="worldTileX">Any footprint tile X.</param>
     /// <param name="worldTileY">Any footprint tile Y.</param>
     /// <param name="damage">Damage amount (positive).</param>
     /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
-    /// <returns>The result; see <see cref="ApplyDamage(int, int, float, IMaterialSink?)"/>.</returns>
-    public BuildMutationOutcome ApplyPlayerDamage(ulong attackerId, int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink) =>
-        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink, attackerId);
+    /// <returns>A refusal that changed nothing, or as <see cref="ApplyDamage(int, int, float, IMaterialSink?)"/>.</returns>
+    public BuildMutationOutcome ApplyPlayerDamage(in BuildActor actor, int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink)
+    {
+        BuildOutcomeCode right = this.JudgeStructure(actor, worldTileX, worldTileY);
+        return right == BuildOutcomeCode.Ok
+            ? _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink)
+            : BuildMutationOutcome.Fail(right);
+    }
+
+    /// <summary>Judges whether the actor may change the completed structure on a tile (<see cref="BuildAuthority"/>).</summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> also when nothing stands there.</returns>
+    public BuildOutcomeCode JudgeStructure(in BuildActor actor, int worldTileX, int worldTileY) =>
+        _validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved)
+            ? _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height)
+            : BuildOutcomeCode.Ok;
 
     /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
     /// <param name="worldTileX">World tile X.</param>

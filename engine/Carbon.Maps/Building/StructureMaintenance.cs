@@ -16,7 +16,7 @@ internal sealed class StructureMaintenance
     private readonly BuildingGrid _grid;
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
-    private readonly IBuildPermissions _permissions;
+    private readonly BuildAuthority _authority;
     private readonly PlacementValidator _validator;
     private readonly Dictionary<(int X, int Y), float> _deconstructProgress = new();
 
@@ -24,13 +24,13 @@ internal sealed class StructureMaintenance
         BuildingGrid grid,
         ConstructionLedger ledger,
         StructureCatalog catalog,
-        IBuildPermissions permissions,
+        BuildAuthority authority,
         PlacementValidator validator)
     {
         _grid = grid;
         _ledger = ledger;
         _catalog = catalog;
-        _permissions = permissions;
+        _authority = authority;
         _validator = validator;
     }
 
@@ -132,7 +132,7 @@ internal sealed class StructureMaintenance
         return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, 1f);
     }
 
-    public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink, ulong? attackerId)
+    public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink)
     {
         if (!(damage > 0f))
         {
@@ -142,11 +142,6 @@ internal sealed class StructureMaintenance
         if (!_validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
-        }
-
-        if (attackerId is ulong attacker && StructureOwners.IsFaction(resolved.Record.OwnerId) && attacker != resolved.Record.OwnerId)
-        {
-            return resolved.Outcome(BuildOutcomeCode.ProtectedSettlement, ConstructionStage.Complete, 1f);
         }
 
         StructureTile anchorTile = StructureTile.Empty;
@@ -185,15 +180,10 @@ internal sealed class StructureMaintenance
             return false;
         }
 
-        if (StructureOwners.IsFaction(resolved.Record.OwnerId) && actor.ActorId != resolved.Record.OwnerId)
+        BuildOutcomeCode right = _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height);
+        if (right != BuildOutcomeCode.Ok)
         {
-            failure = resolved.Outcome(BuildOutcomeCode.ProtectedSettlement, ConstructionStage.Complete, progressOnDeny);
-            return false;
-        }
-
-        if (!_permissions.CanModify(actor.ActorId, resolved.Record.OwnerId))
-        {
-            failure = resolved.Outcome(BuildOutcomeCode.PermissionDenied, ConstructionStage.Complete, progressOnDeny);
+            failure = resolved.Outcome(right, ConstructionStage.Complete, progressOnDeny);
             return false;
         }
 

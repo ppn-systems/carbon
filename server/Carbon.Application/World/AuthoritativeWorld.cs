@@ -415,7 +415,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
-            this.IsWithinInteractRangeLocked,
+            (entity, tileX, tileY) => _reach!.IsInSight(entity, tileX, tileY),
             this.DegradeActiveSlotDurabilityLocked,
             (state, xp) =>
             {
