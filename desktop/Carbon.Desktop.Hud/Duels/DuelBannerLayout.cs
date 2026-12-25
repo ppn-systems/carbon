@@ -13,7 +13,7 @@ internal static class DuelBannerLayout
     public const float Height = 52f;
 
     /// <summary>How much lower the banner's foot reaches while the ending's word shows under it.</summary>
-    public const float EndingHeight = 66f;
+    public const float EndingHeight = 78f;
 
     private const float PlateWidth = 300f;
     private const float SideInset = 40f;

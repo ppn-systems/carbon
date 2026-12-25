@@ -17,7 +17,7 @@ A duel is refused outside the overworld and caves, when the players are too far 
 - **Banner:** from the countdown on, at the top centre: both names, both health bars running toward the middle and the clock between them. A flag button at the player's own end gives the duel up. Health is read from the players in view; an opponent out of view keeps the last value, dimmed.
 - **Calls:** three, two and one, then the word for the start with the notice sound. Past the ring, one line and the seconds left to come back.
 - **Ring:** a chalk line with eight low stakes. It draws itself from the fighters outward through the countdown, brightens where a fighter is within two tiles of it, burns where one is past it and breaks up from the loser's side at the end. After dark the stakes give a faint light (not on Low).
-- **Ending:** victory, defeat or draw under the banner for 1.6 s. Every other end and every refusal stays a notice.
+- **Ending:** victory, defeat or draw on a plate under the banner for 1.6 s. Every other end and every refusal stays a notice.
 
 With ReduceMotion nothing slides or grows, only fades. With ReduceFlashes the burning part of the ring does not pulse.
 
