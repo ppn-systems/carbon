@@ -43,6 +43,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private DateTimeOffset _lastEndSeen;
     private ulong _lastInviteFrom;
+    private IReadOnlyList<PlayerTradeInviteView> _invites = [];
     private bool _shown;
     private uint _autoOfferedSession;
     private int _nextAutoFrame;
@@ -106,6 +107,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         _shown = state.PlayerTrade is not null;
+        this.CloseSettledOffers(trade.Invites);
         state.TradeInvite = FirstLive(trade.Invites, now);
         ulong inviteFrom = state.TradeInvite?.RequesterNetworkId ?? 0UL;
         if (inviteFrom != 0UL && inviteFrom != _lastInviteFrom)
@@ -444,6 +446,38 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         return -1;
+    }
+
+    // A request that left the list was answered, refused, run out or taken back: its chat line loses its buttons.
+    private void CloseSettledOffers(IReadOnlyList<PlayerTradeInviteView> invites)
+    {
+        if (ReferenceEquals(invites, _invites))
+        {
+            return;
+        }
+
+        for (int i = 0; i < _invites.Count; i++)
+        {
+            if (!IsFrom(invites, _invites[i].RequesterNetworkId))
+            {
+                _hud.State.Chat.CloseOffers(SystemNoticeKind.TradeInvite, _invites[i].RequesterName);
+            }
+        }
+
+        _invites = invites;
+    }
+
+    private static bool IsFrom(IReadOnlyList<PlayerTradeInviteView> invites, ulong requesterNetworkId)
+    {
+        for (int i = 0; i < invites.Count; i++)
+        {
+            if (invites[i].RequesterNetworkId == requesterNetworkId)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static PlayerTradeInviteView? FirstLive(IReadOnlyList<PlayerTradeInviteView> invites, DateTimeOffset now)

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -34,6 +35,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     private DuelView? _named;
     private ulong _opponentId;
     private string _opponentName = string.Empty;
+    private ulong _invitedBy;
     private DuelPhase _phase;
     private int _fightFrame;
     private int _nextAutoFrame;
@@ -49,6 +51,15 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         // An invitation that ran out may never be followed by a word (the line dropped).
         state.Duel = current is { Phase: DuelPhase.Invited } && current.EndsAt <= DateTimeOffset.UtcNow ? null : this.WithName(current);
         DuelPhase phase = state.Duel?.Phase ?? DuelPhase.None;
+
+        // Answered, refused, run out or taken back: the invitation's chat line loses its buttons with it.
+        ulong invitedBy = state.Duel is { Phase: DuelPhase.Invited, Incoming: true } invitation ? invitation.OpponentNetworkId : 0UL;
+        if (_invitedBy != 0UL && invitedBy != _invitedBy)
+        {
+            state.Chat.CloseOffers(SystemNoticeKind.DuelInvite);
+        }
+
+        _invitedBy = invitedBy;
         if (phase == DuelPhase.Fighting && _phase != DuelPhase.Fighting)
         {
             _fightFrame = frame;
@@ -114,18 +125,27 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         float top = _hud.State.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
         if (DuelWidget.CanAccept(duel) && DuelWidget.AcceptRect(ui.CanvasWidth, top).Contains(mouse))
         {
-            _ = _session.Duels.TrySend(DuelAction.Accept, duel.OpponentNetworkId);
+            this.Answer(DuelAction.Accept, duel);
             return true;
         }
 
         if (DuelWidget.CancelRect(ui.CanvasWidth, top).Contains(mouse))
         {
             // Forfeit also withdraws an invitation the local player sent.
-            _ = _session.Duels.TrySend(DuelWidget.CanAccept(duel) ? DuelAction.Decline : DuelAction.Forfeit, duel.OpponentNetworkId);
+            this.Answer(DuelWidget.CanAccept(duel) ? DuelAction.Decline : DuelAction.Forfeit, duel);
             return true;
         }
 
         return DuelWidget.Rect(ui.CanvasWidth, top).Contains(mouse);
+    }
+
+    // The card stays until the server says so; the chat line of an answered invitation goes at once.
+    private void Answer(DuelAction action, DuelView duel)
+    {
+        if (_session.Duels.TrySend(action, duel.OpponentNetworkId) && action is DuelAction.Accept or DuelAction.Decline)
+        {
+            _hud.State.Chat.CloseOffers(SystemNoticeKind.DuelInvite);
+        }
     }
 
     /// <summary>Challenges the player in view named <paramref name="name"/> (<c>/duel name</c>).</summary>

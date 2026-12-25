@@ -13,17 +13,17 @@ public sealed class BuildPaletteState
     /// <summary>Gets or sets whether the Architect Build Palette bar is expanded.</summary>
     public bool IsOpen { get; set; }
 
-    /// <summary>Gets or sets whether the Orders tab (demolish / repair / uninstall / no-roof) is active.</summary>
-    public bool IsOrdersTabSelected { get; set; }
+    /// <summary>Gets whether the Orders tab (demolish / repair / uninstall / no-roof) is active.</summary>
+    public bool IsOrdersTabSelected { get; private set; }
 
-    /// <summary>Gets or sets the active structure category tab.</summary>
-    public StructureCategory ActiveCategory { get; set; } = StructureCategory.Wall;
+    /// <summary>Gets the active structure category tab.</summary>
+    public StructureCategory ActiveCategory { get; private set; } = StructureCategory.Wall;
 
-    /// <summary>Gets or sets the current tool mode.</summary>
-    public BuildToolMode ToolMode { get; set; } = BuildToolMode.None;
+    /// <summary>Gets the current tool mode.</summary>
+    public BuildToolMode ToolMode { get; private set; } = BuildToolMode.None;
 
-    /// <summary>Gets or sets the structure selected for blueprint placement.</summary>
-    public StructureKind SelectedStructure { get; set; } = StructureKind.None;
+    /// <summary>Gets the structure selected for blueprint placement.</summary>
+    public StructureKind SelectedStructure { get; private set; } = StructureKind.None;
 
     /// <summary>Gets or sets the current placement rotation.</summary>
     public StructureRotation Rotation { get; set; } = StructureRotation.North;
@@ -86,9 +86,10 @@ public sealed class BuildPaletteState
         this.ActiveCategory = category;
     }
 
-    /// <summary>Selects a blueprint type and resets rotation/draw mode appropriately.</summary>
+    /// <summary>Takes a blueprint in hand: opens the palette on its category, placing, with that category's drawing mode.</summary>
     public void SelectStructure(StructureKind type, StructureCategory category)
     {
+        this.IsOpen = true;
         this.IsOrdersTabSelected = false;
         this.ActiveCategory = category;
         this.SelectedStructure = type;

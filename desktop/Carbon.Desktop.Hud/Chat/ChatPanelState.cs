@@ -35,7 +35,8 @@ public sealed class ChatPanelState
     private readonly TimeProvider _time;
     private readonly StringBuilder _input = new(MaxInputLength);
     private string _inputText = string.Empty;
-    private readonly Dictionary<SystemNoticeKind, DateTimeOffset> _settledAt = [];
+    // When each kind of offer was last settled: every sender's (null), or one sender's.
+    private readonly Dictionary<(SystemNoticeKind Kind, string? Sender), DateTimeOffset> _settledAt = [];
     private readonly ConditionalWeakTable<ChatLine, StrongBox<float>> _arrivals = [];
     private float _clock;
 
@@ -230,7 +231,7 @@ public sealed class ChatPanelState
             DateTimeOffset now = _time.GetUtcNow();
             DateTimeOffset received = line.ReceivedAt ?? now;
             line.ExpiresAt = received.AddSeconds(lifetime);
-            line.IsClosed = line.ExpiresAt <= now || (_settledAt.TryGetValue(line.NoticeKind, out DateTimeOffset settled) && received <= settled);
+            line.IsClosed = line.ExpiresAt <= now || this.WasSettled(line, received);
         }
 
         if (ChatTabs.IsAnswer(line))
@@ -269,17 +270,26 @@ public sealed class ChatPanelState
     }
 
     /// <summary>Closes every open offer of <paramref name="kind"/>, also one that arrived but is not read yet.</summary>
-    public void CloseOffers(SystemNoticeKind kind)
+    /// <param name="kind">The kind of offer.</param>
+    /// <param name="sender">Who made it (the line's first argument); <see langword="null"/> closes everybody's.</param>
+    public void CloseOffers(SystemNoticeKind kind, string? sender = null)
     {
-        _settledAt[kind] = _time.GetUtcNow();
+        _settledAt[(kind, sender)] = _time.GetUtcNow();
         for (int i = 0; i < this.Log.Count; i++)
         {
-            if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind)
+            if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind && (sender is null || SenderOf(line) == sender))
             {
                 this.CloseOffer(line);
             }
         }
     }
+
+    private bool WasSettled(ChatLine line, DateTimeOffset received) =>
+        (_settledAt.TryGetValue((line.NoticeKind, null), out DateTimeOffset all) && received <= all) ||
+        (_settledAt.TryGetValue((line.NoticeKind, SenderOf(line)), out DateTimeOffset own) && received <= own);
+
+    // An offer's first argument names who made it.
+    private static string SenderOf(ChatLine line) => line.Args.Length > 0 ? line.Args[0] : string.Empty;
 
     private void CloseExpiredOffers()
     {

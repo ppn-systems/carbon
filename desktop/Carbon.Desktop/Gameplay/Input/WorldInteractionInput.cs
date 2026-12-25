@@ -467,9 +467,7 @@ internal sealed class WorldInteractionInput
                 }
             }
 
-            palette.IsOpen = true;
-            palette.ToolMode = BuildToolMode.Place;
-            palette.SelectedStructure = pickedStruct.Type;
+            palette.SelectStructure(pickedStruct.Type, pickedStruct.Category);
             return;
         }
 
