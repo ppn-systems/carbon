@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Application.Achievements;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
@@ -18,10 +19,10 @@ namespace Carbon.Host.Tests;
 /// <summary>A real ledger over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
 internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNoticeService
 {
-    public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null)
+    public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null, IGuildChannel? guild = null)
     {
         this.Store = store ?? new InMemoryAchievementStore();
-        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, this.Store, this, this, static power => (int)(power / 100UL), history);
+        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, this.Store, this, this, static power => (int)(power / 100UL), history, guild);
     }
 
     public IAchievementStore Store { get; }
@@ -34,6 +35,9 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
 
     public List<(ulong Connection, SystemNoticeKind Kind, string[] Args)> Notices { get; } = [];
 
+    /// <summary>Gets everything sent, one line per message, in the order it was sent.</summary>
+    public List<string> Sent { get; } = [];
+
     /// <summary>Saves and returns the stored counter of a character.</summary>
     public async Task<uint> CountAsync(Guid characterId, AchievementCounter counter)
     {
@@ -44,13 +48,23 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
         return pair is null ? 0U : uint.Parse(pair.AsSpan(prefix.Length), CultureInfo.InvariantCulture);
     }
 
-    public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
+    public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
+    {
         this.Statuses.Add((connectionId, isReply, result, titleId, counters, earnedIds));
+        this.Sent.Add($"status {connectionId} reply={isReply} {result} title={titleId}");
+    }
 
-    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds) =>
+    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds)
+    {
         this.Titles.Add((connectionIds.ToArray(), replace, names, titleIds));
+        this.Sent.Add($"titles {string.Join(',', connectionIds.ToArray())} replace={replace} {string.Join(',', names)}={string.Join(',', titleIds)}");
+    }
 
-    public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args) => this.Notices.Add((connectionId, kind, args));
+    public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args)
+    {
+        this.Notices.Add((connectionId, kind, args));
+        this.Sent.Add($"notice {connectionId} {kind} {string.Join(',', args)}");
+    }
 
     public uint Offer(ulong connectionId, SystemNoticeKind kind, TimeSpan lifetime, Action<bool> answer, params string[] args) =>
         throw new NotSupportedException("Achievements make no offers.");
