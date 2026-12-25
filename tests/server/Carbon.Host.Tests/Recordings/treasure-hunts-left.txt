@@ -1,0 +1,176 @@
+# leaves while the map is studied
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+> select Ok
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+= map in hand
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> use map Ok
+SendTreasureStatus 71 Searching 0 0 0 0
+= studying
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> leave True
+= left
+  row none; no hunt
+  ground
+= gone
+  row none; no hunt
+  ground
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;MonsterArchetypeIds=[];MonsterKillCounts=[];DiscoveredItemIds=[371,385,];DropOwnerArchetypeIds=[];DropItemIds=[];}
+SendQuestStatus 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendShrineStatus 71 Snapshot 0 [] []
+SendWalletSync 71 0 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+= back
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+# dig broken by leaving
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+> select Ok
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+= map in hand
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> use map Ok
+SendTreasureStatus 71 Searching 0 0 0 0
+= studying
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendInventorySlotChanged 71 1 385 2 0 0 0 0 0 0
+SendTreasureStatus 71 Circle 1 -5 36 24
+= searched
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= stands far
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+= digging
+  row none; hunt guards=0 guarded=False digging=True
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> leave True
+= left
+  row none; no hunt
+  ground
+= gone
+  row none; no hunt
+  ground
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;MonsterArchetypeIds=[];MonsterKillCounts=[];DiscoveredItemIds=[371,385,];DropOwnerArchetypeIds=[];DropItemIds=[];}
+SendTreasureStatus 71 Circle 1 -5 36 24
+SendQuestStatus 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendShrineStatus 71 Snapshot 0 [] []
+SendWalletSync 71 0 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+= after
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+# dig broken by death
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+> select Ok
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+= map in hand
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> use map Ok
+SendTreasureStatus 71 Searching 0 0 0 0
+= studying
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendInventorySlotChanged 71 1 385 2 0 0 0 0 0 0
+SendTreasureStatus 71 Circle 1 -5 36 24
+= searched
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= stands near
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+= digging
+  row none; hunt guards=0 guarded=False digging=True
+  bag [0]371x1/60 [1]385x2/0
+  ground
+SendTreasureStatus 71 DigCancelled 1 -5 36 24
+= dead
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Forbidden
+# answers by distance
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+> select Ok
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+= map in hand
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> use map Ok
+SendTreasureStatus 71 Searching 0 0 0 0
+= studying
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendInventorySlotChanged 71 1 385 2 0 0 0 0 0 0
+SendTreasureStatus 71 Circle 1 -5 36 24
+= searched
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= stands
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+SendTreasureStatus 71 Far 1 -5 36 24
+= dug 40 tiles away
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= stands
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+SendTreasureStatus 71 Near 1 -5 36 24
+= dug 10 tiles away
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= stands
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+SendTreasureStatus 71 VeryNear 1 -5 36 24
+= dug 3 tiles away
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> give up Ok
+SendTreasureStatus 71 Abandoned 0 0 0 0
+= given up
+  row none; no hunt
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= flushed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x2/0
+  ground
