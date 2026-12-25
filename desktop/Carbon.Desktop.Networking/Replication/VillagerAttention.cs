@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Networking.Replication;
 /// <summary>
 /// Says whom each standing villager looks at, in this order: the player near enough to talk, after a moment of its own;
 /// else a standing neighbour, who looks back and stops when it does; else south. A walking villager looks where it goes,
-/// though a step shorter than <see cref="StepSeconds"/> does not turn its eyes.
+/// though a short step does not turn its eyes.
 /// </summary>
 internal sealed class VillagerAttention
 {
@@ -22,6 +22,9 @@ internal sealed class VillagerAttention
 
     /// <summary>A walk shorter than this is a step: eyes stay where they are. A trader's steps are.</summary>
     internal const float StepSeconds = 0.5f;
+
+    /// <summary>The step it keeps watching the player through: longer, so that a smith at work does not turn its back.</summary>
+    internal const float WatchingStepSeconds = 1.5f;
 
     /// <summary>Seconds of standing before it turns to a neighbour or south.</summary>
     internal const float SettleSeconds = 2f;
@@ -65,7 +68,7 @@ internal sealed class VillagerAttention
             bool walking = ActorGait.IsDrawnWalking(villager.Velocity);
             regard.WalkingSeconds = walking ? regard.WalkingSeconds + seconds : 0f;
             regard.StandingSeconds = walking ? 0f : regard.StandingSeconds + seconds;
-            if (regard.WalkingSeconds >= StepSeconds)
+            if (regard.WalkingSeconds >= (regard.WatchesHero ? WatchingStepSeconds : StepSeconds))
             {
                 this.LookAway(regard, world);
                 continue;
@@ -144,18 +147,23 @@ internal sealed class VillagerAttention
             return;
         }
 
-        if (world.TryGetValue(regard.PartnerId, out RemoteEntityState? partner) && partner.Regard is { } other && other.PartnerId != 0UL)
+        if (world.TryGetValue(regard.PartnerId, out RemoteEntityState? partner) && partner.Regard is { PartnerId: not 0UL } other)
         {
-            other.PartnerId = 0UL;
-            other.NextMeetingAt = _now + MeetingRestSeconds;
-            if (!other.WatchesHero)
-            {
-                other.Look = s_south;
-            }
+            this.Part(other);
         }
 
+        this.Part(regard);
+    }
+
+    // One side of a meeting that is over: it rests from looking and, unless the player has its eyes, faces south.
+    private void Part(VillagerRegard regard)
+    {
         regard.PartnerId = 0UL;
         regard.NextMeetingAt = _now + MeetingRestSeconds;
+        if (!regard.WatchesHero)
+        {
+            regard.Look = s_south;
+        }
     }
 
     private void KeepMeeting(RemoteEntityState villager, VillagerRegard regard, Dictionary<ulong, RemoteEntityState> world)
@@ -163,7 +171,6 @@ internal sealed class VillagerAttention
         if (_now >= regard.MeetingEndsAt || !world.TryGetValue(regard.PartnerId, out RemoteEntityState? partner))
         {
             this.EndMeeting(regard, world);
-            regard.Look = s_south;
             return;
         }
 

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
 using Carbon.AI.Systems;
+using Carbon.Primitives.Hashing;
 
 namespace Carbon.AI.States;
 
@@ -57,12 +58,17 @@ internal sealed class PatrolState : IAiState
             return;
         }
 
-        Vector2 chosen = _steering.NextWaypoint(in context, brain.HomePosition, brain.PatrolRadius);
+        // A patroller that takes a real rest chooses where: one that stands before a fire walks on first. With nowhere
+        // better to go it rests where it is.
+        bool rests = brain.Pause.LongestTicks != 0U;
+        Vector2 chosen = _steering.NextWaypoint(in context, brain.HomePosition, brain.PatrolRadius, rests);
         AiLocomotion.Stop(context.World, context.Entity);
         brain = brain with
         {
             PatrolDestination = chosen,
-            PatrolWaitTicks = RestTicks(brain.Pause, context.TickIndex, context.Entity.Id)
+            PatrolWaitTicks = rests && chosen != context.Position && !_steering.IsRestingPlace(in context, context.Position)
+                ? 0U
+                : RestTicks(brain.Pause, context.TickIndex, context.Entity.Id)
         };
     }
 
@@ -74,11 +80,8 @@ internal sealed class PatrolState : IAiState
             return PatrolPause.BriefTicks;
         }
 
-        // SplitMix64 over both, so neighbours that arrive on one tick do not set off together.
-        ulong mixed = unchecked((tickIndex * 0x9E3779B97F4A7C15UL) ^ ((uint)entityId * 0xBF58476D1CE4E5B9UL));
-        mixed = unchecked((mixed ^ (mixed >> 31)) * 0x94D049BB133111EBUL);
-        mixed ^= mixed >> 29;
+        // Tick and entity both, so neighbours that arrive on one tick do not set off together.
         ulong span = pause.LongestTicks > pause.ShortestTicks ? pause.LongestTicks - pause.ShortestTicks + 1UL : 1UL;
-        return pause.ShortestTicks + (uint)(mixed % span);
+        return pause.ShortestTicks + (uint)(SpatialHash.Hash(tickIndex, entityId, 0) % span);
     }
 }

@@ -113,6 +113,20 @@ public sealed class VillagerAttentionTests
     }
 
     [Fact]
+    public void A_smith_at_work_keeps_looking_at_the_hero_through_its_longer_walk()
+    {
+        Stage stage = new();
+        RemoteEntityState smith = stage.Add(7, s_home);
+        stage.Run(0.5f, s_near);
+        smith.Velocity = new Vector2(14f, 0f);
+        smith.FacingDir = s_east;
+
+        stage.Run(0.8f, s_near);
+
+        Facing(smith).Should().Be(s_west, "a walk of 0.74 s does not turn its back on the one it serves");
+    }
+
+    [Fact]
     public void Advance_AWalkingVillager_LooksWhereItGoes()
     {
         Stage stage = new();
@@ -120,7 +134,7 @@ public sealed class VillagerAttentionTests
         stage.Run(0.5f, s_near);
         villager.Velocity = new Vector2(20f, 0f);
         villager.FacingDir = s_east;
-        stage.Run(VillagerAttention.StepSeconds + Frame, s_near);
+        stage.Run(VillagerAttention.WatchingStepSeconds + Frame, s_near);
 
         for (int i = 0; i < 60; i++)
         {

@@ -27,9 +27,9 @@ internal sealed class RigPhaseCompiler
         _filePath = filePath;
         foreach (CvgShapeDto shape in rig.Shapes)
         {
-            if (shape.Tag is not (null or SecondKey or RageKey or IntactTag or RigNightCompiler.SparkTag or RigNightCompiler.DayTag))
+            if (shape.Tag is not (null or SecondKey or RageKey or IntactTag or RigShapeCompiler.SparkTag or RigShapeCompiler.BesideTag or RigShapeCompiler.DayTag))
             {
-                throw new InvalidDataException($"Rig '{rig.Id}' shape tag '{shape.Tag}' must be {SecondKey}, {RageKey}, {IntactTag}, {RigNightCompiler.SparkTag} or {RigNightCompiler.DayTag} in {filePath}");
+                throw new InvalidDataException($"Rig '{rig.Id}' shape tag '{shape.Tag}' must be {SecondKey}, {RageKey}, {IntactTag}, {RigShapeCompiler.SparkTag}, {RigShapeCompiler.BesideTag} or {RigShapeCompiler.DayTag} in {filePath}");
             }
         }
 

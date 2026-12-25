@@ -36,7 +36,7 @@ internal static class CreatureLights
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="steady">Whether breathing is held still (reduced flashes, Low quality).</param>
     /// <param name="afterDark">Whether it is night, when a person wears the lights of its night dress.</param>
-    public static void Collect(List<PointLight> lights, IVectorArtLibrary? art, IReadOnlyList<RemoteEntityView> others, in RectangleF view, float time, bool steady, bool afterDark = false)
+    public static void Collect(List<PointLight> lights, IVectorArtLibrary? art, IReadOnlyList<RemoteEntityView> others, in RectangleF view, float time, bool steady, bool afterDark)
     {
         ArgumentNullException.ThrowIfNull(lights);
         ArgumentNullException.ThrowIfNull(others);

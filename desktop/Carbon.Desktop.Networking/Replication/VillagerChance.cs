@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Primitives.Hashing;
+
 namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>What is left to chance between villagers: a mix of their ids and a moment of the client's clock.</summary>
@@ -10,9 +12,7 @@ internal static class VillagerChance
     {
         ulong low = first < second ? first : second;
         ulong high = first < second ? second : first;
-        ulong mixed = unchecked((low * 0x9E3779B97F4A7C15UL) ^ (high * 0xBF58476D1CE4E5B9UL) ^ ((ulong)moment * 0xD6E8FEB86659FD93UL));
-        mixed = unchecked((mixed ^ (mixed >> 31)) * 0x94D049BB133111EBUL);
-        mixed ^= mixed >> 29;
+        ulong mixed = SpatialHash.Hash(unchecked((ulong)moment), unchecked((int)low), unchecked((int)high));
         return mixed % 1024UL / 1023f;
     }
 }

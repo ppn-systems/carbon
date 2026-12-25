@@ -47,11 +47,11 @@
     "hairLine": -30.6
   },
   "shapes": [
-    {"kind": "rect", "bone": "tail", "facing": "any", "x": 9.6, "y": -5.2, "w": 6.4, "h": 5.2, "color": "$wood", "outlineColor": "$outline", "outlineThickness": 1.0},
-    {"kind": "polygon", "bone": "tail", "facing": "any", "points": [[11.0, -8.6], [14.6, -8.6], [15.4, -5.0], [10.2, -5.0]], "color": "$iron", "shade": 0, "outlineColor": "$outline", "outlineThickness": 1.0},
-    {"kind": "polygon", "bone": "tail", "facing": "any", "points": [[7.0, -10.4], [17.6, -10.4], [19.6, -9.4], [16.6, -7.9], [9.0, -7.9], [7.0, -9.2]], "color": "$iron", "outlineColor": "$outline", "outlineThickness": 1.0},
-    {"kind": "rect", "bone": "tail", "facing": "any", "x": 8.0, "y": -10.2, "w": 8.4, "h": 0.9, "color": "$steel", "shade": 0},
-    {"kind": "rect", "bone": "tail", "facing": "any", "x": 11.0, "y": -11.3, "w": 3.4, "h": 1.1, "color": "$ember", "shade": 0},
+    {"kind": "rect", "bone": "tail", "facing": "any", "x": 9.6, "y": -5.2, "w": 6.4, "h": 5.2, "color": "$wood", "outlineColor": "$outline", "outlineThickness": 1.0, "tag": "beside"},
+    {"kind": "polygon", "bone": "tail", "facing": "any", "points": [[11.0, -8.6], [14.6, -8.6], [15.4, -5.0], [10.2, -5.0]], "color": "$iron", "shade": 0, "outlineColor": "$outline", "outlineThickness": 1.0, "tag": "beside"},
+    {"kind": "polygon", "bone": "tail", "facing": "any", "points": [[7.0, -10.4], [17.6, -10.4], [19.6, -9.4], [16.6, -7.9], [9.0, -7.9], [7.0, -9.2]], "color": "$iron", "outlineColor": "$outline", "outlineThickness": 1.0, "tag": "beside"},
+    {"kind": "rect", "bone": "tail", "facing": "any", "x": 8.0, "y": -10.2, "w": 8.4, "h": 0.9, "color": "$steel", "shade": 0, "tag": "beside"},
+    {"kind": "rect", "bone": "tail", "facing": "any", "x": 11.0, "y": -11.3, "w": 3.4, "h": 1.1, "color": "$ember", "shade": 0, "tag": "beside"},
     {"kind": "rect", "bone": "legLeft", "facing": "south", "x": -5.5, "y": -10.8, "w": 4.2, "h": 8.600000000000001, "color": "$trouser", "shade": 0, "outlineColor": "$outline", "outlineThickness": 1.0},
     {"kind": "rect", "bone": "legLeft", "facing": "south", "x": -6.1, "y": -2.8, "w": 5.4, "h": 2.8, "color": "$boot", "shade": 0, "outlineColor": "$outline", "outlineThickness": 1.0},
     {"kind": "rect", "bone": "legLeft", "facing": "north", "x": -5.5, "y": -10.8, "w": 4.2, "h": 8.600000000000001, "color": "$trouser", "shade": 0, "outlineColor": "$outline", "outlineThickness": 1.0},

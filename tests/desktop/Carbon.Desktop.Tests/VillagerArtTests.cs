@@ -225,6 +225,20 @@ public sealed class VillagerArtTests
     }
 
     [Fact]
+    public void The_smiths_bust_leaves_the_anvil_out()
+    {
+        CompiledVectorRig smith = Rig(204);
+
+        CompiledVectorRig bust = smith.Bust();
+
+        bust.Shapes.Should().NotContain(s => s.Bone == VectorBoneId.Tail || s.Bone == VectorBoneId.Cape, "no anvil, no sparks");
+        float wide = bust.SouthPortraitBounds.Z - bust.SouthPortraitBounds.X;
+        float middle = (bust.SouthPortraitBounds.Z + bust.SouthPortraitBounds.X) / 2f;
+        wide.Should().BeLessThan(smith.SouthPortraitBounds.Z - smith.SouthPortraitBounds.X);
+        MathF.Abs(middle).Should().BeLessThan(4f, "the smith sits in the middle of the frame");
+    }
+
+    [Fact]
     public void Draw_SixtyVillagersAtNight_AllocatesNothingAndAddsAtMostTheLightLimit()
     {
         VectorArtLibrary art = HeroArt.Library;
