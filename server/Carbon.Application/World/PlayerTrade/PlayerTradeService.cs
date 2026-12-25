@@ -126,6 +126,12 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <summary>Gets the number of running trades and requests.</summary>
     internal int SessionCount => _sessions.Count;
 
+    /// <summary>Gets the number of characters whose requests are still counted against the limit.</summary>
+    internal int RequesterCount => _requestWindows.Count;
+
+    /// <summary>Gets the number of declines that still hold someone off.</summary>
+    internal int CooldownCount => _declineUntil.Count;
+
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeRequest, connectionId, targetNetworkId, 0, 0, 0);
