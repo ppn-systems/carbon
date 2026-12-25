@@ -6,6 +6,7 @@ namespace Carbon.Combat.Statuses.Config;
 
 /// <summary>Source-generated (Native-AOT-safe) JSON metadata for <c>status_effects.json</c>.</summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     UseStringEnumConverter = true)]

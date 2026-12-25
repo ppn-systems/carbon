@@ -29,3 +29,10 @@ Carbon runs natively AOT-compiled (`PublishAot = true`, ADR-003) on both server 
 ## Consequences
 
 - Community creators can ship weapons, consumables, recipes, skills, monsters, boss tables, spawns, NPCs, vector rigs/icons, SFX, localization, and server-side custom commands/events in self-contained folders or `.zip`/`.cpack` archives while keeping 100% Native AOT compatibility and zero hot-path allocations.
+
+## Note (prompt 229)
+
+- A mod command belongs to one mod; two mods under one name are refused at load.
+- `requiredPermission` is asked for each rule when the command runs. A rule without one asks for `command.mods`. The command is listed for whoever may run at least one of its rules.
+- A `null` in a script where a value is required, a rule or action entry included, refuses the script.
+- A mod cannot overlay `roles.json`.

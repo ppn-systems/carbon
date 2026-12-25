@@ -27,3 +27,7 @@ The public world seed (`MapWorldInfo.Seed`, `CharacterEnterWorld.WorldSeed`), `S
 - `IGameplaySecretStore.GetOrCreateAsync` inserts a fresh CSPRNG secret if missing and reads it back.
 - Env overrides: `CARBON_GAMEPLAY_SECRET` (32 hex chars, bypasses store; malformed value fails boot without echoing), `CARBON_GAMEPLAY_BOOT_SALT`, `CARBON_GAMEPLAY_EPOCH_SECONDS`.
 - **Wire**: No packet or opcode changes.
+
+## Note (prompt 229)
+
+The `chance` of mod script rules is a roll like the others: `ModScriptRolls` draws it from `KeyAt(tick)` under `GameplayDomain.ModScript`, with a count of draws so that equal events roll apart.
