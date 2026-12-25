@@ -54,6 +54,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private float _combatTimer;
     private ulong _bossId;
     private bool _bossEnraged;
+
+    // The blow that kills a boss is presented after the boss has left view, so it is remembered for a moment.
+    private const float BossMemorySeconds = 3f;
+    private ulong _rememberedBossId;
+    private float _rememberedBossSeconds;
     private readonly SoundLoop _furnaceLoop = new(AudioCueIds.Furnace);
     private readonly SoundLoop _campfireLoop = new(AudioCueIds.Campfire);
     private readonly SoundLoop _rainLoop = new(AudioCueIds.Rain);
@@ -89,6 +94,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         ArgumentNullException.ThrowIfNull(remotes);
         _audio.Engine.ListenerPosition = frame.Listener;
         _combatTimer = MathF.Max(0f, _combatTimer - dt);
+        _rememberedBossSeconds = MathF.Max(0f, _rememberedBossSeconds - dt);
         if (!_primed)
         {
             _previous = frame;
@@ -165,9 +171,10 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             return;
         }
 
-        if (hit.DefenderNetworkId != 0 && hit.DefenderNetworkId == _bossId)
+        if (hit.DefenderNetworkId != 0 && hit.DefenderNetworkId == _rememberedBossId && _rememberedBossSeconds > 0f)
         {
             _audio.PlayAt(AudioCueIds.BossDeath, hit.WorldPosition);
+            _rememberedBossId = 0;
             _bossId = 0;
             _bossEnraged = false;
         }
@@ -359,6 +366,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
                 !ArenaWorlds.Contains(frame.WorldId) && !ArenaWorlds.Contains(_previous.WorldId);
             _audio.Play(airship ? AudioCueIds.Airship : AudioCueIds.Portal);
             _bossId = 0;
+            _rememberedBossId = 0;
             _projectileCount = 0;
             _statusActorCount = 0;
             _remotesPrimed = false;
@@ -516,6 +524,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         _bossId = boss;
         _bossEnraged = boss != 0 && bossEnraged;
+        if (boss != 0)
+        {
+            _rememberedBossId = boss;
+            _rememberedBossSeconds = BossMemorySeconds;
+        }
     }
 
     private void UpdateBeds(in WorldSoundFrame frame, float dt)

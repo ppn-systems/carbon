@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
@@ -21,6 +22,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -146,32 +148,38 @@ public sealed partial class WorldSceneRenderer
             this.AddActorFeet(trans.Position, viewCenter);
         }
 
+        // The dying first: what they dropped is held until they lie on the ground.
+        DyingMonsterPresenter dying = _actors.Dying;
+        _dyingCount = dying.Collect(world, _impact, this.Feel, this.Quality == GraphicsQuality.Low, _animTime);
+        for (int i = 0; i < _dyingCount; i++)
+        {
+            _loot.NoteDeath(dying.IdOf(i), dying.FootOf(i), _animTime + dying.LandingIn(i));
+
+            // A collapsing monster stays at its own depth: whoever stands in front of it covers it.
+            _groundKeys.Add(new GroundSortKey(dying.FootOf(i).Y, GroundItemKind.DyingMonster, i));
+            this.AddMonsterRankAura(dying.EntityOf(i), dying.FrameOf(i).Light);
+        }
+
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        _loot.Observe(remotes, world.LocalPlayerInterpolatedPosition, _animTime);
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
             if (remote.Position.X + 64f >= minX && remote.Position.X - 64f <= maxX &&
-                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY)
+                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY &&
+                !(remote.Kind == EntityKind.LootDrop && _loot.IsHeld(remote.NetworkId)))
             {
                 int remIdx = _groundRemotes.Count;
                 _groundRemotes.Add(remote);
                 _groundKeys.Add(new GroundSortKey(remote.Position.Y + remote.Radius, GroundItemKind.RemoteEntity, remIdx));
                 this.AddActorFeet(remote.Position, viewCenter);
-                this.AddMonsterRankAura(in remote);
+                this.AddMonsterRankAura(in remote, 1f);
             }
-        }
-
-        // A collapsing monster stays at its own depth: whoever stands in front of it covers it.
-        int dying = _actors.CollectDyingMonsters(world, _animTime);
-        for (int i = 0; i < dying; i++)
-        {
-            _loot.NoteDeath(_actors.DyingMonsterId(i), _actors.DyingMonsterFoot(i), _animTime);
-            _groundKeys.Add(new GroundSortKey(_actors.DyingMonsterFootY(i), GroundItemKind.DyingMonster, i));
         }
     }
 
     // Elite and boss monsters glow in the dark: a violet (elite) or pulsing crimson (boss) point light, so they read as threats at a distance.
-    private void AddMonsterRankAura(in RemoteEntityView remote)
+    private void AddMonsterRankAura(in RemoteEntityView remote, float share)
     {
         // ADR-104 D4: a glowing pet lights the dark around it. A pet's trait travels as its weapon upgrade level.
         if (remote.Kind == EntityKind.Pet && remote.WeaponUpgradeLevel == (byte)PetTrait.Glow)
@@ -180,7 +188,7 @@ public sealed partial class WorldSceneRenderer
             return;
         }
 
-        if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal)
+        if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal || share <= 0f)
         {
             return;
         }
@@ -189,11 +197,11 @@ public sealed partial class WorldSceneRenderer
         if (remote.Rank == MonsterRank.Boss)
         {
             float pulse = 0.85f + (0.15f * MathF.Sin(_animTime * 2.4f));
-            _lights.Add(new PointLight(centre, 150f * pulse, new ColorRgba(255, 64, 48), 0.6f * pulse));
+            _lights.Add(new PointLight(centre, 150f * pulse, new ColorRgba(255, 64, 48), 0.6f * pulse * share));
         }
         else
         {
-            _lights.Add(new PointLight(centre, 72f, new ColorRgba(170, 96, 255), 0.35f));
+            _lights.Add(new PointLight(centre, 72f, new ColorRgba(170, 96, 255), 0.35f * share));
         }
     }
 

@@ -30,9 +30,9 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker loot)
 {
     private readonly JumpDustVfx _jumpDust = new();
-    private readonly DyingMonsterPresenter _dyingMonsters = new();
     private readonly ActorAnimationTracker _animStates = new();
     private readonly JumpMotionTracker _jumpMotion = new();
+    private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
     private RemoteActorPresenter? _remote;
 
@@ -50,28 +50,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
 
-    /// <summary>Takes this frame's collapsing monsters (see <see cref="DyingMonsterPresenter"/>) and returns how many.</summary>
-    public int CollectDyingMonsters(IWorldDyingMonsterView dying, float animTime) =>
-        art is null ? 0 : _dyingMonsters.Collect(dying, _jumpDust, animTime);
-
-    /// <summary>Gets where collected monster <paramref name="index"/> touches the ground, for depth sorting.</summary>
-    public float DyingMonsterFootY(int index) => _dyingMonsters.FootOf(index).Y;
-
-    /// <summary>Where collected monster <paramref name="index"/> touches the ground.</summary>
-    public Vector2 DyingMonsterFoot(int index) => _dyingMonsters.FootOf(index);
-
-    /// <summary>The network id of collected monster <paramref name="index"/>.</summary>
-    public ulong DyingMonsterId(int index) => _dyingMonsters.IdOf(index);
-
-    /// <summary>Draws collected monster <paramref name="index"/> in its place among the Y-sorted actors.</summary>
-    public void DrawDyingMonster(GeometryBatch batch, int index)
-    {
-        if (art is not null)
-        {
-            _dyingMonsters.Draw(batch, art, index);
-        }
-    }
-
+    /// <summary>The monsters that are dying.</summary>
+    public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);
 
     public void DrawLocalEntity(
         GeometryBatch batch,

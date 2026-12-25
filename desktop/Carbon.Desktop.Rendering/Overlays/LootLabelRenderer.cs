@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -33,14 +34,15 @@ internal static class LootLabelRenderer
         IWorldReadModel world,
         BuildingGrid? buildings,
         RoofRenderer? interiorRoofs,
-        int activeBuilding)
+        int activeBuilding,
+        LootDropTracker loot)
     {
         Span<char> buffer = stackalloc char[128];
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding))
+            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding) || loot.IsHeld(r.NetworkId))
             {
                 continue;
             }
@@ -61,14 +63,15 @@ internal static class LootLabelRenderer
         IWorldReadModel world,
         BuildingGrid? buildings,
         RoofRenderer? interiorRoofs,
-        int activeBuilding)
+        int activeBuilding,
+        LootDropTracker loot)
     {
         Span<char> buffer = stackalloc char[128];
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding))
+            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding) || loot.IsHeld(r.NetworkId))
             {
                 continue;
             }

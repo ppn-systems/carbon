@@ -75,7 +75,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly FoliageTrampleCache _trample = new();
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
     private int _actorFeetCount;
-    private readonly WorldEntityOverlayRenderer _overlays = new();
+    private readonly WorldEntityOverlayRenderer _overlays;
     private readonly ConstructionOverlayRenderer _construction = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
     private SpriteVfxLibrary? _vfxLibrary;
@@ -83,6 +83,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
     private readonly LootDropTracker _loot = new();
+    private int _dyingCount;
     private readonly GroundPass _ground;
     private readonly DiverLights _diverLights = new();
     private readonly BiomeMoodField _moodField = new();
@@ -128,6 +129,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         ModAssetRoots resolvedMods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _modVfxDirectories = [.. resolvedMods.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
+        _overlays = new WorldEntityOverlayRenderer(_loot);
         _ground = new GroundPass(_loot);
         _actors = new WorldActorRenderer(_art, _loot);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
@@ -526,7 +528,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
-        _loot.Observe(world.RemoteEntities, playerPos, _animTime);
 
         _actors.DrawJumpDust(_geometryBatch);
 
@@ -537,6 +538,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
+        _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         this.DrawYSortedPass(world, tileSize, trample);
 
         _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
@@ -706,7 +708,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
                 case GroundItemKind.DyingMonster:
-                    _actors.DrawDyingMonster(_geometryBatch, key.Index);
+                    _actors.Dying.Draw(_geometryBatch, world, key.Index, isNight, _animTime);
                     break;
                 default:
                     break;

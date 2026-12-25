@@ -42,6 +42,7 @@ internal sealed class LootDropTracker
     private readonly float[] _deathTimes = new float[MaxDeaths];
     private int _nextDeath;
     private float _since = float.NaN;
+    private float _now;
     private Vector2 _lastPlayer;
     private bool _overflowed;
 
@@ -54,8 +55,11 @@ internal sealed class LootDropTracker
         _overflowed = false;
     }
 
-    /// <summary>Notes a monster dying at <paramref name="position"/>; repeated notes of the same one change nothing.</summary>
-    public void NoteDeath(ulong networkId, Vector2 position, float time)
+    /// <summary>
+    /// Notes a monster dying at <paramref name="position"/> that lies there at <paramref name="landsAt"/>; repeated notes of
+    /// the same one change nothing. What it dropped is held until then (see <see cref="IsHeld"/>).
+    /// </summary>
+    public void NoteDeath(ulong networkId, Vector2 position, float landsAt)
     {
         if (Array.IndexOf(_deathIds, networkId) >= 0)
         {
@@ -64,7 +68,7 @@ internal sealed class LootDropTracker
 
         _deathIds[_nextDeath] = networkId;
         _deathAt[_nextDeath] = position;
-        _deathTimes[_nextDeath] = time;
+        _deathTimes[_nextDeath] = landsAt;
         _nextDeath = (_nextDeath + 1) % MaxDeaths;
     }
 
@@ -78,6 +82,7 @@ internal sealed class LootDropTracker
         }
 
         _lastPlayer = playerPos;
+        _now = time;
 
         // A drop that found the table full may be an old one by the time a slot frees.
         bool wasFull = _overflowed;
@@ -102,8 +107,8 @@ internal sealed class LootDropTracker
                 }
 
                 _ids[slot] = remote.NetworkId;
-                _firstSeen[slot] = time;
-                _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull);
+                _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull, out float landsAt);
+                _firstSeen[slot] = MathF.Max(time, landsAt);
             }
 
             _seen[slot] = true;
@@ -127,12 +132,21 @@ internal sealed class LootDropTracker
             : LootMotion.Sample(time - _firstSeen[slot], ((networkId * 2654435761UL) & 0x100UL) == 0UL ? -1f : 1f);
     }
 
-    private bool WasThrown(Vector2 position, Vector2 playerPos, float time, bool wasFull)
+    /// <summary>Whether a drop is not to be shown yet: what dropped it has not met the ground. It can be picked up already.</summary>
+    public bool IsHeld(ulong networkId)
     {
+        int slot = Array.IndexOf(_ids, networkId);
+        return slot >= 0 && _firstSeen[slot] > _now;
+    }
+
+    private bool WasThrown(Vector2 position, Vector2 playerPos, float time, bool wasFull, out float landsAt)
+    {
+        landsAt = time;
         for (int i = 0; i < MaxDeaths; i++)
         {
             if (_deathIds[i] != 0UL && time - _deathTimes[i] <= DeathWindowSeconds && Vector2.DistanceSquared(position, _deathAt[i]) <= DeathNearness * DeathNearness)
             {
+                landsAt = _deathTimes[i];
                 return true;
             }
         }

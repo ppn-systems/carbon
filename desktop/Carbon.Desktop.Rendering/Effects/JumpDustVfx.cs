@@ -2,98 +2,43 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// Pre-allocated particle and expanding ground-ring pool for takeoff and landing dust/splash bursts (zero allocation).
+/// The dust a take-off or a landing raises, spray over water: square puffs on the art pixel grid from a fixed pool, the
+/// oldest replaced when it is full. Nothing allocates.
 /// </summary>
 internal sealed class JumpDustVfx
 {
     private const int MaxPuffs = 64;
-    private const int MaxRings = 16;
+    private const float CellUnits = 1.5f;
 
-    private struct DustPuff
-    {
-        public Vector2 Position;
-        public Vector2 Velocity;
-        public float Radius;
-        public float Age;
-        public float Lifetime;
-        public ColorRgba Color;
-    }
-
-    private struct DustRing
-    {
-        public Vector2 Center;
-        public float StartRadius;
-        public float EndRadius;
-        public float Age;
-        public float Lifetime;
-        public float Stroke;
-        public ColorRgba Color;
-    }
+    private static readonly ColorRgba s_dustLight = new(200, 184, 148, 255);
+    private static readonly ColorRgba s_dustShade = new(143, 127, 98, 255);
+    private static readonly ColorRgba s_spray = new(191, 212, 230, 255);
 
     private readonly DustPuff[] _puffs = new DustPuff[MaxPuffs];
-    private readonly DustRing[] _rings = new DustRing[MaxRings];
     private int _puffCount;
-    private int _ringCount;
     private int _seedCursor = 1;
 
-    /// <summary>Spawns subtle ground puffs and a crisp takeoff ripple under <paramref name="footPos"/>.</summary>
-    public void SpawnTakeoff(Vector2 footPos, float actorRadius, bool isWater)
-    {
-        float baseRadius = MathF.Max(6f, actorRadius);
-        ColorRgba puffColor = isWater ? new ColorRgba(214, 242, 255, 195) : new ColorRgba(226, 214, 186, 175);
-        ColorRgba ringColor = isWater ? new ColorRgba(186, 230, 253, 165) : new ColorRgba(236, 224, 198, 130);
+    /// <summary>Gets how many puffs are in the air.</summary>
+    public int Count => _puffCount;
 
-        this.AddRing(footPos, baseRadius * 0.45f, baseRadius * 1.45f, 0.24f, 1.3f, ringColor);
+    /// <summary>Spawns a few small puffs under <paramref name="footPos"/> as a figure leaves the ground.</summary>
+    public void SpawnTakeoff(Vector2 footPos, float actorRadius, bool isWater) => this.Spread(footPos, actorRadius, 5, 18f, 0.24f, 2, isWater);
 
-        const int count = 5;
-        for (int i = 0; i < count; i++)
-        {
-            float jitter = this.NextSignedUnit();
-            float angle = (i / (float)count * MathF.Tau) + (jitter * 0.35f);
-            float speed = (18f + (MathF.Abs(jitter) * 14f)) * (baseRadius / 8f);
-            Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle) * 0.42f);
-            this.AddPuff(
-                footPos + (dir * (baseRadius * 0.35f)),
-                (dir * speed) + new Vector2(0f, -6f - (MathF.Abs(jitter) * 5f)),
-                (1.9f + (MathF.Abs(jitter) * 1.1f)) * (baseRadius / 8f),
-                0.24f + (MathF.Abs(jitter) * 0.08f),
-                puffColor);
-        }
-    }
-
-    /// <summary>Spawns wider radial landing dust and cushion ripple scaled by <paramref name="impactStrength"/>.</summary>
+    /// <summary>Spawns wider radial landing dust scaled by <paramref name="impactStrength"/>.</summary>
     public void SpawnLanding(Vector2 footPos, float actorRadius, float impactStrength, bool isWater)
     {
-        float baseRadius = MathF.Max(6f, actorRadius);
         float power = Math.Clamp(impactStrength, 0.45f, 1.3f);
-        ColorRgba puffColor = isWater ? new ColorRgba(224, 245, 255, 210) : new ColorRgba(224, 210, 178, 195);
-        ColorRgba ringColor = isWater ? new ColorRgba(186, 230, 253, 185) : new ColorRgba(235, 221, 188, 150);
-
-        this.AddRing(footPos, baseRadius * 0.55f, baseRadius * (1.75f + (0.45f * power)), 0.30f, 1.55f, ringColor);
-
-        const int count = 7;
-        for (int i = 0; i < count; i++)
-        {
-            float jitter = this.NextSignedUnit();
-            float angle = (i / (float)count * MathF.Tau) + (jitter * 0.28f);
-            float speed = (24f + (MathF.Abs(jitter) * 18f)) * power * (baseRadius / 8f);
-            Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle) * 0.40f);
-            this.AddPuff(
-                footPos + (dir * (baseRadius * 0.42f)),
-                (dir * speed) + new Vector2(0f, -7f - (MathF.Abs(jitter) * 6f)),
-                (2.2f + (MathF.Abs(jitter) * 1.3f)) * (0.75f + (0.25f * power)) * (baseRadius / 8f),
-                0.28f + (MathF.Abs(jitter) * 0.10f),
-                puffColor);
-        }
+        this.Spread(footPos, actorRadius, 9, 34f * power, 0.3f, power > 0.8f ? 3 : 2, isWater);
     }
 
-    /// <summary>Advances active dust puffs and rings cleanly with frame delta.</summary>
+    /// <summary>Advances the puffs by the frame's time.</summary>
     public void Update(float dt)
     {
         if (dt <= 0f)
@@ -101,101 +46,76 @@ internal sealed class JumpDustVfx
             return;
         }
 
+        float drag = MathF.Exp(-6.2f * dt);
         for (int i = _puffCount - 1; i >= 0; i--)
         {
-            ref DustPuff p = ref _puffs[i];
-            p.Age += dt;
-            if (p.Age >= p.Lifetime)
+            ref DustPuff puff = ref _puffs[i];
+            puff.Age += dt;
+            if (puff.Age >= puff.Lifetime)
             {
                 _puffs[i] = _puffs[--_puffCount];
                 continue;
             }
 
-            float drag = MathF.Exp(-6.2f * dt);
-            p.Velocity *= drag;
-            p.Velocity.Y += 12f * dt;
-            p.Position += p.Velocity * dt;
-        }
-
-        for (int i = _ringCount - 1; i >= 0; i--)
-        {
-            ref DustRing r = ref _rings[i];
-            r.Age += dt;
-            if (r.Age >= r.Lifetime)
-            {
-                _rings[i] = _rings[--_ringCount];
-            }
+            puff.Velocity *= drag;
+            puff.Velocity.Y += 12f * dt;
+            puff.Position += puff.Velocity * dt;
         }
     }
 
-    /// <summary>Draws expanding ground ripples and dust puffs onto <paramref name="batch"/>.</summary>
+    /// <summary>Draws the puffs: each a square that loses a cell and half its strength late in its life.</summary>
     public void Draw(GeometryBatch batch)
     {
         ArgumentNullException.ThrowIfNull(batch);
-
-        for (int i = 0; i < _ringCount; i++)
-        {
-            ref readonly DustRing r = ref _rings[i];
-            float t = Math.Clamp(r.Age / r.Lifetime, 0f, 1f);
-            float easeOut = 1f - ((1f - t) * (1f - t));
-            float radius = r.StartRadius + ((r.EndRadius - r.StartRadius) * easeOut);
-            byte alpha = (byte)(r.Color.A * (1f - t) * (1f - t));
-            if (alpha > 2)
-            {
-                batch.DrawCircle(r.Center, radius, new ColorRgba(r.Color.R, r.Color.G, r.Color.B, alpha), 16, r.Stroke * (1f - (0.35f * t)));
-            }
-        }
-
+        float pixel = WildPixels.Of(batch);
         for (int i = 0; i < _puffCount; i++)
         {
-            ref readonly DustPuff p = ref _puffs[i];
-            float t = Math.Clamp(p.Age / p.Lifetime, 0f, 1f);
-            float scale = 0.72f + (0.65f * t);
-            byte alpha = (byte)(p.Color.A * (1f - t) * (1f - (0.35f * t)));
-            if (alpha > 2)
+            ref readonly DustPuff puff = ref _puffs[i];
+            bool late = puff.Age > puff.Lifetime * 0.55f;
+            int cells = late && puff.Cells > 1 ? puff.Cells - 1 : puff.Cells;
+            float size = WildPixels.Length(cells * CellUnits, pixel);
+            WildPixels.Box(batch, puff.Position, size, size, puff.Color.WithAlpha(late ? (byte)130 : (byte)220), pixel);
+        }
+    }
+
+    private void Spread(Vector2 footPos, float actorRadius, int count, float speed, float lifetime, int cells, bool isWater)
+    {
+        float radius = MathF.Max(6f, actorRadius);
+        for (int i = 0; i < count; i++)
+        {
+            float jitter = this.NextSignedUnit();
+            float angle = (i / (float)count * MathF.Tau) + (jitter * 0.3f);
+            Vector2 way = new(MathF.Cos(angle), MathF.Sin(angle) * 0.42f);
+            ColorRgba color = isWater ? s_spray : ((i & 1) == 0 ? s_dustLight : s_dustShade);
+            this.Add(new DustPuff
             {
-                batch.FillCircle(p.Position, p.Radius * scale, new ColorRgba(p.Color.R, p.Color.G, p.Color.B, alpha), 10);
+                Position = footPos + (way * (radius * 0.6f)),
+                Velocity = (way * (speed + (MathF.Abs(jitter) * 18f)) * (radius / 8f)) + new Vector2(0f, -7f - (MathF.Abs(jitter) * 6f)),
+                Lifetime = lifetime + (MathF.Abs(jitter) * 0.1f),
+                Cells = (i % 3) == 0 ? cells : Math.Max(1, cells - 1),
+                Color = color,
+            });
+        }
+    }
+
+    private void Add(in DustPuff puff)
+    {
+        if (_puffCount < MaxPuffs)
+        {
+            _puffs[_puffCount++] = puff;
+            return;
+        }
+
+        int oldest = 0;
+        for (int i = 1; i < MaxPuffs; i++)
+        {
+            if (_puffs[i].Age > _puffs[oldest].Age)
+            {
+                oldest = i;
             }
         }
-    }
 
-    private void AddPuff(Vector2 pos, Vector2 vel, float radius, float lifetime, ColorRgba color)
-    {
-        if (_puffCount >= MaxPuffs)
-        {
-            _puffs[0] = new DustPuff { Position = pos, Velocity = vel, Radius = radius, Age = 0f, Lifetime = lifetime, Color = color };
-            return;
-        }
-
-        _puffs[_puffCount++] = new DustPuff
-        {
-            Position = pos,
-            Velocity = vel,
-            Radius = radius,
-            Age = 0f,
-            Lifetime = lifetime,
-            Color = color,
-        };
-    }
-
-    private void AddRing(Vector2 center, float startRadius, float endRadius, float lifetime, float stroke, ColorRgba color)
-    {
-        if (_ringCount >= MaxRings)
-        {
-            _rings[0] = new DustRing { Center = center, StartRadius = startRadius, EndRadius = endRadius, Age = 0f, Lifetime = lifetime, Stroke = stroke, Color = color };
-            return;
-        }
-
-        _rings[_ringCount++] = new DustRing
-        {
-            Center = center,
-            StartRadius = startRadius,
-            EndRadius = endRadius,
-            Age = 0f,
-            Lifetime = lifetime,
-            Stroke = stroke,
-            Color = color,
-        };
+        _puffs[oldest] = puff;
     }
 
     private float NextSignedUnit()
@@ -206,5 +126,15 @@ internal sealed class JumpDustVfx
             uint bits = ((uint)_seedCursor >> 16) & 0xFFFFu;
             return (bits / 32767.5f) - 1f;
         }
+    }
+
+    private struct DustPuff
+    {
+        public Vector2 Position;
+        public Vector2 Velocity;
+        public float Age;
+        public float Lifetime;
+        public int Cells;
+        public ColorRgba Color;
     }
 }

@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Silk.NET.OpenGL;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
@@ -27,7 +27,7 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Filmstrips of the reactive animation states (`--showcase`): <c>anim_hurt.bmp</c> (hit recoil per rig at equal time
-/// steps after a hit), <c>anim_death.bmp</c> (the death collapse per monster over its whole duration) and
+/// steps after a hit), <c>anim_death.bmp</c> and <c>anim_death_boss.bmp</c> (a death over its whole duration, per style and for a boss) and
 /// <c>anim_jump.bmp</c> (a jump stepped through <see cref="JumpMotionTracker"/> at 120 Hz, landing squash included).
 /// Each cell is composed the way the world renderer composes the live actor.
 /// </summary>
@@ -54,14 +54,21 @@ internal static class AnimationStateFilmstrip
         (0, "Hero", false),
     ];
 
-    private static readonly (ushort RigId, string Label, bool Boss)[] s_deathRows =
+    private static readonly (ushort RigId, string Label, bool ReduceMotion, bool Low)[] s_styleDeathRows =
     [
-        (WorldActorCatalog.WildSlime, "Wild Slime", false),
-        (WorldActorCatalog.FrostWolf, "Frost Wolf", false),
-        (WorldActorCatalog.RockGolem, "Rock Golem", false),
-        (WorldActorCatalog.AshWraith, "Ash Wraith", false),
-        (125, "Storm Harpy", false),
-        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden (boss)", true),
+        (WorldActorCatalog.WildSlime, "Wild Slime\nSplat", false, false),
+        (WorldActorCatalog.FrostWolf, "Frost Wolf\nCollapse", false, false),
+        (WorldActorCatalog.RockGolem, "Rock Golem\nTopple", false, false),
+        (WorldActorCatalog.AshWraith, "Ash Wraith\nDissolve", false, false),
+        (WorldActorCatalog.FrostWolf, "Frost Wolf\nReduce Motion", true, false),
+        (WorldActorCatalog.FrostWolf, "Frost Wolf\nLow", false, true),
+    ];
+
+    private static readonly (ushort RigId, string Label, bool ReduceMotion, bool Low)[] s_bossDeathRows =
+    [
+        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden", false, false),
+        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden\nReduce Motion", true, false),
+        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden\nLow", false, true),
     ];
 
     // (rig id or 0 for the hero, facing, label).
@@ -83,7 +90,8 @@ internal static class AnimationStateFilmstrip
     public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
     {
         RenderHurt(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_hurt.bmp"));
-        RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death.bmp"));
+        RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death.bmp"), boss: false);
+        RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death_boss.bmp"), boss: true);
         RenderJump(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_jump.bmp"));
         RenderTransitions(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_transitions.bmp"));
         RenderLocomotion(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_locomotion.bmp"));
@@ -317,7 +325,9 @@ internal static class AnimationStateFilmstrip
 
     private static float HurtAge(int col) => col * 0.025f;
 
-    private static float DeathAge(int col) => col * DyingMonsterView.DeathDurationSeconds / (Columns - 1);
+    // Seconds since death of each column: an ordinary death, and a boss's.
+    private static readonly float[] s_deathAges = [0f, 0.05f, 0.14f, 0.23f, 0.33f, 0.7f, 0.8f, 0.86f];
+    private static readonly float[] s_bossDeathAges = [0f, 0.12f, 0.42f, 0.9f, 1.25f, 1.7f, 2.3f, 2.5f];
 
     private static float JumpAge(int col) => col * 0.09f;
 
@@ -361,29 +371,59 @@ internal static class AnimationStateFilmstrip
             col => string.Create(CultureInfo.InvariantCulture, $"{HurtAge(col) * 1000f:0} ms"), path);
     }
 
-    private static void RenderDeath(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    // One row per death style at full quality, then what Reduce Motion and Low make of a collapse.
+    private static void RenderDeath(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path, bool boss)
     {
-        BeginPage(window, geom, ortho, s_deathRows.Length);
-        for (int row = 0; row < s_deathRows.Length; row++)
+        float[] ages = boss ? s_bossDeathAges : s_deathAges;
+        (ushort RigId, string Label, bool ReduceMotion, bool Low)[] rows = boss ? s_bossDeathRows : s_styleDeathRows;
+        BeginPage(window, geom, ortho, rows.Length);
+        DeathCellPainter cells = new();
+        JumpDustVfx dust = new();
+        for (int row = 0; row < rows.Length; row++)
         {
-            (ushort rigId, _, _) = s_deathRows[row];
-            if (rigId == 0 || !art.TryGetMonster(rigId, out CompiledVectorRig? rig))
+            (ushort rigId, _, bool reduceMotion, bool low) = rows[row];
+            if (!art.TryGetMonster(rigId, out CompiledVectorRig? rig))
             {
                 continue;
             }
 
+            MonsterDeathTimeline timeline = MonsterDeathTimeline.For(boss ? MonsterRank.Boss : MonsterRank.Normal, low);
             for (int col = 0; col < Columns; col++)
             {
+                float t = ages[col];
                 Vector2 foot = CellFoot(row, col);
-                geom.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
-                DyingMonsterPresenter.DrawDying(geom, rig, foot, Vector2.UnitX, RigHeight, DeathAge(col), 0.3f, RigOverlay.None);
+                MonsterDeathFrame frame = MonsterDeathPose.Sample(t, rig.DeathStyle, in timeline, reduceMotion);
+                if (frame.Opacity >= 0.5f)
+                {
+                    geom.FillCircle(foot + new Vector2(frame.Push + 1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
+                }
+
+                cells.BeginFrame();
+                if (frame.Opacity > 0f)
+                {
+                    DyingMonsterPresenter.DrawBody(geom, rig, art, foot, Vector2.UnitX, Vector2.UnitX, RigHeight, new FallenPose("idle", 0.3f, false), in frame,
+                        t < timeline.LandSeconds ? RigOverlay.HostileEyes : RigOverlay.Still);
+                }
+
+                if (!reduceMotion)
+                {
+                    cells.Draw(geom, in timeline, t, foot + new Vector2(frame.Push, 0f), 9f, RigHeight, false, rig.ImpactMaterial, rigId);
+                    if (rig.DeathStyle != MonsterDeathStyle.Dissolve && t >= timeline.LandSeconds && t < timeline.LandSeconds + 0.25f)
+                    {
+                        dust.Update(1f);
+                        dust.SpawnLanding(foot + new Vector2(frame.Push, 0f), 9f, 0.6f, false);
+                        dust.Update(t - timeline.LandSeconds + 0.02f);
+                        dust.Draw(geom);
+                        dust.Update(1f);
+                    }
+                }
             }
         }
 
         geom.End();
-        DrawLabels(window, sprites, font, ortho, "DEATH: KILLED AT 0 MS", s_deathRows.Length,
-            row => art.TryGetMonster(s_deathRows[row].RigId, out CompiledVectorRig? rig) ? $"{s_deathRows[row].Label}\n{rig.DeathStyle}" : s_deathRows[row].Label,
-            col => string.Create(CultureInfo.InvariantCulture, $"{DeathAge(col) * 1000f:0} ms"), path);
+        DrawLabels(window, sprites, font, ortho, boss ? "BOSS DEATH: KILLED AT 0 MS, BLOW FROM THE LEFT" : "DEATH: KILLED AT 0 MS, BLOW FROM THE LEFT", rows.Length,
+            row => rows[row].Label,
+            col => string.Create(CultureInfo.InvariantCulture, $"{ages[col] * 1000f:0} ms"), path);
     }
 
     private static void RenderJump(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)

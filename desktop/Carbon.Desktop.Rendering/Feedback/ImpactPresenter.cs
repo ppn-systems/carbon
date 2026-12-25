@@ -134,7 +134,7 @@ public sealed class ImpactPresenter
             }
 
             _pending.Add(
-                new PendingImpact { Hit = hit, IsMonster = monster, Material = target.Material },
+                new PendingImpact { Hit = hit, IsMonster = monster, Material = target.Material, Radius = target.Radius },
                 ContactQueue<PendingImpact>.SecondsUntilContact(in action, hit.IsLocalAttacker));
         }
 
@@ -240,7 +240,7 @@ public sealed class ImpactPresenter
 
         if (hit.IsKilled)
         {
-            _stains.Add(hit.WorldPosition, target.Material);
+            _stains.Add(hit.WorldPosition, target.Material, target.Radius);
         }
 
         if (particles is null || _otherBursts >= MaxOtherBursts || !this.IsOnScreen(hit.WorldPosition))
@@ -277,7 +277,7 @@ public sealed class ImpactPresenter
             particles?.SpawnStrikeBurst(hit.WorldPosition, swingDirection, pending.Material, intensity, options.ReduceFlashes);
             if (hit.IsKilled && pending.IsMonster && this.AlliesAndStains)
             {
-                _stains.Add(hit.WorldPosition, pending.Material);
+                _stains.Add(hit.WorldPosition, pending.Material, pending.Radius);
             }
         }
         else if (hit.IsLocalVictim)
@@ -313,6 +313,7 @@ public sealed class ImpactPresenter
         public StrikeImpactEvent Hit;
         public bool IsMonster;
         public ImpactMaterial Material;
+        public float Radius;
     }
 
     private struct TargetFlash

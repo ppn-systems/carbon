@@ -1,56 +1,80 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
-/// Draws killed monsters that are playing their death collapse. Each entry is frozen on the <c>idle</c> clip at the time
-/// it was first seen and gets one dust burst at its feet when it starts. Per-entry bookkeeping lives in a fixed array,
-/// so drawing does not allocate.
+/// Plays the death of the monsters that were killed. When one is first seen its pose, footing and the side of the blow are
+/// taken once; a monster the hero's blade has not reached yet stands until it does. Per-entry bookkeeping lives in fixed
+/// arrays, so drawing does not allocate.
 /// </summary>
-internal sealed class DyingMonsterPresenter
+internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpDustVfx dust)
 {
     // Must match DyingMonsterBuffer.Capacity in the networking assembly, which is internal and not referenceable here.
     private const int MaxTracked = 32;
     private const float DustIntensity = 0.6f;
+    private const float SplatDustIntensity = 0.45f;
+    private const float BossTrauma = 0.6f;
+    private const float BossTraumaUnits = 400f;
 
     private readonly DyingMonsterView[] _scratch = new DyingMonsterView[MaxTracked];
-    private readonly ulong[] _slotIds = new ulong[MaxTracked];
-    private readonly float[] _slotFrozenTime = new float[MaxTracked];
+    private readonly Fallen[] _fallen = new Fallen[MaxTracked];
+    private readonly int[] _slotOf = new int[MaxTracked];
+    private readonly DeathCellPainter _cells = new();
+    private ImpactFeelOptions _feel;
 
     /// <summary>
     /// Takes the dying monsters <paramref name="world"/> reports this frame and returns how many. A monster seen for the
-    /// first time is frozen at this moment and raises its dust.
+    /// first time is taken as it stands; one that lands this frame raises its dust, and a boss shakes the view.
     /// </summary>
-    public int Collect(IWorldDyingMonsterView world, JumpDustVfx dust, float animTime)
+    public int Collect(IWorldReadModel world, ImpactPresenter impact, ImpactFeelOptions feel, bool low, float animTime)
     {
+        if (art is null)
+        {
+            return 0;
+        }
+
         int count = world.CopyDyingMonstersTo(_scratch);
         this.ReleaseSlotsNoLongerDying(count);
+        _cells.BeginFrame();
+        _feel = feel;
 
         for (int i = 0; i < count; i++)
         {
-            RemoteEntityView monster = _scratch[i].Entity;
-            if (this.FindSlot(monster.NetworkId) >= 0)
+            ref readonly DyingMonsterView entry = ref _scratch[i];
+            int slot = this.FindSlot(entry.Entity.NetworkId);
+            if (slot < 0)
+            {
+                slot = this.Take(world, impact, in entry, animTime);
+            }
+
+            _slotOf[i] = slot;
+            if (slot < 0)
             {
                 continue;
             }
 
-            int slot = this.FreeSlot();
-            if (slot >= 0)
+            ref Fallen fallen = ref _fallen[slot];
+            fallen.Timeline = MonsterDeathTimeline.For(entry.Entity.Rank, low);
+            fallen.Seconds = entry.ElapsedSeconds - fallen.Wait;
+            if (!fallen.Landed && fallen.Seconds >= fallen.Timeline.LandSeconds)
             {
-                _slotIds[slot] = monster.NetworkId;
-                _slotFrozenTime[slot] = animTime;
-                dust.SpawnLanding(this.FootOf(i), RadiusOf(in monster), DustIntensity, isWater: false);
+                fallen.Landed = true;
+                this.Land(world, impact, in fallen);
             }
         }
 
@@ -58,80 +82,234 @@ internal sealed class DyingMonsterPresenter
     }
 
     /// <summary>Gets the ground point of collected monster <paramref name="index"/>.</summary>
-    public Vector2 FootOf(int index)
-    {
-        RemoteEntityView monster = _scratch[index].Entity;
-        return new Vector2(monster.Position.X, monster.Position.Y + RadiusOf(in monster));
-    }
-
-    /// <summary>Draws collected monster <paramref name="index"/>.</summary>
-    public void Draw(GeometryBatch batch, IVectorArtLibrary art, int index)
-    {
-        DyingMonsterView entry = _scratch[index];
-        RemoteEntityView monster = entry.Entity;
-        int slot = this.FindSlot(monster.NetworkId);
-        if (slot < 0 || !art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig))
-        {
-            return;
-        }
-
-        float height = ActorClipResolver.ResolveMonsterRankHeight(rig, monster.Rank);
-        DrawDying(batch, rig, this.FootOf(index), monster.FacingDirection, height, entry.ElapsedSeconds, _slotFrozenTime[slot],
-            RigRankLook.Lasting(monster.Rank, rig.IsElite, monster.CurrentHealth, monster.MaxHealth, fallen: true));
-    }
+    public Vector2 FootOf(int index) =>
+        _slotOf[index] >= 0 ? _fallen[_slotOf[index]].Footing.Foot : _scratch[index].Entity.Position;
 
     /// <summary>The network id of collected monster <paramref name="index"/>.</summary>
-    internal ulong IdOf(int index) => this._scratch[index].Entity.NetworkId;
+    public ulong IdOf(int index) => _scratch[index].Entity.NetworkId;
 
-    private static float RadiusOf(in RemoteEntityView monster) => monster.Radius > 0f ? monster.Radius : 7f;
+    /// <summary>The last snapshot of collected monster <paramref name="index"/>.</summary>
+    public RemoteEntityView EntityOf(int index) => _scratch[index].Entity;
+
+    /// <summary>Gets the seconds until collected monster <paramref name="index"/> lies on the ground; 0 once it does.</summary>
+    public float LandingIn(int index)
+    {
+        if (_slotOf[index] < 0)
+        {
+            return 0f;
+        }
+
+        ref readonly Fallen fallen = ref _fallen[_slotOf[index]];
+        return MathF.Max(0f, fallen.Timeline.LandSeconds - fallen.Seconds);
+    }
 
     /// <summary>
-    /// Draws one monster <paramref name="elapsed"/> seconds into its death, shaped by the rig's
-    /// <see cref="CompiledVectorRig.DeathStyle"/>, frozen on <c>idle</c> at <paramref name="frozenTime"/>.
+    /// Gets the pose collected monster <paramref name="index"/> is drawn in this frame, its white already scaled by
+    /// ReduceFlashes. While the blade is still on its way it stands as it was.
     /// </summary>
-    internal static void DrawDying(GeometryBatch batch, CompiledVectorRig rig, Vector2 foot, Vector2 facing, float heightOverride, float elapsed, float frozenTime, RigOverlay overlays)
+    public MonsterDeathFrame FrameOf(int index)
     {
-        (float hitFlash, Vector2 scale, float tiltRadians, float rise, float opacity) = MonsterDeathPose.Sample(elapsed, rig.DeathStyle);
-        if (opacity <= 0f)
+        if (_slotOf[index] < 0)
+        {
+            return default;
+        }
+
+        ref readonly Fallen fallen = ref _fallen[_slotOf[index]];
+        if (fallen.Seconds < 0f)
+        {
+            return new MonsterDeathFrame(0f, Vector2.One, 0f, 0f, 0f, 0, 1f, 1f);
+        }
+
+        MonsterDeathFrame frame = MonsterDeathPose.Sample(fallen.Seconds, fallen.Style, in fallen.Timeline, _feel.ReduceMotion);
+        return frame with { HitFlash = _feel.ScaleFlash(frame.HitFlash) };
+    }
+
+    /// <summary>Gets what the body of collected monster <paramref name="index"/> stands in.</summary>
+    internal ActorFooting FootingOf(int index) => _slotOf[index] >= 0 ? _fallen[_slotOf[index]].Footing : default;
+
+    /// <summary>Draws the contact and sun shadows of the collected bodies, on the ground, before anything stands on it.</summary>
+    public void DrawShadows(GeometryBatch batch, int count, in SunShadow.State sun)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (_slotOf[i] < 0)
+            {
+                continue;
+            }
+
+            ref readonly Fallen fallen = ref _fallen[_slotOf[i]];
+            MonsterDeathFrame frame = this.FrameOf(i);
+            ActorFooting footing = fallen.Footing;
+            if (footing.IsGrounded && frame.Opacity >= 0.5f)
+            {
+                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + (fallen.Blow * frame.Push), footing.Radius, footing.Height * frame.Scale.Y, footing.Jump);
+            }
+        }
+    }
+
+    /// <summary>Draws collected monster <paramref name="index"/>: its body, the water around it and the squares it gives off.</summary>
+    public void Draw(GeometryBatch batch, IWorldReadModel world, int index, bool isNight, float animTime)
+    {
+        if (_slotOf[index] < 0 || art is null)
         {
             return;
         }
 
-        float height = heightOverride > 0f ? heightOverride : rig.WorldHeight;
+        ref readonly Fallen fallen = ref _fallen[_slotOf[index]];
+        if (fallen.Rig is not CompiledVectorRig rig)
+        {
+            return;
+        }
+
+        RemoteEntityView monster = _scratch[index].Entity;
+        MonsterDeathFrame frame = this.FrameOf(index);
+        ActorFooting footing = fallen.Footing;
+        float height = ActorClipResolver.DrawnHeight(rig, in monster);
+        if (frame.Opacity > 0f)
+        {
+            WadingRenderer.Wade wade = footing.Wade;
+            bool inWater = wade.IsWading && !footing.ClearOfWater;
+            uint seed = (uint)monster.NetworkId;
+            if (inWater)
+            {
+                WadingRenderer.DrawBehind(batch, footing.Foot, in wade, animTime, seed);
+            }
+
+            // Alive until it lands: its eyes go out with it.
+            bool lit = fallen.Seconds < fallen.Timeline.LandSeconds;
+            RigOverlay overlays = RigRankLook.Lasting(monster.Rank, rig.IsElite, monster.CurrentHealth, monster.MaxHealth, fallen: fallen.Seconds >= 0f);
+            if (lit)
+            {
+                overlays |= RigOverlay.HostileEyes | (isNight ? RigOverlay.NightGlow : RigOverlay.None) | WorldActorRenderer.StillOverlay(_feel);
+            }
+            else
+            {
+                overlays |= RigOverlay.Still;
+            }
+
+            Vector2 foot = footing.Foot + new Vector2(0f, inWater ? wade.Sink : 0f) - new Vector2(0f, footing.Jump);
+            DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, fallen.Pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
+            if (inWater)
+            {
+                WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, animTime, seed);
+            }
+        }
+
+        if (!_feel.ReduceMotion)
+        {
+            _cells.Draw(batch, in fallen.Timeline, fallen.Seconds, footing.Foot + (fallen.Blow * MonsterDeathPose.PushUnits) - new Vector2(0f, footing.Jump),
+                footing.Radius, height, footing.Wade.IsWading, rig.ImpactMaterial, monster.NetworkId);
+        }
+    }
+
+    /// <summary>Draws one body in <paramref name="frame"/> of its death, posed as it was caught.</summary>
+    internal static void DrawBody(
+        GeometryBatch batch,
+        CompiledVectorRig rig,
+        IVectorArtLibrary? art,
+        Vector2 foot,
+        Vector2 facing,
+        Vector2 blow,
+        float height,
+        in FallenPose pose,
+        in MonsterDeathFrame frame,
+        RigOverlay overlays,
+        in VisualEquipmentLoadout loadout = default,
+        CompiledItemVectorArt? weapon = null)
+    {
+        float cell = WildPixels.Length(1.5f, WildPixels.Of(batch));
         VectorRigRenderer.DrawEntityRig(
             batch,
             rig,
-            foot - new Vector2(0f, rise * height),
+            foot + (blow * frame.Push) + new Vector2(frame.Tremble * cell, -frame.Lift),
             DirectionExtensions.FromVector(facing, Direction8.South),
-            "idle",
-            frozenTime,
-            isNormalized: false,
-            targetHeightOverride: heightOverride,
-            hitFlash: hitFlash,
+            pose.Clip,
+            pose.Time,
+            pose.IsNormalized,
+            targetHeightOverride: height,
+            hitFlash: frame.HitFlash,
+            equippedItem: weapon,
+            equipment: loadout,
+            art: art,
             overlays: overlays,
-            opacity: opacity,
-            squashY: scale.Y,
-            tilt: SignedDeathTilt(facing, tiltRadians),
-            extraStretch: scale.X != 1f ? new Vector2(scale.X, 1f) : null);
+            opacity: frame.Opacity,
+            squashY: frame.Scale.Y,
+            tilt: SignedDeathTilt(blow, frame.TiltRadians),
+            extraStretch: frame.Scale.X != 1f ? new Vector2(frame.Scale.X, 1f) : null);
     }
 
-    /// <summary>
-    /// Applies the death tilt toward the monster's facing: it falls forward when it faces east or north-east and backward when it faces west.
-    /// </summary>
-    internal static float SignedDeathTilt(Vector2 facing, float magnitudeRadians) => facing.X < 0f ? -magnitudeRadians : magnitudeRadians;
+    /// <summary>Signs the tilt so that a toppling body goes over to the side the blow came down on.</summary>
+    internal static float SignedDeathTilt(Vector2 blow, float magnitudeRadians) => blow.X < 0f ? -magnitudeRadians : magnitudeRadians;
+
+    private int Take(IWorldReadModel world, ImpactPresenter impact, in DyingMonsterView entry, float animTime)
+    {
+        int slot = this.FreeSlot();
+        if (slot < 0)
+        {
+            return slot;
+        }
+
+        RemoteEntityView monster = entry.Entity;
+        _ = art!.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig);
+
+        // Killed by a swing still in the air: the death starts when the blade gets there.
+        float untilShown = impact.SecondsUntilKillShown(monster.NetworkId);
+        Vector2 blow = untilShown > 0f ? monster.Position - world.LocalPlayerInterpolatedPosition : -ActorClipResolver.Facing(in monster);
+        blow = blow.LengthSquared() > 1e-4f ? Vector2.Normalize(blow) : new Vector2(0f, -1f);
+
+        CompiledItemVectorArt? weapon = null;
+        if (monster.EquippedWeaponId != 0)
+        {
+            _ = art.TryGetItem(monster.EquippedWeaponId, out weapon);
+        }
+
+        _fallen[slot] = new Fallen
+        {
+            Id = monster.NetworkId,
+            Rig = rig,
+            Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
+            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, animStates, animTime, _feel.ReduceMotion),
+            Footing = ActorFooting.Remote(world, in monster, art),
+            Blow = blow,
+            Wait = untilShown > 0f ? entry.ElapsedSeconds + untilShown : 0f,
+            Loadout = new VisualEquipmentLoadout(
+                monster.EquippedHeadId,
+                monster.EquippedChestId,
+                monster.EquippedLegsId,
+                monster.EquippedFeetId,
+                monster.EquippedWeaponId,
+                monster.WeaponUpgradeLevel,
+                monster.WeaponEnchantLines),
+            Weapon = weapon,
+        };
+        return slot;
+    }
+
+    private void Land(IWorldReadModel world, ImpactPresenter impact, in Fallen fallen)
+    {
+        // A dissolving body never meets the ground, and with reduced motion nothing falls.
+        if (_feel.ReduceMotion || fallen.Style == MonsterDeathStyle.Dissolve)
+        {
+            return;
+        }
+
+        ActorFooting footing = fallen.Footing;
+        float strength = fallen.Style == MonsterDeathStyle.Splat ? SplatDustIntensity : DustIntensity;
+        dust.SpawnLanding(footing.Foot + (fallen.Blow * MonsterDeathPose.PushUnits), footing.Radius, strength, footing.Wade.IsWading);
+        if (fallen.Timeline.IsBoss && _feel.ScreenShake &&
+            Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, footing.Foot) <= BossTraumaUnits * BossTraumaUnits)
+        {
+            impact.AddTrauma(BossTrauma);
+        }
+    }
 
     private void ReleaseSlotsNoLongerDying(int count)
     {
         for (int slot = 0; slot < MaxTracked; slot++)
         {
-            if (this._slotIds[slot] == 0UL)
+            if (_fallen[slot].Id != 0UL && !this.IsListed(_fallen[slot].Id, count))
             {
-                continue;
-            }
-
-            if (!this.IsListed(this._slotIds[slot], count))
-            {
-                this._slotIds[slot] = 0UL;
+                _fallen[slot] = default;
             }
         }
     }
@@ -140,7 +318,7 @@ internal sealed class DyingMonsterPresenter
     {
         for (int i = 0; i < count; i++)
         {
-            if (this._scratch[i].Entity.NetworkId == networkId)
+            if (_scratch[i].Entity.NetworkId == networkId)
             {
                 return true;
             }
@@ -153,7 +331,7 @@ internal sealed class DyingMonsterPresenter
     {
         for (int slot = 0; slot < MaxTracked; slot++)
         {
-            if (this._slotIds[slot] == networkId)
+            if (_fallen[slot].Id == networkId)
             {
                 return slot;
             }
@@ -162,16 +340,22 @@ internal sealed class DyingMonsterPresenter
         return -1;
     }
 
-    private int FreeSlot()
-    {
-        for (int slot = 0; slot < MaxTracked; slot++)
-        {
-            if (this._slotIds[slot] == 0UL)
-            {
-                return slot;
-            }
-        }
+    private int FreeSlot() => this.FindSlot(0UL);
 
-        return -1;
+    // What is taken once when a death starts, and the clock of it.
+    private struct Fallen
+    {
+        public ulong Id;
+        public CompiledVectorRig? Rig;
+        public MonsterDeathStyle Style;
+        public MonsterDeathTimeline Timeline;
+        public FallenPose Pose;
+        public ActorFooting Footing;
+        public VisualEquipmentLoadout Loadout;
+        public CompiledItemVectorArt? Weapon;
+        public Vector2 Blow;
+        public float Wait;
+        public float Seconds;
+        public bool Landed;
     }
 }

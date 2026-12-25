@@ -260,9 +260,11 @@ internal static class BossShowcaseSheet
 
             case 6:
                 {
-                    (float flash, float scaleY, float tilt, float opacity) = MonsterDeathPose.Sample(0.45f);
+                    MonsterDeathTimeline timeline = MonsterDeathTimeline.For(MonsterRank.Boss, low: false);
+                    MonsterDeathFrame fallen = MonsterDeathPose.Sample(timeline.FadeSeconds, rig.DeathStyle, in timeline, reduceMotion: false);
                     VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, "idle", 0.3f, isNormalized: false, targetHeightOverride: height,
-                        hitFlash: flash, opacity: opacity, squashY: scaleY, tilt: tilt);
+                        opacity: fallen.Opacity, squashY: fallen.Scale.Y, tilt: fallen.TiltRadians,
+                        extraStretch: new Vector2(fallen.Scale.X, 1f));
                     break;
                 }
 
