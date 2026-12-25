@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
@@ -96,6 +98,47 @@ public sealed class StructureFootTests
         }
 
         checkedKinds.Should().BeGreaterThan(20);
+    }
+
+    [Fact]
+    public void Neighbour_slabs_of_one_patch_share_a_hue()
+    {
+        Dictionary<(int, int, int), List<PavingBaker.Slab>> patches = [];
+        HashSet<PavingBaker.Slab> slabs = [];
+        for (int cy = 0; cy < 160; cy++)
+        {
+            for (int cx = 2; cx < 162; cx++)
+            {
+                _ = slabs.Add(PavingBaker.SlabAt(cx, cy));
+            }
+        }
+
+        // Blocks at the sides of the field are cut: only whole ones are read.
+        foreach (PavingBaker.Slab slab in slabs)
+        {
+            if (slab.BlockX > 1 && slab.BlockX < 39)
+            {
+                (int, int, int) patch = (slab.BlockX, slab.BlockY, slab.Patch);
+                if (!patches.TryGetValue(patch, out List<PavingBaker.Slab>? members))
+                {
+                    patches.Add(patch, members = []);
+                }
+
+                members.Add(slab);
+            }
+        }
+
+        foreach (List<PavingBaker.Slab> members in patches.Values)
+        {
+            members.Count.Should().BeInRange(4, 7);
+            members.Select(slab => slab.Hue).Distinct().Should().ContainSingle();
+        }
+
+        patches.Values.Select(members => members[0].Hue).Distinct().Should().BeEquivalentTo([0, 1, 2]);
+
+        // One group of worn slabs to about forty slabs.
+        int worn = slabs.Count(slab => slab.Worn);
+        (worn / (float)slabs.Count).Should().BeInRange(3f / 60f, 3f / 30f);
     }
 
     [Fact]
