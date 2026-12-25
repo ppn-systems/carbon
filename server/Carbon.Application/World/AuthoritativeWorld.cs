@@ -224,6 +224,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly PlayerRegistry _players = new();
 
+    private readonly WorldBounds _bounds;
+
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
     private readonly GroundLootService _groundLoot;
@@ -939,6 +941,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _tables, _enchantHooks, archetypeByMonsterId, _needs, _players, _progressionService, _statusEffects, _monsterHits,
             _stamina, _chunkWorld, _propRegrowth, _codexMetadata, _creatureCatalog);
         _worldBoss.PrepareSites();
+        _bounds = new WorldBounds(_players, _simulation, this.TileSize);
     }
 
     /// <summary>Gets the world zone identifier (ADR-050).</summary>
