@@ -96,8 +96,9 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
     private HudUiState Hud => _scene.HudState;
 
-    private MenuFlow BuildFlow(GameAudio? audio = null) => new MenuFlowBuilder
+    private MenuFlow BuildFlow(GameAudio? audio = null, PlayerFiles? files = null) => new MenuFlowBuilder
     {
+        Files = files ?? PlayerFiles.InMemory(),
         Session = _fake,
         Options = new DesktopOptions { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty },
         Camera = _camera,
