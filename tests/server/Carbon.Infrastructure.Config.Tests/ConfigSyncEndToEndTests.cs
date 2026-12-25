@@ -7,6 +7,7 @@ using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Abstractions.Configuration;
 using Carbon.Contracts.Config.S2C;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

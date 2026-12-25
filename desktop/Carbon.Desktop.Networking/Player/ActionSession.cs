@@ -192,11 +192,13 @@ internal sealed class ActionSession
 
         byte slot = _inventory.SelectedSlot;
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
-        if (archetype is { Category: ItemCategory.Consumable } potion && IsDrink(potion) && ItemUseRules.WaitsForPotionCooldown(_items, _foods, potion.Id))
+        // The wait starts with the send: the server's word of it comes only with the next stats.
+        float wait = archetype is null ? 0f : ItemUseRules.WaitAfter(_items, _foods, archetype.Id);
+        if (wait > 0f)
         {
             lock (_world.Gate)
             {
-                _local.SkillCooldowns[ItemUseRules.PotionWaitId] = ConsumableCooldown.PotionSeconds;
+                _local.SkillCooldowns[ItemUseRules.PotionWaitId] = wait;
             }
         }
 
@@ -266,7 +268,7 @@ internal sealed class ActionSession
         float actionLock;
         lock (_world.Gate)
         {
-            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, _local.RaceId, 1, _local.Progression.UnlockedSkillMask);
+            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, _local.RaceId, _local.Progression.UnlockedSkillMask);
             rank = _local.Progression.GetSkillRank(skillId);
             currentMana = _local.Mana;
             maxMana = _local.MaxMana;
@@ -459,10 +461,6 @@ internal sealed class ActionSession
                 ItemUseRules.WaitsForPotionCooldown(_items, _foods, _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId);
         }
     }
-
-    private static bool IsDrink(ItemArchetype item) =>
-        item.HealHealth > 0f || item.RestoreMana > 0f || item.RestoreStamina > 0f ||
-        !string.IsNullOrEmpty(item.GrantsStatusEffect) || item.CleansesStatusEffects.Count > 0;
 
     private bool IsActionLocked()
     {

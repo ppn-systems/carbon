@@ -75,7 +75,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         ComponentPool<MonsterComponent> pool = entities.GetPool<MonsterComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         ReadOnlySpan<MonsterComponent> monsters = pool.AsSpan();
-        IWorldPhysics2D? physics = world.WorldPhysics ?? world.ObstacleGrid;
+        IWorldPhysics2D? physics = world.WorldPhysics;
         Span<Entity> slotScratch = stackalloc Entity[MaxSlotNeighbors];
         EntityAttachmentStore<StatusEffectBuffer> statusStore = entities.GetAttachmentStore<StatusEffectBuffer>();
 

@@ -54,7 +54,7 @@ internal sealed class MenuTextField
         }
     }
 
-    public string Label { get; }
+    public string Label { get; set; }
 
     public string Placeholder { get; set; }
 

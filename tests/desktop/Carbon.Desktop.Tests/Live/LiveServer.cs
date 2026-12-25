@@ -32,7 +32,7 @@ namespace Carbon.Desktop.Tests.Live;
 
 /// <summary>
 /// The server as <c>Carbon.Host</c> composes it for two players (worlds, chat, friends and guilds, parties, mail,
-/// auction), listening on a loopback port over a temporary database.
+/// auction, password change), listening on a loopback port over a temporary database.
 /// </summary>
 internal sealed class LiveServer : IAsyncDisposable
 {
@@ -40,6 +40,7 @@ internal sealed class LiveServer : IAsyncDisposable
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-live-{Guid.NewGuid():N}.db");
     private PersistenceStores _stores = null!;
+    private readonly PasswordHashGate _hashGate = new();
     private AuthService _auth = null!;
     private SocialService _social = null!;
     private NetworkApplication _app = null!;
@@ -80,6 +81,7 @@ internal sealed class LiveServer : IAsyncDisposable
         await _social.FlushAllAsync().ConfigureAwait(true);
         _social.Dispose();
         _auth.Dispose();
+        _hashGate.Dispose();
         _stores.Dispose();
         SqliteConnection.ClearAllPools();
         if (File.Exists(_dbPath))
@@ -193,10 +195,15 @@ internal sealed class LiveServer : IAsyncDisposable
         this.Worlds.Presence = new PlayerPresenceFanout(chat, _social, party);
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
-        _auth = new AuthService(_stores.Accounts, _stores.Characters, new Pbkdf2PasswordHasher());
+        Pbkdf2PasswordHasher hasher = new();
+        LoginAttemptGate attempts = new(new LoginRateLimiter(), TimeProvider.System);
+        _auth = new AuthService(
+            _stores.Accounts, _stores.Characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
+        PasswordChangeService passwords = new(
+            _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
         _app = Startup.Build(
             options, _auth, this.Worlds, transports, NullLogger.Instance, config,
-            chat: chat, social: _social, commandRoster: chat, auction: auction, party: party, mail: mail, probe: this.Sent);
+            chat: chat, social: _social, commandRoster: chat, auction: auction, party: party, mail: mail, passwords: passwords, probe: this.Sent);
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }
 }

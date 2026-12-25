@@ -279,7 +279,6 @@ internal sealed class MovementSession
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
                 _gameData.Items.Rules,
                 progression,
-                ushort.MaxValue,
                 _inventory.Container,
                 _inventory.SelectedSlot,
                 _local.Progression,
@@ -290,6 +289,6 @@ internal sealed class MovementSession
         }
 
         moveSpeedMultiplier = 1f;
-        manaRegenPerSecond = 6f;
+        manaRegenPerSecond = 0f; // no progression synced yet: the server's next word sets the bar
     }
 }

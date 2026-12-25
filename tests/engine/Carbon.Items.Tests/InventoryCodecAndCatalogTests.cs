@@ -9,6 +9,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Catalog.Tools;
@@ -29,7 +30,7 @@ public sealed class InventoryCodecAndCatalogTests
     {
         InventoryContainer source = new(27);
         StarterGameCatalog.GrantStarterLoadout(source);
-        source.SetSlot(12, new ItemSlot(StarterGameCatalog.ManaCrystal, 17));
+        source.SetSlot(12, new ItemSlot(TestItemIds.ManaCrystal, 17));
 
         byte[] encoded = InventoryBinaryCodec.Serialize(source);
         encoded.Length.Should().BeGreaterThan(5);
@@ -39,7 +40,7 @@ public sealed class InventoryCodecAndCatalogTests
         restored.OccupiedSlotCount.Should().Be(source.OccupiedSlotCount);
         restored.GetSlot(0).ItemId.Should().Be(StarterGameCatalog.WoodAxe);
         restored.GetSlot(2).ItemId.Should().Be(StarterGameCatalog.IronSword);
-        restored.GetSlot(12).ItemId.Should().Be(StarterGameCatalog.ManaCrystal);
+        restored.GetSlot(12).ItemId.Should().Be(TestItemIds.ManaCrystal);
         restored.GetSlot(12).Quantity.Should().Be(17);
 
         InventoryBinaryCodec.TryDeserializeInto([], restored).Should().BeFalse();
@@ -111,9 +112,9 @@ public sealed class InventoryCodecAndCatalogTests
         inv.SetSlot(10, new ItemSlot(StarterGameCatalog.WoodLog, 5));
 
         ItemSlot logSlot = inv.GetSlot(10);
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot, 99).Should().BeFalse();
+        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 99).Should().BeTrue();
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.IronHelmet);
 
         ItemSlot helmet = inv.GetSlot(PlayerInventoryLayout.HeadSlot);
@@ -121,7 +122,7 @@ public sealed class InventoryCodecAndCatalogTests
         ItemEnhancementPolicy.GetUpgradeLevel(in upgraded).Should().Be(5);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, in upgraded);
 
-        DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, 8, inv, byte.MaxValue, null);
+        DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, inv, byte.MaxValue, null);
         stats.Defense.Should().BeGreaterThan(10f);
         stats.MaxHealth.Should().BeGreaterThan(s_progression.BaseStats.MaxHealth);
         stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana, "level-ups grant attribute points rather than automatic mana");
@@ -129,7 +130,7 @@ public sealed class InventoryCodecAndCatalogTests
 
         ItemEnhancementPolicy.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
         step!.FromLevel.Should().Be(5);
-        step.MaterialSpan.ToArray().Should().Contain(m => m.ItemId == StarterGameCatalog.IronIngot && m.Quantity > 0, "a tier-2 item spends iron ingots");
+        step.MaterialSpan.ToArray().Should().Contain(m => m.ItemId == TestItemIds.IronIngot && m.Quantity > 0, "a tier-2 item spends iron ingots");
         step.SuccessPermille.Should().BeInRange(1, EnhancementTable.WeightTotal);
     }
 
@@ -218,8 +219,8 @@ public sealed class InventoryCodecAndCatalogTests
         mageBag.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.LeatherCap);
         mageBag.GetSlot(PlayerInventoryLayout.ChestSlot).ItemId.Should().Be(StarterGameCatalog.LeatherTunic);
         mageBag.GetSlot(PlayerInventoryLayout.FeetSlot).ItemId.Should().Be(StarterGameCatalog.LeatherBoots);
-        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(s_rules, s_progression, 1, mageBag, byte.MaxValue, null);
-        DerivedCharacterStats staffStats = CharacterStatCalculator.Compute(s_rules, s_progression, 1, mageBag, 2, null);
+        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, byte.MaxValue, null);
+        DerivedCharacterStats staffStats = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, 2, null);
         staffStats.MaxMana.Should().BeGreaterThan(baseStats.MaxMana);
 
         ItemSlot bowSlot = rangerBag.GetSlot(2);
@@ -229,21 +230,11 @@ public sealed class InventoryCodecAndCatalogTests
         archer.AttackRange.Should().BeGreaterThan(200f);
         archer.ProjectileSpeed.Should().BeGreaterThan(0f);
 
-        // Progression codec, SP cap, SkillCatalog, Capabilities flags, and bag crafting guards
-        CharacterProgressionState zeroPts = new();
-        CharacterProgressionPolicy.GetUnspentSkillPoints(1, zeroPts).Should().Be(1);
-        CharacterProgressionPolicy.GetUnspentSkillPoints(5, zeroPts).Should().Be(5);
-        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(20).Should().Be(20);
-        CharacterProgressionPolicy.GetTotalSkillPointsForLevel(99).Should().Be(99);
-        CharacterProgressionPolicy.GetTotalSkillPointsForLevel((ushort)(SkillCatalog.TotalUpgradeCost + 10)).Should().Be((ushort)SkillCatalog.TotalUpgradeCost);
-        CharacterProgressionPolicy.GetUpgradeCost(0).Should().Be(0, "rank 0->1 requires a skill scroll");
-        CharacterProgressionPolicy.GetUpgradeCost(1).Should().Be(1);
-        CharacterProgressionPolicy.GetUpgradeCost(2).Should().Be(2);
-        CharacterProgressionPolicy.GetUpgradeCost(3).Should().Be(3);
-        CharacterProgressionPolicy.GetUpgradeCost(4).Should().Be(5);
-        CharacterProgressionPolicy.TryGetSkillSpec(99, 1, out _).Should().BeFalse();
-        CharacterProgressionPolicy.TryGetSkillSpec(SkillCatalog.WhirlwindId, 1, out SkillSpec r1).Should().BeTrue();
-        CharacterProgressionPolicy.TryGetSkillSpec(SkillCatalog.WhirlwindId, 3, out SkillSpec r3).Should().BeTrue();
+        // Progression codec, SkillCatalog, Capabilities flags, and bag crafting guards
+        SkillCatalog.Skills.TryGet(99, out _).Should().BeFalse();
+        SkillDefinition whirlwind = SkillCatalog.Skills.GetRequired(SkillCatalog.WhirlwindId);
+        SkillSpec r1 = whirlwind.EvaluateRank(1);
+        SkillSpec r3 = whirlwind.EvaluateRank(3);
         r3.DamageMultiplier.Should().BeGreaterThan(r1.DamageMultiplier);
 
         CharacterProgressionState allocated = new();
@@ -252,7 +243,7 @@ public sealed class InventoryCodecAndCatalogTests
         allocated.SetAttribute(PrimaryAttributeId.Attack, 4);
         allocated.SetAttribute(PrimaryAttributeId.Defense, 2);
         allocated.SetSkillRank(SkillCatalog.WhirlwindId, 2);
-        allocated.SetSkillRank(SkillCatalog.ArcaneNovaId, 1);
+        allocated.SetSkillRank(TestSkillIds.ArcaneNovaId, 1);
 
         byte[] encodedProg = CharacterProgressionBinaryCodec.Serialize(allocated);
         CharacterProgressionState decodedProg = new();
@@ -260,40 +251,40 @@ public sealed class InventoryCodecAndCatalogTests
         decodedProg.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(3U);
         decodedProg.GetAttribute(PrimaryAttributeId.Attack).Should().Be(4U);
         decodedProg.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(2);
-        decodedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
+        decodedProg.GetSkillRank(TestSkillIds.ArcaneNovaId).Should().Be(1);
         CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.WhirlwindId).Should().BeTrue();
-        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
+        CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, TestSkillIds.ArcaneNovaId).Should().BeTrue();
         CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.VitalSurgeId).Should().BeFalse();
 
-        DerivedCharacterStats boosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, allocated);
-        DerivedCharacterStats unboosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, null);
+        DerivedCharacterStats boosted = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, 2, allocated);
+        DerivedCharacterStats unboosted = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, 2, null);
         boosted.MaxHealth.Should().BeGreaterThan(unboosted.MaxHealth);
         boosted.MaxMana.Should().BeGreaterThan(unboosted.MaxMana);
         boosted.AttackMultiplier.Should().BeGreaterThan(unboosted.AttackMultiplier);
         boosted.Defense.Should().BeGreaterThan(unboosted.Defense);
 
-        s_rules.Items.TryGet(StarterGameCatalog.RoastMeat, out _).Should().BeTrue();
-        s_rules.Items.TryGet(StarterGameCatalog.ArcanePie, out _).Should().BeTrue();
-        s_rules.Items.TryGet(StarterGameCatalog.DemonCleaver, out _).Should().BeTrue();
-        s_rules.Items.TryGet(StarterGameCatalog.ShamanStaff, out ItemArchetype? shamanStaff).Should().BeTrue();
+        s_rules.Items.TryGet(TestItemIds.RoastMeat, out _).Should().BeTrue();
+        s_rules.Items.TryGet(TestItemIds.ArcanePie, out _).Should().BeTrue();
+        s_rules.Items.TryGet(TestItemIds.DemonCleaver, out _).Should().BeTrue();
+        s_rules.Items.TryGet(TestItemIds.ShamanStaff, out ItemArchetype? shamanStaff).Should().BeTrue();
         shamanStaff!.Capabilities.HasFlag(ToolCapabilities.MagicFocus).Should().BeTrue();
-        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
-        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.VillageGuard).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
-        WorldActorCatalog.GetNpcSpec(WorldActorCatalog.ShrineKeeper).Capabilities.HasFlag(NpcCapabilities.Shrine).Should().BeTrue();
+        NpcCatalog.Embedded.GetSpec(WorldActorCatalog.MasterBlacksmith).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
+        NpcCatalog.Embedded.GetSpec(WorldActorCatalog.VillageGuard).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
+        NpcCatalog.Embedded.GetSpec(WorldActorCatalog.ShrineKeeper).Capabilities.HasFlag(NpcCapabilities.Shrine).Should().BeTrue();
         WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.OrcShaman).ProjectileSpeed.Should().BeGreaterThan(0f);
         WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.CrimsonDemon).BaseAttackDamage.Should().BeGreaterThan(25f);
 
         // Crafting in the bag must NOT consume equipped armor (36..39) or forge-enhanced (+1+) ingredients
         s_rules.Recipes.TryGet(15, out CraftingRecipe? ironHelmRecipe).Should().BeTrue();
         InventoryContainer craftGuardBag = new(PlayerInventoryLayout.TotalCapacity);
-        craftGuardBag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronOre, 5, 0UL, 0f, UpgradeLevel: 1));
+        craftGuardBag.SetSlot(0, new ItemSlot(TestItemIds.IronOre, 5, 0UL, 0f, UpgradeLevel: 1));
         CraftInBag(craftGuardBag, ironHelmRecipe!, 1).Should().BeFalse();
     }
 
     [Fact]
     public void All_BuildHammers_Are_Craftable_And_Monster_Drops_Are_Valid_Items()
     {
-        uint[] hammers = [StarterGameCatalog.WoodHammer, StarterGameCatalog.IronHammer, StarterGameCatalog.CrystalHammer];
+        uint[] hammers = [StarterGameCatalog.WoodHammer, TestItemIds.IronHammer, TestItemIds.CrystalHammer];
         for (int i = 0; i < hammers.Length; i++)
         {
             uint hammerId = hammers[i];

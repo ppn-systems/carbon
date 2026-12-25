@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Building;
 using Carbon.Simulation.World;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Application.World.Combat;
@@ -41,11 +42,26 @@ internal sealed class TileReach
         _tileSize = tileSize;
     }
 
-    /// <summary>Gets the player when alive and the tile is in reach and sight; otherwise says why not.</summary>
+    /// <summary>Gets <c>structures.json</c>'s <c>placementReachTiles</c> (audit DUP-1).</summary>
+    public float PlacementReachTiles => _construction.Catalog.Rules.PlacementReachTiles;
+
+    private ThingReach BuildReach => new(this.PlacementReachTiles, ReachMeasure.ToTileCentre);
+
+    /// <summary>Gets the player when alive and the tile is in build reach and sight; otherwise says why not.</summary>
     public bool TryResolveAlivePlayer(
         ulong connectionId,
         int tileX,
         int tileY,
+        [NotNullWhen(true)] out PlayerState? state,
+        out WorldMutationOutcome failure) =>
+        this.TryResolveAlivePlayer(connectionId, tileX, tileY, this.BuildReach, out state, out failure);
+
+    /// <summary>Gets the player when alive and the tile is within <paramref name="reach"/> and in sight; otherwise says why not.</summary>
+    public bool TryResolveAlivePlayer(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        ThingReach reach,
         [NotNullWhen(true)] out PlayerState? state,
         out WorldMutationOutcome failure)
     {
@@ -55,7 +71,7 @@ internal sealed class TileReach
             return false;
         }
 
-        if (!this.IsInSight(state.Entity, tileX, tileY))
+        if (!this.IsWithin(state.Entity, tileX, tileY, reach) || !this.HasLineOfSight(state.Entity, tileX, tileY))
         {
             failure = new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             return false;
@@ -71,18 +87,11 @@ internal sealed class TileReach
         this.HasLineOfSight(entity, tileX, tileY);
 
     /// <summary>Gets whether the tile is within the build reach.</summary>
-    public bool IsWithinRange(Entity entity, int tileX, int tileY)
-    {
-        if (!_simulation.Entities.IsAlive(entity) || !_simulation.Entities.HasTransform(entity))
-        {
-            return false;
-        }
+    public bool IsWithinRange(Entity entity, int tileX, int tileY) => this.IsWithin(entity, tileX, tileY, this.BuildReach);
 
-        Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-        Vector2 tileCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        float maxDist = _construction.Catalog.Rules.PlacementReachTiles * _tileSize; // structures.json (audit DUP-1)
-        return Vector2.DistanceSquared(pos, tileCenter) <= (maxDist * maxDist);
-    }
+    private bool IsWithin(Entity entity, int tileX, int tileY, ThingReach reach) =>
+        _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
+        reach.Covers(_simulation.Entities.GetTransform(entity).Position, _tileSize, tileX, tileY);
 
     // The line of sight a melee hit needs (CombatService.HasLineOfSight, one definition), to the nearest point of the
     // tile: a prop on a solid tile cannot block the ray to itself.

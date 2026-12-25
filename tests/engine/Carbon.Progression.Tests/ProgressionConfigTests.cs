@@ -199,6 +199,16 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
+    public void ComputeStats_ManaRegen_CountsAShareOfMaximumMana()
+    {
+        GearStatBonus gear = new(MaxHealth: 0f, MaxMana: 100f, Defense: 0f, CritChance: 0f);
+        DerivedCharacterStats stats = s_config.ComputeStats(null, in gear);
+        StatBlock b = s_config.BaseStats;
+
+        stats.ManaRegenPerSecond.Should().BeApproximately(b.ManaRegen + ((b.MaxMana + 100f) * 0.015f), 1e-4f);
+    }
+
+    [Fact]
     public void ComputeStats_Gear_AddsArmorDefenseAndPartToMagicResist()
     {
         GearStatBonus gear = new(MaxHealth: 40f, MaxMana: 10f, Defense: 20f, CritChance: 0.2f);
@@ -300,8 +310,8 @@ public sealed class ProgressionConfigTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, new ItemSlot(StarterGameCatalog.IronHelmet, 1, 0UL, 220f));
 
-        DerivedCharacterStats bare = CharacterStatCalculator.Compute(rules, s_config, 8, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null);
-        DerivedCharacterStats geared = CharacterStatCalculator.Compute(rules, s_config, 8, inv, byte.MaxValue, null);
+        DerivedCharacterStats bare = CharacterStatCalculator.Compute(rules, s_config, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null);
+        DerivedCharacterStats geared = CharacterStatCalculator.Compute(rules, s_config, inv, byte.MaxValue, null);
 
         (geared.Defense - bare.Defense).Should().BeApproximately(rules.GetArmorDefense(StarterGameCatalog.IronHelmet), 1e-3f);
     }
@@ -313,7 +323,7 @@ public sealed class ProgressionConfigTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(PlayerInventoryLayout.Accessory1Slot, new ItemSlot(StarterGameCatalog.IronHelmet, 1, 0UL, 220f));
 
-        GearStatBonus gear = CharacterStatCalculator.SumGear(rules, inv, byte.MaxValue, 99);
+        GearStatBonus gear = CharacterStatCalculator.SumGear(rules, inv, byte.MaxValue);
 
         gear.Defense.Should().BeApproximately(rules.GetArmorDefense(StarterGameCatalog.IronHelmet), 1e-3f, "slots 40..41 (accessories) add their item stats");
     }

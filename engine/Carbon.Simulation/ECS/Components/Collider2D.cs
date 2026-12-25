@@ -30,13 +30,4 @@ public readonly record struct Collider2D(
     /// <returns>A new <see cref="Collider2D"/> component.</returns>
     public static Collider2D CreateCircle(float radius, bool isTrigger = false) =>
         new(ColliderKind.Circle, Radius: radius, IsTrigger: isTrigger);
-
-    /// <summary>
-    /// Creates an AABB collider component.
-    /// </summary>
-    /// <param name="box">AABB bounds.</param>
-    /// <param name="isTrigger">Whether trigger-only.</param>
-    /// <returns>A new <see cref="Collider2D"/> component.</returns>
-    public static Collider2D CreateAabb(in Aabb2D box, bool isTrigger = false) =>
-        new(ColliderKind.Aabb, Box: box, IsTrigger: isTrigger);
 }

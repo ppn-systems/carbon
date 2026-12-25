@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Nalix.Abstractions.Primitives;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -103,5 +104,37 @@ public sealed class PostgresAccountStore : IAccountStore
 
         int affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         return affected == 1;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Bytes32 hash, byte[] salt, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(expectedSalt);
+        ArgumentNullException.ThrowIfNull(salt);
+
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        NpgsqlTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+
+        NpgsqlCommand update = new(PersistenceStoreSql.AccountSetPasswordSql, conn, tx);
+        await using ConfiguredAsyncDisposable updateScope = update.ConfigureAwait(false);
+        _ = update.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = accountId });
+        _ = update.Parameters.Add(new NpgsqlParameter("hash", NpgsqlDbType.Bytea) { Value = PasswordHashColumn.Write(hash) });
+        _ = update.Parameters.Add(new NpgsqlParameter("salt", NpgsqlDbType.Bytea) { Value = salt });
+        _ = update.Parameters.Add(new NpgsqlParameter("expected", NpgsqlDbType.Bytea) { Value = expectedSalt });
+        if (await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+        {
+            return false;
+        }
+
+        NpgsqlCommand revoke = new(PersistenceStoreSql.RememberTokenRevokeAccountSql, conn, tx);
+        await using ConfiguredAsyncDisposable revokeScope = revoke.ConfigureAwait(false);
+        _ = revoke.Parameters.Add(new NpgsqlParameter("account", NpgsqlDbType.Uuid) { Value = accountId });
+        _ = await revoke.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return true;
     }
 }

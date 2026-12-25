@@ -25,6 +25,14 @@ public interface IRememberTokenStore
     /// <returns>The stored token, expired or not.</returns>
     Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default);
 
+    /// <summary>
+    /// Gets whether the database still holds the token, past any cache: a password change revokes tokens in its own
+    /// transaction (ADR-127 D4), which a cache learns of only afterwards.
+    /// </summary>
+    /// <param name="tokenHash">SHA-256 of the token.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default);
+
     /// <summary>Deletes a token by its hash; deleting a missing token is not an error.</summary>
     /// <param name="tokenHash">SHA-256 of the token.</param>
     /// <param name="ct">Cancellation token.</param>

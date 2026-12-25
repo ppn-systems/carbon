@@ -24,6 +24,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -343,9 +344,9 @@ public sealed class UnderwaterViewTests
 
             // Assign skills to sparse high indices (slot 2 and slot 7) -> compacts to 2 visible slots above Level/HP/MP.
             fake.Inner.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
-            fake.Inner.GetSkillRank(SkillCatalog.IronAegisId).Returns((byte)1);
+            fake.Inner.GetSkillRank(TestSkillIds.IronAegisId).Returns((byte)1);
             fake.EquippedSkills[2] = SkillCatalog.WhirlwindId;
-            fake.EquippedSkills[7] = SkillCatalog.IronAegisId;
+            fake.EquippedSkills[7] = TestSkillIds.IronAegisId;
 
             RectangleF frame2 = HudBarLayout.GetSkillBarFrameRect(1920, 1080, 2);
             frame2.X.Should().BeApproximately(expectedX, 0.01f);
@@ -359,7 +360,7 @@ public sealed class UnderwaterViewTests
             widget.TryHitTestSkill(fake, new Vector2(vis0.X + (vis0.Width * 0.5f), vis0.Y + (vis0.Height * 0.5f)), 1920, 1080, out ushort id0).Should().BeTrue();
             id0.Should().Be(SkillCatalog.WhirlwindId);
             widget.TryHitTestSkill(fake, new Vector2(vis1.X + (vis1.Width * 0.5f), vis1.Y + (vis1.Height * 0.5f)), 1920, 1080, out ushort id1).Should().BeTrue();
-            id1.Should().Be(SkillCatalog.IronAegisId);
+            id1.Should().Be(TestSkillIds.IronAegisId);
             widget.TryHitTestSkill(fake, new Vector2(vis2.X + (vis2.Width * 0.5f), vis2.Y + (vis2.Height * 0.5f)), 1920, 1080, out _).Should().BeFalse("unassigned slots stay hidden");
         }
         finally
