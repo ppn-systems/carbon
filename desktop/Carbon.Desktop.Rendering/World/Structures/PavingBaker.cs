@@ -25,7 +25,7 @@ internal static class PavingBaker
     // The ring of warm stone around a waystone, in cells of half a tile from its centre, and how far a tile looks for one.
     private const float RingInner = 4f;
     private const float RingOuter = 5.6f;
-    private const int RingReachTiles = 4;
+    private const int RingScanTiles = 4;
 
     private static readonly ColorRgba[] s_hues =
     [
@@ -223,9 +223,9 @@ internal static class PavingBaker
     // The waystone near this tile, as the centre of its tile in cells.
     private static bool TryFindWaystone(ChunkWorld2D world, int wtx, int wty, out Vector2 centre)
     {
-        for (int dy = -RingReachTiles; dy <= RingReachTiles; dy++)
+        for (int dy = -RingScanTiles; dy <= RingScanTiles; dy++)
         {
-            for (int dx = -RingReachTiles; dx <= RingReachTiles; dx++)
+            for (int dx = -RingScanTiles; dx <= RingScanTiles; dx++)
             {
                 if (world.Buildings.TryGetStructure(wtx + dx, wty + dy, out StructureTile structure)
                     && structure.Type == StructureKind.Waystone)
