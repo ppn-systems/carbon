@@ -89,7 +89,7 @@ namespace Carbon.Application.World;
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
 public sealed partial class AuthoritativeWorld :
-    IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
+    IWaystoneWorldEndpoint, IBagLocks,
     IPlayerHitReactions, IPlayerDeeds, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
@@ -130,6 +130,7 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly Progression.PowerAwardService _power;
     private readonly EquipmentWearService _wear;
+    private readonly Persistence.CharacterChanges _changes;
 
     private readonly Actors.NpcReach _npcReach;
 
@@ -242,10 +243,6 @@ public sealed partial class AuthoritativeWorld :
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
     // What the features ask of the world.
-
-    void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
-
-    void ICharacterChanges.MarkExchanged(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
 
     void IPlayerHitReactions.OnHit(PlayerState state)
     {
@@ -384,7 +381,7 @@ public sealed partial class AuthoritativeWorld :
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!_traits.IsArena && !_traits.IsWar)
         {
-            _riftPayouts.PayLocked(_players, this, this, _chat, _outbound, _clock.CurrentTick);
+            _riftPayouts.PayLocked(_players, this, _changes, _chat, _outbound, _clock.CurrentTick);
         }
     }
 
@@ -1102,7 +1099,7 @@ public sealed partial class AuthoritativeWorld :
     /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
     private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
     {
-        public void MarkDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
+        public void MarkDirty(PlayerState state, bool inventoryChanged) => owner._changes.MarkDirty(state, inventoryChanged);
 
         public void MarkExchanged(PlayerState state) => owner._persistence.MarkExchanged(state.SourceCharacter.Id);
 
@@ -1491,8 +1488,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1) =>
         _questService.OnPlayerDeedLocked(state, deed, target, count);
-
-    private void RefreshQuestLocked(PlayerState state) => _questService.RefreshQuestLocked(state);
 
     // Construction reports no builder: the finished structure's owner is the player who did it.
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
