@@ -49,7 +49,7 @@ public sealed class PetWorldTests
         f.Hero.Pets[0].Species.Should().Be(101);
         f.Treats.Should().Be(9);
         f.World.Simulation.Entities.IsAlive(slime).Should().BeFalse();
-        f.World.GroundLoot.Count.Should().Be(0);
+        f.World.LyingLoot.Count.Should().Be(0);
         f.Hero.Power.Should().Be(power);
         f.Kills.Should().Be(0);
         f.Hero.Quest.Progress.Should().Be(1L, "the taming quest counts it");
@@ -232,7 +232,7 @@ public sealed class PetWorldTests
         f.Step(3 * TickRate);
 
         f.Treats.Should().Be(0);
-        f.World.GroundLoot.Count.Should().Be(1);
+        f.World.LyingLoot.Count.Should().Be(1);
     }
 
     [Fact]

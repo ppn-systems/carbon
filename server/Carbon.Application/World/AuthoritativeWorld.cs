@@ -186,7 +186,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly CombatService _combat;
 
-    private readonly PropHarvestService _props;
+    private readonly PropSwing _propSwing;
 
     private readonly VillageSiteBuilder _villageSites;
     private readonly VillagePopulation _villagePopulation;
@@ -226,6 +226,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
     private readonly GroundLootService _groundLoot;
+    private readonly GroundLootBook _lyingLoot;
 
     private readonly GroundLootPickupService _lootPickup;
 
@@ -364,13 +365,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _aggro = new MonsterAggro(_simulation, WorldLayers.Monster);
         Hosting.Late<AoiReplicator> replication = new();
         void StackChanged(ulong lootNetId) => replication.Value.QueueSpawnRefresh(lootNetId);
-        _groundLoot = new GroundLootService(
-            _simulation,
-            _tables,
-            _ids,
-            _clock,
-            StackChanged,
-            _players.GetNetworkIdOfCharacter);
+        _lyingLoot = new GroundLootBook(_simulation, _clock, StackChanged);
+        GroundLootWalkover walkover = new(_lyingLoot, _clock);
+        _groundLoot = new GroundLootService(_simulation, _tables, _ids, _clock, _lyingLoot, walkover);
         _construction = new ConstructionService(
             _chunkWorld,
             structures,
@@ -384,7 +381,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (pos, item) => _groundLoot.Spawn(pos, in item),
             buildRights.Table);
         _permissions = new BuildPermissionBook(buildRights);
-        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, _occupancy.IsFriendlyEntityOnTile, _occupancy.IsHostileNearDoor, this.TileSize);
+        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _lyingLoot, _flusher, _occupancy.IsFriendlyEntityOnTile, _occupancy.IsHostileNearDoor, this.TileSize);
         _codexMetadata.Rebuild(_creatureCatalog, dependencies.Economy);
         CodexTransferCache codexCache = dependencies.SharedCodexCache ?? new CodexTransferCache();
         _codexSender = new CodexSender(_gate, _outboundSink, _outbound, _codexMetadata);
@@ -466,9 +463,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
+        PropChangeNotice propNotice = new(_outbound, _area.AppendTileRecipients);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
-            _tables, _outbound, _flusher.MarkTileDirty, _area.AppendTileRecipients, _reach.IsWithinRange, _clock, _changes);
+            _tables, _outbound, _flusher.MarkTileDirty, propNotice, _reach.IsWithinRange, _clock, _changes);
         _gear = new WornGear(_progressionService, _simulation, _updates);
         _wear = new EquipmentWearService(_tables, _outbound, _changes, _gear);
         _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, _wear);
@@ -476,31 +474,33 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _mounts = new Mounts.MountService(
             _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, _wear, _chat);
         _vehicles = new PlayerVehicles(_boats, _mounts);
-        _props = new PropHarvestService(
-            _simulation,
-            _chunkWorld,
-            this.TileSize,
-            _propRegrowth.PropRegrowDelayTicksLocked,
+        PropSwingTarget swingTarget = new(_chunkWorld, this.TileSize, _reach.IsInSight);
+        PropStrikeService propStrikes = new(
+            new PropDamage(
+                _chunkWorld, () => _propRegrowth.Rules.Trees, _propRegrowth.PropRegrowDelayTicksLocked, _clock, this.TickRate,
+                _flusher.DirtyChunks),
             () => _propRegrowth.Rules.Trees,
             _tables,
-            this.TickRate,
-            _entropy,
-            _clock,
-            _groundLoot,
-            new StructureBlowService(_construction, _tables, _outbound),
-            _outbound,
-            _flusher.DirtyChunks,
-            _area.AppendTileRecipients,
-            _reach.IsInSight,
-            _wear.WearActiveTool,
-            (state, xp) =>
-            {
-                _power.Grant(state, xp);
-                _changes.MarkDirty(state, inventoryChanged: false);
-            })
-        {
-            Harvested = this.OnPropHarvestedLocked,
-        };
+            _wear,
+            new PropHarvestReward(
+                state =>
+                {
+                    _persistence.MarkDirty(state, inventoryChanged: false);
+                    _persistence.MarkExchanged(state.SourceCharacter.Id);
+                },
+                state => _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested),
+                (state, xp) =>
+                {
+                    _power.Grant(state, xp);
+                    _changes.MarkDirty(state, inventoryChanged: false);
+                }),
+            new PropYieldOnGround(
+                _tables, _entropy, _clock, _groundLoot, this.TileSize,
+                state => _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
+                    ? held.HarvestYieldMultiplier(_statusEffects.Catalog)
+                    : 1f));
+        _propSwing = new PropSwing(
+            _simulation, swingTarget, propStrikes, propNotice, _outbound, new StructureBlowService(_construction, _tables, _outbound));
         _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, _ids);
 
         _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
@@ -648,7 +648,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _skyhaven.Populate();
         }
         _petIdentities = new Pets.PetIdentities(_monsterIdByArchetype, _creatureCatalog, creatureContent.Pets);
-        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, _tables, this.TickRate, _petIdentities.TryResolve).Resolve);
+        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, new LootSpawnIdentity(_lyingLoot, _tables, _clock, _players.GetNetworkIdOfCharacter, this.TickRate), _projectiles, _tables, _petIdentities.TryResolve).Resolve);
         replication.Set(_replication);
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
@@ -818,16 +818,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _lootPickup = new GroundLootPickupService(
             _simulation,
-            _groundLoot,
-            _tables,
+            _lyingLoot,
+            walkover,
             _clock,
-            _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
             _reach.HasClearLine,
-            _codex.RecordItemDiscoveredLocked,
-            state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
-            _partyRewards,
-            this.MarkBagExchangedLocked);
+            new BagPickup(
+                _tables, _lyingLoot, _outbound, _changes,
+                state => _bagLocks.IsBagLocked(state.Session.ConnectionId), _codex.RecordItemDiscoveredLocked),
+            new WalletPickup(_lyingLoot, _outbound, _clock, _changes, _partyRewards.ShareGoldLocked));
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
@@ -840,7 +838,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             petBag, _simulation, _actorsByNetworkId, _entropy, _clock, _playerDeeds, _changes, _traits.IsArena);
         Pets.PetDistraction petDistraction = new(_simulation, livingMonsters, _worldBoss, _clock, this.TickRate);
         Pets.PetTraits petTraits = new(
-            new Pets.PetFetch(_groundLoot, _lootPickup, this.TileSize, DefaultEntityRadius),
+            new Pets.PetFetch(_lyingLoot, _lootPickup, _clock, this.TileSize, DefaultEntityRadius),
             new Pets.PetLookout(_simulation, livingMonsters, _chunkWorld, this.TileSize, WorldLayers.Monster),
             petDistraction, _clock, this.TickRate);
         _petSpawner = new Pets.PetSpawner(_simulation, _ids, _petIdentities, petDistraction, DefaultEntityRadius);
@@ -921,8 +919,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _power, _playerDeeds);
         _shrines = new Shrines.ShrineService(
             _players, _simulation, _chunkWorld, _reach, _statusEffects, _outbound, _clock, _changes, _time, state => _mounts.IsRidingLocked(state), this.TickRate);
-        _props.YieldMultiplier = state =>
-            _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) ? held.HarvestYieldMultiplier(_statusEffects.Catalog) : 1f;
         if (dependencies.ClosedArrivalGround)
         {
             _arrivalGround = new Hosting.ArrivalGround(
@@ -937,7 +933,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, _changes, _chests, _bagLocks), this.TileSize, this.TickRate,
             _traits.IsBuildingForbidden, _chunkWorld.Buildings);
         _harvest = new Props.PropHarvestCommandService(
-            _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound,
+            _gate, _chunkWorld, propStrikes, propNotice, _reach, _cooldowns, _stamina, _needs, _updates,
             _tables, _vehicles, this.TickRate, _traits.IsBuildingForbidden);
         _chunkDeltas = new Replication.ChunkDeltaServer(
             _gate, _players, _simulation, _chunkWorld, _villageSites, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
@@ -965,7 +961,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _combat,
             _projectiles,
-            _props,
+            swingTarget,
+            _propSwing,
             _inventory,
             _needs,
             _stamina,
@@ -1053,7 +1050,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         PlayerAttackStep playerAttacks = new(_players, _statusEffects, _actions);
         Rift.RiftPayoutStep riftPayouts = new(_traits, _riftPayouts, _players, _bagLocks, _changes, _chat, _outbound);
         Arenas.ArenaDispatch arenaDispatch = new(_arenas, _towerBests, _rift);
-        DespawnStep despawns = new(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
+        DespawnStep despawns = new(_simulation, _lyingLoot, _actorsByNetworkId, _projectiles);
         Monsters.MonsterWatch monsterWatch = new(_creatures, _replication, this.TileSize, _players, _simulation);
         HealthRegeneration regeneration = new(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
         PlayerObservationStep observation = new(
@@ -2107,16 +2104,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     // Reads the tuning on every call: a hot reload replaces it.
     private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
-
-    // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
-    private void OnPropHarvestedLocked(PlayerState state)
-    {
-        _persistence.MarkDirty(state, inventoryChanged: false);
-        _persistence.MarkExchanged(state.SourceCharacter.Id);
-        _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
-    }
-
-    private void MarkBagExchangedLocked(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
 
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
     private void OnBagExchangedWithChunkLocked(PlayerState state)

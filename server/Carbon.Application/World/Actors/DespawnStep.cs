@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Actors;
 /// <summary>Forgets what was known about the entities the simulation took away this tick. Call under the world lock.</summary>
 internal sealed class DespawnStep(
     WorldSimulation simulation,
-    GroundLootService groundLoot,
+    GroundLootBook groundLoot,
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     ProjectileService projectiles)
 {

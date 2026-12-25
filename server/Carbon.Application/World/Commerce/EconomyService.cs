@@ -158,7 +158,7 @@ internal sealed class EconomyService
     public void SpawnKillDrop(PlayerState owner, Vector2 position, in ItemSlot item)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        LootClaim claim = this.CreateKillClaim((_tables.Economy?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _clock.CurrentTick);
+        LootClaim claim = this.CreateKillClaim(_tables.GroundLoot, owner.Session, _clock.CurrentTick);
         _groundLoot.SpawnClaimed(position, in item, in claim);
     }
 

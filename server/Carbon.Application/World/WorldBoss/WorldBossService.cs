@@ -48,6 +48,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
 using Carbon.Application.World.WorldChat;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.WorldBoss;
 
@@ -112,7 +113,7 @@ internal sealed class WorldBossService
     private long _bossTurn = long.MinValue;
     private long _bossAppearUnix;
     private ulong _bossPhaseEndTick;
-    private int _bossSpecies;
+    private string _bossMonster = string.Empty;
     private ushort _bossArchetype;
 
     // The maximum last applied to the boss: the shares are measured against it, also after it is gone.
@@ -361,8 +362,7 @@ internal sealed class WorldBossService
         }
 
         _bossTurn = turn;
-        _bossSpecies = WorldBossRules.PickSpecies(_entropy.WorldBossKey, turn, table.Settings.Species.Count);
-        string monster = table.Settings.Species[_bossSpecies].Monster;
+        string monster = table.Settings.Species[WorldBossRules.PickSpecies(_entropy.WorldBossKey, turn, table.Settings.Species.Count)].Monster;
         if (!_creatureCatalog.TryGetIndex(monster, out ushort index) || !found)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
@@ -373,6 +373,8 @@ internal sealed class WorldBossService
             return;
         }
 
+        // The id, never the place in the list: the list may be reloaded before the turn is over.
+        _bossMonster = monster;
         _bossSpot = new Vector2((_bossSearchTile.X + 0.5f) * _tileSize, (_bossSearchTile.Y + 0.5f) * _tileSize);
         _bossArchetype = _creatureCatalog.GetDefinition(index).ArchetypeId;
         _bossAppearUnix = appear;
@@ -579,7 +581,7 @@ internal sealed class WorldBossService
     private void RaiseWorldBossLocked(WorldBossTable table)
     {
         WorldBossDocument settings = table.Settings;
-        ushort index = _creatureCatalog.GetIndex(settings.Species[_bossSpecies].Monster);
+        ushort index = _creatureCatalog.GetIndex(_bossMonster);
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
 
         Span<int> stages = stackalloc int[Math.Min(_players.Count, 512)];
@@ -778,7 +780,7 @@ internal sealed class WorldBossService
                     lock (this.BossClaims.Gate)
                     {
                         this.BossClaims.Claims.Add(new BossClaim(
-                            fighter.Key, _bossTurn, expires, _bossSpecies, _bossArchetype, _bossLevel, experience));
+                            fighter.Key, _bossTurn, expires, _bossMonster, _bossArchetype, _bossLevel, experience));
                     }
                 }
             }
@@ -795,7 +797,7 @@ internal sealed class WorldBossService
         _bossPhaseEndTick = _clock.CurrentTick + ((ulong)settings.ResultSeconds * _tickRate);
         _bossNotices.Add((
             outcome == WorldBossPhase.Defeated ? SystemNoticeKind.WorldBossDefeated : SystemNoticeKind.WorldBossEscaped,
-            [settings.Species[_bossSpecies].Monster]));
+            [_bossMonster]));
     }
 
     // Once per character and turn. A player who is in any world keeps the claim until one can pay; only an absent one runs
@@ -863,7 +865,7 @@ internal sealed class WorldBossService
     {
         DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick)
             .CreateRandom(GameplayDomain.WorldBoss, _clock.CurrentTick, state.Session.PlayerNetworkId);
-        WorldBossReward reward = table.Roll(claim.Species, stage, budget, economy.Prices, ref random);
+        WorldBossReward reward = table.Roll(claim.Monster, stage, budget, economy.Prices, ref random);
 
         ulong connectionId = state.Session.ConnectionId;
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
@@ -873,8 +875,8 @@ internal sealed class WorldBossService
         state.Inventory.Slots.CopyTo(before);
 
         Vector2 feet = _simulation.Entities.GetTransform(state.Entity).Position;
-        ulong lifetime = economy.Config.GroundLoot.LifetimeTicks(_tickRate);
-        LootClaim owner = new(claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
+        LootClaim owner = LootClaim.ForReward(
+            economy.Config.GroundLoot, claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick, _tickRate);
         this.GiveWorldBossItemLocked(ref draft, reward.MaterialId, reward.MaterialCount, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.SignatureId, reward.SignatureId == 0U ? 0 : 1, feet, in owner);
