@@ -429,7 +429,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => _changes.MarkDirty(state, inventoryChanged: true),
             // The reach is built further down, so this binds when it runs.
-            (from, to) => _reach!.HasClearLine(from, to, (int)MathF.Floor(to.X / this.TileSize), (int)MathF.Floor(to.Y / this.TileSize)),
+            (from, to) => _reach!.HasClearLine(from, to),
             _codex.RecordItemDiscoveredLocked,
             state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
             this.ShareGoldLocked,

@@ -89,6 +89,22 @@ public sealed class GroundLootWallTests
         (f.Hero.Inventory.CountItem(Loot) - before).Should().Be(taken);
     }
 
+    [Fact]
+    public void Order_ForAStackOnASolidTileBesideTheHero_TakesIt()
+    {
+        PetWorldFixture f = new();
+        (int x, int y) = TileOfHero(f);
+        f.MoveHero(CentreOf(x, y));
+        Wall(f, x + 1, y);
+        ulong loot = Drop(f, CentreOf(x + 1, y));
+        int before = f.Hero.Inventory.CountItem(Loot);
+
+        _ = f.World.EnqueuePickupLoot(PetWorldFixture.Conn, loot);
+        f.Step(1);
+
+        (f.Hero.Inventory.CountItem(Loot) - before).Should().Be(3);
+    }
+
     private static (int X, int Y) TileOfHero(PetWorldFixture f)
     {
         Vector2 at = f.Position(f.Hero.Entity);

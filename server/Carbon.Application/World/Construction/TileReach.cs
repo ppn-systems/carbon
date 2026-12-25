@@ -94,44 +94,51 @@ internal sealed class TileReach
         reach.Covers(_simulation.Entities.GetTransform(entity).Position, _tileSize, tileX, tileY);
 
     /// <summary>
-    /// Gets whether nothing hides <paramref name="point"/>, on the tile (<paramref name="tileX"/>,
-    /// <paramref name="tileY"/>), from <paramref name="from"/>: the line of sight a melee hit needs
-    /// (CombatService.HasLineOfSight, one definition). A prop on that tile cannot block the ray to itself.
+    /// Gets whether nothing hides what lies at <paramref name="point"/> from <paramref name="from"/>. What shares a tile with
+    /// something solid (a wall, a station, a stump) is seen when that tile is, as a chest or a door on it would be.
     /// </summary>
-    public bool HasClearLine(Vector2 from, Vector2 point, int tileX, int tileY)
+    public bool HasClearLine(Vector2 from, Vector2 point)
     {
+        if (_combat.HasLineOfSight(from, point))
+        {
+            return true;
+        }
+
+        int tileX = (int)MathF.Floor(point.X / _tileSize);
+        int tileY = (int)MathF.Floor(point.Y / _tileSize);
+        bool solid = _chunkWorld.Buildings.IsSolidAt(tileX, tileY) ||
+            (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);
+        return solid && this.HasClearLine(from, tileX, tileY);
+    }
+
+    private bool HasLineOfSight(Entity entity, int tileX, int tileY) =>
+        _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
+        this.HasClearLine(_simulation.Entities.GetTransform(entity).Position, tileX, tileY);
+
+    // The line of sight a melee hit needs (CombatService.HasLineOfSight, one definition), to the nearest point of the
+    // tile: a prop on a solid tile cannot block the ray to itself.
+    private bool HasClearLine(Vector2 pos, int tileX, int tileY)
+    {
+        Vector2 nearest = new(
+            Math.Clamp(pos.X, tileX * _tileSize, (tileX + 1) * _tileSize),
+            Math.Clamp(pos.Y, tileY * _tileSize, (tileY + 1) * _tileSize));
         if (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision)
         {
             Vector2 propCenter = prop.CollisionCenter;
             float clearRadius = prop.CollisionRadius + 1f;
-            if (Vector2.DistanceSquared(point, propCenter) < clearRadius * clearRadius)
+            if (Vector2.DistanceSquared(nearest, propCenter) < clearRadius * clearRadius)
             {
-                Vector2 fromProp = from - propCenter;
+                Vector2 fromProp = pos - propCenter;
                 float distFromProp = fromProp.Length();
                 if (distFromProp <= clearRadius)
                 {
                     return true;
                 }
 
-                point = propCenter + (fromProp / distFromProp * clearRadius);
+                nearest = propCenter + (fromProp / distFromProp * clearRadius);
             }
         }
 
-        return _combat.HasLineOfSight(from, point);
-    }
-
-    // The clear line to the nearest point of the tile.
-    private bool HasLineOfSight(Entity entity, int tileX, int tileY)
-    {
-        if (!_simulation.Entities.IsAlive(entity) || !_simulation.Entities.HasTransform(entity))
-        {
-            return false;
-        }
-
-        Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-        Vector2 nearest = new(
-            Math.Clamp(pos.X, tileX * _tileSize, (tileX + 1) * _tileSize),
-            Math.Clamp(pos.Y, tileY * _tileSize, (tileY + 1) * _tileSize));
-        return this.HasClearLine(pos, nearest, tileX, tileY);
+        return _combat.HasLineOfSight(pos, nearest);
     }
 }
