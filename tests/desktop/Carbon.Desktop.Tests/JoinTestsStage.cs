@@ -39,6 +39,7 @@ public abstract class JoinTestsStage : IDisposable
     private protected const string Host = "127.0.0.1";
     private protected const ushort Port = 57207;
 
+    private readonly ILocalizer _previous = GameText.Current;
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-join-stage-{Guid.NewGuid():N}");
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
@@ -99,7 +100,7 @@ public abstract class JoinTestsStage : IDisposable
             return;
         }
 
-        _ = GameText.Initialize("en");
+        GameText.Current = _previous;
         foreach (IDisposable owned in _owned)
         {
             owned.Dispose();

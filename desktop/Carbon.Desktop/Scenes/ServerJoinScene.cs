@@ -869,6 +869,6 @@ internal sealed class ServerJoinScene : MenuScene
         _form.ResetForMode(ServerJoinMode.EnteringWorld);
         _busy = true;
         this.SetStatus(string.Empty, isError: false);
-        _pendingEnterWorld = this.Flow.Hero.EnterAsync(_cts.Token);
+        _pendingEnterWorld = this.Flow.Hero.EnterAsync(_profileName, _cts.Token);
     }
 }
