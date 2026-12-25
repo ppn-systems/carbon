@@ -15,6 +15,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -106,7 +107,7 @@ public sealed class ConfigSyncLiveTests
 
                 // 3. Hot reload: the server pushes the new manifest and the client re-downloads only monsters.
                 TaskCompletionSource<ConfigCatalog> reloaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                clientA.GameConfigChanged += catalog =>
+                clientA.Feature<GameConfigSession>().Config.Changed += catalog =>
                 {
                     if (catalog.ManifestVersion == 2u)
                     {

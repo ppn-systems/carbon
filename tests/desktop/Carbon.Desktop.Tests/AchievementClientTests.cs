@@ -16,6 +16,7 @@ using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Progression.Achievements;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -29,7 +30,7 @@ public sealed class AchievementClientTests
     [Fact]
     public void Session_KeepsTitlesAsTheyChange_AndForgetsThemOnReset()
     {
-        AchievementSession session = new(static () => null);
+        AchievementSession session = new(Outbox.Offline);
 
         using (PlayerTitleSync all = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", "angler"] })
         {
@@ -50,7 +51,7 @@ public sealed class AchievementClientTests
     [Fact]
     public void Session_QueuesABannerOnlyForWhatWasJustEarned()
     {
-        AchievementSession session = new(static () => null);
+        AchievementSession session = new(Outbox.Offline);
         using (AchievementStatus status = new() { TitleId = "slayer", Counters = [1_000U], EarnedIds = ["kill_10", "kill_1000"] })
         {
             session.OnStatus(status);
