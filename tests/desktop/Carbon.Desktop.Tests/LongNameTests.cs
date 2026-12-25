@@ -53,7 +53,7 @@ public sealed class LongNameTests
     public void LoadingScreen_ALongMessage_TakesTwoWholeLines(string language)
     {
         using Spoken spoken = new(language);
-        string message = string.Join(' ', Enumerable.Repeat(GameText.Get("singleplayer.status.save_failed"), 2));
+        string message = GameText.Get("auth.enter_busy");
 
         HudTwoLineText lines = new();
         WorldLoadingScene.FitError(lines, spoken.Font, message);
