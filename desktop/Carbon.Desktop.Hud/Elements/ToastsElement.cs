@@ -23,6 +23,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     internal override void Step(in HudStep step)
     {
         (_training ??= new TrainingWatch(surface.Settings, this.Feed)).Step(step.World);
+        this.Feed.ReduceMotion = surface.Settings.ReduceMotion;
         this.Feed.Step(step.FrameDt);
     }
 
@@ -30,6 +31,12 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     {
         (float right, float top) = this.Anchor(f.World, f.ViewportWidth);
         this.Feed.DrawSkin(spriteBatch, f.Skin, f.Font, right, top);
+    }
+
+    internal override void DrawGeometry(in HudFrame f)
+    {
+        (float right, float top) = this.Anchor(f.World, f.ViewportWidth);
+        this.Feed.DrawGeometry(f.Geometry, f.Font, right, top);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
@@ -45,7 +52,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
         HudUiState state = surface.State;
         bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.LocalDeath) is not null;
         return covered
-            ? (viewportWidth - HudColumnLayout.CardMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.Inset))
+            ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.StripInset))
             : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
     }
 

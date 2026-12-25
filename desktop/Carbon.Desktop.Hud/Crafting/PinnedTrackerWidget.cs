@@ -7,9 +7,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
@@ -25,8 +25,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 {
-    private const float Width = HudColumnLayout.CardColumnWidth;
-    private const float MarginRight = 14f;
+    private const float Width = HudColumnLayout.ColumnWidth;
     private const float TextScale = 0.82f;
     private const float Padding = 6f;
     private const float LineHeight = 17f;
@@ -73,34 +72,33 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, float top)
     {
-        if (_count > 0)
+        if (_count == 0)
         {
-            skin.DrawCard(spriteBatch, this.Rect(viewportWidth, top), UiPalette.TextWarm, bodyAlpha: 218);
+            return;
         }
-    }
 
-    public void DrawGeometry(GeometryBatch batch, int viewportWidth, float top)
-    {
+        RectangleF card = this.Rect(viewportWidth, top);
+        HudPlate.Draw(spriteBatch, skin, in card);
         float y = top + Padding;
         for (int i = 0; i < _count; i++)
         {
             float height = HeightOf(_cards[i]);
-            batch.FillRectangle(new RectangleF(viewportWidth - Width - MarginRight + 3f, y, 3f, height - 4f), _cards[i].Ready ? UiPalette.ConfirmBorder : UiPalette.TextWarm);
+            skin.DrawFill(spriteBatch, new RectangleF(card.X, y, HudPlate.EdgeWidth, height - 4f), _cards[i].Ready ? HudCardColors.Good : HudCardColors.Brass);
             y += height;
         }
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, float top)
     {
-        float x = viewportWidth - Width - MarginRight + 14f;
-        float width = Width - 24f;
+        float x = this.Rect(viewportWidth, top).X + 10f;
+        float width = Width - 20f;
         float column = MathF.Floor(width * 0.5f);
         float y = top + Padding;
         ColorRgba outline = UiPalette.TextOutline;
         for (int i = 0; i < _count; i++)
         {
             Card card = _cards[i];
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), width, card.Ready ? UiPalette.ConfirmBorder : UiPalette.TextWarm, outline, TextScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), width, card.Ready ? HudCardColors.Good : HudCardColors.Brass, outline, TextScale);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Meta, new Vector2(x, y + LineHeight), width, UiPalette.TextMuted, outline, TextScale);
             for (int k = 0; k < card.IngredientCount; k++)
             {
@@ -112,7 +110,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         }
     }
 
-    private RectangleF Rect(int viewportWidth, float top) => new(viewportWidth - Width - MarginRight, top, Width, this.Height);
+    private RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, this.Height);
 
     private static float HeightOf(Card card) => ((2 + ((card.IngredientCount + 1) / 2)) * LineHeight) + 4f;
 

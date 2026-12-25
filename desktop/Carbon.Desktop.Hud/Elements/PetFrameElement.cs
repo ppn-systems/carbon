@@ -5,14 +5,14 @@ using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
 
-/// <summary>The active pet's frame at the top left (ADR-104), under the player target card while something is targeted.</summary>
-internal sealed class PetFrameElement(HudSurface surface, PlayerTargetElement targets, ToastFeedWidget toasts) : HudElementView
+/// <summary>The active pet's frame at the top left (ADR-104), at the foot of the left column.</summary>
+internal sealed class PetFrameElement(HudSurface surface, ToastFeedWidget toasts) : HudElementView
 {
     private readonly PetFrameWidget _widget = new();
 
     internal override HudElement Element => HudElement.PetFrame;
 
-    private float Top => PetFrameWidget.Top(targets.BottomOrTopMargin, surface.State.IsSingleplayer ? null : surface.State.Party);
+    private float Top => surface.LeftColumn.PetTop;
 
     internal override void Step(in HudStep step) => _widget.Step(step.World, toasts);
 
