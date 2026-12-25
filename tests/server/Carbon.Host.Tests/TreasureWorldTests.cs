@@ -14,6 +14,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Maps.Weather;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses;
 using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -266,6 +267,37 @@ public sealed class TreasureWorldTests
         f.GroundLootCount.Should().Be(0);
         f.Hero.Power.Should().Be(power);
         f.Hero.Wallet.Gold.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GuardsBledToDeathByNobody_AreBeaten_AndTheHuntIsWon()
+    {
+        Fixture f = new();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        Entity[] guards = [.. f.Hunt!.Guards];
+
+        foreach (Entity guard in guards)
+        {
+            _ = f.World.StatusRules.Attach(guard);
+            f.World.StatusRules.Apply(guard, "bleeding", StatusSource.None).Should().BeTrue();
+        }
+
+        for (int i = 0; i < 90 && guards.Any(f.World.Simulation.Entities.IsAlive); i++)
+        {
+            foreach (Entity guard in guards.Where(f.World.Simulation.Entities.IsAlive))
+            {
+                f.World.Simulation.Entities.SetHealth(guard, new HealthComponent(0.5f, 100f));
+            }
+
+            f.SetHealth(100f);
+            f.Step(1);
+        }
+
+        f.Step(1);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+        f.Hunt.Should().BeNull();
+        f.Statuses.Count(s => s.Event == TreasureEvent.Found).Should().Be(1);
     }
 
     [Fact]

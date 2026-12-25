@@ -11,7 +11,6 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -26,6 +25,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -65,7 +65,7 @@ internal sealed class NameplateLayout
         ReadOnlySpan<PointLight> lights,
         bool showRealmTitles,
         BuildingGrid? buildings,
-        RoofRenderer? interiorRoofs,
+        HousesInView? interiorHouses,
         int activeBuilding)
     {
         float dt = Math.Clamp(animTime - _lastTime, 0f, 0.1f);
@@ -74,7 +74,7 @@ internal sealed class NameplateLayout
         _fades.BeginFrame();
 
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
-        bool filterExterior = activeBuilding >= 0 && interiorRoofs is not null && buildings is not null;
+        bool filterExterior = activeBuilding >= 0 && interiorHouses is not null && buildings is not null;
         ulong target = feedback.TryResolveTargetEntity(world, world, feedback.AimedWorldPosition, out RemoteEntityView current, out _)
             ? current.NetworkId
             : 0UL;
@@ -89,7 +89,7 @@ internal sealed class NameplateLayout
         {
             RemoteEntityView r = remotes[i];
             if (r.Kind is EntityKind.Projectile or EntityKind.LootDrop || string.IsNullOrEmpty(r.Name) ||
-                (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
+                (filterExterior && !interiorHouses!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
             {
                 continue;
             }

@@ -402,8 +402,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _enchantHooks.Configure(_tables.ItemRules, BuildArchetypeByMonsterId(_creatureCatalog));
         _combat = new CombatService(_simulation, _chunkWorld, WorldLayers.Monster, _outbound, _area.CollectViewers,
             // The rewards are built further down, so these bind when they run.
-            (attacker, monster, position) => _rewards!.OnKilled(attacker, monster, position), _clock, _enchantHooks,
-            (attacker, monster, damage, killed) => _rewards!.OnDamaged(attacker, monster, damage, killed));
+            monster => _deaths!.Die(monster), _clock, _enchantHooks,
+            (attacker, monster, damage, killed) =>
+            {
+                _deaths!.NoteHurt(attacker, monster);
+                _rewards!.OnDamaged(attacker, monster, damage, killed);
+            });
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, _clock, this.TickRate, _tables);
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, _clock, this);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, _tables, _clock);
@@ -738,7 +742,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _statusPulses = new StatusEffects.StatusPulseService(
             _players, _simulation, _statusEffects, _needsStatuses, new OwnerStatusList(_statusEffects, _needsStatuses, this.TickRate),
-            _oxygen, _needs, _outbound, _actorsByNetworkId, _changes, this, _combat, _bouts, this);
+            _oxygen, _needs, _outbound, _changes, this, _combat, _bouts, this);
 
         _creative = new Creative.CreativeModeService(
             _gate, _players, _simulation, _tables, _tradeTable, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
@@ -796,9 +800,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
             ChunkRequestReach);
 
+        Combat.MonsterBlowReader blows = new(_simulation, _actorsByNetworkId, _progressionService, _creatures, _creatureCatalog);
         _damage = new Combat.PlayerDamageService(
             _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _monsterHits, _creatures,
-            _creatureCatalog, _projectiles, WorldLayers.Monster, _clock, this, this, _petAttention);
+            _creatureCatalog, blows, _projectiles, WorldLayers.Monster, _clock, this, this, _petAttention);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, this, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
@@ -810,10 +815,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, this, _changes,
-            this, this, this, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena,
-            (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
+            this, this, this, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena);
+        _deaths = new Combat.MonsterDeathService(
+            _simulation, _players, _actorsByNetworkId, _treasure.TryTakeKilledGuardLocked, _worldBoss.TryTakeKilledLocked,
+            _rewards, _traits.IsArena, this.OnRiftMonsterKilledLocked, (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
         _siege = new Construction.MonsterSiegeService(
-            _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
+            _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _deaths, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 
         _saves = new Persistence.WorldSaveService(
             _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _tower, _rift, _farming, _clock, _time,

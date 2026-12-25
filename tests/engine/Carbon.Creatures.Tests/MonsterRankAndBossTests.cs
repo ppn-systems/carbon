@@ -9,6 +9,8 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Clock;
@@ -204,6 +206,55 @@ public sealed class MonsterRankAndBossTests
 
         nearest.Should().Be(28_000f, "a lair lies 1.4 activation radii out once that passes 1,800");
         distances.Should().NotBeEmpty().And.OnlyContain(distance => distance >= nearest);
+    }
+
+    [Fact]
+    public void LandBossLairSource_ATreeOnTheLair_KeepsItThereOnceTheGroundIsLoaded_ButAStructureMovesIt()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
+        BossLairConfig crimson = CreatureTestData.LoadSpawning().LandBossLairs[0];
+        LandBossLairSource source = new(world, new BossLairConfig
+        {
+            Monster = crimson.Monster,
+            Biomes = crimson.Biomes,
+            LairChance = 1f,
+            ActivationRadius = crimson.ActivationRadius,
+        });
+        (int cellX, int cellY, Vector2 unloaded, int tx, int ty) = FindALairUnderAProp(world, source);
+
+        source.TryGetLair(cellX, cellY, out Vector2 loaded).Should().BeTrue();
+
+        loaded.Should().Be(unloaded, "what the generator put there never stopped a boss");
+
+        world.Buildings.ForcePlaceStructure(tx, ty, StructureKind.StoneWall);
+
+        bool moved = !source.TryGetLair(cellX, cellY, out Vector2 built) || built != unloaded;
+        moved.Should().BeTrue("a boss does not rise in what players build");
+    }
+
+    /// <summary>Finds a lair whose centre tile holds a natural solid prop, asked first while its ground is not loaded.</summary>
+    private static (int CellX, int CellY, Vector2 Anchor, int TileX, int TileY) FindALairUnderAProp(ChunkWorld2D world, LandBossLairSource source)
+    {
+        for (int cy = -8; cy <= 8; cy++)
+        {
+            for (int cx = -8; cx <= 8; cx++)
+            {
+                if (!source.TryGetLair(cx, cy, out Vector2 anchor))
+                {
+                    continue;
+                }
+
+                int tx = (int)MathF.Floor(anchor.X / world.TileSize);
+                int ty = (int)MathF.Floor(anchor.Y / world.TileSize);
+                _ = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
+                if (world.HasSolidPropAt(tx, ty))
+                {
+                    return (cx, cy, anchor, tx, ty);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("no lair of this world lies under a prop");
     }
 
     [Fact]

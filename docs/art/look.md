@@ -15,6 +15,10 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
 10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
 
+## Words
+
+One thing has one name on every screen: the catalogue's, in both languages ([quests.md](../quests.md#words)).
+
 ## Shared parts
 
 The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.
@@ -22,6 +26,10 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 ## Roofs
 
 A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
+
+## The smithy's stage
+
+The forge and repair windows show one small place: a dark back wall, one warm light from the hearth on the left, an anvil on a stump and the item lying on it, all on one grid of 2 px cells. The hammer has a few fixed poses and hangs a moment before it falls; on the hit the item dips a cell and the stage shakes a cell. An outcome is read from what happens to the item itself: heat that fills its shape, a ring and a new sheen, one grey puff, a jagged crack, pieces cut from its own picture. `ReduceMotion` keeps the hammer's poses and takes away the shake, the rise, the sparks and the flight of pieces; `ReduceFlashes` halves the forge light and drops the burst; Low throws at most eight sparks a blow, with no burst, rain or flicker. Code is in `desktop/Carbon.Desktop.Rendering/Effects/Forge`. Captures, before above and after below: success ([English](../screenshots/243-the-anvil-is-worth-watching/en_forge_success.jpg), [Vietnamese](../screenshots/243-the-anvil-is-worth-watching/vi_forge_success.jpg)); the outcomes frame by frame: [charge and success](../screenshots/243-the-anvil-is-worth-watching/strip_charge_success.jpg), [the failures](../screenshots/243-the-anvil-is-worth-watching/strip_nochange_downgrade_broken.jpg), [repair](../screenshots/243-the-anvil-is-worth-watching/strip_repair.jpg).
 
 ## The balloon and the flight
 

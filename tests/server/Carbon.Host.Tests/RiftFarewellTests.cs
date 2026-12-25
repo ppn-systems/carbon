@@ -198,8 +198,7 @@ public sealed class RiftFarewellTests
         f.SetHealth(party[1], f.Health(party[1]).Max);
         PlayerState killer = f.State(party[0]);
         f.Rift.Rewards.OnDamaged(killer, networkId, 1000f, true);
-        f.Rift.Rewards.OnKilled(killer, networkId, position);
-        f.Rift.Simulation.DespawnEntity(last);
+        f.Rift.Deaths.Die(last);
         f.Step(2);
 
         f.WorldOf(party[1]).Should().BeSameAs(f.Rift);

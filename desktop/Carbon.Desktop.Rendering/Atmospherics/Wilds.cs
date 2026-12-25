@@ -27,7 +27,10 @@ internal sealed class Wilds
     private readonly ButterflyLife _butterflies = new();
     private readonly FishLife _fish = new();
     private readonly NightEyes _eyes = new();
-    private WildsFrame _frame = new(0f, Rich: true, Submerged: false, Vector2.Zero, Vector2.Zero, Vector2.Zero);
+
+    // Where the player stood when the places were last found.
+    private Vector2 _player;
+    private bool _submerged;
 
     /// <summary>Forgets every place (a cave, or another world).</summary>
     public void Clear()
@@ -40,7 +43,7 @@ internal sealed class Wilds
         _eyes.Clear();
     }
 
-    /// <summary>Remembers the frame, finds the places in view and draws what lies on the ground.</summary>
+    /// <summary>Finds the places in view and draws what lies on the ground.</summary>
     /// <param name="batch">The world batch.</param>
     /// <param name="world">The terrain and props.</param>
     /// <param name="tileSize">World units per tile.</param>
@@ -59,7 +62,8 @@ internal sealed class Wilds
         bool steadyLights,
         bool still)
     {
-        _frame = frame;
+        _player = frame.Player;
+        _submerged = frame.Submerged;
         Vector2 min = frame.Min;
         Vector2 max = frame.Max;
         Vector2 centre = (min + max) * 0.5f;
@@ -90,20 +94,18 @@ internal sealed class Wilds
 
     /// <summary>Draws what moves over the ground of the last <see cref="DrawGround"/>. Low shows the fireflies only.</summary>
     /// <param name="batch">The world batch.</param>
-    /// <param name="sky">The hour and weather.</param>
-    /// <param name="steadyLights">Reduced flashes: fireflies do not blink.</param>
-    /// <param name="still">Reduced motion: nothing darts or jumps.</param>
-    public void DrawAbove(GeometryBatch batch, in WildsSky sky, bool steadyLights, bool still)
+    /// <param name="sky">The frame.</param>
+    public void DrawAbove(GeometryBatch batch, in SkyFrame sky)
     {
-        float time = _frame.Time;
-        if (_frame.Rich)
+        float time = sky.Time;
+        if (sky.Rich)
         {
-            if (!still)
+            if (!sky.ReduceMotion)
             {
                 _fish.DrawJump(batch, time);
             }
 
-            _butterflies.Draw(batch, time, _frame.Player, AmbientLife.DayActivity(sky.Night, sky.Rain), still);
+            _butterflies.Draw(batch, time, _player, AmbientLife.DayActivity(sky.Night, sky.Rain), sky.ReduceMotion);
             if (sky.NightDepth > EyesNight)
             {
                 _eyes.Draw(batch, time);
@@ -111,10 +113,10 @@ internal sealed class Wilds
         }
 
         // Fireflies are of the air: a diver sees none.
-        float fade = _frame.Submerged ? 0f : FireflyField.Fade(sky.Night, sky.Rain);
+        float fade = _submerged ? 0f : FireflyField.Fade(sky.Night, sky.Rain);
         if (fade > 0f)
         {
-            _fireflies.Draw(batch, time, fade, sky.BloodMoon, _frame.Rich, steadyLights);
+            _fireflies.Draw(batch, time, fade, sky.BloodMoon, sky.Rich, sky.ReduceFlashes);
         }
     }
 
@@ -122,22 +124,22 @@ internal sealed class Wilds
     /// Adds the lit fireflies and the watching eyes as small lights, at the places <see cref="DrawAbove"/> draws them.
     /// Low draws them without light.
     /// </summary>
-    public void CollectLights(List<PointLight> lights, in WildsSky sky, bool steadyLights)
+    public void CollectLights(List<PointLight> lights, in SkyFrame sky)
     {
-        if (!_frame.Rich)
+        if (!sky.Rich)
         {
             return;
         }
 
-        float fade = _frame.Submerged ? 0f : FireflyField.Fade(sky.Night, sky.Rain);
+        float fade = _submerged ? 0f : FireflyField.Fade(sky.Night, sky.Rain);
         if (fade > 0f)
         {
-            _fireflies.CollectLights(lights, _frame.Time, fade, sky.BloodMoon, steadyLights);
+            _fireflies.CollectLights(lights, sky.Time, fade, sky.BloodMoon, sky.ReduceFlashes);
         }
 
         if (sky.NightDepth > EyesNight)
         {
-            _eyes.CollectLights(lights, _frame.Time);
+            _eyes.CollectLights(lights, sky.Time);
         }
     }
 

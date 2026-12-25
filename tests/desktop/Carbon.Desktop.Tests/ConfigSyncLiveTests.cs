@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -68,7 +69,7 @@ public sealed class ConfigSyncLiveTests
                 WorldSeed = hostOptions.WorldSeed,
                 TileSize = hostOptions.TileSize,
                 Frequency = hostOptions.Frequency,
-                TickRate = hostOptions.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
             });

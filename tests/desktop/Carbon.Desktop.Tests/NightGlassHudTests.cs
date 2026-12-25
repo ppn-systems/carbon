@@ -27,7 +27,7 @@ public sealed class NightGlassHudTests
 
         state.Chat.BeginTyping();
         state.IsBuildPaletteShown.Should().BeFalse("the chat line takes the palette's place");
-        state.Chat.CancelTyping();
+        state.Chat.InputLine.Cancel();
 
         state.ShowForgeModal = true;
         state.IsBuildPaletteShown.Should().BeFalse("a window covers it");

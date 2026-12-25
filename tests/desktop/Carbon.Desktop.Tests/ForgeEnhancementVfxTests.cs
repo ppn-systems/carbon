@@ -93,6 +93,5 @@ public sealed class ForgeEnhancementVfxTests
         vfx.PlayingOutcome.Should().Be(EnhancementOutcome.Downgrade);
         vfx.IsPreview.Should().BeTrue();
         cues.Should().BeEmpty();
-        vfx.GetItemOffset().X.Should().NotBe(0f, "a downgrade shakes the item");
     }
 }

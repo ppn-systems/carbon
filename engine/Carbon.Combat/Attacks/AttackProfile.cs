@@ -135,7 +135,8 @@ public readonly record struct AttackProfile
         }
 
         if (!float.IsFinite(this.MinHpFraction) || !float.IsFinite(this.MaxHpFraction) ||
-            this.MinHpFraction < 0f || this.MaxHpFraction > 1f || this.MinHpFraction > this.MaxHpFraction)
+            this.MinHpFraction < 0f || this.MinHpFraction > 1f || this.MaxHpFraction < 0f || this.MaxHpFraction > 1f ||
+            (this.MaxHpFraction > 0f && this.MinHpFraction > this.MaxHpFraction)) // a max of 0 is no upper limit, as in CanUseAt
         {
             throw new ArgumentException($"{this.Kind} attack HP threshold window [{this.MinHpFraction}, {this.MaxHpFraction}] is invalid.");
         }

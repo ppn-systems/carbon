@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.IO;
 using System.Net;
@@ -62,14 +63,14 @@ public sealed class EnterWorldWalletResetTests
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(new SqlAccountStore(new SqliteDatabase(dbFactory)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transports = new();
-            HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
+            HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
                 WorldSeed = hostOptions.WorldSeed,
                 TileSize = hostOptions.TileSize,
                 Frequency = hostOptions.Frequency,
-                TickRate = hostOptions.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),

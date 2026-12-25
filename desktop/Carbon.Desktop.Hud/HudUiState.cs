@@ -391,7 +391,7 @@ public sealed class HudUiState
     /// Gets whether the build palette is on screen: it gives way to a window, and to the chat line while the player types,
     /// so that it is never drawn under the chat.
     /// </summary>
-    public bool IsBuildPaletteShown => this.BuildPalette.IsOpen && !this.HasActiveModal && !this.Chat.IsTyping;
+    public bool IsBuildPaletteShown => this.BuildPalette.IsOpen && !this.HasActiveModal && !this.Chat.InputLine.IsTyping;
 
     /// <summary>Gets the answers of the hotbar and skill slots.</summary>
     internal SlotReactions Reactions { get; } = new();
@@ -565,7 +565,7 @@ public sealed class HudUiState
         this.IsAuctionInputCapturingText ||
         this.IsMailInputCapturingText ||
         this.IsAccountInputCapturingText ||
-        this.Chat.IsTyping;
+        this.Chat.InputLine.IsTyping;
 
     /// <summary>Gets whether the Creative Mode catalog search input currently captures keyboard text.</summary>
     public bool IsCreativeSearchCapturingText =>

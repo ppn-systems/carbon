@@ -15,6 +15,7 @@ internal sealed class Precipitation
 {
     private readonly BiomeCrossFade _biome = new();
     private ChunkWorld2D? _world;
+    private float _lookedAt;
 
     /// <summary>Gets how much of what falls is snow, 0..1.</summary>
     public float SnowShare
@@ -30,13 +31,15 @@ internal sealed class Precipitation
     /// <summary>Gets whether it snows in a biome instead of raining.</summary>
     public static bool IsSnowBiome(BiomeKind biome) => biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks;
 
-    /// <summary>Advances the fade and looks at the biome when it is time.</summary>
-    /// <param name="dt">Frame time in seconds.</param>
+    /// <summary>Advances the fade to <paramref name="time"/> and looks at the biome when it is time.</summary>
+    /// <param name="time">The animation clock; the fade takes what has passed since the last look.</param>
     /// <param name="chunkWorld">The world.</param>
     /// <param name="middle">The middle of the view.</param>
-    public void Advance(float dt, ChunkWorld2D chunkWorld, Vector2 middle)
+    public void AdvanceTo(float time, ChunkWorld2D chunkWorld, Vector2 middle)
     {
         ArgumentNullException.ThrowIfNull(chunkWorld);
+        float dt = time - _lookedAt;
+        _lookedAt = time;
         if (!ReferenceEquals(_world, chunkWorld))
         {
             _world = chunkWorld;

@@ -23,6 +23,8 @@ namespace Carbon.Creatures.Systems;
 /// <list type="bullet">
 /// <item>A lair without a living boss raises one when its respawn timer has run out. The boss's level and stats come
 /// from its distance to the world origin, like any monster's.</item>
+/// <item>Before each rise the lair is asked for again: on ground that was built on since, the boss takes the cell's next
+/// free place or waits.</item>
 /// <item>When the boss dies, the lair waits <see cref="BossLairConfig.RespawnTicks"/>.</item>
 /// <item>A boss left alone for <see cref="BossLairConfig.IdleDespawnTicks"/> sinks back and rises again at full health
 /// when a player returns. It never sinks while a player in its chunk is fighting it: a blow or a wound within
@@ -117,7 +119,6 @@ public sealed class BossLairSystem : ISimulationSystem
         ReadOnlySpan<Vector2> anchors = _anchors.AsSpan(0, anchorCount);
         ulong now = tick.TickIndex;
         float radius = _lairConfig.ActivationRadius;
-        float radiusSq = radius * radius;
         float cellSize = _lairs.CellSize;
 
         for (int a = 0; a < anchorCount; a++)
@@ -133,7 +134,7 @@ public sealed class BossLairSystem : ISimulationSystem
                 {
                     ref Lair lair = ref this.LairAt(cx, cy);
                     lair.ScanTick = now;
-                    if (lair.Exists && Vector2.DistanceSquared(p, lair.Anchor) <= radiusSq)
+                    if (lair.Exists && this.Wakes(p, lair.Anchor))
                     {
                         lair.LastNearTick = now;
                         lair.Near = true;
@@ -186,6 +187,7 @@ public sealed class BossLairSystem : ISimulationSystem
         ref Lair lair = ref CollectionsMarshal.GetValueRefOrAddDefault(_cells, (cellX, cellY), out bool known);
         if (!known)
         {
+            lair.Cell = (cellX, cellY);
             lair.Exists = _lairs.TryGetLair(cellX, cellY, out lair.Anchor);
         }
 
@@ -223,7 +225,7 @@ public sealed class BossLairSystem : ISimulationSystem
             return;
         }
 
-        if (near && now >= lair.NextSpawnTick)
+        if (near && now >= lair.NextSpawnTick && this.TryAskAgain(ref lair, anchors))
         {
             float distance = Vector2.Distance(lair.Anchor, _worldOrigin);
             ScaledMonsterStats stats = _scaling.Compute(distance, isNight: false, _catalog.GetDefinition(_bossIndex));
@@ -234,6 +236,32 @@ public sealed class BossLairSystem : ISimulationSystem
             lair.LastEngagedTick = 0UL;
         }
     }
+
+    // The ground may have been built on since the lair was found: it is asked again before each rise. The source gives
+    // the cell's next free place, or none, and then the boss waits. It rises only where a player is still near.
+    private bool TryAskAgain(ref Lair lair, ReadOnlySpan<Vector2> anchors)
+    {
+        if (!_lairs.TryGetLair(lair.Cell.X, lair.Cell.Y, out Vector2 anchor))
+        {
+            return false;
+        }
+
+        lair.Anchor = anchor;
+        for (int i = 0; i < anchors.Length; i++)
+        {
+            if (this.Wakes(anchors[i], anchor))
+            {
+                lair.LastNearTick = lair.ScanTick;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether a player standing there is near enough to the lair for its boss to rise and stay.
+    private bool Wakes(Vector2 player, Vector2 anchor) =>
+        Vector2.DistanceSquared(player, anchor) <= _lairConfig.ActivationRadius * _lairConfig.ActivationRadius;
 
     // A fight: the boss has a target or lost health since the last scan, and a player stands in its chunk.
     private bool IsFoughtInItsChunk(EntityRegistry entities, ref Lair lair, ReadOnlySpan<Vector2> anchors)
@@ -264,6 +292,7 @@ public sealed class BossLairSystem : ISimulationSystem
 
     private struct Lair
     {
+        public (int X, int Y) Cell;
         public bool Exists;
         public Vector2 Anchor;
         public Entity Boss;

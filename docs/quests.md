@@ -12,6 +12,10 @@ One chain of 55 quests in ten chapters that leads a new player from the first ni
 - A quest that needs other players (a rift tier, a world boss) has a **Skip** button in the book. It pays nothing. The chain has a solo quest right before each of them.
 - Creative mode takes, counts and pays nothing.
 
+## Words
+
+A thing is called what the game calls it: goals, texts, hints, notices and tips use the names of the item, monster, structure, biome and world lines, in both languages. Skyhaven is "Vân Thành" and the Overworld "Hạ Giới" in Vietnamese. A key is written as its `{key_…}` placeholder. `WordingTests` holds this.
+
 ## Where to go
 
 The minimap, the World Map and an arrow at the screen edge, with the distance, point at the unfinished goal
