@@ -17,7 +17,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>The last save of a server is tried again, and its loss is told (ADR-128).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ShutdownSaveTests
 {
     private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(30);

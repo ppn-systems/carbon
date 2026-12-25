@@ -395,8 +395,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Two shards, balanced by the seconds their classes take. The second is the negation of the first, so a new
-  # class runs in the second and none can be missed; CiCoverageTests proves it from these two lines.
+  # Two shards, balanced by the seconds their classes take: a class that runs alone counts whole, the others share
+  # the runner's threads. The second is the negation of the first, so a new class runs in the second and none can
+  # be missed; CiCoverageTests proves it from these two lines.
   test-host:
     name: Test server (${{ matrix.shard.name }})
     needs: [changes, build-all]
@@ -408,9 +409,9 @@ jobs:
       matrix:
         shard:
           - name: listed
-            filter: "FullyQualifiedName~Carbon.Host.Tests.RiftWorldTests.|FullyQualifiedName~Carbon.Host.Tests.SaveAtomicityTests.|FullyQualifiedName~Carbon.Host.Tests.ArenaBossTests.|FullyQualifiedName~Carbon.Host.Tests.WorldDirectoryLeftoverTests.|FullyQualifiedName~Carbon.Host.Tests.OperatorCommandTests.|FullyQualifiedName~Carbon.Host.Tests.AuctionTests.|FullyQualifiedName~Carbon.Host.Tests.GuildWarWorldTests.|FullyQualifiedName~Carbon.Host.Tests.GuildVaultTests.|FullyQualifiedName~Carbon.Host.Tests.PartyRewardTests.|FullyQualifiedName~Carbon.Host.Tests.GoldRoomTests."
+            filter: "FullyQualifiedName~Carbon.Host.Tests.HostSignalShutdownTests.|FullyQualifiedName~Carbon.Host.Tests.WorldMessageStreamTests.|FullyQualifiedName~Carbon.Host.Tests.StartupSharedInstanceTests.|FullyQualifiedName~Carbon.Host.Tests.HostRestartStateTests.|FullyQualifiedName~Carbon.Host.Tests.KillRewardAllocationTests.|FullyQualifiedName~Carbon.Host.Tests.PasswordChangeHostTests.|FullyQualifiedName~Carbon.Host.Tests.SaveAtomicityTests.|FullyQualifiedName~Carbon.Host.Tests.TradingRecordingTests.|FullyQualifiedName~Carbon.Host.Tests.OperatorHostProcessTests.|FullyQualifiedName~Carbon.Host.Tests.GuildWarWorldTests.|FullyQualifiedName~Carbon.Host.Tests.MountWorldTests.|FullyQualifiedName~Carbon.Host.Tests.WorldBossWorldTests.|FullyQualifiedName~Carbon.Host.Tests.TreasureSiteSearchTests.|FullyQualifiedName~Carbon.Host.Tests.FarmingWorldTests.|FullyQualifiedName~Carbon.Host.Tests.RiftWorldTests.|FullyQualifiedName~Carbon.Host.Tests.GuildVaultTests."
           - name: rest
-            filter: "FullyQualifiedName!~Carbon.Host.Tests.RiftWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.SaveAtomicityTests.&FullyQualifiedName!~Carbon.Host.Tests.ArenaBossTests.&FullyQualifiedName!~Carbon.Host.Tests.WorldDirectoryLeftoverTests.&FullyQualifiedName!~Carbon.Host.Tests.OperatorCommandTests.&FullyQualifiedName!~Carbon.Host.Tests.AuctionTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildWarWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildVaultTests.&FullyQualifiedName!~Carbon.Host.Tests.PartyRewardTests.&FullyQualifiedName!~Carbon.Host.Tests.GoldRoomTests."
+            filter: "FullyQualifiedName!~Carbon.Host.Tests.HostSignalShutdownTests.&FullyQualifiedName!~Carbon.Host.Tests.WorldMessageStreamTests.&FullyQualifiedName!~Carbon.Host.Tests.StartupSharedInstanceTests.&FullyQualifiedName!~Carbon.Host.Tests.HostRestartStateTests.&FullyQualifiedName!~Carbon.Host.Tests.KillRewardAllocationTests.&FullyQualifiedName!~Carbon.Host.Tests.PasswordChangeHostTests.&FullyQualifiedName!~Carbon.Host.Tests.SaveAtomicityTests.&FullyQualifiedName!~Carbon.Host.Tests.TradingRecordingTests.&FullyQualifiedName!~Carbon.Host.Tests.OperatorHostProcessTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildWarWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.MountWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.WorldBossWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.TreasureSiteSearchTests.&FullyQualifiedName!~Carbon.Host.Tests.FarmingWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.RiftWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildVaultTests."
     steps:
       - uses: actions/checkout@v7
       - id: prepare

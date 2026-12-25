@@ -15,7 +15,6 @@ namespace Carbon.Host.Tests;
 /// ADR-107: a scripted player finishes the 25 quests of chapters 1 to 5 in order, doing each deed through the world's own
 /// calls. The goals of chapters 6 to 10 are covered beside the feature each one reports from.
 /// </summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class QuestPlaythroughTests(ITestOutputHelper output)
 {
     private const ulong Conn = QuestWorldFixture.Conn;
