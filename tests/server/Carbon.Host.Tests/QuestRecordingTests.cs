@@ -132,7 +132,7 @@ public sealed class QuestRecordingTests
 
         // Creative mode.
         r.At("first_hunt", accepted: true);
-        f.World.Creative.SetPlayerCreativeModeLocked(f.Hero, creative: true);
+        f.World.CreativeModes.SetCreativeLocked(f.Hero, creative: true);
         await r.StepAsync("creative mode").ConfigureAwait(true);
         f.Kill(101);
         await r.StepAsync("creative kill").ConfigureAwait(true);
@@ -143,7 +143,7 @@ public sealed class QuestRecordingTests
         await r.DoAsync("creative accept", f.World.TryAcceptQuest(Conn)).ConfigureAwait(true);
 
         // The end of the chain.
-        f.World.Creative.SetPlayerCreativeModeLocked(f.Hero, creative: false);
+        f.World.CreativeModes.SetCreativeLocked(f.Hero, creative: false);
         f.Hero.Quest = f.Hero.Quest with { Completed = QuestCatalog.Embedded.Count, QuestId = null };
         await r.DoAsync("accept after the last", f.World.TryAcceptQuest(Conn)).ConfigureAwait(true);
         await r.DoAsync("skip after the last", f.World.TrySkipQuest(Conn)).ConfigureAwait(true);

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -11,6 +13,14 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
     private readonly TreasureTrackerWidget _widget = new();
 
     internal override HudElement Element => HudElement.TreasureTracker;
+
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
+        return TreasureTrackerWidget.Covers(world.Treasure.View, width, column.TreasureTrackerTop(width), point)
+            ? PlateKind.Plate
+            : PlateKind.None;
+    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

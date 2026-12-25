@@ -57,6 +57,15 @@ public ref struct InventoryDraft
         return new InventoryDraft(slots);
     }
 
+    /// <summary>Puts <paramref name="entry"/> into a staged slot.</summary>
+    /// <param name="slot">Index of the staged slot.</param>
+    /// <param name="entry">What it holds; an empty entry is stored as <see cref="ItemSlot.Empty"/>.</param>
+    public readonly void Set(int slot, in ItemSlot entry) => _slots[slot] = entry.IsEmpty ? ItemSlot.Empty : entry;
+
+    /// <summary>Gets this draft over its first slots only: what it changes, this draft sees.</summary>
+    /// <param name="slotLimit">Maximum number of leading slots.</param>
+    public readonly InventoryDraft First(int slotLimit) => new(_slots[..Math.Min(slotLimit, _slots.Length)]);
+
     /// <summary>Gets the number of staged slots that hold nothing.</summary>
     public readonly int FreeSlots
     {

@@ -884,14 +884,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _oxygen, _needs, _outbound, _changes, _death, _combat, _bouts, _pulses);
 
         _boutExits = new Admin.BoutExits(_duels, _warfield);
-        _creative = new Creative.CreativeModeService(
-            _gate, _players, _simulation, _tables, _tradeTable, _outbound, _codexSender, _progressionService,
-            DefaultEntityRadius, WorldLayers.Player, _changes, _achievementRecorder, _gear);
-        this.ConfigureAccessPolicy(
+        Creative.CreativeSwitch creativeSwitch = new(
+            _simulation, _progressionService, _codexSender, _changes, _achievementRecorder, DefaultEntityRadius, WorldLayers.Player);
+        Creative.CreativeAccess creativeAccess = new(
             dependencies.SingleplayerMode,
             dependencies.SingleplayerDefaultGameMode,
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
+        _creativeModes = new Creative.CreativeModes(_gate, _players, creativeAccess, creativeSwitch);
+        _creativeFlight = new Creative.CreativeFlight(_gate, _players, creativeSwitch);
+        _creativeHand = new Creative.CreativeHand(_gate, _players, _tables, _outbound, _changes, _progressionService, _gear);
 
         Admin.AdminTargets adminTargets = new(_players, _simulation);
         Admin.WorldSelectorEvaluator selectors = new(
@@ -902,7 +904,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Admin.WorldAdminInventoryService(_simulation, _outbound, _tables, _groundLoot, adminTargets, _clock, _changes, _gear, _power, _updates),
             new Admin.WorldAdminCombatService(
                 this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
-                _statusEffects, adminTargets, selectors, _combat, _boutExits, _death, _revival, _changes, _creative),
+                _statusEffects, adminTargets, selectors, _combat, _boutExits, _death, _revival, _changes, _creativeModes),
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, _clock));
 
         _enchanting = new Enchanting.EnchantingService(
@@ -1020,9 +1022,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new PlayerBodySpawner(_chunkWorld, _population, _ids, _simulation, _traits, _creatures),
             entry);
         PlayerJoining joining = new(
-            new PlayerRestore(_progressionService, _creative, _cooldowns, _cooldownLedger, _time, this.TickRate),
+            new PlayerRestore(_progressionService, _creativeModes, _cooldowns, _cooldownLedger, _time, this.TickRate),
             exploration,
-            new PlayerRegistration(_players, _settlement, () => _shared.Achievements.OrNull, _warfield, _replication),
+            new PlayerRegistration(_players, _settlement, _warfield, _replication),
             new PlayerGreeting(_worldBounties, _codexSaver, _codex, _questEntry, _shrines),
             _changes);
         PlayerWelcome welcome = new(

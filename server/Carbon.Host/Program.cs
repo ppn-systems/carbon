@@ -171,6 +171,15 @@ public static class Program
         // What the worlds share is made before the first of them.
         SharedWorldState shared = new(new SharedBounties(stores.Bounties, entropy, creatureContent, gameData.Economy.Items));
 
+        // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
+        RoleCatalog roleCatalog = RoleCatalogLoader.Load(config.Catalog);
+        RoleCommandAuthorization commandAuthorization = new(roleCatalog);
+        ConnectionRoleTracker roleTracker = new(
+            commandAuthorization,
+            singleplayerAllowCheats: singleplayer?.AllowCheats == true,
+            ownerAccountsCsv: launch.Accounts.Owners,
+            privilegeSink: new TransportPrivilegeSink(transportRegistry));
+
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -201,6 +210,10 @@ public static class Program
             NameMask = nameMask,
             ClosedArrivalGround = singleplayer is null,
             Shared = shared,
+            SingleplayerMode = singleplayer is not null,
+            SingleplayerDefaultGameMode = singleplayer?.GameMode ?? Carbon.Contracts.Common.GameMode.Survival,
+            SingleplayerCheatsOverride = roleTracker,
+            RoleTracker = roleTracker,
             CodexStore = stores.Codex,
             TreasureStore = stores.TreasureHunts,
             FarmPlots = stores.FarmPlots,
@@ -314,16 +327,6 @@ public static class Program
         SingleplayerAuthOptions singleplayerAuth = singleplayer is not null
             ? new SingleplayerAuthOptions(true, singleplayer.Secret)
             : SingleplayerAuthOptions.Disabled;
-
-        RoleCatalog roleCatalog = RoleCatalogLoader.Load(config.Catalog);
-        RoleCommandAuthorization commandAuthorization = new(roleCatalog);
-        ConnectionRoleTracker roleTracker = new(
-            commandAuthorization,
-            singleplayerAllowCheats: singleplayer?.AllowCheats == true,
-            ownerAccountsCsv: launch.Accounts.Owners,
-            privilegeSink: new TransportPrivilegeSink(transportRegistry));
-        world.ConfigureAccessPolicy(
-            singleplayer is not null, singleplayer?.GameMode ?? Carbon.Contracts.Common.GameMode.Survival, roleTracker, roleTracker);
 
         // Sign-in and password change count wrong passwords together and hash behind one gate.
         LoginAttemptGate signInAttempts = new(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System);

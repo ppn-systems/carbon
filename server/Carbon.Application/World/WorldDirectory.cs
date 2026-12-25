@@ -433,19 +433,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         return target.SubmitAdminActionAsync(request, worldId: null, ct);
     }
 
-    /// <summary>Configures singleplayer cheat-lock and multiplayer RBAC policy across all hosted worlds (ADR-078).</summary>
-    public void ConfigureAccessPolicy(
-        bool singleplayerMode,
-        GameMode singleplayerDefaultGameMode,
-        Carbon.Abstractions.Permissions.ISingleplayerCheatsOverride? cheatsOverride,
-        Carbon.Abstractions.Permissions.IConnectionRoleTracker? roleTracker)
-    {
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            _worldList[i].ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
-        }
-    }
-
     /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null)
     {
