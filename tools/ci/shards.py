@@ -103,6 +103,13 @@ def check_plan(classes, jobs):
         raise PlanError(f"the plan is wrong: in no part {lost}, in two {twice}, not in the suite {unknown}")
 
 
+def check_quiet(suite, classes, quiet):
+    """Fails if a quiet class of this suite is none of its classes: renamed, it would run among the others."""
+    gone = sorted(name for name in quiet if name.startswith(suite + ".") and name not in classes)
+    if gone:
+        raise PlanError(f"QUIET names no class of {suite}: {', '.join(gone)}")
+
+
 def test_filter(classes):
     # The dot keeps a class from selecting another whose name only begins with it.
     return "|".join(f"FullyQualifiedName~{name}." for name in classes)
@@ -110,13 +117,7 @@ def test_filter(classes):
 
 def classes_in_results(results_dir):
     """The classes that have a result in the .trx files of a folder."""
-    found = set()
-    for path in trx.files(results_dir):
-        root = ET.parse(path).getroot()
-        by_id = {test.get("id"): test.find("t:TestMethod", trx.TRX).get("className")
-                 for test in root.iterfind(".//t:UnitTest", trx.TRX)}
-        found |= {by_id[result.get("testId")] for result in root.iterfind(".//t:UnitTestResult", trx.TRX)}
-    return found
+    return {name for path in trx.files(results_dir) for name, _ in trx.timed_rows(path)}
 
 
 def missing(part, results_dir):
@@ -226,6 +227,7 @@ def run(arguments):
         raise PlanError(f"--job {arguments.job} is not one of the jobs")
     assembly = assemblies(arguments.solution)
     classes = list_classes(assembly)
+    check_quiet(suite, classes, QUIET)
     table = read_table()
     excluded = {name: tests for name, tests in classes.items() if name.startswith(tuple(arguments.exclude))}
     elsewhere = sum(weight(name, tests, table) for name, tests in excluded.items())
@@ -240,7 +242,8 @@ def run(arguments):
         wrong = run_parts(assembly, [(f"part-{i + 1}", part) for i, part in enumerate(parts) if part],
                           results, threads, temporary)
         if alone:
-            wrong += run_parts(assembly, [("alone", alone)], results, 0, temporary)
+            # One thread: nothing beside a quiet class, another quiet class included.
+            wrong += run_parts(assembly, [("alone", alone)], results, 1, temporary)
 
     executed, failed, _ = trx.read(results) or (0, [], False)
     print(f"{suite}: executed {executed}, failed {len(failed)}")
@@ -253,12 +256,8 @@ def weigh(directories):
     seconds = collections.Counter()
     for directory in directories:
         for path in trx.files(directory):
-            root = ET.parse(path).getroot()
-            by_id = {test.get("id"): test.find("t:TestMethod", trx.TRX).get("className")
-                     for test in root.iterfind(".//t:UnitTest", trx.TRX)}
-            for result in root.iterfind(".//t:UnitTestResult", trx.TRX):
-                hours, minutes, rest = result.get("duration", "0:0:0").split(":")
-                seconds[by_id[result.get("testId")]] += int(hours) * 3600 + int(minutes) * 60 + float(rest)
+            for name, taken in trx.timed_rows(path):
+                seconds[name] += taken
     if not seconds:
         raise PlanError("no result in the given folders")
     return {name: round(value, 1) for name, value in sorted(seconds.items())}
@@ -292,6 +291,14 @@ def self_test():
             continue
         raise AssertionError(f"a wrong plan passed: {wrong}")
 
+    check_quiet("N", classes, {"N.Mail": "", "Other.Gone": ""})
+    try:
+        check_quiet("N", classes, {"N.Renamed": ""})
+    except PlanError as error:
+        assert "N.Renamed" in str(error)
+    else:
+        raise AssertionError("a quiet name without a class passed")
+
     # One name begins with another: neither filter selects the other's tests.
     chosen = test_filter(["N.Mail"]).split("~", 1)[1]
     assert chosen in "N.Mail.Sends" and chosen not in "N.MailBox.Sends"
@@ -313,7 +320,8 @@ def self_test():
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    runner = commands.add_parser("run")
+    # No abbreviations: the guard of ci.yml reads "--job", so "--jo" must not mean it.
+    runner = commands.add_parser("run", allow_abbrev=False)
     runner.add_argument("solution")
     runner.add_argument("--job", default="1/1")
     runner.add_argument("--processes", type=int, default=0)

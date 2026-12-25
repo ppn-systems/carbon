@@ -145,10 +145,9 @@ public sealed partial class CiCoverageTests
                 int jobs = int.Parse(shared.Groups["jobs"].Value, CultureInfo.InvariantCulture);
                 job.Should().Contain($"\n        job: [{string.Join(", ", Enumerable.Range(1, jobs))}]\n", "{0} must start every job of its plan", id);
             }
-            else
-            {
-                job.Should().NotContain("--job ", "{0} must take its job from the matrix, or a part of the plan never runs", id);
-            }
+
+            PlannedJob().Replace(job, string.Empty).Should().NotContain("--job",
+                "{0} must take its job from the matrix, or a part of the plan never runs", id);
 
             foreach (string prefix in Excluded().Matches(job).Select(match => match.Groups["prefix"].Value))
             {
@@ -181,7 +180,7 @@ public sealed partial class CiCoverageTests
         return jobs;
     }
 
-    [GeneratedRegex(@"--job \$\{\{ matrix\.job \}\}/(?<jobs>\d+) ")]
+    [GeneratedRegex(@"--job \$\{\{ matrix\.job \}\}/(?<jobs>\d+)(?=\s)")]
     private static partial Regex PlannedJob();
 
     [GeneratedRegex(@"--exclude (?<prefix>\S+)")]
