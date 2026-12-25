@@ -6,7 +6,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -20,16 +20,16 @@ internal static class PropBarRenderer
         int viewportWidth,
         int viewportHeight,
         BuildingGrid? buildings,
-        RoofRenderer? interiorRoofs,
+        HousesInView? interiorHouses,
         int activeBuilding)
     {
-        bool filterExterior = activeBuilding >= 0 && interiorRoofs is not null && buildings is not null;
+        bool filterExterior = activeBuilding >= 0 && interiorHouses is not null && buildings is not null;
 
         // 1. Prop durability bars (46x6px beveled with smooth fade-out)
         for (int i = 0; i < damagedProps.Length; i++)
         {
             ref readonly DamagedPropOverlayMarker pm = ref damagedProps[i];
-            if (pm.Alpha <= 0.02f || (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, pm.WorldPos, activeBuilding)))
+            if (pm.Alpha <= 0.02f || (filterExterior && !interiorHouses!.IsWorldPositionInBuilding(buildings!, pm.WorldPos, activeBuilding)))
             {
                 continue;
             }

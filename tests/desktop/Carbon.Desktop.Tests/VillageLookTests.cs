@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Procedural;
@@ -37,10 +38,10 @@ public sealed class VillageLookTests : IDisposable
     [InlineData(13, 8, 6)]
     public void Fronts_HouseWithDoorAndSign_PutNoWindowOverEither(int wide, int high, int doorColumn)
     {
-        (RoofRenderer roofs, _) = House(wide, high, doorColumn, smithy: true);
+        (Houses houses, _) = House(wide, high, doorColumn, smithy: true);
 
-        ReadOnlySpan<HouseFrontLayout.Window> windows = roofs.Fronts.WindowsOf(0);
-        int sign = roofs.Fronts.SignColumnOf(0);
+        ReadOnlySpan<HouseFrontLayout.Window> windows = houses.Fronts.WindowsOf(0);
+        int sign = houses.Fronts.SignColumnOf(0);
 
         windows.IsEmpty.Should().BeFalse("a house this wide has windows");
         sign.Should().NotBe(int.MinValue).And.NotBe(10 + doorColumn);
@@ -67,14 +68,14 @@ public sealed class VillageLookTests : IDisposable
     [InlineData(19, 19, true)]
     public void Draw_VisibleHouse_StaysWithinItsQuadBudget(int wide, int high, bool stone)
     {
-        (RoofRenderer roofs, BuildingGrid grid) = House(wide, high, 2, smithy: true, stone ? StructureKind.StoneWall : StructureKind.WoodWall);
+        (Houses houses, BuildingGrid grid) = House(wide, high, 2, smithy: true, stone ? StructureKind.StoneWall : StructureKind.WoodWall);
         using GeometryBatch batch = new(this._device);
         batch.Begin();
 
-        roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, SunShadow.At(10f, 0f));
+        houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, SunShadow.At(10f, 0f));
 
         int vertices = BatchContents.VertexCount(batch);
-        vertices.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4).And.BeGreaterThan(400);
+        vertices.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4).And.BeGreaterThan(400);
     }
 
     [Fact]
@@ -94,8 +95,8 @@ public sealed class VillageLookTests : IDisposable
             }
         }
 
-        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
-        roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
+        Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
+        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
         SunShadow.State sun = SunShadow.At(10f, 0f);
         long allocated = 0;
@@ -104,14 +105,14 @@ public sealed class VillageLookTests : IDisposable
         {
             batch.Begin();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, sun);
+            houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, sun);
             allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             vertices = BatchContents.VertexCount(batch);
             batch.End();
         }
 
-        roofs.Fronts.SpansOf(0).IsEmpty.Should().BeFalse("the L is a house");
-        vertices.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4).And.BeGreaterThan(400);
+        houses.Fronts.SpansOf(0).IsEmpty.Should().BeFalse("the L is a house");
+        vertices.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4).And.BeGreaterThan(400);
 #if !DEBUG
         allocated.Should().Be(0, "drawing a house allocates nothing once warm");
 #endif
@@ -120,18 +121,18 @@ public sealed class VillageLookTests : IDisposable
     [Fact]
     public void CollectLights_AtNight_MovesTheRoomGlowToAtMostThreeWindows()
     {
-        (RoofRenderer roofs, _) = House(13, 6, 6, smithy: false);
+        (Houses houses, _) = House(13, 6, 6, smithy: false);
         Vector2 centre = new(16.5f * Tile, 13f * Tile);
         List<PointLight> day = [];
         List<PointLight> night = [];
 
-        roofs.CollectLights(day, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.3f);
-        roofs.CollectLights(night, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.4f);
+        houses.Lights.Collect(day, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.3f);
+        houses.Lights.Collect(night, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.4f);
 
         day.Should().ContainSingle(l => Vector2.Distance(l.Position, centre) < 1f, "by day the room glows from its centre");
         night.Should().NotContain(l => Vector2.Distance(l.Position, centre) < 1f);
         night.Should().Contain(l => l.Radius == 56f);
-        night.FindAll(l => l.Radius == 56f).Count.Should().BeLessThanOrEqualTo(FacadeRenderer.MaxLightsPerHouse);
+        night.FindAll(l => l.Radius == 56f).Count.Should().BeLessThanOrEqualTo(HouseLights.MaxWindowLights);
     }
 
     [Fact]
@@ -180,21 +181,20 @@ public sealed class VillageLookTests : IDisposable
             Walls(grid, 10 + (i % 8 * 12), 10 + (i / 8 * 8), 9, 5, doorColumn: 4);
         }
 
-        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
-        roofs.Refresh(grid, 0f, 0f, 120f * Tile, 60f * Tile);
-        FacadeRenderer facade = new(Tile, roofs.Fronts);
+        Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
+        houses.Survey.Refresh(grid, 0f, 0f, 120f * Tile, 60f * Tile);
         List<PointLight> lights = [];
         int windows = 0;
         int dark = 0;
         for (int room = 0; room < 40; room++)
         {
-            foreach (HouseFrontLayout.Window window in roofs.Fronts.WindowsOf(room))
+            foreach (HouseFrontLayout.Window window in houses.Fronts.WindowsOf(room))
             {
                 windows++;
                 dark += window.Dark ? 1 : 0;
             }
 
-            _ = facade.AddLights(lights, room, budget: 100);
+            _ = houses.Lights.AddWindowLights(lights, room, budget: 100);
         }
 
         (dark / (float)windows).Should().BeInRange(0.1f, 0.3f);
@@ -207,11 +207,11 @@ public sealed class VillageLookTests : IDisposable
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
         Walls(grid, 10, 10, 7, 5, doorColumn: 3);
         Walls(grid, 16, 10, 7, 5, doorColumn: 3);
-        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
-        roofs.Refresh(grid, 0f, 0f, 40f * Tile, 30f * Tile);
+        Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
+        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 30f * Tile);
 
         HashSet<int> columns = [];
-        foreach (HouseFrontLayout.Span span in roofs.Fronts.AllSpans)
+        foreach (HouseFrontLayout.Span span in houses.Fronts.AllSpans)
         {
             for (int column = span.X0; column < span.X1; column++)
             {
@@ -237,7 +237,7 @@ public sealed class VillageLookTests : IDisposable
     }
 
     // A house of `wide` x `high` wall tiles from tile (10, 10), its door in the south wall.
-    private static (RoofRenderer Roofs, BuildingGrid Grid) House(
+    private static (Houses Houses, BuildingGrid Grid) House(
         int wide, int high, int doorColumn, bool smithy, StructureKind wall = StructureKind.WoodWall)
     {
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
@@ -249,9 +249,9 @@ public sealed class VillageLookTests : IDisposable
             Place(grid, StructureKind.ForgeAnvil, 12, 11);
         }
 
-        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
-        roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
-        return (roofs, grid);
+        Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
+        houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
+        return (houses, grid);
     }
 
     private static void Walls(BuildingGrid grid, int left, int top, int wide, int high, int doorColumn, StructureKind wall = StructureKind.WoodWall)
