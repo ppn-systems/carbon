@@ -263,7 +263,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         sp.AllowCheatsChecked.Should().BeFalse();
         sp.NameField.Text = "Alpha Prime";
         sp.AllowCheatsChecked = true;
-        sp.SubmitCreateWorld();
+        this.PressEnter(sp);
         LocalWorldEntry edited = _worlds.List().Should().ContainSingle(w => w.Id == alpha.Id).Subject;
         edited.Name.Should().Be("Alpha Prime");
         edited.AllowCheats.Should().BeTrue();
@@ -282,8 +282,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn)));
 
-        SingleplayerWorldScene.ResolveSeed("4242").Should().Be(4242UL);
-        SingleplayerWorldScene.ResolveSeed("carbon-seed").Should().Be(SingleplayerWorldScene.ResolveSeed("carbon-seed"));
+        WorldSeed.Resolve("4242").Should().Be(4242UL);
+        WorldSeed.Resolve("carbon-seed").Should().Be(WorldSeed.Resolve("carbon-seed"));
 
         using SingleplayerWorldScene sp = new(_flow);
         sp.Enter(_context);
@@ -292,7 +292,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         sp.OpenCreateMode();
         sp.Update(_context, 0.016);
-        sp.SubmitCreateWorld();
+        this.PressEnter(sp);
         sp.Update(_context, 0.016);
 
         _worlds.List().Should().ContainSingle();
@@ -638,6 +638,16 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         host.Dispose();
 
         host.IsRunning.Should().BeFalse();
+    }
+
+    // Submits the world form as a player does: Enter in the name field it opens on.
+    private void PressEnter(SingleplayerWorldScene scene)
+    {
+        this.ClearInput();
+        scene.Update(_context, 0.016);
+        this.Press(Key.Enter);
+        scene.Update(_context, 0.016);
+        this.ClearInput();
     }
 
     // Fills the server form as a player does: the name, Tab, the address, Enter. Direct Connect has no name.

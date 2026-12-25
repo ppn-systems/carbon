@@ -65,7 +65,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
 
         scene.OpenCreateMode();
-        scene.SubmitCreateWorld();
+        this.PressEnter(scene);
 
         scene.IsCreateMode.Should().BeTrue("what was typed is kept");
         scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.save_failed"));
@@ -91,7 +91,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.Enter(_context);
         scene.OpenEditMode(world);
 
-        scene.SubmitCreateWorld();
+        this.PressEnter(scene);
 
         scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
     }
