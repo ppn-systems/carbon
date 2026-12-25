@@ -1,0 +1,82 @@
+draw texture=7 indices=12
+10 200 ffffffff 0 0
+138 200 ffffffff 1 0
+138 264 ffffffff 1 1
+138 264 ffffffff 1 1
+10 264 ffffffff 0 1
+10 200 ffffffff 0 0
+20 50 ff281ec8 0 0
+84 50 ff281ec8 1 0
+84 82 ff281ec8 1 1
+84 82 ff281ec8 1 1
+20 82 ff281ec8 0 1
+20 50 ff281ec8 0 0
+draw texture=9 indices=6
+100 100 8028c81e 0 0
+116 100 8028c81e 1 0
+116 116 8028c81e 1 1
+116 116 8028c81e 1 1
+100 116 8028c81e 0 1
+100 100 8028c81e 0 0
+draw texture=7 indices=6
+31.712 71.798 00c8281e 0.125 0.125
+59.794 87.14 00c8281e 0.375 0.125
+48.288 108.202 00c8281e 0.375 0.375
+48.288 108.202 00c8281e 0.375 0.375
+20.206 92.86 00c8281e 0.125 0.375
+31.712 71.798 00c8281e 0.125 0.125
+draw texture=9 indices=6
+5 5 ffffffff 0 0
+21 5 ffffffff 1 0
+21 21 ffffffff 1 1
+21 21 ffffffff 1 1
+5 21 ffffffff 0 1
+5 5 ffffffff 0 0
+draw texture=7 indices=6
+6 6 ffffffff 0 0
+70 6 ffffffff 1 0
+70 38 ffffffff 1 1
+70 38 ffffffff 1 1
+6 38 ffffffff 0 1
+6 6 ffffffff 0 0
+draw texture=7 indices=12
+20 50 ff281ec8 0 0
+84 50 ff281ec8 1 0
+84 82 ff281ec8 1 1
+84 82 ff281ec8 1 1
+20 82 ff281ec8 0 1
+20 50 ff281ec8 0 0
+31.712 71.798 00c8281e 0.125 0.125
+59.794 87.14 00c8281e 0.375 0.125
+48.288 108.202 00c8281e 0.375 0.375
+48.288 108.202 00c8281e 0.375 0.375
+20.206 92.86 00c8281e 0.125 0.375
+31.712 71.798 00c8281e 0.125 0.125
+draw texture=9 indices=6
+100 100 8028c81e 0 0
+116 100 8028c81e 1 0
+116 116 8028c81e 1 1
+116 116 8028c81e 1 1
+100 116 8028c81e 0 1
+100 100 8028c81e 0 0
+draw texture=7 indices=6
+10 200 ffffffff 0 0
+138 200 ffffffff 1 0
+138 264 ffffffff 1 1
+138 264 ffffffff 1 1
+10 264 ffffffff 0 1
+10 200 ffffffff 0 0
+draw texture=9 indices=6
+5 5 ffffffff 0 0
+21 5 ffffffff 1 0
+21 21 ffffffff 1 1
+21 21 ffffffff 1 1
+5 21 ffffffff 0 1
+5 5 ffffffff 0 0
+draw texture=7 indices=6
+6 6 ffffffff 0 0
+70 6 ffffffff 1 0
+70 38 ffffffff 1 1
+70 38 ffffffff 1 1
+6 38 ffffffff 0 1
+6 6 ffffffff 0 0

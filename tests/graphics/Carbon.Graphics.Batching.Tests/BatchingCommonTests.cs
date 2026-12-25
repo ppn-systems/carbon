@@ -3,7 +3,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;
 using Xunit;
@@ -41,29 +40,6 @@ public sealed class BatchingCommonTests
     }
 
     [Fact]
-    public void SpriteSortKey_Calculate_ForImmediate_ReturnsZeroWithoutThrowing()
-    {
-        // Act
-        float key = SpriteSortKey.Calculate(DepthSortMode.Immediate, footY: 150f, layer: 2, depth: 0.5f, textureHandle: 10);
-
-        // Assert
-        key.Should().Be(0f);
-    }
-
-    [Fact]
-    public void SpriteSortKey_Calculate_ForYSorted_OrdersByLayerThenFootY()
-    {
-        // Act
-        float lowerY = SpriteSortKey.Calculate(DepthSortMode.YSorted, footY: 100f, layer: 0, depth: 0f, textureHandle: 1);
-        float higherY = SpriteSortKey.Calculate(DepthSortMode.YSorted, footY: 200f, layer: 0, depth: 0f, textureHandle: 1);
-        float higherLayer = SpriteSortKey.Calculate(DepthSortMode.YSorted, footY: 100f, layer: 1, depth: 0f, textureHandle: 1);
-
-        // Assert
-        higherY.Should().BeGreaterThan(lowerY);
-        higherLayer.Should().BeGreaterThan(higherY);
-    }
-
-    [Fact]
     public void ColorRgba_WithAlphaAndWithAlphaFactor_PreserveRgbAndAdjustAlpha()
     {
         ColorRgba baseColor = new(100, 150, 200, 200);
@@ -81,12 +57,12 @@ public sealed class BatchingCommonTests
     [Fact]
     public void Vertex2D_And_VertexColor_Equality_MatchesFieldsAndLayout()
     {
-        Marshal.SizeOf<Vertex2D>().Should().Be(24);
-        Marshal.SizeOf<VertexColor>().Should().Be(16);
+        Marshal.SizeOf<Vertex2D>().Should().Be(20);
+        Marshal.SizeOf<VertexColor>().Should().Be(12);
 
-        Vertex2D v1 = new(new Vector3(1f, 2f, 0.5f), 0xFF00FF00, new Vector2(0.25f, 0.75f));
-        Vertex2D v2 = new(1f, 2f, 0.5f, 0xFF00FF00, 0.25f, 0.75f);
-        Vertex2D v3 = new(1f, 2f, 0.5f, 0xFFFFFFFF, 0.25f, 0.75f);
+        Vertex2D v1 = new(new Vector2(1f, 2f), 0xFF00FF00, new Vector2(0.25f, 0.75f));
+        Vertex2D v2 = new(1f, 2f, 0xFF00FF00, 0.25f, 0.75f);
+        Vertex2D v3 = new(1f, 2f, 0xFFFFFFFF, 0.25f, 0.75f);
 
         v1.Equals(v2).Should().BeTrue();
         v1.Equals((object)v2).Should().BeTrue();
@@ -94,9 +70,9 @@ public sealed class BatchingCommonTests
         (v1 != v3).Should().BeTrue();
         v1.GetHashCode().Should().Be(v2.GetHashCode());
 
-        VertexColor c1 = new(new Vector3(3f, 4f, 0f), 0x11223344);
-        VertexColor c2 = new(3f, 4f, 0f, 0x11223344);
-        VertexColor c3 = new(3f, 4f, 1f, 0x11223344);
+        VertexColor c1 = new(new Vector2(3f, 4f), 0x11223344);
+        VertexColor c2 = new(3f, 4f, 0x11223344);
+        VertexColor c3 = new(3f, 5f, 0x11223344);
 
         c1.Equals(c2).Should().BeTrue();
         c1.Equals((object)c2).Should().BeTrue();

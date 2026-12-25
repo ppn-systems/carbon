@@ -36,7 +36,7 @@ public sealed class SceneContext
     public Camera2D Camera { get; }
 
     /// <summary>
-    /// Gets the scene stack orchestrating transitions and modal stacking.
+    /// Gets the director that changes the scene.
     /// </summary>
     public ISceneDirector Scenes { get; }
 
@@ -66,7 +66,7 @@ public sealed class SceneContext
     /// </summary>
     /// <param name="window">The client game window.</param>
     /// <param name="camera">The 2D world camera.</param>
-    /// <param name="scenes">The scene stack.</param>
+    /// <param name="scenes">The scene director.</param>
     public SceneContext(IGameWindow window, Camera2D camera, ISceneDirector scenes)
     {
         this.Window = window ?? throw new ArgumentNullException(nameof(window));
