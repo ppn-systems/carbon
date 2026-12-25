@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
@@ -130,50 +131,47 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     /// Re-reads the config directory, mod scripts, and mod assets atomically. Prepares all domain/mod reload steps
     /// before swapping snapshots and notifies connected clients for changed manifests (ADR-014, ADR-071).
     /// </summary>
-    public ConfigReloadOutcome Reload()
+    /// <returns>
+    /// Taken, or refused with the file and the reason. No failure of the files is thrown: one unreadable file must not
+    /// end a running server.
+    /// </returns>
+    public ConfigReloadResult Reload()
     {
-        ConfigReloadOutcome result;
-        bool notifyConfigChanged = false;
-        bool notifyAssetsChanged = false;
+        List<Exception> faults = [];
+        ConfigReloadOutcome outcome;
         ServerModAssetReloadOutcome? assetOutcome = null;
         lock (_reloadGate)
         {
             ConfigDocumentSnapshot previous = _snapshot;
-            ConfigDocumentSnapshot next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
-            result = ConfigSnapshotBuilder.DiffDocuments(previous, next);
-            bool modsOrAssetsChanged = next.ModsChangedSincePrevious || next.AssetsChangedSincePrevious;
-            if (!result.HasChanges && !modsOrAssetsChanged)
+            ConfigDocumentSnapshot next;
+            List<Action> commits;
+            ConfigReloadOutcome? diff = null;
+            try
             {
-                return result;
+                next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, previous);
+                diff = ConfigSnapshotBuilder.DiffDocuments(previous, next);
+                commits = this.Prepare(diff, next);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return new ConfigReloadResult(
+                    new ConfigReloadOutcome(previous.Catalog.ManifestVersion, [], []), RefusalOf(ex, diff), faults);
             }
 
-            List<Action> commits = new(_reloadSteps.Count + _modReloadSteps.Count);
-            if (result.HasChanges)
+            outcome = diff;
+            if (commits.Count == 0 && !outcome.HasChanges && !next.ModsChangedSincePrevious && !next.AssetsChangedSincePrevious)
             {
-                for (int i = 0; i < _reloadSteps.Count; i++)
-                {
-                    commits.Add(_reloadSteps[i](result, next.Catalog));
-                }
-            }
-
-            if (modsOrAssetsChanged || result.HasChanges)
-            {
-                for (int i = 0; i < _modReloadSteps.Count; i++)
-                {
-                    commits.Add(_modReloadSteps[i](next.Mods));
-                }
+                return new ConfigReloadResult(outcome, null, faults);
             }
 
             for (int i = 0; i < commits.Count; i++)
             {
-                commits[i]();
+                RunGuarded(commits[i], faults);
             }
 
             _snapshot = next;
-            notifyConfigChanged = result.HasChanges;
             if (next.AssetsChangedSincePrevious)
             {
-                notifyAssetsChanged = true;
                 assetOutcome = new ServerModAssetReloadOutcome(
                     next.Assets.ManifestVersion,
                     next.Assets.ServerMods,
@@ -181,17 +179,61 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
             }
         }
 
-        if (notifyConfigChanged)
+        if (outcome.HasChanges)
         {
-            ManifestChanged?.Invoke(result);
+            RunGuarded(() => ManifestChanged?.Invoke(outcome), faults);
         }
 
-        if (notifyAssetsChanged && assetOutcome is not null)
+        if (assetOutcome is not null)
         {
-            AssetManifestChanged?.Invoke(assetOutcome);
+            RunGuarded(() => AssetManifestChanged?.Invoke(assetOutcome), faults);
         }
 
-        return result;
+        return new ConfigReloadResult(outcome, null, faults);
+    }
+
+    private List<Action> Prepare(ConfigReloadOutcome diff, ConfigDocumentSnapshot next)
+    {
+        List<Action> commits = new(_reloadSteps.Count + _modReloadSteps.Count);
+        if (diff.HasChanges)
+        {
+            for (int i = 0; i < _reloadSteps.Count; i++)
+            {
+                commits.Add(_reloadSteps[i](diff, next.Catalog));
+            }
+        }
+
+        if (diff.HasChanges || next.ModsChangedSincePrevious || next.AssetsChangedSincePrevious)
+        {
+            for (int i = 0; i < _modReloadSteps.Count; i++)
+            {
+                commits.Add(_modReloadSteps[i](next.Mods));
+            }
+        }
+
+        return commits;
+    }
+
+    // A step's loaders do not all say which document they read; the documents that changed are then the ones to look at.
+    private static ConfigReloadRefusal RefusalOf(Exception failure, ConfigReloadOutcome? diff)
+    {
+        string file = RefusedConfigFile.NameIn(failure)
+            ?? (diff is { HasChanges: true } ? string.Join(", ", [.. diff.Changed.Select(Named), .. diff.Removed.Select(Named)]) : "config");
+        return new ConfigReloadRefusal(file, failure.Message.ReplaceLineEndings(" "));
+
+        static string Named(string document) => document + ".json";
+    }
+
+    private static void RunGuarded(Action swap, List<Exception> faults)
+    {
+        try
+        {
+            swap();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            faults.Add(ex);
+        }
     }
 
     /// <summary>Creates the manifest packet of the current snapshot. The caller sends and disposes it.</summary>

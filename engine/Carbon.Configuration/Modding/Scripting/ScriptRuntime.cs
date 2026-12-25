@@ -113,8 +113,14 @@ public sealed class ScriptRuntime : IScriptRuntime
             for (int s = 0; s < mod.ScriptFiles.Count; s++)
             {
                 string path = mod.ScriptFiles[s];
-                string json = File.ReadAllText(path);
-                ScriptCompiler.ParseAndCompile(mod.Manifest.Id, json, path, compiled);
+                try
+                {
+                    ScriptCompiler.ParseAndCompile(mod.Manifest.Id, File.ReadAllText(path), path, compiled);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+                {
+                    throw RefusedConfigFile.Because($"{mod.Manifest.Id}/scripts/{Path.GetFileName(path)}", ex.Message, ex);
+                }
             }
         }
 

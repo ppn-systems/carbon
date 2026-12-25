@@ -11,6 +11,7 @@ namespace Carbon.Creatures.Serialization;
 /// unknown members are rejected so typos in config fail fast.
 /// </summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]

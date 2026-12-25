@@ -113,14 +113,11 @@ internal static class HostCommandComposition
                 return (false, config.ManifestVersion, "roles.json");
             }
 
-            try
+            ConfigReloadResult result = new ConfigReloader(config, logger).Reload();
+            if (result.Refusal is { } refusal)
             {
-                _ = config.Reload();
-            }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
-            {
-                logger.LogWarning(ex, "Reload rejected: config. Previous roles and config kept.");
-                return (false, config.ManifestVersion, ex.Message.Length > MaxRefusedLength ? ex.Message[..MaxRefusedLength] : ex.Message);
+                string refused = $"{refusal.File}: {refusal.Reason}";
+                return (false, result.Outcome.ManifestVersion, refused.Length > MaxRefusedLength ? refused[..MaxRefusedLength] : refused);
             }
 
             authorization.UpdateCatalog(reloadedRoles);

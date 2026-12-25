@@ -10,6 +10,7 @@ using Carbon.Application.World.Quests;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Infrastructure.Config;
+using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
@@ -221,7 +222,7 @@ internal sealed record ServerGameConfig(
             {
                 if (RestartRequiredDocuments.Contains(name))
                 {
-                    throw new InvalidDataException($"'{name}.json' changed, and the running server cannot swap it; restart the server to apply it.");
+                    throw RefusedConfigFile.Because($"{name}.json", $"'{name}.json' changed, and the running server cannot swap it; restart the server to apply it.");
                 }
             }
 

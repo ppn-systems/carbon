@@ -26,14 +26,13 @@ public sealed class ReloadWalkTests : IDisposable
             string name = Path.GetFileName(file);
             string original = _fixture.Read(name);
             File.WriteAllText(_fixture.PathOf(name), "[[]]");
-            Exception? refused = Record.Exception(_fixture.Config.Reload);
-            if (refused is null)
+            if (_fixture.Config.Reload().IsTaken)
             {
                 taken.Add(name);
             }
 
             File.WriteAllText(_fixture.PathOf(name), original);
-            _ = Record.Exception(_fixture.Config.Reload);
+            _ = _fixture.Config.Reload();
         }
 
         taken.Should().BeEmpty("a document that no step reads and that needs no restart changes nothing, yet clients are told it did");

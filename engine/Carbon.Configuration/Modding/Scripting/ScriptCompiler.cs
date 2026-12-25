@@ -61,7 +61,9 @@ public static class ScriptCompiler
         ArgumentNullException.ThrowIfNull(document);
         for (int i = 0; i < document.Rules.Count; i++)
         {
-            destination.Add(CompileRule(modId, document.Rules[i], sourceName));
+            ScriptRule rule = document.Rules[i]
+                ?? throw new InvalidDataException($"Mod '{modId}' declares a null rule at rules[{i}] in '{sourceName}'.");
+            destination.Add(CompileRule(modId, rule, sourceName));
         }
     }
 
@@ -72,7 +74,7 @@ public static class ScriptCompiler
             throw new InvalidDataException($"Mod '{modId}' declares unknown script event '{raw.Event}' in '{sourceName}'.");
         }
 
-        string command = (raw.Command ?? string.Empty).Trim().TrimStart('/');
+        string command = raw.Command.Trim().TrimStart('/');
         if (eventKind == ScriptEventKind.OnCommand && string.IsNullOrWhiteSpace(command))
         {
             throw new InvalidDataException($"Mod '{modId}' rule '{raw.Id}' in '{sourceName}' has event 'on_command' without a command name.");
@@ -81,14 +83,15 @@ public static class ScriptCompiler
         CompiledScriptAction[] actions = new CompiledScriptAction[raw.Actions.Count];
         for (int i = 0; i < raw.Actions.Count; i++)
         {
-            ScriptAction a = raw.Actions[i];
+            ScriptAction a = raw.Actions[i]
+                ?? throw new InvalidDataException($"Mod '{modId}' declares a null action at actions[{i}] in '{sourceName}'.");
             if (!ScriptActionRegistry.TryResolve(a.Type, out ScriptActionKind actionType, out IScriptActionExecutor? executor))
             {
                 throw new InvalidDataException($"Mod '{modId}' declares unknown script action '{a.Type}' in '{sourceName}'.");
             }
 
-            string text = a.Text ?? string.Empty;
-            string target = a.Target ?? string.Empty;
+            string text = a.Text;
+            string target = a.Target;
             int count = actionType == ScriptActionKind.SummonMonster
                 ? Math.Clamp(a.Count, 1, 20)
                 : Math.Max(1, a.Count);
@@ -116,8 +119,8 @@ public static class ScriptCompiler
             modId,
             eventKind,
             command,
-            raw.Description ?? string.Empty,
-            raw.RequiredPermission ?? string.Empty,
+            raw.Description,
+            raw.RequiredPermission,
             hasCondition,
             condition,
             actions);

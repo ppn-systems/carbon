@@ -50,6 +50,25 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
         all[2].IsEnabled.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("""{"version":1,"rules":null}""")]
+    [InlineData("""{"version":1,"rules":[null]}""")]
+    [InlineData("""{"version":1,"rules":[{"event":"on_player_join","actions":null}]}""")]
+    [InlineData("""{"version":1,"rules":[{"event":"on_player_join","actions":[null]}]}""")]
+    [InlineData("""{"version":1,"rules":[{"event":"on_player_join","actions":[{"type":"reply","text":null}]}]}""")]
+    public void LoadFromMods_ScriptWithANull_IsRefusedAndNamesTheScript(string script)
+    {
+        this.WriteMod("mod_alpha", "Alpha Pack", loadOrder: 10);
+        string scripts = Path.Combine(_root, "mod_alpha", "scripts");
+        _ = Directory.CreateDirectory(scripts);
+        File.WriteAllText(Path.Combine(scripts, "bad.script.json"), script);
+
+        Action load = () => ScriptRuntime.LoadFromMods(ModDiscovery.Discover(_root));
+
+        load.Should().Throw<InvalidDataException>()
+            .Which.Should().Match<Exception>(static refused => RefusedConfigFile.NameIn(refused) == "mod_alpha/scripts/bad.script.json");
+    }
+
     [Fact]
     public void ReloadableScriptRuntime_ShouldSwapRulesAndCommandsAtomically()
     {
