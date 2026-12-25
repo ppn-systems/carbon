@@ -15,23 +15,24 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// The torches that light a rift room, so its monsters and floor stay readable under the dungeon dark. Decoration of the
-/// client only, with no collision: a tall flame on a post and a broad pool of light. Allocation-free.
+/// client only, with no collision: a tall flame on a post and a pale green pool of light. Allocation-free.
 /// </summary>
 internal static class RiftTorchRenderer
 {
     /// <summary>Torches of one room.</summary>
     public const int Count = 6;
 
-    // A torch's own light barely lifts the dungeon dark across a room this wide; each one adds a broad, soft pool.
-    private const float PoolRadius = 320f;
-    private const float PoolIntensity = 0.85f;
+    // A torch's own light barely lifts the dungeon dark across a room this wide; each one adds a soft pool that falls off
+    // into the floor. Six pools stay apart, so the room keeps its dark corners.
+    private const float PoolRadius = 170f;
+    private const float PoolIntensity = 0.55f;
     private const int Near = 4;
     private const int Far = RiftArenaLayout.RoomSize - 1 - Near;
     private const int Middle = RiftArenaLayout.RoomSize / 2;
     private const int PostColumns = 2;
     private const int PostRows = 9;
 
-    private static readonly ColorRgba s_pool = new(255, 214, 160, 255);
+    private static readonly ColorRgba s_pool = new(0x8F, 0xBF, 0x9A, 255);
     private static readonly ColorRgba s_post = new(0x2B, 0x24, 0x20);
 
     /// <summary>Writes the torch tiles of the room the player stands in during a run.</summary>
