@@ -63,12 +63,12 @@ public sealed class WorldSimulationTests
         WorldSimulation world = new();
         Entity entity = world.SpawnEntity(new Vector2(50f, 50f));
 
-        world.Entities.EntityCount.Should().Be(1);
+        world.Entities.ActiveEntitiesSpan.Length.Should().Be(1);
         world.SpatialGrid.EntityCount.Should().Be(1);
 
         world.DespawnEntity(entity);
 
-        world.Entities.EntityCount.Should().Be(0);
+        world.Entities.ActiveEntitiesSpan.Length.Should().Be(0);
         world.SpatialGrid.EntityCount.Should().Be(0);
         world.Entities.IsAlive(entity).Should().BeFalse();
     }
@@ -94,7 +94,7 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void WorldSimulation_Raycast_HitsSolidTile()
+    public void WorldPhysics_Raycast_HitsSolidTile()
     {
         WorldSimulation world = new();
         TileObstacleGrid grid = new(10, 10, 32f);
@@ -102,7 +102,7 @@ public sealed class WorldSimulationTests
         world.WorldPhysics = grid;
 
         Ray2D ray = new(new Vector2(0f, 16f), new Vector2(1f, 0f), 100f);
-        bool hasHit = world.Raycast(ray, out RaycastHit2D hit);
+        bool hasHit = world.WorldPhysics.Raycast(ray, out RaycastHit2D hit);
 
         hasHit.Should().BeTrue();
         hit.HasHit.Should().BeTrue();
@@ -243,44 +243,37 @@ public sealed class WorldSimulationTests
         int ticks = world.Update(0.075);
         ticks.Should().Be(1);
         world.Clock.InterpolationAlpha.Should().BeApproximately(0.5f, 0.001f);
-        world.GetInterpolatedPosition(e).X.Should().BeApproximately(5f, 0.01f);
+        world.History.GetInterpolatedPosition(e).X.Should().BeApproximately(5f, 0.01f);
 
         // Teleport inside tick snaps both PreviousTransform2D and Transform2D
         world.EnqueueCommand(SimulationCommand.Teleport(e, new Vector2(500f, 0f)));
         world.Entities.SetVelocity(e, new Velocity2D(0f, 0f));
         _ = world.Update(0.05);
-        world.GetInterpolatedPosition(e, alpha: 0f).X.Should().BeApproximately(500f, 0.001f);
-        world.GetInterpolatedPosition(e, alpha: 1f).X.Should().BeApproximately(500f, 0.001f);
+        world.History.GetInterpolatedPosition(e, alpha: 0f).X.Should().BeApproximately(500f, 0.001f);
+        world.History.GetInterpolatedPosition(e, alpha: 1f).X.Should().BeApproximately(500f, 0.001f);
     }
 
     [Fact]
-    public void NetworkIdentityAndDirtyFlags_TracksSpawnMoveDespawnAndAoiDiff()
+    public void NetworkIdentityAndDirtyFlags_TracksSpawnMoveAndDespawn()
     {
         WorldSimulation world = new(tickRate: 20, cellSize: 32f);
         Entity e1 = world.SpawnNetworkEntity(9001UL, new Vector2(16f, 16f), radius: 5f);
         world.Entities.SetVelocity(e1, new Velocity2D(0f, 0f));
-        Entity e2 = world.SpawnNetworkEntity(9002UL, new Vector2(80f, 16f), radius: 5f);
+        _ = world.SpawnNetworkEntity(9002UL, new Vector2(80f, 16f), radius: 5f);
 
         world.TryGetEntityByNetworkId(9001UL, out Entity resolved).Should().BeTrue();
         resolved.Should().Be(e1);
         world.GetDirtyFlags(e1).HasFlag(EntityDirtyMask.Spawned).Should().BeTrue();
-        world.ClearDirtyFlags(e1);
+        world.ClearAllDirtyFlags();
         world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.None);
 
         world.EnqueueCommand(SimulationCommand.MoveInput(e1, new Vector2(1f, 0f), baseSpeed: 200f));
         _ = world.Update(0.05);
         world.GetDirtyFlags(e1).HasFlag(EntityDirtyMask.Velocity | EntityDirtyMask.Transform).Should().BeTrue();
 
-        // AoI diff when observer moves from cell (0,0) to (1,0) with radius 1: cell (2,0) enters (contains e2)
-        Span<int> entered = stackalloc int[16];
-        Span<int> exited = stackalloc int[16];
-        world.SpatialGrid.QueryAoiDiff(new CellCoord(0, 0), new CellCoord(1, 0), cellRadius: 1, entered, out int enteredCount, exited, out int exitedCount);
-        entered[..enteredCount].ToArray().Should().Contain(e2.Id);
-        exitedCount.Should().Be(0);
-
         world.DespawnEntity(e1);
         world.TryGetEntityByNetworkId(9001UL, out _).Should().BeFalse();
-        ReadOnlySpan<EntityDespawnedEvent> despawns = world.ReadEvents<EntityDespawnedEvent>();
+        ReadOnlySpan<EntityDespawnedEvent> despawns = world.Events.Read<EntityDespawnedEvent>();
         despawns.Length.Should().Be(1);
         despawns[0].NetworkId.Should().Be(9001UL);
     }
@@ -293,10 +286,9 @@ public sealed class WorldSimulationTests
         Entity e2 = world.SpawnNetworkEntity(9102UL, new Vector2(48f, 16f), radius: 5f);
         Entity e3 = world.SpawnNetworkEntity(9103UL, new Vector2(80f, 16f), radius: 5f);
 
-        world.ClearDirtyFlags(e3);
         _ = world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.Spawned);
         _ = world.GetDirtyFlags(e2).Should().Be(EntityDirtyMask.Spawned);
-        _ = world.GetDirtyFlags(e3).Should().Be(EntityDirtyMask.None);
+        _ = world.GetDirtyFlags(e3).Should().Be(EntityDirtyMask.Spawned);
 
         world.ClearAllDirtyFlags();
 
@@ -322,11 +314,11 @@ public sealed class WorldSimulationTests
         Entity behindWall = world.SpawnEntity(new Vector2(180f, 16f), radius: 8f);
 
         Ray2D wallRay = new(new Vector2(80f, 16f), Vector2.UnitX, 200f);
-        world.Raycast(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
+        world.WorldPhysics.Raycast(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
         wallHit.Point.X.Should().BeApproximately(128f, 0.05f);
 
         Span<Entity> overlaps = stackalloc Entity[8];
-        world.OverlapCircle(new Vector2(55f, 16f), 15f, overlaps, out int overlapCount);
+        world.Overlaps.Circle(new Vector2(55f, 16f), 15f, overlaps, out int overlapCount);
         overlapCount.Should().Be(1);
         overlaps[0].Should().Be(nearTarget);
         world.Entities.IsAlive(behindWall).Should().BeTrue();
@@ -387,7 +379,7 @@ public sealed class WorldSimulationTests
     {
         SpatialHashGrid2D grid = new(cellSize: 32f);
         Aabb2D giantBounds = new(new Vector2(10f, 10f), new Vector2(80f, 80f)); // Spans (0,0)..(2,2) = 9 cells
-        grid.Insert(1, in giantBounds);
+        _ = grid.Update(1, in giantBounds);
 
         Span<int> buffer = stackalloc int[16];
         grid.QueryRegion(new CellCoord(0, 0), new CellCoord(2, 2), buffer, out int count);
@@ -396,13 +388,6 @@ public sealed class WorldSimulationTests
 
         // Moving slightly while still occupying all 9 cells returns false (no cell set change)
         grid.Update(1, new Aabb2D(new Vector2(12f, 12f), new Vector2(78f, 78f))).Should().BeFalse();
-
-        // QueryAoiDiff should not mark an already-visible multi-cell entity as newly entered
-        Span<int> entered = stackalloc int[16];
-        Span<int> exited = stackalloc int[16];
-        grid.QueryAoiDiff(new CellCoord(0, 0), new CellCoord(1, 0), cellRadius: 1, entered, out int enteredCount, exited, out int exitedCount);
-        enteredCount.Should().Be(0);
-        exitedCount.Should().Be(0);
     }
 
     [Fact]
@@ -426,7 +411,7 @@ public sealed class WorldSimulationTests
         world.Entities.SetPreviousTransform(rotEntity, new PreviousTransform2D(Vector2.Zero, nearPlusPi));
         world.Entities.SetTransform(rotEntity, new Transform2D(Vector2.Zero, nearMinusPi));
 
-        Transform2D mid = world.GetInterpolatedTransform(rotEntity, alpha: 0.5f);
+        Transform2D mid = world.History.GetInterpolatedTransform(rotEntity, alpha: 0.5f);
         MathF.Abs(MathF.Abs(mid.Rotation) - MathF.PI).Should().BeLessThan(0.05f);
 
         // Advance one tick so AABB mover collides cleanly with tile [64..96] -> Max.X <= 64 => X <= 56

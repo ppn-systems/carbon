@@ -1,15 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Concurrent;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.ECS.Systems;
+using Carbon.Simulation.Movement;
 using Carbon.Simulation.Networking;
-using Carbon.Simulation.Spatial;
 
 namespace Carbon.Simulation.World;
 
@@ -21,21 +18,9 @@ internal sealed class SimulationCommandQueue
     private const int MaxCommandsPerTick = 16384;
 
     private readonly ConcurrentQueue<SimulationCommand> _commandQueue = new();
-    private readonly EntityRegistry _entities;
-    private readonly SpatialHashGrid2D _spatialGrid;
-    private readonly Action<Entity, EntityDirtyMask> _markDirty;
+    private readonly WorldSimulation _world;
 
-    public SimulationCommandQueue(
-        EntityRegistry entities,
-        SpatialHashGrid2D spatialGrid,
-        Action<Entity, EntityDirtyMask> markDirty)
-    {
-        _entities = entities;
-        _spatialGrid = spatialGrid;
-        _markDirty = markDirty;
-    }
-
-    public int PendingCount => _commandQueue.Count;
+    public SimulationCommandQueue(WorldSimulation world) => _world = world;
 
     public void Enqueue(in SimulationCommand command) => _commandQueue.Enqueue(command);
 
@@ -64,46 +49,54 @@ internal sealed class SimulationCommandQueue
 
     private void ApplyMoveInput(in SimulationCommand cmd, IWorldPhysics2D? physics)
     {
-        if (!_entities.IsAlive(cmd.Entity) || !_entities.HasVelocity(cmd.Entity))
+        EntityRegistry entities = _world.Entities;
+        if (!entities.IsAlive(cmd.Entity) || !entities.HasVelocity(cmd.Entity))
         {
             return;
         }
 
-        bool isNoClip = _entities.HasCollider(cmd.Entity) && _entities.GetCollider(cmd.Entity).Mask == 0U;
-        if (cmd.Jump && !isNoClip)
+        ref Velocity2D velocity = ref entities.GetVelocity(cmd.Entity);
+        MoverState mover = new() { HasCollider = entities.HasCollider(cmd.Entity), Velocity = velocity.Linear, Afloat = velocity.Afloat };
+        if (mover.HasCollider)
         {
-            _ = JumpSystem.TryStartJump(_entities, cmd.Entity);
+            mover.Collider = entities.GetCollider(cmd.Entity);
         }
 
-        ref Velocity2D vel = ref _entities.GetVelocity(cmd.Entity);
-        bool hasTransform = _entities.HasTransform(cmd.Entity);
-        Vector2 position = hasTransform ? _entities.GetTransform(cmd.Entity).Position : default;
-        IWorldPhysics2D? movePhysics = hasTransform && !isNoClip ? physics : null;
-        Vector2 linear = vel.Linear;
-        if (MovementSystem.ApplyMoveInput(cmd.Vector, cmd.BaseSpeed, position, vel.Drag, movePhysics, ref linear, cmd.HullSpeed))
+        if (cmd.Jump && entities.TryGetComponent(cmd.Entity, out JumpComponent jump))
         {
-            vel.Linear = linear;
-            vel.Afloat = MovementSystem.IsAfloat(cmd.HullSpeed, position, movePhysics);
-            _markDirty(cmd.Entity, EntityDirtyMask.Velocity);
+            mover.Jump = jump;
+        }
+
+        // A mover without a transform stands nowhere, and so on no terrain.
+        bool hasTransform = entities.HasTransform(cmd.Entity);
+        Vector2 position = hasTransform ? entities.GetTransform(cmd.Entity).Position : default;
+        MoveIntent intent = new(cmd.Vector, cmd.BaseSpeed, cmd.Jump, cmd.HullSpeed);
+        MoveInputEffect effect = MoveInputRule.Apply(in intent, position, velocity.Drag, hasTransform ? physics : null, ref mover);
+        if (effect.Jumped)
+        {
+            entities.SetComponent(cmd.Entity, in mover.Jump);
+            if (mover.HasCollider)
+            {
+                entities.GetCollider(cmd.Entity) = mover.Collider;
+            }
+        }
+
+        if (effect.Steered)
+        {
+            velocity.Linear = mover.Velocity;
+            velocity.Afloat = mover.Afloat;
+            _world.MarkDirty(cmd.Entity, EntityDirtyMask.Velocity);
         }
     }
 
     private void ApplyTeleport(in SimulationCommand cmd)
     {
-        if (!_entities.IsAlive(cmd.Entity) || !_entities.HasTransform(cmd.Entity))
+        if (!_world.Entities.IsAlive(cmd.Entity) || !_world.Entities.HasTransform(cmd.Entity))
         {
             return;
         }
 
-        ref Transform2D transform = ref _entities.GetTransform(cmd.Entity);
-        transform.Position = cmd.Vector;
-        _entities.SetPreviousTransform(cmd.Entity, new PreviousTransform2D(cmd.Vector, transform.Rotation));
-        if (_entities.HasCollider(cmd.Entity))
-        {
-            Aabb2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(cmd.Entity), cmd.Vector);
-            _ = _spatialGrid.Update(cmd.Entity.Id, in bounds);
-        }
-
-        _markDirty(cmd.Entity, EntityDirtyMask.Transform);
+        _world.Place(cmd.Entity, cmd.Vector);
+        _world.MarkDirty(cmd.Entity, EntityDirtyMask.Transform);
     }
 }

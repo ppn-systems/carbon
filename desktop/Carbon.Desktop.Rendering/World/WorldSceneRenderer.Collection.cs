@@ -204,9 +204,10 @@ public sealed partial class WorldSceneRenderer
     {
         _actorFeetCount = 0;
         WorldSimulation sim = world.Simulation;
-        for (int i = 0; i < sim.Entities.ActiveEntities.Count; i++)
+        ReadOnlySpan<Entity> active = sim.Entities.ActiveEntitiesSpan;
+        for (int i = 0; i < active.Length; i++)
         {
-            Entity entity = sim.Entities.ActiveEntities[i];
+            Entity entity = active[i];
             if (!sim.Entities.HasTransform(entity) || !sim.Entities.HasCollider(entity))
             {
                 continue;

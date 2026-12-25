@@ -73,7 +73,7 @@ public static class EntityCollisionSystem
             {
                 int slotA = slots[i];
                 Collider2D colA = colSpan[i];
-                if (colA.Kind == ColliderKind.None || colA.Mask == 0U || colA.IsTrigger || resting.Has(slotA) || !transforms.Has(slotA))
+                if (!colA.IsSolid || colA.IsNoClip || resting.Has(slotA) || !transforms.Has(slotA))
                 {
                     continue;
                 }
@@ -98,7 +98,7 @@ public static class EntityCollisionSystem
                     int otherId = nearbyBuffer[k];
 
                     // Avoid duplicate pairs and self-collision: only test when entityA.Id < otherId
-                    if (slotA >= otherId || resting.Has(otherId) || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB) || colB.Kind == ColliderKind.None || colB.IsTrigger)
+                    if (slotA >= otherId || resting.Has(otherId) || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB))
                     {
                         continue;
                     }
@@ -109,8 +109,7 @@ public static class EntityCollisionSystem
                         continue;
                     }
 
-                    // Check collision layer filtering
-                    if ((colA.Mask & colB.Layer) == 0 || (colB.Mask & colA.Layer) == 0)
+                    if (!Collider2DMath.Collide(in colA, in colB))
                     {
                         continue;
                     }
@@ -124,8 +123,9 @@ public static class EntityCollisionSystem
                     {
                         if (worldPhysics is not null)
                         {
-                            ResolveAgainstWorld(worldPhysics, ref posA, in colA);
-                            ResolveAgainstWorld(worldPhysics, ref posB, in colB);
+                            // Movement kept both out of the walls; separation must not push them back in (DET-3).
+                            _ = Collider2DMath.ResolveAgainst(in colA, worldPhysics, ref posA, out _);
+                            _ = Collider2DMath.ResolveAgainst(in colB, worldPhysics, ref posB, out _);
                         }
 
                         transA.Position = posA;
@@ -148,20 +148,6 @@ public static class EntityCollisionSystem
             {
                 ArrayPool<int>.Shared.Return(rentedBuffer);
             }
-        }
-    }
-
-    // The same world resolution MovementSystem applies to a moved body (circle by its terrain mask, box by its extent).
-    private static void ResolveAgainstWorld(IWorldPhysics2D worldPhysics, ref Vector2 position, in Collider2D collider)
-    {
-        if (collider.Kind == ColliderKind.Circle)
-        {
-            _ = worldPhysics.ResolveCircleCollision(ref position, collider.Radius, collider.Mask, out _);
-        }
-        else
-        {
-            Aabb2D box = collider.Box;
-            _ = worldPhysics.ResolveAabbCollision(ref position, in box, out _);
         }
     }
 

@@ -64,19 +64,20 @@ public sealed class CreativeModeDesktopTests : IDisposable
     [Fact]
     public void SettingsOptionsPage_EnforcesCheatLock_OnGameModeTile()
     {
-        UiSettings uiSettings = new();
-        LocalCheatsConfirmDialog confirmDialog = new();
+        SettingsDisplayPage page = new(new UiSettingsStore(), static () => 0d);
         const float ox = 100f;
         const float oy = 80f;
         Carbon.Graphics.Batching.Common.RectangleF gameModeRect = SettingsModalLayout.GetLocalGameModeButtonRect(ox, oy);
         Vector2 clickPos = new(gameModeRect.X + 4f, gameModeRect.Y + 4f);
 
         SettingsModalContext lockedCtx = new(IsSingleplayer: true, LocalCheatsEnabled: false, LocalCheatsUsed: false, ActiveGameMode: GameMode.Survival);
-        SettingsModalAction lockedAction = SettingsOptionsPage.HandleClick(clickPos, uiSettings, ox, oy, lockedCtx, confirmDialog);
+        page.Context = lockedCtx;
+        SettingsModalAction lockedAction = page.Click(clickPos, ox, oy);
         lockedAction.Should().Be(SettingsModalAction.LockedGameModeAttempt);
 
         SettingsModalContext unlockedCtx = new(IsSingleplayer: true, LocalCheatsEnabled: true, LocalCheatsUsed: true, ActiveGameMode: GameMode.Survival);
-        SettingsModalAction unlockedAction = SettingsOptionsPage.HandleClick(clickPos, uiSettings, ox, oy, unlockedCtx, confirmDialog);
+        page.Context = unlockedCtx;
+        SettingsModalAction unlockedAction = page.Click(clickPos, ox, oy);
         unlockedAction.Should().Be(SettingsModalAction.ToggleLocalGameMode);
     }
 
@@ -165,11 +166,11 @@ public sealed class CreativeModeDesktopTests : IDisposable
             VisualHeight = CreativeColliders.FlightVisualHeight,
         });
 
-        sim.GetInterpolatedJumpHeight(player, 0.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 0.25f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 0.75f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.25f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.75f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
 
         // Normal landing settle tick (PreviousVisualHeight -> 0) still interpolates linearly down to 0.
         sim.Entities.SetComponent(player, new JumpComponent
@@ -177,7 +178,7 @@ public sealed class CreativeModeDesktopTests : IDisposable
             PreviousVisualHeight = 10f,
             VisualHeight = 0f,
         });
-        sim.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(5f, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(0f, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(5f, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(0f, 0.001f);
     }
 }
