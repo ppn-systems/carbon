@@ -49,7 +49,7 @@ internal sealed class QuestLetter
         UiGauge.Draw(f.SpriteBatch, f.Skin, in gauge, (float)progress / count, progress >= count ? UiPalette.SuccessText : UiPalette.Ember);
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
         _reward.Fill(in f, quest, in line);
-        _reward.Cells.DrawSkin(in f);
+        _reward.DrawSkin(in f, quest, in line);
         if (SpeakerOf(f.World, npcNetworkId) != 0)
         {
             RectangleF portrait = QuestWindowLayout.Portrait(in panel);
@@ -115,10 +115,13 @@ internal sealed class QuestLetter
             f.SpriteBatch.DrawOutlinedString(
                 font, GameText.Get("quest.done"), new Vector2(done.X + 20f, MathF.Floor(done.Y + ((done.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f))),
                 UiPalette.SuccessText, outline, 1, UiMetrics.BodyScale);
-            return;
+        }
+        else
+        {
+            this.DrawActions(in f, npcNetworkId, in panel, pointerDown, askingToSkip);
         }
 
-        this.DrawActions(in f, npcNetworkId, in panel, pointerDown, askingToSkip);
+        _reward.Cells.DrawText(in f);
     }
 
     public void DrawCard(in HudWindowFrame f)

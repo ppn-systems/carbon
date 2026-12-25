@@ -35,23 +35,38 @@ internal sealed class QuestReward
         }
     }
 
+    /// <summary>The cells and the money's sign, all from the skin's atlas, so the text pass switches no texture for them.</summary>
+    public void DrawSkin(in HudWindowFrame f, QuestDefinition quest, in RectangleF line)
+    {
+        this.Cells.DrawSkin(in f);
+        if (quest.Gold > 0L)
+        {
+            MoneyText.DrawSign(f.SpriteBatch, f.Skin, this.MoneyAt(quest, in line), diamond: false);
+        }
+    }
+
+    /// <summary>The money and the experience in words; the cells' counts are drawn last, from their own font.</summary>
     public void DrawText(in HudWindowFrame f, QuestDefinition quest, in RectangleF line)
     {
-        this.Cells.DrawText(in f);
-        float x = this.Cells.Count == 0 ? line.X : this.Cells.End + UiMetrics.Space3;
         float middle = line.Y + (line.Height * 0.5f);
         if (quest.Gold > 0L)
         {
-            float at = quest.Xp > 0L ? middle - 10f : middle;
-            MoneyText.DrawSign(f.SpriteBatch, f.Skin, new Vector2(x, at), diamond: false);
-            MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, quest.Gold, new Vector2(x, at), diamond: false);
+            MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, quest.Gold, this.MoneyAt(quest, in line), diamond: false);
         }
 
         if (quest.Xp > 0L)
         {
             string xp = _xp.Get((quest.Xp, GameText.Current.Version), static k => GameText.Format("quest.reward_xp", new TextArg("xp", k.Xp)));
             float at = quest.Gold > 0L ? middle + 2f : middle - (f.Font.LineHeight * UiMetrics.BodyScale * 0.5f);
-            f.SpriteBatch.DrawOutlinedString(f.Font, xp, new Vector2(x, MathF.Floor(at)), UiPalette.TextWarm, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+            f.SpriteBatch.DrawOutlinedString(f.Font, xp, new Vector2(this.Beside(in line), MathF.Floor(at)), UiPalette.TextWarm, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
         }
+    }
+
+    private float Beside(in RectangleF line) => this.Cells.Count == 0 ? line.X : this.Cells.End + UiMetrics.Space3;
+
+    private Vector2 MoneyAt(QuestDefinition quest, in RectangleF line)
+    {
+        float middle = line.Y + (line.Height * 0.5f);
+        return new Vector2(this.Beside(in line), quest.Xp > 0L ? middle - 10f : middle);
     }
 }
