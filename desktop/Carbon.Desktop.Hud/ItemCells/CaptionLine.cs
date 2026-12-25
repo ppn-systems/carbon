@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -29,6 +30,12 @@ internal static class CaptionLine
     }
 
     /// <summary>Writes "<paramref name="used"/>/<paramref name="total"/>" into <paramref name="destination"/> without allocating.</summary>
-    public static ReadOnlySpan<char> Fill(Span<char> destination, int used, int total) =>
-        destination.TryWrite(System.Globalization.CultureInfo.InvariantCulture, $"{used}/{total}", out int length) ? destination[..length] : default;
+    public static ReadOnlySpan<char> Fill(Span<char> destination, int used, int total)
+    {
+        // Not an interpolated TryWrite: its holes box the numbers until the method is optimised.
+        _ = used.TryFormat(destination, out int length, default, CultureInfo.InvariantCulture);
+        destination[length++] = '/';
+        _ = total.TryFormat(destination[length..], out int digits, default, CultureInfo.InvariantCulture);
+        return destination[..(length + digits)];
+    }
 }
