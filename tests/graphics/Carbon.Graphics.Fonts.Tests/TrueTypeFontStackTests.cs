@@ -65,6 +65,21 @@ public sealed class TrueTypeFontStackTests
     }
 
     [Fact]
+    public void Bake_RangesThatRepeatACodePoint_BakeItOnce()
+    {
+        FontFaceSource[] faces = [new("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)];
+
+        using BitmapFont once = TestFonts.BakeWithPixels(faces, out byte[] expected, ranges: [UnicodeGlyphRanges.PrintableAscii]);
+        using BitmapFont twice = TestFonts.BakeWithPixels(
+            faces,
+            out byte[] pixels,
+            ranges: [UnicodeGlyphRanges.PrintableAscii, UnicodeGlyphRanges.PrintableAscii]);
+
+        (twice.Texture.Width, twice.Texture.Height).Should().Be((once.Texture.Width, once.Texture.Height));
+        pixels.Should().Equal(expected, "a second copy of a glyph would take room in the atlas");
+    }
+
+    [Fact]
     public void Rasterize_VietnameseStack_DrawsDiacriticsAboveTheBaseLetter()
     {
         using BitmapFont font = TestFonts.Bake([new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)]);
