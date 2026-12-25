@@ -26,7 +26,7 @@ public sealed class AttackTimelineTests
             state.PhaseElapsedTicks.Should().Be(0U);
             phases.Add($"{state.Phase}:{state.PhaseDurationTicks}");
         }
-        while (state.Phase != AttackPhase.None);
+        while (state.Phase != AttackPhase.None && phases.Count < 8); // a timeline that never ends fails, not hangs
 
         string.Join(' ', phases).Should().Be(expected);
     }
