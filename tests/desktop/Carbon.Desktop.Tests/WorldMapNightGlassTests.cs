@@ -22,6 +22,6 @@ public sealed class WorldMapNightGlassTests
         RectangleF close = UiWindowFrame.CloseRect(in layout.Window);
 
         layout.CloseButton.Should().Be(close);
-        WorldMapModalWidget.TryHitTestCloseButton(new Vector2(close.X + 1f, close.Y + 1f), Width, Height).Should().BeTrue();
+        layout.CloseButton.Contains(new Vector2(close.X + 1f, close.Y + 1f)).Should().BeTrue();
     }
 }

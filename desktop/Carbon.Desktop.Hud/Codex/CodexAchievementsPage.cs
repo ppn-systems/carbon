@@ -1,14 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Graphics.Fonts.Rendering;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Desktop.Hud.Codex;
@@ -17,15 +20,13 @@ namespace Carbon.Desktop.Hud.Codex;
 /// The achievements tab (ADR-108): the six groups with how many are earned on the left, the achievements of the
 /// selected group with their progress on the right, and the title shown beside the name.
 /// </summary>
-internal sealed class CodexAchievementsPage
+internal sealed class CodexAchievementsPage : ICodexPage
 {
     /// <summary>Number of groups on the left.</summary>
     public const int Groups = 6;
 
-    /// <summary>Most achievements one group lists.</summary>
-    public const int VisibleRows = 9;
-
     private const float ReopenSeconds = 0.5f;
+    private const int Cached = 16;
 
     private static readonly string[] s_groupKeys =
     [
@@ -37,9 +38,10 @@ internal sealed class CodexAchievementsPage
         "codex.achievements.group.challenge",
     ];
 
-    private readonly AchievementDefinition?[] _rows = new AchievementDefinition?[VisibleRows];
-    private readonly CachedLabel<(string Id, int Version)>[] _names = CachedLabel<(string Id, int Version)>.Rows(VisibleRows);
-    private readonly CachedLabel<(string Id, uint Count, int Version)>[] _progress = CachedLabel<(string Id, uint Count, int Version)>.Rows(VisibleRows);
+    private readonly List<AchievementDefinition> _rows = new(Cached);
+    private readonly UiScrollBar _bar = new();
+    private readonly CachedLabel<(string Id, int Version)>[] _names = CachedLabel<(string Id, int Version)>.Rows(Cached);
+    private readonly CachedLabel<(string Id, uint Count, bool Earned, int Version)>[] _progress = CachedLabel<(string Id, uint Count, bool Earned, int Version)>.Rows(Cached);
     private readonly CachedLabel<(int Group, int Earned, int Total, int Version)>[] _groups =
         CachedLabel<(int Group, int Earned, int Total, int Version)>.Rows(Groups);
     private readonly CachedLabel<(string Title, int Version)> _current = new();
@@ -47,140 +49,144 @@ internal sealed class CodexAchievementsPage
     private readonly int[] _totalByGroup = new int[Groups];
     private AchievementView _view = AchievementView.Empty;
     private AchievementCatalog _catalog = AchievementCatalog.Embedded;
-    private readonly Func<(string Id, uint Count, int Version), string> _formatProgress;
+    private readonly Func<(string Id, uint Count, bool Earned, int Version), string> _formatProgress;
     private float _lastPrepared = float.NegativeInfinity;
+    private AchievementGroup _shownGroup;
 
     public CodexAchievementsPage() => _formatProgress = this.FormatProgress;
 
     /// <summary>Reads the progress; asks the server for it when the tab has just opened.</summary>
-    public void Prepare(IWorldReadModel world, CodexModalState state, float animTime)
+    public void Prepare(in CodexFrame frame)
     {
-        if (MathF.Abs(animTime - _lastPrepared) > ReopenSeconds && world is IAchievementSession session)
+        if (MathF.Abs(frame.Time - _lastPrepared) > ReopenSeconds && frame.World is IAchievementSession session)
         {
             session.RefreshAchievements();
         }
 
-        _lastPrepared = animTime;
-        this.Read(world, state);
+        _lastPrepared = frame.Time;
+        this.Read(frame.Layout, frame.State, frame.World);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexModalLayout layout, CodexModalState state, Vector2? mouse, bool pointerDown)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
     {
+        CodexAchievementsLayout layout = new(frame.Layout);
+        CodexModalState state = frame.State;
         for (int g = 0; g < Groups; g++)
         {
-            RectangleF rect = layout.GetAchievementGroupRect(g);
-            CodexModalWidget.DrawToggle(spriteBatch, skin, in rect, (int)state.SelectedAchievementGroup == g, mouse, pointerDown);
+            RectangleF rect = layout.GroupRect(g);
+            UiRow.Draw(spriteBatch, skin, in rect, Over(rect, frame.Mouse), (int)state.SelectedAchievementGroup == g);
         }
 
-        RectangleF none = layout.GetNoTitleRect();
-        UiButton.Draw(spriteBatch, skin, in none, UiButtonKind.Secondary, UiButton.Resolve(in none, mouse, pointerDown, _view.TitleId.Length > 0));
+        RectangleF none = layout.ClearTitleRect;
+        UiButton.Draw(spriteBatch, skin, in none, UiButtonKind.Secondary, UiButton.Resolve(in none, frame.Mouse, frame.PointerDown, _view.TitleId.Length > 0));
 
-        for (int i = 0; i < VisibleRows; i++)
+        UiRowList rows = layout.Rows(state.AchievementScroll);
+        for (int i = state.AchievementScroll.First; rows.TryGetRect(i, out RectangleF rect); i++)
         {
-            if (_rows[i] is not { } row)
+            AchievementDefinition row = _rows[i];
+            bool earned = _view.Earned.Contains(row.Id);
+            bool shown = row.Title.Length > 0 && _view.TitleId == row.Title;
+            UiRow.Draw(spriteBatch, skin, in rect, hover: false, chosen: shown);
+            if (earned)
             {
-                continue;
+                UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Tick, new Vector2(rect.X + 15f, rect.Y + 15f), UiPalette.SuccessText);
             }
 
-            RectangleF rect = layout.GetAchievementRowRect(i);
-            bool earned = _view.Earned.Contains(row.Id);
-            skin.DrawInset(spriteBatch, rect, UiPalette.GlassCell, earned ? UiPalette.BorderActive : default);
-
-            float barW = ProgressWidth(in layout, i, row);
             float done = earned ? 1f : Math.Clamp((float)_view.Count(row.Counter) / row.Goal, 0f, 1f);
-            RectangleF track = new(rect.X + (8f * layout.Scale), rect.Bottom - (7f * layout.Scale), barW, 3f * layout.Scale);
-            skin.DrawFill(spriteBatch, in track, UiPalette.GaugeTrack);
-            skin.DrawFill(spriteBatch, new RectangleF(track.X, track.Y, MathF.Round(track.Width * done), track.Height), earned ? UiPalette.ConfirmBorder : UiPalette.Ember);
+            RectangleF gauge = new(rect.X + CodexAchievementsLayout.TickWidth, rect.Bottom - 8f, layout.ProgressWidth(earned && row.Title.Length > 0), UiGauge.Thin);
+            UiGauge.Draw(spriteBatch, skin, in gauge, done, earned ? UiPalette.ConfirmBorder : UiPalette.Ember);
 
             if (earned && row.Title.Length > 0)
             {
-                RectangleF use = layout.GetUseTitleRect(i);
-                UiButton.Draw(spriteBatch, skin, in use, UiButtonKind.Primary, UiButton.Resolve(in use, mouse, pointerDown, _view.TitleId != row.Title));
+                RectangleF use = layout.UseTitleRect(i - state.AchievementScroll.First);
+                UiButton.Draw(spriteBatch, skin, in use, UiButtonKind.Secondary, UiButton.Resolve(in use, frame.Mouse, frame.PointerDown, !shown));
             }
         }
+
+        _bar.Draw(spriteBatch, skin, layout.Track, state.AchievementScroll, frame.Mouse);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in CodexModalLayout layout, Vector2? mouse, bool pointerDown)
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
     {
-        float s = layout.Scale;
+        CodexAchievementsLayout layout = new(frame.Layout);
+        CodexModalState state = frame.State;
+        BitmapFont font = frame.Font;
         int version = GameText.Current.Version;
-        ColorRgba outline = UiPalette.TextOutline;
 
         for (int g = 0; g < Groups; g++)
         {
-            RectangleF rect = layout.GetAchievementGroupRect(g);
+            RectangleF rect = layout.GroupRect(g);
             string label = _groups[g].Get(
                 (g, _earnedByGroup[g], _totalByGroup[g], version),
                 static k => GameText.Format(s_groupKeys[k.Group], new TextArg("earned", k.Earned), new TextArg("total", k.Total)));
-            UiButton.DrawLabel(spriteBatch, font, label, in rect, UiButton.Resolve(in rect, mouse, pointerDown));
+            CodexText.Middle(spriteBatch, font, label, new RectangleF(rect.X + 12f, rect.Y, rect.Width - 20f, rect.Height), UiPalette.TextPrimary);
         }
 
-        RectangleF none = layout.GetNoTitleRect();
+        RectangleF none = layout.ClearTitleRect;
         string current = _current.Get(
             (_view.TitleId, version),
             static k => k.Title.Length > 0
                 ? GameText.Format("codex.achievements.current_title", new TextArg("title", AchievementText.Title(k.Title)))
                 : GameText.Get("codex.achievements.no_title"));
-        spriteBatch.DrawOutlinedString(font, current, new Vector2(none.X, none.Y - (24f * s)), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("codex.achievements.clear_title"), in none, UiButton.Resolve(in none, mouse, pointerDown, _view.TitleId.Length > 0));
+        CodexText.At(spriteBatch, font, current, none.X, none.Y - 26f, none.Width, UiPalette.TextWarm);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("codex.achievements.clear_title"), in none, UiButton.Resolve(in none, frame.Mouse, frame.PointerDown, _view.TitleId.Length > 0));
 
-        for (int i = 0; i < VisibleRows; i++)
+        UiRowList rows = layout.Rows(state.AchievementScroll);
+        for (int i = state.AchievementScroll.First; rows.TryGetRect(i, out RectangleF rect); i++)
         {
-            if (_rows[i] is not { } row)
-            {
-                continue;
-            }
-
-            RectangleF rect = layout.GetAchievementRowRect(i);
+            AchievementDefinition row = _rows[i];
             bool earned = _view.Earned.Contains(row.Id);
-            string name = _names[i].Get((row.Id, version), static k => AchievementText.Name(k.Id));
-            spriteBatch.DrawOutlinedString(font, name, new Vector2(rect.X + (8f * s), rect.Y + (5f * s)), earned ? UiPalette.TextWarm : UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+            float width = layout.ProgressWidth(earned && row.Title.Length > 0);
+            string name = _names[i % Cached].Get((row.Id, version), static k => AchievementText.Name(k.Id));
+            CodexText.At(spriteBatch, font, name, rect.X + CodexAchievementsLayout.TickWidth, rect.Y + 5f, width, earned ? UiPalette.TextWarm : UiPalette.TextPrimary);
 
             uint count = earned ? row.Goal : Math.Min(_view.Count(row.Counter), row.Goal);
-            string progress = _progress[i].Get((row.Id, count, version), _formatProgress);
-            // The count leads the line, so a long title is what gives way to the title button.
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, progress, new Vector2(rect.X + (8f * s), rect.Y + (23f * s)), ProgressWidth(in layout, i, row), UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+            // An earned title stands alone beside its button: the tick and the full gauge already tell the count.
+            CodexText.At(
+                spriteBatch, font, _progress[i % Cached].Get((row.Id, count, earned, version), _formatProgress),
+                rect.X + CodexAchievementsLayout.TickWidth, rect.Y + 23f, width, UiPalette.TextMuted);
 
             if (earned && row.Title.Length > 0)
             {
-                RectangleF use = layout.GetUseTitleRect(i);
+                RectangleF use = layout.UseTitleRect(i - state.AchievementScroll.First);
                 bool shown = _view.TitleId == row.Title;
-                UiButton.DrawLabel(spriteBatch, font, GameText.Get(shown ? "codex.achievements.title_shown" : "codex.achievements.use_title"), in use, UiButton.Resolve(in use, mouse, pointerDown, !shown));
+                UiButton.DrawLabel(
+                    spriteBatch, font, GameText.Get(shown ? "codex.achievements.title_shown" : "codex.achievements.use_title"), in use,
+                    UiButton.Resolve(in use, frame.Mouse, frame.PointerDown, !shown));
             }
         }
     }
 
-    /// <summary>Width of a row's progress line and bar: a titled row keeps the room of its title button free.</summary>
-    internal static float ProgressWidth(in CodexModalLayout layout, int index, AchievementDefinition row) =>
-        layout.GetAchievementRowRect(index).Width - (16f * layout.Scale)
-        - (row.Title.Length > 0 ? layout.GetUseTitleRect(index).Width + (8f * layout.Scale) : 0f);
-
-    public void HandleClick(Vector2 mousePos, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
+        CodexAchievementsLayout layout = new(modal);
         for (int g = 0; g < Groups; g++)
         {
-            if (layout.GetAchievementGroupRect(g).Contains(mousePos))
+            if (layout.GroupRect(g).Contains(point))
             {
                 state.SelectedAchievementGroup = (AchievementGroup)g;
+                this.Read(modal, state, world);
                 return;
             }
         }
 
-        if (world is not IAchievementSession session)
+        this.Read(modal, state, world);
+        if (_bar.HandlePointer(layout.Track, state.AchievementScroll, point, pressed: true, down: true) || world is not IAchievementSession session)
         {
             return;
         }
 
-        this.Read(world, state);
-        if (layout.GetNoTitleRect().Contains(mousePos))
+        if (layout.ClearTitleRect.Contains(point))
         {
             session.SelectTitle(string.Empty);
             return;
         }
 
-        for (int i = 0; i < VisibleRows; i++)
+        int first = state.AchievementScroll.First;
+        UiRowList rows = layout.Rows(state.AchievementScroll);
+        for (int i = first; rows.TryGetRect(i, out _); i++)
         {
-            if (_rows[i] is { Title.Length: > 0 } row && _view.Earned.Contains(row.Id) && layout.GetUseTitleRect(i).Contains(mousePos))
+            if (_rows[i] is { Title.Length: > 0 } row && _view.Earned.Contains(row.Id) && layout.UseTitleRect(i - first).Contains(point))
             {
                 session.SelectTitle(row.Title);
                 return;
@@ -188,7 +194,40 @@ internal sealed class CodexAchievementsPage
         }
     }
 
-    private string FormatProgress((string Id, uint Count, int Version) key)
+    public void Scroll(int rows, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    {
+        this.Read(layout, state, world);
+        _ = state.AchievementScroll.Step(rows);
+    }
+
+    public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state) =>
+        _ = _bar.HandlePointer(new CodexAchievementsLayout(layout).Track, state.AchievementScroll, point, pressed: false, down);
+
+    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    {
+        CodexAchievementsLayout layout = new(modal);
+        this.Read(modal, state, world);
+        for (int g = 0; g < Groups; g++)
+        {
+            targets.Add(layout.GroupRect(g));
+        }
+
+        int first = state.AchievementScroll.First;
+        UiRowList rows = layout.Rows(state.AchievementScroll);
+        for (int i = first; rows.TryGetRect(i, out _); i++)
+        {
+            if (_rows[i].Title.Length > 0 && _view.Earned.Contains(_rows[i].Id))
+            {
+                targets.Add(layout.UseTitleRect(i - first));
+            }
+        }
+
+        targets.Add(layout.ClearTitleRect);
+    }
+
+    private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
+
+    private string FormatProgress((string Id, uint Count, bool Earned, int Version) key)
     {
         AchievementCatalog catalog = _catalog;
         int index = catalog.IndexOf(key.Id);
@@ -198,6 +237,11 @@ internal sealed class CodexAchievementsPage
         }
 
         AchievementDefinition definition = catalog.Achievements[index];
+        if (key.Earned && definition.Title.Length > 0)
+        {
+            return GameText.Format("codex.achievements.title_reward", new TextArg("title", AchievementText.Title(definition.Title)));
+        }
+
         string text = GameText.Format(
             "achievement.counter." + AchievementText.CounterKey(definition.Counter),
             new TextArg("count", key.Count),
@@ -207,14 +251,19 @@ internal sealed class CodexAchievementsPage
             : text;
     }
 
-    private void Read(IWorldReadModel world, CodexModalState state)
+    private void Read(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
+        if (state.SelectedAchievementGroup != _shownGroup)
+        {
+            _shownGroup = state.SelectedAchievementGroup;
+            _ = state.AchievementScroll.MoveTo(0);
+        }
+
         _view = world.Achievements;
         _catalog = world.AchievementCatalog;
-        Array.Clear(_rows);
+        _rows.Clear();
         Array.Clear(_earnedByGroup);
         Array.Clear(_totalByGroup);
-        int row = 0;
         int total = _catalog.Achievements.Count;
         for (int i = 0; i < total; i++)
         {
@@ -226,10 +275,12 @@ internal sealed class CodexAchievementsPage
                 _earnedByGroup[group]++;
             }
 
-            if (definition.Group == state.SelectedAchievementGroup && row < VisibleRows)
+            if (definition.Group == state.SelectedAchievementGroup)
             {
-                _rows[row++] = definition;
+                _rows.Add(definition);
             }
         }
+
+        new CodexAchievementsLayout(modal).Fit(state.AchievementScroll, _rows.Count);
     }
 }

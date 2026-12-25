@@ -80,18 +80,42 @@ public sealed class PriceLineFitTests
         {
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
-            CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
+            CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
+            float width = layout.ProgressWidth(titled: true);
+            (layout.ListBounds.X + CodexAchievementsLayout.TickWidth + width).Should().BeLessThanOrEqualTo(layout.UseTitleRect(0).X);
             foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements)
             {
-                for (int index = 0; index < CodexAchievementsPage.VisibleRows && row.Title.Length > 0; index++)
-                {
-                    float width = CodexAchievementsPage.ProgressWidth(in layout, index, row);
-                    float right = layout.GetAchievementRowRect(index).X + (8f * layout.Scale) + width;
+                font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)
+                    .Width.Should().BeLessThanOrEqualTo(width, "the count is never cut");
+            }
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
 
-                    right.Should().BeLessThanOrEqualTo(layout.GetUseTitleRect(index).X);
-                    font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)
-                        .Width.Should().BeLessThanOrEqualTo(width, "the count is never cut");
-                }
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void AchievementTitleReward_IsShownWholeBeforeAndAfterItIsEarned(string code)
+    {
+        ILocalizer previous = GameText.Current;
+        try
+        {
+            _ = GameText.Initialize(code);
+            using BitmapFont font = Bake(code);
+            CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
+            foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements.Where(static row => row.Title.Length > 0))
+            {
+                TextArg title = new("title", AchievementText.Title(row.Title));
+                string progress = GameText.Format(
+                    "achievement.counter." + AchievementText.CounterKey(row.Counter), new TextArg("count", row.Goal), new TextArg("goal", row.Goal));
+                string open = GameText.Format("codex.achievements.grants_title", new TextArg("progress", progress), title);
+                string earned = GameText.Format("codex.achievements.title_reward", title);
+
+                font.MeasureString(open, scale: Body).Width.Should().BeLessThanOrEqualTo(layout.ProgressWidth(titled: false), open);
+                font.MeasureString(earned, scale: Body).Width.Should().BeLessThanOrEqualTo(layout.ProgressWidth(titled: true), earned);
             }
         }
         finally
@@ -240,7 +264,7 @@ public sealed class PriceLineFitTests
         float total = trade.BuyTotal.Width - 16f; // the coin takes the rest
         yield return (MaxGold.ToString("N0", CultureInfo.InvariantCulture), total, Body);
 
-        SocialGuildBrowserTab.ComputeCreateRects(new RectangleF(0f, 0f, SocialContentWidth(), 400f), 1f, out _, out _, out _, out _, out RectangleF submit);
+        RectangleF submit = GuildCreateLayout.For(new RectangleF(0f, 0f, SocialContentWidth(), 400f)).Submit;
         yield return (Format("social.guild.create_cost", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), submit.Width - UiMetrics.Space2, Body);
 
         yield return (Format("season.shop.price", "count", 999), 260f, Small);
@@ -268,7 +292,7 @@ public sealed class PriceLineFitTests
     }
 
     private static float SocialContentWidth() =>
-        SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720), SocialModalLayout.Scale(1280, 720)).Width;
+        SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720)).Width;
 
     private static string Format(string key, string name, long value) => GameText.Format(key, new TextArg(name, value));
 

@@ -23,5 +23,6 @@ internal struct SheetInstance
     public float Elapsed;
     public float Duration;
     public ulong FollowEntityId;
+    public ulong CasterEntityId;
     public bool FollowLocalPlayer;
 }

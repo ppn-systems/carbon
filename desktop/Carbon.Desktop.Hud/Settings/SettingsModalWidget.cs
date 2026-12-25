@@ -31,6 +31,8 @@ internal sealed class SettingsModalWidget
     private readonly CachedText _languageButtonText = new();
     private readonly LeaveConfirm _leaveRun = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
+    private NineSliceUiSkin? _skin;
+    private Vector2? _pointer;
     private readonly SettingsModsPage _mods = new();
     private SettingsPage _page = SettingsPage.Menu;
 
@@ -315,19 +317,15 @@ internal sealed class SettingsModalWidget
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(settings);
 
-        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
-        {
-            LocalCheatsConfirmDialog.DrawSkin(spriteBatch, skin, viewportWidth, viewportHeight, mouseScreenPos);
-            return;
-        }
-
+        // The question is drawn over the page's text, so it waits for the text pass.
+        _skin = skin;
+        _pointer = mouseScreenPos;
         (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
         if (context.InWorld)
         {
             RectangleF window = new(ox, oy, w, h);
             RectangleF closeRect = UiWindowFrame.CloseRect(in window);
             UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in closeRect, mouseScreenPos, pointerDown: false));
-            UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
             skin.Flat = true;
         }
 
@@ -356,25 +354,13 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            SettingsControlsPage.DrawSkin(spriteBatch, skin, _capture, ox, oy, mouseScreenPos);
+            _controls.DrawSkin(spriteBatch, skin, _capture, ox, oy, mouseScreenPos);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer);
-        bool hoverDone = mouseScreenPos.HasValue && doneRect.Contains(mouseScreenPos.Value);
         // On the Account page the password change is the one primary action.
-        if (_page == SettingsPage.Account)
-        {
-            DrawNeutralMenuButton(spriteBatch, skin, doneRect, mouseScreenPos);
-        }
-        else
-        {
-            skin.DrawButton(
-                spriteBatch,
-                in doneRect,
-                hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-                UiPalette.ConfirmBorder);
-        }
-
+        UiButtonKind doneKind = _page == SettingsPage.Account ? UiButtonKind.Secondary : UiButtonKind.Primary;
+        UiButton.Draw(spriteBatch, skin, in doneRect, doneKind, UiButton.Resolve(in doneRect, mouseScreenPos, pointerDown: false));
         skin.Flat = false;
     }
 
@@ -397,6 +383,12 @@ internal sealed class SettingsModalWidget
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(font);
+
+        if (context.InWorld)
+        {
+            (float x, float y, float width, float height) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+            UiWindowFrame.DrawCloseGlyph(geometry, new RectangleF(x, y, width, height));
+        }
 
         if (_page == SettingsPage.Account)
         {
@@ -448,12 +440,6 @@ internal sealed class SettingsModalWidget
         ArgumentNullException.ThrowIfNull(settings);
 
         ColorRgba black = UiPalette.TextOutline;
-        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
-        {
-            LocalCheatsConfirmDialog.DrawText(spriteBatch, font, viewportWidth, viewportHeight);
-            return;
-        }
-
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
 
         if (showTitle)
@@ -507,6 +493,10 @@ internal sealed class SettingsModalWidget
         }
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
+        if (_page == SettingsPage.Options && context.IsSingleplayer && _skin is { } skin)
+        {
+            _cheatsConfirmDialog.Draw(spriteBatch, skin, font, viewportWidth, viewportHeight, _pointer, this.Clock(), settings.ReduceMotion);
+        }
     }
 
     // The page keeps its request for the scene to take (SettingsAccountForm.TryTakeRequest), so no action comes of the click.
@@ -577,7 +567,7 @@ internal sealed class SettingsModalWidget
     /// <summary>Gets the Audio page row <paramref name="index"/> rectangle (tests).</summary>
     internal static RectangleF GetAudioRowRectForTesting(int viewportWidth, int viewportHeight, int index)
     {
-        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy) = OriginFor(OptionsPanelW, AudioPanelH, viewportWidth, viewportHeight);
         return GetOptionButtonRect(ox, oy, index / 2, index % 2);
     }
 
@@ -706,14 +696,7 @@ internal sealed class SettingsModalWidget
 
     private void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos, bool isSingleplayer)
     {
-        RectangleF backBtn = GetMenuBackToGameRect(ox, oy);
-        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in backBtn,
-            backHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-            UiPalette.ConfirmBorder);
-
+        DrawMenuButton(spriteBatch, skin, GetMenuBackToGameRect(ox, oy), mouseScreenPos, UiButtonKind.Primary);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
@@ -721,7 +704,7 @@ internal sealed class SettingsModalWidget
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuModsRect(ox, oy, this.CanLeaveRun), mouseScreenPos);
         if (this.CanLeaveRun)
         {
-            DrawNeutralMenuButton(spriteBatch, skin, GetMenuLeaveRunRect(ox, oy), mouseScreenPos);
+            DrawMenuButton(spriteBatch, skin, GetMenuLeaveRunRect(ox, oy), mouseScreenPos, _leaveRun.IsAsking(this.Clock()) ? UiButtonKind.Danger : UiButtonKind.Secondary);
         }
 
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
@@ -755,15 +738,11 @@ internal sealed class SettingsModalWidget
         }
     }
 
-    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
-    {
-        bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in rect,
-            hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-            hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
-    }
+    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos) =>
+        DrawMenuButton(spriteBatch, skin, rect, mouseScreenPos, UiButtonKind.Secondary);
+
+    private static void DrawMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos, UiButtonKind kind) =>
+        UiButton.Draw(spriteBatch, skin, in rect, kind, UiButton.Resolve(in rect, mouseScreenPos, pointerDown: false));
 
     private static void DrawCenteredMenuLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, ColorRgba outline) =>
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 16f, UiPalette.TextPrimary, outline, 1f);
