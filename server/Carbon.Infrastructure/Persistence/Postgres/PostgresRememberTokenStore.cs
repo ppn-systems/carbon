@@ -65,6 +65,10 @@ public sealed class PostgresRememberTokenStore : IRememberTokenStore
         return await PersistenceStoreSql.ReadRememberTokenAsync(cmd, tokenHash, isSqlite: false, ct).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) =>
+        await this.FindAsync(tokenHash, ct).ConfigureAwait(false) is not null;
+
     /// <inheritdoc/>
     public async Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
     {

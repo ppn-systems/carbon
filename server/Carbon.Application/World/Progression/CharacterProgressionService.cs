@@ -10,7 +10,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
@@ -18,7 +17,6 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Config;
 
@@ -116,11 +114,9 @@ internal sealed class CharacterProgressionService
     public void RecomputeDerivedStats(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        const ushort effectiveLevel = ushort.MaxValue;
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
             _itemRules(),
             this.Config,
-            effectiveLevel,
             state.Inventory,
             state.Session.SelectedHotbarSlot,
             state.Progression,
@@ -128,17 +124,14 @@ internal sealed class CharacterProgressionService
         state.Stats = stats;
         state.StatsGear = GearSignature.Of(state);
         ItemRules itemRules = _itemRules();
-        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot, effectiveLevel));
+        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
             state.Session.SelectedHotbarSlot,
             itemRules.Items);
-        byte heldTier = ToolUsagePolicy.GetWieldable(
-                _itemRules(),
-                state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                    ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                    : ItemSlot.Empty,
-                effectiveLevel) is { IsEmpty: false } held && _itemRules().Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
+        byte heldTier = state.Session.SelectedHotbarSlot < state.Inventory.Capacity &&
+            state.Inventory.GetSlot(state.Session.SelectedHotbarSlot) is { IsEmpty: false } held &&
+            itemRules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
             ? heldDef.HarvestTier
             : (byte)0;
         if (state.Session.SelectedHarvestTier != heldTier)

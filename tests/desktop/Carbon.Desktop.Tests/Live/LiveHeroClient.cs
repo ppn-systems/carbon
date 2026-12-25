@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
@@ -34,8 +35,8 @@ internal sealed class LiveHeroClient(string name, MultiplayerSession client) : I
     public static async Task<Guid> CreateCharacterAsync(MultiplayerSession client, ushort port, string account, string name)
     {
         (await client.RegisterAsync("127.0.0.1", port, account, "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
-        (bool created, string message) = await client.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
-        created.Should().BeTrue(message);
+        CharacterCreationOutcome created = await client.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+        created.Succeeded.Should().BeTrue(created.Status.ToString());
         return (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
     }
 

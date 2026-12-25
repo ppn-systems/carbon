@@ -142,6 +142,9 @@ public sealed class ProgressionConfig
     /// <summary>Gets the fraction of max health regenerated per second out of combat, on top of the flat regen.</summary>
     public float HealthRegenMaxHealthFraction { get; init; }
 
+    /// <summary>Gets the fraction of max mana regenerated per second, on top of the flat regen.</summary>
+    public float ManaRegenMaxManaFraction { get; init; }
+
     /// <summary>Gets the fraction of equipped armor defense that also counts as magic resist.</summary>
     public float ArmorMagicResistFraction { get; init; } = 0.5f;
 
@@ -401,7 +404,7 @@ public sealed class ProgressionConfig
             MathF.Min(this.Caps.AttackSpeed, acc.AttackSpeed),
             acc.Evasion,
             acc.HealthRegen + (acc.MaxHealth * this.HealthRegenMaxHealthFraction),
-            acc.ManaRegen,
+            acc.ManaRegen + (acc.MaxMana * this.ManaRegenMaxManaFraction),
             gear.DamageBonus);
     }
 
@@ -466,6 +469,10 @@ public sealed class ProgressionConfig
         }
 
         this.PowerRealms.Validate();
+        if (this.SkillTraining?.Ranks is null || this.SkillTraining.TierMultipliers is null)
+        {
+            throw new InvalidDataException("progression.json is missing skillTraining.");
+        }
     }
 
     private void ValidateExperience()
@@ -545,9 +552,10 @@ public sealed class ProgressionConfig
         }
 
         if (!(this.HealthRegenMaxHealthFraction >= 0f && this.HealthRegenMaxHealthFraction <= 0.2f) ||
+            !(this.ManaRegenMaxManaFraction >= 0f && this.ManaRegenMaxManaFraction <= 0.2f) ||
             !(this.ArmorMagicResistFraction >= 0f && this.ArmorMagicResistFraction <= 2f))
         {
-            throw new InvalidDataException("progression.json healthRegenMaxHealthFraction must be in [0, 0.2] and armorMagicResistFraction in [0, 2].");
+            throw new InvalidDataException("progression.json healthRegenMaxHealthFraction and manaRegenMaxManaFraction must be in [0, 0.2] and armorMagicResistFraction in [0, 2].");
         }
     }
 

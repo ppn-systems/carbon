@@ -116,7 +116,7 @@ internal sealed class PlayerEntryService
         refunded = false;
 
         StatBlock? raceModifiers = _races().GetStatModifiers(character.Look);
-        DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _progression.Config, 1, inventory, selectedSlot, startProg, raceModifiers);
+        DerivedCharacterStats stats = CharacterStatCalculator.Compute(itemRules, _progression.Config, inventory, selectedSlot, startProg, raceModifiers);
         startHp = diedBeforeLogout ? stats.MaxHealth : MathF.Min(stats.MaxHealth, MathF.Max(1f, character.CurrentHealth));
         _simulation.Entities.SetHealth(entity, new HealthComponent(startHp, stats.MaxHealth));
         _simulation.Entities.SetComponent(entity, _needs.Restore(character));
@@ -133,7 +133,7 @@ internal sealed class PlayerEntryService
             _needs.ResetAfterDeath(entity);
         }
 
-        byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot, 1);
+        byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot);
 
         ConnectedPlayerSession session = new(
             connectionId,

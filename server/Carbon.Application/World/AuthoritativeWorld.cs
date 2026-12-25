@@ -63,6 +63,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Systems;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -372,6 +373,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _creatureCatalog,
             dependencies.Economy,
             _logger,
+            _time,
             dependencies.SharedCodexCache)
         {
             Discovered = (state, deed, subject) => this.OnAchievementDeedLocked(state, deed, subject),
@@ -557,7 +559,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         _construction.Grounds = _defence;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, WorldLayers.Player, WorldLayers.Monster, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, DefaultEntityRadius, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
         _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch(),
             _gate, _entropy, _groundLoot, _codex, () => _itemRules, this.TickRate, this, this);
@@ -2213,23 +2215,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _ = _cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, StreamChunkRadius, _flusher.DirtyChunks);
     }
 
-    /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within interaction reach of <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
-    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY, float maxRadiusTiles = 4.5f)
+    /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within reach of a cave mouth at <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
+    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY)
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
-            {
-                return false;
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            float cx = (tileX + 0.5f) * this.TileSize;
-            float cy = (tileY + 0.5f) * this.TileSize;
-            float maxDist = maxRadiusTiles * this.TileSize;
-            float dx = pos.X - cx;
-            float dy = pos.Y - cy;
-            return ((dx * dx) + (dy * dy)) <= (maxDist * maxDist);
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
+                InteractionReach.Of(StructureKind.CaveEntrance).Covers(
+                    _simulation.Entities.GetTransform(state.Entity).Position, this.TileSize, tileX, tileY);
         }
     }
 

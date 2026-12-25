@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -35,7 +34,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     private readonly ChatProfanityMask _mask;
     private readonly IChatOutboundSink _sink;
     private readonly INearbyPlayerQuery _nearby;
-    private readonly IChatModerationStore? _store;
+    private readonly ChatModerationBook _moderation;
     private readonly IDiamondFeeCollector? _fees;
     private readonly Func<ulong> _currentTick;
     private readonly TimeProvider _time;
@@ -43,6 +42,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     private readonly ConcurrentDictionary<ulong, ChatMember> _byConnection = new();
     private readonly ConcurrentDictionary<string, ChatMember> _byName = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<uint, PendingOffer> _offers = new();
+    private readonly ChatEvidenceLog? _evidence;
     private int _nextOfferId;
 
     /// <summary>Initializes a new instance of the <see cref="ChatService"/> class.</summary>
@@ -54,6 +54,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Store failures.</param>
     /// <param name="fees">Charges the World line's diamond fee (the world); <see langword="null"/> makes World free.</param>
+    /// <param name="evidence">Keeps the recent lines for <c>/report</c>; <see langword="null"/> keeps none.</param>
     public ChatService(
         ChatRules rules,
         IChatOutboundSink sink,
@@ -62,16 +63,18 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         Func<ulong> currentTick,
         TimeProvider? time = null,
         ILogger? logger = null,
-        IDiamondFeeCollector? fees = null)
+        IDiamondFeeCollector? fees = null,
+        ChatEvidenceLog? evidence = null)
     {
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _nearby = nearby ?? throw new ArgumentNullException(nameof(nearby));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
-        _store = store;
         _fees = fees;
+        _evidence = evidence;
         _time = time ?? TimeProvider.System;
         _logger = logger ?? NullLogger.Instance;
+        _moderation = new ChatModerationBook(store, _time, _logger, this.SendBlockedSnapshot);
         _mask = new ChatProfanityMask(rules.MaskedWords);
     }
 
@@ -135,12 +138,8 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
 
         DateTimeOffset until = _time.GetUtcNow() + (duration <= TimeSpan.Zero ? TimeSpan.FromMinutes(10) : duration);
-        lock (member.Gate)
-        {
-            member.Rate.Restore(until, member.Rate.MuteLevel);
-        }
-
-        await this.SaveModerationAsync(member).ConfigureAwait(false);
+        member.Moderation.Mute(until);
+        await _moderation.SaveAsync(member.Moderation).ConfigureAwait(false);
         return true;
     }
 
@@ -153,12 +152,8 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             return false;
         }
 
-        lock (member.Gate)
-        {
-            member.Rate.Restore(DateTimeOffset.MinValue, 0);
-        }
-
-        await this.SaveModerationAsync(member).ConfigureAwait(false);
+        member.Moderation.Unmute();
+        await _moderation.SaveAsync(member.Moderation).ConfigureAwait(false);
         return true;
     }
 
@@ -221,11 +216,16 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
 
         this.OnPlayerLeft(connectionId);
-        ChatMember member = new(connectionId, characterId, characterName, networkId);
+        _sink.SendChatSettings(connectionId, (ushort)this.WorldFee);
+        ChatModeration moderation = _moderation.Open(characterId);
+        ChatMember member = new(connectionId, characterId, characterName, networkId, moderation);
+        _evidence?.Entered(connectionId, characterId, characterName);
         _byConnection[connectionId] = member;
         _byName[characterName] = member;
-        _sink.SendChatSettings(connectionId, (ushort)this.WorldFee);
-        _ = this.LoadModerationAsync(member);
+        if (moderation.IsLoaded)
+        {
+            this.SendBlockedSnapshot(member);
+        }
     }
 
     /// <inheritdoc/>
@@ -240,7 +240,10 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         if (_byConnection.TryRemove(connectionId, out ChatMember? member))
         {
             _ = _byName.TryRemove(new KeyValuePair<string, ChatMember>(member.Name, member));
+            _moderation.Close(member.Moderation);
         }
+
+        _evidence?.Left(connectionId);
     }
 
     /// <inheritdoc/>
@@ -314,11 +317,14 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
                 return;
             }
 
+            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
             this.SendToAll(sender, line, tick);
         }
         else if (channel == ChatChannel.Whisper)
         {
-            if (!target!.IsBlocking(sender.Name))
+            bool delivered = !target!.IsBlocking(sender.Name);
+            _evidence?.LineSent(sender.ConnectionId, channel, clean, delivered ? target.CharacterId : Guid.Empty);
+            if (delivered)
             {
                 _sink.SendChatMessage([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
             }
@@ -327,11 +333,12 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
         else if (channel is ChatChannel.Guild or ChatChannel.Party)
         {
+            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
             this.SendToGroup(channel, sender, guildRecipients!, line, tick);
         }
         else
         {
-            await this.SendNearbyAsync(sender, line, tick).ConfigureAwait(false);
+            await this.SendNearbyAsync(sender, clean, line, tick).ConfigureAwait(false);
         }
     }
 
@@ -359,26 +366,16 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             return ValueTask.CompletedTask;
         }
 
-        bool changed;
-        lock (member.Gate)
+        bool changed = false;
+        if (!block)
         {
-            if (block)
-            {
-                // Only players who exist can be blocked: an online name, or one already on the list.
-                if (!_byName.TryGetValue(name, out ChatMember? online))
-                {
-                    changed = false;
-                }
-                else
-                {
-                    name = online.Name;
-                    changed = member.Blocked.Add(name);
-                }
-            }
-            else
-            {
-                changed = member.Blocked.Remove(name);
-            }
+            changed = member.Moderation.Unblock(name);
+        }
+        else if (_byName.TryGetValue(name, out ChatMember? online))
+        {
+            // Only players who exist can be blocked: an online name, or one already on the list.
+            name = online.Name;
+            changed = member.Moderation.Block(name);
         }
 
         if (block && !changed && !member.IsBlocking(name))
@@ -394,7 +391,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
 
         this.SendBlockedSnapshot(member);
-        return new ValueTask(this.SaveModerationAsync(member));
+        return new ValueTask(_moderation.SaveAsync(member.Moderation));
     }
 
     /// <inheritdoc/>
@@ -489,18 +486,10 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     private bool TryPassRateLimit(ChatMember sender, ChatChannel channel)
     {
         DateTimeOffset now = _time.GetUtcNow();
-        ChatRateDecision decision;
-        bool muteStarted;
-        TimeSpan left;
-        lock (sender.Gate)
-        {
-            decision = sender.Rate.Check(channel, now, _rules, out muteStarted);
-            left = sender.Rate.MutedUntil - now;
-        }
-
+        ChatRateDecision decision = sender.Moderation.Check(channel, now, _rules, out bool muteStarted, out TimeSpan left);
         if (muteStarted)
         {
-            _ = this.SaveModerationAsync(sender);
+            _ = _moderation.SaveAsync(sender.Moderation);
         }
 
         if (decision == ChatRateDecision.Allowed)
@@ -567,7 +556,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
-    private async ValueTask SendNearbyAsync(ChatMember sender, string line, ulong tick)
+    private async ValueTask SendNearbyAsync(ChatMember sender, string typed, string line, ulong tick)
     {
         List<ulong> nearby = new(16);
         if (!await _nearby.CollectNearbyPlayersAsync(sender.ConnectionId, _rules.NearbyRadius, nearby).ConfigureAwait(false))
@@ -589,6 +578,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             }
         }
 
+        _evidence?.LineSent(sender.ConnectionId, ChatChannel.Nearby, typed, Guid.Empty);
         _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(nearby), ChatChannel.Nearby, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
@@ -606,84 +596,22 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
     }
 
-    private async Task LoadModerationAsync(ChatMember member)
+    private void SendBlockedSnapshot(ChatModeration moderation)
     {
-        if (_store is null)
+        foreach (KeyValuePair<ulong, ChatMember> kvp in _byConnection)
         {
-            member.IsModerationLoaded = true;
-            if (_byConnection.TryGetValue(member.ConnectionId, out ChatMember? curNoStore) && curNoStore == member)
+            if (kvp.Value.Moderation == moderation)
             {
-                this.SendBlockedSnapshot(member);
+                this.SendBlockedSnapshot(kvp.Value);
             }
-
-            return;
-        }
-
-        try
-        {
-            ChatModerationRecord? record = await _store.LoadAsync(member.CharacterId).ConfigureAwait(false);
-            lock (member.Gate)
-            {
-                if (record is not null)
-                {
-                    for (int i = 0; i < record.BlockedNames.Count; i++)
-                    {
-                        _ = member.Blocked.Add(record.BlockedNames[i]);
-                    }
-
-                    if (record.MutedUntilUtc > member.Rate.MutedUntil)
-                    {
-                        member.Rate.Restore(record.MutedUntilUtc, Math.Max(record.MuteLevel, member.Rate.MuteLevel));
-                    }
-                }
-
-                member.IsModerationLoaded = true;
-            }
-
-            if (_byConnection.TryGetValue(member.ConnectionId, out ChatMember? current) && current == member)
-            {
-                this.SendBlockedSnapshot(member);
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger.StoreFailed(ex, "Chat moderation", member.CharacterId);
         }
     }
 
     private void SendBlockedSnapshot(ChatMember member)
     {
-        string[] names;
-        lock (member.Gate)
-        {
-            names = [.. member.Blocked];
-        }
-
+        string[] names = member.Moderation.BlockedNames();
         Array.Sort(names, StringComparer.OrdinalIgnoreCase);
         _sink.SendBlockedList(member.ConnectionId, names);
-    }
-
-    private async Task SaveModerationAsync(ChatMember member)
-    {
-        if (_store is null)
-        {
-            return;
-        }
-
-        ChatModerationRecord record;
-        lock (member.Gate)
-        {
-            record = new ChatModerationRecord(member.CharacterId, [.. member.Blocked], member.Rate.MutedUntil, member.Rate.MuteLevel);
-        }
-
-        try
-        {
-            await _store.SaveAsync(record).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger.StoreFailed(ex, "Chat moderation", member.CharacterId);
-        }
     }
 
     private static string[] ClampArgs(string[]? args)

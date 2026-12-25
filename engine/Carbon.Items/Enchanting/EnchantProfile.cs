@@ -76,9 +76,8 @@ public struct EnchantProfile
     /// <param name="rules">Item rules.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
-    /// <param name="level">Character level; not read, since gear has no level requirement (ADR-080).</param>
     /// <returns>The profile.</returns>
-    public static EnchantProfile Sum(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot, ushort level)
+    public static EnchantProfile Sum(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -86,7 +85,7 @@ public struct EnchantProfile
         EnchantmentCatalog catalog = rules.Enchantments;
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
-            profile.AddItem(catalog, rules, inventory.GetSlot(slotIdx), level);
+            profile.AddItem(catalog, inventory.GetSlot(slotIdx));
         }
 
         if (selectedHotbarSlot < PlayerInventoryLayout.HotbarCount && selectedHotbarSlot < inventory.Capacity)
@@ -96,7 +95,7 @@ public struct EnchantProfile
                 rules.Items.TryGet(held.ItemId, out ItemArchetype? def) &&
                 def.Category is ItemCategory.Weapon or ItemCategory.Tool)
             {
-                profile.AddItem(catalog, rules, held, level);
+                profile.AddItem(catalog, held);
             }
         }
 
@@ -113,10 +112,8 @@ public struct EnchantProfile
         return profile;
     }
 
-    private void AddItem(EnchantmentCatalog catalog, ItemRules rules, in ItemSlot slot, ushort level)
+    private void AddItem(EnchantmentCatalog catalog, in ItemSlot slot)
     {
-        _ = rules;
-        _ = level;
         if (slot.IsEmpty || slot.Enchantments.PackedLines == 0UL)
         {
             return;

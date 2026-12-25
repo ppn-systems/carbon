@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Graphics.Audio.Voices;
 
 namespace Carbon.Desktop.Audio;
 
@@ -145,7 +144,7 @@ internal sealed class ActorVoices
         bool death = sound == CreatureSound.Death;
         if (death)
         {
-            _audio.Engine.Stop(actor.Voice);
+            _audio.Stop(actor.Voice);
         }
         else if (_now < actor.ReadyAt)
         {
@@ -171,7 +170,7 @@ internal sealed class ActorVoices
         float distance = Vector2.DistanceSquared(position, listener);
         for (int i = 0; i < _voices.Length; i++)
         {
-            if (!_audio.Engine.IsPlaying(_voices[i].Handle))
+            if (!_audio.IsPlaying(_voices[i].Handle))
             {
                 return i;
             }
@@ -186,7 +185,7 @@ internal sealed class ActorVoices
 
         if (farthest >= 0)
         {
-            _audio.Engine.Stop(_voices[farthest].Handle);
+            _audio.Stop(_voices[farthest].Handle);
         }
 
         return farthest;
@@ -225,12 +224,12 @@ internal sealed class ActorVoices
         public float Swing;
         public uint SeenFrame;
         public double ReadyAt;
-        public AudioVoiceHandle Voice;
+        public SoundHandle Voice;
     }
 
     private struct Voice
     {
-        public AudioVoiceHandle Handle;
+        public SoundHandle Handle;
         public Vector2 Position;
     }
 }

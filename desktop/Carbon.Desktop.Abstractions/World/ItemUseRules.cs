@@ -45,6 +45,13 @@ public static class ItemUseRules
             item.Category == ItemCategory.Consumable && item.Firework == 0 && !foods.TryGet(items, itemId, out _);
     }
 
+    /// <summary>Gets the seconds the next consumable waits after <paramref name="itemId"/> is used; 0 for none.</summary>
+    public static float WaitAfter(SyncedItemCatalog items, SyncedFoodCatalog foods, uint itemId) =>
+        WaitsForPotionCooldown(items, foods, itemId) &&
+        items.Rules.Items.TryGet(itemId, out ItemArchetype? item) && items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry)
+            ? ConsumableCooldown.SecondsAfter(ConsumableRules.UseOf(item, entry))
+            : 0f;
+
     /// <summary>Gets the notice that says why <paramref name="held"/> cannot be used now, or <see langword="null"/> to send it.</summary>
     public static HudNotice? Refusal(IWorldReadModel world, in ItemSlot held)
     {
@@ -73,23 +80,8 @@ public static class ItemUseRules
         return item.UnlocksSkillId > 0 ? Scroll(world, item) : Potion(world, item);
     }
 
-    private static bool IsTreasureMap(IWorldReadModel world, uint itemId)
-    {
-        if (!world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry))
-        {
-            return false;
-        }
-
-        for (int i = 0; i < entry.Tags.Count; i++)
-        {
-            if (entry.Tags[i] == "treasure_map")
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool IsTreasureMap(IWorldReadModel world, uint itemId) =>
+        world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && ConsumableRules.HasTag(entry, ConsumableRules.TreasureMapTag);
 
     private static HudNotice? Meal(IWorldReadModel world)
     {

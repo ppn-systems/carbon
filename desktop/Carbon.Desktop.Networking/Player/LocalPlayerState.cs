@@ -343,7 +343,7 @@ internal sealed class LocalPlayerState
     }
 
     /// <summary>Locally predicts mana regeneration toward <see cref="MaxMana"/>.</summary>
-    public void RegenerateMana(float deltaSeconds, float manaRegenPerSecond = 6f)
+    public void RegenerateMana(float deltaSeconds, float manaRegenPerSecond)
     {
         if (deltaSeconds > 0f && this.Mana < this.MaxMana)
         {

@@ -52,6 +52,19 @@ public sealed class ChestDeltaCodecTests
     }
 
     [Fact]
+    public void ChunkDelta_EmptiedChest_KeepsItsFillTime()
+    {
+        ChunkDelta delta = new(0, 0);
+        delta.SetChest(4, 9, new ChestState { FilledAtUnixMs = 1_772_366_400_000L });
+
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL, TestStructures.Shipped);
+
+        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue("a looted crypt chest waits its hours across a restart");
+        loaded!.IsEmpty.Should().BeTrue();
+        loaded.FilledAtUnixMs.Should().Be(1_772_366_400_000L);
+    }
+
+    [Fact]
     public void ChunkDelta_KeepsChestGems()
     {
         ChunkDelta delta = new(0, 0);

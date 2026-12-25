@@ -20,7 +20,11 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using FluentAssertions;
 using NSubstitute;
 
@@ -241,10 +245,29 @@ internal sealed class QuestWorldFixture
 
     private ulong Spawn(EntityKind kind, ushort archetypeId, Vector2 at, float health)
     {
-        SettlementNpcSpawner spawner = (SettlementNpcSpawner)typeof(AuthoritativeWorld)
-            .GetField("_settlements", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this.World)!;
-        return spawner.SpawnActor(new NpcActorProfile(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 0U, 1UL));
+        NpcActorProfile profile = new(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 1UL);
+        if (kind == EntityKind.Npc)
+        {
+            return this.Field<SettlementNpcSpawner>("_settlements").SpawnActor(profile);
+        }
+
+        // A still monster to strike: the spawner of the village makes only people.
+        ref ulong nextNetworkId = ref NextNetworkId(this.World);
+        ulong netId = ++nextNetworkId;
+        WorldSimulation simulation = this.World.Simulation;
+        Entity entity = simulation.SpawnNetworkEntity(netId, at, 8f);
+        simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, 8f, default, false, WorldLayers.Monster, uint.MaxValue));
+        simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
+        simulation.Entities.SetHealth(entity, new HealthComponent(health, health));
+        this.Field<Dictionary<ulong, NpcActorProfile>>("_actorsByNetworkId")[netId] = profile;
+        return netId;
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_nextNetworkId")]
+    private static extern ref ulong NextNetworkId(AuthoritativeWorld world);
+
+    private T Field<T>(string name) =>
+        (T)typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this.World)!;
 
     public void Fish()
     {

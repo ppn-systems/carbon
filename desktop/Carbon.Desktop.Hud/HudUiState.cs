@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Settings;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -123,6 +124,12 @@ public sealed class HudUiState
         get => this.IsOpen(HudModalKind.Settings);
         set => this.SetOpen(HudModalKind.Settings, value);
     }
+
+    /// <summary>Gets the form of the settings' Account page (ADR-127).</summary>
+    public SettingsAccountForm AccountForm { get; } = new();
+
+    /// <summary>Gets whether a field of the Account page has the keyboard.</summary>
+    public bool IsAccountInputCapturingText => this.ShowSettingsModal && this.AccountForm.IsFocused;
 
     /// <summary>Gets or sets whether the expanded World Map modal is open.</summary>
     public bool ShowWorldMapModal
@@ -466,8 +473,16 @@ public sealed class HudUiState
     private static int Bit(HudModalKind kind) => 1 << (int)kind;
 
     /// <summary>Opens or closes a window whose open state is its bit (every kind but Repair and Social, which keep their own).</summary>
-    internal void SetOpen(HudModalKind kind, bool open) =>
+    internal void SetOpen(HudModalKind kind, bool open)
+    {
+        // No typed password outlives the settings, and none stays behind another window that covers them (ADR-127).
+        if (kind == HudModalKind.Settings ? !open : open)
+        {
+            this.AccountForm.Clear();
+        }
+
         _openModals = open ? _openModals | Bit(kind) : _openModals & ~Bit(kind);
+    }
 
     /// <summary>Steps the modal open/close animation once per frame and remembers which modal is being shown.</summary>
     /// <param name="frameDt">Frame seconds.</param>
@@ -544,6 +559,7 @@ public sealed class HudUiState
         this.IsCraftingSearchCapturingText ||
         this.IsAuctionInputCapturingText ||
         this.IsMailInputCapturingText ||
+        this.IsAccountInputCapturingText ||
         this.Chat.IsTyping;
 
     /// <summary>Gets whether the Creative Mode catalog search input currently captures keyboard text.</summary>
@@ -780,6 +796,11 @@ public sealed class HudUiState
     {
         // Every window's bit at once, so a new window needs no line here.
         _openModals &= keepSettings ? Bit(HudModalKind.Settings) : 0;
+        if (!keepSettings)
+        {
+            this.AccountForm.Clear();
+        }
+
         this.ReturnToInventoryOnClose = false;
         this.WorldMap.OnClosed();
         this.Social.Close();

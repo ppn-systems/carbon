@@ -261,9 +261,10 @@ internal sealed class FurnaceService : IWorldSmeltingService
             }
         }
 
-        if (tick % SweepIntervalTicks == 0 && _stocked.Count > 0)
+        if (tick % SweepIntervalTicks == 0)
         {
             this.SweepDemolishedLocked();
+            this.DismissViewersOfGoneFurnacesLocked();
         }
     }
 
@@ -567,6 +568,23 @@ internal sealed class FurnaceService : IWorldSmeltingService
             this.Spill(at + new Vector2(-6f, 4f), furnace.OutputItemId, furnace.OutputCount);
             delta.SetFurnace(localX, localY, default);
             _markChunkDirty(tileX, tileY);
+        }
+    }
+
+    // An open furnace need not hold anything, so the viewers are asked on their own. Removing the current entry does not
+    // disturb the walk.
+    private void DismissViewersOfGoneFurnacesLocked()
+    {
+        foreach (KeyValuePair<ulong, long> viewer in _viewers)
+        {
+            Unpack(viewer.Value, out int tileX, out int tileY);
+            if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == StructureKind.Furnace)
+            {
+                continue;
+            }
+
+            _ = _viewers.Remove(viewer.Key);
+            this.Queue(viewer.Key, OpStatus.NotFound, tileX, tileY, default, _itemRules().RecipeCatalog.Smelting);
         }
     }
 

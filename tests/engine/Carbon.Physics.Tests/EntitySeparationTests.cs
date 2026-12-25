@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Physics.Tests;
 
