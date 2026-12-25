@@ -3,12 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
@@ -17,12 +19,16 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Rift;
+using Carbon.Application.World.Tower;
+using Carbon.Application.World.War;
+using Microsoft.Extensions.Logging;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Social;
 using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Containers;
@@ -48,7 +54,7 @@ namespace Carbon.Application.World;
 /// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
 /// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
 /// </summary>
-public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWarService, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     private readonly ShutdownDoors _shutdownDoors;
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
@@ -79,8 +85,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private AuthoritativeWorld? _towerWorld;
     private AuthoritativeWorld? _riftWorld;
     private RiftOfferService? _riftOffers;
+    private TowerEntryService? _towerEntry;
+    private AuthoritativeWorld? _warWorld;
     private readonly IReadOnlyList<string> _worldIds;
-    private readonly Microsoft.Extensions.Logging.ILogger? _logger;
+    private readonly ILogger? _logger;
 
     /// <summary>Initializes a new <see cref="WorldDirectory"/> from a catalog and per-template dependency builder.</summary>
     public WorldDirectory(
@@ -189,6 +197,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites, _logger);
         this.AttachArenas();
         this.AttachRiftOffers();
+        this.AttachTowerEntry();
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
             () => this.DefaultWorld,
@@ -246,6 +255,47 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, _logger);
         }
     }
+
+    private void AttachTowerEntry()
+    {
+        if (_towerWorld is { } tower)
+        {
+            _towerEntry = new TowerEntryService(
+                _transfers,
+                _worlds.ToDictionary(pair => pair.Key, pair => pair.Value.Towers, StringComparer.OrdinalIgnoreCase),
+                tower.WorldId,
+                _shutdownDoors);
+        }
+    }
+
+    /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
+    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(roster);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].IsWarWorld)
+            {
+                _warWorld = _worldList[i];
+                GuildWarMoves moves = new(
+                    _transfers,
+                    _warWorld.Warfield,
+                    _worldList.Where(IsLasting).ToDictionary(world => world.WorldId, world => world.Warfield, StringComparer.OrdinalIgnoreCase),
+                    _warWorld.WorldId,
+                    _warWorld.TileSize,
+                    _shutdownDoors,
+                    logger);
+                await _warWorld.AttachGuildWarAsync(roster, store, move => _ = moves.RunAsync(move)).ConfigureAwait(false);
+                _warWorld.War!.Unfit = connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId);
+                _warWorld.War!.IsReady = moves.CanGo;
+            }
+        }
+    }
+
+    private static bool IsLasting(AuthoritativeWorld world) =>
+        string.Equals(world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(world.GeneratorKind, "procedural", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(world.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
 
     private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace)
     {
@@ -711,6 +761,17 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
         _riftOffers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
             ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
+
+    /// <inheritdoc/>
+    public ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor) =>
+        _towerEntry?.SubmitAsync(connectionId, action, npcNetworkId, floor)
+            ?? ValueTask.FromResult(TowerStatusSnapshot.Refused(OpStatus.NotFound, TowerError.Unavailable));
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
+        _warWorld?.War is { } war
+            ? war.SubmitAsync(connectionId, action, targetTag)
+            : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>

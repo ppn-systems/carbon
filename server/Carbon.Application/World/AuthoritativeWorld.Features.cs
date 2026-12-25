@@ -307,6 +307,8 @@ public sealed partial class AuthoritativeWorld :
 
     internal void SetTowerReturnCallback(Func<ulong, Task> callback) => _arenas.SetReturnCallback(callback);
 
+    internal TowerService Towers => _tower;
+
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
 
     internal bool IsTowerEntryLocked(ulong connectionId) => _tower.IsTowerEntryLocked(connectionId);
@@ -1297,6 +1299,8 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="WarfieldService.WarArrivalFailed"/>
     internal void WarArrivalFailed(uint matchId, Guid characterId, ulong connectionId) =>
         _warfield.WarArrivalFailed(matchId, characterId, connectionId);
+
+    internal WarfieldService Warfield => _warfield;
 
     /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
     internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
