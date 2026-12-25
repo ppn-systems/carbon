@@ -119,11 +119,11 @@ public sealed class WindowPartsTests
     {
         foreach (float units in (float[])[1f, 2f, 3f])
         {
-            float expected = NineSliceUiSkin.EdgePixels(units, pixelScale);
+            float expected = UiPixelGrid.EdgePixels(units, pixelScale);
             for (int i = 0; i < 9; i++)
             {
                 RectangleF cell = new(368.3f + (i * 60f), 347.7f, 56f, 56f);
-                RectangleF line = NineSliceUiSkin.EdgeRect(in cell, UiSide.Bottom, units, pixelScale);
+                RectangleF line = UiPixelGrid.EdgeRect(in cell, UiSide.Bottom, units, pixelScale);
 
                 (line.Height * pixelScale).Should().BeApproximately(expected, 0.001f);
                 float top = line.Y * pixelScale;

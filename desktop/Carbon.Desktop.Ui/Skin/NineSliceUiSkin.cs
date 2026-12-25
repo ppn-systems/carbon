@@ -12,15 +12,23 @@ using Carbon.Graphics.Ui.NineSlice;
 namespace Carbon.Desktop.Ui.Skin;
 
 /// <summary>
-/// Dual-layer nine-slice UI skin downsampling <c>96x96</c> pixel templates by <c>2x</c> to crisp <c>48x48</c>
-/// textures and splitting each panel into a watertight solid interior body and crisp outer border filigree.
+/// Draws the client's panels, fills and lines, ornate or flat, from one atlas of dual-layer nine-slice pictures: each
+/// panel has a body and a border that are tinted on their own.
 /// </summary>
 public sealed class NineSliceUiSkin : IDisposable
 {
     private readonly PanelAtlas _atlas;
+    private readonly RectangleF _white;
     private bool _disposed;
 
-    private NineSliceUiSkin(PanelAtlas atlas) => _atlas = atlas;
+    private NineSliceUiSkin(PanelAtlas atlas)
+    {
+        _atlas = atlas;
+
+        // The middle of a slot's body is opaque white, so flat fills stay in the panels' batch.
+        RectangleF body = atlas[UiPanelStyle.Slot].Body;
+        _white = new RectangleF(MathF.Floor(body.X + (body.Width * 0.5f)), MathF.Floor(body.Y + (body.Height * 0.5f)), 1f, 1f);
+    }
 
     /// <summary>
     /// Gets the panel pictures and uploads them onto <paramref name="device"/>. A missing picture is replaced by a plain
@@ -308,8 +316,8 @@ public sealed class NineSliceUiSkin : IDisposable
         }
 
         PanelSlice entry = _atlas[style];
-        float cornerScale = CornerScale(this.PixelScale);
-        RectangleF destination = SnapToPixels(in bounds, this.PixelScale);
+        float cornerScale = UiPixelGrid.CornerScale(this.PixelScale);
+        RectangleF destination = UiPixelGrid.SnapToPixels(in bounds, this.PixelScale);
         NineSliceMargins clampedMargins = ClampMargins(entry.Margins, destination, cornerScale);
         if (bodyColor.A > 0)
         {
@@ -329,13 +337,11 @@ public sealed class NineSliceUiSkin : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        RectangleF body = _atlas[UiPanelStyle.Slot].Body;
-        RectangleF texel = new(MathF.Floor(body.X + (body.Width * 0.5f)), MathF.Floor(body.Y + (body.Height * 0.5f)), 1f, 1f);
-        RectangleF destination = SnapToPixels(in bounds, this.PixelScale);
+        RectangleF destination = UiPixelGrid.SnapToPixels(in bounds, this.PixelScale);
         spriteBatch.Draw(
             _atlas.Texture,
             new Vector2(destination.X, destination.Y),
-            texel,
+            _white,
             color,
             0f,
             Vector2.Zero,
@@ -345,44 +351,23 @@ public sealed class NineSliceUiSkin : IDisposable
 
     /// <summary>
     /// Draws a line, bar or ring piece of <paramref name="units"/> along one <paramref name="side"/> just inside
-    /// <paramref name="bounds"/>: the outer edge falls on a screen pixel and the thickness is a whole number of pixels, so
-    /// the same line is as thick in every cell.
+    /// <paramref name="bounds"/>, on whole screen pixels (<see cref="UiPixelGrid.EdgeRect"/>).
     /// </summary>
     public void DrawEdge(SpriteBatch spriteBatch, in RectangleF bounds, UiSide side, float units, ColorRgba color) =>
-        this.DrawFill(spriteBatch, EdgeRect(in bounds, side, units, this.PixelScale), color);
+        this.DrawFill(spriteBatch, UiPixelGrid.EdgeRect(in bounds, side, units, this.PixelScale), color);
 
     /// <summary>Draws a ring of <paramref name="units"/> just inside <paramref name="bounds"/>.</summary>
     public void DrawRing(SpriteBatch spriteBatch, in RectangleF bounds, float units, ColorRgba color)
     {
-        RectangleF top = EdgeRect(in bounds, UiSide.Top, units, this.PixelScale);
-        RectangleF bottom = EdgeRect(in bounds, UiSide.Bottom, units, this.PixelScale);
-        RectangleF left = EdgeRect(in bounds, UiSide.Left, units, this.PixelScale);
-        RectangleF right = EdgeRect(in bounds, UiSide.Right, units, this.PixelScale);
+        RectangleF top = UiPixelGrid.EdgeRect(in bounds, UiSide.Top, units, this.PixelScale);
+        RectangleF bottom = UiPixelGrid.EdgeRect(in bounds, UiSide.Bottom, units, this.PixelScale);
+        RectangleF left = UiPixelGrid.EdgeRect(in bounds, UiSide.Left, units, this.PixelScale);
+        RectangleF right = UiPixelGrid.EdgeRect(in bounds, UiSide.Right, units, this.PixelScale);
         float height = MathF.Max(0f, bottom.Y - top.Bottom);
         this.DrawFill(spriteBatch, in top, color);
         this.DrawFill(spriteBatch, in bottom, color);
         this.DrawFill(spriteBatch, new RectangleF(left.X, top.Bottom, left.Width, height), color);
         this.DrawFill(spriteBatch, new RectangleF(right.X, top.Bottom, right.Width, height), color);
-    }
-
-    /// <summary>Gets the whole screen pixels a line of <paramref name="units"/> is thick.</summary>
-    internal static float EdgePixels(float units, float pixelScale) => MathF.Max(1f, MathF.Floor((units * pixelScale) + 0.001f));
-
-    /// <summary>Gets the rectangle <see cref="DrawEdge"/> fills, in canvas units.</summary>
-    internal static RectangleF EdgeRect(in RectangleF bounds, UiSide side, float units, float pixelScale)
-    {
-        float left = MathF.Round(bounds.X * pixelScale) / pixelScale;
-        float top = MathF.Round(bounds.Y * pixelScale) / pixelScale;
-        float right = MathF.Round(bounds.Right * pixelScale) / pixelScale;
-        float bottom = MathF.Round(bounds.Bottom * pixelScale) / pixelScale;
-        float thickness = EdgePixels(units, pixelScale) / pixelScale;
-        return side switch
-        {
-            UiSide.Top => new RectangleF(left, top, right - left, thickness),
-            UiSide.Bottom => new RectangleF(left, bottom - thickness, right - left, thickness),
-            UiSide.Left => new RectangleF(left, top, thickness, bottom - top),
-            UiSide.Right or _ => new RectangleF(right - thickness, top, thickness, bottom - top),
-        };
     }
 
     /// <summary>Draws a one-unit outline just inside <paramref name="bounds"/>.</summary>
@@ -456,32 +441,6 @@ public sealed class NineSliceUiSkin : IDisposable
 
         _atlas.Dispose();
         _disposed = true;
-    }
-
-    /// <summary>
-    /// Layout units per corner texel at <paramref name="pixelScale"/>: <c>floor(scale)</c> whole screen pixels per texel.
-    /// </summary>
-    /// <param name="pixelScale">Screen pixels per layout unit.</param>
-    /// <returns>The nine-slice corner scale.</returns>
-    internal static float CornerScale(float pixelScale) =>
-        pixelScale == 1f ? 1f : MathF.Max(1f, MathF.Floor(pixelScale)) / pixelScale;
-
-    /// <summary>Moves every edge of <paramref name="bounds"/> onto the nearest whole screen pixel at <paramref name="pixelScale"/>.</summary>
-    /// <param name="bounds">The rectangle in layout units.</param>
-    /// <param name="pixelScale">Screen pixels per layout unit.</param>
-    /// <returns>The snapped rectangle, in layout units.</returns>
-    internal static RectangleF SnapToPixels(in RectangleF bounds, float pixelScale)
-    {
-        if (pixelScale == 1f)
-        {
-            return bounds;
-        }
-
-        float left = MathF.Round(bounds.X * pixelScale) / pixelScale;
-        float top = MathF.Round(bounds.Y * pixelScale) / pixelScale;
-        float right = MathF.Round(bounds.Right * pixelScale) / pixelScale;
-        float bottom = MathF.Round(bounds.Bottom * pixelScale) / pixelScale;
-        return new RectangleF(left, top, right - left, bottom - top);
     }
 
     private static NineSliceMargins ClampMargins(NineSliceMargins source, in RectangleF bounds, float cornerScale)
