@@ -15,8 +15,20 @@ namespace Carbon.Desktop.Abstractions.World.Combat;
 /// <param name="Recovery">Seconds back to neutral.</param>
 public readonly record struct HeroAttackTiming(float Anticipation, float Active, float Recovery)
 {
-    /// <summary>Longest anticipation allowed: the most a confirmed hit's feedback may wait for contact.</summary>
+    /// <summary>Longest anticipation allowed.</summary>
     public const float MaxAnticipationSeconds = 0.12f;
+
+    /// <summary>
+    /// The longest a confirmed hit's feedback waits for the blade: the impact key of the slowest melee swing, the overhead,
+    /// lies this far into it.
+    /// </summary>
+    public const float MaxContactSeconds = 0.15f;
+
+    /// <summary>
+    /// What waits for the blade stops waiting after this long, the longest contact and its hit-stop well inside it: a wait
+    /// whose release is lost must not hide a tree or a drop for ever.
+    /// </summary>
+    public const float MaxHeldSeconds = 0.5f;
 
     /// <summary>Gets the clip duration in seconds.</summary>
     public float Total => this.Anticipation + this.Active + this.Recovery;
