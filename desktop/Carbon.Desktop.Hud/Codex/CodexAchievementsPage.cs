@@ -58,9 +58,9 @@ internal sealed class CodexAchievementsPage : ICodexPage
     /// <summary>Reads the progress; asks the server for it when the tab has just opened.</summary>
     public void Prepare(in CodexFrame frame)
     {
-        if (MathF.Abs(frame.Time - _lastPrepared) > ReopenSeconds && frame.World is IAchievementSession session)
+        if (MathF.Abs(frame.Time - _lastPrepared) > ReopenSeconds)
         {
-            session.RefreshAchievements();
+            frame.World.Achievements.RefreshAchievements();
         }
 
         _lastPrepared = frame.Time;
@@ -171,14 +171,14 @@ internal sealed class CodexAchievementsPage : ICodexPage
         }
 
         this.Read(modal, state, world);
-        if (_bar.HandlePointer(layout.Track, state.AchievementScroll, point, pressed: true, down: true) || world is not IAchievementSession session)
+        if (_bar.HandlePointer(layout.Track, state.AchievementScroll, point, pressed: true, down: true))
         {
             return;
         }
 
         if (layout.ClearTitleRect.Contains(point))
         {
-            session.SelectTitle(string.Empty);
+            world.Achievements.SelectTitle(string.Empty);
             return;
         }
 
@@ -188,7 +188,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
         {
             if (_rows[i] is { Title.Length: > 0 } row && _view.Earned.Contains(row.Id) && layout.UseTitleRect(i - first).Contains(point))
             {
-                session.SelectTitle(row.Title);
+                world.Achievements.SelectTitle(row.Title);
                 return;
             }
         }
@@ -259,8 +259,8 @@ internal sealed class CodexAchievementsPage : ICodexPage
             _ = state.AchievementScroll.MoveTo(0);
         }
 
-        _view = world.Achievements;
-        _catalog = world.AchievementCatalog;
+        _view = world.Achievements.View;
+        _catalog = world.Achievements.Catalog;
         _rows.Clear();
         Array.Clear(_earnedByGroup);
         Array.Clear(_totalByGroup);

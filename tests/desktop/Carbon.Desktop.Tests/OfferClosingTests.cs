@@ -248,7 +248,7 @@ public sealed class OfferClosingTests
 
         public HudUiState State { get; } = new();
 
-        public IWorldSession Session { get; } = Substitute.For<IWorldSession>();
+        public IWorldSession Session { get; } = QuietWorld.For<IWorldSession>();
 
         public GuildWarInteraction Wars { get; }
 

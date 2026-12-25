@@ -168,7 +168,6 @@ public sealed class GoodsWindowClickTests : IDisposable
     public void FestivalShop_Buy()
     {
         _session.Season = new SeasonView(SeasonKind.Christmas, 0L, null);
-        _session.Inner.Festivals.Returns(FestivalCatalog.Embedded);
         _state.OpenFestival(7UL);
         System.Collections.Immutable.ImmutableArray<FestivalOffer> offers = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers;
         RectangleF panel = FestivalWindowLayout.Panel(this.CanvasWidth, this.CanvasHeight, Math.Min(offers.Length, FestivalWindowLayout.MaxRows));
@@ -177,7 +176,7 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         this.Click(controller, FestivalWindowLayout.Buy(in row));
 
-        _ = controller.Received(1).TrySeasonExchange(7UL, (ushort)offers[0].ItemId, 1);
+        _session.SeasonExchanges.Should().Equal((7UL, (ushort)offers[0].ItemId, 1));
     }
 
     [Fact]
@@ -191,7 +190,7 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         this.Click(controller, LuckyWheelLayout.For(this.CanvasWidth, this.CanvasHeight).SpinOne);
 
-        _ = controller.Received(1).TrySpinLuckyWheel(3UL, 1);
+        _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);
     }
 
     private void Click(IGameplayController controller, RectangleF drawn) =>

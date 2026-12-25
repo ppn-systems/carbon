@@ -168,7 +168,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         RectangleF member = RiftWindowLayout.Member(in panel, 1);
         HudWindowFrame frame = this.Frame(new Vector2(member.X + 20f, member.Y + 8f));
 
-        _world.Rift.Phase.Should().Be(RiftPhase.Offer);
+        _world.Rift.View.Phase.Should().Be(RiftPhase.Offer);
         this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
     }
 
@@ -186,7 +186,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         RectangleF reward = RiftWindowLayout.Reward(in panel);
         HudWindowFrame frame = this.Frame(new Vector2(panel.X + 8f, reward.Center.Y));
 
-        (_world.Rift.Phase, _world.Rift.Shards).Should().Be((RiftPhase.Ended, 5));
+        (_world.Rift.View.Phase, _world.Rift.View.Shards).Should().Be((RiftPhase.Ended, 5));
         this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
     }
 

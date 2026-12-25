@@ -81,7 +81,7 @@ public sealed partial class ServerAuthorityTests
 
         // MOVED, not new (ADR-111 D6): these were read by parts of MultiplayerSession and now by the class that owns the
         // feature. Same calls.
-        "desktop/Carbon.Desktop.Networking/Crafting/AnvilSession.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Networking/Crafting/ForgeSession.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Player/ActionSession.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Player/InventorySession.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Player/SkillVfx.cs|SkillCatalog",

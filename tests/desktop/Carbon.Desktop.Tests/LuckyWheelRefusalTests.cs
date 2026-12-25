@@ -89,15 +89,15 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                 widget.TryHandleClick(world, new Vector2(multi.X + 4f, multi.Y + 4f), 1280, 720, out _)
                     .Should().Be(LuckyWheelModalWidget.ActionKind.SpinMulti);
 
-                world.Inner.LastLuckyWheelResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
-                world.Inner.LuckyWheelResultSerial.Returns(1U);
+                world.Inner.LuckyWheel.LastResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
+                world.Inner.LuckyWheel.ResultSerial.Returns(1U);
                 HudWindowFrame frame = new(
                     world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, 1280, 720, null, 0f, 1f);
                 widget.Render(in frame, pointerDown: false);
 
                 // The same request and answer, read by the status line.
                 spin.ClearForRequest((byte)items.Rules.LuckyWheel.MultiSpinCount);
-                world.Inner.LuckyWheelResultSerial.Returns(2U);
+                world.Inner.LuckyWheel.ResultSerial.Returns(2U);
                 spin.Advance(world, items.Rules.LuckyWheel, 0f);
                 new LuckyWheelStatus().Resolve(world, items.Rules.LuckyWheel, spin, pending: false).Text
                     .Should().Be(GameText.Format(key, new TextArg(argument, 10)));

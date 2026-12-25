@@ -44,7 +44,7 @@ public sealed class UnsavedWorldNoticeTests
         localWorld.StopAsync().Returns(Task.FromResult(stop));
         using MenuFlow flow = new MenuFlowBuilder
         {
-            Session = Substitute.For<IWorldSession>(),
+            Session = QuietWorld.For<IWorldSession>(),
             Options = new DesktopOptions(),
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),

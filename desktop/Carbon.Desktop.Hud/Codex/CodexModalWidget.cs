@@ -148,8 +148,8 @@ internal sealed class CodexModalWidget
         CodexModalLayout layout = frame.Layout;
         IWorldReadModel world = frame.World;
         int monsters = Math.Max(1, world.Monsters.Current.Count);
-        int found = world.IsLocalPlayerCreative ? monsters : Math.Min(monsters, world.Codex.DiscoveredMonsterCount);
-        int biomes = world.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(world.Codex.DiscoveredBiomeMask);
+        int found = world.IsLocalPlayerCreative ? monsters : Math.Min(monsters, world.Codex.View.DiscoveredMonsterCount);
+        int biomes = world.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(world.Codex.View.DiscoveredBiomeMask);
         string summary = _summary.Format(
             "codex.summary",
             new TextArg("monsters", found),
