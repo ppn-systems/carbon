@@ -333,16 +333,13 @@ internal sealed class MonsterSpawnService
                         }
                     }
 
-                    Entity minion = MonsterFactory.Spawn(
-                        _simulation,
-                        _creatureCatalog,
-                        summonIndex,
-                        spawnPos,
-                        in summonStats,
-                        _monsterLayer,
-                        _playerLayer,
-                        rankOverride: MonsterRank.Normal,
-                        traits: traits);
+                    MonsterBirth birth = new(summonIndex, spawnPos, summonStats, _monsterLayer, _playerLayer)
+                    {
+                        Rank = MonsterRank.Normal,
+                        Traits = traits,
+                        IsSeen = true,
+                    };
+                    Entity minion = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
                     if (_isArenaWorld)
                     {
                         // Swept with its arena, not by the spawner of the open world.

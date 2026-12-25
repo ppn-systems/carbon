@@ -66,9 +66,8 @@ public sealed class BossSignatureWorldTests
             .First(i => creatures.Catalog.Definitions[i].LootTableId == Boss);
         Vector2 at = world.Simulation.Entities.GetTransform(hero!.Entity).Position + new Vector2(24f, 0f);
         ScaledMonsterStats stats = new MonsterScaling(creatures.Spawning).Compute(0f, false, creatures.Catalog.GetDefinition(archetype));
-        Entity boss = MonsterFactory.Spawn(
-            world.Simulation, creatures.Catalog, archetype, at, in stats,
-            creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask, rankOverride: MonsterRank.Boss);
+        Entity boss = MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+            new MonsterBirth(archetype, at, stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask) { Rank = MonsterRank.Boss });
         world.StepFixedTick();
 
         for (int i = 0; i < 90 && world.Simulation.Entities.IsAlive(boss); i++)
