@@ -81,7 +81,7 @@ public sealed class MakingWindowTextTests
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]
-    public void RecipeCount_StandsBesideTheSearchBox(string code) => In(code, (font, _) =>
+    public void RecipeCount_StandsInTheTitleBar(string code) => In(code, (font, _) =>
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         string count = new CraftingText().Count(999, 999);

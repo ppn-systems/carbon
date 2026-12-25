@@ -320,9 +320,8 @@ internal sealed class CraftingModalWidget
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
         this.Refresh(world);
         this.DrawCellText(spriteBatch, skin, fonts, world, in layout);
-        RectangleF window = PlayerModalTabs.WindowRect(in layout);
         UiWindowFrame.DrawTitle(
-            spriteBatch, font, GameText.Get(TitleKey), layout.ContentX, layout.Oy, UiWindowFrame.CloseRect(in window).X - layout.ContentX - UiMetrics.Space2);
+            spriteBatch, font, GameText.Get(TitleKey), layout.ContentX, layout.Oy, GetCountRect(in layout).X - layout.ContentX - UiMetrics.Space2);
 
         for (int i = 0; i < CraftingText.TabKeys.Length; i++)
         {

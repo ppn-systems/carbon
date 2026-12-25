@@ -24,7 +24,7 @@ internal static class CraftingModalLayout
 
     private const float ListWidth = 300f;
     private const float ReadyWidth = 72f;
-    private const float SearchWidth = 100f;
+    private const float CountWidth = 160f;
     private const float PinWidth = 72f;
     private const float CraftWidth = 140f;
     private const float StepperWidth = 144f;
@@ -40,13 +40,15 @@ internal static class CraftingModalLayout
     internal static RectangleF GetSearchRect(in PlayerModalLayout layout)
     {
         RectangleF ready = GetReadyRect(in layout);
-        return new RectangleF(ready.Right + UiMetrics.Space2, ready.Y, SearchWidth, ready.Height);
+        return new RectangleF(ready.Right + UiMetrics.Space2, ready.Y, layout.ContentX + ListWidth - ready.Right - UiMetrics.Space2, ready.Height);
     }
 
+    /// <summary>Gets where the count of recipes stands: in the title bar, left of the close cross.</summary>
     internal static RectangleF GetCountRect(in PlayerModalLayout layout)
     {
-        RectangleF search = GetSearchRect(in layout);
-        return new RectangleF(search.Right + UiMetrics.Space1, search.Y, layout.ContentX + ListWidth - search.Right - UiMetrics.Space1, search.Height);
+        RectangleF window = PlayerModalTabs.WindowRect(in layout);
+        RectangleF close = UiWindowFrame.CloseRect(in window);
+        return new RectangleF(close.X - UiMetrics.Space2 - CountWidth, close.Y, CountWidth, close.Height);
     }
 
     internal static RectangleF GetListCardRect(in PlayerModalLayout layout)
