@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -18,6 +19,9 @@ internal sealed class ImpactStains
     public const float Seconds = 6f;
 
     private const float FadeSeconds = 1.5f;
+    private const float SmallestUnits = 9f;
+    private const float LargestUnits = 26f;
+    private const float UnitsPerRadius = 1.6f;
     private const float Alpha = 120f;
 
     private readonly Stain[] _stains = new Stain[Capacity];
@@ -55,9 +59,10 @@ internal sealed class ImpactStains
         return false;
     }
 
-    public void Add(Vector2 position, ImpactMaterial material)
+    /// <summary>Leaves the mark of a monster of <paramref name="radius"/> at <paramref name="position"/>.</summary>
+    public void Add(Vector2 position, ImpactMaterial material, float radius)
     {
-        _stains[_next] = new Stain { Position = position, Material = material, Remaining = Seconds };
+        _stains[_next] = new Stain { Position = position, Material = material, Size = SizeFor(radius), Remaining = Seconds };
         _next = (_next + 1) % Capacity;
     }
 
@@ -88,17 +93,23 @@ internal sealed class ImpactStains
             byte alpha = (byte)(Alpha * Math.Clamp(stain.Remaining / FadeSeconds, 0f, 1f));
             ColorRgba color = new(body.R, body.G, body.B, alpha);
 
-            // A flat blot with two droplets beside it.
-            batch.FillRadialGradient(stain.Position, 9f, color, color with { A = (byte)(alpha / 3) }, 12, 0.5f);
-            batch.FillRadialGradient(stain.Position + new Vector2(8f, 2f), 3f, color, color, 8, 0.6f);
-            batch.FillRadialGradient(stain.Position + new Vector2(-7f, -3f), 2.2f, color, color, 8, 0.6f);
+            // A flat stepped patch with two droplets beside it, on the art pixel grid.
+            float rx = stain.Size;
+            float ry = rx * PixelGround.Flatten;
+            PixelGround.Disk(batch, stain.Position, rx, ry, color);
+            PixelGround.Disk(batch, stain.Position + new Vector2(rx, ry * 0.5f), rx * 0.28f, ry * 0.28f, color);
+            PixelGround.Disk(batch, stain.Position + new Vector2(-rx * 0.85f, -ry * 0.7f), rx * 0.2f, ry * 0.2f, color);
         }
     }
+
+    /// <summary>Gets the half width of the stain of a monster of <paramref name="radius"/>.</summary>
+    internal static float SizeFor(float radius) => Math.Clamp(radius * UnitsPerRadius, SmallestUnits, LargestUnits) * 0.5f;
 
     private struct Stain
     {
         public Vector2 Position;
         public ImpactMaterial Material;
+        public float Size;
         public float Remaining;
     }
 }

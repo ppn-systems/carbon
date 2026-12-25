@@ -28,9 +28,6 @@ internal static class ShoreFoamRenderer
 
     private static readonly ColorRgba s_foam = new(0xEA, 0xF8, 0xFF, 255);
 
-    // Prompt 138 brings the setting; until then motion is never reduced.
-    private static bool ReduceMotion => false;
-
     /// <summary>
     /// Gets the wave at a moment of its cycle: how much of its run toward the shore is done (0..1, easing out) and how
     /// bright the foam is. It fades in while it starts, then dissolves at the waterline.
@@ -79,7 +76,7 @@ internal static class ShoreFoamRenderer
     {
         float unit = tileSize / 32f;
         float pixel = batch.MinLineThickness;
-        bool stopped = still || ReduceMotion;
+        bool stopped = still;
         int count = stopped ? Math.Min(2, spot.ShoreSquares) : spot.ShoreSquares;
         Span<(int Cell, int Run, bool Out)> squares = stackalloc (int, int, bool)[SquaresPerTile];
         squares = squares[..count];

@@ -34,11 +34,11 @@ internal readonly record struct CastFrame(Vector2 Origin, Vector2 Aim, float Sec
     public int Step => (int)MathF.Round(this.Seconds * StepsPerSecond);
 
     /// <summary>Gets the frame at <paramref name="progress"/> of an action of <paramref name="kind"/>.</summary>
-    public static CastFrame At(Vector2 origin, Vector2 aim, ActionAnimationKind kind, float progress, float impactDistance = 0f)
+    public static CastFrame At(Vector2 origin, Vector2 aim, ActionAnimationKind kind, float progress, bool reduceMotion, float impactDistance = 0f)
     {
         float duration = DurationOf(kind);
         float p = Math.Clamp(progress, 0f, 1f);
-        float shown = VfxPresentation.ReduceMotion ? ReducedMotionPose : p;
+        float shown = reduceMotion ? ReducedMotionPose : p;
         float seconds = MathF.Floor((shown * duration * StepsPerSecond) + 1e-3f) / StepsPerSecond;
         float opacity = p < FadeFrom ? 1f : MathF.Ceiling((1f - p) / (1f - FadeFrom) * 3f) / 3f;
         Vector2 unit = aim.LengthSquared() > 1e-4f ? Vector2.Normalize(aim) : Vector2.UnitY;
