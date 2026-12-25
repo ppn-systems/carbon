@@ -44,7 +44,7 @@ public sealed class ReportCommandTests
         await h.Say(Bob, ChatChannel.Nearby, "to those near").ConfigureAwait(true);
         await h.Say(Bob, ChatChannel.Whisper, "to the reporter", "ann").ConfigureAwait(true);
         await h.Say(Bob, ChatChannel.Whisper, "to somebody else", "mod").ConfigureAwait(true);
-        await h.Chat.SetBlockedAsync(Ann, "bob", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "bob", block: true).ConfigureAwait(true);
         await h.Say(Bob, ChatChannel.Whisper, "blocked before it arrived", "ann").ConfigureAwait(true);
         await h.Say(Ann, ChatChannel.World, "the reporter's own line").ConfigureAwait(true);
 
@@ -133,7 +133,7 @@ public sealed class ReportCommandTests
     {
         Harness h = new();
         await h.Say(Bob, ChatChannel.World, "said and left").ConfigureAwait(true);
-        h.Chat.OnPlayerLeft(Bob);
+        h.Chat.Presence.OnPlayerLeft(Bob);
         h.Time.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1));
 
         CommandOutcome outcome = await h.Report("Ann", "/report bob spam").ConfigureAwait(true);
@@ -147,7 +147,7 @@ public sealed class ReportCommandTests
     {
         Harness h = new();
         await h.Say(Bob, ChatChannel.World, "said and left").ConfigureAwait(true);
-        h.Chat.OnPlayerLeft(Bob);
+        h.Chat.Presence.OnPlayerLeft(Bob);
         h.Time.Advance(TimeSpan.FromMinutes(10));
 
         await h.Say(Ann, ChatChannel.World, "somebody else talks").ConfigureAwait(true);
@@ -161,9 +161,9 @@ public sealed class ReportCommandTests
     {
         Harness h = new();
         await h.Say(Bob, ChatChannel.World, "before leaving").ConfigureAwait(true);
-        h.Chat.OnPlayerLeft(Bob);
+        h.Chat.Presence.OnPlayerLeft(Bob);
         h.Time.Advance(TimeSpan.FromMinutes(5));
-        h.Chat.OnPlayerEntered(Bob, s_bobId, "bob", 102UL);
+        h.Chat.Presence.OnPlayerEntered(Bob, s_bobId, "bob", 102UL);
         h.Time.Advance(TimeSpan.FromMinutes(30));
 
         _ = await h.Report("Ann", "/report bob spam").ConfigureAwait(true);
@@ -187,7 +187,7 @@ public sealed class ReportCommandTests
     public async Task Report_FromASignedInClientWithNoCharacterInTheWorld_IsRefused()
     {
         Harness h = new();
-        h.Chat.OnPlayerLeft(Ann);
+        h.Chat.Presence.OnPlayerLeft(Ann);
 
         CommandOutcome outcome = await h.Report("Ann", "/report bob spam").ConfigureAwait(true);
 
@@ -266,12 +266,13 @@ public sealed class ReportCommandTests
         public Harness()
         {
             this.Evidence = new ChatEvidenceLog(this.Time) { AccountOfConnection = connection => this.Accounts[connection] };
-            this.Chat = new ChatService(new ChatRules(), this.Sink, new Everyone(), null, () => 1UL, this.Time, evidence: this.Evidence);
+            this.Chat = new ChatParts(new ChatRules(), this.Sink, null, () => 1UL, this.Time, evidence: this.Evidence);
+            this.Router = this.Chat.Router(new Everyone());
             _ = _roles.ResolveConnectionRole(default).ReturnsForAnyArgs(_catalog.ResolveRoleOrDefault(null));
-            this.Chat.OnPlayerEntered(Ann, s_annId, "ann", 101UL);
-            this.Chat.OnPlayerEntered(Bob, s_bobId, "bob", 102UL);
-            this.Chat.OnPlayerEntered(Mod, s_modId, "mod", 103UL);
-            _commands = new ReportCommands(this.Evidence, this.Chat, _roles, this.Chat, this.Time, this.Logger);
+            this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "ann", 101UL);
+            this.Chat.Presence.OnPlayerEntered(Bob, s_bobId, "bob", 102UL);
+            this.Chat.Presence.OnPlayerEntered(Mod, s_modId, "mod", 103UL);
+            _commands = new ReportCommands(this.Evidence, this.Chat.Roster, _roles, this.Chat.Notices, this.Time, this.Logger);
         }
 
         public Dictionary<ulong, Guid> Accounts { get; } = new() { [Ann] = Guid.NewGuid(), [Bob] = Guid.NewGuid(), [Mod] = Guid.NewGuid() };
@@ -284,7 +285,9 @@ public sealed class ReportCommandTests
 
         public RecordingLogger Logger { get; } = new();
 
-        public ChatService Chat { get; }
+        public ChatParts Chat { get; }
+
+        public ChatRouter Router { get; }
 
         public ChatEvidenceLog Evidence { get; }
 
@@ -294,20 +297,20 @@ public sealed class ReportCommandTests
             _ = _roles.ResolveConnectionRole(connectionId).Returns(moderator);
         }
 
-        public ValueTask Say(ulong from, ChatChannel channel, string text, string? to = null) => this.Chat.SubmitAsync(from, channel, to, text);
+        public ValueTask Say(ulong from, ChatChannel channel, string text, string? to = null) => this.Router.SubmitAsync(from, channel, to, text);
 
         public Task<CommandOutcome> Report(string name, string raw)
         {
             ulong connection = string.Equals(name, "Ann", StringComparison.Ordinal) ? Ann : Bob;
             // With no character in the world the dispatcher names the caller by the account.
-            if (!this.Chat.TryGetCharacterName(connection, out string characterName))
+            if (!this.Chat.Roster.TryGetCharacterName(connection, out string characterName))
             {
                 characterName = name;
             }
 
             CommandCaller caller = new(connection, this.Accounts[connection], characterName, _catalog.ResolveRoleOrDefault(null));
             string[] parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return _commands.CreateCommands(new CommandBinder(this.Chat))[0].ExecuteAsync(new CommandInvocation(caller, "report", parts[1..], raw), CancellationToken.None);
+            return _commands.CreateCommands(new CommandBinder(this.Chat.Roster))[0].ExecuteAsync(new CommandInvocation(caller, "report", parts[1..], raw), CancellationToken.None);
         }
     }
 

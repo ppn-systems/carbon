@@ -20,23 +20,23 @@ public sealed class PartyAllocationTests
     {
         PartyFixture.FakeNotices notices = new();
         QuietSink sink = new();
-        PartyService parties = new(new PartyRules(), sink, notices);
+        PartyParts parties = new(new PartyRules(), sink, notices);
         for (int p = 0; p < 40; p++)
         {
             for (int i = 0; i < 5; i++)
             {
                 ulong connection = (ulong)((p * 5) + i + 1);
                 string name = connection.ToString(CultureInfo.InvariantCulture);
-                parties.OnPlayerEntered(connection, Guid.NewGuid(), name, connection);
+                parties.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, connection);
                 if (i > 0)
                 {
-                    parties.Command((ulong)((p * 5) + 1), Carbon.Contracts.Social.PartyAction.Invite, name);
+                    parties.Service.Command((ulong)((p * 5) + 1), Carbon.Contracts.Social.PartyAction.Invite, name);
                     notices.Answer(connection, accept: true);
                 }
             }
         }
 
-        parties.Count.Should().Be(40);
+        parties.Roster.Count.Should().Be(40);
         int health = 0;
         bool Read(ulong connection, out PartyVitalsSnapshot vitals)
         {
@@ -49,7 +49,7 @@ public sealed class PartyAllocationTests
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ =>
         {
             health++;
-            parties.Pulse(read);
+            parties.Heartbeat.Pulse(read);
         });
 
         sink.Vitals.Should().BeGreaterThan(0);
@@ -66,8 +66,8 @@ public sealed class PartyAllocationTests
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, iteration =>
         {
             Span<PartyMemberRef> members = stackalloc PartyMemberRef[5];
-            _ = game.Parties.CopyMembers(an, members);
-            _ = game.Parties.TakeLootTurn(an);
+            _ = game.Parties.Roster.CopyMembers(an, members);
+            _ = game.Parties.Roster.TakeLootTurn(an);
             _ = game.Game.Directory.TryReadPartyVitals(party[4], out _);
         });
 

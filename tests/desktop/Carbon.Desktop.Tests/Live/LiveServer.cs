@@ -17,6 +17,7 @@ using Carbon.Application.World;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host;
+using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
@@ -158,20 +159,21 @@ internal sealed class LiveServer : IAsyncDisposable
             ClosedArrivalGround = true,
         });
 
-        ChatService chat = new(chatRules, sink, this.Worlds, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
         _social = new SocialService(
             new SocialRules(),
             sink,
-            chat,
+            chat.Notices,
             nameMask,
             _stores.Social,
             () => this.Worlds.DefaultWorld.GuildCreateGold,
-            blocks: chat,
+            blocks: chat.BlockLists,
             gold: this.Worlds,
             vault: _stores.GuildVault,
             vaultWorld: this.Worlds,
             vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
-        PartyService party = new(new PartyRules(), sink, chat, blocks: chat);
+        PartyParts party = new(
+            new PartyRules(), sink, chat.Notices, chat.BlockLists, worldOf: connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId);
         this.Worlds.AttachParties(party);
         AuctionService auction = new(_stores.Auction, this.Worlds, sink, () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
@@ -181,13 +183,13 @@ internal sealed class LiveServer : IAsyncDisposable
             _stores.ChatModeration,
             chatRules.MaskedWords,
             () => this.Worlds.DefaultWorld.MailTerms,
-            name => chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
+            name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             NullLogger.Instance);
         this.Worlds.AttachSystemMail(mail);
-        this.Worlds.Notices = chat;
-        chat.GuildChannel = _social;
-        chat.Parties = party;
-        this.Worlds.Presence = new PlayerPresenceFanout(chat, _social, party);
+        this.Worlds.Notices = chat.Notices;
+        this.Worlds.BlockList = chat.BlockLists;
+        ChatRouter chatRouter = chat.Router(this.Worlds, _social, party.Roster);
+        this.Worlds.Presence = new PlayerPresenceFanout(chat.Presence, _social, party.Presence);
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
         Pbkdf2PasswordHasher hasher = new();
@@ -198,7 +200,7 @@ internal sealed class LiveServer : IAsyncDisposable
             _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
         _app = Startup.Build(
             options, _auth, this.Worlds, transports, NullLogger.Instance, config,
-            chat: chat, social: _social, commandRoster: chat, auction: auction, party: party, mail: mail, passwords: passwords, probe: this.Sent);
+            chat: new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), social: _social, commandRoster: chat.Roster, auction: auction, party: party.Service, mail: mail, passwords: passwords, probe: this.Sent);
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }
 }

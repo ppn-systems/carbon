@@ -32,7 +32,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "  hello\u0007 world ").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "  hello\u0007 world ").ConfigureAwait(true);
 
         SentLine line = h.Sink.Lines.Should().ContainSingle().Subject;
         line.Channel.Should().Be(ChatChannel.World);
@@ -48,7 +48,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Whisper, "bob", "psst").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "bob", "psst").ConfigureAwait(true);
 
         h.Sink.Lines.Should().HaveCount(2);
         h.Sink.Lines[0].Should().BeEquivalentTo(new SentLine([Bob], ChatChannel.Whisper, 101UL, "Ann", "psst", 42UL, IsOutgoing: false));
@@ -59,9 +59,9 @@ public sealed class ChatServiceTests
     public async Task SubmitAsync_WhisperToOfflinePlayer_AnswersPlayerNotFound_AndSendsNothing()
     {
         Harness h = Harness.Create();
-        h.Chat.OnPlayerLeft(Bob);
+        h.Chat.Presence.OnPlayerLeft(Bob);
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "are you there?").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "are you there?").ConfigureAwait(true);
 
         h.Sink.Lines.Should().BeEmpty();
         SentNotice notice = h.Sink.Notices.Should().ContainSingle().Subject;
@@ -75,9 +75,9 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Nearby, null, "\r\n\t").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.System, null, "fake notice").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "\r\n\t").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.System, null, "fake notice").ConfigureAwait(true);
 
         h.Sink.Lines.Should().BeEmpty();
         h.Sink.Notices.Select(static n => n.Kind).Should().Equal(SystemNoticeKind.MessageRejected, SystemNoticeKind.MessageRejected, SystemNoticeKind.MessageRejected);
@@ -88,7 +88,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Guild, null, "hi guild").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Guild, null, "hi guild").ConfigureAwait(true);
 
         h.Sink.Lines.Should().BeEmpty();
         h.Sink.Notices.Should().ContainSingle().Which.Kind.Should().Be(SystemNoticeKind.GuildUnavailable);
@@ -101,7 +101,7 @@ public sealed class ChatServiceTests
 
         for (int i = 0; i < 4; i++)
         {
-            await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "spam " + i).ConfigureAwait(true);
+            await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "spam " + i).ConfigureAwait(true);
         }
 
         h.Sink.Lines.Should().ContainSingle();
@@ -113,7 +113,7 @@ public sealed class ChatServiceTests
         saved.MutedUntilUtc.Should().Be(h.Time.Now.AddSeconds(30));
 
         // A muted player cannot use any channel.
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "let me talk").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "let me talk").ConfigureAwait(true);
         h.Sink.Lines.Should().ContainSingle();
         h.Sink.Notices[^1].Kind.Should().Be(SystemNoticeKind.Muted);
     }
@@ -123,7 +123,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create(new ChatRules { MaskedWords = ["darn", "đéo"] });
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Nearby, null, "Darn it, đéo biết, darned").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "Darn it, đéo biết, darned").ConfigureAwait(true);
 
         h.Sink.Lines.Should().ContainSingle().Which.Text.Should().Be("**** it, *** biết, darned");
     }
@@ -133,13 +133,13 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
         h.Nearby.Result = [Ann, Bob, Cid];
-        await h.Chat.SetBlockedAsync(Bob, "ann", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Bob, "ann", block: true).ConfigureAwait(true);
         h.Sink.Notices.Should().ContainSingle().Which.Should().BeEquivalentTo(new SentNotice([Bob], SystemNoticeKind.Blocked, ["Ann"], 0U));
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "hello all").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "hello all").ConfigureAwait(true);
         h.Time.Advance(10);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Nearby, null, "hello near").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "hello bob").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "hello near").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "hello bob").ConfigureAwait(true);
 
         h.Sink.Lines[0].Recipients.Should().BeEquivalentTo([Ann, Cid]);
         h.Sink.Lines[1].Recipients.Should().BeEquivalentTo([Ann, Cid]);
@@ -147,7 +147,7 @@ public sealed class ChatServiceTests
             .Which.Recipients.Should().Equal(Ann);
 
         // Bob's own lines still reach Ann: a block is one-way.
-        await h.Chat.SubmitAsync(Bob, ChatChannel.Whisper, "Ann", "hi").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Bob, ChatChannel.Whisper, "Ann", "hi").ConfigureAwait(true);
         h.Sink.Lines[^2].Recipients.Should().Equal(Ann);
     }
 
@@ -155,20 +155,20 @@ public sealed class ChatServiceTests
     public async Task SetBlockedAsync_IsSaved_AndRestoredOnTheNextLogin_ThenUnblockLiftsIt()
     {
         Harness h = Harness.Create();
-        await h.Chat.SetBlockedAsync(Bob, "Ann", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Bob, "Ann", block: true).ConfigureAwait(true);
         (await h.Store.LoadAsync(s_bobId).ConfigureAwait(true))!.BlockedNames.Should().Equal("Ann");
 
         // Bob logs out and back in on a new connection: the block comes back from the store.
-        h.Chat.OnPlayerLeft(Bob);
-        h.Chat.OnPlayerEntered(20UL, s_bobId, "Bob", 202UL);
-        await WaitForAsync(() => h.Chat.OnlineCount == 3).ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "after relog").ConfigureAwait(true);
+        h.Chat.Presence.OnPlayerLeft(Bob);
+        h.Chat.Presence.OnPlayerEntered(20UL, s_bobId, "Bob", 202UL);
+        await WaitForAsync(() => h.Chat.Roster.Count == 3).ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "after relog").ConfigureAwait(true);
         h.Sink.Lines[^1].Recipients.Should().NotContain(20UL);
 
-        await h.Chat.SetBlockedAsync(20UL, "Ann", block: false).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(20UL, "Ann", block: false).ConfigureAwait(true);
         (await h.Store.LoadAsync(s_bobId).ConfigureAwait(true))!.BlockedNames.Should().BeEmpty();
         h.Time.Advance(10);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "unblocked").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "unblocked").ConfigureAwait(true);
         h.Sink.Lines[^1].Recipients.Should().Contain(20UL);
     }
 
@@ -177,7 +177,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
 
-        await h.Chat.SetBlockedAsync(Ann, "Nobody", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Nobody", block: true).ConfigureAwait(true);
 
         h.Sink.Notices.Should().ContainSingle().Which.Kind.Should().Be(SystemNoticeKind.PlayerNotFound);
         (await h.Store.LoadAsync(s_annId).ConfigureAwait(true)).Should().BeNull();
@@ -189,7 +189,7 @@ public sealed class ChatServiceTests
         Harness h = Harness.Create();
         h.Nearby.Result = [Ann, Cid];
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Nearby, null, "anyone here?").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "anyone here?").ConfigureAwait(true);
 
         h.Nearby.LastRadius.Should().Be(new ChatRules().NearbyRadius);
         h.Sink.Lines.Should().ContainSingle().Which.Recipients.Should().BeEquivalentTo([Ann, Cid]);
@@ -201,9 +201,9 @@ public sealed class ChatServiceTests
         Harness h = Harness.Create();
         List<bool> answers = [];
 
-        uint id = h.Chat.Offer(Bob, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
-        h.Chat.Answer(Bob, id, accept: true);
-        h.Chat.Answer(Bob, id, accept: false);
+        uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
+        h.Chat.Answers.Answer(Bob, id, accept: true);
+        h.Chat.Answers.Answer(Bob, id, accept: false);
 
         id.Should().NotBe(0U);
         answers.Should().Equal(true);
@@ -216,14 +216,14 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
         List<bool> answers = [];
-        uint id = h.Chat.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
+        uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
 
-        h.Chat.Answer(Cid, id, accept: true);
+        h.Chat.Answers.Answer(Cid, id, accept: true);
         h.Time.Advance(31);
-        h.Chat.Answer(Bob, id, accept: true);
+        h.Chat.Answers.Answer(Bob, id, accept: true);
 
         answers.Should().BeEmpty();
-        h.Chat.Offer(99UL, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann").Should().Be(0U, "the player is not online");
+        h.Chat.Notices.Offer(99UL, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann").Should().Be(0U, "the player is not online");
     }
 
     [Fact]
@@ -231,10 +231,10 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
         List<bool> answers = [];
-        uint id = h.Chat.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
+        uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
 
         h.Time.Advance(31);
-        h.Chat.Answer(Bob, id, accept: true);
+        h.Chat.Answers.Answer(Bob, id, accept: true);
 
         answers.Should().BeEmpty();
         h.Sink.Notices.Select(static n => n.Kind).Should().Equal(SystemNoticeKind.FriendInvite, SystemNoticeKind.OfferExpired);
@@ -249,12 +249,11 @@ public sealed class ChatServiceTests
     public async Task SubmitAsync_WhileMuted_IsRefusedOnEveryChannel(ChatChannel channel)
     {
         Harness h = Harness.Create();
-        h.Chat.GuildChannel = new EveryGroup();
-        h.Chat.Parties = new EveryGroup();
+        h.Router = h.Chat.Router(h.Nearby, new EveryGroup(), new EveryGroup());
         h.Nearby.Result = [Bob];
-        (await h.Chat.MutePlayerAsync("Ann", TimeSpan.FromMinutes(1)).ConfigureAwait(true)).Should().BeTrue();
+        (await h.Chat.Moderator.MutePlayerAsync("Ann", TimeSpan.FromMinutes(1)).ConfigureAwait(true)).Should().BeTrue();
 
-        await h.Chat.SubmitAsync(Ann, channel, "Bob", "hello").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, channel, "Bob", "hello").ConfigureAwait(true);
 
         h.Sink.Lines.Should().BeEmpty();
         SentNotice notice = h.Sink.Notices.Should().ContainSingle().Subject;
@@ -262,15 +261,11 @@ public sealed class ChatServiceTests
         notice.Args.Should().Equal("60");
     }
 
-    private sealed class EveryGroup : IGuildChannel, IPartyService
+    private sealed class EveryGroup : IGuildChannel, IPartyChannel
     {
         public bool TryCollectGuildRecipients(ulong connectionId, List<ulong> output) => Add(output);
 
         public bool TryCollectPartyRecipients(ulong connectionId, List<ulong> output) => Add(output);
-
-        public void Command(ulong connectionId, PartyAction action, string? targetName) => throw new NotSupportedException();
-
-        public void Ping(ulong connectionId, int tileX, int tileY, PartyPingKind kind) => throw new NotSupportedException();
 
         private static bool Add(List<ulong> output)
         {
@@ -284,7 +279,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.Create();
 
-        h.Chat.Announce("Server restarts in 5 minutes");
+        h.Chat.Notices.Announce("Server restarts in 5 minutes");
 
         SentNotice notice = h.Sink.Notices.Should().ContainSingle().Subject;
         notice.Kind.Should().Be(SystemNoticeKind.Announcement);
@@ -297,7 +292,7 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 5);
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "paid shout").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "paid shout").ConfigureAwait(true);
 
         h.Wallet.Charges.Should().Equal((Ann, 2L));
         h.Wallet[Ann].Should().Be(3);
@@ -313,7 +308,7 @@ public sealed class ChatServiceTests
         for (int i = 0; i < 4; i++)
         {
             h.Time.Advance(6);
-            await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "can't pay").ConfigureAwait(true);
+            await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "can't pay").ConfigureAwait(true);
         }
 
         h.Sink.Lines.Should().BeEmpty();
@@ -328,14 +323,14 @@ public sealed class ChatServiceTests
     {
         Harness h = Harness.WithFees(worldFee: 1, annDiamonds: 100);
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "\r\n").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "first").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "muted now").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "\r\n").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "first").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "muted now").ConfigureAwait(true);
         h.Time.Advance(10);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "still muted").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "still muted").ConfigureAwait(true);
 
         h.Wallet.Charges.Should().Equal((Ann, 1L));
         h.Sink.Lines.Should().ContainSingle().Which.Text.Should().Be("first");
@@ -354,8 +349,8 @@ public sealed class ChatServiceTests
         Harness h = Harness.WithFees(worldFee: 3, annDiamonds: 0);
         h.Nearby.Result = [Ann, Bob];
 
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Nearby, null, "near").ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "psst").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "near").ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "psst").ConfigureAwait(true);
 
         h.Wallet.Charges.Should().BeEmpty();
         h.Sink.Lines.Should().HaveCount(3);
@@ -374,17 +369,17 @@ public sealed class ChatServiceTests
         Harness h = Harness.Create();
         h.Sink.BlockedLists.Should().Contain(b => b.ConnectionId == Ann && b.Names.Length == 0);
 
-        await h.Chat.SetBlockedAsync(Ann, "Cid", block: true).ConfigureAwait(true);
-        await h.Chat.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Cid", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
         h.Sink.BlockedLists.Last(b => b.ConnectionId == Ann).Names.Should().Equal("Bob", "Cid");
 
-        await h.Chat.SetBlockedAsync(Ann, "Bob", block: false).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: false).ConfigureAwait(true);
         h.Sink.BlockedLists.Last(b => b.ConnectionId == Ann).Names.Should().Equal("Cid");
 
         // Re-login replays persisted block list cleanly from store.
-        h.Chat.OnPlayerLeft(Ann);
+        h.Chat.Presence.OnPlayerLeft(Ann);
         h.Sink.BlockedLists.Clear();
-        h.Chat.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
+        h.Chat.Presence.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
         for (int spin = 0; spin < 50 && h.Sink.BlockedLists.Count == 0; spin++)
         {
             await Task.Delay(10).ConfigureAwait(true);
@@ -478,10 +473,11 @@ public sealed class ChatServiceTests
     {
         private Harness(ChatRules rules, bool withFees)
         {
-            this.Chat = new ChatService(rules, this.Sink, this.Nearby, this.Store, () => 42UL, this.Time, fees: withFees ? this.Wallet : null);
-            this.Chat.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
-            this.Chat.OnPlayerEntered(Bob, s_bobId, "Bob", 102UL);
-            this.Chat.OnPlayerEntered(Cid, s_cidId, "Cid", 103UL);
+            this.Chat = new ChatParts(rules, this.Sink, this.Store, () => 42UL, this.Time, fees: withFees ? this.Wallet : null);
+            this.Router = this.Chat.Router(this.Nearby);
+            this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
+            this.Chat.Presence.OnPlayerEntered(Bob, s_bobId, "Bob", 102UL);
+            this.Chat.Presence.OnPlayerEntered(Cid, s_cidId, "Cid", 103UL);
         }
 
         public RecordingChatSink Sink { get; } = new();
@@ -494,7 +490,9 @@ public sealed class ChatServiceTests
 
         public FakeWallet Wallet { get; } = new();
 
-        public ChatService Chat { get; }
+        public ChatParts Chat { get; }
+
+        public ChatRouter Router { get; set; }
 
         public static Harness Create(ChatRules? rules = null) => new(rules ?? new ChatRules(), withFees: false);
 

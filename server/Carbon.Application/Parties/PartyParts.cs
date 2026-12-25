@@ -1,0 +1,56 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Social;
+
+namespace Carbon.Application.Parties;
+
+/// <summary>Builds the parts of the parties (ADR-101) over one gate and one book of seats.</summary>
+public sealed class PartyParts
+{
+    /// <summary>Initializes a new instance of the <see cref="PartyParts"/> class.</summary>
+    /// <param name="rules">Party numbers.</param>
+    /// <param name="sink">Outbound party sink.</param>
+    /// <param name="notices">The system lines and offers.</param>
+    /// <param name="blocks">Block lists; <see langword="null"/> blocks nobody.</param>
+    /// <param name="time">Clock (tests pass a fake).</param>
+    /// <param name="worldOf">Which world a connection is in; without it every member counts as in the sender's world.</param>
+    public PartyParts(
+        PartyRules rules,
+        IPartyOutboundSink sink,
+        ISystemNoticeService notices,
+        IChatBlockList? blocks = null,
+        TimeProvider? time = null,
+        Func<ulong, string>? worldOf = null)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(notices);
+        time ??= TimeProvider.System;
+
+        System.Threading.Lock gate = new();
+        PartyOnline online = new();
+        PartyBook book = new();
+        PartyMessages messages = new(sink, notices);
+        PartyMembership membership = new(book, messages);
+        PartyInvitations invitations = new(TimeSpan.FromSeconds(rules.InviteLifetimeSeconds));
+        PartyInviter inviter = new(gate, online, book, invitations, messages, notices, blocks, time);
+        this.Service = new PartyService(gate, online, book, inviter, membership, messages, sink, blocks, worldOf, time);
+        this.Presence = new PartyPresence(gate, online, book, membership, messages, TimeSpan.FromSeconds(rules.SeatHoldSeconds), time);
+        this.Roster = new PartyRoster(gate, online, book);
+        this.Heartbeat = new PartyHeartbeat(gate, book, membership, sink, time);
+    }
+
+    /// <summary>Gets the players' requests.</summary>
+    public PartyService Service { get; }
+
+    /// <summary>Gets what keeps the seats through a disconnect.</summary>
+    public PartyPresence Presence { get; }
+
+    /// <summary>Gets who is in whose party.</summary>
+    public PartyRoster Roster { get; }
+
+    /// <summary>Gets the step of the tick.</summary>
+    public PartyHeartbeat Heartbeat { get; }
+}

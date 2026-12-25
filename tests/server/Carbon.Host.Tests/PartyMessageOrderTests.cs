@@ -24,13 +24,13 @@ public sealed class PartyMessageOrderTests
     public void Invite_Accept_Relog_Leave_SayEverythingInOrder()
     {
         Recorder said = new();
-        PartyService parties = new(new PartyRules(), said, said);
-        parties.OnPlayerEntered(An, s_anId, "An", 101UL);
-        parties.OnPlayerEntered(Binh, s_binhId, "Binh", 102UL);
+        PartyParts parties = new(new PartyRules(), said, said);
+        parties.Presence.OnPlayerEntered(An, s_anId, "An", 101UL);
+        parties.Presence.OnPlayerEntered(Binh, s_binhId, "Binh", 102UL);
         said.Log.Should().Equal("status 1 [] leader 0 you 0", "status 2 [] leader 0 you 0");
 
         said.Log.Clear();
-        parties.Command(An, PartyAction.Invite, "binh");
+        parties.Service.Command(An, PartyAction.Invite, "binh");
         said.Log.Should().Equal("offer 2 PartyInvite [An]");
 
         said.Log.Clear();
@@ -42,15 +42,15 @@ public sealed class PartyMessageOrderTests
             "status 2 [An+,Binh+] leader 0 you 1");
 
         said.Log.Clear();
-        parties.OnPlayerLeft(Binh);
-        parties.OnPlayerEntered(3UL, s_binhId, "Binh", 103UL);
+        parties.Presence.OnPlayerLeft(Binh);
+        parties.Presence.OnPlayerEntered(3UL, s_binhId, "Binh", 103UL);
         said.Log.Should().Equal(
             "status 1 [An+,Binh-] leader 0 you 0",
             "status 1 [An+,Binh+] leader 0 you 0",
             "status 3 [An+,Binh+] leader 0 you 1");
 
         said.Log.Clear();
-        parties.Command(An, PartyAction.Leave, null);
+        parties.Service.Command(An, PartyAction.Leave, null);
         said.Log.Should().Equal(
             "notice 1 PartyLeft [An]",
             "notice 3 PartyLeft [An]",

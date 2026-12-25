@@ -2,10 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Modding;
@@ -51,18 +51,18 @@ internal static class HostModdingComposition
     public static HostModdingRuntime Create(
         GameConfigStore config,
         WorldDirectory world,
-        ChatService chat,
+        ISystemNoticeService notices,
         WorldOutboundSink outboundSink,
         ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(chat);
+        ArgumentNullException.ThrowIfNull(notices);
         ArgumentNullException.ThrowIfNull(outboundSink);
         ArgumentNullException.ThrowIfNull(logger);
 
         ReloadableScriptRuntime scripts = new(ScriptRuntime.LoadFromMods(config.LoadedMods));
-        IScriptContext context = new WorldScriptContext(world, chat, outboundSink, () => world.CurrentTick, logger);
+        IScriptContext context = new WorldScriptContext(world, notices, outboundSink, () => world.CurrentTick, logger);
         IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, world.WorldSeed);
         world.LifecycleObserver = observer;
 

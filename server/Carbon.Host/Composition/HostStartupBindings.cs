@@ -3,7 +3,6 @@
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
@@ -43,7 +42,7 @@ internal static class HostStartupBindings
         SessionTransportRegistry transportRegistry,
         GameConfigStore configStore,
         ILogger logger,
-        IChatService? chat,
+        ChatRequestPorts? chat,
         ISocialService? social,
         IConnectionRoleTracker? roleTracker,
         ICommandDispatcher? commandDispatcher,
@@ -75,7 +74,7 @@ internal static class HostStartupBindings
 
         if (chat is not null)
         {
-            builder = builder.MapHandlers(() => new ChatHandlers(chat, transportRegistry));
+            builder = builder.MapHandlers(() => new ChatHandlers(chat.Lines, chat.Blocks, chat.Offers, transportRegistry));
         }
 
         if (social is not null)

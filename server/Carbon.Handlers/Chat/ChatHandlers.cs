@@ -12,22 +12,27 @@ using Nalix.Abstractions.Security;
 namespace Carbon.Handlers.Chat;
 
 /// <summary>
-/// Chat packets (ADR-058). The handlers only hand the packet to <see cref="IChatService"/>, which answers refusals with
-/// system notices; the packet-level rate limits here are a coarse flood guard above the chat service's own per-channel
-/// token buckets.
+/// Chat packets (ADR-058). The handlers only hand the packet to the part of chat that owns them, which answers refusals with
+/// system notices; the packet-level rate limits here are a coarse flood guard above chat's own per-channel token buckets.
 /// </summary>
 [PacketHandler("Carbon.Social")]
 public sealed class ChatHandlers
 {
     private readonly IChatService _chat;
+    private readonly IChatBlockRequests _blocks;
+    private readonly IOfferAnswers _offers;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="ChatHandlers"/> class.</summary>
-    /// <param name="chat">Chat service.</param>
+    /// <param name="chat">Routes chat lines.</param>
+    /// <param name="blocks">Blocks and unblocks players.</param>
+    /// <param name="offers">Takes answers to offers.</param>
     /// <param name="transports">Resolves the logical connection of a packet.</param>
-    public ChatHandlers(IChatService chat, ISessionTransportRegistry transports)
+    public ChatHandlers(IChatService chat, IChatBlockRequests blocks, IOfferAnswers offers, ISessionTransportRegistry transports)
     {
         _chat = chat ?? throw new ArgumentNullException(nameof(chat));
+        _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
+        _offers = offers ?? throw new ArgumentNullException(nameof(offers));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
@@ -64,7 +69,7 @@ public sealed class ChatHandlers
         ChatBlockRequest p = context.Packet;
         string targetName = p.TargetName;
         bool block = p.Block;
-        await _chat.SetBlockedAsync(connectionId, targetName, block).ConfigureAwait(false);
+        await _blocks.SetBlockedAsync(connectionId, targetName, block).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x5003</c>. Answers a system notice offer.</summary>
@@ -78,7 +83,7 @@ public sealed class ChatHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        _chat.Answer(connectionId, context.Packet.NoticeId, context.Packet.Accept);
+        _offers.Answer(connectionId, context.Packet.NoticeId, context.Packet.Accept);
         return ValueTask.CompletedTask;
     }
 }

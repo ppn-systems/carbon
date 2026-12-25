@@ -70,7 +70,7 @@ internal sealed class RiftWorldFixture : IDisposable
 
     public PartyFixture.FakeNotices Notices { get; private set; } = null!;
 
-    public PartyService Parties { get; private set; } = null!;
+    public PartyParts Parties { get; private set; } = null!;
 
     public WorldDirectory Directory { get; private set; } = null!;
 
@@ -102,7 +102,7 @@ internal sealed class RiftWorldFixture : IDisposable
             WorldId: "skyhaven");
         ulong connection = ++_nextConnection;
         this.Directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
-        this.Parties.OnPlayerEntered(connection, record.Id, record.Name, connection);
+        this.Parties.Presence.OnPlayerEntered(connection, record.Id, record.Name, connection);
         this.Step(1);
         Hero hero = new(connection, record);
         if (saved is null)
@@ -122,7 +122,7 @@ internal sealed class RiftWorldFixture : IDisposable
             heroes[i] = this.Join(names[i]);
             if (i > 0)
             {
-                this.Parties.Command(heroes[0].Connection, PartyAction.Invite, names[i]);
+                this.Parties.Service.Command(heroes[0].Connection, PartyAction.Invite, names[i]);
                 this.Notices.Answer(heroes[i].Connection, accept: true);
             }
         }
@@ -246,7 +246,7 @@ internal sealed class RiftWorldFixture : IDisposable
         };
         await Task.Yield();
         _ = this.Directory.LeaveWorld(hero.Connection);
-        this.Parties.OnPlayerLeft(hero.Connection);
+        this.Parties.Presence.OnPlayerLeft(hero.Connection);
         return record;
     }
 
@@ -291,7 +291,7 @@ internal sealed class RiftWorldFixture : IDisposable
     private void Build()
     {
         this.Notices = new PartyFixture.FakeNotices();
-        this.Parties = new PartyService(new PartyRules(), new PartyFixture.FakeSink(), this.Notices, time: this.Time);
+        this.Parties = new PartyParts(new PartyRules(), new PartyFixture.FakeSink(), this.Notices, time: this.Time);
         this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
         {
             TickRate = TickRate,

@@ -508,10 +508,10 @@ public sealed partial class WorldMessageStreamTests
             this.NoteSaved();
         }
 
-        private WorldDirectory Directory(out PartyService parties, out PartyFixture.FakeNotices notices)
+        private WorldDirectory Directory(out PartyParts parties, out PartyFixture.FakeNotices notices)
         {
             PartyFixture.FakeNotices said = new();
-            PartyService service = new(new PartyRules(), new PartyFixture.FakeSink(), said, time: _clock);
+            PartyParts service = new(new PartyRules(), new PartyFixture.FakeSink(), said, time: _clock);
             InMemoryRiftStore rifts = new();
             InMemoryTowerStore towers = new();
             WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d with
@@ -618,7 +618,7 @@ public sealed partial class WorldMessageStreamTests
         {
             ulong[] party = [31UL, 32UL, 33UL];
             string[] names = ["Ann", "Bea", "Cyd"];
-            WorldDirectory directory = this.Directory(out PartyService parties, out PartyFixture.FakeNotices notices);
+            WorldDirectory directory = this.Directory(out PartyParts parties, out PartyFixture.FakeNotices notices);
             _ = directory.TryGetWorld("rift", out AuthoritativeWorld? found);
             _ = directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town);
             AuthoritativeWorld rift = found!;
@@ -638,11 +638,11 @@ public sealed partial class WorldMessageStreamTests
             {
                 records[i] = this.Character(names[i], "skyhaven", new Vector2(272f, -144f));
                 this.Sink.Note("enter", directory.TryEnterWorld(party[i], records[i]));
-                parties.OnPlayerEntered(party[i], records[i].Id, names[i], party[i]);
+                parties.Presence.OnPlayerEntered(party[i], records[i].Id, names[i], party[i]);
                 Step(1);
                 if (i > 0)
                 {
-                    parties.Command(party[0], PartyAction.Invite, names[i]);
+                    parties.Service.Command(party[0], PartyAction.Invite, names[i]);
                     notices.Answer(party[i], accept: true);
                 }
             }
@@ -716,13 +716,13 @@ public sealed partial class WorldMessageStreamTests
             Step(2 * TickRate);
             foreach (ulong member in party)
             {
-                parties.Command(member, PartyAction.Leave, string.Empty);
+                parties.Service.Command(member, PartyAction.Leave, string.Empty);
             }
 
             Step(2 * TickRate);
             for (int i = 1; i < party.Length; i++)
             {
-                parties.Command(party[0], PartyAction.Invite, names[i]);
+                parties.Service.Command(party[0], PartyAction.Invite, names[i]);
                 notices.Answer(party[i], accept: true);
             }
 
@@ -732,7 +732,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("leave rift", await directory.SubmitRiftCommandAsync(party[2], RiftAction.Leave, keeper, 0).ConfigureAwait(true));
             Step(TickRate);
             this.Sink.Note("disconnect", directory.LeaveWorld(party[1]));
-            parties.OnPlayerLeft(party[1]);
+            parties.Presence.OnPlayerLeft(party[1]);
             Step(62 * TickRate);
             for (int i = 0; i < 900; i++)
             {
