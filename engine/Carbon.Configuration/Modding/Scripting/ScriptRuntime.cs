@@ -4,7 +4,6 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Carbon.Primitives.Random;
 using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Configuration.Modding.Scripting.Ports;
@@ -78,7 +77,13 @@ public sealed class ScriptRuntime : IScriptRuntime
             _byCommand = frozenCommands.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
 
-        _commands = [.. commandBuckets.Values.Select(Describe)];
+        _commands = new ScriptCommandDefinition[commandBuckets.Count];
+        int described = 0;
+        foreach (List<CompiledScriptRule> bucket in commandBuckets.Values)
+        {
+            _commands[described++] = Describe(bucket);
+        }
+
         _ruleCount = rules.Count;
     }
 
@@ -179,8 +184,16 @@ public sealed class ScriptRuntime : IScriptRuntime
     {
         CompiledScriptRule first = rules[0];
         string description = rules.Find(static r => !string.IsNullOrWhiteSpace(r.Description))?.Description ?? $"/{first.Command}";
-        return new ScriptCommandDefinition(
-            first.ModId, first.Command, description, [.. rules.Select(static r => r.RequiredPermission).Distinct(StringComparer.Ordinal)]);
+        List<string> permissions = [];
+        foreach (CompiledScriptRule rule in rules)
+        {
+            if (!permissions.Contains(rule.RequiredPermission))
+            {
+                permissions.Add(rule.RequiredPermission);
+            }
+        }
+
+        return new ScriptCommandDefinition(first.ModId, first.Command, description, [.. permissions]);
     }
 
     private static int ExecuteRules(

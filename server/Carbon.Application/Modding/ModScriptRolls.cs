@@ -19,9 +19,17 @@ public sealed class ModScriptRolls
     public ModScriptRolls(IGameplayEntropy entropy) =>
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
 
-    /// <summary>Creates the random source of one event or command.</summary>
+    /// <summary>Creates the random source of one event or command from its key and draw.</summary>
+    /// <param name="key">The secret key of the tick, from <see cref="KeyAt"/>.</param>
     /// <param name="tick">The tick it happens on.</param>
     /// <param name="connectionId">The player it happens to, or <c>0</c>.</param>
-    public DeterministicRandom Next(ulong tick, ulong connectionId) =>
-        _entropy.KeyAt(tick).CreateRandom(GameplayDomain.ModScript, tick, connectionId, (ulong)Interlocked.Increment(ref _drawn));
+    /// <param name="draw">The number of this draw, from <see cref="NextDraw"/>.</param>
+    public static DeterministicRandom CreateRandom(in GameplayKey key, ulong tick, ulong connectionId, ulong draw) =>
+        key.CreateRandom(GameplayDomain.ModScript, tick, connectionId, draw);
+
+    /// <summary>Gets the secret key that keys the draws of <paramref name="tick"/>.</summary>
+    public GameplayKey KeyAt(ulong tick) => _entropy.KeyAt(tick);
+
+    /// <summary>Counts a draw.</summary>
+    public ulong NextDraw() => (ulong)Interlocked.Increment(ref _drawn);
 }
