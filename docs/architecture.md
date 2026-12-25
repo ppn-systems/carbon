@@ -19,4 +19,4 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `IGameModes` | Switches survival and creative mode | `CreativeModeService` |
 | `ICreativeMarks` | Remembers who plays in creative mode | `AchievementRecorder` |
 
-Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly.
+Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly. What lies on the ground is `GroundLootBook`'s to know.
