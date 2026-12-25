@@ -334,12 +334,12 @@ public sealed class SingleplayerHostAuthTests
     }
 
     [Fact]
-    public void HostRuntimeOptions_WithEnvironmentOverrides_PreservesSingleplayerFields()
+    public void HostRuntimeOptions_WithOverrides_PreservesSingleplayerFields()
     {
         HostRuntimeOptions options = new HostRuntimeOptions { SingleplayerSecret = EphemeralSecret }
-            .WithEnvironmentOverrides(_ => null, ["--singleplayer", "--parent-pid=4321"]);
+            .WithOverrides(_ => null, ["--singleplayer", "--parent-pid=4321"]);
 
-        HostRuntimeOptions cloned = options.WithEnvironmentOverrides(_ => null);
+        HostRuntimeOptions cloned = options.WithOverrides(_ => null);
 
         cloned.Singleplayer.Should().BeTrue();
         cloned.ParentPid.Should().Be(4321);

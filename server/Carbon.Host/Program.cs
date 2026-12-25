@@ -63,7 +63,7 @@ public static class Program
         Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
 
         HostRuntimeOptions options = ConfigurationManager.Instance.Get<HostRuntimeOptions>()
-                                                                  .WithEnvironmentOverrides(Environment
+                                                                  .WithOverrides(Environment
                                                                   .GetEnvironmentVariable, args);
 
         if (options.Singleplayer && (string.IsNullOrWhiteSpace(options.SingleplayerSecret) || options.SingleplayerSecret.Length < 16))

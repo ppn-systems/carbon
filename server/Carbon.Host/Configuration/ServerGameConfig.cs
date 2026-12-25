@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Settlements.Buildings;
-using Carbon.Maps.Settlements;
-using Carbon.Maps.Caverns;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -26,6 +23,9 @@ using Carbon.Progression.Races;
 using Carbon.Maps.Weather;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Survival.Config;

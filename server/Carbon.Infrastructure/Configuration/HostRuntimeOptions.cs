@@ -185,7 +185,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
         if (readEnv is not null)
         {
-            return options.WithEnvironmentOverrides(readEnv);
+            return options.WithOverrides(readEnv);
         }
 
         ValidateAndNormalize(options);
@@ -200,7 +200,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     internal static HostRuntimeOptions FromEnvironment(Func<string, string?> readEnv, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(readEnv);
-        return new HostRuntimeOptions().WithEnvironmentOverrides(readEnv, args);
+        return new HostRuntimeOptions().WithOverrides(readEnv, args);
     }
 
     /// <summary>
@@ -212,7 +212,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// <param name="args">Launch flags of <c>Carbon.Host</c>; a flag wins over a variable.</param>
     /// <returns>A validated copy with the overrides applied.</returns>
     /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
-    public HostRuntimeOptions WithEnvironmentOverrides(Func<string, string?> readEnv, string[]? args = null)
+    public HostRuntimeOptions WithOverrides(Func<string, string?> readEnv, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(readEnv);
 
