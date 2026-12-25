@@ -60,10 +60,15 @@ public sealed class OwnerAccountProvisionerTests : IDisposable
         AccountRecord existing = new(Guid.NewGuid(), "Boss", "BOSS", default, [1], DateTimeOffset.UnixEpoch, false);
         _ = await _accounts.TryCreateAsync(existing).ConfigureAwait(true);
 
+        // The file of the first start: the next start must not take it away.
+        string path = Path.Combine(_directory, "owner-boss.txt");
+        await File.WriteAllTextAsync(path, "the first password").ConfigureAwait(true);
+
         await this.ProvisionAsync("boss").ConfigureAwait(true);
 
         (await _accounts.FindByUsernameAsync("BOSS").ConfigureAwait(true)).Should().Be(existing);
-        Directory.GetFiles(_directory).Should().BeEmpty();
+        (await File.ReadAllTextAsync(path).ConfigureAwait(true)).Should().Be("the first password");
+        Directory.GetFiles(_directory).Should().ContainSingle();
         _log.Lines.Should().Contain("Owner accounts: boss.");
     }
 
