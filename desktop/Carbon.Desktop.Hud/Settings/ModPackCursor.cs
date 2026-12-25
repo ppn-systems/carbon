@@ -6,14 +6,6 @@ using Carbon.Desktop.Ui.Controls;
 
 namespace Carbon.Desktop.Hud.Settings;
 
-/// <summary>A column of a mod picker.</summary>
-internal enum ModPackColumn : byte
-{
-    None,
-    Available,
-    Chosen,
-}
-
 /// <summary>The row of a mod picker the keys act on: its column and its pack, so it stays with a pack that moves.</summary>
 internal sealed class ModPackCursor(ModPackList packs)
 {

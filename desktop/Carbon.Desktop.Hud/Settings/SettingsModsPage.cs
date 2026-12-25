@@ -18,14 +18,6 @@ using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
 namespace Carbon.Desktop.Hud.Settings;
 
-/// <summary>What a frame of keys asks of the Mods page.</summary>
-internal enum ModsPageRequest : byte
-{
-    None,
-    Changed,
-    Close,
-}
-
 /// <summary>
 /// The Mods page of the settings window (ADR-071): the Available and Selected columns side by side, under the pointer and
 /// the keys (Tab, arrows, Space, Enter).
