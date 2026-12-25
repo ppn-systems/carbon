@@ -425,7 +425,7 @@ internal sealed class WorldEntrySession
 
     private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter)
     {
-        _ = _world.RemoteEntities.TryRemove(enter.PlayerNetworkId, out _);
+        _ = _world.RemoteEntities.Remove(enter.PlayerNetworkId);
         _world.MonsterDeaths.Clear();
         _ = _world.AdvanceGeneration();
         _zone.ResetRequests();
@@ -532,7 +532,7 @@ internal sealed class WorldEntrySession
             }
             else
             {
-                _ = _world.RemoteEntities.TryRemove(evt.PlayerNetworkId, out _);
+                _ = _world.RemoteEntities.Remove(evt.PlayerNetworkId);
                 _world.MonsterDeaths.Clear();
             }
 

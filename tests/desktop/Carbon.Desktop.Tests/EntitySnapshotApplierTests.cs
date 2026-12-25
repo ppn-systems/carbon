@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class EntitySnapshotApplierTests
 {
     private const ulong LocalId = 1UL;
-    private readonly ConcurrentDictionary<ulong, RemoteEntityState> _remotes = new();
+    private readonly Dictionary<ulong, RemoteEntityState> _remotes = new();
     private readonly LocalPlayerState _local = new();
 
     [Fact]

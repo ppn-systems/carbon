@@ -208,7 +208,7 @@ internal sealed class RemoteEntitySession
             }
         }
 
-        if (!_world.RemoteEntities.IsEmpty || _cachedRemoteViews.Count > 0)
+        if (_world.RemoteEntities.Count > 0 || _cachedRemoteViews.Count > 0)
         {
             _remoteViewsDirty = true;
         }
@@ -310,7 +310,7 @@ internal sealed class RemoteEntitySession
     {
         lock (_world.Gate)
         {
-            if (_world.RemoteEntities.TryRemove(pkt.NetworkId, out RemoteEntityState? removed))
+            if (_world.RemoteEntities.Remove(pkt.NetworkId, out RemoteEntityState? removed))
             {
                 double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                 RemoteEntityView view = this.BuildRemoteView(removed, GameText.Current, renderTime);
@@ -536,7 +536,7 @@ internal sealed class RemoteEntitySession
                     {
                         double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                         RemoteEntityView dyingView = this.BuildRemoteView(defenderState, GameText.Current, renderTime);
-                        _ = _world.RemoteEntities.TryRemove(pkt.DefenderNetworkId, out _);
+                        _ = _world.RemoteEntities.Remove(pkt.DefenderNetworkId);
                         _world.MonsterDeaths.RecordKilled(in dyingView);
                     }
                 }
