@@ -46,6 +46,10 @@ public sealed partial class WorldGameplaySceneInputTests
     public void RightPress_OnTheHud_PullsDownNothingBehindIt(PressOn widget) =>
         this.PressAndRead(widget, By.Right).Should().BeEmpty();
 
+    [Fact]
+    public void Click_OnATradingSmithWhoIsATalkGoal_Talks() =>
+        this.PressAndRead(PressOn.TalkGoalTrader, By.Left).Should().Be("quests=True");
+
     // The centre of the nearest tile of the kind around the spawn.
     private Vector2 FindProp(MapPropKind kind)
     {

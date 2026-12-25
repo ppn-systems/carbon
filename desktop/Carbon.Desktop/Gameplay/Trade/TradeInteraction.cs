@@ -134,7 +134,10 @@ internal sealed class TradeInteraction(
 
     /// <summary>Opens the trader under the cursor.</summary>
     public bool TryClick(Vector2 aimWorld) =>
-        this.TryFindNearest(aimWorld, ClickRadius, out ulong trader) && _session.Trading.TryOpen(trader);
+        this.TryFindClicked(aimWorld, out ulong trader) && _session.Trading.TryOpen(trader);
+
+    /// <summary>Finds the trader a click at <paramref name="aimWorld"/> is on.</summary>
+    public bool TryFindClicked(Vector2 aimWorld, out ulong networkId) => this.TryFindNearest(aimWorld, ClickRadius, out networkId);
 
     /// <summary>
     /// Handles the mouse in the open window, once a frame: the X or a click outside closes it (returning what is staged);

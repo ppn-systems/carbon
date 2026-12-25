@@ -148,6 +148,10 @@ public sealed partial class WorldGameplaySceneInputTests
         TradingSmithRefused,
         /// <summary>A trading smith who is a talk goal.</summary>
         TalkGoalTrader,
+        /// <summary>A trading smith who is a talk goal, beyond the reach of a click.</summary>
+        TalkGoalTraderFar,
+        /// <summary>An auctioneer who is a talk goal.</summary>
+        TalkGoalAuction,
         /// <summary>A talk goal who trades nothing.</summary>
         TalkGoal,
         /// <summary>Another player.</summary>
@@ -231,7 +235,9 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.Trader, "TryOpen(41)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.TraderRefused, "TryTriggerPrimaryAction(cursor) TryOpen(41)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.TradingSmithRefused, "TryOpen(41) forge=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.TalkGoalTrader, "TryOpen(41)", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.TalkGoalTrader, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.TalkGoalTraderFar, "TryOpen(41)", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.TalkGoalAuction, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.TalkGoal, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Player, "targets=41", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Opponent, "TryTriggerPrimaryAction(cursor) toasts=1", "TryTriggerPrimaryAction(cursor) toasts=1", "TryDemolishStructure(cursor) toasts=1", "toasts=1", "TryTriggerPrimaryAction(cursor) toasts=1", "TryTriggerPrimaryAction(cursor) TryDemolishStructure(cursor) toasts=1" },
@@ -575,6 +581,14 @@ public sealed partial class WorldGameplaySceneInputTests
                 _session.IsNearForgeStation(Arg.Any<float>()).Returns(true);
                 _session.Trading.TryOpen(EntityId).Returns(true);
                 return this.Stand(NpcCapabilities.Trader | NpcCapabilities.ForgeArtisan, far: false);
+            case PressOn.TalkGoalTraderFar:
+                _fake.TalkGoals.Add(NpcArchetype);
+                _session.Trading.TryOpen(EntityId).Returns(true);
+                return this.Stand(NpcCapabilities.Trader | NpcCapabilities.ForgeArtisan, far: true);
+            case PressOn.TalkGoalAuction:
+                _fake.TalkGoals.Add(NpcArchetype);
+                _session.Auction.TryOpen().Returns(true);
+                return this.Stand(NpcCapabilities.Auction, far: false);
             case PressOn.TalkGoal:
                 _fake.TalkGoals.Add(NpcArchetype);
                 return this.Stand(NpcCapabilities.None, far: false);
