@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -113,8 +114,12 @@ public sealed class RepairModalWidget
         {
             RectangleF up = RepairLayout.ScrollUpRect(ox, oy);
             RectangleF down = RepairLayout.ScrollDownRect(ox, oy);
-            UiButton.Draw(spriteBatch, skin, in up, UiButtonKind.Secondary, UiButton.Resolve(in up, mouse, pointerDown));
-            UiButton.Draw(spriteBatch, skin, in down, UiButtonKind.Secondary, UiButton.Resolve(in down, mouse, pointerDown));
+            UiButtonState upState = UiButton.Resolve(in up, mouse, pointerDown);
+            UiButton.Draw(spriteBatch, skin, in up, UiButtonKind.Secondary, upState);
+            UiPixelGlyphs.DrawIn(spriteBatch, skin, UiPixelGlyph.ArrowUp, UiButton.LabelRect(in up, upState), UiButton.TextColor(upState));
+            UiButtonState downState = UiButton.Resolve(in down, mouse, pointerDown);
+            UiButton.Draw(spriteBatch, skin, in down, UiButtonKind.Secondary, downState);
+            UiPixelGlyphs.DrawIn(spriteBatch, skin, UiPixelGlyph.ArrowDown, UiButton.LabelRect(in down, downState), UiButton.TextColor(downState));
         }
 
         for (int i = 0; i < RepairLayout.MaxRows && state.ScrollOffset + i < state.Damaged.Count; i++)
@@ -122,7 +127,7 @@ public sealed class RepairModalWidget
             bool selected = state.Damaged[state.ScrollOffset + i] == full.SlotIndex;
             RectangleF row = RepairLayout.ItemRow(ox, oy, i);
             bool hover = !selected && mouse.HasValue && row.Contains(mouse.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover, selected ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in row, hover, selected);
         }
 
         UiSurface.DrawCard(spriteBatch, skin, RepairLayout.StageRect(ox, oy));
@@ -281,12 +286,6 @@ public sealed class RepairModalWidget
             UiMetrics.BodyScale);
 
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _listCountText.Format("repair.list_count", new TextArg("count", state.Damaged.Count)), new Vector2(ox + 26f, oy + 52f), 176f, UiPalette.TextMuted, black, UiMetrics.BodyScale);
-        if (state.Damaged.Count > RepairLayout.MaxRows)
-        {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", UiButton.LabelRect(RepairLayout.ScrollUpRect(ox, oy), UiButton.Resolve(RepairLayout.ScrollUpRect(ox, oy), mouse, pointerDown)), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", UiButton.LabelRect(RepairLayout.ScrollDownRect(ox, oy), UiButton.Resolve(RepairLayout.ScrollDownRect(ox, oy), mouse, pointerDown)), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-        }
-
         for (int i = 0; i < RepairLayout.MaxRows && state.ScrollOffset + i < state.Damaged.Count; i++)
         {
             ushort s = state.Damaged[state.ScrollOffset + i];

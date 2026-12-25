@@ -21,6 +21,13 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
 
     public void Update()
     {
+        // A capture opens a window away from its station or character (CARBON_CAPTURE_MODAL), so nothing puts it away.
+        if (options.CaptureModal.Length > 0)
+        {
+            this.FollowRift();
+            return;
+        }
+
         // Close with 10 px hysteresis beyond StationReach.NpcPx so standing right on the 175 px boundary doesn't flicker.
         if (hudState.ShowForgeModal && options.ForgePreview is null && options.EnchantPreview is null && !session.IsNearForgeStation(StationReach.NpcPx + 10f))
         {

@@ -25,7 +25,7 @@ public sealed class PlayerTradeWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedPlayerTrade is PlayerTradeView trade)
         {
-            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, trade, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.FrameTime, f.TransitionAlpha, state.PointerDown);
+            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, trade, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.FrameTime, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
         }
     }
 

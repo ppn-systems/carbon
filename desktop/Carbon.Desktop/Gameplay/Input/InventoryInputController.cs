@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Scenes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -23,6 +24,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal sealed class InventoryInputController
 {
     private readonly IWorldSession _session;
+    private readonly KeyRepeat _stepRepeat = new();
     private IInventoryInputHud? _hud;
     private int _carriedSlot = -1;
     private Vector2 _pressStartMousePos;
@@ -314,6 +316,20 @@ internal sealed class InventoryInputController
         }
 
         return true;
+    }
+
+    /// <summary>Repeats the split dialog's minus or plus while it is held, with the times of a held key.</summary>
+    public void RepeatDialogStep(in DesktopInputFrame input, int viewportWidth, int viewportHeight, float dt)
+    {
+        InventoryDialogButton held = input.LeftMouseDown && _hud?.InventoryDialog.Kind == InventoryDialogKind.Split
+            ? _hud.HitTestInventoryDialog(input.MouseScreenPosition, viewportWidth, viewportHeight)
+            : InventoryDialogButton.None;
+        bool onStep = held is InventoryDialogButton.Minus or InventoryDialogButton.Plus;
+        if (_stepRepeat.Step(input.LeftClickPressed, onStep, dt) && onStep)
+        {
+            int step = input.ShiftHeld ? UiStepper.ShiftStep : 1;
+            _hud!.InventoryDialog.Adjust(held == InventoryDialogButton.Plus ? step : -step);
+        }
     }
 
     private bool ClearBag()

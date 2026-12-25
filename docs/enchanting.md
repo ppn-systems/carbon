@@ -96,10 +96,12 @@ Summed over every worn piece, ward lines shorten a status by at most 60% (never 
 | `rich_yield` | 24 | utility | tool | `bonusYieldChancePercent` | 3 / 6 / 9 / 12 / 15 | 1 | 50 | 2 | - |
 | `steady_grip` | 25 | utility | tool | `toolStaminaPercent` | 5 / 8 / 11 / 14 / 18 | 0.5 | 80 | 1 | - |
 | `gatherers_luck` | 26 | utility | tool | `rareFindChancePercent` | 0.5 / 1 / 1.5 / 2 / 2.5 | 4 | 40 | 2 | - |
-| `tempered_frame` | 27 | utility | any | `durabilityLossPercent` | 8 / 16 / 24 / 32 / 40 | 0.4 | 80 | 1 | - |
-| `renewal_weave` | 28 | utility | any | `selfRepairPerMinute` | 1 / 1.5 / 2 | 4 | 30 | 2 | - |
+| `tempered_frame` | 27 | utility | anything that wears out | `durabilityLossPercent` | 8 / 16 / 24 / 32 / 40 | 0.4 | 80 | 1 | - |
+| `renewal_weave` | 28 | utility | anything that wears out | `selfRepairPerMinute` | 1 / 1.5 / 2 | 4 | 30 | 2 | - |
 | `lightweight` | 29 | utility | any | `staminaCostPercent` | 2 / 3 / 4 / 5 / 6 | 1.5 | 60 | 1 | - |
 | `wind_stride` | 30 | utility | armor (Feet) | `moveSpeedPercent` | 4 / 7 / 10 / 14 / 18 | 1 | 55 | 2 | `swift_boots` |
+
+An enchant only rolls where its effect can work (`EnchantmentCatalog.FitsItem`): the two durability effects need an item that wears out, so no accessory takes them.
 
 Where each effect lands: weapon damage and harvest power in `ToolUsagePolicy`; crit, attack speed, move speed, armor,
 health and mana in `CharacterStatCalculator`; durability loss in `DurabilityWear`; bane, executioner, lifesteal, mana on

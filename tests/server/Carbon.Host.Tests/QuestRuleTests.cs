@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
@@ -208,7 +209,7 @@ public sealed class QuestRuleTests
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         Guid account = Guid.NewGuid();
-        (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", Nalix.Abstractions.Primitives.Bytes32.Zero, [1], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+        (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, QuestWorldFixture.QuestAt(2)) with { AccountId = account };
         (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
