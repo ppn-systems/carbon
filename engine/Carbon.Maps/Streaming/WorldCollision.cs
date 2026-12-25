@@ -7,7 +7,6 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
-using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Maps.Streaming;
@@ -37,30 +36,6 @@ internal sealed class WorldCollision
         _world = world;
         _tileSize = world.TileSize;
     }
-
-    /// <summary>
-    /// Performs zero-allocation continuous spatial collision resolution for an entity against terrain and physical obstacles.
-    /// Follows MMORPG sliding physics: prevents stepping on tree trunks or entering water/ores while allowing
-    /// free passage underneath leafy canopies.
-    /// </summary>
-    /// <param name="position">Entity position in world coordinates, modified in-place to slide around obstacles.</param>
-    /// <param name="radius">Entity collision radius.</param>
-    /// <param name="pushNormal">Combined surface push normal if a collision occurred; otherwise Vector2.Zero.</param>
-    /// <returns>True if a collision was resolved; otherwise false.</returns>
-    public bool Resolve(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-        this.Resolve(ref position, radius, canSwim: false, out pushNormal);
-
-    /// <summary>
-    /// Resolves a circle against the terrain; a swimmer (<paramref name="canSwim"/>) passes through deep water, which
-    /// blocks everything else (ADR-032 D10). Cliffs and height steps still block swimmers.
-    /// </summary>
-    /// <param name="position">Entity position in world coordinates, modified in place to slide around obstacles.</param>
-    /// <param name="radius">Entity collision radius.</param>
-    /// <param name="canSwim">Whether the entity can swim and dive.</param>
-    /// <param name="pushNormal">Combined surface push normal if a collision occurred; otherwise Vector2.Zero.</param>
-    /// <returns>True if a collision was resolved; otherwise false.</returns>
-    public bool Resolve(ref Vector2 position, float radius, bool canSwim, out Vector2 pushNormal) =>
-        this.Resolve(ref position, radius, canSwim ? ~TerrainMask.DeepWater : uint.MaxValue, out pushNormal);
 
     /// <summary>
     /// Resolves a circle against the terrain as a collider with <paramref name="terrainMask"/> sees it (see
@@ -234,109 +209,6 @@ internal sealed class WorldCollision
 
         // 3. Resolve continuous collision against constructed building structures (walls, closed doors, pillars, furniture)
         if (_world.Buildings.ResolveCollision(ref position, radius, _tileSize, out Vector2 buildingPushNormal))
-        {
-            collided = true;
-            pushNormal += buildingPushNormal;
-        }
-
-        if (pushNormal.LengthSquared() > 0.0001f)
-        {
-            pushNormal = Vector2.Normalize(pushNormal);
-        }
-
-        return collided;
-    }
-
-    /// <summary>
-    /// Performs zero-allocation AABB collision resolution against terrain, cliffs, props, landmarks, and buildings.
-    /// </summary>
-    public bool ResolveAabb(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
-    {
-        pushNormal = Vector2.Zero;
-        bool collided = false;
-
-        Aabb2D worldBox = localBox.Offset(position);
-        int minTileX = (int)MathF.Floor(worldBox.Min.X / _tileSize);
-        int maxTileX = (int)MathF.Floor(worldBox.Max.X / _tileSize);
-        int minTileY = (int)MathF.Floor(worldBox.Min.Y / _tileSize);
-        int maxTileY = (int)MathF.Floor(worldBox.Max.Y / _tileSize);
-
-        Vector2 boxCenter = worldBox.Center;
-        int currentTileX = (int)MathF.Floor(boxCenter.X / _tileSize);
-        int currentTileY = (int)MathF.Floor(boxCenter.Y / _tileSize);
-        bool currentHasDeck = _world.IsBridgeAtWorld(currentTileX, currentTileY);
-
-        for (int ty = minTileY; ty <= maxTileY; ty++)
-        {
-            for (int tx = minTileX; tx <= maxTileX; tx++)
-            {
-                MapTile tile = _world.PeekTileAtWorld(tx, ty);
-                bool hasDeck = _world.IsBridgeAtWorld(tx, ty);
-                bool isImpassable = !hasDeck && tile.IsSolid;
-
-                if (!isImpassable && !hasDeck && !currentHasDeck && (tx != currentTileX || ty != currentTileY))
-                {
-                    if (!_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty))
-                    {
-                        isImpassable = true;
-                    }
-                }
-
-                if (!isImpassable)
-                {
-                    continue;
-                }
-
-                float tileMinX = tx * _tileSize;
-                float tileMinY = ty * _tileSize;
-                Aabb2D tileBox = new(new Vector2(tileMinX, tileMinY), new Vector2(tileMinX + _tileSize, tileMinY + _tileSize));
-                if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
-                {
-                    collided = true;
-                }
-            }
-        }
-
-        worldBox = localBox.Offset(position);
-        float chunkSizeWorld = Chunk2D.Size * _tileSize;
-        int minChunkX = (int)MathF.Floor((worldBox.Min.X - 48f) / chunkSizeWorld);
-        int maxChunkX = (int)MathF.Floor((worldBox.Max.X + 48f) / chunkSizeWorld);
-        int minChunkY = (int)MathF.Floor((worldBox.Min.Y - 48f) / chunkSizeWorld);
-        int maxChunkY = (int)MathF.Floor((worldBox.Max.Y + 48f) / chunkSizeWorld);
-
-        for (int cy = minChunkY; cy <= maxChunkY; cy++)
-        {
-            for (int cx = minChunkX; cx <= maxChunkX; cx++)
-            {
-                if (!_world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null)
-                {
-                    continue;
-                }
-
-                ReadOnlySpan<PropCircle> circles = chunk.SolidCircles;
-                for (int i = 0; i < circles.Length; i++)
-                {
-                    (Vector2 propCenter, float propRadius) = circles[i];
-                    if (propCenter.X + propRadius < worldBox.Min.X || propCenter.X - propRadius > worldBox.Max.X ||
-                        propCenter.Y + propRadius < worldBox.Min.Y || propCenter.Y - propRadius > worldBox.Max.Y)
-                    {
-                        continue;
-                    }
-
-                    if (EntitySeparation.ResolveStaticAabbVsCircle(
-                        ref position,
-                        in localBox,
-                        propCenter,
-                        propRadius,
-                        ref pushNormal))
-                    {
-                        collided = true;
-                    }
-                }
-            }
-        }
-
-        if (_world.Buildings.ResolveAabbCollision(ref position, in localBox, _tileSize, out Vector2 buildingPushNormal))
         {
             collided = true;
             pushNormal += buildingPushNormal;

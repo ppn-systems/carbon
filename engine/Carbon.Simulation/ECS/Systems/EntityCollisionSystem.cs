@@ -119,7 +119,7 @@ public static class EntityCollisionSystem
                     Vector2 posA = transA.Position;
                     Vector2 posB = transB.Position;
 
-                    if (ResolveSolidOverlap(ref posA, in colA, ref posB, in colB))
+                    if (EntitySeparation.ResolveCircleOverlap(ref posA, ref posB, colA.Radius, colB.Radius, separationRatio: 0.5f))
                     {
                         if (worldPhysics is not null)
                         {
@@ -149,29 +149,5 @@ public static class EntityCollisionSystem
                 ArrayPool<int>.Shared.Return(rentedBuffer);
             }
         }
-    }
-
-    private static bool ResolveSolidOverlap(ref Vector2 posA, in Collider2D colA, ref Vector2 posB, in Collider2D colB)
-    {
-        if (colA.Kind == ColliderKind.Circle && colB.Kind == ColliderKind.Circle)
-        {
-            return EntitySeparation.ResolveCircleOverlap(ref posA, ref posB, colA.Radius, colB.Radius, separationRatio: 0.5f);
-        }
-
-        if (colA.Kind == ColliderKind.Aabb && colB.Kind == ColliderKind.Aabb)
-        {
-            Aabb2D boxA = colA.Box;
-            Aabb2D boxB = colB.Box;
-            return EntitySeparation.ResolveAabbOverlap(ref posA, in boxA, ref posB, in boxB, separationRatio: 0.5f);
-        }
-
-        if (colA.Kind == ColliderKind.Circle && colB.Kind == ColliderKind.Aabb)
-        {
-            Aabb2D boxB = colB.Box;
-            return EntitySeparation.ResolveCircleAabbOverlap(ref posA, colA.Radius, ref posB, in boxB, separationRatio: 0.5f);
-        }
-
-        Aabb2D boxAOnly = colA.Box;
-        return EntitySeparation.ResolveCircleAabbOverlap(ref posB, colB.Radius, ref posA, in boxAOnly, separationRatio: 0.5f);
     }
 }

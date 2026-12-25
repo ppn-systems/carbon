@@ -192,9 +192,7 @@ public static class MovementSystem
 
         if (worldPhysics is not null && hasCollider && collider.BlocksOnWorld)
         {
-            float extent = collider.Kind == ColliderKind.Circle
-                ? collider.Radius
-                : MathF.Min(collider.Box.Width, collider.Box.Height) * 0.5f;
+            float extent = collider.Radius;
 
             if (extent > 0f)
             {

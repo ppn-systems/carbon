@@ -21,20 +21,20 @@ public sealed class LandmarkCollisionTests
     // Village houses are real building-grid structures (ADR-025): walls collide, a closed door blocks, an open one lets
     // characters in, and the ground in front of the house stays free.
     [Fact]
-    public void ResolveEntityCollision_StandingInAWall_IsPushedOut()
+    public void ResolveCircleCollision_StandingInAWall_IsPushedOut()
     {
         (ChunkWorld2D world, VillagePlot plot, VillageBuildingTemplate template) = FindHouse();
         (int wx, int wy) = plot.ToWorld(0, template.Height / 2);
         Vector2 inWall = TileCenter(wx, wy);
         Vector2 before = inWall;
-        bool collided = world.ResolveEntityCollision(ref inWall, radius: 7f, out _);
+        bool collided = world.ResolveCircleCollision(ref inWall, radius: 7f, uint.MaxValue, out _);
 
         Assert.True(collided);
         Assert.True(Vector2.Distance(before, inWall) > 3f);
     }
 
     [Fact]
-    public void ResolveEntityCollision_WalkingThroughTheDoor_EntersTheHouseOnlyWhenOpen()
+    public void ResolveCircleCollision_WalkingThroughTheDoor_EntersTheHouseOnlyWhenOpen()
     {
         (ChunkWorld2D world, VillagePlot plot, VillageBuildingTemplate template) = FindHouse();
         (int dx, int dy) = VillageBlueprint.EntranceTile(plot);
@@ -81,7 +81,7 @@ public sealed class LandmarkCollisionTests
     }
 
     [Fact]
-    public void ResolveEntityCollision_WalkingIntoTheSideWall_IsStoppedOutside()
+    public void ResolveCircleCollision_WalkingIntoTheSideWall_IsStoppedOutside()
     {
         (ChunkWorld2D world, VillagePlot plot, _) = FindHouse();
         float left = plot.OriginX * TileSize;
@@ -90,20 +90,20 @@ public sealed class LandmarkCollisionTests
         for (int i = 0; i < 30; i++)
         {
             position += new Vector2(1.5f, 0f);
-            _ = world.ResolveEntityCollision(ref position, radius: 7f, out _);
+            _ = world.ResolveCircleCollision(ref position, radius: 7f, uint.MaxValue, out _);
         }
 
         Assert.True(position.X < left, "The side wall must stop an entity walking into it.");
     }
 
     [Fact]
-    public void ResolveEntityCollision_InFrontOfHouse_IsNotBlockedByTheHouse()
+    public void ResolveCircleCollision_InFrontOfHouse_IsNotBlockedByTheHouse()
     {
         (ChunkWorld2D world, VillagePlot plot, _) = FindHouse();
         (int fx, int fy) = VillageBlueprint.FrontTile(plot);
         Vector2 inFront = TileCenter(fx, fy + 1);
         Vector2 before = inFront;
-        _ = world.ResolveEntityCollision(ref inFront, radius: 7f, out _);
+        _ = world.ResolveCircleCollision(ref inFront, radius: 7f, uint.MaxValue, out _);
 
         Assert.True(Vector2.Distance(before, inFront) < 0.01f, "The house must not push an entity standing in front of it.");
     }
@@ -166,7 +166,7 @@ public sealed class LandmarkCollisionTests
         for (int i = 0; i < steps; i++)
         {
             position += new Vector2(0f, -1.5f);
-            _ = world.ResolveEntityCollision(ref position, radius: 7f, out _);
+            _ = world.ResolveCircleCollision(ref position, radius: 7f, uint.MaxValue, out _);
         }
 
         return position;

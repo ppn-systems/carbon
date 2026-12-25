@@ -7,8 +7,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Physics.Separation;
-using Carbon.Physics.Shapes;
 using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building;
@@ -792,50 +790,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
                         pushNormal += normal;
                     }
-                }
-            }
-        }
-
-        if (collided && pushNormal.LengthSquared() > 0.0001f)
-        {
-            pushNormal = Vector2.Normalize(pushNormal);
-        }
-
-        return collided;
-    }
-
-    /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, float tileSize, out Vector2 pushNormal)
-    {
-        pushNormal = Vector2.Zero;
-        if (Volatile.Read(ref _structureCount) == 0)
-        {
-            return false;
-        }
-
-        bool collided = false;
-
-        Aabb2D worldBox = localBox.Offset(position);
-        int minTx = (int)MathF.Floor(worldBox.Min.X / tileSize);
-        int maxTx = (int)MathF.Floor(worldBox.Max.X / tileSize);
-        int minTy = (int)MathF.Floor(worldBox.Min.Y / tileSize);
-        int maxTy = (int)MathF.Floor(worldBox.Max.Y / tileSize);
-
-        for (int ty = minTy; ty <= maxTy; ty++)
-        {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!this.IsSolidAt(tx, ty))
-                {
-                    continue;
-                }
-
-                float boxMinX = tx * tileSize;
-                float boxMinY = ty * tileSize;
-                Aabb2D tileBox = new(new Vector2(boxMinX, boxMinY), new Vector2(boxMinX + tileSize, boxMinY + tileSize));
-                if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
-                {
-                    collided = true;
                 }
             }
         }

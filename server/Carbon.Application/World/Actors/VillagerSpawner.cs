@@ -87,7 +87,7 @@ internal sealed class VillagerSpawner
         ulong netId = _ids.Next();
         float radius = meta.Radius > 0f ? meta.Radius : _body.DefaultRadius;
         Entity entity = _simulation.SpawnNetworkEntity(netId, meta.HomePos, radius);
-        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, radius, default, false, _body.Layer, uint.MaxValue));
+        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, radius, false, _body.Layer, uint.MaxValue));
         _simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
         _simulation.Entities.SetHealth(entity, new HealthComponent(meta.MaxHealth, meta.MaxHealth));
 

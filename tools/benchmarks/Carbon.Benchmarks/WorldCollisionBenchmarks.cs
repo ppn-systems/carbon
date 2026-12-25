@@ -48,7 +48,7 @@ public class WorldCollisionBenchmarks
     public bool ResolveCircle()
     {
         Vector2 position = _points[this.Next()];
-        return _world.ResolveCircleCollision(ref position, Radius, out _);
+        return _world.ResolveCircleCollision(ref position, Radius, uint.MaxValue, out _);
     }
 
     /// <summary>Casts one 200-unit ray, as monster steering does.</summary>
@@ -73,7 +73,7 @@ public class WorldCollisionBenchmarks
     public bool ResolveCircleBesideWall()
     {
         Vector2 position = _besideWalls[this.Next()];
-        return _village.ResolveCircleCollision(ref position, Radius, out _);
+        return _village.ResolveCircleCollision(ref position, Radius, uint.MaxValue, out _);
     }
 
     /// <summary>Casts one 400-unit ray across the houses of a village.</summary>
