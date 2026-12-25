@@ -62,7 +62,7 @@ public sealed partial class AuthoritativeWorld
                 _seasons.UpdateLocked(_clock.CurrentTick);
             }
 
-            _luckyWheel.DrainSpinsLocked();
+            _luckyWheel.DrainLocked();
             _furnaces.DrainLocked();
             _furnaces.TickLocked(_clock.CurrentTick);
             _chests.DrainLocked();

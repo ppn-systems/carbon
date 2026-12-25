@@ -80,7 +80,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly FastTravelService _fastTravel;
     private readonly TravelRules _travel;
 
-    private readonly LuckyWheelService _luckyWheel;
+    private readonly LuckyWheelQueue _luckyWheel;
 
     private readonly WeatherService _weather;
 
@@ -213,8 +213,6 @@ public sealed partial class AuthoritativeWorld :
     internal Combat.MonsterDeathService Deaths => _deaths;
 
     internal WorldBossService WorldBoss => _worldBoss;
-
-    internal LuckyWheelService LuckyWheel => _luckyWheel;
 
     internal Commerce.PlayerWalletService Wallets => _wallets;
 
@@ -368,7 +366,7 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        _luckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
+        _luckyWheel.SubmitAsync(connectionId, npcNetworkId, spinCount);
 
     // Fast travel.
 
