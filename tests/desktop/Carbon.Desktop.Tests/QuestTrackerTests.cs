@@ -22,7 +22,7 @@ public sealed class QuestTrackerTests
     {
         QuestTrackerWidget tracker = new();
         View view = new();
-        (_, string goal, _) = tracker.Refresh(view);
+        (_, string goal) = tracker.Refresh(view);
 
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Refresh(view));
 

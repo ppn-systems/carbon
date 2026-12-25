@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.PlayerFrame;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -46,7 +47,7 @@ public sealed class HudCardOverlapTests
     public void TopCards_RouteBannerAndEnvelope_NeverOverlap(int width, int height, bool minimap)
     {
         RectangleF anchor = minimap ? HudColumnLayout.GetMinimapFrameRect(width) : HudColumnLayout.GetClockRect(width, showMinimap: false);
-        RectangleF bannerOwn = MinimapRadarWidget.GetNavigationBannerRect(width, minimap);
+        RectangleF bannerOwn = MinimapNavigationBanner.GetRect(width, minimap);
         RectangleF clock = HudColumnLayout.GetClockRect(width, minimap);
         HudTopStack stack = new();
         List<string> overlaps = [];
@@ -74,7 +75,7 @@ public sealed class HudCardOverlapTests
                 float[] tops = [HudColumnLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
                 List<RectangleF> rects =
                 [
-                    MinimapRadarWidget.GetNavigationBannerRect(width, minimap, stack.SideTop),
+                    MinimapNavigationBanner.GetRect(width, minimap, stack.SideTop),
                     MailIconWidget.Rect(in clock),
                     anchor,
                 ];
@@ -147,21 +148,79 @@ public sealed class HudCardOverlapTests
         DateTimeOffset.UnixEpoch, RespawnAt: null, DateTimeOffset.UnixEpoch);
 
     [Theory]
+    [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void PetFrame_LiesOnNeitherTheTargetedPlayersNorTheParty(int targets)
+    public void LeftColumn_WithAFullPartyATargetAndAPet_NeverReachesTheChatBox(int targets)
     {
-        float margin = (targets == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(targets - 2)).Bottom + 8f;
-        for (int members = 2; members <= 5; members++)
+        RectangleF chat = ChatPanelLayout.GetPanelRect(1280, 720);
+        for (int members = 0; members <= SocialLimits.MaxPartyMembers; members++)
         {
-            PartyView party = new([.. Enumerable.Range(0, members).Select(static i => new PartyMemberView($"p{i}", true))], 0, 0);
+            HudLeftColumn column = new();
+            column.Arrange(chat.Y, targets, members, pet: true);
 
-            RectangleF pet = PetFrameWidget.Rect(PetFrameWidget.Top(margin, party));
+            column.Bottom.Should().BeLessThanOrEqualTo(chat.Y - HudLeftColumn.ChatClearance, "{0} targets, {1} members", targets, members);
+            List<RectangleF> frames = [PlayerFrameWidget.Rect];
+            if (targets > 0)
+            {
+                frames.Add(PlayerTargetWidget.CardRect(column.TargetTop));
+                for (int i = 0; i < targets - 1; i++)
+                {
+                    frames.Add(PlayerTargetWidget.RowRect(i, column.TargetTop));
+                }
+            }
 
-            Overlap(pet, PartyFrameWidget.Rect(party)).Should().BeFalse($"{targets} targets, {members} members");
-            pet.Y.Should().BeGreaterThanOrEqualTo(margin);
-            Overlap(pet, ChatPanelLayout.GetPanelRect(1280, 720)).Should().BeFalse($"{targets} targets, {members} members");
+            if (members > 0)
+            {
+                PartyView party = new([.. Enumerable.Range(0, members).Select(static i => new PartyMemberView($"p{i}", true))], 0, 0);
+                frames.Add(PartyFrameWidget.Rect(party, column.Party));
+            }
+
+            frames.Add(PetFrameWidget.Rect(column.PetTop));
+            for (int i = 0; i < frames.Count; i++)
+            {
+                frames[i].X.Should().Be(HudLeftColumn.X);
+                for (int j = 0; j < i; j++)
+                {
+                    Overlap(frames[i], frames[j]).Should().BeFalse("{0} targets, {1} members: frames {2} and {3}", targets, members, j, i);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void LeftColumn_ShrinksThePartyRows_OnlyWhenTheChatBoxIsNear()
+    {
+        float chatTop = ChatPanelLayout.GetPanelRect(1280, 720).Y;
+        HudLeftColumn column = new();
+
+        column.Arrange(chatTop, targets: 0, members: 2, pet: false);
+        column.Party.RowHeight.Should().Be(PartyLayout.FullRow);
+
+        column.Arrange(chatTop, targets: 3, members: 5, pet: true);
+        column.Party.RowHeight.Should().Be(PartyLayout.CompactRow);
+    }
+
+    [Theory]
+    [InlineData(PartyLayout.FullRow)]
+    [InlineData(PartyLayout.CompactRow)]
+    public void PartyRow_NoBarCrossesAName_OrTheRealm(float rowHeight)
+    {
+        PartyLayout at = new(66f, rowHeight);
+        for (int i = 0; i < SocialLimits.MaxPartyMembers; i++)
+        {
+            RectangleF row = PartyFrameWidget.RowRect(i, at);
+            RectangleF health = PartyFrameWidget.HealthBar(i, at);
+            RectangleF mana = PartyFrameWidget.ManaBar(i, at);
+            health.Y.Should().BeGreaterThanOrEqualTo(row.Y + 14f, "the name's line is above the bars");
+            mana.Y.Should().BeGreaterThanOrEqualTo(health.Bottom);
+            mana.Bottom.Should().BeLessThanOrEqualTo(row.Bottom);
+            if (!at.IsCompact)
+            {
+                PartyFrameWidget.RealmTop(i, at).Should().BeGreaterThanOrEqualTo(mana.Bottom);
+                (PartyFrameWidget.RealmTop(i, at) + 13f).Should().BeLessThanOrEqualTo(row.Bottom + 1f, "the realm ends in its own row");
+            }
         }
     }
 

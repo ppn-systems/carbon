@@ -32,6 +32,7 @@ internal sealed class SettingsModalWidget
     private readonly LeaveConfirm _leaveRun = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
     private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
+    private readonly SettingsModsPage.TextCache _modsTexts = new();
     private SettingsPage _page = SettingsPage.Menu;
 
     /// <summary>Gets or sets the audio output devices offered by the Output row (empty = system default only).</summary>
@@ -467,7 +468,7 @@ internal sealed class SettingsModalWidget
         }
         else if (_page == SettingsPage.Mods)
         {
-            SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black, ref _badgeWidthCache);
+            SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black, ref _badgeWidthCache, _modsTexts);
         }
         else if (_page == SettingsPage.Account)
         {

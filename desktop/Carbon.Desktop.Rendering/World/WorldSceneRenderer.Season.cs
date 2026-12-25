@@ -47,6 +47,7 @@ public sealed partial class WorldSceneRenderer
 
             // One and a half tiles, standing on the bottom edge of its tile.
             Vector2 origin = new((spot.X - 0.25f) * tileSize, (spot.Y - 0.5f) * tileSize);
+            GroundPass.DrawPropShadow(_geometryBatch, in _sun, new Vector2((spot.X + 0.5f) * tileSize, (spot.Y + 0.9f) * tileSize), tileSize * 0.34f);
             CompiledVectorShape[] shapes = art.Shapes;
             for (int i = 0; i < shapes.Length; i++)
             {

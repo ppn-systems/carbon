@@ -294,9 +294,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
             _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
-            _world, _avatar, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
+            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
             () => _remotes.Views, () => _worldBoss.View);
-        _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
+        _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
             _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
@@ -727,16 +727,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         float fdt = (float)dt;
         this.MonitorConnectionHealth(fdt);
 
-        _action.TickTimers(fdt);
-
         _statusEffects.Tick(fdt);
-
-        _anvil.Forge.TickLocked(fdt);
-
-        _action.TickAction(fdt);
 
         lock (_world.Gate)
         {
+            _action.TickTimers(fdt);
+            _anvil.Forge.TickLocked(fdt);
+            _action.TickAction(fdt);
             _inventory.AgePerishableSlotsLocked(fdt);
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);

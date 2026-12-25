@@ -45,6 +45,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly CachedLabel<(byte Level, int Now, int Next)> _targetStep = new();
     private readonly CachedLabel<(string Name, int Have, int Need)>[] _materialLabels = CachedLabel<(string Name, int Have, int Need)>.Rows(ForgeAnvilLayout.MaxMaterialRows);
     private readonly CachedText _gearCountText = new();
+    private readonly CachedText _outcomeText = new();
     private readonly CachedText _durabilityStep = new();
     private readonly CachedText _feeText = new();
     private readonly CachedText _forgeBtnText = new();
@@ -208,6 +209,31 @@ internal sealed class ForgeAnvilModalWidget
         _protectionChoice >= 0 && _protectionChoice < table.Protections.Length && table.Protections[_protectionChoice].AppliesTo(step)
             ? table.Protections[_protectionChoice]
             : null;
+
+    /// <summary>Gets how many gear rows are drawn, and whether the list has its scroll arrows.</summary>
+    internal int CountGearRows(IWorldInventoryView world, out bool scrolls)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        this.CollectEligibleSlots(world.Items.Rules, slots);
+        this.ClampScrollOffset();
+        scrolls = _eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows;
+        return Math.Min(ForgeAnvilLayout.MaxVisibleGearRows, _eligibleScratch.Count - _scrollOffset);
+    }
+
+    /// <summary>Gets the upgrade the forge would work on <paramref name="item"/>, when it can take one.</summary>
+    internal static EnhancementStep? NextStep(ItemRules rules, in ItemSlot item) =>
+        ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step) ? step : null;
+
+    /// <summary>Gets whether protection button <paramref name="index"/> (-1: no scroll) is drawn enabled for a risky step.</summary>
+    internal static bool CanPickProtection(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index) =>
+        index < 0 || (table.Protections[index].AppliesTo(step) && InventoryContainer.CountItem(slots, table.Protections[index].ItemId) > 0);
+
+    /// <summary>Gets whether the forge button is drawn enabled.</summary>
+    internal bool CanForge(EnhancementTable table, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step) =>
+        !this.Vfx.IsActive && step is not null &&
+        ItemEnhancementPolicy.CheckStock(slots, step, this.PickedScroll(table, step)?.ItemId ?? 0U) == EnhancementStock.Ok &&
+        economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation();
 
     public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
 
@@ -474,14 +500,10 @@ internal sealed class ForgeAnvilModalWidget
     private bool IsProtectionPicked(int index) => index == _protectionChoice || (index < 0 && _protectionChoice < 0);
 
     private static UiButtonState ProtectionState(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index, in RectangleF button, Vector2? mouse, bool pointerDown) =>
-        UiButton.Resolve(in button, mouse, pointerDown, index < 0 || (table.Protections[index].AppliesTo(step) && InventoryContainer.CountItem(slots, table.Protections[index].ItemId) > 0));
+        UiButton.Resolve(in button, mouse, pointerDown, CanPickProtection(table, step, slots, index));
 
     private UiButtonState ForgeState(EnhancementTable table, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step, in RectangleF button, Vector2? mouse, bool pointerDown) =>
-        UiButton.Resolve(
-            in button,
-            mouse,
-            pointerDown,
-            !this.Vfx.IsActive && step is not null && ItemEnhancementPolicy.CheckStock(slots, step, this.PickedScroll(table, step)?.ItemId ?? 0U) == EnhancementStock.Ok && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
+        UiButton.Resolve(in button, mouse, pointerDown, this.CanForge(table, economy, slots, step));
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -718,7 +740,7 @@ internal sealed class ForgeAnvilModalWidget
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
-                ForgeOutcomeStyle.DescribeOutcome(shown, shownLevel),
+                ForgeOutcomeStyle.DescribeOutcome(_outcomeText, shown, shownLevel),
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + ForgeAnvilLayout.HeadingY),
                 ForgeAnvilLayout.InfoWidth,
                 ForgeOutcomeStyle.OutcomeTextColor(shown),
