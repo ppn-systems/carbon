@@ -70,7 +70,6 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Networking;

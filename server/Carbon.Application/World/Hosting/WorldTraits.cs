@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Maps;
+using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World.Hosting;
