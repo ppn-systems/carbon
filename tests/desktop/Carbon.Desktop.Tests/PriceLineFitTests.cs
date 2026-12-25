@@ -97,6 +97,35 @@ public sealed class PriceLineFitTests
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]
+    public void AchievementTitleReward_IsShownWholeBeforeAndAfterItIsEarned(string code)
+    {
+        ILocalizer previous = GameText.Current;
+        try
+        {
+            _ = GameText.Initialize(code);
+            using BitmapFont font = Bake(code);
+            CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
+            foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements.Where(static row => row.Title.Length > 0))
+            {
+                TextArg title = new("title", AchievementText.Title(row.Title));
+                string progress = GameText.Format(
+                    "achievement.counter." + AchievementText.CounterKey(row.Counter), new TextArg("count", row.Goal), new TextArg("goal", row.Goal));
+                string open = GameText.Format("codex.achievements.grants_title", new TextArg("progress", progress), title);
+                string earned = GameText.Format("codex.achievements.title_reward", title);
+
+                font.MeasureString(open, scale: Body).Width.Should().BeLessThanOrEqualTo(layout.ProgressWidth(titled: false), open);
+                font.MeasureString(earned, scale: Body).Width.Should().BeLessThanOrEqualTo(layout.ProgressWidth(titled: true), earned);
+            }
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
     public void AuctionRow_TimeAndPrice_DoNotPrintOverEachOther(string code)
     {
         ILocalizer previous = GameText.Current;

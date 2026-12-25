@@ -16,8 +16,8 @@ namespace Carbon.Desktop.Hud.Settings;
 internal static class SettingsModalLayout
 {
     internal const float MenuPanelW = 460f;
-    internal const float MenuPanelH = 336f;
-    internal const float MenuServerPanelH = 388f;
+    internal const float MenuPanelH = 326f;
+    internal const float MenuServerPanelH = 378f;
     internal const float OptionsPanelW = 660f;
     internal const float AudioPanelH = 310f;
     internal const float DisplayPanelH = 430f;

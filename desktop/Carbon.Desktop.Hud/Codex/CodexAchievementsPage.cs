@@ -41,7 +41,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
     private readonly List<AchievementDefinition> _rows = new(Cached);
     private readonly UiScrollBar _bar = new();
     private readonly CachedLabel<(string Id, int Version)>[] _names = CachedLabel<(string Id, int Version)>.Rows(Cached);
-    private readonly CachedLabel<(string Id, uint Count, int Version)>[] _progress = CachedLabel<(string Id, uint Count, int Version)>.Rows(Cached);
+    private readonly CachedLabel<(string Id, uint Count, bool Earned, int Version)>[] _progress = CachedLabel<(string Id, uint Count, bool Earned, int Version)>.Rows(Cached);
     private readonly CachedLabel<(int Group, int Earned, int Total, int Version)>[] _groups =
         CachedLabel<(int Group, int Earned, int Total, int Version)>.Rows(Groups);
     private readonly CachedLabel<(string Title, int Version)> _current = new();
@@ -49,7 +49,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
     private readonly int[] _totalByGroup = new int[Groups];
     private AchievementView _view = AchievementView.Empty;
     private AchievementCatalog _catalog = AchievementCatalog.Embedded;
-    private readonly Func<(string Id, uint Count, int Version), string> _formatProgress;
+    private readonly Func<(string Id, uint Count, bool Earned, int Version), string> _formatProgress;
     private float _lastPrepared = float.NegativeInfinity;
     private AchievementGroup _shownGroup;
 
@@ -93,7 +93,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
             }
 
             float done = earned ? 1f : Math.Clamp((float)_view.Count(row.Counter) / row.Goal, 0f, 1f);
-            RectangleF gauge = new(rect.X + CodexAchievementsLayout.TickWidth, rect.Bottom - 8f, layout.ProgressWidth(row.Title.Length > 0), UiGauge.Thin);
+            RectangleF gauge = new(rect.X + CodexAchievementsLayout.TickWidth, rect.Bottom - 8f, layout.ProgressWidth(earned && row.Title.Length > 0), UiGauge.Thin);
             UiGauge.Draw(spriteBatch, skin, in gauge, done, earned ? UiPalette.ConfirmBorder : UiPalette.Ember);
 
             if (earned && row.Title.Length > 0)
@@ -136,14 +136,14 @@ internal sealed class CodexAchievementsPage : ICodexPage
         {
             AchievementDefinition row = _rows[i];
             bool earned = _view.Earned.Contains(row.Id);
-            float width = layout.ProgressWidth(row.Title.Length > 0);
+            float width = layout.ProgressWidth(earned && row.Title.Length > 0);
             string name = _names[i % Cached].Get((row.Id, version), static k => AchievementText.Name(k.Id));
             CodexText.At(spriteBatch, font, name, rect.X + CodexAchievementsLayout.TickWidth, rect.Y + 5f, width, earned ? UiPalette.TextWarm : UiPalette.TextPrimary);
 
             uint count = earned ? row.Goal : Math.Min(_view.Count(row.Counter), row.Goal);
-            // The count leads the line, so a long title is what gives way to the title button.
+            // An earned title stands alone beside its button: the tick and the full gauge already tell the count.
             CodexText.At(
-                spriteBatch, font, _progress[i % Cached].Get((row.Id, count, version), _formatProgress),
+                spriteBatch, font, _progress[i % Cached].Get((row.Id, count, earned, version), _formatProgress),
                 rect.X + CodexAchievementsLayout.TickWidth, rect.Y + 23f, width, UiPalette.TextMuted);
 
             if (earned && row.Title.Length > 0)
@@ -227,7 +227,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
 
     private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
 
-    private string FormatProgress((string Id, uint Count, int Version) key)
+    private string FormatProgress((string Id, uint Count, bool Earned, int Version) key)
     {
         AchievementCatalog catalog = _catalog;
         int index = catalog.IndexOf(key.Id);
@@ -237,6 +237,11 @@ internal sealed class CodexAchievementsPage : ICodexPage
         }
 
         AchievementDefinition definition = catalog.Achievements[index];
+        if (key.Earned && definition.Title.Length > 0)
+        {
+            return GameText.Format("codex.achievements.title_reward", new TextArg("title", AchievementText.Title(definition.Title)));
+        }
+
         string text = GameText.Format(
             "achievement.counter." + AchievementText.CounterKey(definition.Counter),
             new TextArg("count", key.Count),

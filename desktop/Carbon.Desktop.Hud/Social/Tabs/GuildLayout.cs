@@ -78,7 +78,7 @@ internal readonly record struct GuildLayout(
     /// </summary>
     public (RectangleF Whisper, RectangleF Rank, RectangleF Party, RectangleF Transfer, RectangleF Kick) Actions(bool online, GuildMemberRights rights)
     {
-        const float gap = 6f;
+        const float gap = 4f;
         float x = this.MemberCard.X + UiMetrics.CardInset;
         float width = this.MemberCard.Width - (UiMetrics.CardInset * 2f);
         float half = MathF.Floor((width - gap) * 0.5f);
