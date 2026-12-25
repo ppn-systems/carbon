@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Decide which jobs of .github/workflows/ci.yml a change needs.
 
-    python3 -I tools/ci/scope.py          prints `name=true|false` lines for $GITHUB_OUTPUT
+    python3 -I tools/ci/scope.py                    prints `name=true|false` lines for $GITHUB_OUTPUT
+    python3 -I tools/ci/scope.py nothing-untested   prints `true` when a push may trust an already verified tree
     python3 -I tools/ci/scope.py self-test
 
-It reads EVENT_NAME, BASE_SHA (the pull request's base, or `github.event.before` of a push) and DEDUP_HIT.
+It reads EVENT_NAME, DEDUP_HIT, BASE_SHA (the base of a pull request) and PROVEN_RUNS. The last is a file with
+GitHub's answer for the successful push runs of ci.yml on master: a push is compared with the newest commit
+before it that one of them proved, so the changes of a red, cancelled or dropped run stay in scope.
 Every doubt runs everything: a scope that is too narrow lets a red change reach master unseen.
 """
 
 import fnmatch
+import json
 import os
 import subprocess
 import sys
@@ -86,20 +90,53 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, check=False)
 
 
-def changed_paths(repo, event, base):
-    """The paths that changed since base, or None when base cannot be trusted."""
+def proven_base(line, answer):
+    """The first commit of line (newest first) that a successful run of the answer tested, or "" for none."""
+    try:
+        proven = {run["head_sha"] for run in json.loads(answer)["workflow_runs"] if run["conclusion"] == "success"}
+    except (ValueError, KeyError, TypeError):
+        print("The list of successful runs cannot be read.", file=sys.stderr)
+        return ""
+    return next((sha for sha in line if sha in proven), "")
+
+
+def push_base(repo, runs_file):
+    """The base of a push: the newest proven commit on the first-parent line of HEAD, HEAD itself left out."""
+    try:
+        with open(runs_file, encoding="utf-8") as file:
+            answer = file.read()
+    except (OSError, UnicodeError):
+        print(f"No list of successful runs at '{runs_file}'.", file=sys.stderr)
+        return ""
+    line = git(repo, "rev-list", "--first-parent", "HEAD")
+    if line.returncode != 0:
+        return ""
+    return proven_base(line.stdout.decode().split()[1:], answer)
+
+
+def changed_paths(repo, event, base, head="HEAD"):
+    """The paths that changed from base to head, or None when base cannot be trusted."""
     if not base or set(base) == {"0"}:
         return None
     if git(repo, "cat-file", "-e", f"{base}^{{commit}}").returncode != 0:
         return None
     # A push that rewrote master has no diff that says what is new.
-    if event == "push" and git(repo, "merge-base", "--is-ancestor", base, "HEAD").returncode != 0:
+    if event == "push" and git(repo, "merge-base", "--is-ancestor", base, head).returncode != 0:
         return None
     # Without renames a moved file is listed where it left and where it arrived.
-    diff = git(repo, "diff", "--name-only", "--no-renames", "-z", base, "HEAD")
+    diff = git(repo, "diff", "--name-only", "--no-renames", "-z", base, head)
     if diff.returncode != 0:
         return None
     return [path for path in diff.stdout.decode("utf-8", "surrogateescape").split("\0") if path]
+
+
+def nothing_untested(repo, base):
+    """Whether the commits from base to the first parent of HEAD select no job.
+
+    A pull request's run proves its tree only for the paths of that pull request.
+    """
+    paths = changed_paths(repo, "push", base, "HEAD^")
+    return paths is not None and not any(scope_of_path(path) for path in paths)
 
 
 def decide(repo, event, base, dedup_hit):
@@ -179,21 +216,35 @@ def self_test():
     assert "any_code=false" in outputs(set()) and "any_code=false" in outputs({"lint_workflows", "image"})
     assert "any_code=true" in outputs({"architecture"})
 
+    def runs(*heads, conclusion="success"):
+        return json.dumps({"workflow_runs": [{"head_sha": head, "conclusion": conclusion} for head in heads]})
+
+    line = ["p", "c3", "c2", "c1", "c0"]
+    assert proven_base(line, runs()) == "", "nothing proven"
+    assert proven_base(line, runs("c0", "p")) == "p", "the parent proven, whatever the order of the answer"
+    assert proven_base(line, runs("c1", "c0")) == "c1", "three commits skipped"
+    assert proven_base(line, runs("side", "c2")) == "c2", "a proven sha that is no ancestor is passed over"
+    assert proven_base(line, runs("side")) == "", "a proven sha that is no ancestor"
+    assert proven_base(line, runs("p", conclusion="cancelled")) == "", "only a green run proves"
+    for answer in ("", "not json", "[]", "{}", '{"message": "Bad credentials"}', '{"workflow_runs": [{}]}',
+                   '{"workflow_runs": null}'):
+        assert proven_base(line, answer) == "", f"cannot be read: {answer}"
+
+    def run(*args):
+        done = git(repo, "-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "commit.gpgsign=false", *args)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.decode().strip()
+
+    def commit(path, text):
+        full = os.path.join(repo, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as file:
+            file.write(text)
+        run("add", "-A")
+        run("commit", "-q", "-m", path)
+        return run("rev-parse", "HEAD")
+
     with tempfile.TemporaryDirectory() as repo:
-        def run(*args):
-            done = git(repo, "-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "commit.gpgsign=false", *args)
-            assert done.returncode == 0, done.stderr
-            return done.stdout.decode().strip()
-
-        def commit(path, text):
-            full = os.path.join(repo, path)
-            os.makedirs(os.path.dirname(full), exist_ok=True)
-            with open(full, "w", encoding="utf-8") as file:
-                file.write(text)
-            run("add", "-A")
-            run("commit", "-q", "-m", path)
-            return run("rev-parse", "HEAD")
-
         run("init", "-q")
         first = commit("docs/a.md", "a")
         second = commit("desktop/a.cs", "a")
@@ -214,15 +265,40 @@ def self_test():
         run("mv", "desktop/a.cs", "docs/a.cs")
         run("commit", "-q", "-m", "move")
         assert decide(repo, "push", second, False) == desktop, "a moved file counts where it left"
+
+    with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as out:
+        run("init", "-q")
+        green = commit("docs/a.md", "a")
+        red = commit("server/a.cs", "a")
+        notes = commit("docs/b.md", "b")
+        head = commit("desktop/a.cs", "a")
+        answer = os.path.join(out, "runs.json")
+        with open(answer, "w", encoding="utf-8") as file:
+            file.write(runs(head, green))
+        assert push_base(repo, answer) == green, "HEAD itself is left out"
+        assert push_base(repo, os.path.join(out, "absent.json")) == ""
+        assert "server" in decide(repo, "push", push_base(repo, answer), False), "an unproven change stays in scope"
+        assert not nothing_untested(repo, green), "a server change before HEAD is untested"
+        assert nothing_untested(repo, red), "only documents between the base and the parent"
+        assert nothing_untested(repo, notes), "the parent proven"
+        for base in ("", head, "1" * 40):
+            assert not nothing_untested(repo, base), f"no usable base: {base}"
     print("scope: self-test OK")
 
 
 def main(argv):
     if argv == ["self-test"]:
         self_test()
+    elif argv == ["nothing-untested"]:
+        base = push_base(os.getcwd(), os.environ.get("PROVEN_RUNS", ""))
+        print("true" if nothing_untested(os.getcwd(), base) else "false")
     elif not argv:
-        selected = decide(os.getcwd(), os.environ.get("EVENT_NAME", ""), os.environ.get("BASE_SHA", ""),
-                          os.environ.get("DEDUP_HIT") == "true")
+        event = os.environ.get("EVENT_NAME", "")
+        base = os.environ.get("BASE_SHA", "")
+        if event == "push":
+            base = push_base(os.getcwd(), os.environ.get("PROVEN_RUNS", ""))
+            print(f"Proven base of master: '{base}'.", file=sys.stderr)
+        selected = decide(os.getcwd(), event, base, os.environ.get("DEDUP_HIT") == "true")
         print(*outputs(selected), sep="\n")
     else:
         sys.exit(__doc__)
