@@ -25,7 +25,7 @@ public sealed class AiChaseRecoveryTests
     public void Chase_GivenUpBecauseStuck_WalksHomeWithoutTeleportingOrHealingFully()
     {
         WorldSimulation world = new(tickRate: 30);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
         Entity player = world.SpawnEntity(new Vector2(600f, 0f), radius: 5f);
         world.Entities.SetHealth(player, new HealthComponent(100f, 100f));
         Entity mob = world.SpawnEntity(new Vector2(200f, 0f), radius: 8f); // no velocity: it cannot move at all
@@ -105,6 +105,28 @@ public sealed class AiChaseRecoveryTests
         maze.Ai.PathSearchesLastTick.Should().Be(searches ? 1 : 0);
     }
 
+    [Fact]
+    public void Repath_OneTickInTheOpen_KeepsTheWaitAfterAFailedSearch()
+    {
+        Maze maze = new();
+        Entity prey = maze.SpawnPrey(30, 5);
+        maze.Seal(30, 5);
+        _ = maze.SpawnChaser(20, 5, prey, moves: false);
+        List<int> searchTicks = [];
+        for (int tick = 1; tick <= 21; tick++)
+        {
+            // In plain sight on the second tick only.
+            maze.World.Entities.SetTransform(prey, new Transform2D(tick == 2 ? Maze.Centre(24, 5) : Maze.Centre(30, 5)));
+            maze.Step(1);
+            if (maze.Ai.PathSearchesLastTick > 0)
+            {
+                searchTicks.Add(tick);
+            }
+        }
+
+        searchTicks.Should().Equal(1, 21);
+    }
+
     private sealed class Maze : ITileWalkabilityGrid
     {
         private readonly TileObstacleGrid _walls = new(64, 40, Tile);
@@ -113,7 +135,7 @@ public sealed class AiChaseRecoveryTests
         public Maze()
         {
             this.World = new WorldSimulation(tickRate: 30) { WorldPhysics = _walls };
-            this.Ai = new AiBehaviorSystem(this, Tile);
+            this.Ai = new AiBehaviorSystem(new TestAiBody(), this, Tile);
             this.World.RegisterSystem(this.Ai);
         }
 

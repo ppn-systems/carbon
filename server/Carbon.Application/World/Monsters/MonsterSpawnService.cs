@@ -137,7 +137,7 @@ internal sealed class MonsterSpawnService
             chunkWorld.SpawnWorldPosition,
             entropy,
             effects,
-            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize, monsterLayer),
+            body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, monsterLayer),
             content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
                 ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
                 : null,
@@ -353,7 +353,7 @@ internal sealed class MonsterSpawnService
                         _creatures.Spawner.TrackCalled(minion);
                     }
 
-                    this.JoinFight(minion, quarry);
+                    FightJoining.Join(_simulation.Entities, minion, quarry);
                 }
             }
 
@@ -404,19 +404,6 @@ internal sealed class MonsterSpawnService
 
     private bool CanStand(ITileWalkabilityGrid? ground, Vector2 at) =>
         ground is null || ground.IsWalkable((int)MathF.Floor(at.X / _tileSize), (int)MathF.Floor(at.Y / _tileSize));
-
-    // A minion goes for whoever its caller is fighting, however far its own aggro reaches.
-    private void JoinFight(Entity minion, Entity quarry)
-    {
-        if (!quarry.IsValid)
-        {
-            return;
-        }
-
-        _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(minion, static () => new ThreatTable()).AddThreat(quarry, 1f);
-        ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(minion);
-        brain = brain with { State = AiState.Chase, TargetEntity = quarry };
-    }
 
     /// <summary>Stages this tick's attack phases for the players who can see them.</summary>
     public void QueueAttackPhases()
