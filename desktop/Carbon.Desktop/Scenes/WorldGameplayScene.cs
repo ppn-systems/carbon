@@ -216,7 +216,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _windowReach = new WindowReach(_session, _hudState, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SocialWindow, _hudRenderer.InventoryTab, _hudRenderer.WorldMapWindow, _mail, _auction, _hudRenderer.Settings);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.WorldMapWindow, _hudRenderer.Settings);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -381,6 +381,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _repair?.Update((float)dt, _frameCount);
+        _textEntry?.Step(input.BackspacePressed, input.BackspaceDown, (float)dt);
+        _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
@@ -419,7 +421,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer?.InventoryDialog.Close();
         }
 
-        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight, (float)dt) &&
+        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
             !_hudState.Chat.IsTyping && !chatUsedClick &&
             !this.HandleHudButtons(in input, context.WindowWidth, context.WindowHeight))
         {

@@ -1,13 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -22,7 +21,7 @@ namespace Carbon.Desktop.Hud.Character;
 
 /// <summary>
 /// The skill tooltip of the skill window and the skill bar, in the item tooltip's look, order and spacing
-/// (<see cref="TooltipRenderer"/>): name, kind and rank, what it does, what it costs, the next rank, then the summary.
+/// (<see cref="UiLineCard"/>): name, kind and rank, what it does, what it costs, the next rank, then the summary.
 /// Lines are cached until the hovered skill, its rank or what its costs depend on changes, so hovering does not allocate
 /// every frame.
 /// </summary>
@@ -31,7 +30,7 @@ internal sealed class SkillTooltipBuilder
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
     private readonly DerivedTextCache _statusNames = new("status_effects.", ".name");
-    private readonly List<ItemTooltipLine> _lines = new(8);
+    private readonly List<UiTextLine> _lines = new(8);
     private (SkillDefinition? Skill, byte Rank, float MaxMana, float MaxStamina, ProgressionConfig? Progression, int Language) _key;
 
     /// <summary>
@@ -41,7 +40,7 @@ internal sealed class SkillTooltipBuilder
     public GameFontSet? Fonts { get; set; }
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
-    internal IReadOnlyList<ItemTooltipLine> Lines => _lines;
+    internal IReadOnlyList<UiTextLine> Lines => _lines;
 
     /// <summary>Rebuilds the lines when the skill, its rank, the pools, the training table or the language changed.</summary>
     /// <returns><see langword="true"/> when the lines were rebuilt.</returns>
@@ -70,13 +69,17 @@ internal sealed class SkillTooltipBuilder
         in RectangleF keepClear = default,
         float minX = 0f)
     {
+        // The signature is shared with the skill windows: the card stands beside its anchor at one size, so these no longer matter.
+        _ = window;
+        _ = scale;
+        _ = textScale;
         if (this.Fonts is not { } fonts || _key.Skill is not { } skill)
         {
             return;
         }
 
-        RectangleF tip = this.Place(fonts, in anchor, in window, viewportWidth, viewportHeight, scale, textScale, in keepClear, minX);
-        TooltipRenderer.DrawPanel(batch, in tip, SkillGlyphRenderer.ResolveAccentColor(skill), scale);
+        RectangleF tip = this.Place(fonts, in anchor, viewportWidth, viewportHeight, in keepClear, minX);
+        UiLineCard.Draw(batch, in tip, SkillGlyphRenderer.ResolveAccentColor(skill));
     }
 
     /// <summary>Draws the built lines where <see cref="DrawPanel"/> puts its panel.</summary>
@@ -92,15 +95,19 @@ internal sealed class SkillTooltipBuilder
         in RectangleF keepClear = default,
         float minX = 0f)
     {
+        // The signature is shared with the skill windows: the card stands beside its anchor at one size, so these no longer matter.
+        _ = window;
+        _ = scale;
+        _ = textScale;
         this.Fonts = fonts;
-        RectangleF tip = this.Place(fonts, in anchor, in window, viewportWidth, viewportHeight, scale, textScale, in keepClear, minX);
-        TooltipRenderer.DrawLines(spriteBatch, fonts, _lines, in tip, scale, textScale);
+        RectangleF tip = this.Place(fonts, in anchor, viewportWidth, viewportHeight, in keepClear, minX);
+        UiLineCard.DrawText(spriteBatch, fonts, _lines, in tip);
     }
 
     // minX keeps the bar's tooltip right of the chat column, which is drawn after the bar and would write over it.
-    private RectangleF Place(GameFontSet fonts, in RectangleF anchor, in RectangleF window, int viewportWidth, int viewportHeight, float scale, float textScale, in RectangleF keepClear, float minX)
+    private RectangleF Place(GameFontSet fonts, in RectangleF anchor, int viewportWidth, int viewportHeight, in RectangleF keepClear, float minX)
     {
-        RectangleF tip = TooltipRenderer.Place(_lines, fonts, in anchor, in window, viewportWidth, viewportHeight, scale, textScale, in keepClear);
+        RectangleF tip = UiLineCard.Place(_lines, fonts, in anchor, viewportWidth, viewportHeight, in keepClear);
         return new RectangleF(MathF.Max(tip.X, minX), tip.Y, tip.Width, tip.Height);
     }
 
@@ -170,8 +177,8 @@ internal sealed class SkillTooltipBuilder
     {
         SkillSpec spec = skill.EvaluateRank(rank > 0 ? rank : (byte)1);
         _lines.Clear();
-        _lines.Add(new ItemTooltipLine(_skillNames.Text(skill.Code, skill.DisplayName), rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary, GameFontRole.Arcane));
-        _lines.Add(new ItemTooltipLine(
+        _lines.Add(new UiTextLine(_skillNames.Text(skill.Code, skill.DisplayName), rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary, GameFontRole.Arcane));
+        _lines.Add(new UiTextLine(
             GameText.Format(
                 skill.IsPassive ? "hud.skills.tip_kind_passive" : "hud.skills.tip_kind_active",
                 new TextArg("rank", rank),
@@ -202,11 +209,11 @@ internal sealed class SkillTooltipBuilder
             power = GameText.Format("hud.skills.tip_damage", new TextArg("dmg", (int)MathF.Round(spec.DamageMultiplier * 100f)));
         }
 
-        _lines.Add(new ItemTooltipLine(power, UiPalette.TextPrimary, GameFontRole.Numeric));
+        _lines.Add(new UiTextLine(power, UiPalette.TextPrimary, GameFontRole.Numeric));
 
         if (skill.IsPassive)
         {
-            _lines.Add(new ItemTooltipLine(GameText.Get("hud.skills.tip_passive_always"), UiPalette.TextMuted));
+            _lines.Add(new UiTextLine(GameText.Get("hud.skills.tip_passive_always"), UiPalette.TextMuted));
         }
         else
         {
@@ -226,12 +233,12 @@ internal sealed class SkillTooltipBuilder
                     new TextArg("mp_pct", mpPct),
                     new TextArg("mp", mpFlat),
                     new TextArg("cd", spec.CooldownSeconds, decimals: 1));
-            _lines.Add(new ItemTooltipLine(cost, UiPalette.TextPrimary, GameFontRole.Numeric));
+            _lines.Add(new UiTextLine(cost, UiPalette.TextPrimary, GameFontRole.Numeric));
         }
 
         if (skill.ProcEffectKey is { Length: > 0 } procKey)
         {
-            _lines.Add(new ItemTooltipLine(
+            _lines.Add(new UiTextLine(
                 GameText.Format(
                     "hud.skills.tip_proc",
                     new TextArg("effect", _statusNames.Text(procKey, procKey)),
@@ -240,8 +247,8 @@ internal sealed class SkillTooltipBuilder
                 EnchantGlint.Violet));
         }
 
-        _lines.Add(new ItemTooltipLine(FormatProgress(progression, skill, rank), rank > 0 ? UiPalette.ConfirmBorder : UiPalette.TextWarm));
-        _lines.Add(new ItemTooltipLine(_skillSummaries.Text(skill.Code, skill.Summary), UiPalette.TextMuted));
+        _lines.Add(new UiTextLine(FormatProgress(progression, skill, rank), rank > 0 ? UiPalette.ConfirmBorder : UiPalette.TextWarm));
+        _lines.Add(new UiTextLine(_skillSummaries.Text(skill.Code, skill.Summary), UiPalette.TextMuted));
     }
 
     /// <summary>The damage percent a mastery adds at <paramref name="rank"/>; an unlearned one previews rank 1.</summary>

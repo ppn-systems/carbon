@@ -65,19 +65,4 @@ public sealed class EnhancementTierStylesTests
         EnhancementTierStyles.Badge(0).Should().BeEmpty();
         ReferenceEquals(EnhancementTierStyles.Badge(7), EnhancementTierStyles.Badge(7)).Should().BeTrue();
     }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(7)]
-    [InlineData(10)]
-    public void ItemTooltip_EveryTier_NamesTheTierInItsAccentColour(byte level)
-    {
-        System.Collections.Generic.List<ItemTooltipLine> lines = [];
-        Carbon.Items.Containers.ItemSlot sword = new(Carbon.Items.Catalog.StarterGameCatalog.IronSword, 1, 0, 200f, UpgradeLevel: level);
-
-        ItemTooltipBuilder.Build(new Carbon.Desktop.Abstractions.Configuration.Synced.SyncedItemCatalog(), in sword, 15, 99, lines);
-
-        EnhancementTierStyle style = EnhancementTierStyles.Get(level);
-        lines.Should().Contain(l => l.Text.Contains(Carbon.Desktop.Abstractions.Localization.GameText.Get(style.NameKey), System.StringComparison.Ordinal) && l.Color == style.Accent);
-    }
 }

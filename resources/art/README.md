@@ -56,4 +56,4 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 
 Icon kỹ năng không nằm ở đây: mỗi loại hoạt ảnh kỹ năng có một bảng 16×16 ô trong `desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs` (viền `#0F172A`, ba mức sáng theo hue của kỹ năng, tối đa 60 run).
 
-Ô inventory/hotbar vẽ thêm nền radial theo `accentColor` cho vật phẩm `tier ≥ 2` (`Hud/Inventory/ItemTierBackdrop.cs`). `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` kiểm tra số shape, độ phủ bounding box và grip/scale so với baseline.
+Ô vật phẩm (`Hud/ItemCells/ItemCell.cs`) không vẽ nền theo tier: độ hiếm là vạch ở chân ô. `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` kiểm tra số shape, độ phủ bounding box và grip/scale so với baseline.
