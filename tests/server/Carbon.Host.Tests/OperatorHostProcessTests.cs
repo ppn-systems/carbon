@@ -13,7 +13,6 @@ using Carbon.Testing;
 using Carbon.Host.Lifecycle;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Xunit;
 
 namespace Carbon.Host.Tests;
 
