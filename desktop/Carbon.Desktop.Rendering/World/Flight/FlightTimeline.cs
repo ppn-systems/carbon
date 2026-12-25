@@ -33,35 +33,46 @@ internal static class FlightTimeline
         float parted = Part(t, BankClosed, BankOpen);
         float end = Part(t, SweepStart, Duration);
         (float shown, float place) = Caption(t, still);
+        CaptionMoment caption = new(shown, place);
         if (still)
         {
             return new FlightMoment(
-                0f, 1f - parted, 0.48f, 0, 0, 0, ascending ? 0.45f : 1f, ascending ? 1f : 0f, 0f, 0f, 1f - end, shown, place);
+                new BankMoment(0f, 1f - parted),
+                new VesselMoment(0.48f, 0, 0, 0, 0),
+                new LandMoment(ascending ? 0.45f : 1f, 0f, ascending ? 1f : 0f),
+                0f,
+                new EndMoment(0f, 1f - end),
+                caption);
         }
 
-        float sway = MathF.Sin(t * 2.7f);
         float height = ascending
-            ? 0.72f - (0.38f * EaseInOut(Part(t, 0.40f, 2.05f)))
-            : 0.30f + (0.36f * EaseInOut(Part(t, 0.05f, 1.85f)));
-        int dip = ascending
-            ? (int)MathF.Round(2f * MathF.Sin(MathF.PI * Part(t, 0.05f, 0.55f)))
-            : (int)MathF.Round(MathF.Sin(MathF.PI * Part(t, 1.70f, Duration)));
+            ? 0.72f - (0.38f * EaseInOut(Part(t, 0.40f, SweepStart)))
+            : 0.30f + (0.36f * EaseInOut(Part(t, 0.05f, SweepStart)));
+
+        // The sink before a climb, and the one cell the balloon settles by as it arrives.
+        int dip = (ascending ? (int)MathF.Round(2f * MathF.Sin(MathF.PI * Part(t, 0.05f, 0.55f))) : 0) +
+            (int)MathF.Round(Part(t, SweepStart - 0.2f, SweepStart));
         float rise = ascending ? 1f - EaseIn(Part(t, 0.30f, 1.90f)) : EaseOut(Part(t, 0.12f, 1.75f));
         float drop = ascending ? EaseOut(Part(t, 0.30f, 1.65f)) : 0f;
+        float near = ascending ? 1f - EaseInOut(Part(t, 0.20f, 1.60f)) : EaseInOut(Part(t, 0.30f, 1.80f));
         return new FlightMoment(
-            EaseInOut(parted),
-            parted < 1f ? 1f : 0f,
-            height,
-            dip,
-            (int)MathF.Round(3f * sway),
-            MathF.Abs(sway) > 0.45f ? MathF.Sign(sway) : 0,
-            rise,
-            drop,
-            t,
-            end,
-            end < 1f ? 1f : 0f,
-            shown,
-            place);
+            new BankMoment(EaseInOut(parted), parted < 1f ? 1f : 0f),
+            new VesselMoment(height, dip, VesselSwing.Sway(t), VesselSwing.Lean(t), VesselSwing.Trail(t)),
+            new LandMoment(rise, near, drop),
+            Travel(t),
+            new EndMoment(end, end < 1f ? 1f : 0f),
+            caption);
+    }
+
+    // The way the air has made: at full pace, then ever slower over the last moments before the sweep.
+    private static float Travel(float t)
+    {
+        const float Slowing = 0.35f;
+        const float Lost = 0.75f;
+        float from = SweepStart - Slowing;
+        float into = Math.Clamp(t - from, 0f, Slowing);
+        float after = Math.Max(0f, t - SweepStart);
+        return MathF.Min(t, from) + into - (Lost * into * into / (2f * Slowing)) + (after * (1f - Lost));
     }
 
     // The caption enters with a little overshoot and leaves quickly, before the clouds sweep (docs/art/look.md rule 8).
