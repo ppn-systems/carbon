@@ -422,7 +422,7 @@ internal sealed class SkillMasterModalWidget
     {
         float s = layout.Scale;
         RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
-        float w = MathF.Round(72f * s);
+        float w = MathF.Round(96f * s);
         float h = MathF.Round(30f * s);
         return new RectangleF(strip.Right - w - MathF.Round(10f * s), strip.Y + MathF.Floor((strip.Height - h) * 0.5f), w, h);
     }
@@ -431,7 +431,7 @@ internal sealed class SkillMasterModalWidget
     {
         float s = layout.Scale;
         RectangleF cancel = GetCancelButtonRect(in layout);
-        float w = MathF.Round(144f * s);
+        float w = MathF.Round(180f * s);
         return new RectangleF(cancel.X - w - MathF.Round(8f * s), cancel.Y, w, cancel.Height);
     }
 }

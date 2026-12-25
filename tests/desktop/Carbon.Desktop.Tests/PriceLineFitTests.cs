@@ -256,6 +256,10 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (Format("guild_vault.donate_rest", "gold", vault), donation.Donate(2).Width - UiMetrics.Space2, Body);
         yield return (Format("guild_vault.donate_confirm", "gold", vault), donation.Confirm.Width - UiMetrics.Space2, Body);
 
+        PlayerModalLayout training = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
+        yield return (Format("skill_master.cancel_btn", "diamonds", 0), SkillMasterModalWidget.GetCancelButtonRect(in training).Width - UiMetrics.Space2, Body);
+        yield return (Format("skill_master.skip_btn", "diamonds", 999), SkillMasterModalWidget.GetSkipButtonRect(in training).Width - UiMetrics.Space2, Body);
+
         float spin = LuckyWheelLayout.For(1280, 720).SpinOne.Width - UiMetrics.Space2;
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);
         yield return (GameText.Format("lucky_wheel.spin_multi", new TextArg("count", 10), new TextArg("cost", 999)), spin, Body);
