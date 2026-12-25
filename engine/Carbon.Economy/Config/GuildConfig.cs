@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
+
 namespace Carbon.Economy.Config;
 
 /// <summary>
@@ -38,7 +40,7 @@ public sealed record GuildConfig
         for (int i = 0; i < this.VaultLevels.Length; i++)
         {
             GuildVaultLevelConfig level = this.VaultLevels[i];
-            if (level.Slots is < 1 or > 54 || (i > 0 && (level.Gold < 1 || level.Slots < this.VaultLevels[i - 1].Slots)))
+            if (level.Slots != GuildVaultRules.Rooms(i + 1) || (i > 0 && level.Gold < 1))
             {
                 return false;
             }

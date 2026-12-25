@@ -3,142 +3,133 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.Storage;
 
 /// <summary>
-/// Layout of the guild vault window (ADR-085), shared by drawing and hit testing: header, level card with progress and
-/// donate buttons, two tabs, then either the 6 × 9 vault above the bag, or the log.
+/// Where everything of the guild vault window is (ADR-085), shared by drawing, clicking and focus: the level card with its
+/// donate buttons, a card with the tabs Rooms and Log, and the bag.
 /// </summary>
-public static class GuildVaultLayout
+internal readonly record struct GuildVaultLayout(Vector2 Origin)
 {
-    /// <summary>Window width.</summary>
-    public const float PanelW = 520f;
-
-    /// <summary>Window height.</summary>
-    public const float PanelH = 588f;
+    public const float Width = 412f;
+    public const float Height = 674f;
 
     /// <summary>Donate buttons: two fixed amounts, then what the next level still needs.</summary>
     public const int DonateButtons = 3;
 
-    /// <summary>Log lines visible at once.</summary>
-    public const int LogRows = 22;
+    /// <summary>Log lines shown at once.</summary>
+    public const int LogRows = 13;
 
-    /// <summary>Columns of both grids.</summary>
-    public const int Columns = PlayerInventoryLayout.HotbarCount;
+    public const int Tabs = 2;
 
-    private const float Slot = 34f;
-    private const float Gap = 4f;
-    private const float VaultTop = 166f;
-    private const float BagTop = 410f;
-    private const float HotbarGap = 6f;
+    private const float CardWidth = Width - (2f * UiMetrics.WindowInset);
+    private const float InnerWidth = CardWidth - (2f * UiMetrics.CardInset);
+    private const float LevelHeight = 90f;
+    private const float BodyHeight = 296f;
+    private const float AmountWidth = 96f;
+    private const float ButtonGap = 8f;
+    // The next level's button holds the longest label.
+    private const float RestWidth = InnerWidth - (2f * (AmountWidth + ButtonGap));
+    private const float ButtonHeight = 26f;
+    private const float LogPitch = 18f;
 
-    /// <summary>Gets the window's top-left corner, centred.</summary>
-    public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
+    public RectangleF Window => new(this.Origin.X, this.Origin.Y, Width, Height);
 
-    /// <summary>Gets the title bounds.</summary>
-    public static RectangleF TitleRect(float ox, float oy) => new(ox + 20f, oy + 9f, 420f, 22f);
+    public RectangleF Close => UiWindowFrame.CloseRect(this.Window);
 
-    /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
+    public RectangleF Level => new(this.Origin.X + UiMetrics.WindowInset, this.Origin.Y + UiMetrics.WindowContentTop, CardWidth, LevelHeight);
 
-    /// <summary>Gets the level card.</summary>
-    public static RectangleF LevelCard(float ox, float oy) => new(ox + 16f, oy + 40f, PanelW - 32f, 88f);
+    public RectangleF Progress => new(this.Level.X + UiMetrics.CardInset, this.Level.Y + 8f, InnerWidth, 16f);
 
-    /// <summary>Gets the progress bar.</summary>
-    public static RectangleF ProgressRect(float ox, float oy) => new(ox + 28f, oy + 68f, PanelW - 56f, 12f);
+    public RectangleF Gauge => new(this.Progress.X, this.Level.Y + 30f, InnerWidth, UiGauge.Thick);
+
+    public RectangleF Body => new(this.Level.X, this.Level.Bottom + UiMetrics.WindowCardGap, CardWidth, BodyHeight);
+
+    public RectangleF TabBar => new(this.Body.X + UiMetrics.CardInset, this.Body.Y + 6f, InnerWidth, UiTabStrip.Height);
+
+    public CellGrid Rooms => new(new Vector2(this.TabBar.X, this.TabBar.Bottom + UiMetrics.Space3 + 2f), ItemCellSize.Small, SocialLimits.MaxGuildVaultSlots);
+
+    public BagPane Bag => new(new Vector2(this.Body.X, this.Body.Bottom + UiMetrics.WindowCardGap), ItemCellSize.Small);
+
+    public RectangleF LogTrack => new(this.TabBar.Right - UiScrollBar.Width, this.TabBar.Bottom + UiMetrics.Space2, UiScrollBar.Width, LogRows * LogPitch);
 
     /// <summary>Gets donate button <paramref name="index"/>.</summary>
-    public static RectangleF DonateRect(float ox, float oy, int index) => new(ox + 28f + (index * 156f), oy + 92f, 148f, 28f);
+    public RectangleF Donate(int index) => new(
+        this.Progress.X + (index * (AmountWidth + ButtonGap)), this.Level.Bottom - UiMetrics.CardInset - ButtonHeight,
+        index == DonateButtons - 1 ? RestWidth : AmountWidth, ButtonHeight);
 
-    /// <summary>Gets tab <paramref name="index"/>: items, then log.</summary>
-    public static RectangleF TabRect(float ox, float oy, int index) => new(ox + 16f + (index * 124f), oy + 134f, 118f, 24f);
+    /// <summary>Gets the button that sends the donation asked about, across the first two places.</summary>
+    public RectangleF Confirm => this.Donate(0) with { Width = (2f * AmountWidth) + ButtonGap };
 
-    /// <summary>Gets the card the vault grid or the log sits in.</summary>
-    public static RectangleF BodyCard(float ox, float oy, bool log) => new(ox + 16f, oy + VaultTop - 4f, PanelW - 32f, log ? 418f : 236f);
+    public RectangleF Cancel => this.Donate(2);
 
-    /// <summary>Gets the card of the bag.</summary>
-    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + BagTop - 8f, PanelW - 32f, 170f);
-
-    /// <summary>Gets vault slot <paramref name="index"/>.</summary>
-    public static RectangleF VaultRect(float ox, float oy, int index) => Grid(ox, oy + VaultTop + 2f, index);
-
-    /// <summary>Gets bag slot <paramref name="index"/> (hotbar row first).</summary>
-    public static RectangleF BagRect(float ox, float oy, int index) =>
-        Grid(ox, oy + BagTop + (index >= Columns ? HotbarGap : 0f), index);
-
-    /// <summary>Gets log line <paramref name="row"/>.</summary>
-    public static RectangleF LogRowRect(float ox, float oy, int row) => new(ox + 28f, oy + VaultTop + 4f + (row * 18f), PanelW - 56f, 18f);
-
-    /// <summary>Gets whether <paramref name="point"/> is inside the window.</summary>
-    public static bool Contains(Vector2 point, int viewportWidth, int viewportHeight)
+    public RectangleF Tab(int index)
     {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return new RectangleF(ox, oy, PanelW, PanelH).Contains(point);
+        RectangleF bar = this.TabBar;
+        return UiTabStrip.TabRect(in bar, index, Tabs);
     }
 
-    /// <summary>Finds what is under <paramref name="point"/>; <paramref name="index"/> is the slot, button or tab.</summary>
-    public static GuildVaultTarget HitTest(Vector2 point, int viewportWidth, int viewportHeight, bool log, out int index)
+    public RectangleF LogRow(int row) => new(this.TabBar.X, this.LogTrack.Y + (row * LogPitch), InnerWidth - UiScrollBar.HitWidth, LogPitch);
+
+    public static GuildVaultLayout For(int viewportWidth, int viewportHeight) => new(
+        new Vector2(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Max(0f, MathF.Floor((viewportHeight - Height) * 0.5f))));
+
+    /// <summary>
+    /// Finds what is under <paramref name="point"/>; <paramref name="index"/> is the slot, button or tab. While a
+    /// donation is asked about (<paramref name="confirming"/>, its button, or -1), only Confirm and Cancel stand there.
+    /// </summary>
+    public GuildVaultTarget HitTest(Vector2 point, bool log, int confirming, out int index)
     {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
         index = -1;
-        if (CloseRect(ox, oy).Contains(point))
+        if (this.Close.Contains(point))
         {
             return GuildVaultTarget.Close;
         }
 
-        for (int i = 0; i < DonateButtons; i++)
+        if (confirming >= 0)
         {
-            if (DonateRect(ox, oy, i).Contains(point))
+            if (this.Confirm.Contains(point))
             {
-                index = i;
+                index = confirming;
                 return GuildVaultTarget.Donate;
+            }
+
+            if (this.Cancel.Contains(point))
+            {
+                return GuildVaultTarget.Cancel;
+            }
+        }
+        else
+        {
+            for (int i = 0; i < DonateButtons; i++)
+            {
+                if (this.Donate(i).Contains(point))
+                {
+                    index = i;
+                    return GuildVaultTarget.Donate;
+                }
             }
         }
 
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < Tabs; i++)
         {
-            if (TabRect(ox, oy, i).Contains(point))
+            if (this.Tab(i).Contains(point))
             {
                 index = i;
                 return GuildVaultTarget.Tab;
             }
         }
 
-        if (log)
+        if (!log && this.Rooms.TryHit(point, out index))
         {
-            return GuildVaultTarget.None;
+            return GuildVaultTarget.VaultSlot;
         }
 
-        for (int i = 0; i < SocialLimits.MaxGuildVaultSlots; i++)
-        {
-            if (VaultRect(ox, oy, i).Contains(point))
-            {
-                index = i;
-                return GuildVaultTarget.VaultSlot;
-            }
-        }
-
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            if (BagRect(ox, oy, i).Contains(point))
-            {
-                index = i;
-                return GuildVaultTarget.BagSlot;
-            }
-        }
-
-        return GuildVaultTarget.None;
-    }
-
-    private static RectangleF Grid(float ox, float top, int index)
-    {
-        float width = (Columns * Slot) + ((Columns - 1) * Gap);
-        float x0 = ox + MathF.Floor((PanelW - width) * 0.5f);
-        return new RectangleF(x0 + (index % Columns * (Slot + Gap)), top + (index / Columns * (Slot + Gap)), Slot, Slot);
+        return this.Bag.TryHit(point, out index) ? GuildVaultTarget.BagSlot : GuildVaultTarget.None;
     }
 }
