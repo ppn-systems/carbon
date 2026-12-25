@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
@@ -32,7 +33,6 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -264,7 +264,7 @@ public sealed class RepairWorldTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }

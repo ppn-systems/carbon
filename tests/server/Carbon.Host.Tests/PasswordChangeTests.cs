@@ -206,7 +206,8 @@ public sealed class PasswordChangeTests
         AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
 
         // Only the change's own transaction, as when a sign-in runs between it and the cache learning of it.
-        (await server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordSalt, Bytes32.Zero, [4]).ConfigureAwait(true)).Should().BeTrue();
+        (await server.Database.Accounts
+            .TryChangePasswordAsync(account, before.PasswordVerifier, new PasswordVerifier("new")).ConfigureAwait(true)).Should().BeTrue();
 
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
     }
@@ -263,10 +264,10 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task LoginAsync_PasswordChangedWhileItWasHashed_IsRefused()
     {
-        AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, IsBanned: false);
+        AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, IsBanned: false);
         IAccountStore accounts = Substitute.For<IAccountStore>();
         accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
-        accounts.FindByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordSalt = [2] }));
+        accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("changed") }));
         using AuthService auth = new(accounts, Substitute.For<ICharacterStore>(), new AcceptingHasher());
 
         AuthOutcome outcome = await auth.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
@@ -274,15 +275,62 @@ public sealed class PasswordChangeTests
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
 
+    // Another sign-in renews the stored value while this one is being hashed (ADR-131 D5).
+    [Fact]
+    public async Task LoginAsync_ValueRenewedWhileItWasHashed_SignsIn()
+    {
+        AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), new PasswordVerifier("old"), DateTimeOffset.UnixEpoch, IsBanned: false);
+        IAccountStore accounts = Substitute.For<IAccountStore>();
+        accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
+        accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("renewed") }));
+        IPasswordHasher hasher = Substitute.For<IPasswordHasher>();
+        hasher.Verify(Old, Arg.Any<PasswordVerifier>()).Returns(PasswordCheck.Right);
+        using AuthService auth = new(accounts, Substitute.For<ICharacterStore>(), hasher);
+
+        AuthOutcome outcome = await auth.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+
+        outcome.Status.Should().Be(AuthStatus.Ok);
+        hasher.Received(1).Verify(Old, new PasswordVerifier("renewed"));
+    }
+
+    // The stored value changes while the new password is being hashed: a renewal of the same password, or another password.
+    [Theory]
+    [OnEachProvider(Old, PasswordChangeCode.Ok, New)]
+    [OnEachProvider("somebody elses", PasswordChangeCode.WrongPassword, "somebody elses")]
+    public async Task Change_StoredValueChangedBetweenTheCheckAndTheWrite_AcceptsOnlyARenewal(
+        DatabaseProvider provider, string landing, PasswordChangeCode expected, string opensAfterwards)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        IAccountStore accounts = server.Accounts;
+        PasswordVerifier before = (await accounts.FindByIdAsync(account).ConfigureAwait(true))!.PasswordVerifier;
+        InterruptedHasher hasher = new(inner =>
+            accounts.TryRenewPasswordAsync(account, before, inner.Hash(landing)).GetAwaiter().GetResult().Should().BeTrue());
+        using PasswordHashGate gate = new();
+        PasswordChangeService passwords = new(
+            accounts,
+            hasher,
+            server.Database.RememberTokens,
+            new LoginAttemptGate(new LoginRateLimiter(), TimeProvider.System),
+            gate,
+            new KickedAccounts(TimeProvider.System),
+            server.Disconnect);
+
+        (await passwords.ChangeAsync(account, KeptConnection, Old, New, clientAddress: null).ConfigureAwait(true)).Should().Be(expected);
+
+        (await server.SignInAsync(opensAfterwards).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+    }
+
     [Theory]
     [OnEachProvider]
-    public async Task TryChangePassword_SaltNoLongerStored_ChangesNothing(DatabaseProvider provider)
+    public async Task TryChangePassword_VerifierNoLongerStored_ChangesNothing(DatabaseProvider provider)
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
 
-        bool changed = await server.Database.Accounts.TryChangePasswordAsync(account, [1, 2, 3], Bytes32.Zero, [4]).ConfigureAwait(true);
+        bool changed = await server.Database.Accounts
+            .TryChangePasswordAsync(account, new PasswordVerifier("stale"), new PasswordVerifier("new")).ConfigureAwait(true);
 
         changed.Should().BeFalse();
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
@@ -299,24 +347,35 @@ public sealed class PasswordChangeTests
         AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
         await server.Database.BreakAsync("remember_tokens", "DELETE").ConfigureAwait(true);
 
-        Func<Task> change = () => server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordSalt, Bytes32.Zero, [4]);
+        Func<Task> change = () => server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordVerifier, new PasswordVerifier("new"));
 
         await change.Should().ThrowAsync<Exception>().ConfigureAwait(true);
         AccountRecord after = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
-        after.PasswordSalt.Should().Equal(before.PasswordSalt, "the password and the tokens are one operation");
-        after.PasswordHash.Should().Be(before.PasswordHash);
+        after.PasswordVerifier.Should().Be(before.PasswordVerifier, "the password and the tokens are one operation");
     }
 
-    // A substitute cannot take the salt's span.
+    /// <summary>Accepts the verifier the account had when the sign-in began, and no other.</summary>
     private sealed class AcceptingHasher : IPasswordHasher
     {
-        public void HashPassword(string password, out Bytes32 hash, out byte[] salt)
+        public PasswordVerifier Hash(string password) => new(string.Empty);
+
+        public PasswordCheck Verify(string password, PasswordVerifier verifier) =>
+            verifier.Stored.Length == 0 ? PasswordCheck.Right : PasswordCheck.Wrong;
+    }
+
+    /// <summary>The real hasher; something else happens just before it makes its first verifier.</summary>
+    private sealed class InterruptedHasher(Action<IPasswordHasher> meanwhile) : IPasswordHasher
+    {
+        private readonly Pbkdf2PasswordHasher _inner = new();
+        private Action<IPasswordHasher>? _meanwhile = meanwhile;
+
+        public PasswordVerifier Hash(string password)
         {
-            hash = Bytes32.Zero;
-            salt = [1];
+            Interlocked.Exchange(ref _meanwhile, null)?.Invoke(_inner);
+            return _inner.Hash(password);
         }
 
-        public bool Verify(string password, in Bytes32 expectedHash, ReadOnlySpan<byte> salt) => true;
+        public PasswordCheck Verify(string password, PasswordVerifier verifier) => _inner.Verify(password, verifier);
     }
 
     private sealed class Server : IDisposable
@@ -351,6 +410,9 @@ public sealed class PasswordChangeTests
         }
 
         public TestDatabase Database { get; }
+
+        /// <summary>The account store the server itself runs on, cache included.</summary>
+        public IAccountStore Accounts => _stores.Accounts;
 
         public Clock Time { get; } = new();
 
