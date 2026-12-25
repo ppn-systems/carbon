@@ -77,7 +77,45 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse("the client started the wait when it sent");
+    }
+
+    [Theory]
+    [InlineData("reset")]
+    [InlineData("recall")]
+    [InlineData("treat")]
+    [InlineData("scroll")]
+    public void Attack_RefusedUseOfAConsumable_KeepsItAndStartsTheWait(string use)
+    {
+        Harness h = new();
+        uint itemId = use switch
+        {
+            "reset" => h.Find(a => a.Category == ItemCategory.Consumable && a.ResetsAttributes).Id,
+            "recall" => h.Find(a => a.Category == ItemCategory.Consumable && a.TriggersHomeRecall).Id,
+            "treat" => h.Rules.ItemCatalog.ResolveId("taming_bait"),
+            _ => h.Rules.ItemCatalog.ResolveId("scroll_whirlwind"),
+        };
+        h.Player.Power = 10_000UL;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, byte.MaxValue);
+        h.Hold(new ItemSlot(itemId, 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+    }
+
+    // The client starts the wait of a dose when it sends, so a refused horn starts it too.
+    [Fact]
+    public void Attack_WarHornThatIsRefused_StaysInTheBagAndStartsTheConsumableWait()
+    {
+        Harness h = new();
+        h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("war_horn"), 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
     }
 
     [Fact]

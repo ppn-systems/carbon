@@ -106,6 +106,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public int LoadedChunkCount => _streamer.ActiveCount;
 
+    /// <summary>Gets a number that changes when a chunk of <see cref="ActiveChunks"/> is loaded or evicted.</summary>
+    public int ResidencyRevision => _streamer.ResidencyRevision;
+
     /// <summary>Gets the number of resident snapshots the streamer has built (tests: one per streaming step).</summary>
     internal int SnapshotBuilds => _streamer.SnapshotBuilds;
 

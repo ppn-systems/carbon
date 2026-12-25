@@ -72,6 +72,10 @@ public sealed class InMemoryRememberTokenStore : IRememberTokenStore
         }
     }
 
+    /// <inheritdoc />
+    public async Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) =>
+        await this.FindAsync(tokenHash, ct).ConfigureAwait(false) is not null;
+
     /// <inheritdoc/>
     public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
     {

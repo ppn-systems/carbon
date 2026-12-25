@@ -88,11 +88,12 @@ internal interface IWorldCommandTarget
 
     OpStatus TrySkipQuest(ulong connectionId);
 
-    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    /// <summary>Trades season tokens for an item at the event keeper (ADR-109).</summary>
     OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
 
     OpStatus TrySeasonSwitch(ushort season);
 
+    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
     OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>

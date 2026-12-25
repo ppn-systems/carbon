@@ -32,6 +32,7 @@ internal sealed class ChunkStreamer
     private readonly Dictionary<ulong, (int X, int Y, int Radius)> _keepers = new();
     private Chunk2D[] _activeSnapshot = [];
     private bool _snapshotStale;
+    private int _residencyRevision;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkStreamer"/> class.</summary>
     /// <param name="generator">The world generator.</param>
@@ -74,6 +75,9 @@ internal sealed class ChunkStreamer
         }
     }
 
+    /// <summary>Gets a number that changes when a chunk is loaded or evicted, so a cache over the resident set knows to read it again.</summary>
+    public int ResidencyRevision => Volatile.Read(ref _residencyRevision);
+
     /// <summary>Gets the number of resident chunks.</summary>
     public int ActiveCount => _active.Count;
 
@@ -101,7 +105,7 @@ internal sealed class ChunkStreamer
             Chunk2D chunk = this.GetOrCreateLocked(key, chunkX, chunkY, out bool created);
             if (created)
             {
-                Volatile.Write(ref _snapshotStale, true);
+                this.MarkResidencyChangedLocked();
             }
 
             return chunk;
@@ -214,7 +218,7 @@ internal sealed class ChunkStreamer
 
             if (changed)
             {
-                Volatile.Write(ref _snapshotStale, true);
+                this.MarkResidencyChangedLocked();
             }
         }
     }
@@ -227,6 +231,13 @@ internal sealed class ChunkStreamer
         {
             _ = _keepers.Remove(stream);
         }
+    }
+
+    // Call under the lock, after the resident set changed; the snapshot is stale before anybody sees the new number.
+    private void MarkResidencyChangedLocked()
+    {
+        Volatile.Write(ref _snapshotStale, true);
+        Volatile.Write(ref _residencyRevision, _residencyRevision + 1);
     }
 
     // Call under the lock. Whether a remembered stream still keeps the chunk. The stream that kept it last is asked first:
