@@ -13,6 +13,7 @@ using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -41,8 +42,15 @@ public sealed class UnsavedWorldNoticeTests
         ILocalWorld localWorld = Substitute.For<ILocalWorld>();
         localWorld.IsRunning.Returns(true);
         localWorld.StopAsync().Returns(Task.FromResult(stop));
-        using MenuFlow flow = new(Substitute.For<IWorldSession>(), new DesktopOptions(), new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), localWorld: localWorld);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = Substitute.For<IWorldSession>(),
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            LocalWorld = localWorld,
+        }.Build();
 
         await flow.ReturnToTitleAsync().ConfigureAwait(true);
 

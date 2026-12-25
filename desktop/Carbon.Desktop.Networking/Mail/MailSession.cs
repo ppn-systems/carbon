@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -12,10 +10,8 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Mail;
 
@@ -23,8 +19,8 @@ namespace Carbon.Desktop.Networking.Mail;
 /// Mail (ADR-110): sends the three mail requests, keeps the unread count and, while the player wants the window, the
 /// latest <see cref="MailPage"/> (network thread).
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSession
 {
     // The poll asks the same every minute, so what writes it is built once and a frame pays nothing for the clock.
     private static readonly Action<MailQuery> s_poll = static p =>
@@ -33,7 +29,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
         p.Page = 0;
     };
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
     private MailContents? _active;
     private ReplySlot<MailReply> _reply;
@@ -88,12 +84,12 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
     public bool TrySend(MailDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        if (this.Active is null || _tcp() is not { IsConnected: true } session)
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<MailSend>(session, p =>
+        _ = PacketOutbox.SendAsync<MailSend>(session, p =>
         {
             p.Recipient = draft.Recipient;
             p.Text = draft.Text;
@@ -236,20 +232,6 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
         Enchantments: new ItemEnchantments(i < pkt.EnchantLines?.Length ? pkt.EnchantLines[i] : 0UL, i < pkt.EnchantCounts?.Length ? pkt.EnchantCounts[i] : (byte)0),
         Sockets: new ItemSockets(i < pkt.Sockets?.Length ? pkt.Sockets[i] : (ushort)0));
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-        }
-    }
-
     private bool SendPageQuery(int page) => this.SendQuery(p =>
     {
         p.Open = true;
@@ -258,27 +240,40 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
 
     private bool SendQuery(Action<MailQuery> populate)
     {
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<MailQuery>(session, populate);
+        _ = PacketOutbox.SendAsync<MailQuery>(session, populate);
         return true;
     }
 
     private bool SendCommand(MailRequestKind action, ulong id)
     {
-        if (this.Active is null || _tcp() is not { IsConnected: true } session)
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<MailCommand>(session, p =>
+        _ = PacketOutbox.SendAsync<MailCommand>(session, p =>
         {
             p.Action = action;
             p.Id = id;
         });
         return true;
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<MailPage>(this.OnPage));
+        subscriptions.Add(tcp.On<MailNotice>(this.OnNotice));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Close(); // the unread count is polled again
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

@@ -27,7 +27,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly ChestService _storage;
     private readonly List<ReachedChest> _reach = new(32);
     private PlayerState? _state;
@@ -41,7 +41,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
         OutboundTickBuffer outbound,
         ICharacterChanges changes,
         ChestService storage,
-        IBagLocks bags)
+        BagLocks bags)
     {
         _construction = construction;
         _simulation = simulation;

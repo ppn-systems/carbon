@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Graphics.Animation.Directions;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -15,7 +13,10 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Sky;
@@ -23,13 +24,14 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Testing;
@@ -95,7 +97,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     [Fact]
     public void NamePlate_OfAMountedPlayer_IsRaisedByTheSaddle_UntilTheyFall()
     {
-        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        this._session.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items"));
         ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
         map.LayTile(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         ReplicatedWorld world = this._session.ReplicatedWorld;
@@ -118,7 +120,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     [Fact]
     public void Footing_OfAMountedPlayer_CastsItsShadowsWithTheAnimalsSize()
     {
-        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        this._session.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items"));
         ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
         map.LayTile(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         ReplicatedWorld world = this._session.ReplicatedWorld;
@@ -139,7 +141,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     [Fact]
     public void RiderWhoWadesIn_StartsNoChange_AndIsNotDrawnInTheSaddle()
     {
-        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        this._session.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items"));
         ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
         for (int x = 7; x <= 14; x++)
         {
@@ -198,7 +200,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         this.Spawn(2UL, y: 100f, health: 0f);
         this.Spawn(3UL, y: 40f, health: 10f);
         using EntityDespawn killed = new() { NetworkId = 2UL };
-        this._session.OnEntityDespawn(killed);
+        this._session.Feature<RemoteEntitySession>().OnEntityDespawn(killed);
         using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
         using GeometryBatch batch = this.Attach(renderer);
 
@@ -213,7 +215,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     {
         this.Spawn(2UL, y: 100f, health: 0f);
         using EntityDespawn killed = new() { NetworkId = 2UL };
-        this._session.OnEntityDespawn(killed);
+        this._session.Feature<RemoteEntitySession>().OnEntityDespawn(killed);
         using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
         using GeometryBatch batch = this.Attach(renderer);
         object[] collect = [this._session, -1000f, 1000f, -1000f, 1000f, Vector2.Zero];
@@ -277,7 +279,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             CurrentHealth = health,
             MaxHealth = 10f,
         };
-        this._session.OnEntitySpawn(spawn);
+        this._session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
     }
 
     private object SessionField(string name) => typeof(MultiplayerSession).GetField(name, Private)!.GetValue(this._session)!;

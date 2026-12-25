@@ -142,7 +142,7 @@ internal static class MenuCaptureScenes
     // waits here: this is screenshot tooling against its own throwaway server.
     private static async Task CreateAccount(MenuFlow flow)
     {
-        _ = await flow.Session.RegisterAsync(flow.SelectedServer.Host, flow.SelectedServer.Port, flow.LoadProfileSettings().CharacterName, flow.Options.Password).ConfigureAwait(false);
+        _ = await flow.Session.RegisterAsync(flow.Target.SelectedServer.Host, flow.Target.SelectedServer.Port, flow.LoadProfileSettings().CharacterName, flow.Options.Password).ConfigureAwait(false);
         await flow.Session.LogoutAsync().ConfigureAwait(false);
     }
 }

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
 
@@ -12,16 +12,16 @@ internal sealed class NoRoofColumns
     private int _count;
     private ushort[] _indices = [];
 
-    public void Fill(ChunkDelta delta)
+    public void Fill(BuildingChanges buildings)
     {
-        _count = delta.RawNoRoof.Count;
+        _count = buildings.NoRoofEntries.Count;
         if (_indices.Length < _count)
         {
             _indices = new ushort[ColumnCapacity.For(_count)];
         }
 
         int i = 0;
-        foreach (int index in delta.RawNoRoof)
+        foreach (int index in buildings.NoRoofEntries)
         {
             _indices[i++] = (ushort)index;
         }
@@ -40,14 +40,14 @@ internal sealed class NoRoofColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, ChunkDelta delta)
+    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings)
     {
         ReadOnlySpan<ushort> indices = packet.NoRoofIndices.Span;
         for (int i = 0; i < indices.Length; i++)
         {
             if (LocalTile.TryGet(indices[i], out int x, out int y))
             {
-                delta.SetNoRoof(x, y, noRoof: true);
+                buildings.SetNoRoof(x, y, noRoof: true);
             }
         }
     }

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
 
@@ -18,9 +18,9 @@ internal sealed class StructureColumns
     private byte[] _doorStates = [];
     private byte[] _connectivities = [];
 
-    public void Fill(ChunkDelta delta)
+    public void Fill(BuildingChanges buildings)
     {
-        _count = delta.RawStructures.Count;
+        _count = buildings.StructureEntries.Count;
         if (_indices.Length < _count)
         {
             int capacity = ColumnCapacity.For(_count);
@@ -32,7 +32,7 @@ internal sealed class StructureColumns
         }
 
         int i = 0;
-        foreach (KeyValuePair<int, StructureTile> structure in delta.RawStructures)
+        foreach (KeyValuePair<int, StructureTile> structure in buildings.StructureEntries)
         {
             _indices[i] = (ushort)structure.Key;
             _types[i] = (byte)structure.Value.Type;
@@ -74,7 +74,7 @@ internal sealed class StructureColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, ChunkDelta delta, StructureCatalog catalog)
+    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings, StructureCatalog catalog)
     {
         ReadOnlySpan<ushort> indices = packet.StructureIndices.Span;
         ReadOnlySpan<byte> types = packet.StructureTypes.Span;
@@ -96,7 +96,7 @@ internal sealed class StructureColumns
 
             if (!catalog.TryGet((StructureKind)types[i], out StructureDefinition definition))
             {
-                delta.LeaveOutStructure(indices[i]);
+                buildings.LeaveOutStructure(indices[i]);
                 continue;
             }
 
@@ -106,7 +106,7 @@ internal sealed class StructureColumns
                 destroyed: durability <= 0f,
                 (DoorState)doorStates[i],
                 (WallConnectivityMask)connectivities[i]);
-            delta.SetStructure(x, y, in structure);
+            buildings.SetStructure(x, y, in structure);
         }
     }
 }

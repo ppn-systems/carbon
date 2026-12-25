@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.GuildWars;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -32,7 +33,7 @@ public sealed class GuildWarClientTests
     public void Status_ShowsTheWar_ARefusalLeavesIt_AndItGoesStaleByItself()
     {
         ManualClock clock = new();
-        GuildWarSession session = new(static () => null, clock);
+        GuildWarSession session = new(Outbox.Offline, clock);
         using GuildWarStatus fighting = new()
         {
             Phase = GuildWarPhase.Fighting,
@@ -69,7 +70,7 @@ public sealed class GuildWarClientTests
     [InlineData(GuildWarPhase.Ended, true, GuildWarAction.None)]
     public void Button_FitsThePhase(GuildWarPhase phase, bool signedUp, GuildWarAction expected)
     {
-        GuildWarSession session = new(static () => null);
+        GuildWarSession session = new(Outbox.Offline);
         using GuildWarStatus status = new() { Phase = phase, SignedUp = signedUp };
         session.OnStatus(status);
 
@@ -81,7 +82,7 @@ public sealed class GuildWarClientTests
     [InlineData(true, "chat.offer.decline")]
     public void Decline_ReadsAsWithdraw_ToTheChallengers(bool incoming, string expected)
     {
-        GuildWarSession session = new(static () => null);
+        GuildWarSession session = new(Outbox.Offline);
         using GuildWarStatus status = new() { Phase = GuildWarPhase.Challenged, Incoming = incoming };
         session.OnStatus(status);
 
@@ -91,7 +92,7 @@ public sealed class GuildWarClientTests
     [Fact]
     public void Button_OnAChallengeAgainstTheGuild_OffersAcceptAndDecline()
     {
-        GuildWarSession session = new(static () => null);
+        GuildWarSession session = new(Outbox.Offline);
         using GuildWarStatus status = new() { Phase = GuildWarPhase.Challenged, Incoming = true };
         session.OnStatus(status);
         GuildWarView war = session.Current!;

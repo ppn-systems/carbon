@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -43,7 +44,7 @@ internal sealed class WarfieldService
     private readonly GuildVaultWorldService _guildVault;
     private readonly CharacterPersistenceService _persistence;
     private readonly IWorldClock _clock;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly IBaseDefenders _defenders;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly PlayerProtection _protection;
@@ -66,7 +67,7 @@ internal sealed class WarfieldService
         GuildVaultWorldService guildVault,
         CharacterPersistenceService persistence,
         IWorldClock clock,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         IBaseDefenders defenders,
         Func<ISystemNoticeService?> notices,
         PlayerProtection protection)

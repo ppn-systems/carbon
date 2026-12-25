@@ -42,12 +42,12 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         _chunkX = delta.ChunkX;
         _chunkY = delta.ChunkY;
         _revision = delta.Revision;
-        _props.Fill(delta);
-        _planted.Fill(delta);
-        _structures.Fill(delta);
-        _sites.Fill(delta);
-        _records.Fill(delta);
-        _noRoof.Fill(delta);
+        _props.Fill(delta.Props);
+        _planted.Fill(delta.Props);
+        _structures.Fill(delta.Buildings);
+        _sites.Fill(delta.Buildings);
+        _records.Fill(delta.Buildings);
+        _noRoof.Fill(delta.Buildings);
     }
 
     /// <summary>Assigns exact-length slices from these columns onto <paramref name="target"/>.</summary>

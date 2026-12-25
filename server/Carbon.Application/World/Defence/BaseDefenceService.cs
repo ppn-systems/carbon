@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -76,8 +77,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly uint _playerLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
 
     // Battle marks of guard post tiles by owner, mirroring the chunk deltas so lookups never scan them.
     private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _defenceMarks = new();
@@ -110,8 +111,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
         uint playerLayer,
         IWorldClock clock,
         ICharacterChanges changes,
-        IBagLocks bags,
-        IPlayerDeeds deeds)
+        BagLocks bags,
+        PlayerDeeds deeds)
     {
         _players = players;
         _simulation = simulation;
@@ -615,7 +616,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _defenceMarks[(tileX, tileY, mark.OwnerId)] = mark;
         if (_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null)
         {
-            delta.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
+            delta.Battle.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
             _flusher.MarkTileDirty(tileX, tileY);
         }
     }
@@ -631,12 +632,12 @@ internal sealed class BaseDefenceService : IBaseDefenders
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         foreach (ChunkDelta delta in deltas)
         {
-            foreach (int key in delta.Ruins.Keys)
+            foreach (int key in delta.Battle.Ruins.Keys)
             {
                 ruins.Add(((delta.ChunkX * Chunk2D.Size) + (key % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (key / Chunk2D.Size)));
             }
 
-            foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> mark in delta.DefenceMarks)
+            foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> mark in delta.Battle.DefenceMarks)
             {
                 marks.Add((
                     (delta.ChunkX * Chunk2D.Size) + (mark.Key.Index % Chunk2D.Size),

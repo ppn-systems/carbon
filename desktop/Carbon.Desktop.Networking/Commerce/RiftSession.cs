@@ -7,8 +7,10 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Commerce;
 
@@ -17,7 +19,7 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// replies and pushes.
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
-internal sealed class RiftSession(Func<TcpSession?> tcp)
+internal sealed class RiftSession(Func<TcpSession?> tcp) : SessionFeature
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Lock _gate = new();
@@ -176,4 +178,13 @@ internal sealed class RiftSession(Func<TcpSession?> tcp)
             // A lost connection is reported by the session itself; the window can simply be asked again.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<RiftStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

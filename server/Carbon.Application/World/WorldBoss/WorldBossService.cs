@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -97,8 +98,8 @@ internal sealed class WorldBossService
     private readonly uint _playerLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
     private readonly PowerAwardService _power;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly WorldChatService _playerNotices;
@@ -153,8 +154,8 @@ internal sealed class WorldBossService
         uint playerLayer,
         IWorldClock clock,
         ICharacterChanges changes,
-        IBagLocks bags,
-        IPlayerDeeds deeds,
+        BagLocks bags,
+        PlayerDeeds deeds,
         PowerAwardService power,
         Func<ISystemNoticeService?> notices,
         WorldChatService playerNotices,

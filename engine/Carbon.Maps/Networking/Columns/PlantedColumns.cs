@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Props;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
 
@@ -15,9 +15,9 @@ internal sealed class PlantedColumns
     private ushort[] _indices = [];
     private byte[] _types = [];
 
-    public void Fill(ChunkDelta delta)
+    public void Fill(PropChanges props)
     {
-        _count = delta.RawPlanted.Count;
+        _count = props.PlantedEntries.Count;
         if (_indices.Length < _count)
         {
             int capacity = ColumnCapacity.For(_count);
@@ -26,7 +26,7 @@ internal sealed class PlantedColumns
         }
 
         int i = 0;
-        foreach (KeyValuePair<int, MapPropKind> planted in delta.RawPlanted)
+        foreach (KeyValuePair<int, MapPropKind> planted in props.PlantedEntries)
         {
             _indices[i] = (ushort)planted.Key;
             _types[i] = (byte)planted.Value;
@@ -56,7 +56,7 @@ internal sealed class PlantedColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, ChunkDelta delta)
+    public static void ReadFrom(MapChunkDelta packet, PropChanges props)
     {
         ReadOnlySpan<ushort> indices = packet.PlantedIndices.Span;
         ReadOnlySpan<byte> types = packet.PlantedTypes.Span;
@@ -70,7 +70,7 @@ internal sealed class PlantedColumns
             MapPropKind type = (MapPropKind)types[i];
             if (LocalTile.TryGet(indices[i], out int x, out int y) && MapProp.IsTree(type))
             {
-                delta.SetPlanted(x, y, type);
+                props.SetPlanted(x, y, type);
             }
         }
     }

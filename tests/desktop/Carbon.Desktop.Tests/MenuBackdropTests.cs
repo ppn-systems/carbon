@@ -15,6 +15,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -33,7 +34,14 @@ public sealed class MenuBackdropTests
         window.Input.Returns(input);
         using ISceneDirector scenes = Substitute.For<ISceneDirector>();
         SceneContext context = new(window, new Camera2D(1280f, 720f), scenes);
-        using MenuFlow flow = new(Substitute.For<IWorldSession>(), new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = Substitute.For<IWorldSession>(),
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+        }.Build();
         using ServerJoinScene scene = new(flow);
 
         scene.Enter(context);

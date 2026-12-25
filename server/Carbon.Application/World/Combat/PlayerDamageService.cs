@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
 using Carbon.Contracts.Common;
 using Carbon.Items.Enchanting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Threat;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Duels;
@@ -43,13 +43,11 @@ internal sealed class PlayerDamageService
     private readonly MonsterCatalog _creatureCatalog;
     private readonly MonsterBlowReader _blows;
     private readonly ProjectileService _projectiles;
-    private readonly uint _monsterLayer;
     private readonly IWorldClock _clock;
-    private readonly IPlayerFates _fates;
-    private readonly IMonsterBlowReactions _reactions;
+    private readonly PlayerDeathService _death;
+    private readonly MonsterBlowReactions _reactions;
     private readonly PetAttention _petAttention;
     private readonly Entity[] _thornsScratch = new Entity[1];
-    private readonly Entity[] _nearbyScratch = new Entity[32];
 
     /// <summary>Initializes a new instance of the <see cref="PlayerDamageService"/> class.</summary>
     public PlayerDamageService(
@@ -65,10 +63,9 @@ internal sealed class PlayerDamageService
         MonsterCatalog creatureCatalog,
         MonsterBlowReader blows,
         ProjectileService projectiles,
-        uint monsterLayer,
         IWorldClock clock,
-        IPlayerFates fates,
-        IMonsterBlowReactions reactions,
+        PlayerDeathService death,
+        MonsterBlowReactions reactions,
         PetAttention petAttention)
     {
         _petAttention = petAttention;
@@ -84,9 +81,8 @@ internal sealed class PlayerDamageService
         _creatureCatalog = creatureCatalog;
         _blows = blows;
         _projectiles = projectiles;
-        _monsterLayer = monsterLayer;
         _clock = clock;
-        _fates = fates;
+        _death = death;
         _reactions = reactions;
     }
 
@@ -191,7 +187,7 @@ internal sealed class PlayerDamageService
         if (killed)
         {
             // ADR-031: the player stays dead where they fell until they ask to respawn.
-            _fates.Kill(victim, attackerNetId, defPos, DeathCause.Monster, blow?.ArchetypeId ?? 0);
+            _death.KillPlayerLocked(victim, attackerNetId, defPos, DeathCause.Monster, blow?.ArchetypeId ?? 0);
         }
         else
         {
@@ -231,20 +227,6 @@ internal sealed class PlayerDamageService
         _simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
         _combat.QueueCombatHit(defPos, attackerNetId, targetNetId, monsterDamage, nextHp, false, killed);
         return monsterDamage;
-    }
-
-    /// <summary>
-    /// Takes a player who is down out of the threat tables of the monsters around <paramref name="deathPos"/>. A monster
-    /// that chased them turns to the next in its table and goes home only when none is left.
-    /// </summary>
-    public void DropAggro(Entity victimEntity, Vector2 deathPos)
-    {
-        _simulation.OverlapCircle(deathPos, 480f, _nearbyScratch, out int count, _monsterLayer);
-
-        for (int i = 0; i < count; i++)
-        {
-            EnemyLoss.Forget(_simulation.Entities, _nearbyScratch[i], victimEntity);
-        }
     }
 
     /// <summary>

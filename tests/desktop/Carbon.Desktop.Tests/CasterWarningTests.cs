@@ -49,7 +49,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
             MaxHealth = 50f,
             MonsterRank = (byte)MonsterRank.Elite,
         };
-        _session.OnEntitySpawn(spawn);
+        _session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
 
         using EntityAttackPhase windup = new()
         {
