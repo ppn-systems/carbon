@@ -253,9 +253,6 @@ public sealed class ChunkDelta
     /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
     public ReadOnlySet<int> NoRoofTiles => _noRoofView;
 
-    /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
-    internal bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));
-
     /// <summary>Marks or clears a tile as a no-roof zone within this chunk delta.</summary>
     public void SetNoRoof(int localX, int localY, bool noRoof)
     {

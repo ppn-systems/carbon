@@ -18,4 +18,10 @@
         <!-- The world a test builds, shared by the Host and Desktop tests. -->
         <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestItemIds.cs" Link="shared\TestItemIds.cs" />
+        <Compile Include="..\..\shared\TestSkillIds.cs" Link="shared\TestSkillIds.cs" />
+        <Compile Include="..\..\shared\TestScripts.cs" Link="shared\TestScripts.cs" />
+    </ItemGroup>
 </Project>

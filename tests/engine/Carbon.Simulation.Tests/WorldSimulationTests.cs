@@ -210,7 +210,7 @@ public sealed class WorldSimulationTests
     {
         WorldSimulation world = new(tickRate: 20, cellSize: 64f);
         Entity boxEntity = world.SpawnEntity(new Vector2(0f, 0f));
-        world.Entities.SetCollider(boxEntity, Collider2D.CreateAabb(Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f))));
+        world.Entities.SetCollider(boxEntity, new Collider2D(ColliderKind.Aabb, Box: Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f))));
 
         Entity circleEntity = world.SpawnEntity(new Vector2(14f, 0f), radius: 6f);
 
@@ -224,8 +224,8 @@ public sealed class WorldSimulationTests
         Entity boxA = world.SpawnEntity(new Vector2(200f, 0f));
         Entity boxB = world.SpawnEntity(new Vector2(214f, 0f));
         Aabb2D localBox = Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(20f, 20f));
-        world.Entities.SetCollider(boxA, Collider2D.CreateAabb(in localBox));
-        world.Entities.SetCollider(boxB, Collider2D.CreateAabb(in localBox));
+        world.Entities.SetCollider(boxA, new Collider2D(ColliderKind.Aabb, Box: localBox));
+        world.Entities.SetCollider(boxB, new Collider2D(ColliderKind.Aabb, Box: localBox));
 
         _ = world.Update(0.05);
         float gap = world.Entities.GetTransform(boxB).Position.X - world.Entities.GetTransform(boxA).Position.X;
@@ -416,7 +416,7 @@ public sealed class WorldSimulationTests
         };
 
         Entity aabbMover = world.SpawnEntity(new Vector2(54f, 48f), radius: 8f);
-        world.Entities.SetCollider(aabbMover, Collider2D.CreateAabb(Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
+        world.Entities.SetCollider(aabbMover, new Collider2D(ColliderKind.Aabb, Box: Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
         world.Entities.SetVelocity(aabbMover, new Velocity2D(200f, 0f));
 
         // Wrap shortest arc from +170deg to -170deg across PI boundary

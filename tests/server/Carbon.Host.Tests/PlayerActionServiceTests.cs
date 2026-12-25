@@ -36,6 +36,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Maps.Props.Growth;
@@ -149,10 +150,10 @@ public sealed class PlayerActionServiceTests
     public void UseSkill_StartsPerSkillCastLock_BlockingSkillChainingAndNormalAttacks()
     {
         Harness h = new();
-        h.Player.Progression.SetSkillRank(SkillCatalog.ShadowDashId, 1);
-        h.Player.Progression.SetSkillRank(SkillCatalog.ThunderstrikeId, 1);
-        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ShadowDashId);
-        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ThunderstrikeId);
+        h.Player.Progression.SetSkillRank(TestSkillIds.ShadowDashId, 1);
+        h.Player.Progression.SetSkillRank(TestSkillIds.ThunderstrikeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(TestSkillIds.ShadowDashId);
+        _ = h.Player.Progression.TryAutoAssignSkill(TestSkillIds.ThunderstrikeId);
         h.Host.RecomputeDerivedStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.RestoreStamina(999f);
@@ -160,13 +161,13 @@ public sealed class PlayerActionServiceTests
         Entity mob = h.SpawnMonster(health: 500f);
         h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
 
-        SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? thunderDef).Should().BeTrue();
-        SkillCatalog.Skills.TryGet(SkillCatalog.ShadowDashId, out SkillDefinition? dashDef).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.ThunderstrikeId, out SkillDefinition? thunderDef).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.ShadowDashId, out SkillDefinition? dashDef).Should().BeTrue();
         uint thunderLockTicks = (uint)MathF.Ceiling(thunderDef!.CastLockSeconds * 30f);
         uint dashLockTicks = (uint)MathF.Ceiling(dashDef!.CastLockSeconds * 30f);
 
         // Heavy skill (Thunderstrike, 1.00s cast lock = 30 ticks at 30 Hz) locks skill chaining and normal attacks.
-        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ThunderstrikeId);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ThunderstrikeId);
         h.Actions.Attack(h.Player);
         float manaAfterThunder = h.Player.CurrentMana;
 
@@ -174,10 +175,10 @@ public sealed class PlayerActionServiceTests
 
         // Advance 5 ticks (~0.17s) inside lock: ShadowDash must be blocked, and normal attack must be blocked.
         h.Tick += 5;
-        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ShadowDashId);
         h.Actions.Attack(h.Player);
         h.Player.CurrentMana.Should().Be(manaAfterThunder, "chaining a second skill during cast lock must be rejected");
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.ShadowDashId).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + TestSkillIds.ShadowDashId).Should().BeTrue();
 
         h.Player.PendingAttackAbility = 0;
         h.Actions.Attack(h.Player);
@@ -187,7 +188,7 @@ public sealed class PlayerActionServiceTests
         h.Tick += thunderLockTicks - 4;
         h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
 
-        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ShadowDashId);
         h.Actions.Attack(h.Player);
         h.Player.CurrentMana.Should().BeLessThan(manaAfterThunder, "second skill succeeds once cast lock expires");
         h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse("ShadowDash starts its shorter 0.45s cast lock");

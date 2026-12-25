@@ -67,7 +67,7 @@ public sealed class InventoryOrganisationTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         int maxLogs = s_rules.GetMaxStackSize(StarterGameCatalog.WoodLog);
         inv.SetSlot(9, new ItemSlot(StarterGameCatalog.WoodLog, 10));
-        inv.SetSlot(10, new ItemSlot(StarterGameCatalog.StoneChunk, 3));
+        inv.SetSlot(10, new ItemSlot(TestItemIds.StoneChunk, 3));
         inv.SetSlot(11, new ItemSlot(StarterGameCatalog.WoodLog, maxLogs - 2));
         inv.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 4, UpgradeLevel: 1));
         ItemSlot[] before = inv.Slots.ToArray();
@@ -88,22 +88,22 @@ public sealed class InventoryOrganisationTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodLog, 3));
         inv.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, 150f));
-        inv.SetSlot(9, new ItemSlot(StarterGameCatalog.StoneChunk, 7));
+        inv.SetSlot(9, new ItemSlot(TestItemIds.StoneChunk, 7));
         inv.SetSlot(11, new ItemSlot(StarterGameCatalog.WoodLog, 20));
         inv.SetSlot(14, new ItemSlot(StarterGameCatalog.IronSword, 1, 0, 200f));
         inv.SetSlot(17, new ItemSlot(StarterGameCatalog.WoodLog, 30));
-        inv.SetSlot(20, new ItemSlot(StarterGameCatalog.DemonCleaver, 1, 0, 300f));
+        inv.SetSlot(20, new ItemSlot(TestItemIds.DemonCleaver, 1, 0, 300f));
         inv.SetSlot(33, new ItemSlot(StarterGameCatalog.LeatherCap, 1, 0, 120f));
 
         PlayerInventoryLayout.TotalCapacity.Should().Be(42);
         bool changed = InventorySorting.SortBackpack(s_rules, inv);
 
         changed.Should().BeTrue();
-        inv.GetSlot(9).ItemId.Should().Be(StarterGameCatalog.DemonCleaver, "weapons sort first and the epic cleaver outranks the sword");
+        inv.GetSlot(9).ItemId.Should().Be(TestItemIds.DemonCleaver, "weapons sort first and the epic cleaver outranks the sword");
         inv.GetSlot(10).ItemId.Should().Be(StarterGameCatalog.IronSword);
         inv.GetSlot(11).ItemId.Should().Be(StarterGameCatalog.LeatherCap, "armor follows weapons");
         inv.GetSlot(12).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 50), "the two partial log stacks merged into one");
-        inv.GetSlot(13).ItemId.Should().Be(StarterGameCatalog.StoneChunk);
+        inv.GetSlot(13).ItemId.Should().Be(TestItemIds.StoneChunk);
         inv.GetSlot(14).IsEmpty.Should().BeTrue("empty slots go last");
         inv.GetSlot(0).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 3), "the hotbar is never sorted");
         inv.GetSlot(PlayerInventoryLayout.ChestSlot).ItemId.Should().Be(StarterGameCatalog.LeatherTunic, "equipment is never sorted");
@@ -120,7 +120,7 @@ public sealed class InventoryOrganisationTests
             new(StarterGameCatalog.IronSword, 1, 0, 200f, UpgradeLevel: 3),
             new(StarterGameCatalog.BerryHerb, 4, FreshnessSeconds: 90f),
             new(StarterGameCatalog.BerryHerb, 2, FreshnessSeconds: 30f),
-            new(StarterGameCatalog.ManaCrystal, 5),
+            new(TestItemIds.ManaCrystal, 5),
             new(StarterGameCatalog.WoodHammer, 1, 0, 120f),
         ];
 
@@ -145,7 +145,7 @@ public sealed class InventoryOrganisationTests
     {
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         _ = InventorySorting.SortBackpack(s_rules, inv);
-        inv.SetSlot(30, new ItemSlot(StarterGameCatalog.StoneChunk, 2));
+        inv.SetSlot(30, new ItemSlot(TestItemIds.StoneChunk, 2));
         inv.SetSlot(31, new ItemSlot(StarterGameCatalog.IronSword, 1, 0, 200f));
 
         AllocationWindow open = AllocationProbe.Start();
@@ -246,7 +246,7 @@ public sealed class InventoryOrganisationTests
     {
         InventoryContainer source = new(PlayerInventoryLayout.TotalCapacity);
         source.SetSlot(4, new ItemSlot(StarterGameCatalog.WoodLog, 12));
-        source.SetSlot(5, new ItemSlot(StarterGameCatalog.StoneChunk, 3));
+        source.SetSlot(5, new ItemSlot(TestItemIds.StoneChunk, 3));
         byte[] payload = InventoryBinaryCodec.Serialize(source);
 
         // Rewrite the second entry's slot index (offset 5 + 38) to 4, as a corrupt blob would.

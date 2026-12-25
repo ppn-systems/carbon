@@ -72,15 +72,6 @@ public sealed class StructureCatalog
         return Parse(reader.ReadToEnd());
     }
 
-    /// <summary>Loads a catalog from a JSON file.</summary>
-    /// <param name="path">Path to <c>structures.json</c>.</param>
-    /// <returns>The parsed catalog.</returns>
-    internal static StructureCatalog LoadFromFile(string path)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(path);
-        return Parse(File.ReadAllText(path));
-    }
-
     /// <summary>Parses a catalog from JSON text.</summary>
     /// <param name="json">The JSON document.</param>
     /// <returns>The parsed catalog.</returns>

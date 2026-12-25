@@ -32,4 +32,9 @@
         <!-- The world a test builds, shared by the Host and Desktop tests. -->
         <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestSkillIds.cs" Link="shared\TestSkillIds.cs" />
+        <Compile Include="..\..\shared\RectangleOverlap.cs" Link="shared\RectangleOverlap.cs" />
+    </ItemGroup>
 </Project>
