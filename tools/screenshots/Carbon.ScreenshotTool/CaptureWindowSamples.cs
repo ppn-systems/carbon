@@ -81,7 +81,7 @@ internal static class CaptureWindowSamples
                 state.ShowSkillMasterModal = true;
                 return true;
             default:
-                return false;
+                return CaptureCompletenessSamples.TryOpen(hud, world, modal);
         }
     }
 

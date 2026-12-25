@@ -130,6 +130,39 @@ public sealed class WorldMapWindowTests : IDisposable
         this.Explored.Pins.All.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(9002UL, "Aria")]
+    [InlineData(9001UL, "Bram")]
+    public void AChoice_BelongsToItsMap_AndAnotherMapsPinKeepsItsName(ulong seed, string character)
+    {
+        this.Explored.BindWorld(9001UL, "Aria");
+        MapPinEntry camp = this.Explored.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        this.Map.SelectPin(camp, focusNameEditor: true);
+        _ = this.Map.PinName.AppendChar('!');
+
+        this.Explored.BindWorld(seed, character);
+        MapPinEntry other = this.Explored.Pins.Add(5f, 5f, MapPinIconKind.Home, "Mine")!;
+        other.Id.Should().Be(camp.Id, "numbers start over on every map");
+
+        this.Map.SelectedPinId.Should().Be(0L);
+        this.Map.PinName.Text.Should().BeEmpty();
+        this.Map.IsEditingPinName.Should().BeFalse();
+        _hud.WorldMapWindow.ConfirmWorldMapPinName();
+        other.Name.Should().Be("Mine");
+    }
+
+    [Fact]
+    public void ANameBoxThatWasOnlyFilled_WritesNothing()
+    {
+        MapPinEntry pin = this.Explored.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        this.Map.SelectPin(pin, focusNameEditor: true);
+        _ = this.Explored.Pins.Rename(pin.Id, "Harbour");
+
+        _hud.WorldMapWindow.ConfirmWorldMapPinName();
+
+        pin.Name.Should().Be("Harbour");
+    }
+
     [Fact]
     public void ForgettingTheDeathMarker_AsksFirst()
     {

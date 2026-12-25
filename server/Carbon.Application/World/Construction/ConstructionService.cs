@@ -19,7 +19,6 @@ using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Application.World.Replication.Messages;
 
 namespace Carbon.Application.World.Construction;
 
@@ -39,10 +38,11 @@ internal sealed class ConstructionService
     private readonly float _tileSize;
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
-    private readonly HashSet<long> _dirtyChunks;
-    private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
+    private readonly ConstructionFeed _feed;
+    private readonly BuildOrders _orders;
+    private readonly BuildPauses _pauses;
     private readonly GroundDropSink _groundDrops;
-    private readonly Action<int, int, StructureTile> _onDoorChanged;
+    private readonly Action<int, int> _onDoorChanged;
     private Action<int, int>? _onStructureRemoved;
     private Action<int, int, StructureKind>? _onStructureCompleted;
 
@@ -67,9 +67,16 @@ internal sealed class ConstructionService
         _tileSize = tileSize;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-        _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
-        _appendTileRecipients = appendTileRecipients ?? throw new ArgumentNullException(nameof(appendTileRecipients));
         _groundDrops = new GroundDropSink(this, spawnGroundLoot ?? throw new ArgumentNullException(nameof(spawnGroundLoot)));
+        _feed = new ConstructionFeed(
+            _building,
+            _chunkWorld,
+            _outbound,
+            dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks)),
+            appendTileRecipients ?? throw new ArgumentNullException(nameof(appendTileRecipients)),
+            (x, y, width, height) => this.FootprintChanged?.Invoke(x, y, width, height));
+        _orders = new BuildOrders(_building, _feed);
+        _pauses = new BuildPauses(_outbound);
         _onDoorChanged = this.HandleAutoDoorChanged;
     }
 
@@ -87,6 +94,9 @@ internal sealed class ConstructionService
 
     /// <summary>Gets the structure definitions used by the server.</summary>
     public StructureCatalog Catalog => _building.Catalog;
+
+    /// <summary>Gets the grid of standing structures.</summary>
+    public BuildingGrid Buildings => _chunkWorld.Buildings;
 
     /// <summary>Gets the shared build and door permission table.</summary>
     public BuildPermissionTable Permissions => _permissions;
@@ -172,11 +182,11 @@ internal sealed class ConstructionService
         _ = _building.DeliverMaterials(actor, CreativeMaterialSource.Instance, placed.AnchorX, placed.AnchorY);
         BuildMutationOutcome completed = _building.ApplyConstructionWork(actor, placed.AnchorX, placed.AnchorY, 999999f);
         BuildMutationOutcome finalResult = completed.IsSuccess ? completed : placed;
-        this.MarkFootprintDirty(finalResult);
-        this.QueueFootprintStructureChanges(finalResult);
+        _feed.MarkFootprintDirty(finalResult);
+        _feed.StructureChanges(finalResult);
         if (completed.Stage == ConstructionStage.Complete)
         {
-            this.QueueConstructionChange(finalResult.AnchorX, finalResult.AnchorY, type, rotation, ConstructionStage.Removed, finalResult.Width, finalResult.Height, 1f, isDeconstruction: false);
+            _feed.Change(finalResult.AnchorX, finalResult.AnchorY, type, rotation, ConstructionStage.Removed, finalResult.Width, finalResult.Height, 1f, isDeconstruction: false);
             _onStructureCompleted?.Invoke(finalResult.AnchorX, finalResult.AnchorY, type);
         }
 
@@ -198,11 +208,8 @@ internal sealed class ConstructionService
             result = _building.CancelBlueprint(actor, tileX, tileY, CreativeMaterialSource.Instance);
             if (result.IsSuccess)
             {
-                this.QueueConstructionChange(anchorX, anchorY, siteType, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: false);
-                if (job.IsConstructing(anchorX, anchorY))
-                {
-                    job.Kind = BuildJobKind.None;
-                }
+                _feed.Change(anchorX, anchorY, siteType, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: false);
+                _orders.Drop(job, anchorX, anchorY);
             }
         }
         else
@@ -210,28 +217,38 @@ internal sealed class ConstructionService
             result = _building.ApplyDeconstructionWork(actor, tileX, tileY, 999999f, CreativeMaterialSource.Instance);
             if (result.IsSuccess)
             {
-                this.QueueFootprintStructureChanges(result);
+                _feed.StructureChanges(result);
                 if (result.Stage == ConstructionStage.Removed)
                 {
                     this.NotifyFootprintRemoved(in result);
                 }
 
-                if (job.Kind != BuildJobKind.None && job.TileX == result.AnchorX && job.TileY == result.AnchorY)
-                {
-                    job.Kind = BuildJobKind.None;
-                }
+                _orders.Drop(job, result.AnchorX, result.AnchorY);
             }
         }
 
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
+            _feed.MarkFootprintDirty(result);
         }
 
         return result;
     }
 
-    /// <summary>Places a blueprint, makes it the builder's job (or queues it behind an active build job) and delivers carried materials.</summary>
+    /// <summary>
+    /// Gets whether the tile holds an open frame of this kind, built from its own kit, that the actor may work on: taking
+    /// it up asks for no tool, for the kit may lie in the frame already.
+    /// </summary>
+    public bool CanTakeUpByHand(in BuildActor actor, int tileX, int tileY, StructureKind type) =>
+        _building.FindFrame(actor, tileX, tileY, type).IsSuccess &&
+        _building.Catalog.TryGet(type, out StructureDefinition definition) &&
+        _tables.ItemRules.IsBuiltFromItsKit(type, definition.Cost);
+
+    /// <summary>
+    /// Places a blueprint and delivers what is carried, or takes up the work on an open frame of the same piece. It is the
+    /// builder's work at once, or, as a further frame of one drag (<paramref name="batchPosition"/> above 0), the next but
+    /// <paramref name="batchPosition"/> - 1. <paramref name="heldBack"/> says that there was no room for the order.
+    /// </summary>
     public BuildMutationOutcome PlaceBlueprint(
         in BuildActor actor,
         BuildJob job,
@@ -240,48 +257,75 @@ internal sealed class ConstructionService
         int tileY,
         StructureKind type,
         StructureRotation rotation,
-        bool queueBehindActiveJob = false)
+        int batchPosition,
+        out bool heldBack)
     {
+        heldBack = false;
         if (this.IsLockedFootprint(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
         }
 
-        if (FarmingRules.IsFarmStructure(type) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        BuildMutationOutcome placed = _building.FindFrame(actor, tileX, tileY, type);
+        bool resumes = placed.IsSuccess;
+        if (!resumes && FarmingRules.IsFarmStructure(type) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(refused);
         }
 
-        BuildMutationOutcome placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
-        if (!placed.IsSuccess)
+        int anchorX = resumes ? placed.AnchorX : tileX;
+        int anchorY = resumes ? placed.AnchorY : tileY;
+        if (batchPosition == 0 ? !_orders.Fits(job, anchorX, anchorY) : !BuildOrders.FitsBehind(job, anchorX, anchorY))
         {
-            return placed;
+            heldBack = true;
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByConstructionSite);
         }
 
-        if (queueBehindActiveJob && job.Kind == BuildJobKind.Construct)
+        if (!resumes)
         {
-            job.EnqueuePendingSite(placed.AnchorX, placed.AnchorY);
-        }
-        else
-        {
-            this.StartJob(job, BuildJobKind.Construct, placed.AnchorX, placed.AnchorY);
+            placed = _building.PlaceBlueprint(actor, tileX, tileY, type, rotation);
+            if (!placed.IsSuccess)
+            {
+                return placed;
+            }
+
+            // A new frame: what was told of one that stood here says nothing about it.
+            job.Told.Forget(placed.AnchorX, placed.AnchorY);
         }
 
         BuildMutationOutcome delivered = _building.DeliverMaterials(actor, materials, placed.AnchorX, placed.AnchorY);
-        this.MarkFootprintDirty(placed);
+        if (!resumes && FrameLimit.IsOneTooMany(_building.Ledger, placed.AnchorX, placed.AnchorY))
+        {
+            _building.Withdraw(placed.AnchorX, placed.AnchorY);
+            heldBack = true;
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+        }
+
+        if (batchPosition == 0)
+        {
+            _orders.Take(job, BuildJobKind.Construct, placed.AnchorX, placed.AnchorY);
+        }
+        else
+        {
+            BuildOrders.QueueBehind(job, batchPosition - 1, placed.AnchorX, placed.AnchorY);
+        }
+
+        _feed.MarkFootprintDirty(placed);
         if (job.IsConstructing(placed.AnchorX, placed.AnchorY))
         {
-            this.PushSiteProgress(job, placed.AnchorX, placed.AnchorY, force: true);
+            _feed.SiteProgress(job, placed.AnchorX, placed.AnchorY, force: true);
         }
-        else if (_building.Ledger.TryGetSiteAt(placed.AnchorX, placed.AnchorY, out int ax, out int ay, out ConstructionSite site) &&
-                 _building.Catalog.TryGet(site.Type, out StructureDefinition def))
+        else
         {
-            float progress = def.WorkAmount > 0f ? site.WorkDone / def.WorkAmount : 0f;
-            this.QueueConstructionChange(ax, ay, site.Type, site.Rotation, site.Stage, site.Width, site.Height, progress, isDeconstruction: false);
+            _feed.SiteState(placed.AnchorX, placed.AnchorY);
         }
 
         return delivered.IsSuccess ? delivered : placed;
     }
+
+    /// <summary>Tells a builder that an order nobody waits for was refused.</summary>
+    public void Refuse(ulong connectionId, BuildOutcomeCode code) =>
+        _pauses.Refuse(connectionId, BuildMutationOutcome.Fail(code).ToOpStatus());
 
     /// <summary>
     /// Cancels the blueprint under the tile (refunding delivered materials), or starts deconstructing the structure there
@@ -301,12 +345,13 @@ internal sealed class ConstructionService
             result = _building.CancelBlueprint(actor, tileX, tileY, materials);
             if (result.IsSuccess)
             {
-                this.QueueConstructionChange(anchorX, anchorY, siteType, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: false);
-                if (job.IsConstructing(anchorX, anchorY))
-                {
-                    job.Kind = BuildJobKind.None;
-                }
+                _feed.Change(anchorX, anchorY, siteType, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: false);
+                _orders.Drop(job, anchorX, anchorY);
             }
+        }
+        else if (!_orders.Fits(job, tileX, tileY))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByConstructionSite);
         }
         else
         {
@@ -314,19 +359,20 @@ internal sealed class ConstructionService
             result = _building.ApplyDeconstructionWork(actor, tileX, tileY, firstTickWork, materials);
             if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
             {
-                this.QueueFootprintStructureChanges(result);
+                _feed.StructureChanges(result);
                 this.NotifyFootprintRemoved(in result);
+                _orders.Drop(job, result.AnchorX, result.AnchorY);
             }
             else if (result.IsSuccess)
             {
-                this.StartJob(job, BuildJobKind.Deconstruct, result.AnchorX, result.AnchorY);
-                this.PushDeconstructionProgress(job, in result, type);
+                _orders.Take(job, BuildJobKind.Deconstruct, result.AnchorX, result.AnchorY);
+                _feed.DeconstructionProgress(job, in result, type);
             }
         }
 
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
+            _feed.MarkFootprintDirty(result);
         }
 
         return result;
@@ -342,18 +388,23 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
         }
 
+        if (!_orders.Fits(job, tileX, tileY))
+        {
+            return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByConstructionSite);
+        }
+
         BuildMutationOutcome result = _building.ApplyRepairWork(actor, tileX, tileY, firstTickWork);
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result);
             if (result.Progress < 1f)
             {
-                this.StartJob(job, BuildJobKind.Repair, result.AnchorX, result.AnchorY);
+                _orders.Take(job, BuildJobKind.Repair, result.AnchorX, result.AnchorY);
             }
             else if (job.Kind == BuildJobKind.Repair && job.TileX == result.AnchorX && job.TileY == result.AnchorY)
             {
-                job.Kind = BuildJobKind.None;
+                _orders.Next(job);
             }
         }
 
@@ -381,13 +432,10 @@ internal sealed class ConstructionService
         BuildMutationOutcome result = _building.TryUninstallStructure(actor, tileX, tileY, materials, out uninstalledType);
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result);
             this.NotifyFootprintRemoved(in result);
-            if (job.Kind != BuildJobKind.None && job.TileX == result.AnchorX && job.TileY == result.AnchorY)
-            {
-                job.Kind = BuildJobKind.None;
-            }
+            _orders.Drop(job, result.AnchorX, result.AnchorY);
         }
 
         return result;
@@ -403,7 +451,7 @@ internal sealed class ConstructionService
     /// <summary>Marks or clears an open-sky no-roof zone at the tile after ownership verification (ADR-046).</summary>
     public BuildOutcomeCode SetNoRoof(in BuildActor actor, int tileX, int tileY, bool noRoof)
     {
-        BuildOutcomeCode right = _building.JudgeStructure(actor, tileX, tileY);
+        BuildOutcomeCode right = _building.JudgeRoofMark(actor, tileX, tileY);
         if (right != BuildOutcomeCode.Ok)
         {
             return right;
@@ -411,8 +459,8 @@ internal sealed class ConstructionService
 
         if (_chunkWorld.Buildings.SetNoRoof(tileX, tileY, noRoof))
         {
-            _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
-            this.FootprintChanged?.Invoke(tileX, tileY, 1, 1);
+            _feed.MarkFootprintDirty(new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, tileX, tileY, 1, 1, 1f));
+            _feed.Tile(tileX, tileY);
         }
 
         return BuildOutcomeCode.Ok;
@@ -439,11 +487,11 @@ internal sealed class ConstructionService
         this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result, isDamaged: true);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result, isDamaged: true);
             if (result.Stage == ConstructionStage.Removed)
             {
-                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+                _feed.Change(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
                 this.NotifyFootprintRemoved(in result);
             }
         }
@@ -479,9 +527,9 @@ internal sealed class ConstructionService
     /// Advances one player's construction, deconstruction, or repair job by <paramref name="work"/>; returns whether
     /// the work was applied (a paused or failed job does no work).
     /// </summary>
-    public bool StepJob(BuildJob job, in BuildActor actor, IMaterialSource materials, float work) => job.Kind switch
+    public bool StepJob(BuildJob job, in BuildActor actor, IMaterialSource materials, float work, ulong connectionId) => job.Kind switch
     {
-        BuildJobKind.Construct => this.AdvanceConstruction(job, actor, materials, job.TileX, job.TileY, work),
+        BuildJobKind.Construct => this.AdvanceConstruction(job, actor, materials, job.TileX, job.TileY, work, connectionId),
         BuildJobKind.Deconstruct => this.AdvanceDeconstruction(job, actor, materials, job.TileX, job.TileY, work),
         BuildJobKind.Repair => this.AdvanceRepair(job, actor, job.TileX, job.TileY, work),
         BuildJobKind.None => false,
@@ -513,12 +561,12 @@ internal sealed class ConstructionService
         this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result, isDamaged: true);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result, isDamaged: true);
             if (result.Stage == ConstructionStage.Removed)
             {
                 // Clears a deconstruction bar that may be showing on the destroyed structure.
-                this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
+                _feed.Change(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 0f, isDeconstruction: true);
                 this.NotifyFootprintRemoved(in result);
             }
         }
@@ -534,31 +582,24 @@ internal sealed class ConstructionService
 
     internal static ulong OwnerIdOf(Guid characterId) => StructureOwners.OwnerIdOf(characterId);
 
-    /// <summary>
-    /// A paused job resumes on its own: the builder walked away, still lacks materials, lacks a tool, or someone
-    /// stands in the frame.
-    /// </summary>
-    private static bool IsPausedJob(BuildOutcomeCode code) =>
-        code is BuildOutcomeCode.OutOfReach or BuildOutcomeCode.MaterialsNotDelivered or
-            BuildOutcomeCode.ToolTierTooLow or BuildOutcomeCode.BlockedByEntity;
+    // A kit goes up by hand: a frame that costs nothing but its own kit asks for no tool.
+    private BuildActor Equipped(in BuildActor actor, ConstructionSite site) =>
+        _building.Catalog.TryGet(site.Type, out StructureDefinition definition) &&
+        _tables.ItemRules.IsBuiltFromItsKit(site.Type, definition.Cost)
+            ? actor with { ToolTier = byte.MaxValue }
+            : actor;
 
-    /// <summary>Replaces the build job. A deconstruction that is abandoned clears its progress bar on clients.</summary>
-    private void StartJob(BuildJob job, BuildJobKind kind, int anchorX, int anchorY)
+    // What lies on a site for an item its piece no longer costs is laid beside it, where the one at work can take it.
+    private void Settle(in BuildActor actor, int anchorX, int anchorY)
     {
-        if (job.Kind == BuildJobKind.Deconstruct &&
-            (kind != BuildJobKind.Deconstruct || job.TileX != anchorX || job.TileY != anchorY))
+        _groundDrops.Position = new Vector2((anchorX + 0.5f) * _tileSize, (anchorY + 0.5f) * _tileSize);
+        if (_building.SettleSite(actor, anchorX, anchorY, _groundDrops))
         {
-            this.QueueConstructionChange(job.TileX, job.TileY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+            _feed.MarkTileDirty(anchorX, anchorY);
         }
-
-        job.Kind = kind;
-        job.TileX = anchorX;
-        job.TileY = anchorY;
-        job.LastPushedBucket = -1;
-        job.LastPushedStage = ConstructionStage.None;
     }
 
-    private bool AdvanceConstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)
+    private bool AdvanceConstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work, ulong connectionId)
     {
         // A replacement ordered before the battle waits while its old structure lies broken (ADR-096 D4).
         if (this.Grounds?.IsLocked(jx, jy) == true)
@@ -566,57 +607,54 @@ internal sealed class ConstructionService
             return false;
         }
 
-        if (_building.Ledger.TryGetSiteAt(jx, jy, out _, out _, out ConstructionSite site) && site.Stage == ConstructionStage.Blueprint)
+        BuildActor builder = actor;
+        if (_building.Ledger.TryGetSiteAt(jx, jy, out _, out _, out ConstructionSite site))
+        {
+            builder = this.Equipped(in actor, site);
+        }
+
+        this.Settle(in actor, jx, jy);
+        if (site is { Stage: ConstructionStage.Blueprint })
         {
             BuildMutationOutcome delivered = _building.DeliverMaterials(actor, materials, jx, jy);
             if (delivered.IsSuccess)
             {
-                this.MarkFootprintDirty(delivered);
+                _feed.MarkFootprintDirty(delivered);
             }
         }
 
-        BuildMutationOutcome result = _building.ApplyConstructionWork(actor, jx, jy, work, materials);
+        BuildMutationOutcome result = _building.ApplyConstructionWork(builder, jx, jy, work, materials);
         if (result.IsSuccess && result.Stage == ConstructionStage.Complete)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
-            this.QueueConstructionChange(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: false);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result);
+            _feed.Change(result.AnchorX, result.AnchorY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: false);
             if (_chunkWorld.Buildings.TryGetStructure(result.AnchorX, result.AnchorY, out StructureTile built))
             {
                 _onStructureCompleted?.Invoke(result.AnchorX, result.AnchorY, built.Type);
             }
 
-            this.AdvanceToNextQueuedSite(job);
+            _orders.Next(job);
             return true;
         }
 
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
+            _feed.MarkFootprintDirty(result);
+            job.Told.Forget(jx, jy);
         }
-        else if (!IsPausedJob(result.Code))
+        else if (!BuildPauses.Holds(result.Code))
         {
-            this.AdvanceToNextQueuedSite(job);
+            _orders.Next(job);
             return false;
         }
-
-        this.PushSiteProgress(job, jx, jy, force: false);
-        return result.IsSuccess;
-    }
-
-    private void AdvanceToNextQueuedSite(BuildJob job)
-    {
-        while (job.TryDequeuePendingSite(out int nextX, out int nextY))
+        else
         {
-            if (_building.Ledger.TryGetSiteAt(nextX, nextY, out int ax, out int ay, out _))
-            {
-                this.StartJob(job, BuildJobKind.Construct, ax, ay);
-                this.PushSiteProgress(job, ax, ay, force: true);
-                return;
-            }
+            _pauses.Note(job, connectionId, result.Code);
         }
 
-        job.Kind = BuildJobKind.None;
+        _feed.SiteProgress(job, jx, jy, force: false);
+        return result.IsSuccess;
     }
 
     private bool AdvanceDeconstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)
@@ -625,22 +663,22 @@ internal sealed class ConstructionService
         BuildMutationOutcome result = _building.ApplyDeconstructionWork(actor, jx, jy, work, materials);
         if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
-            this.QueueConstructionChange(result.AnchorX, result.AnchorY, type, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: true);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result);
+            _feed.Change(result.AnchorX, result.AnchorY, type, StructureRotation.North, ConstructionStage.Removed, result.Width, result.Height, 1f, isDeconstruction: true);
             this.NotifyFootprintRemoved(in result);
-            job.Kind = BuildJobKind.None;
+            _orders.Next(job);
             return true;
         }
 
         if (result.IsSuccess)
         {
-            this.PushDeconstructionProgress(job, in result, type);
+            _feed.DeconstructionProgress(job, in result, type);
         }
-        else if (!IsPausedJob(result.Code))
+        else if (!BuildPauses.Holds(result.Code))
         {
-            this.QueueConstructionChange(jx, jy, type, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
-            job.Kind = BuildJobKind.None;
+            _feed.Change(jx, jy, type, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+            _orders.Next(job);
         }
 
         return result.IsSuccess;
@@ -651,19 +689,19 @@ internal sealed class ConstructionService
         BuildMutationOutcome result = _building.ApplyRepairWork(actor, jx, jy, work);
         if (result.IsSuccess)
         {
-            this.MarkFootprintDirty(result);
-            this.QueueFootprintStructureChanges(result);
+            _feed.MarkFootprintDirty(result);
+            _feed.StructureChanges(result);
             if (result.Progress >= 1f)
             {
-                job.Kind = BuildJobKind.None;
+                _orders.Next(job);
             }
 
             return true;
         }
 
-        if (!IsPausedJob(result.Code))
+        if (!BuildPauses.Holds(result.Code))
         {
-            job.Kind = BuildJobKind.None;
+            _orders.Next(job);
         }
 
         return false;
@@ -678,8 +716,8 @@ internal sealed class ConstructionService
         }
 
         BuildMutationOutcome restored = new(BuildOutcomeCode.Ok, ConstructionStage.Complete, anchorX, anchorY, ruin.Width, ruin.Height, 1f);
-        this.MarkFootprintDirty(in restored);
-        this.QueueFootprintStructureChanges(in restored);
+        _feed.MarkFootprintDirty(in restored);
+        _feed.StructureChanges(in restored);
         _onStructureCompleted?.Invoke(anchorX, anchorY, ruin.Type);
         return true;
     }
@@ -754,89 +792,10 @@ internal sealed class ConstructionService
         }
     }
 
-    private void HandleAutoDoorChanged(int tileX, int tileY, StructureTile updated)
+    private void HandleAutoDoorChanged(int tileX, int tileY)
     {
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
-        (int offset, int count) = _appendTileRecipients(tileX, tileY);
-        if (count == 0)
-        {
-            return;
-        }
-
-        _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(
-            offset,
-            count,
-            tileX,
-            tileY,
-            (byte)updated.Type,
-            (byte)updated.DoorState));
-    }
-
-    /// <summary>Pushes the site's stage and progress when the stage changed or progress crossed a 10% step.</summary>
-    private void PushSiteProgress(BuildJob job, int tileX, int tileY, bool force)
-    {
-        if (!_building.Ledger.TryGetSiteAt(tileX, tileY, out int ax, out int ay, out ConstructionSite site) ||
-            !_building.Catalog.TryGet(site.Type, out StructureDefinition definition))
-        {
-            return;
-        }
-
-        float progress = definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
-        int bucket = (int)(progress * 10f);
-        if (!force && bucket == job.LastPushedBucket && site.Stage == job.LastPushedStage)
-        {
-            return;
-        }
-
-        job.LastPushedBucket = bucket;
-        job.LastPushedStage = site.Stage;
-        this.QueueConstructionChange(ax, ay, site.Type, site.Rotation, site.Stage, site.Width, site.Height, progress, isDeconstruction: false);
-    }
-
-    private void PushDeconstructionProgress(BuildJob job, in BuildMutationOutcome result, StructureKind type)
-    {
-        int bucket = (int)(result.Progress * 10f);
-        if (bucket == job.LastPushedBucket && job.LastPushedStage == ConstructionStage.Complete)
-        {
-            return;
-        }
-
-        job.LastPushedBucket = bucket;
-        job.LastPushedStage = ConstructionStage.Complete;
-        StructureRotation rotation = _building.Ledger.TryGetRecord(result.AnchorX, result.AnchorY, out StructureRecord record)
-            ? record.Rotation
-            : StructureRotation.North;
-        this.QueueConstructionChange(result.AnchorX, result.AnchorY, type, rotation, ConstructionStage.Complete, result.Width, result.Height, result.Progress, isDeconstruction: true);
-    }
-
-    private void QueueConstructionChange(
-        int anchorX,
-        int anchorY,
-        StructureKind type,
-        StructureRotation rotation,
-        ConstructionStage stage,
-        int width,
-        int height,
-        float progress,
-        bool isDeconstruction)
-    {
-        (int offset, int count) = _appendTileRecipients(anchorX, anchorY);
-        if (count == 0)
-        {
-            return;
-        }
-
-        _outbound.Pending.ConstructionChanges.Add(new OutboundConstructionChange(
-            offset,
-            count,
-            anchorX,
-            anchorY,
-            (byte)type,
-            (byte)rotation,
-            (byte)stage,
-            (byte)(Math.Clamp(width, 1, 15) | (Math.Clamp(height, 1, 15) << 4)),
-            Math.Clamp(progress, 0f, 1f),
-            isDeconstruction));
+        _feed.MarkTileDirty(tileX, tileY);
+        _feed.Tile(tileX, tileY);
     }
 
     private void NotifyFootprintRemoved(in BuildMutationOutcome result)
@@ -853,50 +812,6 @@ internal sealed class ConstructionService
             for (int dx = 0; dx < width; dx++)
             {
                 callback(result.AnchorX + dx, result.AnchorY + dy);
-            }
-        }
-    }
-
-    private void MarkFootprintDirty(in BuildMutationOutcome result)
-    {
-        int width = Math.Max(1, result.Width);
-        int height = Math.Max(1, result.Height);
-        int lastChunkX = Chunk2D.ToChunkCoord(result.AnchorX + width - 1);
-        int lastChunkY = Chunk2D.ToChunkCoord(result.AnchorY + height - 1);
-        for (int chunkY = Chunk2D.ToChunkCoord(result.AnchorY); chunkY <= lastChunkY; chunkY++)
-        {
-            for (int chunkX = Chunk2D.ToChunkCoord(result.AnchorX); chunkX <= lastChunkX; chunkX++)
-            {
-                _ = _dirtyChunks.Add(Chunk2D.PackKey(chunkX, chunkY));
-            }
-        }
-
-        this.FootprintChanged?.Invoke(result.AnchorX, result.AnchorY, result.Width, result.Height);
-    }
-
-    private void QueueFootprintStructureChanges(in BuildMutationOutcome result, bool isDamaged = false)
-    {
-        for (int dy = 0; dy < result.Height; dy++)
-        {
-            for (int dx = 0; dx < result.Width; dx++)
-            {
-                int tx = result.AnchorX + dx;
-                int ty = result.AnchorY + dy;
-                (int offset, int count) = _appendTileRecipients(tx, ty);
-                if (count == 0)
-                {
-                    continue;
-                }
-
-                StructureTile tile = _chunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile current) ? current : StructureTile.Empty;
-                _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(
-                    offset,
-                    count,
-                    tx,
-                    ty,
-                    (byte)tile.Type,
-                    (byte)tile.DoorState,
-                    isDamaged));
             }
         }
     }

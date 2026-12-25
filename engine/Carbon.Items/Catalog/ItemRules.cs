@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Data.Registry;
 using Carbon.Items.Containers;
@@ -196,6 +198,20 @@ public sealed class ItemRules
         this.Items.TryGet(slots[selectedSlot].ItemId, out ItemArchetype? held) &&
         held.Category == ItemCategory.Placeable &&
         held.PlaceableStructureType == (byte)kind;
+
+    /// <summary>
+    /// Returns whether a structure costs nothing but the kit that builds it, as a festival decoration does: putting such a
+    /// kit up asks for no tool.
+    /// </summary>
+    public bool IsBuiltFromItsKit(StructureKind kind, IReadOnlyList<MaterialCost> cost)
+    {
+        ArgumentNullException.ThrowIfNull(cost);
+        return cost.Count == 1 &&
+            this.ItemCatalog.TryGetByCode(cost[0].ItemId, out ItemCatalogEntry? entry) &&
+            this.Items.TryGet(entry.Id, out ItemArchetype? kit) &&
+            kit.Category == ItemCategory.Placeable &&
+            kit.PlaceableStructureType == (byte)kind;
+    }
 
     /// <summary>
     /// Returns whether a player may place a structure: a creative player always, the kit in the hand is its own tool, and

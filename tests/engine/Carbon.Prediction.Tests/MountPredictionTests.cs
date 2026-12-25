@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -46,15 +46,10 @@ public sealed class MountPredictionTests
     public void SetUnsaddled_AllocatesNothing()
     {
         PredictionReconciler reconciler = Recorded();
-        reconciler.SetUnsaddled(false);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++)
-        {
-            reconciler.SetUnsaddled((i & 1) == 0);
-        }
+        AllocationResult window = AllocationProbe.Measure(1000, warmupIterations: 1000, i => reconciler.SetUnsaddled((i & 1) == 0));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     private static PredictionReconciler Recorded()

@@ -423,10 +423,11 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         byte structureType = pkt.StructureType;
         byte doorState = pkt.DoorState;
         bool isDamaged = pkt.IsDamaged;
-        _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
+        bool noRoof = pkt.NoRoof;
+        _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof));
     }
 
-    public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
+    public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
         lock (_world.Gate)
         {
@@ -441,7 +442,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             double now = NowSeconds();
             bool answersBlow = _avatar.TryAnswerSwing(tileX, tileY, _world.ChunkWorld.TileSize, now);
             _mapMutations.ApplyStructureChanged(
-                _world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged, answersBlow ? now : null);
+                _world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged, answersBlow ? now : null, noRoof);
             if (before != structureType)
             {
                 _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));

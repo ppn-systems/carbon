@@ -55,14 +55,18 @@ internal sealed class HouseWorld
     }
 
     /// <summary>Enters a character on a tile of the patch with <paramref name="held"/> in the selected slot.</summary>
-    public (ulong Connection, Guid Character) Enter(int dx, int dy, string? held = null, bool creative = false)
+    public (ulong Connection, Guid Character) Enter(int dx, int dy, string? held = null, bool creative = false) =>
+        this.EnterWith(dx, dy, creative, held is null ? [] : [(held, 1)]);
+
+    /// <summary>Enters a character on a tile of the patch carrying <paramref name="stock"/>, the first of it in the hand.</summary>
+    public (ulong Connection, Guid Character) EnterWith(int dx, int dy, bool creative, params (string Code, int Quantity)[] stock)
     {
         ulong connection = ++_nextConnection;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-        if (held is not null)
+        for (int slot = 0; slot < stock.Length; slot++)
         {
-            this.World.ItemRules.ItemCatalog.TryGetByCode(held, out ItemCatalogEntry? item).Should().BeTrue($"'{held}' is an item");
-            bag.SetSlot(0, new ItemSlot(item!.Id, 1));
+            this.World.ItemRules.ItemCatalog.TryGetByCode(stock[slot].Code, out ItemCatalogEntry? item).Should().BeTrue($"'{stock[slot].Code}' is an item");
+            bag.SetSlot(slot, new ItemSlot(item!.Id, stock[slot].Quantity));
         }
 
         Vector2 at = this.Centre(dx, dy);
@@ -106,6 +110,20 @@ internal sealed class HouseWorld
         this.World.Chunks.Construction.TryGetRecord(this.Left + dx, this.Top + dy, out StructureRecord record).Should().BeTrue();
         return record;
     }
+
+    /// <summary>Lets <paramref name="seconds"/> of the world pass.</summary>
+    public void Pass(int seconds)
+    {
+        for (int tick = 0; tick < TestWorld.TickRate * seconds; tick++)
+        {
+            this.World.StepFixedTick();
+        }
+    }
+
+    /// <summary>Gets whether a frame still stands open on the tile.</summary>
+    public bool IsFrame(int dx, int dy) => this.World.Chunks.Construction.TryGetSiteAt(this.Left + dx, this.Top + dy, out _, out _, out _);
+
+    public bool IsBuilt(int dx, int dy, StructureKind type) => !this.IsFrame(dx, dy) && this.At(dx, dy) is { } tile && tile.Type == type;
 
     public bool IsWhole(int dx, int dy) => this.At(dx, dy) is { } tile && tile.CurrentDurability >= tile.MaxDurability;
 

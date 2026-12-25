@@ -26,6 +26,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -259,7 +260,7 @@ public sealed class PropFallTests
         }
 
         // Once through to warm up, then the same eight again.
-        long before = 0L;
+        AllocationResult measured = default;
         for (int round = 0; round < 2; round++)
         {
             for (int i = 0; i < FallingProps.Capacity; i++)
@@ -267,14 +268,16 @@ public sealed class PropFallTests
                 scene.Fell(TreeGrowthStage.Mature, dx: i);
             }
 
-            before = GC.GetAllocatedBytesForCurrentThread();
+            AllocationWindow window = AllocationProbe.Start();
             for (int i = 0; i < 600; i++)
             {
                 Frame();
             }
+
+            measured = window.Stop(600);
         }
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        measured.Bytes.Should().Be(0L, measured.ToString());
     }
 
     [Fact]

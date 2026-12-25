@@ -123,6 +123,11 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
             SellPrices = stock.SellPrices.ToArray(),
         }));
 
+    public List<(ulong ConnectionId, ushort RequestOpCode, OpStatus Status)> ActionRefusals { get; } = [];
+
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) =>
+        this.ActionRefusals.Add((connectionId, requestOpCode, status));
+
     public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
@@ -163,8 +168,12 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
             this.LastPositions[entry.NetworkId] = new Vector2(entry.PositionX, entry.PositionY);
             this.DeltaEntityIds.Add((connectionId, entry.NetworkId));
             this.LastHealth[entry.NetworkId] = entry.CurrentHealth;
+            this.LastVisualEffects[entry.NetworkId] = entry.VisualEffects;
         }
     }
+
+    /// <summary>Gets the visual effects of the last delta of each entity.</summary>
+    public Dictionary<ulong, ushort> LastVisualEffects { get; } = [];
 
     public Dictionary<ulong, float> LastHealth { get; } = [];
 
@@ -185,11 +194,18 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
         this.StaminaStatuses.Add((connectionId, exhausted, refusalCount));
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    public List<(int X, int Y, bool NoRoof, ulong[] Recipients)> RoofMarkChanges { get; } = [];
+
+    public List<(ulong ConnectionId, OpStatus Status)> BuildRefusals { get; } = [];
+
+    public void SendBuildRefusal(ulong connectionId, OpStatus status) => this.BuildRefusals.Add((connectionId, status));
+
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
         this.StructureChanges.Add((tileX, tileY, structureType, doorState));
         this.StructureChangeRecipients.Add(recipientConnectionIds.ToArray());
         this.StructureDamageChanges.Add((tileX, tileY, structureType, doorState, isDamaged));
+        this.RoofMarkChanges.Add((tileX, tileY, noRoof, recipientConnectionIds.ToArray()));
     }
 
     public List<(int TileX, int TileY, byte StructureType, byte DoorState, bool IsDamaged)> StructureDamageChanges { get; } = [];

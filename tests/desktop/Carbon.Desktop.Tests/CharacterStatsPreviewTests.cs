@@ -1,15 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.IO;
+using System.Text;
+using System.Text.Json.Nodes;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 using Carbon.Progression.Config;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -121,6 +126,43 @@ public sealed class CharacterStatsPreviewTests
         synced.Apply(Catalog("{\"maxLevel\": 1}"u8.ToArray())).Should().BeFalse();
         synced.Apply(new ConfigCatalog(9, [])).Should().BeFalse();
         synced.Current.Should().BeSameAs(good);
+    }
+
+    [Fact]
+    public void Sheet_OfAHeroOfAModsRace_ShowsThatRacesNumbers()
+    {
+        const ushort Drake = 40;
+        JsonNode races = JsonNode.Parse(TestRaces.ShippedJson())!;
+        JsonNode drake = races["races"]![0]!.DeepClone();
+        drake["id"] = Drake;
+        drake["code"] = "drake";
+        drake["statModifiers"] = new JsonObject { ["maxHealth"] = 250 };
+        races["races"]!.AsArray().Add(drake);
+        SyncedRaceCatalog synced = TestRaces.Synced(Encoding.UTF8.GetBytes(races.ToJsonString()));
+        synced.Current!.FindRace(Drake).Should().NotBeNull();
+
+        float human = MaxHealthOnSheet(synced, 1);
+        float ofTheMod = MaxHealthOnSheet(synced, Drake);
+
+        ofTheMod.Should().BeApproximately(human + 250f, 0.5f);
+    }
+
+    private static float MaxHealthOnSheet(SyncedRaceCatalog races, ushort raceId)
+    {
+        SubstituteWorldSession world = new();
+        try
+        {
+            world.Inner.Races.Returns(races);
+            world.Inner.LocalPlayerRaceId.Returns(raceId);
+            world.Inner.Items.Returns(new SyncedItemCatalog());
+            CharacterStatsPreview preview = new();
+            preview.Update(world, s_config, null).Should().BeTrue();
+            return preview.Current.MaxHealth;
+        }
+        finally
+        {
+            ((IAsyncDisposable)world).DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
     }
 
     private static ConfigCatalog Catalog(byte[] json) =>

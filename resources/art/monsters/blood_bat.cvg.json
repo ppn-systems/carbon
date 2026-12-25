@@ -4,6 +4,8 @@
   "designHeight": 31.0,
   "worldHeight": 26.0,
   "impactMaterial": "flesh",
+  "arrival": "leap",
+  "flies": true,
   "deathStyle": "dissolve",
   "headTopOffset": 28.0,
   "accentColor": "#EF4444",
