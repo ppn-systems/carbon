@@ -25,12 +25,6 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
 internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, MonsterSpectacle spectacle)
 {
-    // How far a figure reaches over its drawn height and under its feet, for cutting it off while it arrives.
-    private const float OverHead = 1.3f;
-    private const float UnderFoot = 4f;
-
-    private static readonly ColorRgba s_silhouette = new(18, 22, 40, 255);
-
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
 
@@ -307,14 +301,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     reduceFlashes: feel.ReduceFlashes);
                 if (arriving)
                 {
-                    // Under the ground it is not seen, and a figure that fills in shows from the feet up.
-                    float ground = footPos.Y + UnderFoot;
-                    batch.EndVeil(
-                        veil,
-                        posed.Reveal < 1f ? ground - (((drawnHeight * OverHead) + UnderFoot) * posed.Reveal) : float.NegativeInfinity,
-                        posed.Sink > 0f ? ground : float.PositiveInfinity,
-                        s_silhouette,
-                        posed.Shade);
+                    ArrivalVeil.End(batch, veil, in posed, footPos.Y, drawnHeight);
                 }
 
                 if (remoteAction.IsActive)

@@ -20,6 +20,7 @@ internal sealed class RiseArrival : IArrivalWay
 
     private static readonly ColorRgba s_foam = new(226, 244, 255, 255);
     private static readonly ColorRgba s_drop = new(150, 208, 244, 255);
+    private static readonly ColorRgba s_soil = new(126, 88, 54, 255);
 
     /// <inheritdoc/>
     public ArrivalFrame Pose(in ArrivalSubject subject, float k)
@@ -73,23 +74,25 @@ internal sealed class RiseArrival : IArrivalWay
     private void Mound(in ArrivalSubject subject, float k, ref ArrivalCells cells)
     {
         int count = subject.IsBoss ? 16 : 8;
-        float grow = ArrivalCurves.Smooth(ArrivalCurves.Share(k, 0f, BreakAt));
+        float grow = ArrivalCurves.EaseOut(ArrivalCurves.Share(k, 0f, BreakAt));
         float split = ArrivalCurves.EaseOut(ArrivalCurves.Share(k, BreakAt, BreakAt + 0.25f));
         float alpha = 1f - ArrivalCurves.Share(k, 0.82f, 1f);
-        float size = subject.IsBoss ? 7.5f : 5f;
+        float size = subject.IsBoss ? 9f : 6.5f;
         for (int i = 0; i < count; i++)
         {
             float along = ((i + 0.5f) / count * 2f) - 1f;
             float jitter = CellNoise.At(subject.Seed, i, 0);
             float side = along < 0f ? -1f : 1f;
             float x = (along * subject.Radius * 1.35f * (0.55f + (0.45f * grow))) + (side * split * subject.Radius * 0.55f);
-            float heap = (1f - (along * along)) * subject.Radius * 0.75f * grow * (1f - (0.65f * split));
+            float heap = (1f - (along * along)) * subject.Radius * 0.95f * grow * (1f - (0.65f * split));
             float y = (-heap * (0.45f + (0.55f * jitter))) + ((i & 1) == 0 ? 0f : size * 0.5f);
+            // The turf on top keeps the tile's colour; under it the heap is soil.
+            ColorRgba soil = ArrivalCurves.Mix(subject.Ground.Colour, s_soil, 0.62f);
             ColorRgba colour = (i % 3) switch
             {
-                0 => ArrivalCurves.Lighten(subject.Ground.Colour, 0.18f),
-                1 => ArrivalCurves.Darken(subject.Ground.Colour, 0.22f),
-                _ => ArrivalCurves.Darken(subject.Ground.Colour, 0.45f),
+                0 => ArrivalCurves.Lighten(subject.Ground.Colour, 0.22f),
+                1 => soil,
+                _ => ArrivalCurves.Darken(soil, 0.35f),
             };
             cells.Add(new Vector2(x, y), size * (0.75f + (0.5f * jitter)), size * (0.6f + (0.3f * jitter)), colour, alpha * MathF.Min(1f, grow * 3f), ArrivalLayer.Front);
         }
@@ -130,7 +133,7 @@ internal sealed class RiseArrival : IArrivalWay
             float size = (subject.IsBoss ? 5f : 3.5f) * (0.7f + (CellNoise.At(subject.Seed, i, 4) * 0.6f));
             ColorRgba colour = subject.Ground.IsWater
                 ? (i % 3 == 0 ? s_foam : s_drop)
-                : (i % 3 == 0 ? ArrivalCurves.Lighten(subject.Ground.Colour, 0.25f) : ArrivalCurves.Darken(subject.Ground.Colour, 0.35f));
+                : (i % 3 == 0 ? ArrivalCurves.Lighten(subject.Ground.Colour, 0.25f) : ArrivalCurves.Mix(subject.Ground.Colour, s_soil, 0.7f));
             cells.Add(at, size, colour, alpha, ArrivalLayer.Front);
         }
     }
