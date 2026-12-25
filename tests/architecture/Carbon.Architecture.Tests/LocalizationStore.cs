@@ -215,18 +215,6 @@ internal static partial class LocalizationStore
             keys.Add(name[..^".name".Length] + ".kind");
         }
 
-        // An art entry without a catalog NPC (harbour_master) has its kind under its art id.
-        using (JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "resources", "art", "catalog.cvg.json"))))
-        {
-            foreach (JsonElement npc in art.RootElement.GetProperty("npcs").EnumerateArray())
-            {
-                if (!Carbon.Progression.Actors.NpcCatalog.Embedded.TryGetSpec(npc.GetProperty("archetypeId").GetUInt16(), out _))
-                {
-                    keys.Add($"npc.{npc.GetProperty("id").GetString()}.kind");
-                }
-            }
-        }
-
         foreach (Carbon.Maps.Building.Structures.StructureKind structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureKind>())
         {
             if (structure != Carbon.Maps.Building.Structures.StructureKind.None)

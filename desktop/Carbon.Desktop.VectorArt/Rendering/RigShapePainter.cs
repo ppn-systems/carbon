@@ -18,7 +18,9 @@ internal static class RigShapePainter
     private const int EllipsePts = 12;
     private const float FarSideMix = 0.25f;
     private const float DarkShare = 0.25f;
+    private const int RingPts = 16;
     private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipsePts);
+    private static readonly Vector2[] s_ringCircle = BuildUnitCircle(RingPts);
 
     /// <summary>A colour on the far side of a profile: a quarter of the way to the ink.</summary>
     internal static ColorRgba FarSide(ColorRgba c) => new(
@@ -129,7 +131,8 @@ internal static class RigShapePainter
         bool supportsModularHuman,
         byte alpha,
         RigOverlay overlays,
-        ArmLayer layer = default)
+        ArmLayer layer = default,
+        bool? headgear = null)
     {
         for (int i = 0; i < shapes.Length; i++)
         {
@@ -143,7 +146,8 @@ internal static class RigShapePainter
                 }
             }
 
-            if (!layer.Draws(shape.Bone))
+            // A face goes between a figure and what it wears on its head: null takes both.
+            if (!layer.Draws(shape.Bone) || (headgear is bool only && shape.Bone == VectorBoneId.Headgear != only))
             {
                 continue;
             }
@@ -263,15 +267,43 @@ internal static class RigShapePainter
                 }
 
             case VectorShapeKind.Ring:
-                {
-                    Vector2 c = RigSpace.Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
-                    float r = s.P1.X * MathF.Abs(sx);
-                    batch.DrawCircle(c, r, fill, 16, MathF.Max(1f, s.Thickness * MathF.Abs(sx)));
-                    break;
-                }
+                DrawRing(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill);
+                break;
 
             default:
                 break;
+        }
+    }
+
+    // An ellipse of lines: rx and ry, turned with the shape and its bone.
+    private static void DrawRing(
+        GeometryBatch batch,
+        in CompiledVectorShape s,
+        Vector2 bonePivot,
+        in BonePose bone,
+        Vector2 origin,
+        float sx,
+        float sy,
+        float cosB,
+        float sinB,
+        ColorRgba colour)
+    {
+        Span<Vector2> pts = stackalloc Vector2[RingPts];
+        float cosL = MathF.Cos(s.RotRad);
+        float sinL = MathF.Sin(s.RotRad);
+        for (int i = 0; i < RingPts; i++)
+        {
+            Vector2 u = s_ringCircle[i];
+            float lx = u.X * s.P1.X;
+            float ly = u.Y * s.P1.Y;
+            Vector2 local = new(s.P0.X + (lx * cosL) - (ly * sinL), s.P0.Y + (lx * sinL) + (ly * cosL));
+            pts[i] = RigSpace.Transform(local, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+        }
+
+        float thickness = MathF.Max(1f, s.Thickness * MathF.Abs(sx));
+        for (int i = 0; i < RingPts; i++)
+        {
+            batch.DrawLine(pts[i], pts[(i + 1) % RingPts], colour, thickness);
         }
     }
 

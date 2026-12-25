@@ -167,6 +167,11 @@ internal sealed class RemoteEntitySession
         {
             RemoteEntityState rs = kvp.Value;
             rs.SpawnAgeSeconds += fdt;
+            if (_avatar.IsReady)
+            {
+                rs.Gaze?.Advance(fdt, rs.Position, rs.Velocity, _avatar.PositionLocked);
+            }
+
             if (rs.AttackAnimTimer > 0f)
             {
                 rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
@@ -615,7 +620,7 @@ internal sealed class RemoteEntitySession
             s.CurrentHealth,
             s.MaxHealth,
             s.ArchetypeId,
-            s.FacingDir,
+            s.Gaze?.Facing(s.FacingDir) ?? s.FacingDir,
             s.AttackAnimTimer,
             s.AttackAnimDuration,
             s.HitFlashTimer,

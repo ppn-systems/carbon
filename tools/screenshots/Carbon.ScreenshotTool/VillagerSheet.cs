@@ -1,0 +1,189 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.IO;
+using System.Numerics;
+using Silk.NET.OpenGL;
+using Carbon.Desktop.Rendering.Capture;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.States;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Progression.Actors;
+
+namespace Carbon.ScreenshotTool;
+
+/// <summary>
+/// The villagers from <c>--showcase</c>: <c>villagers.bmp</c> turns each one front, side and back and puts all of them in
+/// solid black in one row (a trade has to be named from its outline), <c>villagers_idle.bmp</c> samples every idle loop at
+/// six times and <c>villagers_stroll.bmp</c> the borrowed walk.
+/// </summary>
+internal static class VillagerSheet
+{
+    private const float Zoom = 2f;
+    private const float LabelWidth = 118f;
+    private const int Times = 6;
+
+    // The two the actor catalog has no constant for.
+    private const ushort WanderingTrader = 212;
+    private const ushort Elder = 215;
+
+    // Archetype, short name, and the seconds of its idle loop that show its work.
+    private static readonly (ushort Id, string Name, float[] Seconds)[] s_villagers =
+    [
+        (WorldActorCatalog.VillageMerchant, "merchant", [0f, 1.4f, 2.0f, 2.55f, 2.9f, 3.6f]),
+        (WorldActorCatalog.GeneralTrader, "general", [0f, 1.9f, 2.1f, 2.9f, 3.7f, 7.6f]),
+        (WanderingTrader, "wanderer", [0f, 1.75f, 2.4f, 2.9f, 3.4f, 7.0f]),
+        (WorldActorCatalog.OreBroker, "ore broker", [0f, 2.4f, 2.9f, 3.4f, 4.4f, 7.6f]),
+        (WorldActorCatalog.Provisioner, "provisioner", [0f, 2.25f, 2.5f, 3.3f, 3.6f, 7.0f]),
+        (WorldActorCatalog.ScrollMerchant, "scrolls", [0f, 2.0f, 2.9f, 3.9f, 5.0f, 7.4f]),
+        (WorldActorCatalog.ShrineKeeper, "shrine", [0f, 2.3f, 2.9f, 3.5f, 4.4f, 8.2f]),
+        (WorldActorCatalog.TowerKeeper, "tower", [0f, 2.12f, 2.25f, 2.37f, 4.5f, 6.2f]),
+        (WorldActorCatalog.RiftKeeper, "rift", [0f, 0.6f, 1.3f, 2.0f, 2.7f, 3.4f]),
+        (WorldActorCatalog.FestivalKeeper, "festival", [0f, 2.2f, 2.4f, 2.8f, 4.0f, 6.0f]),
+        (Elder, "elder", [0f, 0.7f, 1.4f, 2.2f, 3.2f, 3.5f]),
+        (WorldActorCatalog.MasterBlacksmith, "smith", [0f, 0.7f, 1.4f, 2.2f, 3.2f, 3.5f]),
+        (WorldActorCatalog.VillageGuard, "guard", [0f, 0.7f, 1.4f, 2.2f, 3.2f, 3.5f]),
+        (WorldActorCatalog.FortuneTeller, "fortune", [0f, 0.7f, 1.4f, 2.2f, 3.2f, 3.5f]),
+        (WorldActorCatalog.Auctioneer, "auctioneer", [0f, 0.7f, 1.4f, 2.2f, 3.2f, 3.5f]),
+    ];
+
+    // The ten that prompt 186 drew; the other five stand in the rows for comparison.
+    private const int Drawn = 10;
+
+    private static readonly ColorRgba s_backdrop = new(96, 108, 92, 255);
+    private static readonly ColorRgba s_paper = new(226, 228, 232, 255);
+    private static readonly ColorRgba s_shadow = new(18, 22, 40, 90);
+
+    /// <summary>Renders the three pages and captures them into <paramref name="outputDir"/>.</summary>
+    public static void Render(
+        IGameWindow window,
+        GeometryBatch geom,
+        SpriteBatch sprites,
+        BitmapFont font,
+        VectorArtLibrary art,
+        Matrix4x4 ortho,
+        string outputDir)
+    {
+        RenderTurnAround(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "villagers.bmp"));
+        RenderLoop(window, geom, sprites, font, art, ortho, "idle", Path.Combine(outputDir, "villagers_idle.bmp"));
+        RenderLoop(window, geom, sprites, font, art, ortho, "walk", Path.Combine(outputDir, "villagers_stroll.bmp"));
+        geom.MinLineThickness = 0f;
+    }
+
+    private static void RenderTurnAround(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    {
+        const float colWidth = 124f;
+        const float rowHeight = 112f;
+        const int perRow = 10;
+        Clear(window);
+        Begin(geom, ortho);
+        for (int i = 0; i < Drawn; i++)
+        {
+            float x = (i * colWidth) + (colWidth * 0.5f) + 20f;
+            Draw(geom, art, s_villagers[i].Id, new Vector2(x, rowHeight), Direction8.South, "idle", 0f);
+            Draw(geom, art, s_villagers[i].Id, new Vector2(x, rowHeight * 2f), Direction8.East, "idle", 0f);
+            Draw(geom, art, s_villagers[i].Id, new Vector2(x, rowHeight * 3f), Direction8.North, "idle", 0f);
+        }
+
+        // The five of prompt 150, small, on the last line.
+        for (int i = Drawn; i < s_villagers.Length; i++)
+        {
+            Draw(geom, art, s_villagers[i].Id, new Vector2(((i - Drawn) * colWidth) + 82f, rowHeight * 4f), Direction8.South, "idle", 0f);
+        }
+
+        geom.FillRectangle(new RectangleF(0f, ((rowHeight * 4f) + 24f) / Zoom, window.Width / Zoom, 260f / Zoom), s_paper);
+        geom.End();
+
+        // Ink only: whatever is drawn now leaves black where it covers the paper.
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
+        for (int i = 0; i < s_villagers.Length; i++)
+        {
+            float x = (i % perRow * colWidth) + 82f;
+            float y = (rowHeight * 4f) + 122f + (i / perRow * 122f);
+            Draw(geom, art, s_villagers[i].Id, new Vector2(x, y), Direction8.South, "idle", 0f, shadow: false);
+        }
+
+        geom.End();
+
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        for (int i = 0; i < Drawn; i++)
+        {
+            sprites.DrawOutlinedString(font, s_villagers[i].Name, new Vector2((i * colWidth) + 40f, 4f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+        }
+
+        sprites.End();
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+    }
+
+    private static void RenderLoop(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string clip, string path)
+    {
+        const float colWidth = 96f;
+        const float rowHeight = 71f;
+        bool walking = clip == "walk";
+        Clear(window);
+        Begin(geom, ortho);
+        for (int row = 0; row < Drawn; row++)
+        {
+            for (int col = 0; col < Times * 2; col++)
+            {
+                // Two columns of five villagers each would hide the time line, so a row is one villager: six idle
+                // times, or six phases of the stroll from the front and from the side.
+                if (!walking && col >= Times)
+                {
+                    break;
+                }
+
+                float t = walking ? col % Times * (0.95f / Times) : s_villagers[row].Seconds[col];
+                Direction8 direction = walking && col >= Times ? Direction8.East : Direction8.South;
+                float x = LabelWidth + (col * colWidth) + (colWidth * 0.5f);
+                Draw(geom, art, s_villagers[row].Id, new Vector2(x, (row + 1) * rowHeight), direction, clip, t);
+            }
+        }
+
+        geom.End();
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        for (int row = 0; row < Drawn; row++)
+        {
+            sprites.DrawOutlinedString(font, s_villagers[row].Name, new Vector2(8f, ((row + 1) * rowHeight) - 30f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+        }
+
+        sprites.End();
+        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+    }
+
+    private static void Clear(IGameWindow window)
+    {
+        window.Device.SetClearColor(new Vector4(s_backdrop.R / 255f, s_backdrop.G / 255f, s_backdrop.B / 255f, 1f));
+        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+    }
+
+    private static void Begin(GeometryBatch geom, Matrix4x4 ortho)
+    {
+        geom.MinLineThickness = 1f / Zoom;
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+    }
+
+    // foot is in screen pixels.
+    private static void Draw(GeometryBatch geom, VectorArtLibrary art, ushort archetype, Vector2 foot, Direction8 direction, string clip, float time, bool shadow = true)
+    {
+        if (!art.TryGetNpc(archetype, out CompiledVectorRig? rig))
+        {
+            return;
+        }
+
+        Vector2 at = foot / Zoom;
+        if (shadow)
+        {
+            geom.FillCircle(at, 6f, s_shadow, 12);
+        }
+
+        VectorRigRenderer.DrawEntityRig(geom, rig, at, direction, clip, time, isNormalized: false, art: art, overlayTime: time);
+    }
+}
