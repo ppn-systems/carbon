@@ -1,0 +1,33 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Diagnostics;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Input;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>The keys that use what is near: interact (also held), harvest and door.</summary>
+internal sealed class InteractionKeys(IWorldSession session, InteractionController interaction, IWindowOpener windows)
+{
+    public void Handle(in DesktopInputFrame input, Vector2 cursor)
+    {
+        interaction.Aim(cursor);
+        interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
+        if (input.InteractOrPickupPressed)
+        {
+            _ = interaction.TryInteract(windows);
+        }
+
+        if (input.HarvestPressed)
+        {
+            _ = session.TryHarvestNearbyProp(out _);
+        }
+
+        if (input.ToggleDoorPressed)
+        {
+            _ = interaction.TryToggleNearestDoor();
+        }
+    }
+}

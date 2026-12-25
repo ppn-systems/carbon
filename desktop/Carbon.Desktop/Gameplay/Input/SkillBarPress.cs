@@ -1,0 +1,22 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>A click on a skill slot casts its skill at the best target.</summary>
+internal sealed class SkillBarPress(IWorldSession session, HudOverlayRenderer hud, SkillCasting skills) : IPressHandler
+{
+    public bool TryHandle(in WorldPress press)
+    {
+        if (!press.HudShown ||
+            !hud.SkillBar.TryHitTestSkill(session, press.Input.MouseScreenPosition, press.Width, press.Height, out ushort skillId))
+        {
+            return false;
+        }
+
+        skills.CastAtBestTarget(skillId);
+        return true;
+    }
+}

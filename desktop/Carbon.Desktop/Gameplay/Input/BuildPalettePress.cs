@@ -1,0 +1,13 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>A click on the open build palette is the palette's.</summary>
+internal sealed class BuildPalettePress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+{
+    public bool TryHandle(in WorldPress press) =>
+        press.HudShown && hud.BuildPalette.TryHandleBuildPaletteClick(session, press.Input.MouseScreenPosition, press.Width, press.Height);
+}

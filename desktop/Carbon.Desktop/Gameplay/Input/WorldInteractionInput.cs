@@ -1,49 +1,34 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Numerics;
-using System.Runtime.InteropServices;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
-using Carbon.Progression.Actors;
+using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
-/// The world scene's input while no window is open (moved out of <c>WorldGameplayScene.Update</c>): clicks on the status
-/// strip, hotbar and skill bar; a left click that talks to a trader or forge artisan, locks a monster and strikes; holding
-/// the button to repeat strikes; right click to quick-move a hotbar slot or demolish; skill keys; the space strike ahead
-/// of the player or at the locked target; and the interact, harvest, door, place and demolish keys.
+/// One frame of the world scene's input while no window is open, run in order. What a mouse button means stands in
+/// <see cref="PressOrder"/>; building, striking and casting are their own classes.
 /// </summary>
 internal sealed class WorldInteractionInput
 {
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly InventoryInputController _inventoryInput;
-    private readonly InteractionController _interaction;
-    private readonly TradeInteraction _trade;
-    private readonly IWindowOpener _windows;
-    private readonly List<(int X, int Y)> _dragTiles = new(32);
-    private readonly PressOwner _press = new();
+    private readonly InteractionKeys _keys;
+    private readonly PointerOverHud _pointer;
+    private readonly BuildGesture _building;
+    private readonly SkillCasting _skills;
+    private readonly Striking _striking;
+    private readonly DemolishPress _demolish;
+    private readonly PressList _left;
     private readonly PressList _right;
     private readonly PressList _middle;
-    private readonly DemolishPress _demolish;
-    private readonly HammerPress _hammer;
     private bool _hadTheFrame;
-    private Vector2 _lastMoveDirection = Vector2.UnitX;
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
     /// <param name="session">World session.</param>
@@ -57,36 +42,35 @@ internal sealed class WorldInteractionInput
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
-        _interaction = interaction ?? throw new ArgumentNullException(nameof(interaction));
-        _trade = trade ?? throw new ArgumentNullException(nameof(trade));
-        _windows = windows ?? throw new ArgumentNullException(nameof(windows));
-        _demolish = new DemolishPress(_session);
-        _hammer = new HammerPress(_session, _hud.State.BuildPalette);
-        _right = PressOrder.Right(_session, _hud, _demolish);
-        _middle = PressOrder.Middle(_session, _hud);
+        ArgumentNullException.ThrowIfNull(interaction);
+        ArgumentNullException.ThrowIfNull(trade);
+        ArgumentNullException.ThrowIfNull(windows);
+        _keys = new InteractionKeys(session, interaction, windows);
+        _pointer = new PointerOverHud(session, hud);
+        _building = new BuildGesture(session, hud);
+        _skills = new SkillCasting(session);
+        _striking = new Striking(session, hud, _pointer);
+        _demolish = new DemolishPress(session);
+        _left = PressOrder.Left(session, hud, trade, windows, _skills, _striking);
+        _right = PressOrder.Right(session, hud, _demolish);
+        _middle = PressOrder.Middle(session, hud);
     }
 
-    /// <summary>Remembers the last walking direction, which the space strike aims along.</summary>
+    /// <summary>Remembers the last walking direction, which the skill bar aims along.</summary>
     /// <param name="move">This frame's movement input.</param>
-    public void TrackMoveDirection(Vector2 move)
-    {
-        if (move.LengthSquared() > 1e-4f)
-        {
-            _lastMoveDirection = Vector2.Normalize(move);
-        }
-    }
+    public void TrackMoveDirection(Vector2 move) => _skills.TrackMoveDirection(move);
 
     /// <summary>
-    /// Hears of every frame's input, whoever takes it (<see cref="PressOwner"/>). A build drag whose last frame the world
-    /// did not get ends here, without building.
+    /// Hears of every frame's input, whoever takes it (<see cref="Striking"/>). A build drag whose last frame the world did
+    /// not get ends here, without building.
     /// </summary>
     /// <param name="input">This frame's input.</param>
     public void Hear(in DesktopInputFrame input)
     {
-        _press.Hear(input.AttackPressed, input.AttackDown);
+        _striking.Hear(input.AttackPressed, input.AttackDown);
         if (!_hadTheFrame)
         {
-            _hud.State.BuildPalette.CancelDrag();
+            _building.Cancel();
         }
 
         _hadTheFrame = false;
@@ -94,312 +78,63 @@ internal sealed class WorldInteractionInput
 
     /// <summary>Handles one frame of world input; call only while no window is open.</summary>
     /// <param name="input">This frame's input.</param>
-    /// <param name="mouseWorld">The cursor in world units.</param>
+    /// <param name="cursor">The cursor in world units.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
-    public void Handle(in DesktopInputFrame input, Vector2 mouseWorld, int width, int height)
+    public void Handle(in DesktopInputFrame input, Vector2 cursor, int width, int height)
     {
         _hadTheFrame = true;
         _inventoryInput.ResetDragState();
-        BuildPaletteState palette = _hud.State.BuildPalette;
         float tileSize = _session.ChunkWorld.TileSize;
-        int aimTileX = (int)MathF.Floor(mouseWorld.X / tileSize);
-        int aimTileY = (int)MathF.Floor(mouseWorld.Y / tileSize);
+        WorldPress press = new(input, cursor, (int)MathF.Floor(cursor.X / tileSize), (int)MathF.Floor(cursor.Y / tileSize), width, height, _hud.State.IsVisible);
 
-        bool rotatedThisFrame = false;
-        if (input.RotateBlueprintPressed && IsPlacingBlueprint(_session, palette))
-        {
-            palette.RotateClockwise();
-            rotatedThisFrame = true;
-        }
-
-        if (palette.IsDragging && !input.LeftMouseDown)
-        {
-            if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
-            {
-                BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, aimTileX, aimTileY, _dragTiles);
-                if (_dragTiles.Count == 1)
-                {
-                    _ = _session.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
-                }
-                else if (_dragTiles.Count > 1)
-                {
-                    _ = _session.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
-                }
-            }
-
-            palette.CancelDrag();
-        }
-
-        // What is not drawn takes no click: it reaches the world under it.
-        bool hudShown = _hud.State.IsVisible;
-        if (hudShown && input.ScrollSlotDelta != 0)
-        {
-            _ = _hud.BuildPalette.TryHandleBuildPaletteWheel(_session, input.MouseScreenPosition, input.ScrollSlotDelta, width, height);
-        }
+        // Rotating takes this frame's skill key, so a key bound to both only rotates.
+        bool rotated = _building.TryRotate(input.RotateBlueprintPressed);
+        _building.EndDrag(in press);
+        _building.Wheel(in press);
 
         if (input.LeftClickPressed)
         {
-            Vector2 mouseScreen = input.MouseScreenPosition;
-            if (hudShown && _hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
-            {
-                // Navigation banner consumed the click.
-            }
-            else if (hudShown && _hud.MinimapPanel.TryHitTestMinimap(mouseScreen, width))
-            {
-                _hud.Input.OpenWorldMapModal(_session);
-            }
-            else if (hudShown && _hud.BuildPalette.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
-            {
-                // Architect palette consumed the click.
-            }
-            else if (hudShown && _hud.StatusStrip.TryHandleStatusStripClick(_session, mouseScreen, width))
-            {
-                // An icon opened its details, or a click outside closed them.
-            }
-            else if (hudShown && _hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out byte hotbarSlot))
-            {
-                _session.SelectHotbarSlot(hotbarSlot);
-                _hud.State.PressHotbarSlot(hotbarSlot);
-            }
-            else if (hudShown && _hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
-            {
-                _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
-            }
-            else if (input.PingHeld)
-            {
-                // ADR-122: a click with the ping key held points at the ground for the party and does nothing else.
-                _ = _session.Parties.TryPing(aimTileX, aimTileY, input.PingKind);
-            }
-            else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
-            {
-                if (palette.DrawMode == BuildDrawMode.SingleTile)
-                {
-                    _ = _session.TryPlaceStructure(aimTileX, aimTileY, palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
-                }
-                else
-                {
-                    palette.BeginDrag(aimTileX, aimTileY);
-                }
-            }
-            else if (palette.ToolMode is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof)
-            {
-                _ = palette.ToolMode switch
-                {
-                    BuildToolMode.Demolish => _session.TryDemolishStructure(mouseWorld, out _),
-                    BuildToolMode.Repair => _session.TryRepairStructure(aimTileX, aimTileY),
-                    BuildToolMode.Uninstall => _session.TryUninstallStructure(aimTileX, aimTileY),
-                    BuildToolMode.NoRoof => _session.TryToggleNoRoof(aimTileX, aimTileY, !_session.ChunkWorld.Buildings.IsNoRoofAt(aimTileX, aimTileY)),
-                    BuildToolMode.None or BuildToolMode.Place or _ => false,
-                };
-            }
-            else
-            {
-                Vector2 aimWorld = mouseWorld;
-                bool openedForgeNpc = _trade.TryClick(aimWorld);
-                bool targetedPlayer = false;
-                IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
-                for (int i = 0; !openedForgeNpc && i < remotes.Count; i++)
-                {
-                    RemoteEntityView entity = remotes[i];
-                    if (entity.Kind == EntityKind.Npc)
-                    {
-                        NpcCapabilities npcCaps = _session.GetNpcCapabilities(entity.ArchetypeId);
-                        InteractionKind window = NpcServices.WindowOf(npcCaps, _session.IsQuestGoalNpc(entity.ArchetypeId));
-                        if (window == InteractionKind.None && (npcCaps & NpcCapabilities.ForgeArtisan) != 0)
-                        {
-                            window = InteractionKind.Forge;
-                        }
-
-                        if (window != InteractionKind.None &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            (window == InteractionKind.Forge
-                                ? _session.IsNearForgeStation()
-                                : Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx)))
-                        {
-                            openedForgeNpc = _windows.TryOpen(new InteractionTarget(window, entity.Position, entity.NetworkId, 0, 0));
-                            break;
-                        }
-                    }
-
-                    // ADR-084: a click on the duel opponent is a swing, not a selection.
-                    if (_hud.State.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } duel && duel.OpponentNetworkId == entity.NetworkId)
-                    {
-                        continue;
-                    }
-
-                    // ADR-059: clicking another player targets them (the player target frame), and does not swing.
-                    if (entity.Kind == EntityKind.Player && Vector2.DistanceSquared(aimWorld, entity.Position) <= MathF.Max(22f, entity.Radius + 12f) * MathF.Max(22f, entity.Radius + 12f))
-                    {
-                        _hud.State.FocusPlayerTarget(entity.NetworkId);
-                        targetedPlayer = true;
-                        break;
-                    }
-
-                    if (entity.Kind != EntityKind.Monster || entity.CurrentHealth <= 0f)
-                    {
-                        continue;
-                    }
-
-                    float hitR = MathF.Max(22f, entity.Radius + 12f);
-                    if (Vector2.DistanceSquared(aimWorld, entity.Position) <= hitR * hitR)
-                    {
-                        _session.SetLockedTarget(entity.NetworkId);
-                        break;
-                    }
-                }
-
-                if (!openedForgeNpc && !targetedPlayer)
-                {
-                    if (_hammer.TryHandle(new WorldPress(input, mouseWorld, aimTileX, aimTileY, width, height, hudShown)))
-                    {
-                    }
-                    else if (_session.TryGetHeldKit(out StructureKind heldStructure) &&
-                        (!_session.IsLocalPlayerCreative || this.RotationFor(palette, heldStructure) != StructureRotation.North))
-                    {
-                        _ = _session.TryPlaceStructure(aimTileX, aimTileY, heldStructure, this.RotationFor(palette, heldStructure));
-                    }
-                    else if (input.AttackPressed)
-                    {
-                        this.StrikeWithThePress(aimWorld);
-                    }
-                }
-            }
+            _ = _left.Offer(in press);
         }
-        else if (_press.IsTheWorlds && input.AttackDown && !input.AttackPressed && !input.PingHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
+        else
         {
-            Vector2 mouseScreen = input.MouseScreenPosition;
-            if (!hudShown ||
-                (!_hud.BuildPalette.IsOverBuildPalette(mouseScreen, width, height) &&
-                !_hud.StatusStrip.IsOverStatusStrip(_session, mouseScreen, width) &&
-                !_hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out _) &&
-                !_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out _)))
-            {
-                bool blockRepeat = _session.TryGetHeld(out ItemArchetype? activeDef) &&
-                    (activeDef.Category is ItemCategory.Consumable or ItemCategory.Placeable ||
-                        (activeDef.Capabilities & ToolCapabilities.Fishing) != 0); // holding the button must not reel at once
-                if (!blockRepeat)
-                {
-                    this.Strike(mouseWorld);
-                }
-            }
+            _striking.Repeat(in press);
         }
 
         // An attack bound away from the left button strikes on its own press; the click above is then only a click.
-        if (input.AttackPressed && !input.LeftClickPressed && !palette.HasActiveTool)
+        if (input.AttackPressed && !input.LeftClickPressed && !_hud.State.BuildPalette.HasActiveTool)
         {
-            this.StrikeWithThePress(mouseWorld);
+            _striking.Press(cursor);
         }
 
-        if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
+        if (!rotated && input.SkillSlotPressed is byte slot)
         {
-            Span<ushort> equipped = stackalloc ushort[Carbon.Progression.Characters.CharacterProgressionState.MaxEquippedSkillSlots];
-            _session.CopyEquippedSkillSlots(equipped);
-            if (slotIdx < equipped.Length && equipped[slotIdx] != 0)
-            {
-                _ = _session.TryCastSkill(equipped[slotIdx], mouseWorld);
-            }
+            _skills.CastSlot(slot, cursor);
         }
 
-        _interaction.Aim(mouseWorld);
-        _interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
-        if (input.InteractOrPickupPressed)
-        {
-            _ = _interaction.TryInteract(_windows);
-        }
+        _keys.Handle(in input, cursor);
+        this.HandleButtons(in press);
+    }
 
-        if (input.HarvestPressed)
-        {
-            _ = _session.TryHarvestNearbyProp(out _);
-        }
-
-        if (input.ToggleDoorPressed)
-        {
-            _ = _interaction.TryToggleNearestDoor();
-        }
-
+    private void HandleButtons(in WorldPress press)
+    {
         // The right button works on its own unless an action is bound to it.
-        WorldPress press = new(input, mouseWorld, aimTileX, aimTileY, width, height, hudShown);
-        bool rightPress = input.RightClickPressed && !input.RightButtonBound;
+        bool rightPress = press.Input.RightClickPressed && !press.Input.RightButtonBound;
         if (rightPress)
         {
             _ = _right.Offer(in press);
         }
 
         // The demolish key pulls down on its own; a right press in the world with it does that once, above.
-        if (input.DemolishStructurePressed &&
-            (!rightPress || (hudShown && _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _))))
+        if (press.Input.DemolishStructurePressed && (!rightPress || _pointer.IsOverHotbar(in press)))
         {
             _ = _demolish.TryHandle(in press);
         }
 
-        if (input.MiddleClickPressed || input.PingPressed)
+        if (press.Input.MiddleClickPressed || press.Input.PingPressed)
         {
             _ = _middle.Offer(in press);
         }
     }
-
-    // A press that strikes is the world's until it is let go, so holding it strikes again.
-    private void StrikeWithThePress(Vector2 aimWorld)
-    {
-        _press.TakeForTheWorld();
-        this.Strike(aimWorld);
-    }
-
-    // The server says nothing when it will not use an item, so the reason is said here and nothing is sent or played.
-    private void Strike(Vector2 aimWorld)
-    {
-        ItemSlot held = _session.GetInventorySlot(_session.SelectedHotbarSlot);
-        if (ItemUseRules.Refusal(_session, in held) is { } refusal)
-        {
-            _hud.PushNotification(refusal.Text, refusal.Tone);
-            return;
-        }
-
-        _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
-    }
-
-    private StructureRotation RotationFor(BuildPaletteState palette, StructureKind type) =>
-        palette.RotationFor(_session.StructureDefinitions, type);
-
-    private Vector2 ResolveSmartSkillAim()
-    {
-        Vector2 playerPos = _session.LocalPlayerInterpolatedPosition;
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
-
-        if (_session.LockedTargetNetworkId != 0UL)
-        {
-            for (int i = 0; i < remotes.Count; i++)
-            {
-                if (remotes[i].NetworkId == _session.LockedTargetNetworkId && remotes[i].CurrentHealth > 0f)
-                {
-                    return remotes[i].Position;
-                }
-            }
-        }
-
-        float bestDistSq = 250f * 250f;
-        Vector2 bestPos = playerPos + (_lastMoveDirection * 96f);
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView r = remotes[i];
-            if (r.Kind != EntityKind.Monster || r.CurrentHealth <= 0f)
-            {
-                continue;
-            }
-
-            float dSq = Vector2.DistanceSquared(playerPos, r.Position);
-            if (dSq < bestDistSq)
-            {
-                bestDistSq = dSq;
-                bestPos = r.Position;
-            }
-        }
-
-        return bestPos;
-    }
-
-    private static bool IsPlacingBlueprint(IWorldSession session, BuildPaletteState palette) =>
-        (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None) ||
-        session.TryGetHeldKit(out _);
 }
