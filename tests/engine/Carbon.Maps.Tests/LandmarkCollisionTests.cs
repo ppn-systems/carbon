@@ -59,7 +59,7 @@ public sealed class LandmarkCollisionTests
         float doorSouthY = (dy + 1) * TileSize;
         Vector2 nearSouthEdge = new((dx + 0.5f) * TileSize, doorSouthY - 1.5f);
 
-        bool collided = world.Buildings.ResolveCollision(ref nearSouthEdge, radius: 7f, TileSize, out Vector2 normal);
+        bool collided = new BuildingCollision(world.Buildings, TileSize).Push(ref nearSouthEdge, radius: 7f, out Vector2 normal);
 
         Assert.True(collided);
         Assert.Equal(new Vector2(0f, 1f), normal);

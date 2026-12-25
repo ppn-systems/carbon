@@ -3,18 +3,16 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Physics.Separation;
 using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building;
 
 /// <summary>
 /// High-performance spatial building grid managing constructed structures, smart wall autotiling,
-/// destructibility lifecycle, and physical obstacle collision. Zero heap allocations during gameplay queries.
+/// and destructibility lifecycle. Zero heap allocations during gameplay queries.
 /// </summary>
 public sealed class BuildingGrid : IReadOnlyBuildingGrid
 {
@@ -708,85 +706,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         _ = Interlocked.Increment(ref _revision);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
         return true;
-    }
-
-    /// <inheritdoc/>
-    public bool ResolveCollision(ref Vector2 position, float radius, float tileSize, out Vector2 pushNormal)
-    {
-        pushNormal = Vector2.Zero;
-        if (Volatile.Read(ref _structureCount) == 0)
-        {
-            return false;
-        }
-
-        bool collided = false;
-
-        int minTx = (int)MathF.Floor((position.X - radius) / tileSize);
-        int maxTx = (int)MathF.Floor((position.X + radius) / tileSize);
-        int minTy = (int)MathF.Floor((position.Y - radius) / tileSize);
-        int maxTy = (int)MathF.Floor((position.Y + radius) / tileSize);
-
-        for (int ty = minTy; ty <= maxTy; ty++)
-        {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!this.IsSolidAt(tx, ty))
-                {
-                    continue;
-                }
-
-                // Tile bounding box
-                float boxMinX = tx * tileSize;
-                float boxMinY = ty * tileSize;
-                float boxMaxX = boxMinX + tileSize;
-                float boxMaxY = boxMinY + tileSize;
-
-                Vector2 nearest = new(Math.Clamp(position.X, boxMinX, boxMaxX), Math.Clamp(position.Y, boxMinY, boxMaxY));
-                if (!CirclePush.IsCentred(position, radius, nearest))
-                {
-                    collided |= CirclePush.Away(ref position, radius, nearest, default, ref pushNormal);
-                    continue;
-                }
-
-                // A centre inside the tile leaves by the nearest face, so a door that shuts never shoves anybody inward.
-                collided = true;
-                float distLeft = position.X - boxMinX;
-                float distRight = boxMaxX - position.X;
-                float distTop = position.Y - boxMinY;
-                float distBottom = boxMaxY - position.Y;
-                float minDist = MathF.Min(MathF.Min(distLeft, distRight), MathF.Min(distTop, distBottom));
-                Vector2 normal;
-                if (minDist == distLeft)
-                {
-                    normal = new Vector2(-1f, 0f);
-                    position.X = boxMinX - radius;
-                }
-                else if (minDist == distRight)
-                {
-                    normal = new Vector2(1f, 0f);
-                    position.X = boxMaxX + radius;
-                }
-                else if (minDist == distTop)
-                {
-                    normal = new Vector2(0f, -1f);
-                    position.Y = boxMinY - radius;
-                }
-                else
-                {
-                    normal = new Vector2(0f, 1f);
-                    position.Y = boxMaxY + radius;
-                }
-
-                pushNormal += normal;
-            }
-        }
-
-        if (collided && pushNormal.LengthSquared() > 0.0001f)
-        {
-            pushNormal = Vector2.Normalize(pushNormal);
-        }
-
-        return collided;
     }
 
     /// <summary>

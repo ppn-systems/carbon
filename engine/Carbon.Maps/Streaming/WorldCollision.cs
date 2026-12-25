@@ -29,6 +29,7 @@ internal sealed class WorldCollision
 
     private readonly ChunkWorld2D _world;
     private readonly float _tileSize;
+    private readonly BuildingCollision _buildings;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCollision"/> class.</summary>
     /// <param name="world">The world to collide against.</param>
@@ -36,6 +37,7 @@ internal sealed class WorldCollision
     {
         _world = world;
         _tileSize = world.TileSize;
+        _buildings = new BuildingCollision(world.Buildings, world.TileSize);
     }
 
     /// <summary>
@@ -169,7 +171,7 @@ internal sealed class WorldCollision
         }
 
         // 3. Resolve continuous collision against constructed building structures (walls, closed doors, pillars, furniture)
-        if (_world.Buildings.ResolveCollision(ref position, radius, _tileSize, out Vector2 buildingPushNormal))
+        if (_buildings.Push(ref position, radius, out Vector2 buildingPushNormal))
         {
             collided = true;
             pushNormal += buildingPushNormal;
