@@ -130,7 +130,7 @@ public sealed class ShrineWorldTests
         f.Time.Advance(TimeSpan.FromDays(1));
         f.Step(3);
 
-        (ulong connectionId, ShrinePhase phase, _, _, int[] tileXs, _) = f.Sink.ShrineStatuses.Should().ContainSingle().Subject;
+        (ulong connectionId, ShrinePhase phase, _, int[] tileXs, _) = f.Sink.ShrineStatuses.Should().ContainSingle().Subject;
         connectionId.Should().Be(Conn);
         phase.Should().Be(ShrinePhase.Snapshot);
         tileXs.Should().BeEmpty();

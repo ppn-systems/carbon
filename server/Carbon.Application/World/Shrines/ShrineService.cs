@@ -235,7 +235,7 @@ internal sealed class ShrineService
             ys[i] = int.Parse(tiles[i].AsSpan(comma + 1), CultureInfo.InvariantCulture);
         }
 
-        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, today, xs, ys));
+        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, xs, ys));
     }
 
     private static string Encode(int tileX, int tileY) => string.Create(CultureInfo.InvariantCulture, $"{tileX},{tileY}");

@@ -79,6 +79,19 @@ public sealed class PlayerActionServiceTests
         h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
     }
 
+    // The client starts the wait of a dose when it sends, so a refused horn starts it too.
+    [Fact]
+    public void Attack_WarHornThatIsRefused_StaysInTheBagAndStartsTheConsumableWait()
+    {
+        Harness h = new();
+        h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("war_horn"), 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+    }
+
     [Fact]
     public void Attack_SkillScroll_UnlocksOnceAutoEquipsAndRefusesDuplicateReuse()
     {

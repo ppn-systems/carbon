@@ -531,8 +531,14 @@ internal sealed class PlayerActionService
         return MathF.Max(5f, baseTicks / speed);
     }
 
-    private void StartConsumableWait(Entity entity, ConsumableUseKind use) =>
-        this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.SecondsAfter(use))));
+    private void StartConsumableWait(Entity entity, ItemArchetype item)
+    {
+        if (this.Rules.ItemCatalog.TryGet(item.Id, out ItemCatalogEntry? entry))
+        {
+            float seconds = ConsumableCooldown.SecondsAfter(ConsumableRules.UseOf(item, entry));
+            this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * seconds)));
+        }
+    }
 
     private bool TryUseConsumable(PlayerState state, in ItemSlot activeSlot)
     {
@@ -561,7 +567,7 @@ internal sealed class PlayerActionService
 
         if (_host.TryUseTamingTreat(state, def.Id))
         {
-            this.StartConsumableWait(state.Entity, ConsumableUseKind.TamingTreat);
+            this.StartConsumableWait(state.Entity, def);
             return true;
         }
 
@@ -574,7 +580,7 @@ internal sealed class PlayerActionService
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).
-            this.StartConsumableWait(state.Entity, ConsumableUseKind.TreasureMap);
+            this.StartConsumableWait(state.Entity, def);
             return true;
         }
 
@@ -595,6 +601,8 @@ internal sealed class PlayerActionService
         {
             if (!_host.TryStartDefence(state))
             {
+                // The client started the wait when it sent, so a refused horn waits too.
+                this.StartConsumableWait(state.Entity, def);
                 return true;
             }
         }
@@ -613,7 +621,7 @@ internal sealed class PlayerActionService
             }
         }
 
-        this.StartConsumableWait(state.Entity, ConsumableUseKind.Dose);
+        this.StartConsumableWait(state.Entity, def);
         state.IsStatsDirty = true;
 
         if (!state.IsCreative || !def.ResetsAttributes)
@@ -809,7 +817,7 @@ internal sealed class PlayerActionService
         _host.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
-        this.StartConsumableWait(state.Entity, ConsumableUseKind.SkillScroll);
+        this.StartConsumableWait(state.Entity, def);
         _host.RecordItemDiscovered(state, def.Id);
         _host.MarkDirty(state, inventoryChanged: !state.IsCreative);
 

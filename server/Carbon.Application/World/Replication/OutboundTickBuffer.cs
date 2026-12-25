@@ -176,7 +176,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.ShrineStatuses.Count; i++)
         {
             OutboundShrineStatus shrine = batch.ShrineStatuses[i];
-            sink.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.Day, shrine.TileXs, shrine.TileYs);
+            sink.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.TileXs, shrine.TileYs);
         }
 
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
