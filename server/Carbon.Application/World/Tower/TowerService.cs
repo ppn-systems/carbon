@@ -4,7 +4,6 @@ using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Economy;
 using Carbon.Simulation.World;
 using System;
 using Carbon.Application.World.Hosting;
@@ -58,8 +57,7 @@ internal sealed class TowerService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
     private readonly StatusEffectService _statusEffects;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -81,8 +79,7 @@ internal sealed class TowerService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         NpcCatalog npcs,
         StatusEffectService statusEffects,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -103,8 +100,7 @@ internal sealed class TowerService
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
         _statusEffects = statusEffects;
-        _itemRules = itemRules;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -173,7 +169,7 @@ internal sealed class TowerService
         lock (_gate)
         {
             TowerRun? run = this.FindTowerRunLocked(characterId);
-            if (run is null || _economy()?.Tower is null || !_players.TryGetByConnection(connectionId, out _))
+            if (run is null || _tables.Economy?.Tower is null || !_players.TryGetByConnection(connectionId, out _))
             {
                 this.ReleaseTowerRunLocked(characterId);
                 return false;
@@ -285,7 +281,7 @@ internal sealed class TowerService
             return;
         }
 
-        TowerTable? table = _economy()?.Tower;
+        TowerTable? table = _tables.Economy?.Tower;
         bool anyRun = false;
         for (int arena = 0; arena < _towerRuns.Length; arena++)
         {
@@ -567,7 +563,7 @@ internal sealed class TowerService
 
     private TowerError ValidateTowerKeeperLocked(ulong connectionId, ulong npcNetworkId, out PlayerState? state)
     {
-        if (_towerStore is null || _economy()?.Tower is null ||
+        if (_towerStore is null || _tables.Economy?.Tower is null ||
             !_players.TryGetByConnection(connectionId, out state) ||
             state.IsDead ||
             !_simulation.Entities.HasTransform(state.Entity) ||
@@ -591,7 +587,7 @@ internal sealed class TowerService
         TowerTable? table;
         lock (_gate)
         {
-            table = _economy()?.Tower;
+            table = _tables.Economy?.Tower;
         }
 
         if (table is null || _towerStore is null)
@@ -669,7 +665,7 @@ internal sealed class TowerService
             }
 
             characterId = state!.SourceCharacter.Id;
-            table = _economy()!.Tower!;
+            table = _tables.Economy!.Tower!;
             band = table.Bands[index];
             error = this.PayTowerRewardLocked(connectionId, state, band, commit: false);
             if (error != TowerError.None)
@@ -786,9 +782,9 @@ internal sealed class TowerService
         for (int i = 0; i < band.Items.Count; i++)
         {
             TowerReward reward = band.Items[i];
-            float durability = _itemRules().Items.TryGet(reward.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+            float durability = _tables.ItemRules.Items.TryGet(reward.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
             ItemSlot prize = new(reward.ItemId, reward.Count, Durability: durability);
-            if (draft.Add(in prize, _itemRules().GetMaxStackSize(reward.ItemId)) > 0)
+            if (draft.Add(in prize, _tables.ItemRules.GetMaxStackSize(reward.ItemId)) > 0)
             {
                 return TowerError.InventoryFull;
             }

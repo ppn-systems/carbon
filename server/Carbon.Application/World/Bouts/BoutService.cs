@@ -16,6 +16,9 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using System;
 using System.Numerics;
+using Carbon.Application.World.Needs;
+using Carbon.Application.World.Mounts;
+using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Bouts;
 
@@ -30,10 +33,10 @@ internal sealed class BoutService
     private readonly DuelService _duels;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly IWorldClock _clock;
-    private readonly ICombatHits _hits;
-    private readonly IWarFallen _war;
-    private readonly IMealInterrupts _meals;
-    private readonly IRiders _riders;
+    private readonly CombatService _hits;
+    private readonly WarfieldService _war;
+    private readonly SurvivalService _meals;
+    private readonly MountService _riders;
 
     public BoutService(
         WorldSimulation simulation,
@@ -44,10 +47,10 @@ internal sealed class BoutService
         DuelService duels,
         Func<ISystemNoticeService?> notices,
         IWorldClock clock,
-        ICombatHits hits,
-        IWarFallen war,
-        IMealInterrupts meals,
-        IRiders riders)
+        CombatService hits,
+        WarfieldService war,
+        SurvivalService meals,
+        MountService riders)
     {
         _simulation = simulation;
         _combat = combat;
@@ -115,7 +118,7 @@ internal sealed class BoutService
             defender, damage, kind, _progression.Config.GetEquivalentStage(attacker.Power), out bool avoided);
         if (avoided)
         {
-            _hits.QueueHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
+            _hits.QueueCombatHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
             return false;
         }
 
@@ -141,7 +144,7 @@ internal sealed class BoutService
             _simulation.MarkDirty(target, EntityDirtyMask.Velocity);
         }
 
-        _hits.QueueHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
+        _hits.QueueCombatHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
         if (finishing)
         {
             this.DefeatFighterLocked(defender, byEnemy: true);
@@ -169,7 +172,7 @@ internal sealed class BoutService
             _simulation.Entities.SetHealth(state.Entity, hp);
         }
 
-        _hits.QueueHit(
+        _hits.QueueCombatHit(
             _simulation.Entities.GetTransform(state.Entity).Position,
             _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster)
                 ? caster.NetworkId
@@ -202,17 +205,17 @@ internal sealed class BoutService
         }
         else
         {
-            _war.Down(state, byEnemy);
+            _war.DownLocked(state, byEnemy);
         }
     }
 
     /// <summary>A fighter stands up and drops any meal, cast and pickup: a duel allows neither consumables, fishing nor loot.</summary>
     public void OnDuelStartedLocked(PlayerState state)
     {
-        _meals.InterruptOnDamage(state);
+        _meals.InterruptMealOnDamageLocked(state);
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
-        _riders.UnsaddleForDuel(state);
+        _riders.UnsaddleForDuelLocked(state);
     }
 
     // ADR-084 D1: like a trade request, an invitation also lands in chat as an Accept/Decline line.
