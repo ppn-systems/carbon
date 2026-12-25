@@ -763,7 +763,7 @@ public sealed class TreasureWorldTests
 
         public Vector2 SpawnTile => this.World.DefaultSpawnWorldPosition / 32f;
 
-        public int GroundLootCount => this.World.GroundLoot.Count;
+        public int GroundLootCount => this.World.LyingLoot.Count;
 
         public void Step(int ticks)
         {

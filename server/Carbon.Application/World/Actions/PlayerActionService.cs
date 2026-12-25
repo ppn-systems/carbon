@@ -68,7 +68,8 @@ internal sealed class PlayerActionService
     private readonly OutboundTickBuffer _outbound;
     private readonly CombatService _combat;
     private readonly ProjectileService _projectiles;
-    private readonly PropHarvestService _props;
+    private readonly PropSwingTarget _swingTarget;
+    private readonly PropSwing _swing;
     private readonly InventoryService _inventory;
     private readonly NeedsService _needs;
     private readonly StaminaService _stamina;
@@ -93,7 +94,8 @@ internal sealed class PlayerActionService
         OutboundTickBuffer outbound,
         CombatService combat,
         ProjectileService projectiles,
-        PropHarvestService props,
+        PropSwingTarget swingTarget,
+        PropSwing swing,
         InventoryService inventory,
         NeedsService needs,
         StaminaService stamina,
@@ -114,7 +116,8 @@ internal sealed class PlayerActionService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
-        _props = props ?? throw new ArgumentNullException(nameof(props));
+        _swingTarget = swingTarget ?? throw new ArgumentNullException(nameof(swingTarget));
+        _swing = swing ?? throw new ArgumentNullException(nameof(swing));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
@@ -287,7 +290,7 @@ internal sealed class PlayerActionService
         // ADR-033 amendment: a melee, tool or bare-hand swing pays only when it reaches a target (a monster, or a prop or
         // structure in reach). A whiff is free but still starts the cooldown. A shot pays on release: the shot is spent.
         // A paid swing the player cannot afford is refused: no cooldown, no damage, no wear.
-        bool connects = rangedDef is not null || hitCount > 0 || (state.Bout is null && _props.HasStrikeTarget(state, attackerPos, aimDir));
+        bool connects = rangedDef is not null || hitCount > 0 || (state.Bout is null && _swingTarget.HasStrikeTarget(state, attackerPos, aimDir));
         // A shot needs mana and stamina: both are checked before either is paid, so a refused shot costs nothing.
         RangedMasteryBonus rangedMastery = default;
         float manaCost = 0f;
@@ -361,7 +364,7 @@ internal sealed class PlayerActionService
                 return false;
             }
 
-            _props.SwingAtWorld(state, attackerPos, aimDir, in activeSlot);
+            _swing.SwingAtWorld(state, attackerPos, aimDir, in activeSlot);
             return false;
         }
 

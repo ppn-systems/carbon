@@ -16,6 +16,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -31,8 +32,8 @@ public sealed class GroundLootServiceTests
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
         h.Loot.Spawn(new Vector2(110f, 100f), new ItemSlot(StackableItemId, 2));
 
-        h.Loot.Count.Should().Be(1, "the second drop lands within the merge radius of the first stack");
-        h.Loot.TryGet(h.FirstNetworkId, out GroundLootEntry entry).Should().BeTrue();
+        h.Book.Count.Should().Be(1, "the second drop lands within the merge radius of the first stack");
+        h.Book.TryGet(h.FirstNetworkId, out GroundDrop entry).Should().BeTrue();
         entry.Item.Quantity.Should().Be(5);
         h.ChangedStacks.Should().ContainSingle().Which.Should().Be(h.FirstNetworkId);
     }
@@ -45,7 +46,7 @@ public sealed class GroundLootServiceTests
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
         h.Loot.Spawn(new Vector2(200f, 100f), new ItemSlot(StackableItemId, 2));
 
-        h.Loot.Count.Should().Be(2);
+        h.Book.Count.Should().Be(2);
         h.ChangedStacks.Should().BeEmpty();
     }
 
@@ -56,11 +57,11 @@ public sealed class GroundLootServiceTests
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 1));
         List<ulong> candidates = [];
 
-        h.Loot.CollectAutoPickupCandidates(new Vector2(100f, 100f), System.Guid.Empty, candidates);
+        h.Walkover.Collect(new Vector2(100f, 100f), System.Guid.Empty, candidates);
         candidates.Should().BeEmpty("a just-dropped stack is not auto-collected immediately");
 
         h.Tick += 12;
-        h.Loot.CollectAutoPickupCandidates(new Vector2(100f, 100f), System.Guid.Empty, candidates);
+        h.Walkover.Collect(new Vector2(100f, 100f), System.Guid.Empty, candidates);
         candidates.Should().ContainSingle().Which.Should().Be(h.FirstNetworkId);
     }
 
@@ -73,10 +74,10 @@ public sealed class GroundLootServiceTests
         h.Tick += 60;
         List<ulong> candidates = [];
 
-        h.Loot.CollectAutoPickupCandidates(new Vector2(100f, 100f), dropper, candidates);
+        h.Walkover.Collect(new Vector2(100f, 100f), dropper, candidates);
         candidates.Should().BeEmpty("a player must not suck the item they just threw away straight back into the bag");
 
-        h.Loot.CollectAutoPickupCandidates(new Vector2(100f, 100f), System.Guid.NewGuid(), candidates);
+        h.Walkover.Collect(new Vector2(100f, 100f), System.Guid.NewGuid(), candidates);
         candidates.Should().ContainSingle().Which.Should().Be(h.FirstNetworkId);
     }
 
@@ -89,12 +90,12 @@ public sealed class GroundLootServiceTests
         h.Tick += 60;
         List<ulong> candidates = [];
 
-        h.Loot.CollectAutoPickupCandidates(new Vector2(140f, 100f), dropper, candidates);
-        h.Loot.CollectAutoPickupCandidates(new Vector2(100f, 100f), dropper, candidates);
+        h.Walkover.Collect(new Vector2(140f, 100f), dropper, candidates);
+        h.Walkover.Collect(new Vector2(100f, 100f), dropper, candidates);
         candidates.Should().BeEmpty("40 px is not far enough to re-arm auto-collect");
 
-        h.Loot.CollectAutoPickupCandidates(new Vector2(200f, 100f), dropper, candidates);
-        h.Loot.CollectAutoPickupCandidates(new Vector2(100f, 100f), dropper, candidates);
+        h.Walkover.Collect(new Vector2(200f, 100f), dropper, candidates);
+        h.Walkover.Collect(new Vector2(100f, 100f), dropper, candidates);
         candidates.Should().ContainSingle().Which.Should().Be(h.FirstNetworkId);
     }
 
@@ -107,8 +108,8 @@ public sealed class GroundLootServiceTests
 
         h.Loot.SpawnDropped(new Vector2(110f, 100f), new ItemSlot(StackableItemId, 2), new LootClaim(dropper, 900UL, h.Tick + (60UL * 30UL), 180UL * 30UL));
 
-        h.Loot.Count.Should().Be(2, "a reserved drop must not slip its protection by merging into a public stack");
-        h.Loot.TryGet(h.FirstNetworkId + 1UL, out GroundLootEntry dropped).Should().BeTrue();
+        h.Book.Count.Should().Be(2, "a reserved drop must not slip its protection by merging into a public stack");
+        h.Book.TryGet(h.FirstNetworkId + 1UL, out GroundDrop dropped).Should().BeTrue();
         dropped.CanBePickedUpBy(System.Guid.NewGuid(), h.Tick + (60UL * 30UL) - 1UL).Should().BeFalse();
         dropped.CanBePickedUpBy(System.Guid.NewGuid(), h.Tick + (60UL * 30UL)).Should().BeTrue();
         dropped.DroppedBy.Should().Be(dropper);
@@ -122,9 +123,9 @@ public sealed class GroundLootServiceTests
         h.Simulation.TryGetEntityByNetworkId(h.FirstNetworkId, out Carbon.Simulation.ECS.Entity entity).Should().BeTrue();
 
         h.Simulation.DespawnEntity(entity);
-        h.Loot.ForgetDeadStacks();
+        h.Book.ForgetDeadStacks();
 
-        h.Loot.Count.Should().Be(0);
+        h.Book.Count.Should().Be(0);
     }
 
     [Theory]
@@ -137,7 +138,7 @@ public sealed class GroundLootServiceTests
 
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
-        h.Loot.TryGet(h.FirstNetworkId, out GroundLootEntry entry).Should().BeTrue();
+        h.Book.TryGet(h.FirstNetworkId, out GroundDrop entry).Should().BeTrue();
         entry.LifetimeTicks.Should().Be(expectedTicks, "groundLoot.killLootLifetimeSeconds × tick rate");
         h.DespawnAtTick(h.FirstNetworkId).Should().Be(h.Tick + expectedTicks, "the entity expires when its entry does");
     }
@@ -201,12 +202,10 @@ public sealed class GroundLootServiceTests
             ItemRules rules = ItemRules.LoadShippedDefaults();
             this.Simulation = new WorldSimulation(tickRate);
             this.Tables = TestTables.Of(rules, economy);
-            this.Loot = new GroundLootService(
-                this.Simulation,
-                this.Tables,
-                _ids,
-                this.Clock,
-                this.ChangedStacks.Add);
+            GroundLootRig loot = new(this.Simulation, this.Tables, _ids, this.Clock, this.ChangedStacks.Add);
+            this.Loot = loot.Drops;
+            this.Book = loot.Book;
+            this.Walkover = loot.Walkover;
         }
 
         public WorldTables Tables { get; }
@@ -214,6 +213,10 @@ public sealed class GroundLootServiceTests
         public WorldSimulation Simulation { get; }
 
         public GroundLootService Loot { get; }
+
+        public GroundLootBook Book { get; }
+
+        public GroundLootWalkover Walkover { get; }
 
         public WorldTickClock Clock { get; } = TestClock.At(100UL);
 

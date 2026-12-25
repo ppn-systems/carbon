@@ -48,6 +48,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
 using Carbon.Application.World.WorldChat;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.WorldBoss;
 
@@ -873,8 +874,8 @@ internal sealed class WorldBossService
         state.Inventory.Slots.CopyTo(before);
 
         Vector2 feet = _simulation.Entities.GetTransform(state.Entity).Position;
-        ulong lifetime = economy.Config.GroundLoot.LifetimeTicks(_tickRate);
-        LootClaim owner = new(claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
+        LootClaim owner = LootClaim.ForReward(
+            economy.Config.GroundLoot, claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick, _tickRate);
         this.GiveWorldBossItemLocked(ref draft, reward.MaterialId, reward.MaterialCount, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.SignatureId, reward.SignatureId == 0U ? 0 : 1, feet, in owner);
