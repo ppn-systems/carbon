@@ -12,7 +12,9 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using FluentAssertions;
 using Xunit;
 
@@ -66,7 +68,7 @@ public sealed class ClientResetTests : IAsyncDisposable
             WorldSeed = 50501UL,
             Frequency = 0.02f,
         };
-        _client.OnWorldZoneTransfer(home);
+        _client.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
 
         _client.LocalDeath.Should().BeNull();
     }
@@ -87,7 +89,7 @@ public sealed class ClientResetTests : IAsyncDisposable
     [Fact]
     public void Rejoin_IntoAnotherWorldWithTheSameSeed_BuildsThatWorld()
     {
-        _client.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+        _client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
         object avatar = typeof(MultiplayerSession).GetField("_avatar", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
         avatar.GetType().GetProperty("NetworkId")!.SetValue(avatar, 7UL);
         IWorldInboxSink sink = _client;

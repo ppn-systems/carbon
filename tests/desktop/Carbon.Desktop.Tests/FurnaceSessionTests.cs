@@ -3,6 +3,7 @@
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Networking.Smelting;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -16,7 +17,7 @@ public sealed class FurnaceSessionTests
     [InlineData(OpStatus.Forbidden)]
     public void OnStatus_AFurnaceThatCannotBeUsed_ClosesTheWindow(OpStatus status)
     {
-        FurnaceSession session = new(static () => null, static (_, _, _) => { });
+        FurnaceSession session = new(Outbox.Offline, static (_, _, _) => { });
         session.ExpectTileResponse(10, 20);
         using FurnaceStatus open = new() { Status = OpStatus.Ok, TileX = 10, TileY = 20 };
         session.OnStatus(open);
