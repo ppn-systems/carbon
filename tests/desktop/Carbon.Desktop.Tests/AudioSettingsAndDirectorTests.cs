@@ -214,7 +214,7 @@ public sealed class AudioSettingsAndDirectorTests
         {
             foreach (ConsumedSound consumed in Enum.GetValues<ConsumedSound>())
             {
-                AddIfAny(asked, WorldSoundCues.ActionCue(kind, consumed));
+                AddIfAny(asked, WorldSoundCues.ActionCue(kind, consumed, onTile: true));
             }
         }
 
@@ -244,7 +244,7 @@ public sealed class AudioSettingsAndDirectorTests
         foreach (ActionAnimationKind kind in new[] { ActionAnimationKind.SwordSlash, ActionAnimationKind.AxeChop, ActionAnimationKind.PickaxeMine, ActionAnimationKind.Punch, ActionAnimationKind.BowShot, ActionAnimationKind.StaffCast })
         {
             string other = WorldSoundCues.OtherSwingCue(kind)!;
-            other.Should().NotBe(WorldSoundCues.ActionCue(kind, ConsumedSound.Silent), "others must not use up the hero's cue");
+            other.Should().NotBe(WorldSoundCues.ActionCue(kind, ConsumedSound.Silent, onTile: false), "others must not use up the hero's cue");
             catalog.TryGet(other, out AudioCue swing).Should().BeTrue();
             swing.Spatial.Should().BeTrue($"'{swing.Id}' pans and fades for others");
         }

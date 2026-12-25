@@ -20,7 +20,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -307,7 +306,7 @@ public sealed partial class WorldMessageStreamTests
                 {
                     bool water = x >= standX + 3 && y <= standY + 1;
                     float elevation = water ? WaterDepth.ToElevation(0.02f) : 0.5f;
-                    world.Chunks.SetTileAtWorld(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
+                    world.Chunks.LayTile(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
                 }
             }
 

@@ -34,8 +34,6 @@ internal sealed class RemoteEntityState
     public VillagerGaze? Gaze { get; init; }
     public float AttackAnimTimer { get; set; }
 
-    /// <summary>Seconds in which hits of this entity's announced cast still land; they start no swing of their own.</summary>
-    public float CastLandingTimer { get; set; }
     public float AttackAnimDuration { get; set; } = 0.30f;
     public float HitFlashTimer { get; set; }
     /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>
@@ -88,17 +86,15 @@ internal sealed class RemoteEntityState
 
     private AttackComboCounter _combo;
 
-    /// <summary>Starts a swing animation of <paramref name="kind"/> lasting <paramref name="duration"/> seconds.</summary>
+    /// <summary>Starts a swing or act animation of <paramref name="kind"/>.</summary>
     /// <param name="kind">Action kind.</param>
-    /// <param name="duration">Clip seconds; a hero attack style uses its <see cref="HeroAttackTiming"/> instead.</param>
     /// <param name="nowSeconds">Monotonic client time, for the combo step.</param>
-    public void StartSwing(ActionAnimationKind kind, float duration, float nowSeconds)
+    public void StartSwing(ActionAnimationKind kind, float nowSeconds)
     {
         this.ComboStep = _combo.Next(kind, nowSeconds);
-        HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, this.ComboStep));
         this.ActiveActionKind = kind;
         this.ImpactDistance = 0f;
-        this.AttackAnimDuration = timing.Total > 0f ? timing.Total : duration;
+        this.AttackAnimDuration = ActionDurations.Seconds(kind, this.ComboStep);
         this.AttackAnimTimer = this.AttackAnimDuration;
     }
 
