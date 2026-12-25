@@ -8,6 +8,8 @@ using Carbon.AI.Threat;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
+using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
@@ -16,6 +18,7 @@ using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
@@ -65,6 +68,37 @@ public sealed class MonsterFightWorldTests
         Entity boss = fight.Spawn("crimson_overlord", fight.At(2));
 
         fight.Attack(boss, "crimson_overlord", AttackKind.Spell, fight.At(1) + new Vector2(0f, -64f)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Attack_ReturnedByThornsOnAMonsterNearDeath_LeavesItOnePointAndTheOtherAttacksAlone()
+    {
+        Fight fight = new();
+        Entity striker = fight.Spawn("wild_slime", fight.At(1));
+        Entity other = fight.Spawn("wild_slime", fight.At(5)); // after the striker in the pool of attacks
+        fight.Still(striker);
+        fight.Still(other);
+        EnchantProfile thorns = default;
+        thorns.Add(EnchantEffect.ThornsPercent, 100f);
+        fight.Hero.SetEnchants(in thorns);
+        fight.Haste(level: 3);
+        EntityRegistry entities = fight.World.Simulation.Entities;
+        entities.SetHealth(striker, new HealthComponent(20f, entities.GetHealth(striker).Max));
+        fight.Begin(other, "wild_slime", AttackKind.Spell, fight.At(8), damage: 1f);
+        fight.Begin(striker, "wild_slime", AttackKind.Melee, fight.At(0), damage: 60f);
+        float before = fight.Health;
+        AttackStateComponent othersAttack = entities.GetComponent<AttackStateComponent>(other);
+
+        for (int i = 0; i < 80 && fight.Health >= before; i++)
+        {
+            fight.World.StepFixedTick();
+        }
+
+        fight.Health.Should().BeLessThan(before, "the blow landed");
+        entities.IsAlive(striker).Should().BeTrue("a reflected blow does not kill");
+        entities.GetHealth(striker).Current.Should().Be(1f);
+        AttackStateComponent after = entities.GetComponent<AttackStateComponent>(other);
+        (after.ProfileId, after.Damage, after.Origin).Should().Be((othersAttack.ProfileId, othersAttack.Damage, othersAttack.Origin));
     }
 
     [Theory]
@@ -187,6 +221,34 @@ public sealed class MonsterFightWorldTests
                 this.World.Simulation, _content.Catalog, index, position, in stats, _content.Spawning.MonsterLayer, _content.Spawning.TargetLayerMask);
             this.World.StepFixedTick();
             return monster;
+        }
+
+        /// <summary>Takes a monster's brain away and ends what it was doing, so that it does only what the test says.</summary>
+        public void Still(Entity monster)
+        {
+            _ = this.World.Simulation.Entities.RemoveComponent<AiBrainComponent>(monster);
+            _ = this.World.Creatures.Attacks.Cancel(this.World.Simulation, monster);
+        }
+
+        public void Haste(byte level)
+        {
+            StatusEffectCatalog.LoadShippedDefaults().TryGetByKey("war_haste", out StatusEffectDefinition haste).Should().BeTrue();
+            _ = this.World.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>()
+                .GetOrAdd(this.Hero.Entity, static () => new StatusEffectBuffer())
+                .ApplyOrRefresh(StatusEffectCatalog.CreateActive(haste, 30, Entity.Null, StatusSource.Monster, 101, level: level));
+        }
+
+        public void Begin(Entity attacker, string species, AttackKind kind, Vector2 aim, float damage)
+        {
+            _content.Catalog.GetAttackProfileRange(_content.Catalog.GetIndex(species), out ushort first, out int count);
+            ushort profile = first;
+            while (this.World.Creatures.Attacks.GetProfile(profile).Kind != kind && profile < first + count - 1)
+            {
+                profile++;
+            }
+
+            this.World.Creatures.Attacks.TryBeginAttack(
+                this.World.Simulation, attacker, profile, this.Hero.Entity, aim, damage, _content.Spawning.TargetLayerMask, 1_000_000UL).Should().BeTrue();
         }
 
         /// <summary>Runs one attack of <paramref name="species"/> from the attacker alone, and says whether it hurt.</summary>
