@@ -10,7 +10,7 @@ using Silk.NET.OpenGL;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.Atmospherics;
 
 namespace Carbon.Desktop.Rendering.PostProcessing;
 
@@ -127,7 +127,7 @@ internal sealed class WorldPostPipeline : IDisposable
             FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }
         """;
-    /// <summary>Gets the fragment shader, with the colours of <see cref="PixelFlame"/> written into it.</summary>
+    /// <summary>Gets the fragment shader, with the colours of <see cref="FlamePalette"/> written into it.</summary>
     internal static string FragmentSource { get; } =
         FragmentTemplate.Replace("FLAME_COLORS", FlameConstants(), StringComparison.Ordinal);
 
@@ -400,7 +400,7 @@ internal sealed class WorldPostPipeline : IDisposable
 
     private static string FlameConstants()
     {
-        ReadOnlySpan<ColorRgba> colors = PixelFlame.Colors;
+        ReadOnlySpan<ColorRgba> colors = FlamePalette.Colors;
         string[] vectors = new string[colors.Length];
         for (int i = 0; i < colors.Length; i++)
         {

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -78,7 +79,7 @@ public sealed class FireLightTests
         Vector3 ambient = atmosphere.SceneAmbient;
         ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, atmosphere.Rain, atmosphere.EffectiveMoonIllumination, 0f);
 
-        foreach (ColorRgba colour in PixelFlame.Colors)
+        foreach (ColorRgba colour in FlamePalette.Colors)
         {
             Vector3 drawn = new Vector3(colour.R, colour.G, colour.B) / 255f;
 
@@ -95,7 +96,21 @@ public sealed class FireLightTests
         string shader = WorldPostPipeline.FragmentSource;
 
         shader.Should().Contain("vec3(194.0, 66.0, 13.0) / 255.0").And.Contain("vec3(254.0, 249.0, 194.0) / 255.0");
-        shader.Should().Contain("if (all(lessThan(abs(scene - kFlame[i]), vec3(0.5 / 255.0))))").And.NotContain("FLAME_COLORS");
+        // The whole block: without the return the flame is graded like the paving.
+        string block = string.Join('\n', shader.Split('\n').Select(line => line.Trim()));
+        block.Should().Contain(string.Join(
+            '\n',
+            "for (int i = 0; i < 4; i++)",
+            "{",
+            "if (all(lessThan(abs(scene - kFlame[i]), vec3(0.5 / 255.0))))",
+            "{",
+            "FragColor = vec4(scene, 1.0);",
+            "return;",
+            "}",
+            "}"));
+        block.IndexOf("return;", StringComparison.Ordinal).Should().BeLessThan(
+            block.IndexOf("vec3 c = scene * light;", StringComparison.Ordinal), "nothing of the grade comes before it");
+        shader.Should().NotContain("FLAME_COLORS");
     }
 
     [Theory]
@@ -285,18 +300,57 @@ public sealed class FireLightTests
     }
 
     [Fact]
-    public void Flames_AreDrawnBeforeTheFigures()
+    public async Task Flames_LieInTheGroundPass_WhichTheHubDrawsBeforeTheFigures()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
+        session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
+        ChunkWorld2D world = Loaded();
+        session.ReplicatedWorld.ChunkWorld = world;
+        world.Buildings.ForcePlaceStructure(3, 3, StructureKind.Campfire);
+        Atmosphere atmosphere = At(23f, MoonPhase.FullMoon);
+        using GeometryCapture capture = new();
+        List<PointLight> lights = [];
+
+        IReadOnlyList<VertexColor> ground = capture.Draw(
+            b => atmosphere.DrawGroundLife(b, session, world, TileSize, lights, rich: true, 0f, 0f, 320f, 200f));
+        IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.DrawOverlay(b, 0f, 0f, 320f, 200f, Vector2.Zero));
+
+        ground.Should().Contain(v => IsFlame(v), "DrawGroundLife draws the flames");
+        overlay.Should().NotContain(v => IsFlame(v));
+        string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"), CancellationToken.None);
+        hub.IndexOf("_actors.Draw", StringComparison.Ordinal).Should().BeGreaterThan(hub.IndexOf(".DrawGroundLife(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void FlameColours_AreUsedByNoOtherArt()
     {
         string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
-        string hub = File.ReadAllText(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"));
+        List<string> spellings = [];
+        foreach (ColorRgba c in FlamePalette.Colors)
+        {
+            spellings.Add($"#{c.R:X2}{c.G:X2}{c.B:X2}");
+            spellings.Add($"0x{c.R:X2}, 0x{c.G:X2}, 0x{c.B:X2}");
+            spellings.Add($"({c.R}, {c.G}, {c.B}");
+        }
 
-        int ground = hub.IndexOf(".DrawGroundLife(", StringComparison.Ordinal);
-        int figures = hub.IndexOf("_actors.Draw", StringComparison.Ordinal);
+        IEnumerable<string> files = Directory.EnumerateFiles(Path.Combine(root, "desktop"), "*.cs", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, "graphics"), "*.cs", SearchOption.AllDirectories))
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, "resources", "art"), "*.json", SearchOption.AllDirectories))
+            .Where(path => Path.GetFileName(path) != "FlamePalette.cs");
 
-        ground.Should().BeGreaterThan(0, "DrawGroundLife draws the flames");
-        figures.Should().BeGreaterThan(ground);
-        string late = File.ReadAllText(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldEffectsPass.cs"));
-        late.Should().NotContain("PixelFlame").And.NotContain("StationFires");
+        List<string> borrowed = [];
+        int read = 0;
+        foreach (string file in files)
+        {
+            string text = File.ReadAllText(file);
+            read++;
+            borrowed.AddRange(spellings.Where(s => text.Contains(s, StringComparison.OrdinalIgnoreCase)).Select(s => $"{file}: {s}"));
+        }
+
+        read.Should().BeGreaterThan(500);
+        borrowed.Should().BeEmpty("the composite pass would show such a pixel ungraded");
     }
 
     [Theory]
@@ -459,10 +513,23 @@ public sealed class FireLightTests
         return atmosphere;
     }
 
+    private static bool IsFlame(VertexColor vertex)
+    {
+        foreach (ColorRgba colour in FlamePalette.Colors)
+        {
+            if (vertex.Color == colour.PackedValue)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // The composite shader of WorldPostPipeline without its bloom, vignette and dither.
     private static Vector3 Composite(Vector3 scene, Vector3 light, Vector3 ambient, in ColorGrade grade, bool stepBack)
     {
-        foreach (ColorRgba flame in PixelFlame.Colors)
+        foreach (ColorRgba flame in FlamePalette.Colors)
         {
             Vector3 off = Vector3.Abs(scene - (new Vector3(flame.R, flame.G, flame.B) / 255f));
             if (MathF.Max(off.X, MathF.Max(off.Y, off.Z)) < 0.5f / 255f)

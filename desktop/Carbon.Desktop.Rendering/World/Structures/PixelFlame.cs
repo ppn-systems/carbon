@@ -32,12 +32,6 @@ internal static class PixelFlame
     private const float EmbersFromCells = 12f;
     private const float EmberShift = 0.3f;
 
-    // One step off the familiar ambers, so that no other art has them: the composite pass knows a flame by these colours.
-    private static readonly ColorRgba[] s_layers =
-    [
-        new(0xC2, 0x42, 0x0D), new(0xFF, 0x9B, 0x3D), new(0xFB, 0xBE, 0x25), new(0xFE, 0xF9, 0xC2),
-    ];
-
     private static readonly ColorRgba s_smoke = new(0x94, 0xA3, 0xB8, 60);
     private static readonly ColorRgba s_ember = new(0xFD, 0xE0, 0x47);
 
@@ -111,9 +105,6 @@ internal static class PixelFlame
         ],
     ];
 
-    /// <summary>Gets the four colours of every flame, outermost first. A pixel of one of them shows ungraded.</summary>
-    public static ReadOnlySpan<ColorRgba> Colors => s_layers;
-
     /// <summary>Gets the width and height of a fire in cells.</summary>
     public static (int Columns, int Rows) SizeOf(FlameShape shape) => shape switch
     {
@@ -152,7 +143,7 @@ internal static class PixelFlame
             int bottom = low ? Scaled(block.Row + block.Rows) : block.Row + block.Rows;
             if (bottom > top)
             {
-                WildPixels.Block(batch, origin, column, top, block.Columns, bottom - top, s_layers[block.Layer], cell);
+                WildPixels.Block(batch, origin, column, top, block.Columns, bottom - top, FlamePalette.Colors[block.Layer], cell);
             }
         }
     }
