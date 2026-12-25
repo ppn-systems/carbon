@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Buffers.Text;
 using System.IO;
@@ -247,13 +248,13 @@ public sealed class LoginFlowTests : IDisposable
                 rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
-            HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
+            HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
             {
                 WorldSeed = hostOptions.WorldSeed,
                 TileSize = hostOptions.TileSize,
                 Frequency = hostOptions.Frequency,
-                TickRate = hostOptions.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),

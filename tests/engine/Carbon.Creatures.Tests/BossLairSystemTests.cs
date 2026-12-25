@@ -190,6 +190,43 @@ public sealed class BossLairSystemTests
         create.Should().Throw<ArgumentException>().WithMessage("*abyss_leviathan*");
     }
 
+    [Fact]
+    public void Update_TheLairIsBuiltOnBeforeTheBossRisesAgain_ItTakesTheNextFreePlace()
+    {
+        LairArena arena = new();
+        arena.Player(s_lair + new Vector2(600f, 0f));
+        arena.Step(arena.Config.ScanIntervalTicks);
+        arena.Kill(arena.Boss);
+        arena.Step(arena.Config.ScanIntervalTicks * 2);
+        Vector2 next = s_lair + new Vector2(0f, 500f);
+
+        arena.Source.Free = next;
+        arena.Step(arena.Lairs.RespawnTicks + (arena.Config.ScanIntervalTicks * 2));
+
+        arena.World.Entities.GetTransform(arena.Boss).Position.Should().Be(next);
+    }
+
+    [Fact]
+    public void Update_NoPlaceIsFreeWhenTheBossIsDue_ItWaitsUntilOneIs()
+    {
+        LairArena arena = new();
+        arena.Player(s_lair + new Vector2(600f, 0f));
+        arena.Step(arena.Config.ScanIntervalTicks);
+        arena.Kill(arena.Boss);
+        arena.Step(arena.Config.ScanIntervalTicks * 2);
+
+        arena.Source.Free = null;
+        arena.Step(arena.Lairs.RespawnTicks + (arena.Config.ScanIntervalTicks * 2));
+
+        arena.BossCount().Should().Be(1, "only the dead one is left");
+        arena.Boss.IsValid.Should().BeFalse();
+
+        arena.Source.Free = s_lair;
+        arena.Step(arena.Config.ScanIntervalTicks * 2);
+
+        arena.Boss.IsValid.Should().BeTrue();
+    }
+
     /// <summary>One lair at <see cref="s_lair"/>, in cell (1, 0) of 32 768-unit cells.</summary>
     private sealed class FakeLairs(float chunkSize) : ILairSource
     {
@@ -199,11 +236,14 @@ public sealed class BossLairSystemTests
 
         public int Lookups { get; private set; }
 
+        /// <summary>Where the lair is now; <see langword="null"/> once its ground is all built on.</summary>
+        public Vector2? Free { get; set; } = s_lair;
+
         public bool TryGetLair(int cellX, int cellY, out Vector2 anchor)
         {
             this.Lookups++;
-            anchor = s_lair;
-            return cellX == 1 && cellY == 0;
+            anchor = this.Free ?? default;
+            return this.Free is not null && cellX == 1 && cellY == 0;
         }
     }
 

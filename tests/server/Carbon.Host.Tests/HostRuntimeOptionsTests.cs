@@ -59,8 +59,6 @@ public sealed class HostRuntimeOptionsTests
     [InlineData("CARBON_WORLD_SEED", "13O7")]
     [InlineData("CARBON_WORLD_SEED", "-1")]
     [InlineData("CARBON_WORLD_SEED", "18446744073709551616")]
-    [InlineData("CARBON_TICK_RATE", "0")]
-    [InlineData("CARBON_TICK_RATE", "30Hz")]
     [InlineData("CARBON_TCP_PORT", "0")]
     [InlineData("CARBON_TCP_PORT", "65536")]
     [InlineData("CARBON_UDP_PORT", "57208/udp")]
@@ -80,10 +78,9 @@ public sealed class HostRuntimeOptionsTests
     public void FromEnvironment_BlankNumbers_KeepTheDefaults(string blank)
     {
         HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(
-            ("CARBON_WORLD_SEED", blank), ("CARBON_TICK_RATE", blank), ("CARBON_UDP_PORT", blank)));
+            ("CARBON_WORLD_SEED", blank), ("CARBON_UDP_PORT", blank)));
 
         options.WorldSeed.Should().Be(1337UL);
-        options.TickRate.Should().Be(30);
         options.UdpPort.Should().Be(57208);
     }
 
@@ -91,11 +88,31 @@ public sealed class HostRuntimeOptionsTests
     public void FromEnvironment_NumbersAtTheirLimits_AreTaken()
     {
         HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(
-            ("CARBON_WORLD_SEED", "18446744073709551615"), ("CARBON_TICK_RATE", " 20 "), ("CARBON_WS_PORT", "0")));
+            ("CARBON_WORLD_SEED", "18446744073709551615"), ("CARBON_WS_PORT", "0")));
 
         options.WorldSeed.Should().Be(ulong.MaxValue);
-        options.TickRate.Should().Be(20);
         options.EnableWebSocket.Should().BeFalse("port 0 turns the listener off");
+    }
+
+    [Theory]
+    [InlineData("20")]
+    [InlineData("60")]
+    [InlineData("30Hz")]
+    public void FromEnvironment_AnotherTickRate_StopsTheStartAndSaysWhy(string rate)
+    {
+        Action read = () => HostRuntimeOptions.FromEnvironment(Env(("CARBON_TICK_RATE", rate)));
+
+        read.Should().Throw<InvalidOperationException>().WithMessage("CARBON_TICK_RATE is no longer a setting*30 ticks a second*");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" 30 ")]
+    public void FromEnvironment_NoOtherTickRate_Starts(string rate)
+    {
+        Action read = () => HostRuntimeOptions.FromEnvironment(Env(("CARBON_TICK_RATE", rate)));
+
+        read.Should().NotThrow();
     }
 
     [Theory]
@@ -138,7 +155,6 @@ public sealed class HostRuntimeOptionsTests
                 WorldSeed = 9876543210
                 TileSize = 16
                 Frequency = 0.0015
-                TickRate = 60
                 UdpPort = 60008
                 EnableWebSocket = False
                 ConfigDirectory = /srv/cfg
@@ -154,7 +170,6 @@ public sealed class HostRuntimeOptionsTests
             options.WorldSeed.Should().Be(9876543210UL);
             options.TileSize.Should().Be(16f);
             options.Frequency.Should().Be(0.0015f);
-            options.TickRate.Should().Be(60);
             options.UdpPort.Should().Be(60008);
             options.EnableWebSocket.Should().BeFalse();
             options.ConfigDirectory.Should().Be("/srv/cfg");
@@ -199,7 +214,6 @@ public sealed class HostRuntimeOptionsTests
                 """
                 [HostRuntime]
                 WorldSeed = 4242
-                TickRate = 45
                 UdpPort = 60010
                 GameplayEpochSeconds = 900
                 """);
@@ -207,9 +221,8 @@ public sealed class HostRuntimeOptionsTests
             using IniConfig ini = new(iniPath);
             HostRuntimeOptions options = HostRuntimeOptions.FromIni(
                 ini,
-                Env(("CARBON_TICK_RATE", "60"), ("CARBON_TCP_PORT", "59001")));
+                Env(("CARBON_TCP_PORT", "59001")));
 
-            options.TickRate.Should().Be(60);
             options.TcpPort.Should().Be(59001);
             options.WorldSeed.Should().Be(4242UL);
             options.UdpPort.Should().Be(60010);

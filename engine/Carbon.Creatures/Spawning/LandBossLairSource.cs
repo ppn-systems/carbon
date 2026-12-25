@@ -128,7 +128,8 @@ public sealed class LandBossLairSource : ILairSource
         }
 
         MapTile center = _world.PeekTileAtWorld(tx, ty);
-        if (!IsWalkableLand(in center) || !this.MatchesBiome(center.Biome) || _world.HasSolidPropAt(tx, ty))
+        // Props are not asked for: an unloaded chunk has none, so a tree would move the lair away once a player came near.
+        if (!IsWalkableLand(in center) || !this.MatchesBiome(center.Biome))
         {
             return false;
         }
