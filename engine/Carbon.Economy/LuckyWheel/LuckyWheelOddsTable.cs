@@ -103,11 +103,6 @@ public sealed class LuckyWheelOddsTable
         }
 
         ReadOnlySpan<LuckyWheelWedge> wedges = wheel.Wedges;
-        if (wedges.IsEmpty)
-        {
-            throw new InvalidDataException($"{FileName} requires a configured LuckyWheelTable.");
-        }
-
         IReadOnlyList<LuckyWheelWedgeOddsEntry> entries = document.Wedges ?? [];
         if (entries.Count != wedges.Length)
         {

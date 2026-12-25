@@ -153,8 +153,11 @@ internal sealed class CombatModel
 
         double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent) +
             rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ExecuteDamagePercent];
-        double head = (1d - WeaponEnchantDamage.ExecuteHealthFraction) / (1d + (bane * 0.01d));
-        double tail = WeaponEnchantDamage.ExecuteHealthFraction / (1d + ((bane + execute) * 0.01d));
+        // What a blow of one damage becomes while the target is healthy, and once it is nearly dead.
+        float healthy = WeaponEnchantDamage.Scale(1f, (float)bane, (float)execute, health: 1f, maxHealth: 1f);
+        float nearlyDead = WeaponEnchantDamage.Scale(1f, (float)bane, (float)execute, health: 0f, maxHealth: 1f);
+        double head = (1d - WeaponEnchantDamage.ExecuteHealthFraction) / healthy;
+        double tail = WeaponEnchantDamage.ExecuteHealthFraction / nearlyDead;
         return plain * (head + tail);
     }
 
