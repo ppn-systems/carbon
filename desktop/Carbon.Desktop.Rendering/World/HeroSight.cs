@@ -16,6 +16,12 @@ internal sealed class HeroSight
     /// <summary>The opacity of a thing that covers the hero.</summary>
     public const float Faded = 0.35f;
 
+    /// <summary>
+    /// The opacity of each shape of a crown that covers the hero: its blobs lie over each other, so together they read
+    /// as dense as one <see cref="Faded"/> shape.
+    /// </summary>
+    public const float CrownFaded = 0.2f;
+
     /// <summary>Seconds a change between whole and faded takes.</summary>
     public const float Seconds = 0.16f;
 
@@ -37,7 +43,7 @@ internal sealed class HeroSight
     {
         _frame++;
         _hero = hero;
-        _step = MathF.Max(0f, dt) / Seconds * (1f - Faded);
+        _step = MathF.Max(0f, dt) / Seconds;
         for (int i = 0; i < Capacity; i++)
         {
             // What has left the view is forgotten.
@@ -49,16 +55,17 @@ internal sealed class HeroSight
     }
 
     /// <summary>Gets the opacity of a thing drawn over everyone: a crown or a balloon.</summary>
-    public byte Over(ulong key, in RectangleF drawn) => this.Step(key, _hero.Width > 0f && OverlayReserve.Overlap(in drawn, in _hero));
+    public byte Over(ulong key, in RectangleF drawn, float faded = Faded) =>
+        this.Step(key, _hero.Width > 0f && OverlayReserve.Overlap(in drawn, in _hero), faded);
 
     /// <summary>
     /// Gets the opacity of a trunk, which is drawn over the hero only when their feet are north of its foot at
     /// <paramref name="footY"/>.
     /// </summary>
     public byte Trunk(ulong key, in RectangleF drawn, float footY) =>
-        this.Step(key, _hero.Width > 0f && _hero.Y + _hero.Height < footY && OverlayReserve.Overlap(in drawn, in _hero));
+        this.Step(key, _hero.Width > 0f && _hero.Y + _hero.Height < footY && OverlayReserve.Overlap(in drawn, in _hero), Faded);
 
-    private byte Step(ulong key, bool covers)
+    private byte Step(ulong key, bool covers, float faded)
     {
         int slot = Array.IndexOf(_keys, key);
         if (slot < 0)
@@ -72,7 +79,8 @@ internal sealed class HeroSight
             _opacity[slot] = 1f;
         }
 
-        float opacity = covers ? MathF.Max(Faded, _opacity[slot] - _step) : MathF.Min(1f, _opacity[slot] + _step);
+        float step = _step * (1f - faded);
+        float opacity = covers ? MathF.Max(faded, _opacity[slot] - step) : MathF.Min(1f, _opacity[slot] + step);
         _opacity[slot] = opacity;
         _seen[slot] = _frame;
         if (!covers && opacity >= 1f)

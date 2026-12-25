@@ -829,7 +829,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             ref readonly CanopyRenderPayload canopyItem = ref payloads[canopyKeys[i].Index];
             MapProp tree = canopyItem.Prop;
             float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
-            byte alpha = _sight.Over(SightKey(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, _art));
+            byte alpha = _sight.Over(SightKey(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, _art), HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
             if (alpha == 255)
             {
