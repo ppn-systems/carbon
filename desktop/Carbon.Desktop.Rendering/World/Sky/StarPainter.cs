@@ -1,9 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Sky;
 
@@ -11,6 +15,7 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 internal static class StarPainter
 {
     private const float Parallax = 0.96f;
+    private const int MostPins = 40;
 
     private static readonly ColorRgba s_bright = new(0xFF, 0xFF, 0xFF);
     private static readonly ColorRgba s_clear = new(0xD4, 0xE2, 0xFF);
@@ -40,6 +45,42 @@ internal static class StarPainter
                 if (StarField.TryAt(gridX, gridY, out Star star))
                 {
                     Draw(canvas, in view, in star, offset, showing, unchecked((gridX * 31) + gridY));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds a pin of light on each of the clearer stars over open sky, so the night's light map does not swallow them.
+    /// </summary>
+    public static void Light(List<PointLight> lights, SkyAtlas atlas, ChunkWorld2D world, in SkyView view)
+    {
+        ArgumentNullException.ThrowIfNull(lights);
+        ArgumentNullException.ThrowIfNull(atlas);
+        float showing = ShowingAt(view.Night, view.Rain);
+        if (showing <= 0f)
+        {
+            return;
+        }
+
+        Vector2 offset = view.Camera * Parallax;
+        (int firstX, int lastX) = CloudPlacement.Grid(view.Bounds.X, view.Bounds.X + view.Bounds.Width, offset.X, StarField.Step, 0f);
+        (int firstY, int lastY) = CloudPlacement.Grid(view.Bounds.Y, view.Bounds.Y + view.Bounds.Height, offset.Y, StarField.Step, 0f);
+        int lit = 0;
+        for (int gridY = firstY; gridY <= lastY && lit < MostPins; gridY++)
+        {
+            for (int gridX = firstX; gridX <= lastX && lit < MostPins; gridX++)
+            {
+                if (!StarField.TryAt(gridX, gridY, out Star star) || star.Light == 0)
+                {
+                    continue;
+                }
+
+                Vector2 at = new((view.CellOf(star.X + offset.X) + 1) * view.Cell, (view.CellOf(star.Y + offset.Y) + 1) * view.Cell);
+                if (atlas.BiomeAt(world, (int)MathF.Floor(at.X / view.TileSize), (int)MathF.Floor(at.Y / view.TileSize)) == BiomeKind.SkyAbyss)
+                {
+                    lights.Add(new PointLight(at, star.Light == 2 ? 7f : 4.5f, s_clear, (star.Light == 2 ? 1f : 0.7f) * showing));
+                    lit++;
                 }
             }
         }

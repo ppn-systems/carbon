@@ -86,6 +86,7 @@ internal sealed class TownSky
             return;
         }
 
+        StarPainter.Light(lights, _atlas, world, in _view);
         GeometryCellCanvas canvas = this.CanvasOn(batch, _view.Cell);
         _petals.Paint(canvas, world, in _view, _petalDrift);
         _motes.Paint(canvas, world, lights, in _view);

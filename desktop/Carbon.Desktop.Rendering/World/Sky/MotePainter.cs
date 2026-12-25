@@ -82,12 +82,13 @@ internal sealed class MotePainter(SkyAtlas atlas)
             return 0f;
         }
 
-        canvas.Dot(column, row, s_fireflyCore.WithAlphaFactor(dusk * (0.55f + (0.45f * glow))));
+        int side = glow >= 1f ? 2 : 1;
+        canvas.Fill(column, row, side, side, s_fireflyCore.WithAlphaFactor(dusk * (0.55f + (0.45f * glow))));
         ColorRgba halo = s_fireflyHalo.WithAlphaFactor(dusk * glow);
         canvas.Fill(column - 2, row, 2, 1, halo);
-        canvas.Fill(column + 1, row, 2, 1, halo);
+        canvas.Fill(column + side, row, 2, 1, halo);
         canvas.Fill(column, row - 2, 1, 2, halo);
-        canvas.Fill(column, row + 1, 1, 2, halo);
+        canvas.Fill(column, row + side, 1, 2, halo);
         return glow * dusk;
     }
 }
