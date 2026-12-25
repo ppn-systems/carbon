@@ -17,7 +17,7 @@ public sealed record GuildMember(
     Guid CharacterId,
     string Name,
     GuildRank Rank,
-    ulong Power = 100UL,
+    ulong Power = CharacterPower.Floor,
     byte ClassId = 255,
     long LastOnlineUnixSeconds = 0L,
     long JoinedUnixSeconds = 0L);

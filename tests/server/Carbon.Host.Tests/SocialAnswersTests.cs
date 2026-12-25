@@ -350,6 +350,60 @@ public sealed class SocialAnswersTests
             w.Enter("Str");
             return Task.CompletedTask;
         }).ConfigureAwait(true);
+
+        await FilledSinceTheOfferAsync(recording).ConfigureAwait(true);
+    }
+
+    // What was free when the offer was raised is taken when it is answered.
+    private static async Task FilledSinceTheOfferAsync(Recording recording)
+    {
+        static string Short(string line) => line.Length > 300 ? line[..300] + "…" : line;
+
+        foreach (bool accept in (bool[])[true, false])
+        {
+            string answer = accept ? "accept" : "decline";
+            await recording.CaseAsync($"Off invites Str, the last seat is taken, {answer}", async w =>
+            {
+                await w.GuildAsync("Off", GuildAction.Invite, "Str").ConfigureAwait(false);
+                await w.GuildAsync("Off", GuildAction.AcceptApplication, "App").ConfigureAwait(false);
+                w.Log.Add("> later");
+                w.Answer(accept);
+            }, w => OneSeatLeftAsync(w), answer: false, shorten: Short).ConfigureAwait(true);
+
+            foreach (string full in (string[])["Str", "Mem"])
+            {
+                await recording.CaseAsync($"Str asks Mem, the list of {full} fills, {answer}", async w =>
+                {
+                    await w.FriendAsync("Str", FriendAction.Request, "Mem").ConfigureAwait(false);
+                    (ulong Connection, uint Offer) first = w.Log.Offers[^1];
+                    await w.FriendAsync(full, FriendAction.Request, "Off").ConfigureAwait(false);
+                    w.Answer(accept: true);
+                    w.Log.Offers.Add(first);
+                    w.Log.Add("> later");
+                    w.Answer(accept);
+                }, w => OneFriendLeftAsync(w, full), answer: false, shorten: Short).ConfigureAwait(true);
+            }
+        }
+    }
+
+    private static async Task OneSeatLeftAsync(SocialAnswersWorld w)
+    {
+        GuildRecord knights = (await w.Log.LoadGuildsAsync().ConfigureAwait(false)).Single(g => g.Tag == "KN");
+        List<GuildMember> members = [.. knights.Members];
+        while (members.Count < SocialLimits.MaxGuildMembers - 1)
+        {
+            members.Add(new GuildMember(w.Id($"M{members.Count}"), $"M{members.Count}", GuildRank.Member));
+        }
+
+        await w.Log.SeedAsync(knights with { Members = members }).ConfigureAwait(false);
+    }
+
+    private static async Task OneFriendLeftAsync(SocialAnswersWorld w, string owner)
+    {
+        for (int i = 0; (await w.Log.LoadFriendsAsync(w.Id(owner)).ConfigureAwait(false)).Count < SocialLimits.MaxFriends - 1; i++)
+        {
+            await w.Log.SeedAsync(new FriendRecord(w.Id(owner), owner), new FriendRecord(w.Id($"F{i}"), $"F{i}")).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The cases by what they answer, in the order each answer first came.</summary>
