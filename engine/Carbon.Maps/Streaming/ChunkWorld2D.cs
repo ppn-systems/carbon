@@ -43,6 +43,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly PropRegrowth _regrowth;
     private readonly ChunkWorldWaterQueries _waterQueries;
     private readonly TileWalkabilityGrid _navGrid;
+    private readonly CliffSurface _surface;
     private readonly WorldCollision _collision;
     private readonly WorldRaycast _ray;
     private readonly Lazy<(int X, int Y)> _spawn;
@@ -165,7 +166,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             LazyThreadSafetyMode.ExecutionAndPublication);
 
         _navGrid = new TileWalkabilityGrid(this);
-        _collision = new WorldCollision(this);
+        _surface = new CliffSurface(this);
+        _collision = new WorldCollision(this, _surface);
         _ray = new WorldRaycast(this);
     }
 
@@ -497,7 +499,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// triangles as belonging to the lower adjacent terrain height.
     /// </summary>
     public byte SampleSurfaceHeightLevel(Vector2 worldPosition) =>
-        _collision.SampleSurfaceHeightLevel(worldPosition);
+        _surface.HeightLevelAt(worldPosition);
 
     /// <inheritdoc/>
     public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
