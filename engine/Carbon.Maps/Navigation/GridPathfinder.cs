@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 
 namespace Carbon.Maps.Navigation;
 
@@ -13,35 +12,13 @@ public sealed class GridPathfinder
 {
     private const float DiagonalCost = 1.41421356f;
 
-    private struct PathNode
-    {
-        public int X;
-        public int Y;
-        public int ParentIndex;
-        public int HeapIndex;
-        public float G;
-        public float H;
-
-        public readonly float F => this.G + this.H;
-
-        public bool Closed;
-    }
-
-    private readonly PathNode[] _nodes;
-    private readonly int[] _openHeap;
-    private readonly long[] _tableKeys;
-    private readonly int[] _tableNodeIndex;
-    private readonly int[] _tableStamp;
-    private readonly int _hashMask;
-
-    private int _currentStamp;
-    private int _nodeCount;
-    private int _heapCount;
+    private readonly PathNodeTable _nodes;
+    private readonly PathOpenHeap _open;
 
     /// <summary>
     /// Gets the maximum number of nodes this pathfinder instance can allocate per search.
     /// </summary>
-    public int MaxNodes => _nodes.Length;
+    public int MaxNodes { get; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GridPathfinder"/> class with pre-allocated reusable buffers.
@@ -51,14 +28,9 @@ public sealed class GridPathfinder
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxNodes);
 
-        _nodes = new PathNode[maxNodes];
-        _openHeap = new int[maxNodes];
-
-        int hashCapacity = (int)BitOperations.RoundUpToPowerOf2((uint)maxNodes * 4U);
-        _tableKeys = new long[hashCapacity];
-        _tableNodeIndex = new int[hashCapacity];
-        _tableStamp = new int[hashCapacity];
-        _hashMask = hashCapacity - 1;
+        this.MaxNodes = maxNodes;
+        _nodes = new PathNodeTable(maxNodes);
+        _open = new PathOpenHeap(maxNodes);
     }
 
     /// <summary>
@@ -101,26 +73,39 @@ public sealed class GridPathfinder
             return PathSearchStatus.Found;
         }
 
-        this.ResetSearch();
+        _nodes.Reset();
+        _open.Clear();
 
         int expandBudget = maxExpandedNodes.HasValue
-            ? Math.Clamp(maxExpandedNodes.Value, 1, _nodes.Length)
-            : _nodes.Length;
+            ? Math.Clamp(maxExpandedNodes.Value, 1, this.MaxNodes)
+            : this.MaxNodes;
 
-        if (!this.TryGetOrCreateNode(start.X, start.Y, out int startIdx))
+        if (!_nodes.TryGetOrCreate(start.X, start.Y, out int startIdx))
         {
             return PathSearchStatus.SearchLimitReached;
         }
 
-        _nodes[startIdx].G = 0f;
-        _nodes[startIdx].H = OctileDistance(start.X, start.Y, goal.X, goal.Y);
-        this.PushHeap(startIdx);
+        ref PathNode first = ref _nodes[startIdx];
+        first.G = 0f;
+        first.H = OctileDistance(start.X, start.Y, goal.X, goal.Y);
+        _open.PushOrRaise(startIdx, first.F, first.H);
 
+        return this.Search(grid, goal, expandBudget, pathBuffer, out pathLength);
+    }
+
+    // Takes the most promising open node until it is the goal, the budget is spent or nothing is open.
+    private PathSearchStatus Search(
+        ITileWalkabilityGrid grid,
+        (int X, int Y) goal,
+        int expandBudget,
+        Span<(int X, int Y)> pathBuffer,
+        out int pathLength)
+    {
+        pathLength = 0;
         int expanded = 0;
 
-        while (_heapCount > 0)
+        while (_open.TryPop(out int currentIdx))
         {
-            int currentIdx = this.PopHeap();
             ref PathNode current = ref _nodes[currentIdx];
 
             if (current.X == goal.X && current.Y == goal.Y)
@@ -136,67 +121,70 @@ public sealed class GridPathfinder
             current.Closed = true;
             expanded++;
 
-            int cx = current.X;
-            int cy = current.Y;
-            float currentG = current.G;
-
-            for (int dy = -1; dy <= 1; dy++)
+            if (!this.TryExpand(grid, currentIdx, goal))
             {
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    if (dx == 0 && dy == 0)
-                    {
-                        continue;
-                    }
-
-                    int nx = cx + dx;
-                    int ny = cy + dy;
-
-                    if (!grid.CanTraverse(cx, cy, nx, ny))
-                    {
-                        continue;
-                    }
-
-                    float moveCost = grid.GetMoveCost(nx, ny);
-                    if (float.IsPositiveInfinity(moveCost) || moveCost <= 0f)
-                    {
-                        continue;
-                    }
-
-                    if (!this.TryGetOrCreateNode(nx, ny, out int neighborIdx))
-                    {
-                        return PathSearchStatus.SearchLimitReached;
-                    }
-
-                    ref PathNode neighbor = ref _nodes[neighborIdx];
-                    if (neighbor.Closed)
-                    {
-                        continue;
-                    }
-
-                    float stepScale = (dx != 0 && dy != 0) ? DiagonalCost : 1f;
-                    float tentativeG = currentG + (stepScale * moveCost);
-
-                    if (tentativeG < neighbor.G)
-                    {
-                        neighbor.G = tentativeG;
-                        neighbor.H = OctileDistance(nx, ny, goal.X, goal.Y);
-                        neighbor.ParentIndex = currentIdx;
-
-                        if (neighbor.HeapIndex >= 0)
-                        {
-                            this.SiftUp(neighbor.HeapIndex);
-                        }
-                        else
-                        {
-                            this.PushHeap(neighborIdx);
-                        }
-                    }
-                }
+                return PathSearchStatus.SearchLimitReached;
             }
         }
 
         return PathSearchStatus.Unreachable;
+    }
+
+    // Offers each of the eight neighbours a way through this node; false when the node pool is full.
+    private bool TryExpand(ITileWalkabilityGrid grid, int currentIdx, (int X, int Y) goal)
+    {
+        int cx = _nodes[currentIdx].X;
+        int cy = _nodes[currentIdx].Y;
+        float currentG = _nodes[currentIdx].G;
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int nx = cx + dx;
+                int ny = cy + dy;
+
+                if (!grid.CanTraverse(cx, cy, nx, ny))
+                {
+                    continue;
+                }
+
+                float moveCost = grid.GetMoveCost(nx, ny);
+                if (float.IsPositiveInfinity(moveCost) || moveCost <= 0f)
+                {
+                    continue;
+                }
+
+                if (!_nodes.TryGetOrCreate(nx, ny, out int neighborIdx))
+                {
+                    return false;
+                }
+
+                ref PathNode neighbor = ref _nodes[neighborIdx];
+                if (neighbor.Closed)
+                {
+                    continue;
+                }
+
+                float stepScale = (dx != 0 && dy != 0) ? DiagonalCost : 1f;
+                float tentativeG = currentG + (stepScale * moveCost);
+
+                if (tentativeG < neighbor.G)
+                {
+                    neighbor.G = tentativeG;
+                    neighbor.H = OctileDistance(nx, ny, goal.X, goal.Y);
+                    neighbor.ParentIndex = currentIdx;
+                    _open.PushOrRaise(neighborIdx, neighbor.F, neighbor.H);
+                }
+            }
+        }
+
+        return true;
     }
 
     private PathSearchStatus ReconstructPath(int goalIdx, Span<(int X, int Y)> pathBuffer, out int pathLength)
@@ -224,153 +212,6 @@ public sealed class GridPathfinder
 
         pathLength = length;
         return PathSearchStatus.Found;
-    }
-
-    private void ResetSearch()
-    {
-        _nodeCount = 0;
-        _heapCount = 0;
-        if (_currentStamp == int.MaxValue)
-        {
-            Array.Clear(_tableStamp);
-            _currentStamp = 1;
-        }
-        else
-        {
-            _currentStamp++;
-        }
-    }
-
-    private bool TryGetOrCreateNode(int x, int y, out int nodeIndex)
-    {
-        long key = ((long)x << 32) | (uint)y;
-        int slot = (int)(((ulong)key * 0x9E3779B97F4A7C15UL) >> 32) & _hashMask;
-
-        while (true)
-        {
-            if (_tableStamp[slot] != _currentStamp)
-            {
-                if (_nodeCount >= _nodes.Length)
-                {
-                    nodeIndex = -1;
-                    return false;
-                }
-
-                nodeIndex = _nodeCount++;
-                _tableStamp[slot] = _currentStamp;
-                _tableKeys[slot] = key;
-                _tableNodeIndex[slot] = nodeIndex;
-                _nodes[nodeIndex] = new PathNode
-                {
-                    X = x,
-                    Y = y,
-                    ParentIndex = -1,
-                    HeapIndex = -1,
-                    G = float.PositiveInfinity,
-                    H = 0f,
-                    Closed = false
-                };
-                return true;
-            }
-
-            if (_tableKeys[slot] == key)
-            {
-                nodeIndex = _tableNodeIndex[slot];
-                return true;
-            }
-
-            slot = (slot + 1) & _hashMask;
-        }
-    }
-
-    private void PushHeap(int nodeIndex)
-    {
-        int heapPos = _heapCount++;
-        _openHeap[heapPos] = nodeIndex;
-        _nodes[nodeIndex].HeapIndex = heapPos;
-        this.SiftUp(heapPos);
-    }
-
-    private int PopHeap()
-    {
-        int rootNode = _openHeap[0];
-        _nodes[rootNode].HeapIndex = -1;
-
-        _heapCount--;
-        if (_heapCount > 0)
-        {
-            int lastNode = _openHeap[_heapCount];
-            _openHeap[0] = lastNode;
-            _nodes[lastNode].HeapIndex = 0;
-            this.SiftDown(0);
-        }
-
-        return rootNode;
-    }
-
-    private void SiftUp(int index)
-    {
-        int nodeIdx = _openHeap[index];
-        while (index > 0)
-        {
-            int parentPos = (index - 1) >> 1;
-            int parentNodeIdx = _openHeap[parentPos];
-            if (!this.IsHigherPriority(nodeIdx, parentNodeIdx))
-            {
-                break;
-            }
-
-            _openHeap[index] = parentNodeIdx;
-            _nodes[parentNodeIdx].HeapIndex = index;
-            index = parentPos;
-        }
-
-        _openHeap[index] = nodeIdx;
-        _nodes[nodeIdx].HeapIndex = index;
-    }
-
-    private void SiftDown(int index)
-    {
-        int nodeIdx = _openHeap[index];
-        int half = _heapCount >> 1;
-
-        while (index < half)
-        {
-            int childPos = (index << 1) + 1;
-            int childNodeIdx = _openHeap[childPos];
-            int rightPos = childPos + 1;
-
-            if (rightPos < _heapCount)
-            {
-                int rightNodeIdx = _openHeap[rightPos];
-                if (this.IsHigherPriority(rightNodeIdx, childNodeIdx))
-                {
-                    childPos = rightPos;
-                    childNodeIdx = rightNodeIdx;
-                }
-            }
-
-            if (!this.IsHigherPriority(childNodeIdx, nodeIdx))
-            {
-                break;
-            }
-
-            _openHeap[index] = childNodeIdx;
-            _nodes[childNodeIdx].HeapIndex = index;
-            index = childPos;
-        }
-
-        _openHeap[index] = nodeIdx;
-        _nodes[nodeIdx].HeapIndex = index;
-    }
-
-    private bool IsHigherPriority(int candidateIdx, int otherIdx)
-    {
-        ref readonly PathNode a = ref _nodes[candidateIdx];
-        ref readonly PathNode b = ref _nodes[otherIdx];
-        float fa = a.F;
-        float fb = b.F;
-        return fa < fb || (fa == fb && a.H < b.H);
     }
 
     private static float OctileDistance(int x1, int y1, int x2, int y2)
