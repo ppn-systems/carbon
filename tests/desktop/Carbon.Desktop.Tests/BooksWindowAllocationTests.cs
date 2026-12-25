@@ -276,26 +276,6 @@ public sealed class BooksWindowAllocationTests : IDisposable
     private T Private<T>(string field) =>
         (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
 
-    // The smallest of several runs of frames: a runtime tier-up may allocate once on the measuring thread.
-    private long Allocated(Action frame)
-    {
-        for (int i = 0; i < 20; i++)
-        {
-            frame();
-        }
-
-        long smallest = long.MaxValue;
-        for (int round = 0; round < 5; round++)
-        {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++)
-            {
-                frame();
-            }
-
-            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
-        return smallest;
-    }
+    // What 50 frames allocate once the window is in steady state.
+    private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 }
