@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Caverns;
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,7 @@ internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameE
     {
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
+            RiftStore = new InMemoryRiftStore(),
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(163UL),
             Time = clock,

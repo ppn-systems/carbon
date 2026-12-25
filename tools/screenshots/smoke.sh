@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# CI smoke test for the drawn game: capture a world scene and a two-client scene, and fail when a capture is
-# missing or blank, or when the second client never enters.
+# CI smoke test for the drawn game: capture the scenes of smoke_scenes.txt, and fail when a capture is missing or blank,
+# when the second client never enters, or when a frame costs more than frame-budgets.json allows.
 #
 #   tools/screenshots/smoke.sh [out_dir]
 #
@@ -8,8 +8,9 @@
 # passed to capture.sh.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SCENES=(lush_plains smoke_pair)
+TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SCENARIOS="$TOOLS/smoke_scenes.txt"
+mapfile -t SCENES < <(sed -e 's/#.*//' -e 's/|.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$SCENARIOS")
 if [[ -n "${1:-}" ]]; then
     OUT="$(mkdir -p "$1" && cd "$1" && pwd)"
 else
@@ -17,8 +18,13 @@ else
     trap 'rm -rf "$OUT"' EXIT
 fi
 
-"$ROOT/tools/screenshots/capture.sh" "$OUT" "^($(IFS='|'; echo "${SCENES[*]}"))\$"
+"$TOOLS/capture.sh" "$OUT"
 
 images=()
-for scene in "${SCENES[@]}"; do images+=("$OUT/$scene.png"); done
-python3 -I "$ROOT/tools/screenshots/check_frame.py" "${images[@]}"
+logs=()
+for scene in "${SCENES[@]}"; do
+    images+=("$OUT/$scene.png")
+    logs+=("$OUT/$scene.framestats.log")
+done
+python3 -I "$TOOLS/check_frame.py" "${images[@]}"
+python3 -I "$TOOLS/check_frame_stats.py" "$TOOLS/frame-budgets.json" "${logs[@]}"

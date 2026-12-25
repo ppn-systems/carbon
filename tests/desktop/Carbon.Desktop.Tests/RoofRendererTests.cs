@@ -2,8 +2,12 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -158,6 +162,115 @@ public sealed class RoofRendererTests
         roofs.IsTileInBuilding(grid, 9, 12, building).Should().BeFalse("yard outside west wall is exterior");
     }
 
+    [Fact]
+    public void ActiveOrFadingBuilding_ANewScanFindsAnotherHouseFirst_KeepsTheHouseThatWasLeft()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        BuildingGrid grid = world.Buildings;
+        Box(grid, 10, 10, 14, 14);
+        Box(grid, 40, 10, 44, 14);
+        float tile = world.TileSize;
+        RoofRenderer roofs = new(tile, world.Generator);
+
+        // Only the east house is in view while the hero stands in it.
+        roofs.Refresh(grid, 39f * tile, 9f * tile, 45f * tile, 15f * tile);
+        roofs.ActiveOrFadingBuilding(grid, Centre(42, 12, tile), 1f).Should().BeGreaterThanOrEqualTo(0);
+
+        // Both come into view as the hero steps out and the darkness around the house fades.
+        roofs.Refresh(grid, 9f * tile, 9f * tile, 45f * tile, 15f * tile);
+        int fading = roofs.ActiveOrFadingBuilding(grid, Centre(42, 17, tile), 0.9f);
+
+        roofs.IsTileInBuilding(grid, 42, 12, fading).Should().BeTrue("the house the hero left is the one that fades");
+        roofs.IsTileInBuilding(grid, 12, 12, fading).Should().BeFalse();
+    }
+
+    // A room is what the engine calls a room: dry, indoors for rain, crops and fishing, and so roofed in the picture.
+    [Theory]
+    [InlineData(12, 12)]
+    [InlineData(17, 17)]
+    [InlineData(20, 15)]
+    [InlineData(43, 7)]
+    public void Refresh_AnyRoomTheEngineKnows_HasARoof(int wide, int high)
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        BuildingGrid grid = world.Buildings;
+        Box(grid, 10, 10, 11 + wide, 11 + high);
+        float tile = world.TileSize;
+        RoofRenderer roofs = new(tile, world.Generator);
+
+        roofs.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+
+        roofs.IsRoofedTile(11, 11).Should().Be(RoomDetector.IsTileEnclosed(11, 11, grid.IsRoomBoundaryAt));
+    }
+
+    // A wide house front costs many quads of its own; the roof above it still has its rows from the eave to the top.
+    [Theory]
+    [InlineData(17, 17, 0)]
+    [InlineData(30, 9, 0)]
+    [InlineData(17, 17, 3)]
+    [InlineData(17, 17, 6)]
+    public void Draw_LargeHall_HasShingleRowsOverItsWholeRoof(int wide, int high, int sideRooms)
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        BuildingGrid grid = world.Buildings;
+        Box(grid, 10, 10, 11 + wide, 11 + high);
+
+        // Small rooms along the east wall make one house of it, and share its quads.
+        for (int i = 0; i < sideRooms; i++)
+        {
+            Box(grid, 11 + wide, 10 + (i * 3), 14 + wide, 13 + (i * 3));
+        }
+
+        float tile = world.TileSize;
+        RoofRenderer roofs = new(tile, world.Generator);
+        roofs.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        uint rowLine = new ColorRgba(86, 28, 40).PackedValue;
+        using GeometryCapture capture = new();
+
+        IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
+            roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
+
+        float top = 10f * tile;
+        float span = high * tile;
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            float from = top + (span * quarter * 0.25f);
+            vertices.Should().Contain(
+                v => v.Color == rowLine && v.Position.Y >= from && v.Position.Y < from + (span * 0.25f) &&
+                    v.Position.X < (11 + wide) * tile,
+                $"quarter {quarter} of the roof has a row line");
+        }
+
+        vertices.Count.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4);
+    }
+
+    // A hall with a corner taken is drawn row by row: its whole roof still has rows and joints, down to the eave.
+    [Fact]
+    public void Draw_LargeIrregularHall_IsShingledDownToTheEave()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        BuildingGrid grid = world.Buildings;
+        Box(grid, 10, 10, 28, 28);
+        Box(grid, 10, 10, 14, 14);
+        float tile = world.TileSize;
+        RoofRenderer roofs = new(tile, world.Generator);
+        roofs.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        uint rowLine = new ColorRgba(86, 28, 40).PackedValue;
+        using GeometryCapture capture = new();
+
+        IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
+            roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
+
+        for (int row = 16; row < 27; row += 2)
+        {
+            vertices.Should().Contain(
+                v => v.Color == rowLine && v.Position.Y >= row * tile && v.Position.Y < (row + 2) * tile && v.Position.X > 16f * tile,
+                $"the roof has rows at tile row {row}");
+        }
+
+        vertices.Count.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4);
+    }
+
     private static (RoofRenderer Roofs, float TileSize) NewVillage(bool smithy = false)
     {
         (RoofRenderer roofs, _, float tile) = NewVillageWithGrid(smithy);
@@ -184,7 +297,7 @@ public sealed class RoofRendererTests
         }
 
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile);
+        RoofRenderer roofs = new(tile, world.Generator);
         roofs.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
         return (roofs, grid, tile);
     }

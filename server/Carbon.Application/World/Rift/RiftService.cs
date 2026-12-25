@@ -9,6 +9,7 @@ using Carbon.Economy;
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Commerce;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -46,7 +47,6 @@ internal sealed class RiftService
     private const int RiftBreakSeconds = 3;
 
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
-    private RiftLedger? _riftLedger;
     private readonly RiftPayouts _payouts;
     private readonly RiftItemRewards _rewards;
     private readonly IPlayerDeeds _deeds;
@@ -63,7 +63,6 @@ internal sealed class RiftService
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly IRiftStore? _riftStore;
     private readonly PartyShare _partyShare;
     private readonly bool _isRiftWorld;
     private readonly float _tileSize;
@@ -102,6 +101,10 @@ internal sealed class RiftService
         RiftItemRewards rewards,
         IPlayerDeeds deeds)
     {
+        // Only the rift world clears rifts, and it cannot without the progress it pays by.
+        this.RiftLedger = isRiftWorld || riftStore is not null
+            ? new RiftLedger(riftStore ?? throw new ArgumentNullException(nameof(riftStore)))
+            : null;
         _deeds = deeds;
         _rewards = rewards;
         _payouts = payouts;
@@ -116,7 +119,6 @@ internal sealed class RiftService
         _outbound = outbound;
         _time = time;
         _logger = logger;
-        _riftStore = riftStore;
         _partyShare = partyShare;
         _isRiftWorld = isRiftWorld;
         _tileSize = tileSize;
@@ -129,7 +131,8 @@ internal sealed class RiftService
         _notices = notices;
     }
 
-    public RiftLedger? RiftLedger => _riftStore is null ? null : _riftLedger ??= new RiftLedger(_riftStore);
+    /// <summary>Gets the progress of the characters; always there in the rift world.</summary>
+    public RiftLedger? RiftLedger { get; }
 
     public RiftTable? RiftTable
     {
@@ -797,9 +800,10 @@ internal sealed class RiftService
         int secondsLeft = (int)((run.DeadlineTick - _clock.CurrentTick) / _tickRate);
         long gold = table.GetGold(run.Tier, secondsLeft);
         int day = RiftRules.DayOf(_time.GetUtcNow());
+        RiftLedger ledger = this.RiftLedger!;
         foreach (RiftMember member in run.Members)
         {
-            if (member.IsGone || this.RiftLedger is not { } ledger)
+            if (member.IsGone)
             {
                 continue;
             }
@@ -824,24 +828,22 @@ internal sealed class RiftService
             _grounds.RequestProgressSave();
             _deeds.RecordQuestDeed(state, PlayerDeed.RiftTier, 0U, run.Tier);
             long paid = 0L;
-            RiftClear clear;
-            if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))
+            RiftClear clear = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
+            if (!clear.Paid)
             {
-                clear = ledger.RecordClear(member.CharacterId, run.Tier, day, dailyLimit: 0);
+                _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+            }
+            else if (!WalletRoom.Fits(state, gold, 0L))
+            {
+                // ADR-120: with no room the gold waits, like that of an absent member.
+                _payouts.Owe(member.CharacterId, gold);
             }
             else
             {
-                clear = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
-                if (clear.Paid && state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick).IsOk)
-                {
-                    paid = gold;
-                    _characters.MarkDirty(state, inventoryChanged: true);
-                    _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
-                }
-                else
-                {
-                    _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
-                }
+                _ = state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick);
+                paid = gold;
+                _characters.MarkDirty(state, inventoryChanged: true);
+                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
             }
 
             (int shards, int scrolls, bool mailed) = this.GiveItemsLocked(run, member, state, clear);
@@ -983,7 +985,7 @@ internal sealed class RiftService
     // never pays it twice.
     public async Task SaveRiftProgressAsync(System.Threading.CancellationToken ct)
     {
-        if (_riftLedger is not { } ledger)
+        if (this.RiftLedger is not { } ledger)
         {
             return;
         }
