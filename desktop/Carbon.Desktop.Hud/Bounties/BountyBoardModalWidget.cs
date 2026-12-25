@@ -27,7 +27,7 @@ internal sealed class BountyBoardModalWidget
     private readonly CachedText _turnsLeft = new();
     private readonly CachedText _activeLimit = new();
     private readonly CachedText _exhaustedRule = new();
-    private readonly BountyExpiryText _expiry = new();
+    private readonly BountyDayText _day = new();
     private readonly BountyCardPainter[] _cards = CreateCards();
 
     /// <summary>The gold a card shows: the range of its rank, both ends held to the most the server says it pays.</summary>
@@ -142,7 +142,7 @@ internal sealed class BountyBoardModalWidget
         // A refusal takes the footer until the next answer, as the tower's window does.
         string? footerText = board.Refusal != BountyRefusal.None
             ? BountyTextFormatter.RefusalText(board.Refusal)
-            : world.AuthoritativeTimeHour is float hour ? _expiry.For(hour) : null;
+            : _day.For(hasActive, world.BountyClockHour);
         if (footerText is not null)
         {
             RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
