@@ -30,7 +30,11 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
     public FileRememberedAccountStore(string path, TextWriter? diagnostics = null)
     {
         _diagnostics = diagnostics ?? Console.Error;
-        _file = new PlayerIniFile(path, _diagnostics, OwnerOnly, UnusableAccountLines);
+        _file = new PlayerIniFile(
+            path,
+            _diagnostics,
+            OwnerOnly,
+            static doc => IniEntries.UnusableLines(doc, "account.", static (d, section) => !TryReadSection(d, section, out _)));
     }
 
     /// <inheritdoc/>
@@ -111,6 +115,9 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
     public void Clear(string serverHost, ushort serverPort)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serverHost);
+
+        // First, whatever the file holds: the copy may hold the token where nothing can read whose it is.
+        _file.DeleteCopy();
         IniDocument doc = _file.Read();
         List<RememberedAccount> entries = Accounts(doc, out string? lastSection);
         int removed = entries.RemoveAll(e =>
@@ -172,21 +179,6 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
         return results;
     }
 
-    private static IEnumerable<int> UnusableAccountLines(IniDocument doc)
-    {
-        foreach (string section in doc.Sections)
-        {
-            if (section.StartsWith("account.", StringComparison.Ordinal) && !TryReadSection(doc, section, out _))
-            {
-                foreach (IniEntry entry in doc.InSection(section))
-                {
-                    yield return entry.Line;
-                    break;
-                }
-            }
-        }
-    }
-
     private static IEnumerable<string> Lines(List<RememberedAccount> entries, string lastSection)
     {
         yield return "; Carbon remembered sign-ins (ADR-037, ADR-064). Revocable tokens only, never passwords.";
@@ -197,7 +189,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
         for (int i = 0; i < entries.Count; i++)
         {
             RememberedAccount account = entries[i];
-            yield return $"[{AllocateUniqueSection(BuildSectionName(account.ServerHost, account.ServerPort), usedSections)}]";
+            yield return $"[{IniEntries.TakeSectionName(BuildSectionName(account.ServerHost, account.ServerPort), usedSections)}]";
             yield return $"username = {IniDocument.Escape(account.Username)}";
             yield return $"host = {IniDocument.Escape(account.ServerHost)}";
             yield return "port = " + account.ServerPort.ToString(CultureInfo.InvariantCulture);
@@ -238,26 +230,6 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
 
         account = new RememberedAccount(username, host, port, token, DateTimeOffset.FromUnixTimeSeconds(expiresUnix));
         return true;
-    }
-
-    private static string AllocateUniqueSection(string baseName, HashSet<string> used)
-    {
-        if (used.Add(baseName))
-        {
-            return baseName;
-        }
-
-        int suffix = 2;
-        while (true)
-        {
-            string candidate = string.Create(CultureInfo.InvariantCulture, $"{baseName}_{suffix}");
-            if (used.Add(candidate))
-            {
-                return candidate;
-            }
-
-            suffix++;
-        }
     }
 
     private static string BuildSectionName(string host, ushort port)

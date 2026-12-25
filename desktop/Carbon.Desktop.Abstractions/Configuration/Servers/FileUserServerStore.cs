@@ -27,7 +27,10 @@ public sealed class FileUserServerStore : IUserServerStore
     public FileUserServerStore(string path, TextWriter? diagnostics = null)
     {
         _diagnostics = diagnostics ?? Console.Error;
-        _file = new PlayerIniFile(path, _diagnostics, unusableLines: UnusableServerLines);
+        _file = new PlayerIniFile(
+            path,
+            _diagnostics,
+            unusableLines: static doc => IniEntries.UnusableLines(doc, "server.", static (d, section) => !TryReadSection(d, section, out _)));
     }
 
     /// <inheritdoc/>
@@ -85,21 +88,6 @@ public sealed class FileUserServerStore : IUserServerStore
         return true;
     }
 
-    private static IEnumerable<int> UnusableServerLines(IniDocument doc)
-    {
-        foreach (string section in doc.Sections)
-        {
-            if (section.StartsWith("server.", StringComparison.Ordinal) && !TryReadSection(doc, section, out _))
-            {
-                foreach (IniEntry entry in doc.InSection(section))
-                {
-                    yield return entry.Line;
-                    break;
-                }
-            }
-        }
-    }
-
     private static IEnumerable<string> Lines(IReadOnlyList<GameServer> servers)
     {
         yield return "; Carbon player-added multiplayer servers (ADR-064)";
@@ -107,30 +95,10 @@ public sealed class FileUserServerStore : IUserServerStore
         for (int i = 0; i < servers.Count; i++)
         {
             GameServer server = servers[i];
-            yield return $"[server.{AllocateUniqueId(SanitizeSectionId(server.Id, i), usedIds)}]";
+            yield return $"[server.{IniEntries.TakeSectionName(SanitizeSectionId(server.Id, i), usedIds)}]";
             yield return $"name = {IniDocument.Escape(server.Name)}";
             yield return $"host = {IniDocument.Escape(server.Host)}";
             yield return "port = " + server.Port.ToString(CultureInfo.InvariantCulture);
-        }
-    }
-
-    private static string AllocateUniqueId(string baseId, HashSet<string> used)
-    {
-        if (used.Add(baseId))
-        {
-            return baseId;
-        }
-
-        int suffix = 2;
-        while (true)
-        {
-            string candidate = string.Create(CultureInfo.InvariantCulture, $"{baseId}_{suffix}");
-            if (used.Add(candidate))
-            {
-                return candidate;
-            }
-
-            suffix++;
         }
     }
 
