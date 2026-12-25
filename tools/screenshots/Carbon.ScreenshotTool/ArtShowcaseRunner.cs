@@ -321,6 +321,7 @@ internal static class ArtShowcaseRunner
             FireWeatherSheet.Render(window, geom, sprites, font, ortho, Path.Combine(outputDir, "fire_weather.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
+            CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));
 
             // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).

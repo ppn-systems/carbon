@@ -206,4 +206,13 @@ public enum CommandFeedbackCode : byte
 
     /// <summary>The seasonal event was switched (ADR-109 D6). Args: the season code, <c>off</c> or <c>auto</c>.</summary>
     SeasonSet = 96,
+
+    /// <summary>A report was written for the moderators (<c>/report</c>). Args: <c>[player]</c>.</summary>
+    ReportSent = 97,
+
+    /// <summary>A player cannot report themselves. Args: none.</summary>
+    ReportSelf = 98,
+
+    /// <summary>The reporter has used the reports of the last ten minutes. Args: <c>[limit, minutes]</c>.</summary>
+    ReportLimit = 99,
 }

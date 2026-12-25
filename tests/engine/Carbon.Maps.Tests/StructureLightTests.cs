@@ -2,6 +2,7 @@
 
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -19,7 +20,7 @@ public sealed class StructureLightTests
     [InlineData(StructureKind.Chandelier, 8)]
     public void IsInLight_LightGivingStructure_ReachesItsRadiusUntilDemolished(StructureKind kind, int radius)
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(15, -1, kind);
 
         grid.IsInLight(15 + radius, -1).Should().BeTrue();
@@ -46,7 +47,7 @@ public sealed class StructureLightTests
     [Fact]
     public void IsInLight_Furnace_ShinesOnlyWhileItBurns()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(3, 3, StructureKind.Furnace);
         grid.IsInLight(5, 3).Should().BeFalse("a cold furnace gives no light");
 
@@ -61,7 +62,7 @@ public sealed class StructureLightTests
     [Fact]
     public void IsInLight_DestroyedTorch_GoesDarkAndItsNeighbourStillShines()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(0, 0, StructureKind.StandingTorch);
         grid.ForcePlaceStructure(1, 0, StructureKind.StandingTorch);
 
@@ -75,7 +76,7 @@ public sealed class StructureLightTests
     [Fact]
     public void IsInLight_UnlitStructure_GivesNone()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(0, 0, StructureKind.Workbench);
 
         grid.IsInLight(0, 0).Should().BeFalse();

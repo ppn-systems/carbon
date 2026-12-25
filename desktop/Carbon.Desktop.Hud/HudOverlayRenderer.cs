@@ -114,6 +114,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
+        _settingsModal.AccountForm = _state.AccountForm;
         _hotbar = new HotbarWidget(_state.Reactions);
         _skillBar = new SkillBarWidget(_state.Reactions);
         _modalLayer = new ModalLayerRenderer(_state, _windows);

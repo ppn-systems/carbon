@@ -38,4 +38,8 @@
         <Compile Include="..\..\shared\TestSkillIds.cs" Link="shared\TestSkillIds.cs" />
         <Compile Include="..\..\shared\RectangleOverlap.cs" Link="shared\RectangleOverlap.cs" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
+    </ItemGroup>
 </Project>

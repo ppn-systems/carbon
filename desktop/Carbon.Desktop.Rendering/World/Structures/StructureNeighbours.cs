@@ -1,0 +1,112 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Desktop.Rendering.World.Structures;
+
+/// <summary>What stands on a tile and beside it, as the structure bakers ask it.</summary>
+internal static class StructureNeighbours
+{
+    /// <summary>Whether a placed thing stands up from the floor, and so has a foot to shade.</summary>
+    public static bool Stands(StructureTile structure) =>
+        structure.Category is StructureCategory.Pillar or StructureCategory.Station or StructureCategory.Furniture &&
+        structure.Type is not (StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Painting or
+            StructureKind.Banner or StructureKind.Chandelier or StructureKind.FarmPlot or StructureKind.SpikeTrap or
+            StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.WallTorch);
+
+    /// <summary>Gets whether a wall joins what stands on the tile.</summary>
+    public static bool IsWallConnectable(ChunkWorld2D world, int tx, int ty) =>
+        world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
+        !s.IsDestroyed &&
+        WallAutotiler.CanConnectToWall(s.Category);
+
+    /// <summary>Gets whether a door joins the tile: what a wall joins, or the site of a wall, door or pillar.</summary>
+    public static bool IsWallLikeBuildingOrSite(ChunkWorld2D world, int tx, int ty)
+    {
+        if (IsWallConnectable(world, tx, ty))
+        {
+            return true;
+        }
+
+        return world.Construction.TryGetSiteAt(tx, ty, out _, out _, out ConstructionSite site) &&
+               site.Type is StructureKind.WoodWall or StructureKind.StoneWall or StructureKind.SandstoneWall or
+               StructureKind.MetalWall or StructureKind.WoodDoor or StructureKind.StoneDoor or
+               StructureKind.MetalDoor or StructureKind.RoofPillar;
+    }
+
+    /// <summary>Gets whether a floor goes on into the tile: floor, wall, or a floor beneath a building.</summary>
+    public static bool HasFloorContinuity(ChunkWorld2D world, int tx, int ty)
+    {
+        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) && !s.IsDestroyed)
+        {
+            if (s.Category == StructureCategory.Floor || WallAutotiler.CanConnectToWall(s.Category))
+            {
+                return true;
+            }
+        }
+
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) && rec.FloorBeneath != StructureKind.None;
+    }
+
+    /// <summary>Gets whether a bridge tile can be walked off onto the tile.</summary>
+    public static bool HasBridgeOrFloor(ChunkWorld2D world, int tx, int ty)
+    {
+        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
+            !s.IsDestroyed &&
+            s.Category == StructureCategory.Floor)
+        {
+            return true;
+        }
+
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+               rec.FloorBeneath != StructureKind.None;
+    }
+
+    /// <summary>Gets whether a bridge lies on the tile, also beneath a building.</summary>
+    public static bool IsBridgeTile(ChunkWorld2D world, int tx, int ty)
+    {
+        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
+            !s.IsDestroyed &&
+            s.Type == StructureKind.WoodBridge)
+        {
+            return true;
+        }
+
+        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+               rec.FloorBeneath == StructureKind.WoodBridge;
+    }
+
+    /// <summary>Gets whether a bridge can lead onto the tile: floor, or dry ground.</summary>
+    public static bool IsBridgeApproach(ChunkWorld2D world, int tx, int ty)
+    {
+        if (HasFloorContinuity(world, tx, ty))
+        {
+            return true;
+        }
+
+        MapTile tile = world.PeekTileAtWorld(tx, ty);
+        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeKind.SkyAbyss;
+    }
+
+    /// <summary>Counts the bridge tiles that follow one another from a tile in a direction, at most 16.</summary>
+    public static int CountBridgeSpan(ChunkWorld2D world, int tx, int ty, int dx, int dy)
+    {
+        int count = 0;
+        for (int step = 1; step <= 16; step++)
+        {
+            if (!IsBridgeTile(world, tx + (dx * step), ty + (dy * step)))
+            {
+                break;
+            }
+
+            count++;
+        }
+
+        return count;
+    }
+}

@@ -128,19 +128,6 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     }
 
     /// <inheritdoc/>
-    public void CollectConnectionsForAccount(Guid accountId, List<ulong> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
-        {
-            if (pair.Value.AccountId == accountId)
-            {
-                destination.Add(pair.Key);
-            }
-        }
-    }
-
-    /// <inheritdoc/>
     public void RefreshAllConnectionLevels()
     {
         if (_privilegeSink is null)
