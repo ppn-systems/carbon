@@ -80,7 +80,7 @@ The `plates_fight` scenario with `CARBON_CAPTURE_FRAMES=240` records them in a f
 
 ### 3.10 What is struck gives way
 
-The blow is shown when the blade arrives, not when its packet does: a struck prop, the hero's kill and the number of a tool blow wait out the rest of the swing (`ContactQueue`): the wait follows the swing as drawn up to its impact key, not a timer of its own, so nothing shows early however long the frames are. Everything below is cosmetic and moves in whole art cells.
+The blow is shown when the blade arrives, not when its packet does: a struck prop, the hero's kill and the number of a tool blow wait out the rest of the swing (`ContactQueue`): the wait follows the swing as drawn up to its impact key, not a timer of its own, so nothing shows early however long the frames are. A wait has an end of its own (`MaxHeldSeconds`): if its release is lost, the tree leaves and the drop shows. Everything below is cosmetic and moves in whole art cells.
 
 **A monster the hero hits** is pushed 4 units back at 40 ms and is home by 180 ms (a boss 1.6; while it attacks only its bones flinch).
 

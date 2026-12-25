@@ -24,6 +24,12 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
     /// </summary>
     public const float MaxContactSeconds = 0.15f;
 
+    /// <summary>
+    /// What waits for the blade stops waiting after this long, the longest contact and its hit-stop well inside it: a wait
+    /// whose release is lost must not hide a tree or a drop for ever.
+    /// </summary>
+    public const float MaxHeldSeconds = 0.5f;
+
     /// <summary>Gets the clip duration in seconds.</summary>
     public float Total => this.Anticipation + this.Active + this.Recovery;
 

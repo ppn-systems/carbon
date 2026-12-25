@@ -49,6 +49,7 @@ internal sealed class LootDropTracker
     private readonly Vector2[] _deathAt = new Vector2[MaxDeaths];
     private readonly ulong[] _deathIds = new ulong[MaxDeaths];
     private readonly float[] _deathTimes = new float[MaxDeaths];
+    private readonly float[] _deathNoted = new float[MaxDeaths];
     private int _nextDeath;
     private float _since = float.NaN;
     private float _now;
@@ -91,10 +92,39 @@ internal sealed class LootDropTracker
 
         int at = known >= 0 ? known : _nextDeath;
         _nextDeath = known >= 0 ? _nextDeath : (_nextDeath + 1) % MaxDeaths;
+        // A note that gives way while its landing is unknown lets go of what it held.
+        if (float.IsPositiveInfinity(_deathTimes[at]))
+        {
+            this.Release(_deathAt[at], _now);
+        }
+
+        _deathNoted[at] = float.NaN;
         _deathIds[at] = networkId;
         _deathAt[at] = position;
         _deathTimes[at] = landsAt;
         this.HoldWhatArrivedFirst(position, landsAt);
+    }
+
+    // A landing nobody told: taken as landed now. It is counted from the first frame that finds it waiting.
+    private void EndUnansweredWaits(float time)
+    {
+        for (int i = 0; i < MaxDeaths; i++)
+        {
+            if (!float.IsPositiveInfinity(_deathTimes[i]))
+            {
+                continue;
+            }
+
+            if (float.IsNaN(_deathNoted[i]))
+            {
+                _deathNoted[i] = time;
+            }
+            else if (time - _deathNoted[i] >= HeroAttackTiming.MaxHeldSeconds)
+            {
+                _deathTimes[i] = time;
+                this.Release(_deathAt[i], time);
+            }
+        }
     }
 
     private void Release(Vector2 position, float landsAt)
@@ -134,6 +164,7 @@ internal sealed class LootDropTracker
 
         _lastPlayer = playerPos;
         _now = time;
+        this.EndUnansweredWaits(time);
 
         // A drop that found the table full may be an old one by the time a slot frees.
         bool wasFull = _overflowed;

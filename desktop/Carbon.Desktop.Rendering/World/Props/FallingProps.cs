@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Combat;
 using System;
 using System.Numerics;
 using Carbon.Maps.Props;
@@ -12,8 +13,8 @@ namespace Carbon.Desktop.Rendering.World.Props;
 /// </summary>
 internal sealed class FallingProps
 {
-    /// <summary>The age of a prop that stands until it is released.</summary>
-    public const float Held = -1f;
+    /// <summary>The age of a prop that stands until it is released, or until it has waited its longest.</summary>
+    public const float Held = -HeroAttackTiming.MaxHeldSeconds;
 
     /// <summary>Props that can be leaving at once.</summary>
     public const int Capacity = 8;
@@ -52,7 +53,7 @@ internal sealed class FallingProps
         return (hash & 1u) == 0u ? 1 : -1;
     }
 
-    /// <summary>Takes <paramref name="prop"/> to be shown leaving; with <see cref="Held"/> it stands until released.</summary>
+    /// <summary>Takes <paramref name="prop"/> to be shown leaving; with <see cref="Held"/> it stands until released, or the longest wait is over.</summary>
     public void Add(in MapProp prop, int tileX, int tileY, PropFallKind kind, int side, float age = 0f)
     {
         if (_count == Capacity)
@@ -70,11 +71,6 @@ internal sealed class FallingProps
     {
         for (int i = _count - 1; i >= 0; i--)
         {
-            if (_props[i].Age < 0f)
-            {
-                continue;
-            }
-
             _props[i] = _props[i] with { Age = _props[i].Age + dt };
 
             // A tree that never got to say it landed is kept until it has.

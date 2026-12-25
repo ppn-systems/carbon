@@ -489,5 +489,56 @@ public sealed class PropFallTests
         ((shownAt - 1) * dt * swingRate).Should().BeLessThan(impact * timing.Total, "and it is not held longer than the first frame past it");
     }
 
+    // The release of a held tree can be lost or never come: the list of the falling was full, or the queue gave its blow up.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LastBlowWhoseReleaseNeverComes_EndsByItself(bool fallsOverflow)
+    {
+        PropScene scene = new();
+        HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackStyle.Overhead);
+        scene.Action = new ActionState(ActionAnimationKind.AxeChop, timing.Total, timing.Total, -Vector2.UnitX, 1U, 0);
+        scene.Fell(TreeGrowthStage.Mature, dx: -1);
+
+        // The swing stays at its start, so the queue never releases the blow.
+        for (int i = 0; fallsOverflow && i < FallingProps.Capacity; i++)
+        {
+            scene.Presenter.Falls.Add(Tree(), 20 + i, 0, PropFallKind.Tree, 1);
+        }
+
+        scene.Loot.Observe(scene.Logs, scene.Foot, 1f);
+        for (int frame = 0; frame < 60; frame++)
+        {
+            scene.Step(1f / 60f);
+            scene.Loot.Observe(scene.Logs, scene.Foot, 1f + (frame / 60f));
+        }
+
+        scene.Presenter.Falls.IsHeld(2, 4).Should().BeFalse("the tree leaves");
+        scene.Loot.IsHeld(PropScene.Log).Should().BeFalse("the drop is shown after the bound");
+    }
+
+    // A dying monster that leaves while its blade is still awaited never says when it landed.
+    [Fact]
+    public void Death_WhoseLandingIsNeverTold_HoldsNothingAfterTheBound()
+    {
+        LootDropTracker loot = new();
+        Vector2 spot = new(112f, 144f);
+        RemoteEntityView[] first = [new RemoteEntityView { NetworkId = 1UL, Kind = EntityKind.LootDrop, Position = spot }];
+        RemoteEntityView[] later = [first[0], new RemoteEntityView { NetworkId = 2UL, Kind = EntityKind.LootDrop, Position = spot }];
+        loot.Observe([], spot, -5f);
+        loot.Observe([], spot, 1f);
+
+        loot.NoteDeath(77UL, spot, float.PositiveInfinity);
+        loot.Observe(first, spot, 1.05f);
+        loot.IsHeld(1UL).Should().BeTrue("the blade is awaited");
+
+        loot.Observe(first, spot, 1.7f);
+        loot.IsHeld(1UL).Should().BeFalse("the wait has an end of its own");
+
+        loot.Observe(later, spot, 2f);
+        loot.Observe(later, spot, 2.3f);
+        loot.IsHeld(2UL).Should().BeFalse("nothing later at the same spot is held by it");
+    }
+
     private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);
 }
