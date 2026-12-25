@@ -47,8 +47,10 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
     {
         ScriptNotices notices = new(_services);
         PartyService parties = new(new PartyRules(), _services, notices, time: clock);
+        AchievementBook book = new(AchievementCatalog.Embedded);
+        AchievementAnnouncer announcer = new(_services, notices);
         AchievementLedger achievements = new(
-            AchievementCatalog.Embedded, new InMemoryAchievementStore(), new AchievementAnnouncer(_services, notices), static power => (int)(power / 100UL));
+            AchievementCatalog.Embedded, book, new InMemoryAchievementStore(), announcer, static power => (int)(power / 100UL));
         AuthoritativeWorld world = TestWorld.Create(text, d => d with
         {
             Economy = economy,

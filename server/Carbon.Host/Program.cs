@@ -253,10 +253,13 @@ public static class Program
         AchievementCatalog achievementCatalog = config.Catalog.TryGet(AchievementCatalog.DocumentName, out ConfigCatalogEntry? achievementsEntry)
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
+        AchievementBook achievementBook = new(achievementCatalog);
+        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat, social);
         AchievementLedger achievements = new(
             achievementCatalog,
+            achievementBook,
             stores.Achievements,
-            new AchievementAnnouncer(outboundSink, chat, social),
+            achievementAnnouncer,
             world.DefaultWorld.Progression.GetEquivalentStage,
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
             logger);
