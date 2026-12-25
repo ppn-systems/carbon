@@ -48,4 +48,63 @@ public readonly record struct AiBrainComponent(
     ushort StuckTicks = 0,
     sbyte UnstuckStrafeSign = 0,
     bool Marches = false,
-    bool SlowsWhenUnwatched = false);
+    bool SlowsWhenUnwatched = false)
+{
+    /// <summary>Goes after <paramref name="target"/>, with its way there and its patience counted afresh.</summary>
+    public AiBrainComponent Chasing(Entity target) =>
+        this with { State = AiState.Chase, TargetEntity = target, RepathCooldownTicks = 0, ChaseTicks = 0 };
+
+    /// <summary>Is told that <paramref name="target"/> is who it is after now, and goes on doing what it does.</summary>
+    public AiBrainComponent Targeting(Entity target) => this with { TargetEntity = target, RepathCooldownTicks = 0 };
+
+    /// <summary>Has its target in reach: it stands and strikes.</summary>
+    public AiBrainComponent Striking() => this with { State = AiState.Attack, ChaseTicks = 0 };
+
+    /// <summary>Runs from its target for <paramref name="ticks"/> ticks, once in an engagement.</summary>
+    public AiBrainComponent Fleeing(uint ticks) =>
+        this with { State = AiState.Flee, FleeRemainingTicks = ticks, HasFled = true, ChaseTicks = 0 };
+
+    /// <summary>
+    /// Gives up the fight. It walks home; a marcher marches on instead, because walking home heals and, when stuck,
+    /// moves the actor there. What stuck the fight says nothing about the way ahead: kept, the first step home would
+    /// already count as stuck.
+    /// </summary>
+    public AiBrainComponent GoingHome() => this with
+    {
+        State = this.Marches ? AiState.Idle : AiState.ReturnHome,
+        TargetEntity = Entity.Null,
+        RepathCooldownTicks = 0,
+        ChaseTicks = 0,
+        FleeRemainingTicks = 0,
+        StuckTicks = 0,
+        LastProgressPosition = default,
+        UnstuckStrafeSign = 0,
+    };
+
+    /// <summary>Has arrived, at <paramref name="position"/>: the engagement is over and it may flee again in the next.</summary>
+    public AiBrainComponent AtHome(Vector2 position) => this with
+    {
+        State = this.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
+        TargetEntity = Entity.Null,
+        RepathCooldownTicks = 0,
+        ChaseTicks = 0,
+        FleeRemainingTicks = 0,
+        HasFled = false,
+        StuckTicks = 0,
+        LastProgressPosition = position,
+        UnstuckStrafeSign = 0,
+    };
+
+    /// <summary>
+    /// Marches on <paramref name="post"/> from now on (ADR-096): with nobody to fight it walks there, however far, and
+    /// fights within <paramref name="leashRadius"/> of it.
+    /// </summary>
+    public AiBrainComponent MarchingTo(Vector2 post, float leashRadius) => this with
+    {
+        State = AiState.Idle,
+        HomePosition = post,
+        LeashRadius = leashRadius,
+        PatrolRadius = 0f,
+        Marches = true,
+    };
+}

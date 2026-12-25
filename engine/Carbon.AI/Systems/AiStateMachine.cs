@@ -111,15 +111,15 @@ internal sealed class AiStateMachine
                 break;
 
             case AiState.Attack:
-                this.StepAttackState(in context, threatStore, pathStore, ref brain);
+                this.StepAttackState(in context, threatStore, ref brain);
                 break;
 
             case AiState.Flee:
-                this.StepFlee(in context, threatStore, pathStore, ref brain);
+                this.StepFlee(in context, ref brain);
                 break;
 
             case AiState.ReturnHome:
-                this.StepReturnHome(in context, threatStore, pathStore, ref brain);
+                this.StepReturnHome(in context, pathStore, ref brain);
                 break;
 
             default:
@@ -167,16 +167,10 @@ internal sealed class AiStateMachine
         Entity target = _targetSelector.SelectTarget(world, context.Entities, threatStore, aiEntity, pos, in brain, in tactics, in terrain, aggroMult * context.DetectionScale, tickIndex, aggroScratch);
         if (target.IsValid)
         {
-            brain = brain with
-            {
-                State = AiState.Chase,
-                TargetEntity = target,
-                RepathCooldownTicks = 0,
-                ChaseTicks = 0
-            };
+            brain = brain.Chasing(target);
 
             // Social aggro: the pack joins the pull (alerted allies do not re-broadcast).
-            _ = AiPack.CallForHelp(world, aiEntity, pos, target, 1f, aggroMult, aggroScratch);
+            _ = HelpCall.ToPack(world, aiEntity, pos, target, 1f, aggroMult, aggroScratch);
         }
         else if (brain.Marches)
         {
@@ -261,14 +255,14 @@ internal sealed class AiStateMachine
         Entity selected = AiTargetSelector.SelectThreatTarget(entities, threatStore, aiEntity, brain.TargetEntity, in tactics, tickIndex);
         if (selected.IsValid && selected != brain.TargetEntity)
         {
-            brain = brain with { TargetEntity = selected, RepathCooldownTicks = 0 };
+            brain = brain.Targeting(selected);
         }
 
         if (!AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity) ||
             Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq ||
             (tactics.GiveUpTicks > 0 && brain.ChaseTicks >= tactics.GiveUpTicks))
         {
-            BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+            BeginReturnHome(world, aiEntity, ref brain);
             return;
         }
 
@@ -291,7 +285,7 @@ internal sealed class AiStateMachine
                 chasePath.Clear();
             }
 
-            brain = brain with { State = AiState.Attack, ChaseTicks = 0 };
+            brain = brain.Striking();
         }
         else
         {
@@ -299,7 +293,7 @@ internal sealed class AiStateMachine
             UpdateProgress(pos, ref brain, aiEntity, tickIndex);
             if (brain.StuckTicks >= 160)
             {
-                BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+                BeginReturnHome(world, aiEntity, ref brain);
                 return;
             }
 
@@ -339,7 +333,6 @@ internal sealed class AiStateMachine
     private void StepAttackState(
         in AiStepContext context,
         EntityAttachmentStore<ThreatTable> threatStore,
-        EntityAttachmentStore<PathWaypointBuffer> pathStore,
         ref AiBrainComponent brain)
     {
         WorldSimulation world = context.World;
@@ -349,20 +342,14 @@ internal sealed class AiStateMachine
         Entity activeThreat = AiTargetSelector.SelectThreatTarget(context.Entities, threatStore, aiEntity, brain.TargetEntity, in tactics, context.TickIndex);
         if (activeThreat.IsValid && activeThreat != brain.TargetEntity)
         {
-            brain = brain with
-            {
-                TargetEntity = activeThreat,
-                State = AiState.Chase,
-                RepathCooldownTicks = 0,
-                ChaseTicks = 0
-            };
+            brain = brain.Chasing(activeThreat);
             return;
         }
 
         if (!AiTargetSelector.IsValidLivingTarget(context.Entities, brain.TargetEntity) ||
             Vector2.DistanceSquared(pos, brain.HomePosition) > context.LeashRadiusSquared)
         {
-            BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+            BeginReturnHome(world, aiEntity, ref brain);
             return;
         }
 
@@ -383,14 +370,12 @@ internal sealed class AiStateMachine
         if (Vector2.DistanceSquared(pos, targetPos) > disengageRange * disengageRange ||
             !_steerer.HasLineOfSight(world, in context.Terrain, pos, targetPos))
         {
-            brain = brain with { State = AiState.Chase, RepathCooldownTicks = 0 };
+            brain = brain.Chasing(brain.TargetEntity);
         }
     }
 
     private void StepFlee(
         in AiStepContext context,
-        EntityAttachmentStore<ThreatTable> threatStore,
-        EntityAttachmentStore<PathWaypointBuffer> pathStore,
         ref AiBrainComponent brain)
     {
         WorldSimulation world = context.World;
@@ -402,13 +387,13 @@ internal sealed class AiStateMachine
         float leashSq = context.LeashRadiusSquared;
         if (Vector2.DistanceSquared(pos, brain.HomePosition) > leashSq || !AiTargetSelector.IsValidLivingTarget(entities, brain.TargetEntity))
         {
-            BeginReturnHome(world, aiEntity, threatStore, pathStore, ref brain);
+            BeginReturnHome(world, aiEntity, ref brain);
             return;
         }
 
         if (brain.FleeRemainingTicks == 0)
         {
-            brain = brain with { State = AiState.Chase, RepathCooldownTicks = 0, ChaseTicks = 0 };
+            brain = brain.Chasing(brain.TargetEntity);
             return;
         }
 
@@ -429,7 +414,6 @@ internal sealed class AiStateMachine
 
     private void StepReturnHome(
         in AiStepContext context,
-        EntityAttachmentStore<ThreatTable> threatStore,
         EntityAttachmentStore<PathWaypointBuffer> pathStore,
         ref AiBrainComponent brain)
     {
@@ -446,7 +430,7 @@ internal sealed class AiStateMachine
         if (homeDistSq <= 64f)
         {
             SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            ResetAggroAndPath(threatStore, pathStore, aiEntity);
+            EnemyLoss.ForgetAll(entities, aiEntity);
 
             if (entities.HasHealth(aiEntity))
             {
@@ -458,18 +442,7 @@ internal sealed class AiStateMachine
                 }
             }
 
-            brain = brain with
-            {
-                State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
-                TargetEntity = Entity.Null,
-                RepathCooldownTicks = 0,
-                ChaseTicks = 0,
-                FleeRemainingTicks = 0,
-                HasFled = false,
-                StuckTicks = 0,
-                LastProgressPosition = pos,
-                UnstuckStrafeSign = 0
-            };
+            brain = brain.AtHome(pos);
             return;
         }
 
@@ -490,7 +463,7 @@ internal sealed class AiStateMachine
             entities.SetTransform(aiEntity, new Transform2D(brain.HomePosition));
             world.MarkDirty(aiEntity, EntityDirtyMask.Transform);
             SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            ResetAggroAndPath(threatStore, pathStore, aiEntity);
+            EnemyLoss.ForgetAll(entities, aiEntity);
             if (entities.HasHealth(aiEntity))
             {
                 ref HealthComponent hp = ref entities.GetHealth(aiEntity);
@@ -501,18 +474,7 @@ internal sealed class AiStateMachine
                 }
             }
 
-            brain = brain with
-            {
-                State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
-                TargetEntity = Entity.Null,
-                RepathCooldownTicks = 0,
-                ChaseTicks = 0,
-                FleeRemainingTicks = 0,
-                HasFled = false,
-                StuckTicks = 0,
-                LastProgressPosition = brain.HomePosition,
-                UnstuckStrafeSign = 0,
-            };
+            brain = brain.AtHome(brain.HomePosition);
             return;
         }
 
@@ -532,33 +494,15 @@ internal sealed class AiStateMachine
         this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, dirHome * (brain.MoveSpeed * speedMult));
     }
 
-    private static void BeginReturnHome(
-        WorldSimulation world,
-        Entity aiEntity,
-        EntityAttachmentStore<ThreatTable> threatStore,
-        EntityAttachmentStore<PathWaypointBuffer> pathStore,
-        ref AiBrainComponent brain)
+    private static void BeginReturnHome(WorldSimulation world, Entity aiEntity, ref AiBrainComponent brain)
     {
-        ResetAggroAndPath(threatStore, pathStore, aiEntity);
+        EnemyLoss.ForgetAll(world.Entities, aiEntity);
         if (brain.State != AiState.Chase)
         {
             SetEntityVelocity(world, aiEntity, Vector2.Zero);
         }
 
-        brain = brain with
-        {
-            // A marcher goes back to marching instead: walking home heals and, when stuck, teleports.
-            State = brain.Marches ? AiState.Idle : AiState.ReturnHome,
-            // What stuck the chase says nothing about the way home: kept, the first step home would already count as
-            // stuck there and teleport the monster home at full health.
-            StuckTicks = 0,
-            LastProgressPosition = default,
-            UnstuckStrafeSign = 0,
-            TargetEntity = Entity.Null,
-            RepathCooldownTicks = 0,
-            ChaseTicks = 0,
-            FleeRemainingTicks = 0
-        };
+        brain = brain.GoingHome();
     }
 
     private static bool TryBeginFlee(
@@ -582,34 +526,12 @@ internal sealed class AiStateMachine
             return false;
         }
 
-        brain = brain with
-        {
-            State = AiState.Flee,
-            FleeRemainingTicks = tactics.FleeTicks,
-            HasFled = true,
-            ChaseTicks = 0
-        };
+        brain = brain.Fleeing(tactics.FleeTicks);
 
         // A wounded pack member screams for help; allies weigh its attacker heavily.
-        _ = AiPack.CallForHelp(world, aiEntity, pos, brain.TargetEntity, hp.Max * 0.5f, assistMult, scratch);
+        _ = HelpCall.ToPack(world, aiEntity, pos, brain.TargetEntity, hp.Max * 0.5f, assistMult, scratch);
         onFleeStarted?.Invoke(world, aiEntity);
         return true;
-    }
-
-    private static void ResetAggroAndPath(
-        EntityAttachmentStore<ThreatTable> threatStore,
-        EntityAttachmentStore<PathWaypointBuffer> pathStore,
-        Entity aiEntity)
-    {
-        if (threatStore.TryGet(aiEntity, out ThreatTable? threats))
-        {
-            threats.Clear();
-        }
-
-        if (pathStore.TryGet(aiEntity, out PathWaypointBuffer? path))
-        {
-            path.Clear();
-        }
     }
 
     private static void UpdateProgress(Vector2 pos, ref AiBrainComponent brain, Entity aiEntity, ulong tickIndex)

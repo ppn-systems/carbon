@@ -5,7 +5,6 @@ using Carbon.Items.Enchanting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -292,31 +291,10 @@ internal sealed class PlayerDamageService
     public void DropAggro(Entity victimEntity, Vector2 deathPos)
     {
         _simulation.OverlapCircle(deathPos, 480f, _nearbyScratch, out int count, _monsterLayer);
-        EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
 
         for (int i = 0; i < count; i++)
         {
-            Entity mob = _nearbyScratch[i];
-            Entity next = Entity.Null;
-            if (threatStore.TryGet(mob, out ThreatTable? table) && table is not null)
-            {
-                table.Remove(victimEntity);
-                next = table.SelectHighestThreatTarget(_simulation.Entities);
-            }
-
-            if (_simulation.Entities.HasComponent<AiBrainComponent>(mob))
-            {
-                ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(mob);
-                if (brain.TargetEntity == victimEntity)
-                {
-                    brain = brain with
-                    {
-                        State = next.IsValid ? AiState.Chase : AiState.ReturnHome,
-                        TargetEntity = next,
-                        RepathCooldownTicks = 0,
-                    };
-                }
-            }
+            EnemyLoss.Forget(_simulation.Entities, _nearbyScratch[i], victimEntity);
         }
     }
 

@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Components;
-using Carbon.AI.Tactics;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -116,7 +114,6 @@ internal sealed class CombatService
         bool weaponStrike = false,
         ulong strikerNetworkId = 0UL)
     {
-        EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
         bool anyDamaged = false;
         damagedCount = 0;
 
@@ -184,43 +181,12 @@ internal sealed class CombatService
                     damagedDestination[damagedCount++] = target;
                 }
 
-                threatStore.GetOrAdd(target, static () => new ThreatTable()).AddThreat(attacker.Entity, dealt * 2f);
-                if (_simulation.Entities.HasComponent<AiBrainComponent>(target))
-                {
-                    ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(target);
-                    if (brain.State is AiState.Idle or AiState.Patrol)
-                    {
-                        brain = brain with { State = AiState.Chase, TargetEntity = attacker.Entity, RepathCooldownTicks = 0 };
-                    }
-                    else if (brain.State == AiState.ReturnHome)
-                    {
-                        float reengageRadius = brain.LeashRadius * 0.85f;
-                        if (Vector2.DistanceSquared(targetPos, brain.HomePosition) <= reengageRadius * reengageRadius)
-                        {
-                            brain = brain with { State = AiState.Chase, TargetEntity = attacker.Entity, RepathCooldownTicks = 0 };
-                        }
-                    }
-                    else if (brain.State != AiState.Flee && !brain.TargetEntity.IsValid)
-                    {
-                        brain = brain with { TargetEntity = attacker.Entity, RepathCooldownTicks = 0 };
-                    }
-                }
+                BlowResponse.Struck(_simulation, target, attacker.Entity, dealt, _monsterLayer, _packAggroScratch);
 
                 if (_simulation.Entities.HasVelocity(target) && knockbackSpeed > 0f)
                 {
                     // The AI sets velocity every tick, so the push is held by KnockbackSystem, not written here.
                     _simulation.Entities.SetComponent(target, new KnockbackComponent(aimDir * knockbackSpeed, KnockbackComponent.DurationTicks));
-                }
-
-                // Pack social aggro: data-driven packs (monsters.json behavior.pack) alert same-pack allies in their
-                // assist radius; monsters without a pack alert any monster within 160px.
-                if (AiPack.HasPack(_simulation.Entities, target))
-                {
-                    _ = AiPack.CallForHelp(_simulation, target, targetPos, attacker.Entity, dealt * 0.8f, 1f, _packAggroScratch);
-                }
-                else
-                {
-                    this.AlertNearbyMonsters(target, targetPos, attacker.Entity, dealt * 0.8f, threatStore);
                 }
             }
             else
@@ -233,26 +199,6 @@ internal sealed class CombatService
         }
 
         return anyDamaged;
-    }
-
-    private void AlertNearbyMonsters(Entity target, Vector2 targetPos, Entity attacker, float threat, EntityAttachmentStore<ThreatTable> threatStore)
-    {
-        _simulation.OverlapCircle(targetPos, 160f, _packAggroScratch, out int allyCount, _monsterLayer);
-        for (int a = 0; a < allyCount; a++)
-        {
-            Entity ally = _packAggroScratch[a];
-            if (ally == target || !_simulation.Entities.IsAlive(ally) || !_simulation.Entities.HasComponent<AiBrainComponent>(ally))
-            {
-                continue;
-            }
-
-            threatStore.GetOrAdd(ally, static () => new ThreatTable()).AddThreat(attacker, threat);
-            ref AiBrainComponent allyBrain = ref _simulation.Entities.GetComponent<AiBrainComponent>(ally);
-            if (allyBrain.State is AiState.Idle or AiState.Patrol)
-            {
-                allyBrain = allyBrain with { State = AiState.Chase, TargetEntity = attacker, RepathCooldownTicks = 0 };
-            }
-        }
     }
 
     /// <summary>Gets whether no wall stands between <paramref name="from"/> and <paramref name="to"/> (always true within 6px).</summary>
