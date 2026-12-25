@@ -52,11 +52,12 @@ internal sealed class StageItem
     }
 
     /// <summary>The ring around the item: its enchant aura, else its forge rim, else nothing.</summary>
-    public static ColorRgba RimOf(byte level, EnchantGlow glow, float time)
+    public static ColorRgba RimOf(byte level, EnchantGlow glow, float time, in StageStyle style)
     {
+        float clock = style.StillRim ? 0f : time;
         if (glow.Lines > 0)
         {
-            return SmithMath.Fade(EnchantAuraStyles.GetColour(glow.Kind, time), EnchantAuraStyles.GetIntensity(glow.Lines));
+            return SmithMath.Fade(EnchantAuraStyles.GetColour(glow.Kind, clock), EnchantAuraStyles.GetIntensity(glow.Lines));
         }
 
         if (level == 0)
@@ -64,8 +65,8 @@ internal sealed class StageItem
             return default;
         }
 
-        ref readonly EnhancementTierStyle style = ref EnhancementTierStyles.Get(level);
-        byte alpha = ForgeRim.AlphaAt(in style, time);
-        return alpha == 0 ? default : style.Accent.WithAlpha(alpha);
+        ref readonly EnhancementTierStyle tier = ref EnhancementTierStyles.Get(level);
+        byte alpha = ForgeRim.AlphaAt(in tier, clock);
+        return alpha == 0 ? default : tier.Accent.WithAlpha(alpha);
     }
 }

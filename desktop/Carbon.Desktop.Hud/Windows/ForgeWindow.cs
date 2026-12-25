@@ -53,8 +53,8 @@ public sealed class ForgeWindow : HudWindow
 
         f.Geometry.Begin(f.ScreenProj);
         _widget.DrawGeometry(
-            f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, ForgeSheen.QualityFor(settings), f.ReduceMotion,
-            new StageStyle(f.Quality, f.ReduceMotion, settings.ReduceFlashes));
+            f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight,
+            new StageStyle(f.Quality, f.ReduceMotion, settings.ReduceFlashes), f.AnimTime, ForgeSheen.QualityFor(settings));
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

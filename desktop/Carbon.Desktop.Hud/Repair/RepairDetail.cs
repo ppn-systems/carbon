@@ -44,7 +44,8 @@ internal sealed class RepairDetail
         in RepairPlan plan,
         int requirements,
         float ox,
-        float oy)
+        float oy,
+        bool reduceFlashes)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
@@ -64,10 +65,10 @@ internal sealed class RepairDetail
         float after = state.Vfx.IsActive ? shown : quote.NewDurability / quote.MaxDurability;
         UiGauge.Draw(spriteBatch, skin, in bar, after, ItemWear.ColorOf(table, after).WithAlphaFactor(0.45f));
         skin.DrawFill(spriteBatch, UiGauge.FillRect(in bar, shown, skin.PixelScale), ItemWear.ColorOf(table, shown));
-        float flash = state.Vfx.FlashStrength;
-        if (flash > 0f)
+        byte flash = state.Vfx.FlashAlpha(reduceFlashes);
+        if (flash > 0)
         {
-            skin.DrawFill(spriteBatch, in bar, s_flash with { A = (byte)(200 * flash) });
+            skin.DrawFill(spriteBatch, in bar, s_flash with { A = flash });
         }
 
         for (int i = 0; i < requirements; i++)

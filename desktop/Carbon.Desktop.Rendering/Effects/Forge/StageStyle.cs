@@ -13,6 +13,9 @@ internal readonly record struct StageStyle(GraphicsQuality Quality, bool ReduceM
     /// <summary>Gets the strength of the forge light: half with reduced flashes.</summary>
     public float Light => this.ReduceFlashes ? 0.5f : 1f;
 
+    /// <summary>Gets whether the light around the item stands still instead of breathing or shifting.</summary>
+    public bool StillRim => this.ReduceFlashes || this.IsLow;
+
     /// <summary>Gets whether a bright burst may show.</summary>
     public bool Bursts => !this.ReduceFlashes && !this.IsLow;
 

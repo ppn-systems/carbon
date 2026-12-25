@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Enchanting;
+using Carbon.Desktop.Rendering.Effects;
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
@@ -143,6 +145,54 @@ public sealed class SmithStageSettingsTests
         Count(geometry, ForgePalette.Fire.WithAlpha((byte)alpha)).Should().BeGreaterThan(0);
     }
 
+    [Theory]
+    [InlineData(EnhancementOutcome.Success, 6, SuccessPainter.TurnsAt, false, true)]
+    [InlineData(EnhancementOutcome.Downgrade, 7, DowngradePainter.TurnsAt, true, false)]
+    public void Draw_TheRim_TakesTheNewLevelWhenTheItemTurns(EnhancementOutcome outcome, int level, float turnsAt, bool before, bool after)
+    {
+        CompiledItemVectorArt sword = SmithStageShots.Sword();
+        ColorRgba rim = StageItem.RimOf(7, default, 0f, SmithStageShots.Full);
+        using HeadlessGeometry geometry = new();
+        bool Rimmed(float time)
+        {
+            geometry.Clear();
+            ForgeEnhancementVfx vfx = new();
+            vfx.Preview(outcome, time, freeze: true);
+            vfx.Draw(geometry.Batch, SmithStageShots.Of(sword, SmithStageShots.Full, (byte)level));
+            return Count(geometry, rim) > 0;
+        }
+
+        Rimmed(turnsAt - 0.02f).Should().Be(before);
+        Rimmed(turnsAt + 0.02f).Should().Be(after);
+    }
+
+    [Theory]
+    [InlineData(false, GraphicsQuality.High, false)]
+    [InlineData(true, GraphicsQuality.High, true)]
+    [InlineData(false, GraphicsQuality.Low, true)]
+    public void RimOf_ReducedFlashesOrLow_StandsStill(bool reduceFlashes, GraphicsQuality quality, bool still)
+    {
+        StageStyle style = new(quality, ReduceMotion: false, reduceFlashes);
+        EnchantGlow mixed = new(2, EnchantAuraKind.Mixed);
+
+        ColorRgba breath = StageItem.RimOf(10, default, 0.7f, in style);
+        ColorRgba aura = StageItem.RimOf(10, mixed, 1.5f, in style);
+
+        breath.Equals(StageItem.RimOf(10, default, 0f, in style)).Should().Be(still);
+        aura.Equals(StageItem.RimOf(10, mixed, 0f, in style)).Should().Be(still);
+    }
+
+    [Theory]
+    [InlineData(false, 200)]
+    [InlineData(true, 70)]
+    public void FlashAlpha_OfARepairedBar_FollowsReducedFlashes(bool reduceFlashes, int alpha)
+    {
+        RepairVfx vfx = new();
+        vfx.Preview(true, 0.3f, 1f, 0.271f, freeze: true);
+
+        ((int)vfx.FlashAlpha(reduceFlashes)).Should().BeInRange(alpha - 2, alpha);
+    }
+
     // The colours only the item wears: those of its cells that the empty stage does not use.
     private static HashSet<uint> ItemColours(CompiledItemVectorArt art, int level)
     {
@@ -161,7 +211,7 @@ public sealed class SmithStageSettingsTests
         }
 
         using HeadlessGeometry geometry = new();
-        new Carbon.Desktop.Rendering.Effects.ForgeEnhancementVfx().Draw(geometry.Batch, SmithStageShots.Of(null, SmithStageShots.Full));
+        new ForgeEnhancementVfx().Draw(geometry.Batch, SmithStageShots.Of(null, SmithStageShots.Full));
         foreach (VertexColor vertex in geometry.Vertices)
         {
             _ = colours.Remove(vertex.Color);

@@ -11,6 +11,9 @@ internal static class SuccessPainter
     /// <summary>Cells the item rises.</summary>
     public const int Rise = 4;
 
+    /// <summary>Seconds into the outcome when the item starts to turn to its new level.</summary>
+    public const float TurnsAt = 0.24f;
+
     private const int Drops = 18;
 
     public static void Paint(in SmithScene scene, ItemCells turned)
@@ -20,7 +23,7 @@ internal static class SuccessPainter
         float heat = 1f - SmithMath.Share(time, 0.45f, 0.75f);
         ChargePainter.PaintGlow(in scene, heat);
         PaintRing(in scene, rise);
-        scene.PaintItem(new SheenTurnShade(turned, SmithMath.Share(time, 0.24f, 0.7f), heat), rise);
+        scene.PaintItem(new SheenTurnShade(turned, SmithMath.Share(time, TurnsAt, 0.7f), heat), rise);
     }
 
     public static void PaintRain(in SmithScene scene)

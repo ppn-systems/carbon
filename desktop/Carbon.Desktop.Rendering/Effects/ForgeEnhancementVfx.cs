@@ -19,9 +19,6 @@ namespace Carbon.Desktop.Rendering.Effects;
 /// </summary>
 public sealed class ForgeEnhancementVfx
 {
-    /// <summary>Seconds of one hammer swing during the charge-up.</summary>
-    public const float StrikePeriod = SmithTimeline<EnhancementOutcome>.BlowPeriod;
-
     /// <summary>Minimum charge-up before the outcome plays (three strikes).</summary>
     public const float ChargeDuration = SmithTimeline<EnhancementOutcome>.WorkDuration;
 
@@ -120,19 +117,17 @@ public sealed class ForgeEnhancementVfx
             _ => HammerBeat.Rest,
         };
 
-        StageCanvas canvas = new(batch, frame.Stage);
-        SmithyBackdrop.Paint(in canvas, this.LightColour(), frame.Time, in style);
-        StageCanvas shaken = canvas.Shifted(beat.Shake, beat.Shake);
-        AnvilArt.Paint(in shaken);
-
-        SmithAnchors at = SmithAnchors.For(_item.Cells);
-        SmithScene scene = new(shaken, _item.Cells, at, beat.Dip, time, StageItem.RimOf(_level, _glow, frame.Time), style);
+        bool turned = (outcome == EnhancementOutcome.Success && time >= SuccessPainter.TurnsAt)
+            || (outcome == EnhancementOutcome.Downgrade && time >= DowngradePainter.TurnsAt);
+        ColorRgba rim = StageItem.RimOf(turned ? LevelAfter(outcome, _level) : _level, _glow, frame.Time, in style);
+        SmithScene scene = SmithStage.Set(batch, in frame, _item.Cells, in beat, time, this.LightColour(), rim);
         this.PaintItem(in scene, outcome);
-        PaintHammer(in scene, beat.Pose);
+        scene.PaintHammer(beat.Pose);
         this.PaintOver(in scene, outcome);
     }
 
-    private static byte LevelAfter(EnhancementOutcome outcome, byte level) => outcome switch
+    /// <summary>The level <paramref name="outcome"/> leaves an item of <paramref name="level"/> at.</summary>
+    internal static byte LevelAfter(EnhancementOutcome outcome, byte level) => outcome switch
     {
         EnhancementOutcome.Success => (byte)Math.Min(level + 1, byte.MaxValue),
         EnhancementOutcome.Downgrade => (byte)Math.Max(level - 1, 0),
@@ -212,11 +207,5 @@ public sealed class ForgeEnhancementVfx
             default:
                 break;
         }
-    }
-
-    private static void PaintHammer(in SmithScene scene, HammerPose pose)
-    {
-        StageCanvas canvas = scene.Canvas;
-        SmithHand.Paint(in canvas, pose, scene.At.ContactRow + scene.Dip);
     }
 }

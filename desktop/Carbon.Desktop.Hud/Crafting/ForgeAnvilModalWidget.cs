@@ -306,10 +306,9 @@ internal sealed class ForgeAnvilModalWidget
         IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
+        in StageStyle stage,
         float animTime = 0f,
-        GraphicsQuality quality = GraphicsQuality.Medium,
-        bool reduceMotion = false,
-        StageStyle? stage = null)
+        GraphicsQuality quality = GraphicsQuality.Medium)
     {
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
         UiWindowFrame.DrawCloseGlyph(batch, GetWindowRect(ox, oy));
@@ -319,14 +318,14 @@ internal sealed class ForgeAnvilModalWidget
         switch (_tab)
         {
             case ForgeTab.Enchant:
-                _enchantingView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality, reduceMotion);
+                _enchantingView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality, stage.ReduceMotion);
                 break;
             case ForgeTab.Gems:
                 this.Sockets.DrawGeometry(batch, world, art, slot, ox, oy, animTime, quality);
                 break;
             case ForgeTab.Enhance:
             default:
-                _enhanceView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality, stage ?? new StageStyle(quality, reduceMotion, ReduceFlashes: false));
+                _enhanceView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality, in stage);
                 break;
         }
     }

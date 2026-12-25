@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Effects;
@@ -14,9 +15,6 @@ namespace Carbon.Desktop.Rendering.Effects;
 /// </summary>
 public sealed class RepairVfx
 {
-    /// <summary>Seconds of one hammer swing.</summary>
-    public const float StrikePeriod = SmithTimeline<bool>.BlowPeriod;
-
     /// <summary>Minimum work before the answer plays (three strikes).</summary>
     public const float WorkDuration = SmithTimeline<bool>.WorkDuration;
 
@@ -45,10 +43,16 @@ public sealed class RepairVfx
     /// <summary>Gets whether a success is playing.</summary>
     public bool IsPlayingSuccess => _timeline.Phase == SmithPhase.Resolved && _timeline.Result;
 
-    /// <summary>Gets the success flash strength (<c>0..1</c>) for the bar.</summary>
-    public float FlashStrength => this.IsPlayingSuccess && _timeline.Time >= FillTime * 0.6f
-        ? MathF.Max(0f, 1f - ((_timeline.Time - (FillTime * 0.6f)) / 0.55f))
-        : 0f;
+    /// <summary>
+    /// The opacity of the bar's white flash after a success; with <paramref name="reduceFlashes"/> it is scaled to 35 %
+    /// (docs/art/look.md rule 8).
+    /// </summary>
+    public byte FlashAlpha(bool reduceFlashes)
+    {
+        float since = _timeline.Time - (FillTime * 0.6f);
+        float strength = this.IsPlayingSuccess && since >= 0f ? MathF.Max(0f, 1f - (since / 0.55f)) : 0f;
+        return (byte)(200f * strength * (reduceFlashes ? 0.35f : 1f));
+    }
 
     /// <summary>Starts the work when the client sends a repair.</summary>
     /// <param name="fromFraction">Durability share before the repair (<c>0..1</c>).</param>
@@ -118,29 +122,24 @@ public sealed class RepairVfx
             _ => HammerBeat.Rest,
         };
 
-        StageCanvas canvas = new(batch, frame.Stage);
-        SmithyBackdrop.Paint(in canvas, ForgePalette.Fire, frame.Time, in style);
-        StageCanvas shaken = canvas.Shifted(beat.Shake, beat.Shake);
-        AnvilArt.Paint(in shaken);
-
-        SmithAnchors at = SmithAnchors.For(_item.Cells);
-        SmithScene scene = new(shaken, _item.Cells, at, beat.Dip, time, StageItem.RimOf(frame.Level, frame.Glow, frame.Time), style);
+        ColorRgba rim = StageItem.RimOf(frame.Level, frame.Glow, frame.Time, in style);
+        SmithScene scene = SmithStage.Set(batch, in frame, _item.Cells, in beat, time, ForgePalette.Fire, rim);
         switch (_timeline.Phase)
         {
             case SmithPhase.Working:
                 MendPainter.PaintWork(in scene, _item.Scratches);
-                SmithHand.Paint(in shaken, beat.Pose, at.ContactRow + beat.Dip);
+                scene.PaintHammer(beat.Pose);
                 MendPainter.PaintWorkSparks(in scene);
                 break;
             case SmithPhase.Resolved:
                 MendPainter.PaintResult(in scene, _item.Scratches, _timeline.Result);
-                SmithHand.Paint(in shaken, beat.Pose, at.ContactRow + beat.Dip);
+                scene.PaintHammer(beat.Pose);
                 MendPainter.PaintResultOver(in scene, _timeline.Result);
                 break;
             case SmithPhase.Idle:
             default:
                 scene.PaintItem(new MendShade(_item.Scratches, Scratches.Count, 0f));
-                SmithHand.Paint(in shaken, beat.Pose, at.ContactRow);
+                scene.PaintHammer(beat.Pose);
                 break;
         }
     }

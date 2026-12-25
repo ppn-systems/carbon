@@ -370,13 +370,7 @@ internal sealed class EnhanceView
         if (_vfx.IsPreview)
         {
             // A preview has no server result: label it with the level the chosen item would reach.
-            shownLevel = shown switch
-            {
-                EnhancementOutcome.Success => (byte)(level + 1),
-                EnhancementOutcome.Downgrade => (byte)Math.Max(0, level - 1),
-                EnhancementOutcome.NoChange or EnhancementOutcome.Destroyed or EnhancementOutcome.None => level,
-                _ => level,
-            };
+            shownLevel = ForgeEnhancementVfx.LevelAfter(shown, level);
         }
 
         _ = TwoLineText.Draw(

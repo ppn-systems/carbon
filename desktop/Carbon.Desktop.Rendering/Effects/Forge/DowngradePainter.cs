@@ -10,6 +10,9 @@ namespace Carbon.Desktop.Rendering.Effects.Forge;
 /// </summary>
 internal static class DowngradePainter
 {
+    /// <summary>Seconds into the outcome when the item has turned to its lower level.</summary>
+    public const float TurnsAt = 0.95f;
+
     private const float CloseFrom = 0.75f;
     private const float Closed = 1.15f;
 
@@ -21,7 +24,7 @@ internal static class DowngradePainter
         float closed = SmithMath.Share(scene.Time, CloseFrom, Closed);
         float heat = 0.7f * (1f - SmithMath.Share(scene.Time, 0.08f, 0.45f));
         ChargePainter.PaintGlow(in scene, heat);
-        SmithScene shown = scene.Time < 0.95f ? scene : scene with { Item = lost };
+        SmithScene shown = scene.Time < TurnsAt ? scene : scene with { Item = lost };
         shown.PaintItem(new CrackShade(crack, closed >= 1f ? 0 : StepsAt(scene.Time), closed, heat));
     }
 

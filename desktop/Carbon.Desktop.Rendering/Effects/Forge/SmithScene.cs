@@ -21,6 +21,13 @@ internal readonly record struct SmithScene(
     ColorRgba Rim,
     StageStyle Style)
 {
+    /// <summary>Paints the hammer in <paramref name="pose"/>, down with the item when a blow dips it.</summary>
+    public void PaintHammer(HammerPose pose)
+    {
+        StageCanvas canvas = this.Canvas;
+        SmithHand.Paint(in canvas, pose, this.At.ContactRow + this.Dip);
+    }
+
     /// <summary>Paints the item through <paramref name="shade"/>, <paramref name="rise"/> cells above its place.</summary>
     public void PaintItem<TShade>(in TShade shade, int rise = 0)
         where TShade : struct, ICellShade
