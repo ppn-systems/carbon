@@ -183,7 +183,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         _sessions = new WorldSessions(
             _worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors,
             character => this.LeaveEndedRift(this.LeaveEndedTowerRun(character)));
-        _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites);
+        _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites, _logger);
         this.AttachTower();
         this.AttachRift();
         _fastTravelRouter = new WorldFastTravelRouter(

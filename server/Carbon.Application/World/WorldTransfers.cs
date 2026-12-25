@@ -11,6 +11,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World;
 
@@ -21,17 +22,20 @@ internal sealed class WorldTransfers : IWorldJourneys
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<WorldPortalLink>> _portals;
     private readonly Persistence.CharacterWriteLedger _characterWrites;
+    private readonly ILogger? _logger;
 
     public WorldTransfers(
         WorldSessions sessions,
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
         IReadOnlyDictionary<string, IReadOnlyList<WorldPortalLink>> portals,
-        Persistence.CharacterWriteLedger characterWrites)
+        Persistence.CharacterWriteLedger characterWrites,
+        ILogger? logger)
     {
         _sessions = sessions;
         _worlds = worlds;
         _portals = portals;
         _characterWrites = characterWrites;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -126,7 +130,19 @@ internal sealed class WorldTransfers : IWorldJourneys
             // Counted before the player can act in the target world, so a vault commit there waits for this save.
             _characterWrites.Begin(nextRecord.Id);
             write = new CharacterWrite(_characterWrites, nextRecord.Id);
-            entered = target.TryEnterWorld(connectionId, nextRecord);
+            try
+            {
+                entered = target.TryEnterWorld(connectionId, nextRecord);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // A world that throws takes the player no more than one that refuses: whatever it kept of them goes.
+                _logger?.LogError(ex, "Entering world {WorldId} failed for character {CharacterId}.", target.WorldId, snapshot.Id);
+                _ = target.EndSessionsOf(snapshot.Id);
+                target.HandOn(snapshot.Id);
+                entered = new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            }
+
             if (entered.Status != OpStatus.Ok)
             {
                 // Roll back eviction from source so a failed target entry never leaves the player stranded.

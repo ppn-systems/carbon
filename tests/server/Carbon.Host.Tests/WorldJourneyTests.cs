@@ -49,6 +49,23 @@ public sealed class WorldJourneyTests
     }
 
     [Fact]
+    public async Task Journey_WhenTheTargetThrowsWhileThePlayerEnters_LeavesThePlayerWhereTheyWere()
+    {
+        FaultyTime time = new();
+        WorldDirectory directory = Create(overworldTime: time);
+        CharacterRecord traveller = Record(Guid.NewGuid(), "Traveller", "skyhaven");
+        directory.TryEnterWorld(Conn, traveller).Status.Should().Be(OpStatus.Ok);
+        long writes = directory.GetCharacterSaveStamp(traveller.Id);
+        time.Fails = true;
+
+        WorldTransferOutcome outcome = await directory.SubmitAdminWorldTransferAsync(Conn, "overworld");
+
+        outcome.Status.Should().Be(OpStatus.Conflict);
+        WorldOf(directory, Conn).Should().Be("skyhaven");
+        directory.GetCharacterSaveStamp(traveller.Id).Should().Be(writes + 1, "the write of the journey is closed");
+    }
+
+    [Fact]
     public async Task Journeys_TwoOfOnePlayerAtTheSameTime_LeaveThemInTheLastTargetOnly()
     {
         TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -124,7 +141,7 @@ public sealed class WorldJourneyTests
         InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
         WorldId: worldId);
 
-    private static WorldDirectory Create(Task? save = null)
+    private static WorldDirectory Create(Task? save = null, TimeProvider? overworldTime = null)
     {
         IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
         ICharacterStore characters = Substitute.For<ICharacterStore>();
@@ -145,7 +162,16 @@ public sealed class WorldJourneyTests
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
             OutboundSink = new NullOutboundSink(),
+            Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : TimeProvider.System,
             Logger = NullLogger.Instance,
         });
+    }
+
+    private sealed class FaultyTime : TimeProvider
+    {
+        public bool Fails { get; set; }
+
+        public override DateTimeOffset GetUtcNow() =>
+            this.Fails ? throw new InvalidOperationException("the world cannot take anyone") : base.GetUtcNow();
     }
 }
