@@ -72,10 +72,10 @@ The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.j
 
 The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate`), not the window rules above.
 
-1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar. The column ends 6 px above the hotbar (`HudColumnFit`): a pinned recipe that does not fit shrinks to its title line, and when that does not fit either the last card that shows says "+N more".
-2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Within 8 px of the chat box the party rows shrink from 40 to 28 px (name and health).
+1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar, the war card's in the colour of the side that leads. A card is only as tall as what it says, and what is under it moves up. The column ends 6 px above the hotbar (`HudColumnFit`): a pinned recipe that does not fit shrinks to its title line, and when that does not fit either the last card that shows says "+N more". A pinned recipe is one row of at most six cells, each an ingredient's icon over what the player has and needs of it, green once met; the name shows on hover. Past six ingredients the last cell is "+N" and its tip lists the rest, and a count longer than five characters is stacked, what the player has over "/need". A quest or bounty title takes two lines before it is cut, and the word for handing in stands on the goal line. The status plate is as wide as its icons, right aligned, and its tip opens left of it.
+2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Party rows stand 6 px apart, the realm line 3 px under the mana bar. A member who is down or offline says so on their own name line and their bars are faint. Within 8 px of the chat box the party rows shrink from 43 to 24 px (name and health).
 3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
-4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms.
+4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms, and its health bar ends 4 px above its buttons.
 5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened.
 6. **Moments** ([look.md](look.md#moments)): the realm breakthrough banner starts half a second after the moment at the hero's feet. The achievement banner is a plate with its medal and a brass bar; it enters in 180 ms and leaves in 130 ms.
 7. **Death**: the first 0.9 s are the fall, with no window: a veil darkens everything but an ellipse of 5 by 3.5 tiles around the body. The window then rises from below in 200 ms, its foot 40 px above the hotbar, with a red bar: cause, dropped gold with its clock, two buttons. It takes a click from its first frame and Enter only once it stands. A wait in a rift shows in the same window, unless another window is open: that one stays on top. The clearing follows the camera's zoom. `ReduceMotion` leaves the fade.
@@ -85,6 +85,10 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 No text is cut in silence: the chat input stops at the message's limit and counts the last 20 letters, and a name beside a state or a count is shortened with dots before it reaches it.
 
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
+
+**Edges of the screen.** Low health is the one warning no other edge hides: it beats between alpha 90 and 170 every 1.1 s, with the health bar, and under poison, frost or blindness the two outer bands stay red. Reduce Motion or Reduce Flashes holds it steady at 130.
+
+**Item cards** compare with another piece in the same slot only. Without one there is no column of differences.
 
 ## Invitations and the duel banner
 
@@ -113,6 +117,8 @@ The first windows on these rules, before and after, at 1280x720: [Vietnamese](hu
 
 The HUD frames, before and after, at 1280x720, are in [docs/screenshots/hud-frames](../screenshots/hud-frames/).
 
+The HUD read at a glance, before and after at 1280x720, is in [docs/screenshots/281-the-hud-at-a-glance](../screenshots/281-the-hud-at-a-glance/).
+
 ## Bottom of the screen
 
 The HUD under the world follows [look.md](look.md). One responsibility per type: `VitalsLayout` holds every rectangle of
@@ -121,15 +127,18 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
 1. **Vitals** are one rectangle of 526 units: health 230, mana 230, a food tile and a rest tile of 24 each, 6 apart, with
    the stamina bar under both meters. A bar is three hard bands with a bright leading edge and a notch every 25 points
    (every tenth above 250).
-2. **A hit** drops the health at once, shows the lost part white for 90 ms and shakes the bar. Under three tenths the rim
-   beats twice every 1.1 s. Reduce Flashes drops the white and holds the rim steady; Reduce Motion drops the shake.
+2. **A hit** drops the health at once, shows the lost part white for 90 ms and shakes the bar. Under a quarter (until above three tenths, `LowHealthWarning`) the rim
+   and the fill beat with the screen's edge, once every 1.1 s (`LowHealthBeat`). Reduce Flashes drops the white and holds
+   both steady; Reduce Motion drops the shake and holds them too.
 3. **Tiles** fill from the bottom behind a pixel glyph. Their words are a caption above them, shown only while there is
    something to say. The cosiness level is a badge on the rest tile's corner.
 4. **Hotbar** slots lie on a `HudPlate`. The selected slot lifts and carries the ember ring, rarity is a bar at the foot, the
    wear bar shows only under full durability, in the colour `repair.json` gives it (as the tooltip and the bag do).
 5. **Answers**: a key or a click sinks the icon and rings the slot, a gain swells the icon and raises `+N`, and a skill
    ready again pops. Reduce Motion keeps a still ring; Low draws no ring and no `+N`.
-6. **Cooldowns** are a clockwise veil of at most nine triangles with a hand at its edge.
+6. **Cooldowns** are a clockwise veil of at most nine triangles with a quiet hand at its edge. A waiting skill slot shows
+   its dimmed icon and one number, whole seconds and under one second a decimal, with no key, cost or rank; ready, it
+   shows the key and the mana cost, and its ranks are in the tooltip (`SkillSlotFace`).
 7. **Chat** has no box until it is hovered or typed in ([chat.md](../chat.md)).
 
 Before and after at 1600x900: [day](../screenshots/hud-bars/hud_day_en.jpg), [night](../screenshots/hud-bars/hud_night_en.jpg),

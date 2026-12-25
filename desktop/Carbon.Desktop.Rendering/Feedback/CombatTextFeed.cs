@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Ui.Skin;
@@ -28,7 +29,13 @@ internal sealed class CombatTextFeed
     private const float HeadHeight = 34f;
     private const float StarHeight = 38f;
     private const float ChestHeight = 20f;
-    private const float StaggerSeconds = 0.3f;
+    // Numbers of one target that start within this stand in one column, each a line over the last.
+    private const float SlotSeconds = 0.25f;
+    // Screen pixels one line of combat text takes at the size of a plain hit.
+    private const float LineHeight = 32f;
+
+    // World units within which two numbers without a known target are over the same one.
+    private const float SameTargetSpan = 24f;
 
     private readonly FloatingCombatText[] _ring = new FloatingCombatText[Capacity];
     private readonly StatusLevelLabels _levels = new();
@@ -102,23 +109,22 @@ internal sealed class CombatTextFeed
             CombatTextKind.Dealt or CombatTextKind.Heal or CombatTextKind.Xp or CombatTextKind.Label or _ => HeadHeight,
         };
         Vector2 position = ev.WorldPosition + new Vector2(0f, -height);
-        if (kind == CombatTextKind.Xp)
-        {
-            // Several rewards at once step aside instead of printing over each other.
-            int slot = this.RecentExperienceCount() % 4;
-            position += new Vector2(slot == 0 ? 0f : slot % 2 == 1 ? 14f : -12f, slot * -12f);
-        }
 
+        // A number alone takes its side in turn; one that joins a column starts where it did and drifts as it does.
         _left = !_left;
+        float side = _left ? -1f : 1f;
+        float lift = this.Stack(ev.TargetNetworkId, kind, ref position, ref side);
         _ring[_next] = new FloatingCombatText(
             position,
             ComposeText(in ev, _levels),
             color,
             kind,
-            _left ? -1f : 1f,
+            side,
             ev.Amount,
-            ev.Label is null ? ev.TargetNetworkId : 0UL,
-            ev.StatusEffectId);
+            ev.TargetNetworkId,
+            ev.StatusEffectId,
+            Lift: lift,
+            Summed: ev.Label is null);
         _next = (_next + 1) % Capacity;
     }
 
@@ -140,7 +146,7 @@ internal sealed class CombatTextFeed
         for (int i = 0; i < Capacity; i++)
         {
             ref FloatingCombatText text = ref _ring[i];
-            if (text.TargetNetworkId == ev.TargetNetworkId && text.Kind == kind && text.StatusEffectId == ev.StatusEffectId &&
+            if (text.Summed && text.TargetNetworkId == ev.TargetNetworkId && text.Kind == kind && text.StatusEffectId == ev.StatusEffectId &&
                 text.Age <= MergeSeconds)
             {
                 CombatFeedbackEvent sum = ev with { Amount = text.Amount + ev.Amount };
@@ -152,17 +158,32 @@ internal sealed class CombatTextFeed
         return false;
     }
 
-    private int RecentExperienceCount()
+    // How far in screen pixels a new number starts above its place: a line over whatever just started on the same
+    // target. Those it joins fall behind it or keep their distance, so the column never closes up.
+    private float Stack(ulong target, CombatTextKind kind, ref Vector2 position, ref float side)
     {
-        int count = 0;
+        float lift = 0f;
+        Vector2 start = position;
         for (int i = 0; i < Capacity; i++)
         {
-            if (_ring[i].Kind == CombatTextKind.Xp && _ring[i].Age < StaggerSeconds)
+            ref readonly FloatingCombatText text = ref _ring[i];
+            if (text.Age >= SlotSeconds)
             {
-                count++;
+                continue;
+            }
+
+            bool same = target != 0UL && text.TargetNetworkId != 0UL
+                ? text.TargetNetworkId == target
+                : Vector2.DistanceSquared(text.Position, start) <= SameTargetSpan * SameTargetSpan;
+            if (same)
+            {
+                float line = LineHeight * 0.5f * (CombatTextMotion.KindScale(kind) + CombatTextMotion.KindScale(text.Kind));
+                lift = MathF.Min(lift, text.Lift + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion: false).Y - line);
+                position = text.Position;
+                side = text.Side;
             }
         }
 
-        return count;
+        return lift;
     }
 }

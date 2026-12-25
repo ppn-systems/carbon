@@ -2,10 +2,17 @@
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
-/// <summary>What a plate remembers between frames: how visible it is and how long ago its actor attacked.</summary>
+/// <summary>
+/// What a plate remembers between frames: how visible it is, how long ago its actor attacked, the place it holds and the
+/// glide to it.
+/// </summary>
 internal struct NameplateMemory
 {
     public float Alpha;
     public float AttackHold;
     public uint Frame;
+    public PlateSeat Seat;
+
+    /// <summary>The glide to the place held.</summary>
+    public PlateMove Move;
 }

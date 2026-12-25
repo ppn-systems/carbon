@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Rendering;
 
@@ -118,4 +119,54 @@ public readonly struct CompiledVectorShape
         {
             Bend = this.Bend,
         };
+
+    /// <summary>Gets whether a rig seen from <paramref name="view"/> draws this shape.</summary>
+    /// <param name="view">The view.</param>
+    internal bool IsSeenFrom(RigView view) => this.Facing switch
+    {
+        VectorFacingFilter.South => view == RigView.Front,
+        VectorFacingFilter.Side => view == RigView.Side,
+        VectorFacingFilter.North => view == RigView.Back,
+        VectorFacingFilter.NotNorth => view != RigView.Back,
+        VectorFacingFilter.Any or _ => true,
+    };
+
+    /// <summary>Widens <paramref name="min"/> and <paramref name="max"/> to take in this shape as authored, unposed.</summary>
+    /// <param name="min">Upper-left corner so far, in design units.</param>
+    /// <param name="max">Lower-right corner so far, in design units.</param>
+    public void Grow(ref Vector2 min, ref Vector2 max)
+    {
+        switch (this.Kind)
+        {
+            case VectorShapeKind.Ellipse:
+            case VectorShapeKind.Ring:
+                min = Vector2.Min(min, this.P0 - this.P1);
+                max = Vector2.Max(max, this.P0 + this.P1);
+                break;
+
+            case VectorShapeKind.Rect:
+                min = Vector2.Min(min, this.P0);
+                max = Vector2.Max(max, this.P0 + this.P1);
+                break;
+
+            case VectorShapeKind.Capsule:
+            case VectorShapeKind.Line:
+                Vector2 half = new(this.Thickness * 0.5f);
+                min = Vector2.Min(min, Vector2.Min(this.P0, this.P1) - half);
+                max = Vector2.Max(max, Vector2.Max(this.P0, this.P1) + half);
+                break;
+
+            case VectorShapeKind.Polygon:
+                foreach (Vector2 point in this.PolygonPoints ?? [])
+                {
+                    min = Vector2.Min(min, point);
+                    max = Vector2.Max(max, point);
+                }
+
+                break;
+
+            default:
+                break;
+        }
+    }
 }

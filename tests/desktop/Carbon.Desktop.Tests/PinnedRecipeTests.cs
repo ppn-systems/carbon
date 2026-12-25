@@ -126,11 +126,14 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _ = _marks.TryTogglePin(recipe.Id);
         tracker.Step(_world, toasts);
 
-        (string title, string meta, ReadOnlyMemory<string> ingredients, bool ready) = tracker.Lines(0);
+        (string title, string meta, ReadOnlyMemory<PinnedIngredient> ingredients, bool ready) = tracker.Lines(0);
         ready.Should().BeFalse();
         meta.Should().Contain(fee.ToString(System.Globalization.CultureInfo.InvariantCulture));
         ingredients.Length.Should().Be(recipe.Ingredients.Count);
-        ingredients.Span[0].Should().StartWith($"0/{recipe.Ingredients[0].Quantity} ");
+        ingredients.Span[0].Count.Should().Be($"0/{recipe.Ingredients[0].Quantity}");
+        ingredients.Span[0].ItemId.Should().Be(recipe.Ingredients[0].ItemId);
+        ingredients.Span[0].Name.Should().Be(_world.Items.GetDisplayName(recipe.Ingredients[0].ItemId));
+        ingredients.Span[0].Met.Should().BeFalse();
         toasts.Count.Should().Be(0);
 
         for (int i = 0; i < recipe.Ingredients.Count; i++)

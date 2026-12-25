@@ -187,7 +187,7 @@ public sealed class GuildMessageOrderTests
         Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
-        await s.Social.GuildAsync(Ann, GuildAction.SetNotice, null, notice: "Raid at dusk").ConfigureAwait(true);
+        await s.Social.Requests.GuildAsync(Ann, GuildAction.SetNotice, null, notice: "Raid at dusk").ConfigureAwait(true);
 
         s.Log.Should().Equal(
             "notice[1] GuildNoticeUpdated(Ann)",
@@ -233,7 +233,7 @@ public sealed class GuildMessageOrderTests
         await s.DoAsync(Bob, GuildAction.Apply, tag: "RG").ConfigureAwait(true);
         if (!online)
         {
-            s.Social.OnPlayerLeft(Bob);
+            s.Social.Presence.OnPlayerLeft(Bob);
         }
 
         s.Clear();
@@ -274,32 +274,32 @@ public sealed class GuildMessageOrderTests
             Recorder recorder = new(this);
             TimeProvider time = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
             _chat = new ChatParts(new ChatRules(), recorder, null, () => 7UL, time);
-            this.Social = new SocialService(
+            this.Social = new SocialParts(
                 new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder, () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
             for (int i = 0; i < s_names.Length; i++)
             {
                 Guid id = new(i + 1, 0, 0, new byte[8]);
                 _ids[id] = s_names[i];
                 _chat.Presence.OnPlayerEntered((ulong)(i + 1), id, s_names[i], (ulong)(101 + i));
-                this.Social.OnPlayerEntered((ulong)(i + 1), id, s_names[i], (ulong)(101 + i));
+                this.Social.Presence.OnPlayerEntered((ulong)(i + 1), id, s_names[i], (ulong)(101 + i));
             }
         }
 
-        public SocialService Social { get; }
+        public SocialParts Social { get; }
 
         public List<string> Log { get; } = [];
 
         public void Clear() => this.Log.Clear();
 
         public async Task DoAsync(ulong who, GuildAction action, string? target = null, string? guildName = null, string? tag = null) =>
-            await this.Social.GuildAsync(who, action, target, guildName, tag).ConfigureAwait(true);
+            await this.Social.Requests.GuildAsync(who, action, target, guildName, tag).ConfigureAwait(true);
 
         public Task FoundAsync(ulong who, string guildName, string tag) => this.DoAsync(who, GuildAction.Create, guildName: guildName, tag: tag);
 
         public async Task AcceptOfferAsync(ulong who)
         {
             _chat.Answers.Answer(who, _offer, accept: true);
-            await this.Social.FlushAsync().ConfigureAwait(true);
+            await this.Social.Flushing.FlushAsync().ConfigureAwait(true);
         }
 
         /// <summary>Ann leads, Bob and Cid are members; the log starts empty.</summary>
