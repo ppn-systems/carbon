@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -50,62 +49,6 @@ internal static class BountyTierPalette
             Rim: new ColorRgba(216, 68, 78, 250)),
     };
 
-    public static void DrawCrest(GeometryBatch batch, in RectangleF rect, BountyTier tier, bool dimmed)
-    {
-        BountyTierStyle style = For(tier);
-        ColorRgba fill = dimmed ? new ColorRgba(16, 19, 26, 220) : style.Fill;
-        ColorRgba rim = dimmed ? UiPalette.BorderSubtle : style.Rim;
-        ColorRgba accent = dimmed ? UiPalette.TextMuted : style.Accent;
-
-        batch.FillRectangle(rect, fill);
-        batch.DrawRectangle(rect, rim, 1.5f);
-
-        RectangleF inner = new(rect.X + 4f, rect.Y + 4f, rect.Width - 8f, rect.Height - 8f);
-        batch.DrawRectangle(inner, new ColorRgba(accent.R, accent.G, accent.B, dimmed ? (byte)50 : (byte)110), 1f);
-
-        float cx = rect.X + (rect.Width * 0.5f);
-        float cy = rect.Y + (rect.Height * 0.5f);
-
-        DrawDiamondPip(batch, new Vector2(cx, rect.Y + 6f), 2.2f, accent);
-        DrawDiamondPip(batch, new Vector2(cx, rect.Y + rect.Height - 6f), 2.2f, accent);
-
-        int rank = (int)tier + 1;
-        if (rank <= 4)
-        {
-            float barW = rank == 4 ? 2.5f : 3f;
-            float barH = 14f;
-            float gap = rank == 4 ? 3f : 4f;
-            float totalW = (rank * barW) + ((rank - 1) * gap);
-            float startX = cx - (totalW * 0.5f);
-            float barY = cy - (barH * 0.5f);
-            for (int i = 0; i < rank; i++)
-            {
-                batch.FillRectangle(new RectangleF(startX + (i * (barW + gap)), barY, barW, barH), accent);
-            }
-        }
-        else if (rank <= 6)
-        {
-            DrawDiamondPip(batch, new Vector2(cx, cy), 6.5f, accent);
-            if (rank == 6)
-            {
-                batch.FillRectangle(new RectangleF(cx - 10f, cy - 1.5f, 4f, 3f), accent);
-                batch.FillRectangle(new RectangleF(cx + 6f, cy - 1.5f, 4f, 3f), accent);
-            }
-        }
-        else
-        {
-            // Mythril & Mythic apex crests: crowned twin-pillar insignia.
-            DrawDiamondPip(batch, new Vector2(cx, cy + 1f), 6.5f, accent);
-            batch.FillRectangle(new RectangleF(cx - 11f, cy - 6f, 2.5f, 13f), accent);
-            batch.FillRectangle(new RectangleF(cx + 8.5f, cy - 6f, 2.5f, 13f), accent);
-            batch.FillRectangle(new RectangleF(cx - 9f, cy - 10f, 18f, 2f), accent);
-            if (rank == 8)
-            {
-                DrawDiamondPip(batch, new Vector2(cx, cy - 12f), 2.5f, accent);
-            }
-        }
-    }
-
     public static void DrawGoldCoin(GeometryBatch batch, Vector2 center, float radius, bool dimmed)
     {
         ColorRgba outer = dimmed ? new ColorRgba(110, 96, 62, 200) : new ColorRgba(224, 170, 52, 255);
@@ -134,18 +77,5 @@ internal static class BountyTierPalette
         batch.FillRectangle(new RectangleF(center.X - 6f, center.Y - 4f, 12f, 8f), outer);
         batch.FillRectangle(new RectangleF(center.X - 4.5f, center.Y - 2.5f, 9f, 5f), inner);
         DrawDiamondPip(batch, center, 2f, star);
-    }
-
-    public static void DrawProgressBar(GeometryBatch batch, in RectangleF bar, float ratio, ColorRgba fill)
-    {
-        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
-        batch.FillRectangle(bar, UiPalette.BarTrack);
-        float clamped = Math.Clamp(ratio, 0f, 1f);
-        if (clamped > 0.005f)
-        {
-            float w = MathF.Max(2f, bar.Width * clamped);
-            batch.FillRectangle(new RectangleF(bar.X, bar.Y, w, bar.Height), fill);
-            batch.FillRectangle(new RectangleF(bar.X, bar.Y, w, 1.5f), UiPalette.BarHighlight);
-        }
     }
 }

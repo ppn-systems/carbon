@@ -12,7 +12,24 @@ Complete ──ApplyDeconstructionWork──► Removed (75% refund)  |  0 HP �
 
 All mutations validate server-side through `PlacementValidator` and `ConstructionEngine` (`engine/Carbon.Maps/Building/` → `OpStatus`):
 - **Terrain & Overlap**: Rejects water (`BlockedByWater`), cliffs (`BlockedByCliff`), low affordance (`InsufficientAffordance`), natural props, other sites/structures (non-floors may sit on finished floors), live entities on solid footprints (`BlockedByEntity`), missing floor (`RequiresFloor`), or doors without opposite walls (`RequiresWallsOnSides`).
-- **Reach & Permissions**: `placementReachTiles` (4) for place/cancel, `builderReachTiles` (3) for deliver/work/deconstruct. Only owner or granted guests (`IBuildPermissions` / `build_permissions` table) may modify; faction settlements return `ProtectedSettlement` ([villages-and-traders.md](villages-and-traders.md)).
+- **Reach & Permissions**: `placementReachTiles` (4) for place/cancel, `builderReachTiles` (3) for deliver/work/deconstruct. Who may change what is below.
+
+### Who may change what
+
+[ADR-136](adr/ADR-136-what-a-player-builds-stays-theirs.md); the rule is `BuildAuthority`. It covers a blow, taking down, repair, packing up, replacing, cancelling a site and the no-roof mark. The first line that fits decides:
+
+| Piece | Who may change it |
+| :--- | :--- |
+| A faction's (generated villages, Skyhaven, its balloon) | Nobody else (`ProtectedSettlement`) |
+| Nobody's | Everybody |
+| A player's | The owner and those they trust (`build_permissions`), the owner of the floor it stands on (not that owner's guests), an operator in creative mode |
+
+- A swing needs a line of sight to the piece. A refused blow leaves it as it was and tells the striker "Not your building", at most once in 3 seconds. Monsters, traps and base defence damage pieces as before.
+- Using is not changing: doors, chests, furnaces and farm plots have their own access rules.
+- On another player's floor only who may change the floor can build. The floor stays its owner's when a piece on it is taken away.
+- A wall or floor upgrade by a guest stays the host's; the guest pays the materials.
+- A **walled-in** player may break a solid piece that holds them and stores nothing, even a stranger's. Walled in: walking or swimming from their tile, with every door open, they stay inside at most 300 tiles and reach no ladder, cave mouth or balloon. Rock, cliffs and what others built close the area; water, trees and boulders do not, and pieces the player may change themselves count as open, so walling oneself in gives no right.
+- A world without building refuses every building order, placing a kit or sapling from the hand included.
 
 ## 2. Server & Advanced Features
 

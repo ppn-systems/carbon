@@ -37,7 +37,7 @@ public sealed class PetTickTests(ITestOutputHelper output)
         AllocationResult window = harness.Measure(MeasuredTicks);
         output.WriteLine($"8 players with pets: {window.BytesPerIteration:F1} B/tick ({window})");
 
-        players.Should().OnlyContain(p => p.Companion.Spawned != null, "the measurement is of pets that are out");
+        players.Should().OnlyContain(p => p.Companion.Body.IsOut, "the measurement is of pets that are out");
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(
             ServerTickAllocationTests.MaxBytesPerTick,
             $"pets are stepped on the fixed tick, a hot path (AGENTS.md rule 4) ({window})");
@@ -95,7 +95,7 @@ public sealed class PetTickTests(ITestOutputHelper output)
             {
                 players[i].Pets.TryAdd(s_species[i % s_species.Length]).Should().BeTrue();
                 players[i].Pets.TryChoose(0).Should().BeTrue();
-                players[i].Companion.IsDirty = true;
+                players[i].Companion.News.Stir();
             }
         }
 

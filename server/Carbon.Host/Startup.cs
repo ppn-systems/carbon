@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
@@ -57,7 +56,7 @@ internal static class Startup
         ILogger logger,
         GameConfigStore? config = null,
         CancellationToken shutdownToken = default,
-        IChatService? chat = null,
+        ChatRequestPorts? chat = null,
         ISocialService? social = null,
         IConnectionRoleTracker? roleTracker = null,
         ICommandDispatcher? commandDispatcher = null,

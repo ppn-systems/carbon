@@ -17,6 +17,7 @@ namespace Carbon.Creatures.Fighting;
 internal sealed class PackSpreading
 {
     private const float ProbeDistance = 24f;
+    private const float GroundDistance = 12f;
     private const float ArrivalDistance = 4f;
     private const float CrowdRadiusFactor = 2.2f;
     private const int MaxNeighbors = 16;
@@ -47,8 +48,8 @@ internal sealed class PackSpreading
         if (distanceSquared > ArrivalDistance * ArrivalDistance)
         {
             float side = (fighter.Entity.Id & 1) == 0 ? 1f : -1f;
-            PassableGround ground = new(fighter.Physics, fighter.TerrainMask);
-            if (OpenDirection.TryFind(world, fighter.Position, toPlace / MathF.Sqrt(distanceSquared), ProbeDistance, side, ground, out Vector2 way))
+            SteeredBody body = SteeredBody.Of(world.Entities, fighter.Entity, fighter.Position) with { GroundReach = GroundDistance };
+            if (OpenDirection.TryFind(world, in body, toPlace / MathF.Sqrt(distanceSquared), ProbeDistance, side, out Vector2 way))
             {
                 return way * speed;
             }

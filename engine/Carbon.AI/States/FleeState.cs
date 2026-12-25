@@ -36,7 +36,8 @@ internal sealed class FleeState : IAiState
         Vector2 direction = awayLengthSquared > 1e-6f ? away / MathF.Sqrt(awayLengthSquared) : Vector2.UnitX;
         float side = (context.Entity.Id & 1) == 0 ? 1f : -1f;
         Vector2 velocity = Vector2.Zero;
-        if (OpenDirection.TryFind(context.World, position, direction, OpenDirection.ProbeDistance, side, default, out Vector2 open))
+        SteeredBody body = SteeredBody.Of(context.Entities, context.Entity, position);
+        if (OpenDirection.TryFind(context.World, in body, direction, OpenDirection.ProbeDistance, side, out Vector2 open))
         {
             velocity = open * (brain.MoveSpeed * (AiLocomotion.GroundSpeed(in context) * context.StatusSpeedScale));
         }

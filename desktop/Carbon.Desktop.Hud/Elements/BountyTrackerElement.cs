@@ -12,9 +12,16 @@ internal sealed class BountyTrackerElement(HudColumn column) : HudElementView
 
     internal override HudElement Element => HudElement.BountyTracker;
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        HudColumnFit fit = column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawSkin(spriteBatch, f.Skin, f.World, fit, f.ViewportWidth);
+    }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        HudColumnFit fit = column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawText(spriteBatch, f.Font, f.World, fit, f.ViewportWidth);
+        column.DrawMore(spriteBatch, f.Font, f.ViewportWidth);
+    }
 }

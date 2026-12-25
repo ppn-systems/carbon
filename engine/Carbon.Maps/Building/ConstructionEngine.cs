@@ -22,7 +22,9 @@ public sealed class ConstructionEngine
     private readonly BuildingGrid _grid;
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
+    private readonly BuildAuthority _authority;
     private readonly PlacementValidator _validator;
+    private readonly Confinement _confinement;
     private readonly StructureMaintenance _maintenance;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
@@ -43,8 +45,10 @@ public sealed class ConstructionEngine
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
-        _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, permissions);
-        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, permissions, _validator);
+        _authority = new BuildAuthority(_grid, _ledger, permissions);
+        _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
+        _confinement = new Confinement(_grid, environment, _validator, _authority);
+        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, _validator);
     }
 
     /// <summary>Gets the structure catalog.</summary>
@@ -80,7 +84,7 @@ public sealed class ConstructionEngine
     /// <param name="rotation">Placement rotation.</param>
     /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
     public BuildOutcomeCode ValidatePlacement(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
-        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId: null, out _);
+        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor: null, out _);
 
     /// <summary>
     /// Places a validated blueprint owned by the actor. No materials are consumed yet.
@@ -94,7 +98,7 @@ public sealed class ConstructionEngine
     public BuildMutationOutcome PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
     {
         rotation = _validator.AdjustDoorRotation(worldTileX, worldTileY, type, rotation);
-        BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor.ActorId, out bool isReplacement);
+        BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor, out bool isReplacement);
         if (code != BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(code);
@@ -107,7 +111,11 @@ public sealed class ConstructionEngine
             return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
         }
 
-        ConstructionSite site = new(type, rotation, actor.ActorId, width, height, definition.Cost.Count)
+        // ADR-136 D5: a site that replaces a piece is that piece's owner's from the start; an upgrade changes no owner.
+        ulong owner = isReplacement && _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
+            ? replaced.OwnerId
+            : actor.ActorId;
+        ConstructionSite site = new(type, rotation, owner, width, height, definition.Cost.Count)
         {
             IsReplacement = isReplacement,
         };
@@ -303,7 +311,7 @@ public sealed class ConstructionEngine
         _maintenance.TryUninstallStructure(in actor, worldTileX, worldTileY, refundSink, out uninstalledType);
 
     /// <summary>
-    /// Damages every tile of a completed structure (monster attacks, explosions). When it is destroyed the footprint
+    /// Damages every tile of a completed structure (monster attacks, explosions, spikes). When it is destroyed the footprint
     /// is removed, a covered floor is restored and <see cref="BuildingRules.DestroyedDropFraction"/> of each material
     /// is dropped into <paramref name="dropSink"/>.
     /// </summary>
@@ -313,20 +321,34 @@ public sealed class ConstructionEngine
     /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
     /// <returns>The result; <see cref="BuildMutationOutcome.Progress"/> is the remaining hit point fraction.</returns>
     public BuildMutationOutcome ApplyDamage(int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink) =>
-        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink, attackerId: null);
+        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink);
 
     /// <summary>
-    /// Damages a completed structure on behalf of a player (tool strikes). Structures owned by a world faction
-    /// (<see cref="StructureOwners"/>) are refused with <see cref="BuildOutcomeCode.ProtectedSettlement"/>.
+    /// Judges whether the actor may strike the completed structure on a tile: the right of <see cref="JudgeStructure"/>,
+    /// or, for a walled-in player, the piece that holds them (<see cref="Confinement"/>).
     /// </summary>
-    /// <param name="attackerId">Owner id of the striking player.</param>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">The struck tile X.</param>
+    /// <param name="worldTileY">The struck tile Y.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the refusal.</returns>
+    public BuildOutcomeCode JudgeBlow(in BuildActor actor, int worldTileX, int worldTileY)
+    {
+        BuildOutcomeCode right = this.JudgeStructure(actor, worldTileX, worldTileY);
+        return right == BuildOutcomeCode.PermissionDenied &&
+            _confinement.IsHeldBy(actor, worldTileX, worldTileY)
+                ? BuildOutcomeCode.Ok
+                : right;
+    }
+
+    /// <summary>Judges whether the actor may change the completed structure on a tile (<see cref="BuildAuthority"/>).</summary>
+    /// <param name="actor">Server-resolved acting player.</param>
     /// <param name="worldTileX">Any footprint tile X.</param>
     /// <param name="worldTileY">Any footprint tile Y.</param>
-    /// <param name="damage">Damage amount (positive).</param>
-    /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
-    /// <returns>The result; see <see cref="ApplyDamage(int, int, float, IMaterialSink?)"/>.</returns>
-    public BuildMutationOutcome ApplyPlayerDamage(ulong attackerId, int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink) =>
-        _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink, attackerId);
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> also when nothing stands there.</returns>
+    public BuildOutcomeCode JudgeStructure(in BuildActor actor, int worldTileX, int worldTileY) =>
+        _validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved)
+            ? _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height)
+            : BuildOutcomeCode.Ok;
 
     /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
     /// <param name="worldTileX">World tile X.</param>
@@ -357,12 +379,12 @@ public sealed class ConstructionEngine
 
         anchorX = resolved.AnchorX;
         anchorY = resolved.AnchorY;
-        StructureKind[] floors = new StructureKind[resolved.Width * resolved.Height];
+        CoveredFloor[] floors = new CoveredFloor[resolved.Width * resolved.Height];
         for (int i = 0; i < floors.Length; i++)
         {
             floors[i] = _ledger.TryGetRecord(anchorX + (i % resolved.Width), anchorY + (i / resolved.Width), out StructureRecord below)
-                ? below.FloorBeneath
-                : StructureKind.None;
+                ? new CoveredFloor(below.FloorBeneath, below.FloorOwnerId)
+                : default;
         }
 
         ruin = new DefenceRuin(resolved.Definition.Type, resolved.Record.Rotation, resolved.Record.OwnerId, resolved.Width, resolved.Height, floors, default);
@@ -402,7 +424,7 @@ public sealed class ConstructionEngine
             int dx = i % ruin.Width;
             int dy = i / ruin.Width;
             _grid.PlaceStructure(anchorX + dx, anchorY + dy, in tile);
-            _ledger.SetRecord(anchorX + dx, anchorY + dy, new StructureRecord(ruin.OwnerId, (byte)dx, (byte)dy, ruin.Rotation, ruin.Floors[i]));
+            _ledger.SetRecord(anchorX + dx, anchorY + dy, new StructureRecord(ruin.OwnerId, (byte)dx, (byte)dy, ruin.Rotation, ruin.Floors[i].Type, ruin.Floors[i].OwnerId));
         }
 
         return true;
@@ -419,11 +441,13 @@ public sealed class ConstructionEngine
                 int tx = ax + dx;
                 int ty = ay + dy;
                 StructureKind floorBeneath = StructureKind.None;
+                ulong floorOwner = 0UL;
                 if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
                 {
                     if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
                     {
                         floorBeneath = prevRecord.FloorBeneath;
+                        floorOwner = prevRecord.FloorOwnerId;
                     }
 
                     if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
@@ -441,10 +465,11 @@ public sealed class ConstructionEngine
                 else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
                 {
                     floorBeneath = existing.Type;
+                    floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
                 }
 
                 _grid.PlaceStructure(tx, ty, in tile);
-                _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath));
+                _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath, floorOwner));
             }
         }
     }

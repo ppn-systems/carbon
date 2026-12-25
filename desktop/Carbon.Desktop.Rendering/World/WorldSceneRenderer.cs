@@ -70,11 +70,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
+    private readonly PropImpactPresenter _propImpacts;
     private readonly ImpactTargetResolver _impactTargets = new();
     private readonly FoliageTrampleCache _trample = new();
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
     private int _actorFeetCount;
-    private readonly WorldEntityOverlayRenderer _overlays = new();
+    private readonly WorldEntityOverlayRenderer _overlays;
     private readonly PlacementGhostRenderer _placementGhost = new();
     private readonly ConstructionSiteRenderer _constructionSites = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
@@ -83,6 +84,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
     private readonly LootDropTracker _loot = new();
+    private int _dyingCount;
     private readonly GroundPass _ground;
     private readonly DiverLights _diverLights = new();
     private readonly BiomeMoodField _moodField = new();
@@ -128,12 +130,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
         ModAssetRoots resolvedMods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _modVfxDirectories = [.. resolvedMods.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
+        _overlays = new WorldEntityOverlayRenderer(_loot);
         _ground = new GroundPass(_loot);
         _actors = new WorldActorRenderer(_art, _loot);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _atmosphere, _lights);
         _impact.Targets = _impactTargets;
+        _propImpacts = new PropImpactPresenter(_feedback, _impact, _art, _loot);
         this.RefreshQuality();
     }
 
@@ -197,6 +201,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _modVfxDirectories = [.. modAssets.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
         _actors = new WorldActorRenderer(_art, _loot);
+        _propImpacts.UseArt(_art);
 
         if (_gpuReady)
         {
@@ -221,6 +226,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             _feel = value;
             _atmosphere.ReduceFlashes = value.ReduceFlashes;
+            _atmosphere.ReduceMotion = value.ReduceMotion;
+            _effects.ReduceMotion = value.ReduceMotion;
+            _roofs?.ReduceMotion = value.ReduceMotion;
         }
     }
 
@@ -237,6 +245,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             _feedback.SoundSink = value;
             _impact.SoundSink = value;
+            _propImpacts.SoundSink = value;
             _vfxLayer.SoundSink = value;
         }
     }
@@ -255,13 +264,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
             || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator);
+            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator) { ReduceMotion = this.Feel.ReduceMotion };
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
             _loot.Reset();
             // Stains, light and haze belong to the ground of the world left behind.
             _impact.Stains.Clear();
+            _propImpacts.Clear();
             _moodField.Reset();
             _mood = BiomeMood.Neutral;
             _atmosphere.AmbientTint = _mood.AmbientTint;
@@ -373,6 +383,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         this.UpdateBiomeMood(world, chunkWorld, frameDt);
         this.UpdateImpact(world, ViewOf(cameraRig, viewportWidth, viewportHeight), frameDt);
+        _propImpacts.Update(world, world, frameDt, _animTime, this.Feel, this.Quality == GraphicsQuality.Low);
         this.UpdateLightning(world, chunkWorld.TileSize, frameDt);
         _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
@@ -451,7 +462,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
@@ -483,6 +494,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         PlacementPreview aim = PlacementPreview.Resolve(world, aimedWorldPosition, buildPalette, playerPos, tileSize);
 
         this.CollectVisibleObjects(chunkWorld, tileSize, minX, maxX, minY, maxY, playerPos, aim.HasTile, aim.TileX, aim.TileY);
+        this.CollectFallingProps();
         _placementGhost.BeginFrame();
         _constructionSites.BeginFrame(world);
 
@@ -525,8 +537,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
-        _loot.Observe(world.RemoteEntities, playerPos, _animTime);
 
+        _actors.DrawWakes(_geometryBatch, playerPos, this.Feel, _animTime);
         _actors.DrawJumpDust(_geometryBatch);
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
@@ -536,6 +548,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
+        _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         this.DrawYSortedPass(world, tileSize, trample);
 
         _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
@@ -648,7 +661,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch.Begin(viewProj);
         for (int i = 0; i < count; i++)
         {
-            LightningRenderer.Draw(_geometryBatch, in strikes[i], tileSize);
+            LightningRenderer.Draw(_geometryBatch, in strikes[i], tileSize, this.Feel.ReduceFlashes);
         }
 
         _geometryBatch.End();
@@ -693,24 +706,38 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
-                        underCanopyShade: this.Quality != GraphicsQuality.Low);
+                        underCanopyShade: this.Quality != GraphicsQuality.Low, propPayload.ScaleY, propPayload.Shine);
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
+                    break;
+                case GroundItemKind.FallingProp:
+                    this.DrawFallingProp(_propImpacts.Falls[key.Index]);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], _impact, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], _impact, this.Feel, _lights, _animTime, this.Quality == GraphicsQuality.Low, isNight);
+                    RemoteEntityView figure = Struck(in remotes[key.Index], _impact.RecoilFor(remotes[key.Index].NetworkId), this.Feel.ReduceMotion);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in figure, _impact, this.Feel, _lights, _animTime, this.Quality == GraphicsQuality.Low, isNight);
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
                 case GroundItemKind.DyingMonster:
-                    _actors.DrawDyingMonster(_geometryBatch, key.Index);
+                    _actors.Dying.Draw(_geometryBatch, world, key.Index, isNight, _animTime);
                     break;
                 default:
                     break;
             }
         }
     }
+
+    /// <summary>
+    /// Gets the view a struck monster is drawn from. A monster the hero's blade has just reached gives way as one struck by
+    /// others does: the hit window counted from contact stands in for the session's, which does not count the hero's own
+    /// hits. With reduced motion nothing is copied, so only the flash stays.
+    /// </summary>
+    internal static RemoteEntityView Struck(in RemoteEntityView remote, float window, bool reduceMotion) =>
+        !reduceMotion && remote.Kind == EntityKind.Monster && window > remote.HitFlashRemaining
+            ? remote with { HitFlashRemaining = window }
+            : remote;
 
     // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
@@ -749,7 +776,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             MapProp tree = canopyItem.Prop;
             float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
             byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
-            VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX, canopyItem.DamageTilt);
+            VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
             if (alpha == 255)
             {
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.

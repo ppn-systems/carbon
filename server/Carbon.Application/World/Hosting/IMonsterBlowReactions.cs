@@ -14,9 +14,6 @@ internal interface IMonsterBlowReactions
     /// <summary>A blow got through: what the player rides, sails or was doing suffers for it.</summary>
     void Lands(PlayerState victim);
 
-    /// <summary>A monster struck at the player, so the player's pet knows whom to answer.</summary>
-    void NoteAttacker(PlayerState victim, Entity attacker);
-
     /// <summary>A monster's attack dealt <paramref name="dealt"/> damage.</summary>
     void Struck(Entity attacker, float dealt);
 }

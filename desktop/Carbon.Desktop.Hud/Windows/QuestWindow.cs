@@ -1,29 +1,35 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Rift;
-using System.Numerics;
-using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Desktop.Hud.Windows;
 
-/// <summary>The quest book, also the elder's dialogue (ADR-107).</summary>
+/// <summary>The quest book (ADR-107): pointer, wheel and focus of the list and the letter.</summary>
 public sealed class QuestWindow : HudWindow
 {
+    // The book is opened anew when it was not drawn for this long.
+    private const float ReopenedSeconds = 0.25f;
+
     private readonly HudSurface _surface;
     private readonly QuestModalWidget _widget = new();
     private readonly AskFirst<string> _skip = new(LeaveConfirm.MaxSeconds);
+    private float _drawnAt = float.NegativeInfinity;
 
     internal QuestWindow(HudSurface surface) => _surface = surface;
 
-    /// <summary>Gets or sets the clock the skip question is timed by.</summary>
     internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+    internal QuestLog Log { get; } = new();
 
     private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
 
@@ -31,13 +37,26 @@ public sealed class QuestWindow : HudWindow
 
     internal override void Render(in HudWindowFrame f)
     {
+        if (f.AnimTime - _drawnAt > ReopenedSeconds)
+        {
+            this.Log.Reset();
+        }
+
+        _drawnAt = f.AnimTime;
+        // The book takes only clicks, so a held scroll bar follows the pointer from here.
+        if (f.Mouse is { } held)
+        {
+            RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
+            RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
+            _ = this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, held, pressed: false, _surface.State.PointerDown);
+        }
+
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _surface.State.QuestNpcNetworkId, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
+        _widget.Render(in f, this.Log, _surface.State.QuestNpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
     }
 
-    /// <summary>Gets whether the book is asking about the quest it shows.</summary>
     internal bool IsAskingToSkip(IWorldReadModel world) =>
-        QuestModalWidget.CanSkip(world) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests[world.Quest.Completed].Id);
+        QuestOffer.CanSkip(world) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests[world.Quest.Completed].Id);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -57,24 +76,43 @@ public sealed class QuestWindow : HudWindow
             return true;
         }
 
-        ulong npc = _surface.State.QuestNpcNetworkId;
-        bool canSkip = QuestModalWidget.CanSkip(p.World);
-        if (QuestWindowLayout.Primary(in panel, canSkip).Contains(p.Mouse))
+        this.Sync(p.World, in panel);
+        RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
+        if (this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, p.Mouse, pressed: true, down: true))
         {
-            if (QuestModalWidget.CanAccept(p.World))
+            return true;
+        }
+
+        if (this.Log.Rows(QuestWindowLayout.List(in panel)).TryHit(p.Mouse, out int entry))
+        {
+            this.Log.Choose(entry);
+            return true;
+        }
+
+        // A finished quest is only read.
+        if (!this.ReadsCurrent(p.World))
+        {
+            return true;
+        }
+
+        ulong npc = _surface.State.QuestNpcNetworkId;
+        if (QuestWindowLayout.Primary(in panel).Contains(p.Mouse))
+        {
+            if (QuestOffer.CanAccept(p.World))
             {
                 _ = p.Controller.TrySendQuestCommand(QuestAction.Accept, npc, tracked: false);
             }
-            else if (QuestModalWidget.CanTurnIn(p.World, npc))
+            else if (QuestOffer.CanTurnIn(p.World, npc))
             {
                 _ = p.Controller.TrySendQuestCommand(QuestAction.TurnIn, npc, tracked: false);
             }
         }
-        else if (QuestWindowLayout.Track(in panel, canSkip).Contains(p.Mouse) && p.World.Quest.Received)
+        else if (QuestWindowLayout.Track(in panel).Contains(p.Mouse))
         {
             _ = p.Controller.TrySendQuestCommand(QuestAction.Track, npc, !p.World.Quest.Tracked);
         }
-        else if (canSkip && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) && _skip.Press(p.World.Quests[p.World.Quest.Completed].Id, this.Now))
+        else if (QuestOffer.CanSkip(p.World) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
+            _skip.Press(p.World.Quests[p.World.Quest.Completed].Id, this.Now))
         {
             // The reward is gone for good, so the first press only asked.
             _ = p.Controller.TrySendQuestCommand(QuestAction.Skip, npc, tracked: false);
@@ -83,17 +121,42 @@ public sealed class QuestWindow : HudWindow
         return true;
     }
 
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
+        this.Sync(p.World, in panel);
+        _ = this.Log.Range.Step(notches);
+        return true;
+    }
+
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         RectangleF panel = QuestWindowLayout.Panel(width, height);
-        bool canSkip = QuestModalWidget.CanSkip(world);
-        targets.Add(QuestWindowLayout.Primary(in panel, canSkip));
-        targets.Add(QuestWindowLayout.Track(in panel, canSkip));
-        if (canSkip)
+        this.Sync(world, in panel);
+        UiRowList rows = this.Log.Rows(QuestWindowLayout.List(in panel));
+        for (int i = this.Log.Range.First; i < this.Log.Range.First + rows.Drawn; i++)
         {
-            targets.Add(QuestWindowLayout.Skip(in panel));
+            if (!this.Log.Entries[i].IsCaption && rows.TryGetRect(i, out RectangleF row))
+            {
+                targets.Add(row);
+            }
+        }
+
+        if (this.ReadsCurrent(world))
+        {
+            targets.Add(QuestWindowLayout.Primary(in panel));
+            targets.Add(QuestWindowLayout.Track(in panel));
+            if (QuestOffer.CanSkip(world))
+            {
+                targets.Add(QuestWindowLayout.Skip(in panel));
+            }
         }
 
         targets.Add(QuestWindowLayout.Close(in panel));
     }
+
+    private bool ReadsCurrent(IWorldReadModel world) => world.Quest.Received && this.Log.Chosen == world.Quest.Completed && this.Log.Chosen >= 0;
+
+    private void Sync(IWorldReadModel world, in RectangleF panel) =>
+        this.Log.Sync(world.Quests, world.Quest.Received ? world.Quest.Completed : 0, QuestWindowLayout.List(in panel));
 }

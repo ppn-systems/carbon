@@ -43,6 +43,7 @@ internal sealed class ImpactTargetResolver : IImpactTargets
 
         Vector2? from = null;
         ushort archetype = 0;
+        float radius = 0f;
         bool found = false;
         IReadOnlyList<RemoteEntityView> remotes = _living.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
@@ -51,6 +52,7 @@ internal sealed class ImpactTargetResolver : IImpactTargets
             if (remote.NetworkId == hit.DefenderNetworkId && remote.Kind == EntityKind.Monster)
             {
                 archetype = remote.ArchetypeId;
+                radius = remote.Radius;
                 found = true;
             }
             else if (remote.NetworkId == hit.AttackerNetworkId)
@@ -68,6 +70,7 @@ internal sealed class ImpactTargetResolver : IImpactTargets
                 if (_dying[i].Entity.NetworkId == hit.DefenderNetworkId)
                 {
                     archetype = _dying[i].Entity.ArchetypeId;
+                    radius = _dying[i].Entity.Radius;
                     found = true;
                 }
             }
@@ -78,7 +81,7 @@ internal sealed class ImpactTargetResolver : IImpactTargets
             return false;
         }
 
-        target = new ImpactTarget(rig.ImpactMaterial, from is Vector2 origin ? hit.WorldPosition - origin : Vector2.Zero);
+        target = new ImpactTarget(rig.ImpactMaterial, from is Vector2 origin ? hit.WorldPosition - origin : Vector2.Zero, radius);
         return true;
     }
 }

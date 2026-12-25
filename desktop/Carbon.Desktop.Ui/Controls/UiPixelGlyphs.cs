@@ -33,6 +33,10 @@ internal static class UiPixelGlyphs
         0b0011100, 0b0111110, 0b1101111, 0b1101111, 0b1101111, 0b0111110, 0b0011100,
         0b0000000, 0b0011100, 0b0111110, 0b1111111, 0b0111110, 0b0011100, 0b0001000,
         0b0001000, 0b0001000, 0b0111110, 0b1111111, 0b0111110, 0b0111110, 0b1100011,
+        0b0000000, 0b1001001, 0b1101011, 0b1111111, 0b1111111, 0b0111110, 0b0000000,
+        0b0001000, 0b0010100, 0b0100010, 0b0001000, 0b0010100, 0b0100010, 0b0000000,
+        0b1111110, 0b1111111, 0b1111110, 0b1000000, 0b1000000, 0b1000000, 0b1000000,
+        0b0011100, 0b0011100, 0b0001000, 0b0111110, 0b1111111, 0b1111111, 0b0000000,
     ];
 
     /// <summary>Gets the side of one square in canvas units: a whole number of screen pixels.</summary>
@@ -41,12 +45,12 @@ internal static class UiPixelGlyphs
     /// <summary>Gets the side of a whole sign in canvas units.</summary>
     public static float Side(float pixelScale) => Unit(pixelScale) * Cells;
 
-    /// <summary>Draws the sign centred on <paramref name="center"/> in a skin pass.</summary>
-    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, UiPixelGlyph glyph, Vector2 center, ColorRgba color)
+    /// <summary>Draws the sign centred on <paramref name="center"/> in a skin pass, <paramref name="grow"/> times its size.</summary>
+    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, UiPixelGlyph glyph, Vector2 center, ColorRgba color, int grow = 1)
     {
         ArgumentNullException.ThrowIfNull(skin);
         float pixelScale = skin.PixelScale;
-        float unit = Unit(pixelScale);
+        float unit = Unit(pixelScale) * grow;
         float x = MathF.Round((center.X - (unit * Cells * 0.5f)) * pixelScale) / pixelScale;
         float y = MathF.Round((center.Y - (unit * Cells * 0.5f)) * pixelScale) / pixelScale;
         ReadOnlySpan<byte> rows = Rows.Slice((int)glyph * Cells, Cells);

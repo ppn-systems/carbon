@@ -61,6 +61,19 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the batches asked for: a substitute cannot record a <c>Span</c> parameter.</summary>
     public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Maps.Building.Structures.StructureKind Type, global::Carbon.Maps.Building.Structures.StructureRotation Rotation)> Batches { get; } = [];
 
+    /// <summary>Gets the dying monsters served: a substitute cannot intercept a <c>Span</c> parameter.</summary>
+    public global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.DyingMonsterView> Dying { get; } = [];
+
+    int global::Carbon.Desktop.Abstractions.World.IWorldDyingMonsterView.CopyDyingMonstersTo(global::System.Span<global::Carbon.Desktop.Abstractions.World.DyingMonsterView> destination)
+    {
+        for (int i = 0; i < this.Dying.Count; i++)
+        {
+            destination[i] = this.Dying[i];
+        }
+
+        return this.Dying.Count;
+    }
+
     /// <summary>Gets the inventory slots <c>CopyInventorySlots</c> serves.</summary>
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
