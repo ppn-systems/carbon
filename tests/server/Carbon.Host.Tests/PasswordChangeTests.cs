@@ -275,6 +275,24 @@ public sealed class PasswordChangeTests
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
 
+    // Another sign-in renews the stored value while this one is being hashed (ADR-131 D5).
+    [Fact]
+    public async Task LoginAsync_ValueRenewedWhileItWasHashed_SignsIn()
+    {
+        AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), new PasswordVerifier("old"), DateTimeOffset.UnixEpoch, IsBanned: false);
+        IAccountStore accounts = Substitute.For<IAccountStore>();
+        accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
+        accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("renewed") }));
+        IPasswordHasher hasher = Substitute.For<IPasswordHasher>();
+        hasher.Verify(Old, Arg.Any<PasswordVerifier>()).Returns(PasswordCheck.Right);
+        using AuthService auth = new(accounts, Substitute.For<ICharacterStore>(), hasher);
+
+        AuthOutcome outcome = await auth.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+
+        outcome.Status.Should().Be(AuthStatus.Ok);
+        hasher.Received(1).Verify(Old, new PasswordVerifier("renewed"));
+    }
+
     [Theory]
     [OnEachProvider]
     public async Task TryChangePassword_VerifierNoLongerStored_ChangesNothing(DatabaseProvider provider)
