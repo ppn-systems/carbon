@@ -44,7 +44,7 @@ public sealed class PropRegrowthWorldTests
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
             RegrowthWorldFixture.Rules(ForageSeconds, bushSeconds: ForageSeconds), x, y, ItemSlot.Empty).ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         f.World.Players.TryGetByConnection(RegrowthWorldFixture.Conn, out PlayerState? forager).Should().BeTrue();
 
         f.StrikeUntilGone(x, y);

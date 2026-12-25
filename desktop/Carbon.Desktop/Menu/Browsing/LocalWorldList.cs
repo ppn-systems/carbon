@@ -31,11 +31,11 @@ internal sealed class LocalWorldList(ILocalWorldStore store)
 
     /// <summary>
     /// Reads the worlds again and selects <paramref name="selectId"/>, or keeps the selection. A folder that cannot be
-    /// read lists nothing and returns <see langword="false"/>.
+    /// read lists nothing and returns the status that says so; otherwise <see langword="null"/>.
     /// </summary>
-    public bool Reload(string? selectId = null)
+    public MenuStatus? Reload(string? selectId = null)
     {
-        bool read = true;
+        MenuStatus? failure = null;
         try
         {
             _all = store.List();
@@ -44,11 +44,11 @@ internal sealed class LocalWorldList(ILocalWorldStore store)
         {
             Console.Error.WriteLine($"[Worlds] Could not read the worlds folder: {ex.Message}");
             _all = [];
-            read = false;
+            failure = MenuStatus.Failed("singleplayer.status.read_failed");
         }
 
         this.Apply(selectId);
-        return read;
+        return failure;
     }
 
     /// <summary>Lists the worlds whose name, id or seed holds <paramref name="query"/>.</summary>
@@ -99,7 +99,29 @@ internal sealed class LocalWorldList(ILocalWorldStore store)
         }
 
         // Shows what is left, whether or not all of it went.
-        return this.Reload() ? status : MenuStatus.Failed("singleplayer.status.read_failed");
+        return this.Reload() ?? status;
+    }
+
+    /// <summary>
+    /// Saves the world of <paramref name="draft"/> under <paramref name="name"/>, lists it selected and says where that
+    /// leads. A new world is listed with the filter cleared.
+    /// </summary>
+    public (WorldSubmit Result, MenuStatus Status, LocalWorldEntry? World) Submit(WorldDraft draft, string name, string seed)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        bool created = !draft.IsEdit;
+        if (draft.Save(store, name, seed) is not { } world)
+        {
+            return (WorldSubmit.Refused, MenuStatus.Failed("singleplayer.status.save_failed"), null);
+        }
+
+        if (created)
+        {
+            this.Filter(string.Empty);
+        }
+
+        MenuStatus status = this.Reload(world.Id) ?? MenuStatus.None;
+        return (created ? WorldSubmit.Created : WorldSubmit.Saved, status, world);
     }
 
     private void Apply(string? selectId)

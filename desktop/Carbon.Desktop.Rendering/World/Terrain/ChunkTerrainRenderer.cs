@@ -18,18 +18,11 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// </summary>
 public sealed class ChunkTerrainRenderer : IDisposable
 {
-    /// <summary>A point on open water where an animated ripple glint plays, or a stretch of coast its foam breaks on.</summary>
+    /// <summary>A stretch of coast its foam breaks on.</summary>
     /// <param name="Centre">Tile centre in world pixels.</param>
-    /// <param name="Seed">Stable per-tile seed.</param>
-    /// <param name="IsDeep">Deep ocean (dim, blue glints).</param>
-    public readonly record struct RippleSpot(Vector2 Centre, int Seed, bool IsDeep)
-    {
-        /// <summary>Gets the stretch of coast, when the spot is a shore.</summary>
-        internal ShoreFoamSpot Shore { get; init; }
-
-        /// <summary>Gets whether this spot is a shoreline (lapping foam instead of glints).</summary>
-        public bool IsShore => this.Shore.Foam != ShoreFoam.None;
-    }
+    /// <param name="Seed">Stable per-spot seed.</param>
+    /// <param name="Shore">The stretch of coast.</param>
+    internal readonly record struct ShoreSpot(Vector2 Centre, int Seed, ShoreFoamSpot Shore);
 
     /// <summary>The lip of a waterfall: the curtain hangs CliffFaceHeight pixels below the edge A-B.</summary>
     public readonly record struct WaterfallEdge(Vector2 A, Vector2 B, int Seed);

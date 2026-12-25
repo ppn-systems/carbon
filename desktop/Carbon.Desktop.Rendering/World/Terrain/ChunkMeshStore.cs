@@ -6,7 +6,7 @@ using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
-/// <summary>The baked chunks, each with its waterfalls and ripples, and their end.</summary>
+/// <summary>The baked chunks, each with its waterfalls and shore spots, and their end.</summary>
 internal sealed class ChunkMeshStore : IDisposable
 {
     private readonly Dictionary<long, BakedChunk> _chunks = new();
@@ -31,9 +31,9 @@ internal sealed class ChunkMeshStore : IDisposable
         }
     }
 
-    /// <summary>Gets the ripple spots of a chunk (empty until it has been baked).</summary>
-    public ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> GetRipples(long key) =>
-        _chunks.TryGetValue(key, out BakedChunk chunk) ? chunk.Ripples : [];
+    /// <summary>Gets the shore spots of a chunk (empty until it has been baked).</summary>
+    public ReadOnlySpan<ChunkTerrainRenderer.ShoreSpot> GetShoreSpots(long key) =>
+        _chunks.TryGetValue(key, out BakedChunk chunk) ? chunk.ShoreSpots : [];
 
     /// <summary>Gets the waterfall edges of a chunk (empty until it has been baked).</summary>
     public ReadOnlySpan<ChunkTerrainRenderer.WaterfallEdge> GetWaterfalls(long key) =>

@@ -31,11 +31,11 @@ internal sealed class WarfieldService(
     private readonly WarArrivals _arrivals = new();
     private GuildWarDispatch? _dispatch;
 
-    /// <summary>Gets the wars, once <see cref="AttachGuildWarAsync"/> has run; else <see langword="null"/>.</summary>
+    /// <summary>Gets the wars, once <see cref="OpenGuildWarsAsync"/> has run; else <see langword="null"/>.</summary>
     public GuildWarService? War { get; private set; }
 
     /// <summary>Starts the guild war in this world. Call once at boot, when the guilds are loaded.</summary>
-    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover)
+    public async Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover)
     {
         ArgumentNullException.ThrowIfNull(store);
         GuildWarResults results = new(store, roster, time, logger);

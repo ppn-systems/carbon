@@ -50,18 +50,17 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         AchievementAnnouncer announcer = new(_services, notices);
         AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, new InMemoryAchievementStore());
         AchievementLedger achievements = new(book, storage, announcer, static power => (int)(power / 100UL));
-        AuthoritativeWorld world = TestWorld.Create(text, d => d with
+        AuthoritativeWorld world = TestWorld.Create(text, d => (d with
         {
             Economy = economy,
             Creatures = _creatures,
-            BountyStore = new InMemoryBountyStore(),
             CodexStore = new InMemoryCodexStore(),
             Entropy = TestGameplayEntropy.Create(162UL),
             Time = clock,
-        });
-        world.Achievements = achievements;
-        world.Parties = parties.Roster;
-        world.Notices = notices;
+        }).WithBounties(new InMemoryBountyStore()));
+        world.Shared.Achievements.Set(achievements);
+        world.Shared.Parties.Set(parties.Roster);
+        world.Shared.Notices.Set(notices);
         ScriptStage stage = new(clock, world.StepFixedTick, answered: _services.Flush);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;

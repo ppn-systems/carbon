@@ -103,6 +103,8 @@ internal sealed class WorldBossService
     private readonly PowerAwardService _power;
     private readonly NoticeBoard _notices;
     private readonly BossKindCredit _kindCredit;
+    private readonly BossClaimBoard _claims;
+    private readonly Late<Action<SystemNoticeKind, string[]>> _everyWorld;
     private readonly WorldChatService _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
@@ -161,7 +163,9 @@ internal sealed class WorldBossService
         NoticeBoard notices,
         WorldChatService playerNotices,
         AreaOfInterest viewers,
-        BossKindCredit kindCredit)
+        BossKindCredit kindCredit,
+        BossClaimBoard claims,
+        Late<Action<SystemNoticeKind, string[]>> everyWorld)
     {
         _playerNotices = playerNotices;
         _viewers = viewers;
@@ -195,18 +199,14 @@ internal sealed class WorldBossService
         _power = power;
         _notices = notices;
         _kindCredit = kindCredit;
+        _claims = claims;
+        _everyWorld = everyWorld;
     }
-
-    /// <summary>The unpaid claims; the directory gives all its worlds the same board.</summary>
-    internal BossClaimBoard BossClaims { get; set; } = new();
 
     /// <summary>Gets the network id of the running boss, or 0.</summary>
     internal ulong NetworkId => _bossNetworkId;
 
     public bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
-
-    /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
-    internal Action<SystemNoticeKind, string[]>? Broadcast { get; set; }
 
     /// <summary>Test seams.</summary>
     internal WorldBossPhase WorldBossPhase => _bossPhase;
@@ -777,9 +777,9 @@ internal sealed class WorldBossService
             {
                 if (WorldBossRules.Qualifies(settings, fighter.Value.Damage, max, fighter.Value.Hits, fighter.Value.NearSeconds))
                 {
-                    lock (this.BossClaims.Gate)
+                    lock (_claims.Gate)
                     {
-                        this.BossClaims.Claims.Add(new BossClaim(
+                        _claims.Claims.Add(new BossClaim(
                             fighter.Key, _bossTurn, expires, _bossMonster, _bossArchetype, _bossLevel, experience));
                     }
                 }
@@ -809,9 +809,9 @@ internal sealed class WorldBossService
             return;
         }
 
-        lock (this.BossClaims.Gate)
+        lock (_claims.Gate)
         {
-            List<BossClaim> claims = this.BossClaims.Claims;
+            List<BossClaim> claims = _claims.Claims;
             if (claims.Count == 0)
             {
                 return;
@@ -984,7 +984,7 @@ internal sealed class WorldBossService
         for (int i = 0; i < _bossNotices.Count; i++)
         {
             (SystemNoticeKind kind, string[] args) = _bossNotices[i];
-            if (this.Broadcast is { } everyone)
+            if (_everyWorld.OrNull is { } everyone)
             {
                 everyone(kind, args);
                 continue;

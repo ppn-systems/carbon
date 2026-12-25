@@ -34,6 +34,6 @@ internal sealed class ChunkMeshBaker(IGraphicsDevice device, IVectorArtLibrary? 
         _geometry.Bake(_builder, chunk, world, art);
         chunk.GetBounds(world.TileSize, out float minX, out float minY, out float maxX, out float maxY);
         RectangleF bounds = new(minX, minY, maxX - minX, maxY - minY);
-        return new BakedChunk(_builder.Build(_device, bounds), [.. _geometry.Waterfalls], [.. _geometry.Ripples]);
+        return new BakedChunk(_builder.Build(_device, bounds), [.. _geometry.Waterfalls], [.. _geometry.ShoreSpots]);
     }
 }

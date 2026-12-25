@@ -529,9 +529,9 @@ public sealed partial class WorldMessageStreamTests
                 TowerStore = towers,
                 Time = _clock,
             });
-            directory.AttachParties(service.Roster, service.Heartbeat);
+            directory.Shared.JoinParties(service.Roster, service.Heartbeat);
             _ = directory.TryGetWorld("rift", out AuthoritativeWorld? rift);
-            rift!.Notices = said;
+            rift!.Shared.Notices.Set(said);
             parties = service;
             notices = said;
             return directory;
