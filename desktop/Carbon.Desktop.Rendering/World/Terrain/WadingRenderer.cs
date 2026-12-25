@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
@@ -22,6 +23,9 @@ internal static class WadingRenderer
     /// <summary>Fraction of the body height an actor sinks at full wading depth.</summary>
     public const float MaxSinkFraction = 0.36f;
 
+    // Vertices a rig may need, so that it stays in one piece for the water to tint.
+    private const int RigRoom = 8192;
+
     // Depth under which an actor is treated as dry (the very edge of the waterline).
     private const float MinDepth = 0.02f;
 
@@ -37,13 +41,17 @@ internal static class WadingRenderer
     // The mouth above the sunk foot, as a share of the body height.
     private const float MouthHeight = 0.72f;
 
+    // The mouth of a head seen from the side, from its middle, in world units.
+    private const float MouthAhead = 4f;
+
     /// <summary>The per-frame wading state of one actor.</summary>
     /// <param name="Depth">Normalised wading depth (0..1); 1 when swimming or diving.</param>
     /// <param name="Sink">How far the rig is drawn below its foot position, in world units.</param>
     /// <param name="HalfWidth">Half width of the body at the waterline, in world units.</param>
     /// <param name="State">Walking or wading, swimming on the surface, or diving under it (ADR-032).</param>
     /// <param name="BodyHeight">The drawn body height, in world units.</param>
-    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f)
+    /// <param name="Down">How far down the diveable water a diver is, 0 to 1.</param>
+    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f)
     {
         /// <summary>Gets a value indicating whether the actor is in the water at all.</summary>
         public bool IsWading => this.Depth > MinDepth;
@@ -63,11 +71,25 @@ internal static class WadingRenderer
         if (state is SwimState.Swimming or SwimState.Diving)
         {
             float sink = (state == SwimState.Swimming ? SwimSinkFraction : DiveSinkFraction) * bodyHeight;
-            return new Wade(1f, sink, halfWidth, state, bodyHeight);
+            float down = state == SwimState.Diving ? DepthLight.ShareOfDeep(world.GetWaterDepthAt(position)) : 0f;
+            return new Wade(1f, sink, halfWidth, state, bodyHeight, down);
         }
 
         float depth = world.GetWaterDepth(position);
         return new Wade(depth, depth * MaxSinkFraction * bodyHeight, halfWidth, depth > MinDepth ? SwimState.Wading : SwimState.Walking, bodyHeight);
+    }
+
+    /// <summary>
+    /// Marks where a body begins, keeping its rig in one piece for <see cref="DrawFront"/>. Nothing is reserved for a body
+    /// the water will not tint, so dry ground costs no room in the batch.
+    /// </summary>
+    /// <param name="batch">The world geometry batch.</param>
+    /// <param name="tinted">Whether <see cref="DrawFront"/> will be called and finds the actor in the water.</param>
+    /// <returns>The mark for <see cref="DrawFront"/>.</returns>
+    public static int BeginBody(GeometryBatch batch, bool tinted)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        return tinted ? batch.BeginVeil(RigRoom) : 0;
     }
 
     /// <summary>Draws the far half of a body's rings (call before the rig).</summary>
@@ -92,12 +114,13 @@ internal static class WadingRenderer
     /// water, and draws what lies on it (call right after the rig).
     /// </summary>
     /// <param name="batch">The world geometry batch.</param>
-    /// <param name="mark">The mark taken before the rig.</param>
+    /// <param name="mark">What <see cref="BeginBody"/> returned before the rig.</param>
     /// <param name="art">Vector art (for the water colour), or <c>null</c>.</param>
     /// <param name="tileSize">World tile size.</param>
     /// <param name="foot">The actor's foot position on the water surface.</param>
     /// <param name="wade">The wading state.</param>
     /// <param name="velocity">The actor's velocity (world units per second).</param>
+    /// <param name="facing">Where the actor faces: a diver breathes from that side of the head.</param>
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="seed">Per-actor phase seed.</param>
     /// <param name="feel">What the settings leave of the water.</param>
@@ -109,6 +132,7 @@ internal static class WadingRenderer
         Vector2 foot,
         in Wade wade,
         Vector2 velocity,
+        Direction8 facing,
         float time,
         uint seed,
         WaterFeel feel)
@@ -119,11 +143,11 @@ internal static class WadingRenderer
             return;
         }
 
-        ColorRgba water = WaterTint.At(art, foot, tileSize, wade.Depth);
+        ColorRgba water = WaterTint.At(art, foot, tileSize, wade.Depth, wade.Down);
         if (wade.State == SwimState.Diving)
         {
             batch.EndVeil(mark, float.NegativeInfinity, float.PositiveInfinity, water, WaterTint.Diving);
-            DrawBreath(batch, foot, in wade, velocity, time, seed, feel);
+            DrawBreath(batch, foot, in wade, facing, time, seed, feel);
             return;
         }
 
@@ -147,7 +171,7 @@ internal static class WadingRenderer
         BodyWaterPainter.Rings(batch, foot, wade.HalfWidth, rings[..count], near);
     }
 
-    private static void DrawBreath(GeometryBatch batch, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel)
+    private static void DrawBreath(GeometryBatch batch, Vector2 foot, in Wade wade, Direction8 facing, float time, uint seed, WaterFeel feel)
     {
         if (feel.Plain)
         {
@@ -156,7 +180,7 @@ internal static class WadingRenderer
 
         Span<Bubble> bubbles = stackalloc Bubble[BreathBubbles.Most];
         int count = BreathBubbles.Resolve(time, seed, feel.Still, bubbles);
-        float side = velocity.X < -MovingFrom ? -4f : 4f;
+        float side = MouthAhead * facing.ToVector().X;
         Vector2 mouth = foot + new Vector2(side, wade.Sink - (wade.BodyHeight * MouthHeight));
         BodyWaterPainter.Bubbles(batch, mouth, bubbles[..count]);
     }

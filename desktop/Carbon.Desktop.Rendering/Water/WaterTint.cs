@@ -27,15 +27,17 @@ internal static class WaterTint
 
     /// <summary>
     /// Gets the colour of the water at a place: the shallow-water ground, lifted towards the sandy shelf where it is
-    /// shallow, as the terrain bakes its shore.
+    /// shallow, as the terrain bakes its shore, and towards the deep floor's ground the further <paramref name="down"/>.
     /// </summary>
-    public static ColorRgba At(IVectorArtLibrary? art, Vector2 place, float tileSize, float depth)
+    public static ColorRgba At(IVectorArtLibrary? art, Vector2 place, float tileSize, float depth, float down = 0f)
     {
-        BiomeSurfaceStyle style = art is not null && art.TryGetBiome((byte)BiomeKind.ShallowWater, out CompiledBiomeArt? water)
-            ? water.Surface
-            : s_fallback;
         TerrainSurface.Field field = TerrainSurface.Sample(place.X / tileSize, place.Y / tileSize);
         float shelf = Math.Clamp((0.6f - depth) * 0.6f, 0f, 0.36f);
-        return TerrainSurface.ToColor(Vector3.Lerp(TerrainSurface.Ground(style, 0, in field), ShoreShelf.Color, shelf), 255);
+        Vector3 top = Vector3.Lerp(TerrainSurface.Ground(Style(art, BiomeKind.ShallowWater), 0, in field), ShoreShelf.Color, shelf);
+        Vector3 floor = TerrainSurface.Ground(Style(art, BiomeKind.DeepOcean), 0, in field);
+        return TerrainSurface.ToColor(Vector3.Lerp(top, floor, down), 255);
     }
+
+    private static BiomeSurfaceStyle Style(IVectorArtLibrary? art, BiomeKind biome) =>
+        art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? found) ? found.Surface : s_fallback;
 }

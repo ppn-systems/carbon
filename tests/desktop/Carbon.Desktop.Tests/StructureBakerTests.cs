@@ -211,7 +211,7 @@ public sealed class StructureBakerTests
     }
 
     [Fact]
-    public void ChunkGeometryBaker_SkyhavenNorthBridgeOverWater_EmitsZeroRipplesUnderBridgeTiles()
+    public void ChunkGeometryBaker_SkyhavenNorthBridgeOverWater_EmitsNoShoreSpotsUnderBridgeTiles()
     {
         SkyhavenGenerator generator = new();
         ChunkWorld2D world = new(generator);
@@ -222,12 +222,12 @@ public sealed class StructureBakerTests
         ChunkGeometryBaker baker = new();
         baker.Bake(new ChunkMeshBuilder(), chunk, world, art: null);
 
-        foreach (ChunkTerrainRenderer.RippleSpot spot in baker.Ripples)
+        foreach (ChunkTerrainRenderer.ShoreSpot spot in baker.ShoreSpots)
         {
             int tx = (int)MathF.Floor(spot.Centre.X / world.TileSize);
             int ty = (int)MathF.Floor(spot.Centre.Y / world.TileSize);
             world.Buildings.TryGetStructure(tx, ty, out _).Should().BeFalse(
-                $"covered water tile ({tx},{ty}) under a bridge must not emit ripples or shore foam");
+                $"covered water tile ({tx},{ty}) under a bridge must not emit shore foam");
         }
     }
 

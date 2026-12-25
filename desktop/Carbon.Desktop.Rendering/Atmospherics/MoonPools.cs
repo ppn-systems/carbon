@@ -38,9 +38,12 @@ internal sealed class MoonPools
 
     private readonly WildSpots _spots = new(Max);
 
-    /// <summary>Gets how strong a pool is: 0.3 x moon light x (1 - rain), so none at new moon.</summary>
-    public static float Intensity(float moonLight, float rain) =>
-        PeakIntensity * Math.Clamp(moonLight, 0f, 1f) * (1f - Math.Clamp(rain, 0f, 1f));
+    /// <summary>Gets how much moonlight reaches the ground, 0 to 1: the moon's own, less what the rain takes.</summary>
+    public static float Moonlight(float moonLight, float rain) =>
+        Math.Clamp(moonLight, 0f, 1f) * (1f - Math.Clamp(rain, 0f, 1f));
+
+    /// <summary>Gets how strong a pool is: 0.3 of <see cref="Moonlight"/>, so none at new moon.</summary>
+    public static float Intensity(float moonLight, float rain) => PeakIntensity * Moonlight(moonLight, rain);
 
     /// <summary>Gets a pool's radius, 90 to 150.</summary>
     public static float Radius(uint seed) => 90f + (60f * AmbientAnimator.Hash01(seed, 21));

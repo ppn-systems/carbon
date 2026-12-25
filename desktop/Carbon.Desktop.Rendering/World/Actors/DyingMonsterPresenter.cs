@@ -26,9 +26,6 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// </summary>
 internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpDustVfx dust)
 {
-    // Vertices a rig may need, so that it stays in one piece for the water to tint.
-    private const int RigRoom = 8192;
-
     // Must match DyingMonsterBuffer.Capacity in the networking assembly, which is internal and not referenceable here.
     private const int MaxTracked = 32;
     private const float DustIntensity = 0.6f;
@@ -203,11 +200,11 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             }
 
             Vector2 foot = footing.Foot + new Vector2(0f, inWater ? wade.Sink : 0f) - new Vector2(0f, footing.Jump);
-            int bodyMark = batch.BeginVeil(RigRoom);
+            int bodyMark = WadingRenderer.BeginBody(batch, inWater);
             DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, fallen.Pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
             if (inWater)
             {
-                WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, animTime, seed, water);
+                WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, DirectionExtensions.FromVector(ActorClipResolver.Facing(in monster), Direction8.South), animTime, seed, water);
             }
         }
 

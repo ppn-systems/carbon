@@ -104,7 +104,7 @@ internal static class AmbientAnimator
     /// <param name="maxY">Visible world maximum Y bound.</param>
     public static void DrawShoreFoam(
         GeometryBatch batch,
-        ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots,
+        ReadOnlySpan<ChunkTerrainRenderer.ShoreSpot> spots,
         float time,
         float tileSize,
         bool stillFoam,
@@ -116,8 +116,8 @@ internal static class AmbientAnimator
         float pad = tileSize * 2.5f;
         for (int i = 0; i < spots.Length; i++)
         {
-            ChunkTerrainRenderer.RippleSpot spot = spots[i];
-            if (spot.IsShore && spot.Centre.X >= minX - pad && spot.Centre.X <= maxX + pad && spot.Centre.Y >= minY - pad && spot.Centre.Y <= maxY + pad)
+            ChunkTerrainRenderer.ShoreSpot spot = spots[i];
+            if (spot.Centre.X >= minX - pad && spot.Centre.X <= maxX + pad && spot.Centre.Y >= minY - pad && spot.Centre.Y <= maxY + pad)
             {
                 ShoreFoamRenderer.Draw(batch, in spot, time, tileSize, stillFoam);
             }

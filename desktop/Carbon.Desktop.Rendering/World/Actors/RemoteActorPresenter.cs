@@ -28,9 +28,6 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
 internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, MonsterSpectacle spectacle)
 {
-    // Vertices a rig may need, so that it stays in one piece for the water to tint.
-    private const int RigRoom = 8192;
-
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
 
@@ -319,7 +316,8 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 }
 
                 int veil = arriving ? batch.BeginVeil() : 0;
-                int bodyMark = batch.BeginVeil(RigRoom);
+                bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull && !arriving;
+                int bodyMark = WadingRenderer.BeginBody(batch, tinted);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -353,9 +351,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                         Upright = acting && feel.ReduceMotion,
                     }, remote.HitFlashRemaining, remoteDead),
                     reduceFlashes: feel.ReduceFlashes);
-                if (!suppressWade && !boat.ShowsHull && !arriving)
+                if (tinted)
                 {
-                    WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed, water);
+                    WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, dir8, animTime, wadeSeed, water);
                 }
 
                 if (arriving)

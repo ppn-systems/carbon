@@ -10,8 +10,11 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Tests.Fakes;
@@ -49,7 +52,7 @@ public sealed class WaterInTheWorldTests
         }
 
         WadingRenderer.Wade wade = new(depth, sink, 9f, state);
-        WadingRenderer.DrawFront(geometry.Batch, mark, art: null, FlatGround.Tile, s_foot, in wade, Vector2.Zero, 1f, 1u, new WaterFeel(Plain: true));
+        WadingRenderer.DrawFront(geometry.Batch, mark, art: null, FlatGround.Tile, s_foot, in wade, Vector2.Zero, Direction8.South, 1f, 1u, new WaterFeel(Plain: true));
 
         VertexColor[] vertices = geometry.Vertices.ToArray();
         ReadOnlySpan<ushort> indices = geometry.Indices;
@@ -242,6 +245,78 @@ public sealed class WaterInTheWorldTests
     }
 
     [Fact]
+    public void A_dry_body_takes_no_room_in_the_batch()
+    {
+        using HeadlessGeometry geometry = new(Pixel);
+        // Rectangles until the batch is all but full: it holds 32768 vertices.
+        for (int i = 0; i < 8184; i++)
+        {
+            geometry.Batch.FillRectangle(new RectangleF(0f, 0f, 1f, 1f), s_body);
+        }
+
+        int drawn = geometry.VertexCount;
+        _ = WadingRenderer.BeginBody(geometry.Batch, tinted: false);
+        geometry.VertexCount.Should().Be(drawn, "nothing is flushed for a body on dry land");
+
+        int mark = WadingRenderer.BeginBody(geometry.Batch, tinted: true);
+        mark.Should().Be(0, "a rig that may not fit starts a draw call of its own, in one piece");
+    }
+
+    [Fact]
+    public void A_diver_takes_the_colour_of_their_depth()
+    {
+        WadingRenderer.Wade high = WadingRenderer.Resolve(FlatGround.Water(WaterDepth.DeepFrom + 0.01f, reach: 4), Vector2.Zero, 35f, 10f);
+        WadingRenderer.Wade low = WadingRenderer.Resolve(FlatGround.Water(WaterDepth.MaxDepth, reach: 4), Vector2.Zero, 35f, 10f);
+
+        high.State.Should().Be(SwimState.Diving);
+        low.Down.Should().BeGreaterThan(high.Down);
+        ColorRgba top = WaterTint.At(null, Vector2.Zero, FlatGround.Tile, high.Depth, high.Down);
+        ColorRgba floor = WaterTint.At(null, Vector2.Zero, FlatGround.Tile, low.Depth, low.Down);
+        (floor.R + floor.G + floor.B).Should().BeLessThanOrEqualTo(top.R + top.G + top.B);
+    }
+
+    [Theory]
+    [InlineData(Direction8.West, -1)]
+    [InlineData(Direction8.East, 1)]
+    public void A_diver_at_rest_breathes_from_the_side_they_face(Direction8 facing, int side)
+    {
+        using HeadlessGeometry geometry = new(Pixel);
+        WadingRenderer.Wade wade = new(1f, 19f, 10f, SwimState.Diving);
+
+        WadingRenderer.DrawFront(geometry.Batch, geometry.Batch.BeginVeil(), art: null, FlatGround.Tile, s_foot, in wade, Vector2.Zero, facing, 0.2f, 1u, default);
+
+        float mean = geometry.Vertices.ToArray().Average(v => v.Position.X - s_foot.X);
+        (mean * side).Should().BeGreaterThan(1f);
+    }
+
+    [Fact]
+    public void No_run_of_a_glint_lies_on_the_sand()
+    {
+        ChunkWorld2D world = FlatGround.Water(reach: 24);
+        MapTile sand = new(BiomeKind.LushPlains, 0.6f, 0.5f, 0.5f, false, 0);
+        for (int y = -24; y <= 24; y++)
+        {
+            for (int x = 8; x <= 24; x++)
+            {
+                world.LayTile(x, y, in sand);
+            }
+        }
+
+        WaterView swimming = new(SwimState.Swimming, WaterDepthTier.Medium, 0.05f, 30f, 30f);
+        using HeadlessGeometry geometry = new(Pixel);
+        for (float time = 0f; time < 20f; time += 0.13f)
+        {
+            geometry.Batch.End();
+            geometry.Batch.Begin();
+            SurfaceLightPainter.Glints(geometry.Batch, in swimming, world, in s_view, ColorRgba.White, time, default);
+            foreach (VertexColor vertex in geometry.Vertices)
+            {
+                vertex.Position.X.Should().BeLessThanOrEqualTo((8 * FlatGround.Tile) + Pixel, "a run ends where the water does");
+            }
+        }
+    }
+
+    [Fact]
     public void A_swimmer_allocates_nothing_in_a_frame()
     {
         ChunkWorld2D world = FlatGround.Water(0.5f);
@@ -263,8 +338,8 @@ public sealed class WaterInTheWorldTests
             WadingRenderer.DrawBehind(capture.Batch, s_foot, in wade, new Vector2(60f, 0f), time, 1u, default);
             int mark = capture.Batch.BeginVeil();
             capture.Batch.FillTriangle(new Vector2(192f, 180f), new Vector2(208f, 182f), new Vector2(198f, 214f), s_body);
-            WadingRenderer.DrawFront(capture.Batch, mark, null, FlatGround.Tile, s_foot, in wade, new Vector2(60f, 0f), time, 1u, default);
-            WadingRenderer.DrawFront(capture.Batch, capture.Batch.BeginVeil(), null, FlatGround.Tile, s_foot, in diver, Vector2.Zero, time, 2u, default);
+            WadingRenderer.DrawFront(capture.Batch, mark, null, FlatGround.Tile, s_foot, in wade, new Vector2(60f, 0f), Direction8.East, time, 1u, default);
+            WadingRenderer.DrawFront(capture.Batch, capture.Batch.BeginVeil(), null, FlatGround.Tile, s_foot, in diver, Vector2.Zero, Direction8.South, time, 2u, default);
             capture.Batch.End();
         });
 

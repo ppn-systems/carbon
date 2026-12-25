@@ -32,9 +32,6 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
-
-    // Vertices a rig may need, so that it stays in one piece for the water to tint.
-    private const int RigRoom = 8192;
     private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
 
@@ -267,7 +264,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
             }
 
-            int bodyMark = batch.BeginVeil(RigRoom);
+            bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull;
+            int bodyMark = WadingRenderer.BeginBody(batch, tinted);
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 rig,
@@ -303,9 +301,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 reduceFlashes: feel.ReduceFlashes,
                 heldTipAngle: fishing.RodAngle,
                 heldTip: _rodTip);
-            if (!suppressWade && !boat.ShowsHull)
+            if (tinted)
             {
-                WadingRenderer.DrawFront(batch, bodyMark, art, tileSize, footPos, in wade, velocity, animTime, 1u, water);
+                WadingRenderer.DrawFront(batch, bodyMark, art, tileSize, footPos, in wade, velocity, dir8, animTime, 1u, water);
             }
 
             rodTip = _rodTip.Position ?? rodTip;

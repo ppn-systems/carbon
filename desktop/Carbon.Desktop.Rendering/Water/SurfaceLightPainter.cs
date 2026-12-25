@@ -20,9 +20,6 @@ internal static class SurfaceLightPainter
     private const float GlintAlpha = 190f;
     private const float MoonAlpha = 255f;
 
-    // Water shallower than this is wet sand: nothing lies on it.
-    private const float Wet = 0.004f;
-
     /// <summary>Paints the glints of every block of water in view.</summary>
     /// <param name="batch">The world batch.</param>
     /// <param name="water">The local player's water view.</param>
@@ -52,7 +49,7 @@ internal static class SurfaceLightPainter
             for (int x = (int)MathF.Floor(view.X / width); x <= (int)MathF.Floor(view.Right / width); x++)
             {
                 WaterGlint glint = WaterGlint.Of(x, y, tile, time, feel.Still);
-                if (glint.Strength <= 0.05f || !IsOpen(world, glint.At, px))
+                if (glint.Strength <= 0.05f)
                 {
                     continue;
                 }
@@ -63,7 +60,11 @@ internal static class SurfaceLightPainter
                 for (int i = 0; i < glint.Runs; i++)
                 {
                     (int shift, int length) = glint.Run(i);
-                    PixelGround.Block(batch, px, column + shift, row + i, length, 1, colour);
+                    Vector2 start = new((column + shift) * px, (row + i) * px);
+                    if (IsOpen(world, start, px * length))
+                    {
+                        PixelGround.Block(batch, px, column + shift, row + i, length, 1, colour);
+                    }
                 }
             }
         }
@@ -102,5 +103,5 @@ internal static class SurfaceLightPainter
 
     // Water under both ends of a run.
     private static bool IsOpen(ChunkWorld2D world, Vector2 at, float length) =>
-        world.GetWaterDepthAt(at) > Wet && world.GetWaterDepthAt(at + new Vector2(length, 0f)) > Wet;
+        world.GetWaterDepthAt(at) > WaterDepth.MinDepth && world.GetWaterDepthAt(at + new Vector2(length, 0f)) > WaterDepth.MinDepth;
 }
