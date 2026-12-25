@@ -39,7 +39,6 @@ public sealed class DesktopArchitectureTests
     [
         "Codex/CodexBestiaryPage.cs",
         "Codex/CodexCompendiumPage.cs",
-        "Crafting/CraftingModalWidget.cs",
         "Crafting/EnchantingPanel.cs",
         "Crafting/ForgeAnvilModalWidget.cs",
         "Crafting/SocketPanel.cs",

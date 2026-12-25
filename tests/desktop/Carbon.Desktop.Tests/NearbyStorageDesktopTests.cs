@@ -52,7 +52,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void IngredientCount_ShowsStorageOnlyWhenItHoldsSome()
     {
-        CraftingText text = new(1, 1);
+        CraftingText text = new(1);
 
         text.IngredientCount(0, 2, 40, 5).Should().Be("2 + 40/5");
         text.IngredientCount(0, 2, 0, 5).Should().Be("2/5");

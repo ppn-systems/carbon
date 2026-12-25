@@ -107,7 +107,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         widget.Select((ushort)parent.Id);
 
-        this.Click(widget, CraftingModalLayout.GetIngredientRect(in layout, 0, parent.Ingredients.Count));
+        this.Click(widget, CraftingModalLayout.GetIngredientRect(in layout, 0));
 
         widget.SelectedRecipeId.Should().Be((ushort)child.Id);
     }

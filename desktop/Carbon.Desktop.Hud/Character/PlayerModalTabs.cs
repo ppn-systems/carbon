@@ -31,22 +31,19 @@ internal static class PlayerModalTabs
     private const float CharacterHeaderBandH = 38f;
     private const float CharacterBottomPad = 16f;
 
-    private const float CraftingPanelW = 640f;
-    private const float CraftingPanelH = 496f;
-    private const float CraftingSidePad = 14f;
-    private const float CraftingHeaderBandH = 36f;
-    private const float CraftingBottomPad = 14f;
+    private const float CraftingPanelW = 720f;
+    private const float CraftingPanelH = 560f;
 
     private const float SkillsPanelW = 676f;
     private const float SkillsPanelH = 500f;
 
     /// <summary>Computes the compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).</summary>
     public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight) =>
-        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CraftingPanelW, CraftingPanelH, CraftingSidePad, CraftingHeaderBandH, CraftingBottomPad);
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CraftingPanelW, CraftingPanelH, UiMetrics.WindowInset, UiMetrics.WindowContentTop, UiMetrics.WindowInset);
 
     /// <summary>Computes the compact Class Skills window layout harmonized with Inventory and Crafting.</summary>
     public static PlayerModalLayout ComputeSkillsLayout(int viewportWidth, int viewportHeight) =>
-        ComputeFixedPanelLayout(viewportWidth, viewportHeight, SkillsPanelW, SkillsPanelH, CraftingSidePad, CraftingHeaderBandH, CraftingBottomPad);
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, SkillsPanelW, SkillsPanelH, 14f, 36f, 14f);
 
     private static PlayerModalLayout ComputeFixedPanelLayout(
         int viewportWidth,

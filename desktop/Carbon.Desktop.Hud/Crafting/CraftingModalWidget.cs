@@ -1,79 +1,98 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Hud.ItemCells;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Survival.Food;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// Compact, two-pane Crafting Workshop window (<c>[C]</c>) framed inside the dedicated
-/// <see cref="PlayerModalTabs.ComputeCraftingLayout"/> workspace (SRP).
+/// The crafting window (<c>[C]</c>): category tabs, the recipe list with its filters and the chosen recipe
+/// (<see cref="CraftRecipePane"/>).
 /// </summary>
 internal sealed class CraftingModalWidget
 {
-    internal const int MaxVisibleCards = 7;
+    private const string TitleKey = "craft.title";
 
-    // More than the longest shipped recipe.
-    private const int MaxSourceRows = 16;
-    private const float SourceScale = 0.82f;
-
-    /// <summary>Category tabs above the recipe list.</summary>
-    internal static int FilterTabCount => CraftingText.TabKeys.Length;
-
-    private static readonly string[] s_tabLabels = CraftingText.TabKeys;
-
-    private readonly CraftingText _text = new(MaxVisibleCards, maxIngredients: 6);
-    private int _activeTab;
-    private int _scrollOffset;
-    private ushort _selectedRecipeId = 1;
-    private bool _craftableOnly;
-    private int _quantity = 1;
-
+    private readonly CraftingText _text = new();
     private readonly RecipeSearch _search = new();
-    private readonly CraftingStationProbe _station = new();
-    private readonly InventoryContainer _scratch = new(PlayerInventoryLayout.TotalCapacity);
-    private readonly ItemSlot[] _planSlots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
-    private (CraftingRecipe? Recipe, long Gold, long Fee, bool InReach, int Storage) _planKey;
-    private CraftPlan _plan;
-    private long _fee;
-    private bool _feeKnown;
-    private bool _inReach;
-    private readonly CachedLabel<int> _quantityLabel = new();
-    private (uint Item, ItemRules? Rules, FoodCatalog? Foods, int Language) _summaryKey;
-    private string _summary = string.Empty;
+    private readonly CraftPlanner _planner = new();
+    private readonly CraftRecipePane _pane = new();
+    private readonly CraftList _list = new();
+    private readonly CraftRowNotes _notes = new();
+    private readonly CachedText[] _rowNames = CachedText.CreateArray(VisibleRows);
     private readonly ItemCardPopup _card = new();
+    private readonly UiTabStrip _tabs = new();
+    private readonly UiScrollBar _scrollBar = new();
+    private readonly Func<int, int> _rank;
+    private readonly Func<uint, int> _stored;
+    private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private IWorldReadModel? _world;
+    private int _activeTab;
+    private bool _readyOnly;
+    private bool _reveal;
+
+    public CraftingModalWidget()
+    {
+        _rank = this.RankOf;
+        _stored = id => _world!.CountInStorage(id);
+    }
 
     /// <summary>Gets or sets the search box; its focus is what makes the keyboard type into it.</summary>
     public TextFieldBuffer SearchInput { get; set; } = new(maxLength: 32);
 
     /// <summary>Gets or sets the character's marks, which hold the pinned recipes.</summary>
-    public CharacterMarks Marks { get; set; } = new();
+    public CharacterMarks Marks
+    {
+        get => _pane.Marks;
+        set => _pane.Marks = value;
+    }
 
-    private readonly (uint Item, ItemRules? Rules, int Language)[] _sourceKeys = new (uint, ItemRules?, int)[MaxSourceRows];
-    private readonly string[] _sources = new string[MaxSourceRows];
+    /// <summary>Gets the recipe the right pane shows.</summary>
+    internal ushort SelectedRecipeId => _pane.RecipeId;
+
+    /// <summary>Gets the fee the chosen quantity takes.</summary>
+    internal long BatchFee => _pane.BatchFee;
+
+    /// <summary>Gets the recipes the list holds, in order.</summary>
+    internal CraftList List => _list;
+
+    /// <summary>Gets the units of <paramref name="ingredient"/> the chosen quantity takes.</summary>
+    internal int BatchNeed(in RecipeIngredient ingredient) => _pane.BatchNeed(in ingredient);
+
+    /// <summary>Shows <paramref name="recipeId"/> in the right pane and scrolls the list to it.</summary>
+    internal void Select(ushort recipeId)
+    {
+        _pane.Select(recipeId);
+        _reveal = true;
+    }
+
+    /// <summary>Orders the recipes afresh: the window was opened.</summary>
+    internal void Open() => _list.Invalidate();
+
+    internal string MissingSource(SyncedItemCatalog items, int row, uint itemId) => _pane.MissingSource(items, row, itemId);
+
+    public void Scroll(int delta) => _ = _list.Range.Step(delta);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -85,28 +104,8 @@ internal sealed class CraftingModalWidget
     public static bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        return UiWindowFrame.CloseRect(WindowRect(in layout), layout.Scale).Contains(mousePos);
+        return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout)).Contains(mousePos);
     }
-
-    private static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
-
-    /// <summary>Gets the recipe the right pane shows.</summary>
-    internal ushort SelectedRecipeId => _selectedRecipeId;
-
-    /// <summary>Shows <paramref name="recipeId"/> in the right pane, one craft.</summary>
-    internal void Select(ushort recipeId)
-    {
-        _selectedRecipeId = recipeId;
-        _quantity = 1;
-    }
-
-    /// <summary>Gets the fee the chosen quantity takes.</summary>
-    internal long BatchFee => _fee * _quantity;
-
-    /// <summary>Gets the units of <paramref name="ingredient"/> the chosen quantity takes.</summary>
-    internal int BatchNeed(in RecipeIngredient ingredient) => ingredient.Quantity * _quantity;
-
-    public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
 
     public bool TryHandleClick(
         Vector2 mousePos,
@@ -114,134 +113,110 @@ internal sealed class CraftingModalWidget
         int viewportWidth,
         int viewportHeight,
         out ushort craftRecipeId,
-        out ushort craftQuantity)
+        out ushort craftQuantity,
+        bool shift = false)
     {
         craftRecipeId = 0;
         craftQuantity = 0;
-
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
         if (!this.ContainsPoint(mousePos, viewportWidth, viewportHeight))
         {
             return false;
         }
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
         this.SearchInput.IsFocused = GetSearchRect(in layout).Contains(mousePos);
         if (this.SearchInput.IsFocused)
         {
+            if (UiTextField.ClearRect(GetSearchRect(in layout)).Contains(mousePos))
+            {
+                this.SearchInput.Clear();
+            }
+
             return true;
         }
 
-        this.ApplySearch(world.Items, world, slots);
-        for (int t = 0; t < s_tabLabels.Length; t++)
+        this.Refresh(world);
+        int tab = UiTabStrip.HitTest(GetTabsRect(in layout), CraftingText.TabKeys.Length, mousePos);
+        if (tab >= 0)
         {
-            if (GetFilterTabRect(in layout, t).Contains(mousePos))
-            {
-                _activeTab = t;
-                _scrollOffset = 0;
-                this.SelectFirstMatching(world.Items, world, slots);
-                return true;
-            }
-        }
-
-        if (GetCraftableFilterRect(in layout).Contains(mousePos))
-        {
-            _craftableOnly = !_craftableOnly;
-            _scrollOffset = 0;
-            this.SelectFirstMatching(world.Items, world, slots);
+            _activeTab = tab;
+            this.Refresh(world);
             return true;
         }
 
-        if (GetScrollUpRect(in layout).Contains(mousePos))
+        if (GetReadyRect(in layout).Contains(mousePos))
         {
-            this.Scroll(-1);
+            _readyOnly = !_readyOnly;
+            this.Refresh(world);
             return true;
         }
 
-        if (GetScrollDownRect(in layout).Contains(mousePos))
+        if (_scrollBar.HandlePointer(GetScrollTrackRect(in layout), _list.Range, mousePos, pressed: true, down: true))
         {
-            this.Scroll(1);
             return true;
         }
 
-        if (world.Items.Rules.Recipes.TryGet(_selectedRecipeId, out CraftingRecipe? selected))
+        UiRowList rows = this.Rows(in layout);
+        if (rows.TryHit(mousePos, out int row))
         {
-            this.Plan(world, slots, selected);
-            if (GetMinusRect(in layout).Contains(mousePos))
-            {
-                _quantity = Math.Max(1, _quantity - 1);
-                return true;
-            }
-
-            if (GetPlusRect(in layout).Contains(mousePos))
-            {
-                _quantity = Math.Clamp(_quantity + 1, 1, Math.Max(1, _plan.Max));
-                return true;
-            }
-
-            if (GetMaxRect(in layout).Contains(mousePos))
-            {
-                _quantity = Math.Max(1, _plan.Max);
-                return true;
-            }
-
-            if (GetPinRect(in layout).Contains(mousePos))
-            {
-                _ = this.Marks.TryTogglePin(selected.Id);
-                return true;
-            }
-
-            for (int k = 0; k < selected.Ingredients.Count; k++)
-            {
-                if (GetIngredientRect(in layout, k, selected.Ingredients.Count).Contains(mousePos))
-                {
-                    this.SelectRecipeOf(world.Items, world, slots, selected.Ingredients[k].ItemId);
-                    return true;
-                }
-            }
-
-            if (GetCraftButtonRect(in layout).Contains(mousePos))
-            {
-                if (_plan.Block == CraftBlock.None)
-                {
-                    craftRecipeId = _selectedRecipeId;
-                    craftQuantity = (ushort)_quantity;
-                }
-
-                return true;
-            }
+            _pane.Select((ushort)world.Items.Rules.Recipes.All[_list[row]].Id);
+            return true;
         }
 
-        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
-        int matchIdx = 0;
-        int shown = 0;
-        for (int i = 0; i < recipes.Length && shown < MaxVisibleCards; i++)
+        if (!this.TryGetSelected(world, out CraftingRecipe? selected))
         {
-            CraftingRecipe rec = recipes[i];
-            if (!this.MatchesFilter(world.Items, world, slots, i))
-            {
-                continue;
-            }
-
-            if (matchIdx < _scrollOffset)
-            {
-                matchIdx++;
-                continue;
-            }
-
-            if (GetRecipeRowRect(in layout, shown).Contains(mousePos))
-            {
-                _quantity = rec.Id == _selectedRecipeId ? _quantity : 1;
-                _selectedRecipeId = (ushort)rec.Id;
-                return true;
-            }
-
-            matchIdx++;
-            shown++;
+            return true;
         }
 
+        _pane.Plan(_planner, world, _slots, selected);
+        CraftPaneClick click = _pane.HandleClick(mousePos, shift, in layout, selected);
+        if (click.IngredientItemId != 0U)
+        {
+            this.SelectRecipeOf(world, click.IngredientItemId);
+        }
+
+        craftRecipeId = click.CraftRecipeId;
+        craftQuantity = click.CraftQuantity;
         return true;
+    }
+
+    /// <summary>Follows a held scroll bar.</summary>
+    public void Drag(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
+        if (_scrollBar.IsDragging)
+        {
+            _ = _scrollBar.HandlePointer(GetScrollTrackRect(in layout), _list.Range, mousePos, pressed: false, down: true);
+        }
+    }
+
+    public void CollectFocus(HudFocusTargets targets, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
+        this.Refresh(world);
+        for (int i = 0; i < CraftingText.TabKeys.Length; i++)
+        {
+            targets.Add(GetFilterTabRect(in layout, i));
+        }
+
+        targets.Add(GetReadyRect(in layout));
+        targets.Add(GetSearchRect(in layout));
+        UiRowList rows = this.Rows(in layout);
+        for (int i = _list.Range.First; i < _list.Range.First + rows.Drawn; i++)
+        {
+            if (rows.TryGetRect(i, out RectangleF rect))
+            {
+                targets.Add(rect);
+            }
+        }
+
+        if (this.TryGetSelected(world, out CraftingRecipe? selected))
+        {
+            _pane.CollectFocus(targets, in layout, selected);
+        }
+
+        targets.Add(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout)));
     }
 
     public void DrawSkin(
@@ -251,398 +226,161 @@ internal sealed class CraftingModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        float time = 0f,
+        bool reduceMotion = false)
     {
+        ArgumentNullException.ThrowIfNull(skin);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        float s = layout.Scale;
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        this.Refresh(world);
+        RectangleF window = PlayerModalTabs.WindowRect(in layout);
+        RectangleF close = UiWindowFrame.CloseRect(in window);
+        UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown));
+        UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
 
-        RectangleF window = WindowRect(in layout);
-        RectangleF close = UiWindowFrame.CloseRect(in window, s);
-        UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown), s);
-
-        this.ApplySearch(world.Items, world, slots);
-
-        RectangleF leftPane = GetLeftPaneRect(in layout);
-        RectangleF rightPane = GetRightPaneRect(in layout);
-        UiSurface.DrawCard(spriteBatch, skin, in leftPane);
-        UiSurface.DrawCard(spriteBatch, skin, in rightPane);
+        _tabs.Draw(spriteBatch, skin, GetTabsRect(in layout), CraftingText.TabKeys.Length, _activeTab, time, reduceMotion);
+        RectangleF ready = GetReadyRect(in layout);
+        UiCheckBox.Draw(spriteBatch, skin, in ready, _readyOnly, mouseScreenPos is { } over && ready.Contains(over));
         RectangleF search = GetSearchRect(in layout);
-        UiTextField.Draw(spriteBatch, skin, in search, this.SearchInput, mouseScreenPos.HasValue && search.Contains(mouseScreenPos.Value));
+        UiTextField.Draw(spriteBatch, skin, in search, this.SearchInput, mouseScreenPos is { } on && search.Contains(on), magnifier: true, clearable: true);
 
-        for (int t = 0; t < s_tabLabels.Length; t++)
+        UiSurface.DrawCard(spriteBatch, skin, GetListCardRect(in layout));
+        UiRowList rows = this.Rows(in layout);
+        for (int i = _list.Range.First; i < _list.Range.First + rows.Drawn; i++)
         {
-            RectangleF tRect = GetFilterTabRect(in layout, t);
-            UiButtonKind kind = t == _activeTab ? UiButtonKind.Primary : UiButtonKind.Secondary;
-            UiButton.Draw(spriteBatch, skin, in tRect, kind, UiButton.Resolve(in tRect, mouseScreenPos, pointerDown));
-        }
-
-        RectangleF filterRect = GetCraftableFilterRect(in layout);
-        UiButton.Draw(spriteBatch, skin, in filterRect, _craftableOnly ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in filterRect, mouseScreenPos, pointerDown));
-
-        RectangleF scrollUp = GetScrollUpRect(in layout);
-        RectangleF scrollDown = GetScrollDownRect(in layout);
-        UiButton.Draw(spriteBatch, skin, in scrollUp, UiButtonKind.Secondary, UiButton.Resolve(in scrollUp, mouseScreenPos, pointerDown));
-        UiButton.Draw(spriteBatch, skin, in scrollDown, UiButtonKind.Secondary, UiButton.Resolve(in scrollDown, mouseScreenPos, pointerDown));
-
-        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
-        int totalMatches = this.CountMatches(world.Items, world, slots, recipes);
-        int maxScroll = Math.Max(0, totalMatches - MaxVisibleCards);
-        if (_scrollOffset > maxScroll)
-        {
-            _scrollOffset = maxScroll;
-        }
-
-        int matchIdx = 0;
-        int shown = 0;
-        for (int i = 0; i < recipes.Length && shown < MaxVisibleCards; i++)
-        {
-            CraftingRecipe rec = recipes[i];
-            if (!this.MatchesFilter(world.Items, world, slots, i))
+            if (!rows.TryGetRect(i, out RectangleF row))
             {
                 continue;
             }
 
-            if (matchIdx < _scrollOffset)
+            CraftingRecipe recipe = world.Items.Rules.Recipes.All[_list[i]];
+            ItemRow.Draw(
+                spriteBatch,
+                skin,
+                in row,
+                ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId, recipe.Output.Quantity),
+                mouseScreenPos is { } mouse && row.Contains(mouse),
+                recipe.Id == _pane.RecipeId);
+            if (this.Marks.IsPinned(recipe.Id))
             {
-                matchIdx++;
-                continue;
+                UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Star, new Vector2(row.Right - 9f, row.Y + 11f), UiPalette.TextWarm);
             }
-
-            bool sel = rec.Id == _selectedRecipeId;
-            RectangleF rowRect = GetRecipeRowRect(in layout, shown);
-            bool rowHover = mouseScreenPos.HasValue && rowRect.Contains(mouseScreenPos.Value);
-            UiRow.Draw(spriteBatch, skin, in rowRect, rowHover, sel);
-
-            matchIdx++;
-            shown++;
         }
 
-        if (world.Items.Rules.Recipes.TryGet(_selectedRecipeId, out CraftingRecipe? selectedRec))
+        _scrollBar.Draw(spriteBatch, skin, GetScrollTrackRect(in layout), _list.Range, mouseScreenPos);
+        if (this.TryGetSelected(world, out CraftingRecipe? selected))
         {
-            RectangleF pin = GetPinRect(in layout);
-            bool pinned = this.Marks.IsPinned(selectedRec.Id);
-            UiButton.Draw(spriteBatch, skin, in pin, pinned ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in pin, mouseScreenPos, pointerDown, this.CanPin(selectedRec.Id)));
-
-            UiSurface.DrawCard(spriteBatch, skin, GetShowcaseCardRect(in layout));
-            ItemCell.Draw(spriteBatch, skin, GetOutputIconRect(in layout), ItemCellState.OfStack(world.Items.Rules, selectedRec.Output.ItemId));
-            UiSurface.DrawCard(spriteBatch, skin, GetStatStripRect(in layout));
-
-            for (int k = 0; k < selectedRec.Ingredients.Count; k++)
-            {
-                ItemCell.Draw(spriteBatch, skin, GetIngredientRect(in layout, k, selectedRec.Ingredients.Count), ItemCellState.OfStack(world.Items.Rules, selectedRec.Ingredients[k].ItemId));
-            }
-
-            this.Plan(world, slots, selectedRec);
-            UiRow.Draw(spriteBatch, skin, GetQuantityRect(in layout), hover: false);
-            DrawAction(spriteBatch, skin, GetMinusRect(in layout), UiButtonKind.Secondary, _quantity > 1, mouseScreenPos, pointerDown);
-            DrawAction(spriteBatch, skin, GetPlusRect(in layout), UiButtonKind.Secondary, _quantity < _plan.Max, mouseScreenPos, pointerDown);
-            DrawAction(spriteBatch, skin, GetMaxRect(in layout), UiButtonKind.Secondary, _quantity < _plan.Max, mouseScreenPos, pointerDown);
-            DrawAction(spriteBatch, skin, GetCraftButtonRect(in layout), UiButtonKind.Primary, _plan.Block == CraftBlock.None, mouseScreenPos, pointerDown);
+            _pane.Plan(_planner, world, _slots, selected);
+            _pane.DrawSkin(spriteBatch, skin, world, in layout, selected, mouseScreenPos, pointerDown);
         }
     }
 
-    private static void DrawAction(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF button, UiButtonKind kind, bool enabled, Vector2? mouse, bool pointerDown) =>
-        UiButton.Draw(spriteBatch, skin, in button, kind, UiButton.Resolve(in button, mouse, pointerDown, enabled));
-
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldInventoryView world,
+        IWorldReadModel world,
         IVectorArtLibrary? art,
-        BitmapFont font,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        float time = 0f,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
+        ArgumentNullException.ThrowIfNull(world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        float s = layout.Scale;
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-
-        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
-        int totalMatches = this.CountMatches(world.Items, world, slots, recipes);
-        int maxScroll = Math.Max(0, totalMatches - MaxVisibleCards);
-        int clampedOffset = Math.Min(_scrollOffset, maxScroll);
-
-        UiWindowFrame.DrawCloseGlyph(batch, WindowRect(in layout), s);
-        RectangleF search = GetSearchRect(in layout);
-
-        // Scroll track and proportional thumb inside the rail between ^ and v buttons.
-        RectangleF scrollUp = GetScrollUpRect(in layout);
-        RectangleF scrollDown = GetScrollDownRect(in layout);
-        float trackTop = scrollUp.Bottom + MathF.Round(4f * s);
-        float trackBottom = scrollDown.Y - MathF.Round(4f * s);
-        float trackH = trackBottom - trackTop;
-        if (trackH > 8f)
+        this.Refresh(world);
+        UiRowList rows = this.Rows(in layout);
+        for (int i = _list.Range.First; i < _list.Range.First + rows.Drawn; i++)
         {
-            float trackX = scrollUp.X + MathF.Floor((scrollUp.Width - MathF.Round(6f * s)) * 0.5f);
-            float trackW = MathF.Round(6f * s);
-            batch.FillRectangle(new RectangleF(trackX, trackTop, trackW, trackH), UiPalette.GaugeTrack);
-
-            float thumbFrac = totalMatches <= MaxVisibleCards ? 1f : Math.Clamp(MaxVisibleCards / (float)totalMatches, 0.16f, 1f);
-            float thumbH = MathF.Max(MathF.Round(12f * s), MathF.Round(trackH * thumbFrac));
-            float scrollPosFrac = maxScroll > 0 ? clampedOffset / (float)maxScroll : 0f;
-            float thumbY = trackTop + ((trackH - thumbH) * scrollPosFrac);
-            ColorRgba thumbCol = totalMatches > MaxVisibleCards ? UiPalette.BorderOuter : UiPalette.BorderSubtle;
-            batch.FillRectangle(new RectangleF(trackX, thumbY, trackW, thumbH), thumbCol);
+            if (rows.TryGetRect(i, out RectangleF row))
+            {
+                CraftingRecipe recipe = world.Items.Rules.Recipes.All[_list[i]];
+                ItemRow.DrawIcon(batch, art, in row, ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId), time, quality);
+            }
         }
 
-        int matchIdx = 0;
-        int shown = 0;
-        for (int i = 0; i < recipes.Length && shown < MaxVisibleCards; i++)
+        if (this.TryGetSelected(world, out CraftingRecipe? selected))
         {
-            CraftingRecipe rec = recipes[i];
-            if (!this.MatchesFilter(world.Items, world, slots, i))
-            {
-                continue;
-            }
-
-            if (matchIdx < clampedOffset)
-            {
-                matchIdx++;
-                continue;
-            }
-
-            RectangleF rowRect = GetRecipeRowRect(in layout, shown);
-            if (this.Marks.IsPinned(rec.Id))
-            {
-                // A pinned recipe carries a corner fold.
-                Vector2 corner = new(rowRect.Right - MathF.Round(3f * s), rowRect.Y + MathF.Round(3f * s));
-                float fold = MathF.Round(10f * s);
-                batch.FillTriangle(corner, corner + new Vector2(-fold, 0f), corner + new Vector2(0f, fold), UiPalette.TextWarm);
-            }
-
-            if (art is not null && art.TryGetItem(rec.Output.ItemId, out CompiledItemVectorArt? rowArt))
-            {
-                Vector2 iconCenter = new(rowRect.X + MathF.Round(26f * s), rowRect.Y + MathF.Round(24f * s));
-                VectorRigRenderer.DrawItemIcon(batch, rowArt, iconCenter, MathF.Round(28f * s));
-            }
-
-            Vector2 mark = new(rowRect.Right - MathF.Round(10f * s), rowRect.Y + (rowRect.Height * 0.5f));
-            if (CraftStock.CanCraft(world, slots, rec))
-            {
-                batch.FillCircle(mark, 3.2f * s, UiPalette.SuccessText, 12);
-            }
-            else
-            {
-                UiGlyphs.DrawLacking(batch, new RectangleF(mark.X - 5f, mark.Y - 5f, 10f, 10f));
-            }
-
-            matchIdx++;
-            shown++;
-        }
-
-        if (world.Items.Rules.Recipes.TryGet(_selectedRecipeId, out CraftingRecipe? selectedRec) && art is not null)
-        {
-            RectangleF outBox = GetOutputIconRect(in layout);
-            if (art.TryGetItem(selectedRec.Output.ItemId, out CompiledItemVectorArt? outArt))
-            {
-                VectorRigRenderer.DrawItemIcon(
-                    batch,
-                    outArt,
-                    new Vector2(outBox.X + (outBox.Width * 0.5f), outBox.Y + (outBox.Height * 0.5f)),
-                    MathF.Round(38f * s));
-            }
-
-            for (int k = 0; k < selectedRec.Ingredients.Count; k++)
-            {
-                if (art.TryGetItem(selectedRec.Ingredients[k].ItemId, out CompiledItemVectorArt? ingArt))
-                {
-                    RectangleF ingCard = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
-                    VectorRigRenderer.DrawItemIcon(
-                        batch,
-                        ingArt,
-                        new Vector2(ingCard.X + MathF.Round(20f * s), ingCard.Y + (ingCard.Height * 0.5f)),
-                        MathF.Min(MathF.Round(24f * s), ingCard.Height - MathF.Round(6f * s)));
-                }
-
-                if (PlayerInventoryLayout.CountItem(slots, selectedRec.Ingredients[k].ItemId) + world.CountInStorage(selectedRec.Ingredients[k].ItemId) < this.BatchNeed(selectedRec.Ingredients[k]))
-                {
-                    RectangleF lacking = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
-                    UiGlyphs.DrawLacking(batch, new RectangleF(lacking.X + MathF.Round(24f * s), lacking.Y + (lacking.Height * 0.5f), 10f, 10f));
-                }
-            }
+            _pane.DrawGeometry(batch, world, art, in layout, selected, time, quality);
         }
     }
 
     public void DrawText(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
+        GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos = null,
         bool pointerDown = false)
     {
+        ArgumentNullException.ThrowIfNull(fonts);
+        ArgumentNullException.ThrowIfNull(world);
+        BitmapFont font = fonts.Ui;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        float s = layout.Scale;
-        ColorRgba black = UiPalette.TextOutline;
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        this.Refresh(world);
+        RectangleF window = PlayerModalTabs.WindowRect(in layout);
+        UiWindowFrame.DrawTitle(
+            spriteBatch, font, GameText.Get(TitleKey), layout.ContentX, layout.Oy, UiWindowFrame.CloseRect(in window).X - layout.ContentX - UiMetrics.Space2);
 
-        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
-        int totalMatches = this.CountMatches(world.Items, world, slots, recipes);
-        int maxScroll = Math.Max(0, totalMatches - MaxVisibleCards);
-        int clampedOffset = Math.Min(_scrollOffset, maxScroll);
-
-        string badge = _text.MatchBadge(totalMatches, recipes.Length);
-        float badgeW = font.MeasureString(badge, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-        RectangleF window = WindowRect(in layout);
-        float badgeRight = UiWindowFrame.CloseRect(in window, s).X - UiMetrics.Space3;
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("craft.title"), layout.ContentX, layout.Oy, badgeRight - badgeW - layout.ContentX - UiMetrics.Space3, s);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, badge, new Vector2(badgeRight - badgeW, layout.Oy + MathF.Round(13f * s)), badgeW + 1f, UiPalette.TextMuted, black, UiMetrics.BodyScale);
-
-        for (int t = 0; t < s_tabLabels.Length; t++)
+        for (int i = 0; i < CraftingText.TabKeys.Length; i++)
         {
-            RectangleF tRect = GetFilterTabRect(in layout, t);
-            UiButton.DrawLabel(spriteBatch, font, GameText.Get(s_tabLabels[t]), in tRect, UiButton.Resolve(in tRect, mouseScreenPos, pointerDown));
+            UiTabStrip.DrawText(spriteBatch, font, GameText.Get(CraftingText.TabKeys[i]), GetTabsRect(in layout), i, CraftingText.TabKeys.Length, i == _activeTab);
         }
 
-        RectangleF filterRect = GetCraftableFilterRect(in layout);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), in filterRect, UiButton.Resolve(in filterRect, mouseScreenPos, pointerDown));
+        UiCheckBox.DrawText(spriteBatch, font, GameText.Get("craft.ready"), GetReadyRect(in layout), _readyOnly);
+        UiTextField.DrawText(spriteBatch, skin, font, GetSearchRect(in layout), this.SearchInput, GameText.Get("craft.search"), magnifier: true, clearable: true);
+        RectangleF count = GetCountRect(in layout);
+        NineSliceUiSkin.DrawCenteredTruncatedText(
+            spriteBatch,
+            font,
+            _text.Count(_list.Count, this.CraftableTotal(world)),
+            in count,
+            count.Width,
+            UiPalette.TextMuted,
+            UiPalette.TextOutline,
+            UiMetrics.CaptionScale);
 
-        RectangleF search = GetSearchRect(in layout);
-        UiTextField.DrawText(spriteBatch, skin, font, in search, this.SearchInput, GameText.Get("craft.search"));
-
-        RectangleF up = GetScrollUpRect(in layout);
-        RectangleF down = GetScrollDownRect(in layout);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "^", UiButton.LabelRect(in up, UiButton.Resolve(in up, mouseScreenPos, pointerDown)), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "v", UiButton.LabelRect(in down, UiButton.Resolve(in down, mouseScreenPos, pointerDown)), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-
-        int matchIdx = 0;
-        int shown = 0;
-        for (int i = 0; i < recipes.Length && shown < MaxVisibleCards; i++)
+        UiRowList rows = this.Rows(in layout);
+        for (int i = _list.Range.First; i < _list.Range.First + rows.Drawn; i++)
         {
-            CraftingRecipe rec = recipes[i];
-            if (!this.MatchesFilter(world.Items, world, slots, i))
+            if (!rows.TryGetRect(i, out RectangleF row))
             {
                 continue;
             }
 
-            if (matchIdx < clampedOffset)
-            {
-                matchIdx++;
-                continue;
-            }
-
-            RectangleF rowRect = GetRecipeRowRect(in layout, shown);
-            bool canCraft = CraftStock.CanCraft(world, slots, rec);
-            float textX = rowRect.X + MathF.Round(52f * s);
-            float textMaxW = rowRect.Width - MathF.Round(70f * s);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.RowName(shown, world.Items.GetDisplayName(rec.Output.ItemId), rec.Output.Quantity), new Vector2(textX, rowRect.Y + MathF.Round(5f * s)), textMaxW, canCraft ? UiPalette.TextPrimary : UiPalette.TextMuted, black, UiMetrics.BodyScale);
-
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.ShortTag(shown, world.Items.Rules, rec.Output.ItemId), new Vector2(textX, rowRect.Y + MathF.Round(26f * s)), textMaxW, UiPalette.TextMuted, black, UiMetrics.BodyScale);
-
-            matchIdx++;
-            shown++;
-        }
-
-        if (shown == 0)
-        {
-            RectangleF leftPane = GetLeftPaneRect(in layout);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            int shown = i - _list.Range.First;
+            CraftingRecipe recipe = world.Items.Rules.Recipes.All[_list[i]];
+            CraftOutlook outlook = _planner.Outlook(world, _slots, recipe);
+            string name = world.Items.GetDisplayName(recipe.Output.ItemId);
+            string label = recipe.Output.Quantity > 1
+                ? _rowNames[shown].Format("craft.output", new TextArg("item", name), new TextArg("count", recipe.Output.Quantity))
+                : name;
+            ItemRow.DrawText(
                 spriteBatch,
-                font,
-                GameText.Get("craft.no_recipes"),
-                in leftPane,
-                leftPane.Width - MathF.Round(28f * s),
-                UiPalette.TextMuted,
-                black,
-                UiMetrics.BodyScale);
+                skin,
+                fonts,
+                in row,
+                ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId),
+                label,
+                _notes.Get(shown, world.Items, recipe, outlook.Plan, _slots, _stored),
+                right: 14f);
         }
 
-        if (world.Items.Rules.Recipes.TryGet(_selectedRecipeId, out CraftingRecipe? selectedRec))
+        if (_list.Count == 0)
         {
-            RectangleF rightPane = GetRightPaneRect(in layout);
-            RectangleF showcase = GetShowcaseCardRect(in layout);
-            RectangleF outBox = GetOutputIconRect(in layout);
-            RectangleF statBar = GetStatStripRect(in layout);
-            uint outId = selectedRec.Output.ItemId;
-            int owned = PlayerInventoryLayout.CountItem(slots, outId);
+            RectangleF card = GetListCardRect(in layout);
+            NineSliceUiSkin.DrawCenteredTruncatedText(
+                spriteBatch, font, GameText.Get("craft.no_recipes"), in card, card.Width - UiMetrics.Space4, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+        }
 
-            float headerX = outBox.Right + MathF.Round(10f * s);
-            float headerMaxW = showcase.Right - headerX - MathF.Round(10f * s);
-            RectangleF pinRect = GetPinRect(in layout);
-            float titleMaxW = pinRect.X - headerX - MathF.Round(6f * s);
-            DrawActionLabel(spriteBatch, font, GameText.Get(this.Marks.IsPinned(selectedRec.Id) ? "craft.unpin" : "craft.pin"), in pinRect, this.CanPin(selectedRec.Id), mouseScreenPos, pointerDown);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.Title(world.Items.GetDisplayName(outId), selectedRec.Output.Quantity), new Vector2(headerX, showcase.Y + MathF.Round(11f * s)), titleMaxW, UiPalette.TextWarm, black, UiMetrics.TitleScale);
-
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.Owned(owned), new Vector2(headerX, showcase.Y + MathF.Round(32f * s)), titleMaxW, UiPalette.TextMuted, black, UiMetrics.BodyScale);
-
-            ColorRgba stationColor = selectedRec.Station == CraftingStation.None ? UiPalette.TextMuted : _inReach ? UiPalette.SuccessText : UiPalette.DangerText;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.Station(selectedRec.Station, _inReach), new Vector2(headerX, showcase.Y + MathF.Round(52f * s)), headerMaxW, stationColor, black, UiMetrics.BodyScale);
-
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.Summary(world, outId), new Vector2(statBar.X + MathF.Round(10f * s), statBar.Y + MathF.Round(5f * s)), statBar.Width - MathF.Round(16f * s), UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-
-            float detailPad = MathF.Round(12f * s);
-            float headingY = statBar.Bottom + MathF.Round(8f * s);
-            float headingW = rightPane.Width - (detailPad * 2f);
-            if (_feeKnown && _fee > 0)
-            {
-                string fee = _text.Fee(this.BatchFee);
-                float feeW = font.MeasureString(fee, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-                spriteBatch.DrawOutlinedString(font, fee, new Vector2(rightPane.Right - detailPad - feeW, headingY), world.LocalPlayerGold >= this.BatchFee ? UiPalette.TextWarm : UiPalette.DangerText, black, 1, UiMetrics.BodyScale);
-                headingW -= feeW + detailPad;
-            }
-
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("craft.ingredients"), new Vector2(rightPane.X + detailPad, headingY), headingW, UiPalette.TextWarm, black, UiMetrics.BodyScale);
-
-            for (int k = 0; k < selectedRec.Ingredients.Count; k++)
-            {
-                RecipeIngredient ing = selectedRec.Ingredients[k];
-                int have = PlayerInventoryLayout.CountItem(slots, ing.ItemId);
-                int need = this.BatchNeed(in ing);
-                int stored = world.CountInStorage(ing.ItemId);
-                bool ok = have + stored >= need;
-                RectangleF ingCard = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
-                float textY = ingCard.Y + MathF.Max(0f, (ingCard.Height * 0.5f) - MathF.Round(9f * s));
-                float nameX = ingCard.X + MathF.Round(38f * s);
-                float nameW = ingCard.Width - MathF.Round(96f * s);
-                string source = ok ? string.Empty : this.MissingSource(world.Items, k, ing.ItemId);
-                string ingredientName = world.Items.GetDisplayName(ing.ItemId);
-                if (source.Length > 0 && ingCard.Height >= MathF.Round(32f * s))
-                {
-                    // Two lines: the name, and under it where the missing material is found.
-                    textY = ingCard.Y + MathF.Round(1f * s);
-                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, source, new Vector2(nameX, ingCard.Bottom - MathF.Round(17f * s)), ingCard.Width - MathF.Round(48f * s), UiPalette.TextMuted, black, SourceScale);
-                }
-                else if (source.Length > 0)
-                {
-                    // A long recipe shrinks its rows: name and source share the line.
-                    float taken = MathF.Min(nameW, font.MeasureString(ingredientName, TextLayoutOptions.Default, UiMetrics.BodyScale).Width + MathF.Round(8f * s));
-                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, source, new Vector2(nameX + taken, textY), nameW - taken, UiPalette.TextMuted, black, SourceScale);
-                }
-
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, ingredientName, new Vector2(nameX, textY), nameW, UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-                string countStr = _text.IngredientCount(k, have, stored, need);
-                TextMeasureOutcome cSize = font.MeasureString(countStr, TextLayoutOptions.Default, UiMetrics.BodyScale);
-                spriteBatch.DrawOutlinedString(
-                    font,
-                    countStr,
-                    new Vector2(ingCard.Right - cSize.Width - MathF.Round(10f * s), textY),
-                    ok ? UiPalette.SuccessText : UiPalette.DangerText,
-                    black,
-                    1,
-                    UiMetrics.BodyScale);
-            }
-
-            RectangleF reason = GetReasonRect(in layout);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _text.Reason(_plan.Block, selectedRec.Station), new Vector2(reason.X, reason.Y), reason.Width, UiPalette.DangerText, black, UiMetrics.BodyScale);
-
-            DrawActionLabel(spriteBatch, font, "-", GetMinusRect(in layout), _quantity > 1, mouseScreenPos, pointerDown);
-            RectangleF quantity = GetQuantityRect(in layout);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _quantityLabel.Get(_quantity, static q => $"{q}"), quantity, UiPalette.TextPrimary, black, UiMetrics.BodyScale);
-            DrawActionLabel(spriteBatch, font, "+", GetPlusRect(in layout), _quantity < _plan.Max, mouseScreenPos, pointerDown);
-            DrawActionLabel(spriteBatch, font, GameText.Get("craft.max"), GetMaxRect(in layout), _quantity < _plan.Max, mouseScreenPos, pointerDown);
-            DrawActionLabel(spriteBatch, font, GameText.Get("craft.craft_button"), GetCraftButtonRect(in layout), _plan.Block == CraftBlock.None, mouseScreenPos, pointerDown);
+        if (this.TryGetSelected(world, out CraftingRecipe? selected))
+        {
+            _pane.Plan(_planner, world, _slots, selected);
+            _pane.DrawText(spriteBatch, skin, fonts, world, _slots, in layout, selected, mouseScreenPos, pointerDown);
         }
     }
 
-    private static void DrawActionLabel(SpriteBatch spriteBatch, BitmapFont font, string label, in RectangleF button, bool enabled, Vector2? mouse, bool pointerDown) =>
-        UiButton.DrawLabel(spriteBatch, font, label, in button, UiButton.Resolve(in button, mouse, pointerDown, enabled));
-
-    /// <summary>Draws the card of the hovered recipe row, or of the selected recipe's icons, on top of the window.</summary>
+    /// <summary>Draws the card of the hovered recipe row, or of the chosen recipe's items, on top of the window.</summary>
     internal void DrawCard(in HudWindowFrame frame)
     {
         if (frame.Mouse is not { } mouse)
@@ -652,10 +390,17 @@ internal sealed class CraftingModalWidget
         }
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(frame.ViewportWidth, frame.ViewportHeight);
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         IWorldReadModel world = frame.World;
-        world.CopyInventorySlots(slots);
-        if (!this.TryGetHovered(world.Items, world, slots, in layout, mouse, out uint itemId, out int quantity, out RectangleF anchor))
+        this.Refresh(world);
+        uint itemId;
+        int quantity;
+        UiRowList rows = this.Rows(in layout);
+        if (rows.TryHit(mouse, out int row) && rows.TryGetRect(row, out RectangleF anchor))
+        {
+            CraftingRecipe recipe = world.Items.Rules.Recipes.All[_list[row]];
+            (itemId, quantity) = (recipe.Output.ItemId, recipe.Output.Quantity);
+        }
+        else if (!this.TryGetSelected(world, out CraftingRecipe? selected) || !_pane.TryGetHovered(mouse, in layout, selected, out itemId, out quantity, out anchor))
         {
             _card.Hide();
             return;
@@ -667,231 +412,92 @@ internal sealed class CraftingModalWidget
         _card.Render(in frame, in output, in anchor);
     }
 
-    private bool TryGetHovered(
-        SyncedItemCatalog items,
-        IWorldInventoryView storage,
-        ReadOnlySpan<ItemSlot> slots,
-        in PlayerModalLayout layout,
-        Vector2 mouse,
-        out uint itemId,
-        out int quantity,
-        out RectangleF anchor)
+    private UiRowList Rows(in PlayerModalLayout layout) => new(GetListBounds(in layout), ItemRow.Height, ItemRow.Pitch, _list.Range);
+
+    private bool TryGetSelected(IWorldReadModel world, [NotNullWhen(true)] out CraftingRecipe? selected) => world.Items.Rules.Recipes.TryGet(_pane.RecipeId, out selected);
+
+    private int CraftableTotal(IWorldReadModel world)
     {
-        itemId = 0;
-        quantity = 0;
-        bool selected = items.Rules.Recipes.TryGet(_selectedRecipeId, out CraftingRecipe? chosen);
-        anchor = GetOutputIconRect(in layout);
-        if (selected && anchor.Contains(mouse))
-        {
-            (itemId, quantity) = (chosen!.Output.ItemId, chosen.Output.Quantity);
-            return true;
-        }
-
-        for (int k = 0; selected && k < chosen!.Ingredients.Count; k++)
-        {
-            anchor = GetIngredientRect(in layout, k, chosen.Ingredients.Count);
-            if (anchor.Contains(mouse))
-            {
-                (itemId, quantity) = (chosen.Ingredients[k].ItemId, chosen.Ingredients[k].Quantity);
-                return true;
-            }
-        }
-
-        ReadOnlySpan<CraftingRecipe> recipes = items.Rules.Recipes.All;
-        int matchIdx = 0;
-        int shown = 0;
-        for (int i = 0; i < recipes.Length && shown < MaxVisibleCards; i++)
-        {
-            if (!this.MatchesFilter(items, storage, slots, i) || matchIdx++ < _scrollOffset)
-            {
-                continue;
-            }
-
-            anchor = GetRecipeRowRect(in layout, shown++);
-            if (anchor.Contains(mouse))
-            {
-                (itemId, quantity) = (recipes[i].Output.ItemId, recipes[i].Output.Quantity);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool CanPin(uint recipeId) => this.Marks.IsPinned(recipeId) || this.Marks.Pins.Count < CharacterMarks.MaxPins;
-
-    /// <summary>
-    /// Selects the recipe that makes <paramref name="itemId"/> and shows it in the list. A raw material and an item only a
-    /// furnace makes (ADR-053) have none here.
-    /// </summary>
-    private void SelectRecipeOf(SyncedItemCatalog items, IWorldInventoryView storage, ReadOnlySpan<ItemSlot> slots, uint itemId)
-    {
-        ReadOnlySpan<CraftingRecipe> recipes = items.Rules.Recipes.All;
+        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
+        int total = 0;
         for (int i = 0; i < recipes.Length; i++)
         {
-            if (recipes[i].Output.ItemId != itemId || recipes[i].Station == CraftingStation.Furnace)
-            {
-                continue;
-            }
-
-            _selectedRecipeId = (ushort)recipes[i].Id;
-            _quantity = 1;
-            _activeTab = 0;
-            _craftableOnly = false;
-            this.SearchInput.Clear();
-            this.ApplySearch(items, storage, slots);
-            int row = 0;
-            for (int j = 0; j < i; j++)
-            {
-                row += this.MatchesFilter(items, storage, slots, j) ? 1 : 0;
-            }
-
-            _scrollOffset = row;
-            return;
+            total += recipes[i].Station == CraftingStation.Furnace ? 0 : 1;
         }
+
+        return total;
     }
 
-    /// <summary>
-    /// Gets what a missing ingredient's row says about where it comes from: its "Found" line, that a furnace smelts it, or
-    /// nothing for one crafted here. Built again only when the row's item, the tables or the language change.
-    /// </summary>
-    internal string MissingSource(SyncedItemCatalog items, int row, uint itemId)
+    // Copies the bag, and orders the list again when a filter or the tables changed.
+    private void Refresh(IWorldReadModel world)
     {
-        if ((uint)row >= MaxSourceRows)
+        ArgumentNullException.ThrowIfNull(world);
+        _world = world;
+        world.CopyInventorySlots(_slots);
+        _ = _search.SetQuery(this.SearchInput.Text);
+        ItemRules rules = world.Items.Rules;
+        (object?, int, int, bool, string) key = (rules.Recipes, GameText.Current.Version, _activeTab, _readyOnly, this.SearchInput.Text);
+        if (_list.Refresh(key, rules.Recipes.All.Length, _rank) && !_reveal)
         {
-            return string.Empty;
+            this.KeepSelectionListed(rules);
         }
 
-        (uint, ItemRules?, int) key = (itemId, items.Rules, GameText.Current.Version);
-        if (_sourceKeys[row] != key)
+        _list.Range.Resize(_list.Count, VisibleRows);
+        if (_reveal)
         {
-            _sourceKeys[row] = key;
-            _sources[row] = DescribeSource(items.Rules, itemId);
-        }
-
-        return _sources[row];
-    }
-
-    private static string DescribeSource(ItemRules rules, uint itemId)
-    {
-        string found = rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) ? ItemSources.Line(entry.Code) : string.Empty;
-        if (found.Length > 0)
-        {
-            return found;
-        }
-
-        bool smelted = false;
-        ReadOnlySpan<CraftingRecipe> recipes = rules.Recipes.All;
-        for (int i = 0; i < recipes.Length; i++)
-        {
-            if (recipes[i].Output.ItemId == itemId)
+            _reveal = false;
+            for (int i = 0; i < _list.Count; i++)
             {
-                if (recipes[i].Station != CraftingStation.Furnace)
+                if (rules.Recipes.All[_list[i]].Id == _pane.RecipeId)
                 {
-                    return string.Empty;
+                    _ = _list.Range.Reveal(i);
+                    break;
                 }
-
-                smelted = true;
             }
         }
-
-        return smelted ? GameText.Get("found.smelted") : string.Empty;
     }
 
-    private string Summary(IWorldReadModel world, uint itemId)
+    private void KeepSelectionListed(ItemRules rules)
     {
-        (uint, ItemRules?, FoodCatalog?, int) key = (itemId, world.Items.Rules, world.Foods.Current, GameText.Current.Version);
-        if (key != _summaryKey)
+        for (int i = 0; i < _list.Count; i++)
         {
-            _summaryKey = key;
-            _summary = ItemSummary.Of(world.Items, itemId, world.Foods);
-        }
-
-        return _summary;
-    }
-
-    // Reach, fee and the possible quantity of the selected recipe. The quantity plan reruns only when its inputs change.
-    private void Plan(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
-    {
-        _inReach = _station.IsInReach(world, recipe.Station);
-        _feeKnown = world.Items.TryGetCraftingFee(recipe, out _fee);
-        (CraftingRecipe, long, long, bool, int) key = (recipe, world.LocalPlayerGold, _fee, _inReach, world.StorageRevision);
-        if (key != _planKey || !slots.SequenceEqual(_planSlots))
-        {
-            _planKey = key;
-            slots.CopyTo(_planSlots);
-            _plan = CraftPlan.Compute(_scratch, slots, recipe, world.Items.Rules.ItemCatalog, world.LocalPlayerGold, _fee, _inReach, world);
-        }
-
-        _quantity = Math.Clamp(_quantity, 1, Math.Max(1, _plan.Max));
-    }
-
-    private void ApplySearch(SyncedItemCatalog items, IWorldInventoryView storage, ReadOnlySpan<ItemSlot> slots)
-    {
-        if (_search.SetQuery(this.SearchInput.Text))
-        {
-            _scrollOffset = 0;
-            this.SelectFirstMatching(items, storage, slots);
-        }
-    }
-
-    private void SelectFirstMatching(SyncedItemCatalog items, IWorldInventoryView storage, ReadOnlySpan<ItemSlot> slots)
-    {
-        ReadOnlySpan<CraftingRecipe> recipes = items.Rules.Recipes.All;
-        for (int i = 0; i < recipes.Length; i++)
-        {
-            if (recipes[i].Id == _selectedRecipeId && this.MatchesFilter(items, storage, slots, i))
+            if (rules.Recipes.All[_list[i]].Id == _pane.RecipeId)
             {
                 return;
             }
         }
 
-        for (int i = 0; i < recipes.Length; i++)
+        if (_list.Count > 0)
         {
-            if (this.MatchesFilter(items, storage, slots, i))
-            {
-                _selectedRecipeId = (ushort)recipes[i].Id;
-                _quantity = 1;
-                return;
-            }
+            _pane.Select((ushort)rules.Recipes.All[_list[0]].Id);
         }
     }
 
-    private int CountMatches(SyncedItemCatalog items, IWorldInventoryView storage, ReadOnlySpan<ItemSlot> slots, ReadOnlySpan<CraftingRecipe> recipes)
+    // What can be made stands first, what lacks material last; -1 leaves the recipe out.
+    private int RankOf(int index)
     {
-        int count = 0;
-        for (int i = 0; i < recipes.Length; i++)
-        {
-            if (this.MatchesFilter(items, storage, slots, i))
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
-    private bool MatchesFilter(SyncedItemCatalog items, IWorldInventoryView storage, ReadOnlySpan<ItemSlot> slots, int index)
-    {
-        ItemRules rules = items.Rules;
+        ItemRules rules = _world!.Items.Rules;
         CraftingRecipe recipe = rules.Recipes.All[index];
 
         // Furnace recipes are smelted over time in a placed furnace's own window, never crafted here (ADR-053).
-        if (recipe.Station == CraftingStation.Furnace)
+        if (recipe.Station == CraftingStation.Furnace ||
+            !this.InCategory(rules, recipe) ||
+            !_search.Matches(_world.Items, index) ||
+            (_readyOnly && !CraftStock.CanCraft(_world, _slots, recipe)))
         {
-            return false;
+            return -1;
         }
 
-        if (_craftableOnly && !CraftStock.CanCraft(storage, slots, recipe))
+        return _planner.Outlook(_world, _slots, recipe).Plan.Block switch
         {
-            return false;
-        }
+            CraftBlock.None => 0,
+            CraftBlock.Materials => 2,
+            CraftBlock.Station or CraftBlock.Gold or CraftBlock.Room or _ => 1,
+        };
+    }
 
-        if (!_search.Matches(items, index))
-        {
-            return false;
-        }
-
+    private bool InCategory(ItemRules rules, CraftingRecipe recipe)
+    {
         if (_activeTab == 0)
         {
             return true;
@@ -911,5 +517,25 @@ internal sealed class CraftingModalWidget
             5 => def.Category == ItemCategory.Consumable,
             _ => true,
         };
+    }
+
+    // Shows the recipe that makes the item. A raw material and an item only a furnace makes (ADR-053) have none here.
+    private void SelectRecipeOf(IWorldReadModel world, uint itemId)
+    {
+        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
+        for (int i = 0; i < recipes.Length; i++)
+        {
+            if (recipes[i].Output.ItemId != itemId || recipes[i].Station == CraftingStation.Furnace)
+            {
+                continue;
+            }
+
+            _activeTab = 0;
+            _readyOnly = false;
+            this.SearchInput.Clear();
+            this.Select((ushort)recipes[i].Id);
+            this.Refresh(world);
+            return;
+        }
     }
 }

@@ -20,61 +20,19 @@ namespace Carbon.Desktop.Tests;
 public sealed class HudModalLayoutCharacterizationTests
 {
     [Fact]
-    public void CraftingModalLayout_At720pAnd1080p_IsPinned()
+    public void CraftingModalLayout_At720p_IsPinned()
     {
         PlayerModalLayout small = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
-        PlayerModalLayout large = PlayerModalTabs.ComputeCraftingLayout(1920, 1080);
 
-        Expect(CraftingModalLayout.GetFilterTabRect(in small, 0), 334f, 148f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in small, 1), 420f, 148f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in small, 2), 506f, 148f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in small, 3), 592f, 148f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in small, 4), 678f, 148f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in small, 5), 764f, 148f, 84f, 28f);
-        Expect(CraftingModalLayout.GetCraftableFilterRect(in small), 856f, 148f, 90f, 28f);
-        Expect(CraftingModalLayout.GetLeftPaneRect(in small), 334f, 184f, 266f, 410f);
-        Expect(CraftingModalLayout.GetRightPaneRect(in small), 610f, 184f, 336f, 410f);
-        Expect(CraftingModalLayout.GetShowcaseCardRect(in small), 622f, 196f, 312f, 74f);
-        Expect(CraftingModalLayout.GetOutputIconRect(in small), 631f, 205f, 56f, 56f);
-        Expect(CraftingModalLayout.GetStatStripRect(in small), 622f, 278f, 312f, 28f);
-        Expect(CraftingModalLayout.GetScrollUpRect(in small), 574f, 226f, 18f, 22f);
-        Expect(CraftingModalLayout.GetScrollDownRect(in small), 574f, 564f, 18f, 22f);
-        Expect(CraftingModalLayout.GetSearchRect(in small), 342f, 192f, 250f, 28f);
-        Expect(CraftingModalLayout.GetReasonRect(in small), 622f, 520f, 312f, 20f);
-        Expect(CraftingModalLayout.GetMinusRect(in small), 622f, 544f, 34f, 38f);
-        Expect(CraftingModalLayout.GetQuantityRect(in small), 660f, 544f, 40f, 38f);
-        Expect(CraftingModalLayout.GetPlusRect(in small), 704f, 544f, 34f, 38f);
-        Expect(CraftingModalLayout.GetMaxRect(in small), 742f, 544f, 64f, 38f);
-        Expect(CraftingModalLayout.GetCraftButtonRect(in small), 814f, 544f, 120f, 38f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 0), 342f, 226f, 226f, 48f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 6), 342f, 538f, 226f, 48f);
-        Expect(CraftingModalLayout.GetIngredientRect(in small, 0, 3), 622f, 338f, 312f, 38f);
-        Expect(CraftingModalLayout.GetIngredientRect(in small, 5, 6), 622f, 488f, 312f, 24f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in large, 0), 654f, 328f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in large, 1), 740f, 328f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in large, 2), 826f, 328f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in large, 3), 912f, 328f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in large, 4), 998f, 328f, 82f, 28f);
-        Expect(CraftingModalLayout.GetFilterTabRect(in large, 5), 1084f, 328f, 84f, 28f);
-        Expect(CraftingModalLayout.GetCraftableFilterRect(in large), 1176f, 328f, 90f, 28f);
-        Expect(CraftingModalLayout.GetLeftPaneRect(in large), 654f, 364f, 266f, 410f);
-        Expect(CraftingModalLayout.GetRightPaneRect(in large), 930f, 364f, 336f, 410f);
-        Expect(CraftingModalLayout.GetShowcaseCardRect(in large), 942f, 376f, 312f, 74f);
-        Expect(CraftingModalLayout.GetOutputIconRect(in large), 951f, 385f, 56f, 56f);
-        Expect(CraftingModalLayout.GetStatStripRect(in large), 942f, 458f, 312f, 28f);
-        Expect(CraftingModalLayout.GetScrollUpRect(in large), 894f, 406f, 18f, 22f);
-        Expect(CraftingModalLayout.GetScrollDownRect(in large), 894f, 744f, 18f, 22f);
-        Expect(CraftingModalLayout.GetSearchRect(in large), 662f, 372f, 250f, 28f);
-        Expect(CraftingModalLayout.GetReasonRect(in large), 942f, 700f, 312f, 20f);
-        Expect(CraftingModalLayout.GetMinusRect(in large), 942f, 724f, 34f, 38f);
-        Expect(CraftingModalLayout.GetQuantityRect(in large), 980f, 724f, 40f, 38f);
-        Expect(CraftingModalLayout.GetPlusRect(in large), 1024f, 724f, 34f, 38f);
-        Expect(CraftingModalLayout.GetMaxRect(in large), 1062f, 724f, 64f, 38f);
-        Expect(CraftingModalLayout.GetCraftButtonRect(in large), 1134f, 724f, 120f, 38f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 0), 662f, 406f, 226f, 48f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 6), 662f, 718f, 226f, 48f);
-        Expect(CraftingModalLayout.GetIngredientRect(in large, 0, 3), 942f, 518f, 312f, 38f);
-        Expect(CraftingModalLayout.GetIngredientRect(in large, 5, 6), 942f, 668f, 312f, 24f);
+        Expect(CraftingModalLayout.GetTabsRect(in small), 296f, 126f, 688f, 28f);
+        Expect(CraftingModalLayout.GetReadyRect(in small), 296f, 162f, 72f, 28f);
+        Expect(CraftingModalLayout.GetSearchRect(in small), 376f, 162f, 112f, 28f);
+        Expect(CraftingModalLayout.GetListCardRect(in small), 296f, 198f, 300f, 426f);
+        Expect(CraftingModalLayout.GetRightPaneRect(in small), 604f, 162f, 380f, 462f);
+        Expect(CraftingModalLayout.GetOutputIconRect(in small), 616f, 174f, 56f, 56f);
+        Expect(CraftingModalLayout.GetIngredientRect(in small, 0), 616f, 278f, 356f, 24f);
+        Expect(CraftingModalLayout.GetStepperRect(in small), 616f, 552f, 144f, 28f);
+        Expect(CraftingModalLayout.GetCraftButtonRect(in small), 832f, 584f, 140f, 32f);
     }
 
     [Fact]
