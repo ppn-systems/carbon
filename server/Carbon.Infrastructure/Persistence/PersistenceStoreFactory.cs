@@ -58,7 +58,7 @@ public static class PersistenceStoreFactory
                     new CachedMailStore(new SqlMailStore(database), characters),
                     new SqlAchievementStore(database),
                     new PostgresRiftStore(postgresSource),
-                    new PostgresWorldSettingsStore(postgresSource));
+                    new SqlWorldSettingsStore(database));
             }
 
             if (provider == DatabaseProvider.Sqlite)
@@ -91,7 +91,7 @@ public static class PersistenceStoreFactory
                     new CachedMailStore(new SqlMailStore(database), characters),
                     new SqlAchievementStore(database),
                     new SqliteRiftStore(sqliteFactory),
-                    new SqliteWorldSettingsStore(sqliteFactory));
+                    new SqlWorldSettingsStore(database));
             }
 
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
