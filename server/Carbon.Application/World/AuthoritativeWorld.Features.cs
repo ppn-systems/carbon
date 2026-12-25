@@ -46,7 +46,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Quests;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Tower;
@@ -157,6 +156,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Enchanting.EnchantingService _enchanting;
 
     private readonly PetService _pets;
+    private readonly PetIdentities _petIdentities;
 
     private readonly PropRegrowthService _propRegrowth;
 
@@ -1155,8 +1155,6 @@ public sealed partial class AuthoritativeWorld :
     private void StepPetsLocked(float dt) => _pets.StepPetsLocked(dt);
 
     private void RemovePetLocked(PlayerState state) => _pets.RemovePetLocked(state);
-
-    private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity) => _pets.TryResolvePetIdentity(networkId, out identity);
 
     // Prop regrowth.
 

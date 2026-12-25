@@ -64,6 +64,8 @@ internal static class WorldProbe
 
     public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
 
+    public static PetIdentities PetIdentities(AuthoritativeWorld world) => Field<PetIdentities>(world, "_petIdentities");
+
     public static bool HasStatus(AuthoritativeWorld world, Entity entity, string key) =>
         Field<StatusEffectService>(world, "_statusEffects").HasActiveKey(entity, key);
 

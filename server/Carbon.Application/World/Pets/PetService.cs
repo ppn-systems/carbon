@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
@@ -14,7 +13,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.StatusEffects;
-using System.Collections.Frozen;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
@@ -25,7 +23,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
-using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog.Tools;
@@ -48,7 +45,6 @@ namespace Carbon.Application.World.Pets;
 /// </summary>
 internal sealed class PetService
 {
-    private readonly Dictionary<ulong, PlayerState> _petOwners = new();
     private readonly Entity[] _petScratch = new Entity[32];
     private readonly Entity[] _petBiteTarget = new Entity[1];
     private readonly List<ulong> _petFetchScratch = new(8);
@@ -63,8 +59,6 @@ internal sealed class PetService
     private readonly GroundLootService _groundLoot;
     private readonly GroundLootPickupService _lootPickup;
     private readonly PartyShare _partyShare;
-    private readonly MonsterCatalog _creatureCatalog;
-    private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly WorldTables _tables;
     private readonly NetworkIds _ids;
     private readonly GameplayEntropy _entropy;
@@ -82,6 +76,8 @@ internal sealed class PetService
     private readonly IGuardedMonsters _guards;
     private readonly IPlayerVehicles _vehicles;
     private readonly IPlayerDeeds _deeds;
+    private readonly PetIdentities _identities;
+    private readonly PetStatusReport _status;
 
     public PetService(
         Lock gate,
@@ -94,8 +90,6 @@ internal sealed class PetService
         GroundLootService groundLoot,
         GroundLootPickupService lootPickup,
         PartyShare partyShare,
-        MonsterCatalog creatureCatalog,
-        FrozenDictionary<ushort, string> monsterIdByArchetype,
         PetRules? petRules,
         WorldTables tables,
         NetworkIds ids,
@@ -113,8 +107,12 @@ internal sealed class PetService
         WorldBossService boss,
         IGuardedMonsters guards,
         IPlayerVehicles vehicles,
-        IPlayerDeeds deeds)
+        IPlayerDeeds deeds,
+        PetIdentities identities,
+        PetStatusReport status)
     {
+        _identities = identities;
+        _status = status;
         _deeds = deeds;
         _gate = gate;
         _players = players;
@@ -126,8 +124,6 @@ internal sealed class PetService
         _groundLoot = groundLoot;
         _lootPickup = lootPickup;
         _partyShare = partyShare;
-        _creatureCatalog = creatureCatalog;
-        _monsterIdByArchetype = monsterIdByArchetype;
         _petRules = petRules;
         _tables = tables;
         _ids = ids;
@@ -461,7 +457,7 @@ internal sealed class PetService
 
         if (companion.News.IsDue)
         {
-            this.QueuePetStatusLocked(state, rules);
+            _status.QueueLocked(state, rules);
         }
     }
 
@@ -470,7 +466,7 @@ internal sealed class PetService
         PetCompanion companion = state.Companion;
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position + PetHabits.Heel;
         ulong networkId = _ids.Next();
-        _petOwners[networkId] = state;
+        _identities.Add(networkId, state);
         Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
         _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, WorldLayers.Pet, 0U));
         _simulation.Entities.SetVelocity(entity, new Velocity2D(Vector2.Zero));
@@ -484,7 +480,7 @@ internal sealed class PetService
     private void DespawnPetLocked(PetCompanion companion)
     {
         this.EndDistractionLocked(companion, Entity.Null);
-        _ = _petOwners.Remove(companion.Body.NetworkId);
+        _identities.Remove(companion.Body.NetworkId);
         _simulation.DespawnEntity(companion.Body.Entity);
         companion.Body.Leave();
         companion.Aim.Disengage();
@@ -741,73 +737,11 @@ internal sealed class PetService
         return best;
     }
 
-    private void QueuePetStatusLocked(PlayerState state, PetRules rules)
-    {
-        PetCompanion companion = state.Companion;
-        PetRoster roster = state.Pets;
-        PetSlotList slots = default;
-        long now = _time.GetUtcNow().ToUnixTimeMilliseconds();
-        for (int i = 0; i < roster.Count; i++)
-        {
-            PetRecord pet = roster[i];
-            _ = rules.TryGetTrait(pet.Species, out PetTrait trait);
-            slots[i] = new PetSlotSnapshot(
-                pet.Species,
-                trait,
-                pet.Level,
-                pet.Experience,
-                rules.ExperienceToNext(pet.Level),
-                (byte)MathF.Ceiling(pet.Fullness),
-                (byte)MathF.Ceiling(pet.Health * 100f),
-                (uint)Math.Max(0L, pet.KnockedOutUntilMs - now));
-        }
-
-        _outbound.Pending.PetStatuses.Add(new OutboundPetStatus(
-            state.Session.ConnectionId,
-            new PetStatusSnapshot(
-                companion.News.Result,
-                companion.News.Presence,
-                unchecked((byte)roster.ActiveSlot),
-                companion.Body.NetworkId,
-                companion.News.Hint.HasValue,
-                companion.News.Hint?.X ?? 0f,
-                companion.News.Hint?.Y ?? 0f,
-                roster.Count,
-                slots)));
-        companion.News.Sent();
-    }
-
     public void RemovePetLocked(PlayerState state)
     {
         if (state.Companion.Body.IsOut)
         {
             this.DespawnPetLocked(state.Companion);
         }
-    }
-
-    public bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity)
-    {
-        if (!_petOwners.TryGetValue(networkId, out PlayerState? owner) || owner.Companion.Body.Record is not { } pet ||
-            !_monsterIdByArchetype.TryGetValue(pet.Species, out string? monsterId) ||
-            !_creatureCatalog.TryGetIndex(monsterId, out ushort index))
-        {
-            identity = default;
-            return false;
-        }
-
-        MonsterDefinition def = _creatureCatalog.GetDefinition(index);
-        PetTrait trait = PetTrait.None;
-        _ = _petRules?.TryGetTrait(pet.Species, out trait);
-
-        // A pet has no gear: the weapon upgrade byte carries its trait, so everyone sees a glowing one glow.
-        identity = SpawnIdentity.Unknown with
-        {
-            Kind = EntityKind.Pet,
-            Name = def.DisplayName,
-            Archetype = pet.Species,
-            Level = pet.Level,
-            WeaponUpgrade = (byte)trait,
-        };
-        return true;
     }
 }

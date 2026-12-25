@@ -188,13 +188,13 @@ public sealed class PetBehaviourTests
         _ = f.GivePet();
         Entity pet = f.Hero.Companion.Body.Entity;
         ulong id = f.Hero.Companion.Body.NetworkId;
-        WorldProbe.Pets(f.World).TryResolvePetIdentity(id, out _).Should().BeTrue();
+        WorldProbe.PetIdentities(f.World).TryResolve(id, out _).Should().BeTrue();
 
         f.World.LeaveWorld(Conn).Should().BeTrue();
         f.Step(1);
 
         f.World.Simulation.Entities.IsAlive(pet).Should().BeFalse();
-        WorldProbe.Pets(f.World).TryResolvePetIdentity(id, out _).Should().BeFalse();
+        WorldProbe.PetIdentities(f.World).TryResolve(id, out _).Should().BeFalse();
     }
 
     private static void AddOre(PetWorldFixture f, int x, int y) =>
