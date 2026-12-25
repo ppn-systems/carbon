@@ -243,10 +243,10 @@ public sealed class ItemCardTests
                 found = AuctionTooltip.TryGetHovered(auction, AuctionTab.Search, world, 1280, 720, Center(auctionLayout.FoundRow(0)), out item, out _, out _);
                 break;
             case Window.Mail:
-                (float mx, float my) = MailLayout.Origin(1280, 720);
+                MailLayout mailLayout = MailLayout.For(1280, 720);
                 MailViewState view = new() { Selected = 3UL };
                 MailContents mail = new(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 0L, 60, [hovered])], 20L, 30L, 2, 100_000L);
-                found = MailTooltip.TryGetHovered(mail, view, 1280, 720, Center(MailLayout.DetailSlot(mx, my, 0)), out item, out _);
+                found = MailTooltip.TryGetHovered(mail, view, world, 1280, 720, Center(mailLayout.Attachments.SlotRect(0)), out item, out _, out _);
                 break;
             case Window.PlayerTrade:
                 PlayerTradeLayout layout = PlayerTradeLayout.For(1280, 720);

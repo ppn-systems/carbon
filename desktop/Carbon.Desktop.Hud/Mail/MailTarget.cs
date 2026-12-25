@@ -17,11 +17,8 @@ public enum MailTarget
     /// <summary>A letter of the list.</summary>
     Letter,
 
-    /// <summary>The claim button.</summary>
+    /// <summary>The claim button, which is the delete button once nothing is left to claim.</summary>
     Claim,
-
-    /// <summary>The delete button.</summary>
-    Delete,
 
     /// <summary>The previous page button.</summary>
     Previous,

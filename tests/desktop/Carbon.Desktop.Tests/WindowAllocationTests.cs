@@ -7,6 +7,8 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -348,6 +350,30 @@ public sealed class WindowAllocationTests : IDisposable
         using GameFontSet fonts = new(_font);
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         Vector2 pointer = (tab == AuctionTab.Claims ? layout.ClaimRow(0) : tab == AuctionTab.Mine ? layout.MineRow(0) : layout.FoundRow(0)).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, contents, view, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(MailTab.Inbox)]
+    [InlineData(MailTab.Write)]
+    public void MailWindow_AllocatesNothing_WithAPointerOnAnItem(MailTab tab)
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot item = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        MailContents contents = new(0, 1, [new MailEntry(3UL, false, false, "Ann", "A long letter for you.", 250L, 90_000, [item])], 20L, 30L, 2, 100_000L);
+        MailViewState view = new() { Tab = tab, Selected = 3UL };
+        view.Gold.SetText("10");
+        view.Toggle(0, item);
+        MailModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        MailLayout layout = MailLayout.For(Width, Height);
+        Vector2 pointer = (tab == MailTab.Inbox ? layout.Attachments.SlotRect(0) : layout.Attached.SlotRect(0)).Center;
 
         this.Allocated(() =>
         {

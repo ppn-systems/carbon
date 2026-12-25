@@ -116,8 +116,8 @@ public sealed class ConfirmationTests : IDisposable
         _state.MailView.Tab = MailTab.Write;
         _state.MailView.Recipient.SetText("Ann");
         _state.MailView.Gold.SetText("10");
-        (float ox, float oy) = MailLayout.Origin(Width, Height);
-        void Click() => mail.HandleWindowInput(At(MailLayout.SendRect(ox, oy)), Width, Height, 0.016f);
+        MailLayout layout = MailLayout.For(Width, Height);
+        void Click() => mail.HandleWindowInput(At(layout.Send), Width, Height, 0.016f);
 
         this.DoubleClick(Click);
         _state.MailView.Gold.SetText("1000");

@@ -2,13 +2,13 @@
 
 using System;
 using System.Globalization;
-using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
@@ -129,9 +129,10 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             return;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
-        MailTarget target = MailLayout.HitTest(mouse, width, height, this.View.Tab, out int index);
-        if (target == MailTarget.Close || !MailLayout.Contains(mouse, width, height))
+        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        MailLayout layout = MailLayout.For(canvas.Width, canvas.Height);
+        MailTarget target = layout.HitTest(canvas.Mouse, this.View.Tab, out int index);
+        if (target == MailTarget.Close || !layout.Window.Contains(canvas.Mouse))
         {
             _hud.State.Mail = null;
             return;
@@ -165,7 +166,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Claim when opened is { HasContents: true }:
                 _ = _session.Mail.TryClaim(opened.Id);
                 break;
-            case MailTarget.Delete when opened is { HasContents: false }:
+            case MailTarget.Claim when opened is not null:
                 _ = _session.Mail.TryDelete(opened.Id);
                 break;
             case MailTarget.Reply when opened is { Sender.Length: > 0 }:
@@ -199,7 +200,6 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Close:
             case MailTarget.Letter:
             case MailTarget.Claim:
-            case MailTarget.Delete:
             case MailTarget.Recipient:
             case MailTarget.Message:
             case MailTarget.Gold:

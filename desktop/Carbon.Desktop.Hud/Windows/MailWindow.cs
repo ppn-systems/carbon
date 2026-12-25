@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Ui.Skin;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -17,6 +18,7 @@ public sealed class MailWindow : HudWindow
 {
     private readonly HudSurface _surface;
     private readonly MailTooltip _tooltip = new();
+    private readonly MailModalWidget _widget = new();
 
     internal MailWindow(HudSurface surface) => _surface = surface;
 
@@ -27,21 +29,17 @@ public sealed class MailWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        f.DrawScrim(138);
+        f.DrawScrim(UiPalette.Scrim.A);
         if (state.DisplayedMail is MailContents mail)
         {
-            MailModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown, f.AnimTime, f.Quality);
-            _tooltip.Render(in f, mail, state.MailView, f.Mouse);
+            _widget.Render(in f, mail, state.MailView, state.PointerDown);
+            _tooltip.Render(in f, mail, state.MailView);
         }
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height)
-    {
-        (float ox, float oy) = MailLayout.Origin(width, height);
-        return MailLayout.CloseRect(ox, oy).Contains(mouse);
-    }
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => MailLayout.For(width, height).Close.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => MailLayout.Contains(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => MailLayout.For(width, height).Window.Contains(mouse);
 
     internal override TextFieldBuffer? TextField
     {
@@ -59,47 +57,50 @@ public sealed class MailWindow : HudWindow
             return;
         }
 
-        (float ox, float oy) = MailLayout.Origin(width, height);
-        targets.Add(MailLayout.TabRect(ox, oy, 0));
-        targets.Add(MailLayout.TabRect(ox, oy, 1));
+        MailLayout layout = MailLayout.For(width, height);
+        for (int i = 0; i < MailLayout.TabCount; i++)
+        {
+            targets.Add(UiTabStrip.TabRect(layout.Tabs, i, MailLayout.TabCount));
+        }
+
         if (_surface.State.MailView.Tab == MailTab.Inbox)
         {
             for (int i = 0; i < contents.Letters.Count && i < MailLimits.PageSize; i++)
             {
-                targets.Add(MailLayout.LetterRect(ox, oy, i));
+                targets.Add(layout.Letter(i));
             }
 
             if (MailLabels.Opened(contents, _surface.State.MailView) is { } opened)
             {
                 if (opened.Sender.Length > 0)
                 {
-                    targets.Add(MailLayout.ReplyRect(ox, oy));
+                    targets.Add(layout.Reply);
                 }
 
-                targets.Add(opened.HasContents ? MailLayout.ClaimRect(ox, oy) : MailLayout.DeleteRect(ox, oy));
+                targets.Add(layout.Action);
             }
 
-            targets.Add(MailLayout.PreviousRect(ox, oy));
-            targets.Add(MailLayout.NextRect(ox, oy));
+            targets.Add(UiPager.PreviousRect(layout.Pager));
+            targets.Add(UiPager.NextRect(layout.Pager));
         }
         else
         {
-            targets.Add(MailLayout.RecipientRect(ox, oy));
-            targets.Add(MailLayout.MessageRect(ox, oy));
+            targets.Add(layout.Recipient);
+            targets.Add(layout.Message);
             for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
             {
-                targets.Add(MailLayout.BagRect(ox, oy, i));
+                targets.Add(layout.Bag.SlotRect(i));
             }
 
             for (int i = 0; i < MailLimits.MaxItems; i++)
             {
-                targets.Add(MailLayout.AttachedRect(ox, oy, i));
+                targets.Add(layout.Attached.SlotRect(i));
             }
 
-            targets.Add(MailLayout.GoldRect(ox, oy));
-            targets.Add(MailLayout.SendRect(ox, oy));
+            targets.Add(layout.Gold);
+            targets.Add(layout.Send);
         }
 
-        targets.Add(MailLayout.CloseRect(ox, oy));
+        targets.Add(layout.Close);
     }
 }

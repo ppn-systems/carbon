@@ -213,10 +213,12 @@ public sealed class PriceLineFitTests
         yield return (GameText.Get("auction.sell.need_price"), AuctionLayout.For(1280, 720).Price.Width, Body);
         yield return (GameText.Get("auction.error.price_out_of_range"), AuctionLayout.For(1280, 720).Price.Width, Body);
 
-        string gold = MailText.Gold(MaxGold);
-        yield return (Format("mail.postage", "gold", gold), MailLayout.CostLine(0f, 0f, 0).Width, 1f);
-        yield return (Format("mail.total", "gold", gold), MailLayout.CostLine(0f, 0f, 1).Width, 1f);
+        // Label left, the amount with its coin right.
+        float cost = MailLayout.For(1280, 720).Cost(0).Width - 110f;
+        yield return (GameText.Get("mail.postage"), cost, UiMetrics.CaptionScale);
+        yield return (GameText.Get("mail.total"), cost, UiMetrics.CaptionScale);
 
+        string gold = MaxGold.ToString("N0", CultureInfo.InvariantCulture);
         string repair = GameText.Format("repair.fee", new TextArg("gold", MaxGold), new TextArg("have", MaxGold));
         yield return (repair, RepairLayout.RequirementTextW, Body);
         yield return (Format("forge.fee", "gold", MaxGold), ForgeAnvilLayout.ColumnW, Body);

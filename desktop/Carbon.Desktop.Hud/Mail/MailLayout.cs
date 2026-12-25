@@ -3,164 +3,140 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.Mail;
 
-/// <summary>Layout of the mail window (ADR-110), shared by drawing, hit testing and keyboard focus.</summary>
-public static class MailLayout
+/// <summary>Where the parts of the mail window are (ADR-110), for drawing, hit testing and keyboard focus.</summary>
+internal readonly record struct MailLayout(Vector2 Origin)
 {
-    /// <summary>Window width.</summary>
-    public const float PanelW = 660f;
+    public const float Width = 660f;
+    public const float Height = 500f;
+    public const int TabCount = 2;
 
-    /// <summary>Window height.</summary>
-    public const float PanelH = 600f;
+    private const float InnerWidth = Width - (2f * UiMetrics.WindowInset);
+    private const float ListWidth = 250f;
+    private const float PageTop = UiMetrics.WindowContentTop + UiTabStrip.Height + UiMetrics.Space2;
+    private const float LetterHeight = ItemRow.Height;
+    private const float LowerTop = Height - UiMetrics.WindowInset - 210f;
+    private const float LowerHeight = 210f;
+    private const float SendWidth = InnerWidth - 380f - UiMetrics.Space2;
+    private const float ActionWidth = 168f;
+    private const float ButtonHeight = 32f;
 
-    private const int Columns = PlayerInventoryLayout.HotbarCount;
-    private const float Slot = 34f;
-    private const float Gap = 4f;
-    private const float ListTop = 80f;
-    private const float Row = 56f;
-    private const float BagTop = 318f;
+    public RectangleF Window => new(this.Origin.X, this.Origin.Y, Width, Height);
 
-    /// <summary>Gets the window's top-left corner, centred.</summary>
-    public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
+    public RectangleF Close => UiWindowFrame.CloseRect(this.Window);
 
-    /// <summary>Gets the window itself.</summary>
-    public static RectangleF Window(float ox, float oy) => new(ox, oy, PanelW, PanelH);
+    public RectangleF Tabs => new(this.Left, this.Origin.Y + UiMetrics.WindowContentTop, InnerWidth, UiTabStrip.Height);
 
-    /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(Window(ox, oy));
+    public RectangleF Pager => new(this.Left + 55f, this.Origin.Y + Height - UiMetrics.WindowInset - UiPager.Height, 140f, UiPager.Height);
 
-    /// <summary>Gets tab <paramref name="index"/>.</summary>
-    public static RectangleF TabRect(float ox, float oy, int index) => new(ox + 16f + (index * 160f), oy + 40f, 154f, 26f);
+    public RectangleF Detail => new(
+        this.Left + ListWidth + UiMetrics.Space2, this.Origin.Y + PageTop,
+        InnerWidth - ListWidth - UiMetrics.Space2, Height - UiMetrics.WindowInset - PageTop);
 
-    /// <summary>Gets letter <paramref name="row"/> of the list.</summary>
-    public static RectangleF LetterRect(float ox, float oy, int row) => new(ox + 16f, oy + ListTop + (row * Row), 250f, Row - 4f);
+    public RectangleF Reply => new(this.Detail.Right - UiMetrics.CardInset - 92f, this.Detail.Y + 8f, 92f, 26f);
 
-    /// <summary>Gets the card of the opened letter.</summary>
-    public static RectangleF DetailRect(float ox, float oy) => new(ox + 278f, oy + ListTop, PanelW - 294f, 444f);
+    /// <summary>Claim, or Delete once nothing is left to claim.</summary>
+    public RectangleF Action => new(
+        this.Detail.Right - UiMetrics.CardInset - ActionWidth, this.Detail.Bottom - UiMetrics.CardInset - ButtonHeight,
+        ActionWidth, ButtonHeight);
 
-    /// <summary>Gets attached stack <paramref name="index"/> of the opened letter.</summary>
-    public static RectangleF DetailSlot(float ox, float oy, int index) => new(ox + 292f + (index * 42f), oy + 372f, 36f, 36f);
+    public RectangleF LetterGold => new(this.Detail.X + UiMetrics.CardInset, this.Action.Y - 28f, 200f, 20f);
 
-    /// <summary>Gets the reply button, at the top right of the opened letter.</summary>
-    public static RectangleF ReplyRect(float ox, float oy)
+    public CellGrid Attachments => new(
+        new Vector2(this.Detail.X + UiMetrics.CardInset, this.LetterGold.Y - UiMetrics.Space2 - ItemCell.Side(ItemCellSize.Medium)),
+        ItemCellSize.Medium, MailLimits.MaxItems, MailLimits.MaxItems);
+
+    public RectangleF Recipient => new(this.Left, this.Origin.Y + PageTop + 18f, 300f, UiTextField.Height);
+
+    public RectangleF Message => new(this.Left, this.Recipient.Bottom + 26f, InnerWidth, UiTextField.Height);
+
+    public BagPane Bag => new(this.Origin + new Vector2(UiMetrics.WindowInset, LowerTop), ItemCellSize.Small);
+
+    public RectangleF SendCard => new(this.Left + InnerWidth - SendWidth, this.Origin.Y + LowerTop, SendWidth, LowerHeight);
+
+    public RectangleF AttachedCaption => new(
+        this.SendCard.X + UiMetrics.CardInset, this.SendCard.Y + UiMetrics.CardInset, SendWidth - (2f * UiMetrics.CardInset), 18f);
+
+    public CellGrid Attached => new(
+        new Vector2(this.AttachedCaption.X, this.AttachedCaption.Bottom + 2f), ItemCellSize.Small, MailLimits.MaxItems, MailLimits.MaxItems);
+
+    public RectangleF Gold => new(this.AttachedCaption.X, this.Attached.Origin.Y + ItemCell.Small + UiMetrics.Space2, this.AttachedCaption.Width, UiTextField.Height);
+
+    public RectangleF Send => new(
+        this.AttachedCaption.X, this.SendCard.Bottom - UiMetrics.CardInset - ButtonHeight, this.AttachedCaption.Width, ButtonHeight);
+
+    private float Left => this.Origin.X + UiMetrics.WindowInset;
+
+    public static MailLayout For(int viewportWidth, int viewportHeight) =>
+        new(new Vector2(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Floor((viewportHeight - Height) * 0.5f)));
+
+    /// <summary>Row <paramref name="row"/> of the letter list.</summary>
+    public RectangleF Letter(int row) => new(this.Left, this.Origin.Y + PageTop + (row * ItemRow.Pitch), ListWidth, LetterHeight);
+
+    /// <summary>Postage (0) or what the wallet pays (1).</summary>
+    public RectangleF Cost(int line) => new(this.Gold.X, this.Gold.Bottom + 6f + (line * 18f), this.Gold.Width, 18f);
+
+    /// <summary>What is at <paramref name="point"/> on <paramref name="tab"/>; <paramref name="index"/> is the row, slot or tab.</summary>
+    public MailTarget HitTest(Vector2 point, MailTab tab, out int index)
     {
-        RectangleF detail = DetailRect(ox, oy);
-        return new RectangleF(detail.Right - 104f, detail.Y + 8f, 92f, 26f);
-    }
-
-    /// <summary>Gets the claim button.</summary>
-    public static RectangleF ClaimRect(float ox, float oy) => new(ox + 292f, oy + 480f, 168f, 30f);
-
-    /// <summary>Gets the delete button.</summary>
-    public static RectangleF DeleteRect(float ox, float oy) => new(ox + 468f, oy + 480f, 162f, 30f);
-
-    /// <summary>Gets the previous page button.</summary>
-    public static RectangleF PreviousRect(float ox, float oy) => new(ox + 16f, oy + 552f, 90f, 28f);
-
-    /// <summary>Gets the next page button.</summary>
-    public static RectangleF NextRect(float ox, float oy) => new(ox + 176f, oy + 552f, 90f, 28f);
-
-    /// <summary>Gets the recipient box.</summary>
-    public static RectangleF RecipientRect(float ox, float oy) => new(ox + 16f, oy + 96f, 300f, 28f);
-
-    /// <summary>Gets the message box.</summary>
-    public static RectangleF MessageRect(float ox, float oy) => new(ox + 16f, oy + 152f, PanelW - 32f, 28f);
-
-    /// <summary>Gets bag slot <paramref name="index"/> (hotbar row first).</summary>
-    public static RectangleF BagRect(float ox, float oy, int index) =>
-        new(ox + 16f + (index % Columns * (Slot + Gap)), oy + BagTop + (index / Columns * (Slot + Gap)), Slot, Slot);
-
-    /// <summary>Gets attached place <paramref name="index"/> of the new letter.</summary>
-    public static RectangleF AttachedRect(float ox, float oy, int index) => new(ox + 388f + (index * 42f), oy + BagTop, 36f, 36f);
-
-    /// <summary>Gets the gold box.</summary>
-    public static RectangleF GoldRect(float ox, float oy) => new(ox + 388f, oy + BagTop + 68f, 256f, 28f);
-
-    /// <summary>Gets line <paramref name="line"/> under the gold box: postage, total.</summary>
-    public static RectangleF CostLine(float ox, float oy, int line) => new(ox + 388f, oy + BagTop + 104f + (line * 22f), 256f, 20f);
-
-    /// <summary>Gets the send button.</summary>
-    public static RectangleF SendRect(float ox, float oy) => new(ox + 388f, oy + BagTop + 156f, 256f, 32f);
-
-    /// <summary>Gets whether <paramref name="point"/> is inside the window.</summary>
-    public static bool Contains(Vector2 point, int viewportWidth, int viewportHeight)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return Window(ox, oy).Contains(point);
-    }
-
-    /// <summary>Gets what is at <paramref name="point"/> on <paramref name="tab"/>.</summary>
-    /// <param name="point">Screen point.</param>
-    /// <param name="viewportWidth">Viewport width.</param>
-    /// <param name="viewportHeight">Viewport height.</param>
-    /// <param name="tab">Tab shown.</param>
-    /// <param name="index">Row, slot or tab index.</param>
-    /// <returns>The target.</returns>
-    public static MailTarget HitTest(Vector2 point, int viewportWidth, int viewportHeight, MailTab tab, out int index)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
         index = 0;
-        if (CloseRect(ox, oy).Contains(point))
+        if (this.Close.Contains(point))
         {
             return MailTarget.Close;
         }
 
-        for (int i = 0; i <= (int)MailTab.Write; i++)
+        int hit = UiTabStrip.HitTest(this.Tabs, TabCount, point);
+        if (hit >= 0)
         {
-            if (TabRect(ox, oy, i).Contains(point))
+            index = hit;
+            return MailTarget.Tab;
+        }
+
+        return tab == MailTab.Inbox ? this.HitInbox(point, out index) : this.HitWrite(point, out index);
+    }
+
+    private MailTarget HitInbox(Vector2 point, out int index)
+    {
+        for (index = 0; index < MailLimits.PageSize; index++)
+        {
+            if (this.Letter(index).Contains(point))
             {
-                index = i;
-                return MailTarget.Tab;
+                return MailTarget.Letter;
             }
         }
 
-        if (tab == MailTab.Inbox)
-        {
-            for (int i = 0; i < MailLimits.PageSize; i++)
-            {
-                if (LetterRect(ox, oy, i).Contains(point))
-                {
-                    index = i;
-                    return MailTarget.Letter;
-                }
-            }
+        index = 0;
+        // Claim and Delete share a place: the controller takes the one the opened letter has.
+        return this.Action.Contains(point) ? MailTarget.Claim
+            : this.Reply.Contains(point) ? MailTarget.Reply
+            : UiPager.PreviousRect(this.Pager).Contains(point) ? MailTarget.Previous
+            : UiPager.NextRect(this.Pager).Contains(point) ? MailTarget.Next
+            : MailTarget.None;
+    }
 
-            return ClaimRect(ox, oy).Contains(point) ? MailTarget.Claim
-                : DeleteRect(ox, oy).Contains(point) ? MailTarget.Delete
-                : ReplyRect(ox, oy).Contains(point) ? MailTarget.Reply
-                : PreviousRect(ox, oy).Contains(point) ? MailTarget.Previous
-                : NextRect(ox, oy).Contains(point) ? MailTarget.Next
-                : MailTarget.None;
+    private MailTarget HitWrite(Vector2 point, out int index)
+    {
+        if (this.Bag.TryHit(point, out index))
+        {
+            return MailTarget.BagSlot;
         }
 
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        if (this.Attached.TryHit(point, out index))
         {
-            if (BagRect(ox, oy, i).Contains(point))
-            {
-                index = i;
-                return MailTarget.BagSlot;
-            }
+            return MailTarget.Attached;
         }
 
-        for (int i = 0; i < MailLimits.MaxItems; i++)
-        {
-            if (AttachedRect(ox, oy, i).Contains(point))
-            {
-                index = i;
-                return MailTarget.Attached;
-            }
-        }
-
-        return RecipientRect(ox, oy).Contains(point) ? MailTarget.Recipient
-            : MessageRect(ox, oy).Contains(point) ? MailTarget.Message
-            : GoldRect(ox, oy).Contains(point) ? MailTarget.Gold
-            : SendRect(ox, oy).Contains(point) ? MailTarget.Send
+        index = 0;
+        return this.Recipient.Contains(point) ? MailTarget.Recipient
+            : this.Message.Contains(point) ? MailTarget.Message
+            : this.Gold.Contains(point) ? MailTarget.Gold
+            : this.Send.Contains(point) ? MailTarget.Send
             : MailTarget.None;
     }
 }

@@ -73,8 +73,7 @@ public sealed class MailReplyTests : IDisposable
 
     private void ClickReply()
     {
-        (float ox, float oy) = MailLayout.Origin(Width, Height);
-        RectangleF reply = MailLayout.ReplyRect(ox, oy);
+        RectangleF reply = MailLayout.For(Width, Height).Reply;
 
         new MailInteraction(_session, _hud).HandleWindowInput(
             default(DesktopInputFrame) with
