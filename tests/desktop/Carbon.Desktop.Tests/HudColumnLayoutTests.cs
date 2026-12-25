@@ -94,7 +94,7 @@ public sealed class HudColumnLayoutTests
             }
         }
 
-        icons[0].Right.Should().Be(strip.Right - 9f, "the first effect sits at the strip's right edge");
+        icons[0].Right.Should().Be(strip.Right - 4f, "the first effect sits at the strip's right edge");
         icons[count - 1].Y.Should().Be(strip.Y + ((expectedRows - 1) * HudColumnLayout.StatusRowHeight) + 3f, "the last effect is on the last row");
         if (count > 5)
         {
