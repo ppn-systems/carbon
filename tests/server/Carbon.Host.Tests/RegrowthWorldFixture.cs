@@ -41,14 +41,16 @@ internal sealed class RegrowthWorldFixture : IDisposable
     private readonly PersistenceStores _stores;
     private readonly bool _ownsDatabase;
     private readonly PropRegrowthRules _rules;
+    private readonly CharacterRecord _hero;
     private readonly Dictionary<uint, int> _baseline = [];
 
-    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, PropRegrowthRules rules, AuthoritativeWorld world, RecordingOutboundSink sink)
+    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, PropRegrowthRules rules, CharacterRecord hero, AuthoritativeWorld world, RecordingOutboundSink sink)
     {
         _database = database;
         _ownsDatabase = ownsDatabase;
         _stores = stores;
         _rules = rules;
+        _hero = hero;
         this.World = world;
         this.Sink = sink;
     }
@@ -103,7 +105,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             Flags: CharacterTraits.StarterLoadoutGranted);
         _ = await characters.TryCreateAsync(hero).ConfigureAwait(false);
         world.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
-        return new RegrowthWorldFixture(database, ownsDatabase, stores, rules, world, sink);
+        return new RegrowthWorldFixture(database, ownsDatabase, stores, rules, hero, world, sink);
     }
 
     /// <summary>Builds a <c>props.json</c> with short delays for tests; trees grow stump 6 s, sapling 4 s, young 20 s.</summary>
@@ -152,49 +154,50 @@ internal sealed class RegrowthWorldFixture : IDisposable
     }
 
     /// <summary>Reads the replicated state of the prop on a tile: destroyed and growth stage (mature when unchanged).</summary>
-    public static (bool Destroyed, TreeGrowthStage Stage) Probe(AuthoritativeWorld world, int x, int y)
+    public static (bool Destroyed, TreeGrowthStage Stage) Probe(AuthoritativeWorld world, ulong connectionId, int x, int y)
     {
         // No packet: the chunk has no recorded changes, so the prop stands as generated.
-        MapChunkDelta? packet = null;
-        try
+        using MapChunkDelta? packet = Recorded(world, connectionId, x, y);
+        if (packet is null)
         {
-            if (!world.ChunkDeltas.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) || packet is null)
-            {
-                return (false, TreeGrowthStage.Mature);
-            }
+            return (false, TreeGrowthStage.Mature);
+        }
 
-            int local = (Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x);
-            int index = packet.PropIndices.Span.IndexOf((ushort)local);
-            return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed.Span[index], (TreeGrowthStage)packet.PropGrowthStages.Span[index]);
-        }
-        finally
-        {
-            packet?.Dispose();
-        }
+        int local = (Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x);
+        int index = packet.PropIndices.Span.IndexOf((ushort)local);
+        return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed.Span[index], (TreeGrowthStage)packet.PropGrowthStages.Span[index]);
     }
 
-    public static bool IsDestroyed(AuthoritativeWorld world, int x, int y) => Probe(world, x, y).Destroyed;
+    public static bool IsDestroyed(AuthoritativeWorld world, ulong connectionId, int x, int y) => Probe(world, connectionId, x, y).Destroyed;
 
     /// <summary>Gets whether the chunk delta records a tree a player planted on the tile (ADR-040).</summary>
-    public static bool IsPlanted(AuthoritativeWorld world, int x, int y)
+    public static bool IsPlanted(AuthoritativeWorld world, ulong connectionId, int x, int y)
     {
-        MapChunkDelta? packet = null;
-        try
-        {
-            return world.ChunkDeltas.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) && packet is not null &&
-                packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
-        }
-        finally
-        {
-            packet?.Dispose();
-        }
+        using MapChunkDelta? packet = Recorded(world, connectionId, x, y);
+        return packet is not null &&
+            packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
     }
 
-    public (bool Destroyed, TreeGrowthStage Stage) Probe(int x, int y) => Probe(this.World, x, y);
+    // The chunk as the server sends it to a hero in the world; null when nothing in it has changed.
+    private static MapChunkDelta? Recorded(AuthoritativeWorld world, ulong connectionId, int x, int y)
+    {
+        world.Players.TryGetByConnection(connectionId, out _).Should().BeTrue("a chunk is served only to a hero in the world");
+        _ = ChunkAsk.Try(world, connectionId, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out MapChunkDelta? packet);
+        return packet;
+    }
 
-    public bool IsDestroyed(int x, int y) => IsDestroyed(this.World, x, y);
+    public (bool Destroyed, TreeGrowthStage Stage) Probe(int x, int y) => Probe(this.World, Conn, x, y);
 
-    public AuthoritativeWorld Restart() => CreateWorld(_stores, _database, _rules, new RecordingOutboundSink());
+    public bool IsDestroyed(int x, int y) => IsDestroyed(this.World, Conn, x, y);
+
+    /// <summary>Starts the server again on the same store and lets the hero back in.</summary>
+    public async Task<AuthoritativeWorld> RestartAsync()
+    {
+        AuthoritativeWorld world = CreateWorld(_stores, _database, _rules, new RecordingOutboundSink());
+        await world.InitializeFromStoreAsync().ConfigureAwait(false);
+        world.TryEnterWorld(Conn, _hero).Status.Should().Be(OpStatus.Ok);
+        return world;
+    }
 
     /// <summary>Strikes the prop until <paramref name="done"/> holds; returns the strikes that landed.</summary>
     public int StrikeUntil(int x, int y, Func<(bool Destroyed, TreeGrowthStage Stage), bool> done)

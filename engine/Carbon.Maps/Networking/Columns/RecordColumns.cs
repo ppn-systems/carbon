@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
 
@@ -18,9 +18,9 @@ internal sealed class RecordColumns
     private byte[] _rotations = [];
     private byte[] _floorsBeneath = [];
 
-    public void Fill(ChunkDelta delta)
+    public void Fill(BuildingChanges buildings)
     {
-        _count = delta.RawRecords.Count;
+        _count = buildings.RecordEntries.Count;
         if (_indices.Length < _count)
         {
             int capacity = ColumnCapacity.For(_count);
@@ -32,7 +32,7 @@ internal sealed class RecordColumns
         }
 
         int i = 0;
-        foreach (KeyValuePair<int, StructureRecord> entry in delta.RawRecords)
+        foreach (KeyValuePair<int, StructureRecord> entry in buildings.RecordEntries)
         {
             StructureRecord record = entry.Value;
             _indices[i] = (ushort)entry.Key;
@@ -75,7 +75,7 @@ internal sealed class RecordColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, ChunkDelta delta)
+    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings)
     {
         ReadOnlySpan<ushort> indices = packet.RecordIndices.Span;
         ReadOnlySpan<ulong> ownerIds = packet.RecordOwnerIds.Span;
@@ -102,7 +102,7 @@ internal sealed class RecordColumns
                 (byte)(offsets >> 4),
                 (StructureRotation)rotations[i],
                 (StructureKind)floorsBeneath[i]);
-            delta.SetStructureRecord(x, y, record);
+            buildings.SetStructureRecord(x, y, record);
         }
     }
 }
