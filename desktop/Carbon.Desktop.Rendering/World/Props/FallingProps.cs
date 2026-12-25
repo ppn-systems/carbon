@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Combat;
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Rendering.World.Props;
