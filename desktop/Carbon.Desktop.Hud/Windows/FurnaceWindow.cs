@@ -13,7 +13,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The furnace window (ADR-053).</summary>
-public sealed class FurnaceWindow : HudWindow
+public sealed class FurnaceWindow : HudViewWindow<FurnaceView>
 {
     private readonly HudSurface _surface;
     private readonly FurnaceModalWidget _widget = new();
@@ -27,29 +27,6 @@ public sealed class FurnaceWindow : HudWindow
     internal override bool IsCarryingStack => this.DragSlot >= 0;
 
     internal override void OnClosed() => this.DragSlot = -1;
-
-    private FurnaceView? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public FurnaceView? Furnace => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public FurnaceView? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(FurnaceView? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
 
     internal override void Render(in HudWindowFrame f)
     {

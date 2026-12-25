@@ -47,13 +47,13 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
 
         GuildVaultContents? active = vault.Active;
         if (active is not null &&
-            ((_shown && _hud.GuildVaultWindow.Vault is null) ||
+            ((_shown && _hud.GuildVaultWindow.Content is null) ||
              _hud.PlayerWindow.IsOpen ||
              _hud.ForgeWindow.IsOpen ||
-             _hud.TradeWindow.Trader is not null ||
+             _hud.TradeWindow.Content is not null ||
              _hud.RepairWindow.IsOpen ||
-             _hud.FurnaceWindow.Furnace is not null ||
-             _hud.ChestWindow.Chest is not null ||
+             _hud.FurnaceWindow.Content is not null ||
+             _hud.ChestWindow.Content is not null ||
              !this.IsNear()))
         {
             vault.Close();
@@ -78,7 +78,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
     /// <summary>Handles the mouse for the open window once per frame.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.GuildVaultWindow.Vault is not GuildVaultContents vault)
+        if (_hud.GuildVaultWindow.Content is not GuildVaultContents vault)
         {
             return;
         }

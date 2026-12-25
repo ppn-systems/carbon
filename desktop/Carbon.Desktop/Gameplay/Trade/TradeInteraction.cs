@@ -78,7 +78,7 @@ internal sealed class TradeInteraction(
         ITraderSession trading = _session.Trading;
         TraderView? active = trading.ActiveTrader;
         if (active is not null &&
-            ((_shown && _hud.TradeWindow.Trader is null) || _hud.PlayerWindow.IsOpen || _hud.ForgeWindow.IsOpen || _hud.RepairWindow.IsOpen || !this.IsNear(active.TraderNetworkId, WindowRadius)))
+            ((_shown && _hud.TradeWindow.Content is null) || _hud.PlayerWindow.IsOpen || _hud.ForgeWindow.IsOpen || _hud.RepairWindow.IsOpen || !this.IsNear(active.TraderNetworkId, WindowRadius)))
         {
             trading.Close();
             active = null;
@@ -145,7 +145,7 @@ internal sealed class TradeInteraction(
     /// </summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.TradeWindow.Trader is not TraderView trader)
+        if (_hud.TradeWindow.Content is not TraderView trader)
         {
             return;
         }

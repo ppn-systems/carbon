@@ -601,7 +601,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Escape);
         this.Frame();
 
-        _scene.HudRenderer!.FurnaceWindow.Furnace.Should().BeNull();
+        _scene.HudRenderer!.FurnaceWindow.Content.Should().BeNull();
         _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse("Escape closed the furnace, it did not open the menu");
         _session.Smelting.Received(1).Close();
     }
@@ -615,7 +615,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
         this.Frame();
 
-        _scene.HudRenderer!.FurnaceWindow.Furnace.Should().BeNull();
+        _scene.HudRenderer!.FurnaceWindow.Content.Should().BeNull();
         _session.Smelting.Received(1).Close();
     }
 
@@ -817,7 +817,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.Smelting.Active.Returns(new FurnaceView(x, y, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
         _session.Smelting.When(s => s.Close()).Do(_ => _session.Smelting.Active.Returns((FurnaceView?)null));
         this.Frame();
-        _scene.HudRenderer!.FurnaceWindow.Furnace.Should().NotBeNull();
+        _scene.HudRenderer!.FurnaceWindow.Content.Should().NotBeNull();
     }
 
     private void Frame()

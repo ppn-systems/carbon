@@ -12,7 +12,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The storage chest window (ADR-072).</summary>
-public sealed class ChestWindow : HudWindow
+public sealed class ChestWindow : HudViewWindow<ChestView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new();
@@ -33,29 +33,6 @@ public sealed class ChestWindow : HudWindow
         this.DragBagSlot = -1;
         this.DragChestSlot = -1;
     }
-
-    private ChestView? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public ChestView? Chest => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public ChestView? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(ChestView? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
 
     internal override void Render(in HudWindowFrame f)
     {

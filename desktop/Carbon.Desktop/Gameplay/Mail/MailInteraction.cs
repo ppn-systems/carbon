@@ -64,13 +64,13 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         this.LetGoOfChangedAttachments();
         MailContents? active = mail.Active;
         if (active is not null &&
-            ((_shown && _hud.MailWindow.Mail is null) ||
+            ((_shown && _hud.MailWindow.Content is null) ||
              _hud.PlayerWindow.IsOpen ||
              _hud.ForgeWindow.IsOpen ||
-             _hud.TradeWindow.Trader is not null ||
+             _hud.TradeWindow.Content is not null ||
              _hud.RepairWindow.IsOpen ||
-             _hud.FurnaceWindow.Furnace is not null ||
-             _hud.ChestWindow.Chest is not null ||
+             _hud.FurnaceWindow.Content is not null ||
+             _hud.ChestWindow.Content is not null ||
              !this.IsNear()))
         {
             mail.Close();
@@ -109,7 +109,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     /// <param name="height">Viewport height.</param>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.MailWindow.Mail is not { } contents)
+        if (_hud.MailWindow.Content is not { } contents)
         {
             return;
         }

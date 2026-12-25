@@ -24,7 +24,7 @@ public sealed class SocialListTests
     private const int Count = 30;
 
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
-    private readonly SocialModalState _state = new();
+    private readonly SocialModalState _state = new(static () => { });
     private readonly ChatPanelState _chat = new();
     private readonly SocialModalWidget _widget;
     private readonly RectangleF _content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));

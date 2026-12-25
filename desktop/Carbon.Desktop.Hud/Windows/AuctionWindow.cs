@@ -15,7 +15,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The auction house window (ADR-086).</summary>
-public sealed class AuctionWindow : HudWindow
+public sealed class AuctionWindow : HudViewWindow<AuctionContents>
 {
     private readonly HudSurface _surface;
     private readonly AuctionTooltip _tooltip = new();
@@ -28,29 +28,6 @@ public sealed class AuctionWindow : HudWindow
 
     /// <inheritdoc/>
     public override bool IsCapturingText => this.IsOpen && this.View.IsCapturingText;
-
-    private AuctionContents? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public AuctionContents? Auction => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public AuctionContents? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(AuctionContents? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
 
     internal override int FocusPage => (int)this.View.Tab;
 
@@ -74,7 +51,7 @@ public sealed class AuctionWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (this.Auction is not AuctionContents contents)
+        if (this.Content is not AuctionContents contents)
         {
             return;
         }

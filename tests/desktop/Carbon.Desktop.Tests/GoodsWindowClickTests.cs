@@ -100,7 +100,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         new ChestInteraction(_session, _hud).HandleWindowInput(
             this.Press(ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27).Close), Width, Height);
 
-        _hud.ChestWindow.Chest.Should().BeNull();
+        _hud.ChestWindow.Content.Should().BeNull();
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         new FurnaceInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
             this.Press(FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Close), Width, Height);
 
-        _hud.FurnaceWindow.Furnace.Should().BeNull();
+        _hud.FurnaceWindow.Content.Should().BeNull();
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         new PlayerTradeInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
             this.Press(PlayerTradeLayout.For(this.CanvasWidth, this.CanvasHeight).Button(PlayerTradeTarget.Cancel)), Width, Height);
 
-        _hud.PlayerTradeWindow.Trade.Should().BeNull();
+        _hud.PlayerTradeWindow.Content.Should().BeNull();
     }
 
     [Fact]

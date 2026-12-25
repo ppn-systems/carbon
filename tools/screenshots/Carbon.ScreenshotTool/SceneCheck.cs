@@ -65,7 +65,7 @@ internal static class SceneCheck
 
         bool tradeShown = PlayerTradeInteraction.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
         MailWindow? mail = state.Windows.Current as MailWindow;
-        bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, mail?.Mail, mail?.View ?? new MailViewState());
+        bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, mail?.Content, mail?.View ?? new MailViewState());
         bool partyShown = options.PartyCapture switch
         {
             null => true,

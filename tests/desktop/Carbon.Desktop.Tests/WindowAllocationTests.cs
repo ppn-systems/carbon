@@ -607,7 +607,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.MeetPeople(inGuild);
         SocialSession social = this.Private<SocialSession>("_social");
-        SocialModalState state = new() { GuildBrowserMode = mode };
+        SocialModalState state = new(static () => { }) { GuildBrowserMode = mode };
         state.OnOpened(tab);
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();

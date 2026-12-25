@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
 
@@ -47,6 +48,7 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.EscapePressed)
         {
+            HudWindow? top = _state.Windows.Current;
             if (_state.Chat.InputLine.IsTyping)
             {
                 // ADR-058: Esc cancels the chat line first.
@@ -56,7 +58,7 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.Chat.Menu.Close();
             }
-            else if (_hud.SocialWindow.IsOpen)
+            else if (top == _hud.SocialWindow)
             {
                 // ADR-066: Esc closes active confirm dialog / blurs focused input before closing the Social modal.
                 if (!_hud.SocialWindow.HandleSocialEscape())
@@ -64,15 +66,15 @@ internal sealed class GameplayHotkeyRouter
                     _state.Windows.Close(_hud.SocialWindow);
                 }
             }
-            else if (_hud.InventoryDialog.IsOpen)
+            else if (top == _hud.PlayerWindow && _hud.InventoryDialog.IsOpen)
             {
                 _hud.InventoryDialog.Close();
             }
-            else if (_hud.CraftingTab.IsCapturingText)
+            else if (top == _hud.PlayerWindow && _hud.CraftingTab.IsCapturingText)
             {
                 _hud.CraftingTab.Search.IsFocused = false;
             }
-            else if (_hud.InventoryTab.IsCapturingText)
+            else if (top == _hud.PlayerWindow && _hud.InventoryTab.IsCapturingText)
             {
                 _hud.InventoryTab.Creative.SearchInput.IsFocused = false;
             }
@@ -80,42 +82,42 @@ internal sealed class GameplayHotkeyRouter
             {
                 // ADR-029: Esc closes the status effect details first.
             }
-            else if (_hud.SettingsWindow.IsOpen)
+            else if (top == _hud.SettingsWindow)
             {
                 if (!_hud.SettingsWindow.HandleSettingsEscape())
                 {
                     _state.Windows.Close(_hud.SettingsWindow);
                 }
             }
-            else if (_hud.WorldMapWindow.IsCapturingText)
+            else if (top == _hud.WorldMapWindow && _hud.WorldMapWindow.IsCapturingText)
             {
                 _hud.WorldMapWindow.ConfirmWorldMapPinName();
             }
-            else if (_hud.PlayerWindow.IsOpen &&
+            else if (top == _hud.PlayerWindow &&
                      _hud.PlayerWindow.ActiveTab == PlayerModalTab.Character &&
                      (_hud.CharacterTab.IsCharacterRespecPopupOpen || _hud.CharacterTab.IsCharacterUpgradePopupOpen))
             {
                 _hud.CharacterTab.CloseCharacterRespecPopup();
                 _hud.CharacterTab.CloseCharacterUpgradePopup();
             }
-            else if (_hud.PlayerWindow.IsOpen &&
+            else if (top == _hud.PlayerWindow &&
                      (_hud.PlayerWindow.ActiveTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
                      _hud.PlayerWindow.ReturnToInventoryOnClose)
             {
                 _hud.PlayerWindow.ReturnToInventoryOnClose = false;
                 _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
             }
-            else if (_hud.LuckyWheelWindow.IsOpen && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
+            else if (top == _hud.LuckyWheelWindow && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
             {
                 // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
             }
-            else if (_hud.SkillMasterWindow.IsOpen && _hud.SkillMasterWindow.HandleSkillMasterEscape())
+            else if (top == _hud.SkillMasterWindow && _hud.SkillMasterWindow.HandleSkillMasterEscape())
             {
                 // The question on top closes before its window.
             }
-            else if (_state.Windows.HasOpen)
+            else if (top is not null)
             {
-                _state.Windows.CloseAll();
+                _state.Windows.Close(top);
                 _inventoryInput.ResetDragState();
             }
             else if (_state.BuildPalette.IsDragging)

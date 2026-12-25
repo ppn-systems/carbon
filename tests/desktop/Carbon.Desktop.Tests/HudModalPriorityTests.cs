@@ -19,6 +19,11 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Auction;
@@ -28,8 +33,9 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// One window is open at a time: the one opened later takes the place of the earlier one, and Settings stands above the other.
-/// Every ordered pair says which window is drawn, takes the clicks and closes. The names are listed in the order of drawing.
+/// One window is open at a time: the one opened later takes the place of the earlier one, Settings stands above the other, and
+/// a view the server sends does not take an open player trade's place. Every ordered pair says which window is drawn, takes
+/// the clicks and the wheel and closes on Escape. The names are listed in the order of drawing.
 /// </summary>
 public sealed class HudModalPriorityTests : IDisposable
 {
@@ -52,12 +58,23 @@ public sealed class HudModalPriorityTests : IDisposable
         nameof(PetsWindow), nameof(QuestWindow), nameof(FestivalWindow), nameof(CodexWindow),
     ];
 
+    // The windows that show what the server sends.
+    private static readonly string[] s_serverViews =
+    [
+        nameof(TradeWindow), nameof(FurnaceWindow), nameof(ChestWindow), nameof(GuildVaultWindow), nameof(AuctionWindow), nameof(MailWindow),
+    ];
+
     private readonly HudOverlayRenderer _hud = Renderer();
+    private readonly SubstituteWorldSession _session = new();
     private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
 
     private HudWindowRegistry Windows => _hud.State.Windows;
 
-    public void Dispose() => _hud.Dispose();
+    public void Dispose()
+    {
+        _hud.Dispose();
+        ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     public static TheoryData<string> Names() => [.. s_windows];
 
@@ -91,19 +108,79 @@ public sealed class HudModalPriorityTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void Open_SecondWindow_ReplacesTheFirstUnlessSettingsStandsAbove(string first, string second)
+    public void Open_SecondWindow_ReplacesTheFirstUnlessOneHoldsItsPlace(string first, string second)
     {
         Open(_hud, first);
         Open(_hud, second);
         bool both = first == Settings || second == Settings;
 
         this.Windows.Current.Should().BeSameAs(Window(_hud, Winner(first, second)));
-        Window(_hud, second).IsOpen.Should().BeTrue();
-        Window(_hud, first).IsOpen.Should().Be(both);
+        Window(_hud, second).IsOpen.Should().Be(both || !IsRefused(first, second));
+        Window(_hud, first).IsOpen.Should().Be(both || IsRefused(first, second));
 
         this.Windows.Step(0.01f);
 
-        this.Windows.Displayed.Should().BeSameAs(this.Windows.Current, "the same window is drawn and takes the wheel");
+        this.Windows.Displayed.Should().BeSameAs(this.Windows.Current, "the same window is drawn");
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void ClickAndWheel_TwoOpened_AreAnsweredLikeByTheCurrentWindowAlone(string first, string second)
+    {
+        Open(_hud, first);
+        Open(_hud, second);
+        using HudOverlayRenderer alone = Renderer();
+        Open(alone, Winner(first, second));
+        HudPointer pointer = this.Pointer();
+
+        _hud.Input.DeliverWheel(in pointer, 1).Should().Be(alone.Input.DeliverWheel(in pointer, 1));
+        _hud.Input.DeliverClick(in pointer).Should().Be(alone.Input.DeliverClick(in pointer));
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void ClickAndWheel_GoToTheWindowOnTop_AndToNoneUnderIt(string name)
+    {
+        ProbeWindow probe = this.Windows.Register(new ProbeWindow());
+        Open(_hud, name);
+        this.Windows.Open(probe);
+        HudPointer pointer = this.Pointer();
+
+        _ = _hud.Input.DeliverClick(in pointer);
+        _ = _hud.Input.DeliverWheel(in pointer, 1);
+
+        bool underSettings = name == Settings;
+        probe.Clicks.Should().Be(underSettings ? 0 : 1);
+        probe.Wheels.Should().Be(underSettings ? 0 : 1);
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void Escape_TwoOpened_ClosesOnlyTheCurrentWindow(string first, string second)
+    {
+        Open(_hud, first);
+        Open(_hud, second);
+        HudWindow current = this.Windows.Current!;
+        List<string> others = [.. s_windows.Where(name => Window(_hud, name).IsOpen && Window(_hud, name) != current)];
+
+        this.Escape();
+
+        current.IsOpen.Should().BeFalse();
+        s_windows.Where(name => Window(_hud, name).IsOpen).Should().Equal(others);
+    }
+
+    [Fact]
+    public void Escape_SocialWithATypedFieldUnderSettings_ClosesSettingsFirst()
+    {
+        _hud.SocialWindow.Open(SocialTab.Friends);
+        _hud.SocialWindow.State.AddFriendInput.IsFocused = true;
+        Open(_hud, Settings);
+
+        this.Escape();
+
+        _hud.SettingsWindow.IsOpen.Should().BeFalse();
+        _hud.SocialWindow.IsOpen.Should().BeTrue();
+        _hud.SocialWindow.State.AddFriendInput.IsFocused.Should().BeTrue("the window under Settings answers nothing");
     }
 
     [Theory]
@@ -230,7 +307,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
         this.Windows.HasOpen.Should().BeFalse();
         this.Windows.Displayed.Should().BeSameAs(_hud.FurnaceWindow);
-        _hud.FurnaceWindow.Furnace.Should().BeNull();
+        _hud.FurnaceWindow.Content.Should().BeNull();
         _hud.FurnaceWindow.Displayed.Should().BeSameAs(furnace);
 
         this.Windows.Step(10f);
@@ -250,7 +327,22 @@ public sealed class HudModalPriorityTests : IDisposable
         this.Windows.HasOpen.Should().BeFalse();
     }
 
-    private static string Winner(string first, string second) => first == Settings ? first : second;
+    private static bool IsRefused(string first, string second) => first == nameof(PlayerTradeWindow) && s_serverViews.Contains(second);
+
+    private static string Winner(string first, string second) => first == Settings || IsRefused(first, second) ? first : second;
+
+    private HudPointer Pointer() => new(
+        QuietWorld.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
+        Substitute.For<ISocialSession>(), new Vector2(1f, 1f), Width, Height, false);
+
+    private void Escape()
+    {
+        InventoryInputController inventory = new(_session);
+        RepairInteraction repair = new(_session, this.Windows, _hud.RepairWindow, new DesktopOptions(), _hud.UiScale);
+        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, inventory, repair, static () => { });
+        DesktopInputFrame frame = default(DesktopInputFrame) with { EscapePressed = true };
+        router.RouteEscape(in frame);
+    }
 
     private static HudOverlayRenderer Renderer() =>
         new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
@@ -304,6 +396,29 @@ public sealed class HudModalPriorityTests : IDisposable
             {
                 yield return new Vector2(x, y);
             }
+        }
+    }
+
+    private sealed class ProbeWindow : HudWindow
+    {
+        public int Clicks { get; private set; }
+
+        public int Wheels { get; private set; }
+
+        internal override void Render(in HudWindowFrame frame)
+        {
+        }
+
+        internal override bool HandlePointer(in HudPointer pointer)
+        {
+            this.Clicks++;
+            return true;
+        }
+
+        internal override bool HandleWheel(in HudPointer pointer, int notches)
+        {
+            this.Wheels++;
+            return true;
         }
     }
 }

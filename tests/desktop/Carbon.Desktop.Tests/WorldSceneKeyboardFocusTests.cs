@@ -57,7 +57,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Move(s_outside);
         this.Frame();
 
-        this.EnterOnEveryControl(null, () => _scene.HudRenderer!.ChestWindow.Chest is not null);
+        this.EnterOnEveryControl(null, () => _scene.HudRenderer!.ChestWindow.Content is not null);
 
         _session.Storage.DidNotReceiveWithAnyArgs().TryPut(default, default, default, default);
         _session.Storage.Received().TryTake(0, ushort.MaxValue, 0, (ushort)StarterGameCatalog.IronSword);
@@ -100,9 +100,9 @@ public sealed partial class WorldGameplaySceneInputTests
         int y = (int)MathF.Floor(_player.Y / _world.TileSize);
         _session.Smelting.Active.Returns(new FurnaceView(x, y, 1, 1, 1, 1, 1, 1, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
         this.Frame();
-        _scene.HudRenderer!.FurnaceWindow.Furnace.Should().NotBeNull();
+        _scene.HudRenderer!.FurnaceWindow.Content.Should().NotBeNull();
 
-        this.EnterOnEveryControl(null, () => _scene.HudRenderer!.FurnaceWindow.Furnace is not null);
+        this.EnterOnEveryControl(null, () => _scene.HudRenderer!.FurnaceWindow.Content is not null);
 
         _session.Smelting.DidNotReceiveWithAnyArgs().TryPut(default, default, default, default);
         _session.Smelting.DidNotReceiveWithAnyArgs().TryTake(default, default);
@@ -210,7 +210,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.RemoteEntities.Returns([Npc(1UL, 0, _player)]);
         _session.Trading.ActiveTrader.Returns(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [(ushort)StarterGameCatalog.IronSword], [5], CanRepair: false));
         this.Frame();
-        _scene.HudRenderer!.TradeWindow.Trader.Should().NotBeNull();
+        _scene.HudRenderer!.TradeWindow.Content.Should().NotBeNull();
     }
 
     private void TabToBagCell(int bagSlot)

@@ -57,8 +57,8 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         IFurnaceSession smelting = _session.Smelting;
         FurnaceView? active = smelting.Active;
         if (active is not null &&
-            ((_shown && _hud.FurnaceWindow.Furnace is null) || _hud.PlayerWindow.IsOpen || _hud.ForgeWindow.IsOpen ||
-             _hud.TradeWindow.Trader is not null || _hud.RepairWindow.IsOpen || _hud.ChestWindow.Chest is not null || !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
+            ((_shown && _hud.FurnaceWindow.Content is null) || _hud.PlayerWindow.IsOpen || _hud.ForgeWindow.IsOpen ||
+             _hud.TradeWindow.Content is not null || _hud.RepairWindow.IsOpen || _hud.ChestWindow.Content is not null || !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             smelting.Close();
             active = null;
@@ -82,7 +82,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
     /// <summary>Handles the mouse in the open window, once a frame.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.FurnaceWindow.Furnace is not FurnaceView furnace)
+        if (_hud.FurnaceWindow.Content is not FurnaceView furnace)
         {
             return;
         }
@@ -231,7 +231,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             return;
         }
 
-        if (_hud.FurnaceWindow.Furnace is FurnaceView furnace &&
+        if (_hud.FurnaceWindow.Content is FurnaceView furnace &&
             PutRefusal(furnace, target, (ushort)item.ItemId, _session.Items.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
         {
             _hud.PushNotification(GameText.Get(blocked), NoticeTone.Warning);

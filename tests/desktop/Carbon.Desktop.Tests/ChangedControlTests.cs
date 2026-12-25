@@ -39,7 +39,7 @@ public sealed class ChangedControlTests : IDisposable
     private readonly ForgeAnvilModalWidget _forge = new();
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
     private readonly IChatSession _chatSession = Substitute.For<IChatSession>();
-    private readonly SocialModalState _state = new();
+    private readonly SocialModalState _state = new(static () => { });
     private readonly ChatPanelState _chat = new();
     private readonly SocialModalWidget _widget;
     private readonly RectangleF _content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));

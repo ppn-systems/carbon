@@ -13,7 +13,7 @@ using Carbon.Desktop.Ui.Skin;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The mail window (ADR-110).</summary>
-public sealed class MailWindow : HudWindow
+public sealed class MailWindow : HudViewWindow<MailContents>
 {
     private readonly HudSurface _surface;
     private readonly MailTooltip _tooltip = new();
@@ -26,29 +26,6 @@ public sealed class MailWindow : HudWindow
 
     /// <inheritdoc/>
     public override bool IsCapturingText => this.IsOpen && this.View.IsCapturingText;
-
-    private MailContents? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public MailContents? Mail => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public MailContents? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(MailContents? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
 
     internal override int FocusPage => (int)this.View.Tab;
 
@@ -78,7 +55,7 @@ public sealed class MailWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (this.Mail is not { } contents)
+        if (this.Content is not { } contents)
         {
             return;
         }

@@ -135,7 +135,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialWindow_ShowsTheAnswerToWhatWasDoneInIt_AndKeepsAWrongName()
     {
-        SocialModalState state = new();
+        SocialModalState state = new(static () => { });
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PlayerNotFound, Args = ["Old"] });
@@ -192,7 +192,7 @@ public sealed class SocialPanelTests
         window.Right.Should().BeLessThan(1080f);
         window.Height.Should().Be(SocialModalLayout.BaseHeight);
 
-        SocialModalState state = new();
+        SocialModalState state = new(static () => { });
         state.OnOpened(SocialTab.Friends);
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();

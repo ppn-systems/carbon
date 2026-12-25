@@ -37,7 +37,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
     }
 
     /// <summary>
-    /// Closes the bounty board modal if another modal opened or the player walked out of reach, and follows the game day.
+    /// Closes the bounty board modal if Settings opened over it or the player walked out of reach, and follows the game day.
     /// </summary>
     public void Sync()
     {
@@ -53,16 +53,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
         }
 
         (int tx, int ty) = _hud.BountyBoardWindow.BoardTile;
-        if (_hud.PlayerWindow.IsOpen ||
-            _hud.ForgeWindow.IsOpen ||
-            _hud.SettingsWindow.IsOpen ||
-            _hud.WorldMapWindow.IsOpen ||
-            _hud.SocialWindow.IsOpen ||
-            _hud.TradeWindow.Trader is not null ||
-            _hud.RepairWindow.IsOpen ||
-            _hud.FurnaceWindow.Furnace is not null ||
-            _hud.ChestWindow.Chest is not null ||
-            _hud.PlayerTradeWindow.Trade is not null ||
+        if (_hud.SettingsWindow.IsOpen ||
             !StationWindowReach.CanStillReach(_session, tx, ty, InteractionReach.Of(StructureKind.BountyBoard)))
         {
             _hud.State.Windows.Close(_hud.BountyBoardWindow);

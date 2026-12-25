@@ -30,6 +30,9 @@ public abstract class HudWindow
     /// <summary>Gets whether the window stands over another one instead of taking its place.</summary>
     internal virtual bool StaysAbove => false;
 
+    /// <summary>Gets whether a view the server sends late may not take this window's place: closing it ends a player trade.</summary>
+    internal virtual bool HoldsItsPlace => false;
+
     /// <summary>Gets whether a stack of this window hangs on the pointer.</summary>
     internal virtual bool IsCarryingStack => false;
 

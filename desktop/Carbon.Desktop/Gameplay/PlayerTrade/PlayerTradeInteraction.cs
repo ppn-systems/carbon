@@ -90,7 +90,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         // A window the HUD closed (Esc, another window) cancels the trade.
         PlayerTradeView? active = trade.Active;
-        if (_shown && _hud.PlayerTradeWindow.Trade is null && active is { IsWindowOpen: true })
+        if (_shown && _hud.PlayerTradeWindow.Content is null && active is { IsWindowOpen: true })
         {
             _ = trade.TrySend(PlayerTradeAction.Cancel);
             active = null;
@@ -98,7 +98,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         if (active is { IsWindowOpen: true })
         {
-            if (_hud.PlayerTradeWindow.Trade is null && state.Windows.HasOpen)
+            if (_hud.PlayerTradeWindow.Content is null && state.Windows.HasOpen)
             {
                 state.Windows.CloseAll();
             }
@@ -110,7 +110,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             _hud.PlayerTradeWindow.Show(null);
         }
 
-        _shown = _hud.PlayerTradeWindow.Trade is not null;
+        _shown = _hud.PlayerTradeWindow.Content is not null;
         this.CloseSettledOffers(trade.Invites);
         state.TradeInvites = trade.Invites;
         state.TradeRequest = this.OwnRequest(active, now);
@@ -235,7 +235,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     /// <param name="height">Window height.</param>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.PlayerTradeWindow.Trade is not PlayerTradeView trade || !(input.LeftClickPressed || input.RightClickPressed))
+        if (_hud.PlayerTradeWindow.Content is not PlayerTradeView trade || !(input.LeftClickPressed || input.RightClickPressed))
         {
             return;
         }

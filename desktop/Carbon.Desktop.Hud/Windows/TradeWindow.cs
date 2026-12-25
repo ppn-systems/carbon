@@ -15,7 +15,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The trader window (ADR-025).</summary>
-public sealed class TradeWindow : HudWindow
+public sealed class TradeWindow : HudViewWindow<TraderView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new(showValue: false);
@@ -39,29 +39,6 @@ public sealed class TradeWindow : HudWindow
     internal override bool IsCarryingStack => this.DragSlot >= 0;
 
     internal override void OnClosed() => this.DragSlot = -1;
-
-    private TraderView? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public TraderView? Trader => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public TraderView? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(TraderView? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -94,7 +71,7 @@ public sealed class TradeWindow : HudWindow
     /// </summary>
     public bool HandleScrollBars(Vector2 mouse, bool pressed, bool down, int width, int height)
     {
-        if (this.Trader is not { } trader)
+        if (this.Content is not { } trader)
         {
             return false;
         }
@@ -113,7 +90,7 @@ public sealed class TradeWindow : HudWindow
 
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        if (this.Trader is { } trader)
+        if (this.Content is { } trader)
         {
             TradeBasket basket = this.Basket;
             TradeModalLayout layout = TradeModalWidget.Layout(p.ViewportWidth, p.ViewportHeight, trader, basket, this.StockScrollOffset);
@@ -132,7 +109,7 @@ public sealed class TradeWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (this.Trader is not { } trader)
+        if (this.Content is not { } trader)
         {
             return;
         }

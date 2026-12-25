@@ -57,7 +57,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.PlayerWindow.IsOpen.Should().BeTrue();
         _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Crafting);
         _hud.SettingsWindow.IsOpen.Should().BeFalse();
-        _hud.TradeWindow.Trader.Should().BeNull();
+        _hud.TradeWindow.Content.Should().BeNull();
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class HudUiStateRulesTests : IDisposable
 
         _hud.SettingsWindow.IsOpen.Should().BeTrue();
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
-        _hud.TradeWindow.Trader.Should().BeNull();
+        _hud.TradeWindow.Content.Should().BeNull();
         _hud.CurrentSettingsPage.Should().Be(SettingsPage.Controls);
     }
 

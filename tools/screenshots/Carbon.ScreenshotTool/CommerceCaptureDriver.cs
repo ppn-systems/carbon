@@ -109,7 +109,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             (int dx, int dy) = s_around[_tries++ % s_around.Length];
             _ = session.TryPlaceStructure((int)MathF.Floor(me.X / tile) + dx, (int)MathF.Floor(me.Y / tile) + dy, StructureKind.WoodChest);
         }
-        else if (hud.ChestWindow.Chest is null)
+        else if (hud.ChestWindow.Content is null)
         {
             Console.WriteLine($"[Subject] MISSING chest at {_tileX},{_tileY}");
             _done = 0;
@@ -143,7 +143,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
 
     private void StepSale()
     {
-        if (hud.TradeWindow.Trader is not TraderView trader)
+        if (hud.TradeWindow.Content is not TraderView trader)
         {
             return;
         }
@@ -198,7 +198,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
 
     private void StepAuction(IReadOnlyList<RemoteEntityView> remotes)
     {
-        AuctionContents? contents = hud.AuctionWindow.Auction;
+        AuctionContents? contents = hud.AuctionWindow.Content;
         if (contents is null)
         {
             for (int i = 0; i < remotes.Count; i++)

@@ -59,12 +59,12 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
 
         ChestView? active = storage.Active;
         if (active is not null &&
-            ((_shown && _hud.ChestWindow.Chest is null) ||
+            ((_shown && _hud.ChestWindow.Content is null) ||
              _hud.PlayerWindow.IsOpen ||
              _hud.ForgeWindow.IsOpen ||
-             _hud.TradeWindow.Trader is not null ||
+             _hud.TradeWindow.Content is not null ||
              _hud.RepairWindow.IsOpen ||
-             _hud.FurnaceWindow.Furnace is not null ||
+             _hud.FurnaceWindow.Content is not null ||
              !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             storage.Close();
@@ -94,7 +94,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     /// <summary>Handles mouse input for the open chest window once per frame.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.ChestWindow.Chest is not ChestView chest)
+        if (_hud.ChestWindow.Content is not ChestView chest)
         {
             return;
         }

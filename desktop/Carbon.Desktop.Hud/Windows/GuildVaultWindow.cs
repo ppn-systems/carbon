@@ -12,7 +12,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The guild vault window (ADR-085).</summary>
-public sealed class GuildVaultWindow : HudWindow
+public sealed class GuildVaultWindow : HudViewWindow<GuildVaultContents>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new();
@@ -24,29 +24,6 @@ public sealed class GuildVaultWindow : HudWindow
     public GuildVaultViewState View { get; } = new();
 
     internal override bool IsCarryingStack => this.View.DragBagSlot >= 0 || this.View.DragVaultSlot >= 0;
-
-    private GuildVaultContents? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public GuildVaultContents? Vault => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public GuildVaultContents? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(GuildVaultContents? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
 
     internal override int FocusPage => (this.View.ShowLog ? 1 : 0) | (this.View.ConfirmDonate >= 0 ? 2 : 0);
 

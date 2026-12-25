@@ -54,13 +54,13 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
         AuctionContents? active = auction.Active;
         if (active is not null &&
-            ((_shown && _hud.AuctionWindow.Auction is null) ||
+            ((_shown && _hud.AuctionWindow.Content is null) ||
              _hud.PlayerWindow.IsOpen ||
              _hud.ForgeWindow.IsOpen ||
-             _hud.TradeWindow.Trader is not null ||
+             _hud.TradeWindow.Content is not null ||
              _hud.RepairWindow.IsOpen ||
-             _hud.FurnaceWindow.Furnace is not null ||
-             _hud.ChestWindow.Chest is not null ||
+             _hud.FurnaceWindow.Content is not null ||
+             _hud.ChestWindow.Content is not null ||
              !this.IsNear()))
         {
             auction.Close();
@@ -99,7 +99,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     /// <param name="height">Viewport height.</param>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.AuctionWindow.Auction is not AuctionContents contents)
+        if (_hud.AuctionWindow.Content is not AuctionContents contents)
         {
             return;
         }
@@ -262,7 +262,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         this.View.SellTax = 0L;
         this.View.SellProceeds = 0L;
         long price = AuctionSale.Price(this.View.Price.Text);
-        if (_hud.AuctionWindow.Auction is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
+        if (_hud.AuctionWindow.Content is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
         {
             // The server's arithmetic on the server's terms, so the window shows what will be charged.
             AuctionConfig terms = new() { FeePercent = contents.Terms.FeePercent, TaxPercent = contents.Terms.TaxPercent, MinFee = contents.Terms.MinFee };

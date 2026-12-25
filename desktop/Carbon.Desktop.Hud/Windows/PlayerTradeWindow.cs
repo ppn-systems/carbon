@@ -10,35 +10,14 @@ using Carbon.Desktop.Hud.PlayerTrade;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The player-to-player trade window (ADR-059).</summary>
-public sealed class PlayerTradeWindow : HudWindow
+public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 {
     private readonly HudSurface _surface;
     private readonly PlayerTradeModalWidget _widget = new();
 
     internal PlayerTradeWindow(HudSurface surface) => _surface = surface;
 
-    private PlayerTradeView? _view;
-
-    /// <summary>Gets what the open window shows, or <see langword="null"/> while it is closed.</summary>
-    public PlayerTradeView? Trade => this.IsOpen ? _view : null;
-
-    /// <summary>Gets what the window draws: kept after it closed until its closing animation is over.</summary>
-    public PlayerTradeView? Displayed => _view;
-
-    /// <summary>Shows <paramref name="view"/> in the window, opening it, or closes it for <see langword="null"/>.</summary>
-    public void Show(PlayerTradeView? view)
-    {
-        if (view is null)
-        {
-            this.Registry.Close(this);
-            return;
-        }
-
-        _view = view;
-        this.Registry.Open(this);
-    }
-
-    internal override void OnFadeEnded() => _view = null;
+    internal override bool HoldsItsPlace => true;
 
     internal override void Render(in HudWindowFrame f)
     {

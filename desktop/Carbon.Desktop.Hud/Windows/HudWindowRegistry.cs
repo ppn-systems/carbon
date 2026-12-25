@@ -33,6 +33,9 @@ public sealed class HudWindowRegistry
     /// <summary>Gets the registered windows in the order they are drawn in.</summary>
     internal IReadOnlyList<HudWindow> All => _windows;
 
+    /// <summary>Gets whether the open window <see cref="HudWindow.HoldsItsPlace"/>.</summary>
+    internal bool IsPlaceHeld => _window?.HoldsItsPlace == true;
+
     /// <summary>Gets whether <paramref name="window"/> is open, on top or under the window that stays above it.</summary>
     public bool IsOpen(HudWindow window)
     {

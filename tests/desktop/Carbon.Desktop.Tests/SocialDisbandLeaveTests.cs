@@ -21,7 +21,7 @@ public sealed class SocialDisbandLeaveTests
     private const int Height = 720;
 
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
-    private readonly SocialModalState _state = new();
+    private readonly SocialModalState _state = new(static () => { });
     private readonly ChatPanelState _chat = new();
     private readonly SocialModalWidget _widget;
 

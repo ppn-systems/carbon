@@ -383,21 +383,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <inheritdoc/>
-    bool IInventoryInputHud.ShowPlayerModal
-    {
-        get => this.PlayerWindow.IsOpen;
-        set
-        {
-            if (value)
-            {
-                _state.Windows.Open(this.PlayerWindow);
-            }
-            else
-            {
-                _state.Windows.Close(this.PlayerWindow);
-            }
-        }
-    }
+    void IInventoryInputHud.ClosePlayerWindow() => _state.Windows.Close(this.PlayerWindow);
 
     /// <inheritdoc/>
     int IInventoryInputHud.CarriedInventorySlot

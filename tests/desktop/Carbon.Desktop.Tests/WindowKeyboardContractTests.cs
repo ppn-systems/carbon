@@ -333,7 +333,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         int pressed = 0;
         for (int i = 0; i < 12; i++)
         {
-            if (_hud.GuildVaultWindow.Vault is null)
+            if (_hud.GuildVaultWindow.Content is null)
             {
                 _hud.GuildVaultWindow.Show(vault);
             }
