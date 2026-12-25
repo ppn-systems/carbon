@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -45,7 +46,7 @@ internal sealed class InventoryCommandService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CodexDiscoveries _codex;
     private readonly PowerAwardService _power;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly FishingService _fishing;
     private readonly float _tileSize;
     private readonly bool _isArena;
@@ -68,7 +69,7 @@ internal sealed class InventoryCommandService
         ChunkWorld2D chunkWorld,
         CodexDiscoveries codex,
         PowerAwardService power,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         FishingService fishing,
         float tileSize,
         bool isArena,

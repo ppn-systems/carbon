@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Networking.Pets;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -24,7 +25,7 @@ public sealed class PetWindowTests
     [Fact]
     public void OnStatus_WithAKnockedOutPetAndAHint_BuildsTheView()
     {
-        PetSession session = new(static () => null);
+        PetSession session = new(Outbox.Offline);
 
         using PetStatus status = new()
         {

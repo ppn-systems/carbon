@@ -98,7 +98,7 @@ public sealed class RemoteActTests
             CurrentHealth = 30f,
             MaxHealth = 30f,
         };
-        session.OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
         return session;
     }
 

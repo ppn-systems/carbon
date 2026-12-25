@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -37,7 +38,7 @@ internal sealed class SocketService
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly WorldChatService _notices;
 
     /// <summary>Initializes a new instance of the <see cref="SocketService"/> class.</summary>
@@ -52,7 +53,7 @@ internal sealed class SocketService
         CharacterProgressionService progression,
         ICharacterChanges changes,
         IWorldClock clock,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         WorldChatService notices)
     {
         _gate = gate;

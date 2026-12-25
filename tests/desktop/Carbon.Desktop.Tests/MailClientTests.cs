@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Mail;
@@ -14,7 +15,7 @@ public sealed class MailClientTests
     [Fact]
     public void Page_WhileTheWindowIsNotWanted_KeepsOnlyTheUnreadCount()
     {
-        MailSession mail = new(() => null);
+        MailSession mail = new(Outbox.Offline);
         using MailPage page = Page();
 
         mail.OnPage(page);
@@ -25,7 +26,7 @@ public sealed class MailClientTests
     [Fact]
     public void Page_WhileWanted_KeepsEveryFieldOfEachLetterAndItsItems()
     {
-        MailSession mail = new(() => null);
+        MailSession mail = new(Outbox.Offline);
         _ = mail.TryOpen();
         using MailPage page = Page();
 
@@ -45,7 +46,7 @@ public sealed class MailClientTests
     [Fact]
     public void Notice_ThatRefusesTheOpen_IsReadOnce_AndALatePageIsIgnored()
     {
-        MailSession mail = new(() => null);
+        MailSession mail = new(Outbox.Offline);
         _ = mail.TryOpen();
         using MailNotice refused = new() { Request = MailRequestKind.Query, Result = MailResultCode.OutOfReach };
 
@@ -62,7 +63,7 @@ public sealed class MailClientTests
     [Fact]
     public void Notice_OfAnArrival_RaisesTheUnreadCount()
     {
-        MailSession mail = new(() => null);
+        MailSession mail = new(Outbox.Offline);
         using MailNotice arrived = new() { Request = MailRequestKind.Arrived, Result = MailResultCode.Ok, Unread = 3 };
 
         mail.OnNotice(arrived);

@@ -17,6 +17,8 @@ using Carbon.Items.Definitions;
 using Carbon.Prediction.Remote;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Skills;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Replication;
 
@@ -24,7 +26,7 @@ namespace Carbon.Desktop.Networking.Replication;
 /// Everybody else in the replicated world: applies the server's entity and combat packets, advances their animations,
 /// builds the views the frame draws and keeps the targeted entity.
 /// </summary>
-internal sealed class RemoteEntitySession
+internal sealed class RemoteEntitySession : SessionFeature
 {
     private const double InterpolationDelaySeconds = 0.065;
 
@@ -694,4 +696,29 @@ internal sealed class RemoteEntitySession
     /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>
     private bool IsLootLockedForLocalPlayer(RemoteEntityState s) =>
         s.LootOwnerNetworkId != 0UL && s.LootOwnerNetworkId != _avatar.NetworkId && s.LootProtectionRemaining > 0f;
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
+        subscriptions.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
+        subscriptions.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+        subscriptions.Add(tcp.On<CombatHit>(this.OnCombatHit));
+        subscriptions.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+        subscriptions.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+        subscriptions.Add(tcp.On<PlayerActed>(this.OnPlayerActed));
+        subscriptions.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+    }
+
+    /// <inheritdoc/>
+    public override void SubscribeDatagrams(DatagramSession udp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
+        subscriptions.Add(udp.On<CombatHit>(this.OnCombatHit));
+        subscriptions.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
+        subscriptions.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
+        subscriptions.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+        subscriptions.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
+        subscriptions.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
+    }
 }
