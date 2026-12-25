@@ -150,7 +150,7 @@ public sealed class BodyRigParityTests
         {
             string male = File.ReadAllText(Path.Combine(s_art.Value.ArtRoot, "characters", "base_hero.cvg.json"));
             JsonObject own = JsonNode.Parse(File.ReadAllText(Path.Combine(s_art.Value.ArtRoot, "characters", "human_female.cvg.json")))!.AsObject();
-            own["animations"] = JsonNode.Parse("""{ "idle": { "duration": 12.5, "loop": true, "keyframes": [ { "t": 0, "bones": {} } ] } }""");
+            own["animations"] = JsonNode.Parse("""{ "idle": { "duration": 12.5, "loop": true, "tracks": [ { "t": 0, "bones": {} } ] } }""");
             File.WriteAllText(Path.Combine(dir, "characters", "base_hero.cvg.json"), male);
             File.WriteAllText(Path.Combine(dir, "characters", "human_female.cvg.json"), own.ToJsonString());
             File.WriteAllText(Path.Combine(dir, "catalog.cvg.json"), """{"characters":[{"id":"r","title":"R","file":"characters/human_female.cvg.json"}]}""");
