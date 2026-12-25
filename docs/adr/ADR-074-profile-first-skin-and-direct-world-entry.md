@@ -7,6 +7,7 @@
   - [ADR-042](ADR-042-data-driven-races-body-types-and-character-looks.md) (validated `CharacterLook` can be synced on world entry via `C2S.CharacterSelect`)
   - [ADR-064](ADR-064-offline-singleplayer-and-multiplayer-server-browser.md) (replaces the 4-slot character roster with direct entry from `StartScene` / `ProfileScene`)
   - [ADR-073](ADR-073-pre-release-protocol-version-baseline.md) (`WireProtocol.Version` remains `1` pre-release)
+- **Update 2026-12-25**: `CharacterStoreSql` is gone; `CharacterColumns` names the columns of a character and `SqlCharacterStore` writes `characters.appearance`.
 
 ## Context
 
