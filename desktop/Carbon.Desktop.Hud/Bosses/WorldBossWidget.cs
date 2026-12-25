@@ -20,11 +20,12 @@ namespace Carbon.Desktop.Hud.Bosses;
 /// </summary>
 internal sealed class WorldBossWidget
 {
-    /// <summary>Card height.</summary>
-    public const float Height = 104f;
-
     private const float Width = HudColumnLayout.ColumnWidth;
     private const float LineHeight = 19f;
+    private const float TitleLineHeight = LineHeight + 1f;
+
+    /// <summary>The card's room above and under its lines together.</summary>
+    private const float VerticalPadding = 12f;
     private const float Padding = 10f;
 
     private static readonly string[] s_padded = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09"];
@@ -36,15 +37,29 @@ internal sealed class WorldBossWidget
     private readonly CachedText _verdict = new();
     private readonly CachedText _standing = new();
 
+    /// <summary>Gets how many lines the card of <paramref name="phase"/> has, its title among them.</summary>
+    internal static int LineCount(WorldBossPhase phase) => phase switch
+    {
+        WorldBossPhase.Announced => 4,
+        WorldBossPhase.Active => 5,
+        WorldBossPhase.Defeated => 4,
+        WorldBossPhase.Escaped => 3,
+        WorldBossPhase.None or _ => 1,
+    };
+
+    /// <summary>Gets the card's height in <paramref name="phase"/>: its lines and their padding.</summary>
+    public static float HeightOf(WorldBossPhase phase) => TitleLineHeight + ((LineCount(phase) - 1) * LineHeight) + VerticalPadding;
+
     /// <summary>Gets the card.</summary>
-    public static RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, Height);
+    public static RectangleF Rect(int viewportWidth, float top, WorldBossPhase phase) =>
+        HudColumnLayout.GetCardRect(viewportWidth, top, HeightOf(phase));
 
     /// <summary>Draws the card.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, float top)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, WorldBossPhase phase, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        RectangleF card = Rect(viewportWidth, top);
+        RectangleF card = Rect(viewportWidth, top, phase);
         HudPlate.Draw(spriteBatch, skin, in card, edge: HudCardColors.Bad);
     }
 
@@ -53,10 +68,10 @@ internal sealed class WorldBossWidget
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
-        RectangleF card = Rect(viewportWidth, top);
-        Vector2 line = new(card.X + Padding, card.Y + 6f);
+        RectangleF card = Rect(viewportWidth, top, boss.Phase);
+        Vector2 line = new(card.X + Padding, card.Y + (VerticalPadding * 0.5f));
         Draw(spriteBatch, font, _title.Format("world_boss.title", new TextArg("monster", GameText.Get(boss.NameKey))), line, UiPalette.TextWarm, 0.9f);
-        line.Y += LineHeight + 1f;
+        line.Y += TitleLineHeight;
 
         // Whole seconds and tenths of a percent keep the cached strings stable between changes.
         int seconds = Math.Max(0, (int)Math.Ceiling((boss.EndsAt - now).TotalSeconds));

@@ -153,7 +153,7 @@ public sealed class CraftingExplainTests
         slots[PlayerInventoryLayout.ChestSlot] = slots[0];
         card.Fill(items, null, in slots[0], 0, slots, -1);
         Rows(card).Should().NotContain(r => r.Sign != 0);
-        card.Content.Compares.Should().BeTrue();
+        card.Content.Compares.Should().BeFalse("without a difference there is no column for one");
 
         card.Fill(items, null, in slots[PlayerInventoryLayout.ChestSlot], PlayerInventoryLayout.ChestSlot, slots, -1);
         card.Content.Compares.Should().BeFalse("the worn piece is not compared with itself");

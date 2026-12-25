@@ -106,7 +106,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 
 Thunder follows a landed strike by one second per 20 tiles between the strike and the hero, 3 s at most. Within 12 tiles it is the crack, beyond that the roll. Both get quieter with distance from the camera.
 
-The low-health warning (`LowHealthWarning`) starts below 25 % health and stops above 30 %, on death and while a menu or window is open. The heartbeat beats once a second, twice below 10 %, and music and ambience go down by 4 dB. The red screen edge pulses at the same rate, not in step with the sound. With **reduce flashes** on, the edge is faint and steady. The hit, blind, poison and slow edges outrank it.
+The low-health warning (`LowHealthWarning`) starts below 25 % health and stops above 30 %, on death and while a menu or window is open. The heartbeat beats once a second, twice below 10 %, and music and ambience go down by 4 dB. The red screen edge and the hero's health bar start and stop with it and beat together once every 1.1 s, at their own pace, not the heart's. With **reduce flashes** or **reduce motion** on, both hold steady. The hit, blind, poison and slow edges take the screen's edge, but its two outer bands stay red.
 
 ## Biome changes
 

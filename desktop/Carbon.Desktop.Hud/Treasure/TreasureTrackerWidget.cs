@@ -33,6 +33,10 @@ public sealed class TreasureTrackerWidget
     /// <summary>Gets the card.</summary>
     public static RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, Height);
 
+    /// <summary>Whether <paramref name="point"/> is on the card, which is drawn while a hunt is shown.</summary>
+    internal static bool Covers(in TreasureView hunt, int viewportWidth, float top, Vector2 point) =>
+        hunt.IsShown && Rect(viewportWidth, top).Contains(point);
+
     /// <summary>Gets the Dig button.</summary>
     public static RectangleF DigRect(int viewportWidth, float top)
     {

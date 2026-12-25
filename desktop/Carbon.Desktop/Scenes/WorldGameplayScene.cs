@@ -96,6 +96,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
+    private readonly PressOwners _presses = new();
+    private PointerOverHud? _pointer;
     private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
@@ -233,6 +235,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
+        _pointer = new PointerOverHud(_session, _hudRenderer);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -315,7 +318,16 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.Keys.Bindings);
+        // Whose this frame's mouse buttons are is decided before anyone reads them.
+        KeyBindings keys = _hudRenderer.Settings.Keys.Bindings;
+        MouseSnapshot mouse = context.Input.Mouse;
+        PressShare share = _presses.Decide(mouse, keys, _pointer!.PlaceOf(mouse.Position, context.WindowWidth, context.WindowHeight));
+        if (share.DismissesMenus)
+        {
+            _hudRenderer.CloseMenus();
+        }
+
+        DesktopInputFrame input = DesktopInputController.Poll(context.Input, keys, share);
         _hudState.PointerDown = input.LeftMouseDown;
         if (_worldCapture is not null)
         {
