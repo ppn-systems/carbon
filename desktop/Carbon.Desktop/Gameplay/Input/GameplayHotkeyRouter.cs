@@ -161,23 +161,15 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleMinimapPressed)
         {
-            if (input.ShiftHeld && !_state.HasActiveModal)
+            if (_state.ShowWorldMapModal)
             {
-                _hud.Settings.ShowMinimap = !_hud.Settings.ShowMinimap;
-                _hud.Settings.Save();
+                _state.ShowWorldMapModal = false;
+                _state.WorldMap.OnClosed();
             }
-            else if (!input.ShiftHeld)
+            else
             {
-                if (_state.ShowWorldMapModal)
-                {
-                    _state.ShowWorldMapModal = false;
-                    _state.WorldMap.OnClosed();
-                }
-                else
-                {
-                    _inventoryInput.ResetDragState();
-                    _hud.Input.OpenWorldMapModal(_session);
-                }
+                _inventoryInput.ResetDragState();
+                _hud.Input.OpenWorldMapModal(_session);
             }
         }
 

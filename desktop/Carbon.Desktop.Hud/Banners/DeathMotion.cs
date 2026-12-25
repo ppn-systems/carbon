@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
 /// The death screen's arrival: the veil fades in, then the title settles from a little above. The dialog and its buttons
-/// show and work from the first frame. The veil and the title read one clock.
+/// show from the first frame; they listen a moment later (<see cref="DeathScreenWake"/>). The veil and the title read one clock.
 /// </summary>
 internal sealed class DeathMotion
 {

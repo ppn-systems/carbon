@@ -180,6 +180,7 @@ internal sealed class WorldAdminService
             WorldAdminActionKind.ClearStatusEffects => _combat.ClearStatusEffectsLocked(req),
             WorldAdminActionKind.ToggleGodMode => _combat.ToggleGodModeLocked(req),
             WorldAdminActionKind.SetGameMode => _combat.SetGameModeLocked(req),
+            WorldAdminActionKind.RevokePrivileges => _combat.RevokePrivilegesLocked(req),
             WorldAdminActionKind.SetTime => _environmentAdmin.SetTimeLocked(req),
             WorldAdminActionKind.AddTime => _environmentAdmin.AddTimeLocked(req),
             WorldAdminActionKind.FreezeTime => _environmentAdmin.FreezeTimeLocked(req),
