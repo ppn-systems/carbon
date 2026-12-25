@@ -37,7 +37,7 @@ public sealed class ChatProfanityMaskTests
     public void ShippedChatJson_ParsesWithTheDocumentedLimits()
     {
         string dir = GameEconomy.FindConfigDirectory(System.AppContext.BaseDirectory)!;
-        ChatRules rules = ChatRules.LoadFromFileOrDefault(Path.Combine(dir, "chat.json"));
+        ChatRules rules = ChatRules.Parse(File.ReadAllText(Path.Combine(dir, "chat.json")));
 
         rules.MaxTextLength.Should().Be(160);
         rules.AllChannels.Should().Be(new ChatRateLimit(5, 10f));

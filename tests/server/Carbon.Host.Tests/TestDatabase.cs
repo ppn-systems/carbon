@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Microsoft.Data.Sqlite;
 using Npgsql;
@@ -113,23 +114,17 @@ internal sealed class TestDatabase : IDisposable
     }
 
     /// <summary>The account store without the server's memory cache, so every read comes from the database.</summary>
-    public IAccountStore Accounts => this.Provider == DatabaseProvider.Sqlite
-        ? new SqliteAccountStore(this.Sqlite)
-        : new PostgresAccountStore(this.Postgres);
+    public IAccountStore Accounts => new SqlAccountStore(this.Sql);
 
     /// <summary>The character store without the server's memory cache.</summary>
-    public ICharacterStore Characters => this.Provider == DatabaseProvider.Sqlite
-        ? new SqliteCharacterStore(this.Sqlite)
-        : new PostgresCharacterStore(this.Postgres);
+    public ICharacterStore Characters => new SqlCharacterStore(this.Sql);
 
     /// <summary>The remember-me token store without the server's memory cache.</summary>
-    public IRememberTokenStore RememberTokens => this.Provider == DatabaseProvider.Sqlite
-        ? new SqliteRememberTokenStore(this.Sqlite)
-        : new PostgresRememberTokenStore(this.Postgres);
+    public IRememberTokenStore RememberTokens => new SqlRememberTokenStore(this.Sql);
 
-    private SqliteConnectionFactory Sqlite => _sqlite ??= new SqliteConnectionFactory(this.ConnectionString);
-
-    private NpgsqlDataSource Postgres => _postgres ??= PostgresDataSourceFactory.Create(this.ConnectionString);
+    private SqlDatabase Sql => this.Provider == DatabaseProvider.Sqlite
+        ? new SqliteDatabase(_sqlite ??= new SqliteConnectionFactory(this.ConnectionString))
+        : new PostgresDatabase(_postgres ??= PostgresDataSourceFactory.Create(this.ConnectionString));
 
     /// <summary>Makes the database refuse one kind of write to one table, until <see cref="RepairAsync"/>.</summary>
     public Task BreakAsync(string table, string operation) => this.ExecuteAsync(this.Provider == DatabaseProvider.Sqlite

@@ -14,6 +14,7 @@ namespace Carbon.Progression.Serialization;
 /// Unknown properties are rejected so config typos fail loudly at load time.
 /// </summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]

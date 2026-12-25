@@ -98,7 +98,7 @@ public sealed class TownHubSafeZoneTests
 
             bool isHub = kind == WorldKind.TownHub;
             string worldId = isHub ? "skyhaven" : "overworld";
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
             {
                 WorldId = worldId,
@@ -112,7 +112,7 @@ public sealed class TownHubSafeZoneTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            _ = await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(
+            _ = await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(
                 accountId,
                 "safezone",
                 "SAFEZONE",

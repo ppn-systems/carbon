@@ -44,15 +44,6 @@ public sealed record ChatRules
     /// <summary>Gets the words masked with asterisks.</summary>
     public IReadOnlyList<string> MaskedWords { get; init; } = [];
 
-    /// <summary>Loads <paramref name="path"/>, or the defaults when the file does not exist.</summary>
-    /// <param name="path">Path of <c>chat.json</c>.</param>
-    /// <returns>The rules.</returns>
-    public static ChatRules LoadFromFileOrDefault(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return File.Exists(path) ? Parse(File.ReadAllText(path)) : new ChatRules();
-    }
-
     /// <summary>Parses a <c>chat.json</c> document.</summary>
     /// <param name="json">The JSON text.</param>
     /// <returns>The rules.</returns>

@@ -73,7 +73,7 @@ public sealed class ModdedConfigStoreTests : IDisposable
         Encoding.UTF8.GetString(store.Catalog.GetUtf8("items")).Should().Contain("\"baseDamage\":30");
 
         File.WriteAllText(overlayItemsPath, """{"items":[{"id":1,"baseDamage":45}]}""");
-        ConfigReloadOutcome reload = store.Reload();
+        ConfigReloadOutcome reload = store.Reload().Outcome;
 
         reload.HasChanges.Should().BeTrue();
         reload.Changed.Should().Contain("items");
@@ -103,7 +103,7 @@ public sealed class ModdedConfigStoreTests : IDisposable
         store.LoadedMods.Should().BeEmpty();
 
         source.Current = [scriptOnlyMod];
-        ConfigReloadOutcome reload = store.Reload();
+        ConfigReloadOutcome reload = store.Reload().Outcome;
         reload.HasChanges.Should().BeFalse();
         store.LoadedMods.Should().ContainSingle(m => m.Manifest.Id == "script_only");
     }

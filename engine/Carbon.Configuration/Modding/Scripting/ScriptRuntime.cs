@@ -31,8 +31,6 @@ public sealed class ScriptRuntime : IScriptRuntime
     {
         List<CompiledScriptRule>[] eventBuckets = new List<CompiledScriptRule>[s_eventKindCount];
         Dictionary<string, List<CompiledScriptRule>> commandBuckets = new(StringComparer.OrdinalIgnoreCase);
-        List<ScriptCommandDefinition> commands = [];
-        HashSet<string> seenCmds = new(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < rules.Count; i++)
         {
@@ -44,17 +42,12 @@ public sealed class ScriptRuntime : IScriptRuntime
                     cmdList = [];
                     commandBuckets[r.Command] = cmdList;
                 }
-
-                cmdList.Add(r);
-                if (seenCmds.Add(r.Command))
+                else
                 {
-                    commands.Add(new ScriptCommandDefinition(
-                        r.ModId,
-                        r.Command,
-                        string.IsNullOrWhiteSpace(r.Description) ? $"/{r.Command}" : r.Description,
-                        r.RequiredPermission));
+                    RequireSameMod(cmdList[0], r);
                 }
 
+                cmdList.Add(r);
                 continue;
             }
 
@@ -84,7 +77,13 @@ public sealed class ScriptRuntime : IScriptRuntime
             _byCommand = frozenCommands.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
 
-        _commands = [.. commands];
+        _commands = new ScriptCommandDefinition[commandBuckets.Count];
+        int described = 0;
+        foreach (List<CompiledScriptRule> bucket in commandBuckets.Values)
+        {
+            _commands[described++] = Describe(bucket);
+        }
+
         _ruleCount = rules.Count;
     }
 
@@ -113,8 +112,14 @@ public sealed class ScriptRuntime : IScriptRuntime
             for (int s = 0; s < mod.ScriptFiles.Count; s++)
             {
                 string path = mod.ScriptFiles[s];
-                string json = File.ReadAllText(path);
-                ScriptCompiler.ParseAndCompile(mod.Manifest.Id, json, path, compiled);
+                try
+                {
+                    ScriptCompiler.ParseAndCompile(mod.Manifest.Id, File.ReadAllText(path), path, compiled);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+                {
+                    throw RefusedConfigFile.Because($"{mod.Manifest.Id}/scripts/{Path.GetFileName(path)}", ex.Message, ex);
+                }
             }
         }
 
@@ -139,23 +144,56 @@ public sealed class ScriptRuntime : IScriptRuntime
         return rules.Length == 0 ? 0 : ExecuteRules(rules, in args, context, ref rng);
     }
 
-    /// <summary>Executes matching <c>on_command</c> rules for <paramref name="commandName"/>.</summary>
-    public bool TryExecuteCommand(
+    /// <inheritdoc/>
+    public ScriptCommandStatus ExecuteCommand(
         string commandName,
         in ScriptEvent args,
         IScriptContext context,
         ref DeterministicRandom rng,
-        out int stepsExecuted)
+        Func<string, bool> mayRun)
     {
         ArgumentNullException.ThrowIfNull(context);
-        stepsExecuted = 0;
+        ArgumentNullException.ThrowIfNull(mayRun);
         if (string.IsNullOrWhiteSpace(commandName) || !_byCommand.TryGetValue(commandName.Trim(), out CompiledScriptRule[]? rules))
         {
-            return false;
+            return ScriptCommandStatus.Unknown;
         }
 
-        stepsExecuted = ExecuteRules(rules, in args, context, ref rng);
-        return true;
+        CompiledScriptRule[] allowed = Array.FindAll(rules, rule => mayRun(rule.RequiredPermission));
+        if (allowed.Length == 0)
+        {
+            return ScriptCommandStatus.Refused;
+        }
+
+        _ = ExecuteRules(allowed, in args, context, ref rng);
+        return ScriptCommandStatus.Ran;
+    }
+
+    // A command belongs to one mod: otherwise one mod's free rule would open the way to another's.
+    private static void RequireSameMod(CompiledScriptRule first, CompiledScriptRule next)
+    {
+        if (!string.Equals(first.ModId, next.ModId, StringComparison.Ordinal))
+        {
+            throw RefusedConfigFile.Because(
+                $"{next.ModId}/scripts/{Path.GetFileName(next.Source)}",
+                $"Command '/{next.Command}' is declared by mod '{first.ModId}' and mod '{next.ModId}'; a command belongs to one mod.");
+        }
+    }
+
+    private static ScriptCommandDefinition Describe(List<CompiledScriptRule> rules)
+    {
+        CompiledScriptRule first = rules[0];
+        string description = rules.Find(static r => !string.IsNullOrWhiteSpace(r.Description))?.Description ?? $"/{first.Command}";
+        List<string> permissions = [];
+        foreach (CompiledScriptRule rule in rules)
+        {
+            if (!permissions.Contains(rule.RequiredPermission))
+            {
+                permissions.Add(rule.RequiredPermission);
+            }
+        }
+
+        return new ScriptCommandDefinition(first.ModId, first.Command, description, [.. permissions]);
     }
 
     private static int ExecuteRules(

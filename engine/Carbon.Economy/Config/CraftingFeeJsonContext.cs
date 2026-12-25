@@ -9,6 +9,7 @@ namespace Carbon.Economy.Config;
 /// typos fail loudly at load time.
 /// </summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(CraftingFeeConfig))]
