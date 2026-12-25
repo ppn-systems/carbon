@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
@@ -245,9 +244,7 @@ public sealed class QuestRuleTests
             """{"version":1,"quests":[{"id":"endless","chapter":1,"kind":"Kill","target":"wild_slime","count":1000000}]}""");
         QuestWorldFixture f = new(quests: endless);
         PlayerState hero = f.Hero;
-        Action<PlayerState, PlayerDeed, uint, int> deed = typeof(AuthoritativeWorld)
-            .GetMethod("OnPlayerDeedLocked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .CreateDelegate<Action<PlayerState, PlayerDeed, uint, int>>(f.World);
+        Action<PlayerState, PlayerDeed, uint, int> deed = WorldProbe.PlayerDeeds(f.World);
         // Both of the outbound buffer's batches grow to size before the measurement.
         for (int round = 0; round < 2; round++)
         {

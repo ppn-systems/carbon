@@ -25,6 +25,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -568,19 +569,16 @@ public sealed class ChestServiceTests
             this.Economy = economy;
             _accounts = database.Accounts;
             this.Characters = database.Characters;
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                stores.ChunkDeltas,
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = stores.ChunkDeltas,
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 

@@ -85,22 +85,17 @@ internal sealed class TickAllocationHarness : IDisposable
         SqliteAccountStore accounts = new(factory);
         AuthoritativeWorld? built = null;
         TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(sink ?? new NullOutboundSink(), d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
             ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
             CharacterStore = characters,
-            OutboundSink = sink ?? new NullOutboundSink(),
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1337UL),
             BountyStore = new SqliteBountyStore(factory),
-            Logger = logger,
+            Logger = logger ?? d.Logger,
             Weather = weather,
             Time = clock,
-            Creatures = creatures,
+            Creatures = creatures ?? d.Creatures,
         });
         built = world;
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
