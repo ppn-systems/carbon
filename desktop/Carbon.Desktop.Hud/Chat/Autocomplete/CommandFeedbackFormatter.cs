@@ -47,6 +47,12 @@ internal static class CommandFeedbackFormatter
             CommandFeedbackCode.EmptyActiveSlot => GameText.Get("cmd.error.empty_active_slot"),
             CommandFeedbackCode.ConsoleRequiresPlayer => GameText.Format("cmd.error.console_requires_player", new TextArg("usage", a0)),
 
+            CommandFeedbackCode.Failed => GameText.Format("cmd.error.failed", new TextArg("cmd", a0)),
+            CommandFeedbackCode.BanStepFailed => GameText.Format("cmd.error.ban_step_failed", new TextArg("account", a0), new TextArg("step", LocalizeBanStep(a1))),
+            CommandFeedbackCode.AccountAmbiguous => GameText.Format("cmd.error.account_ambiguous", new TextArg("name", a0), new TextArg("account", a1)),
+            CommandFeedbackCode.JourneyRefused => GameText.Format("cmd.error.journey_refused", new TextArg("player", a0), new TextArg("reason", LocalizeJourney(a1))),
+            CommandFeedbackCode.CommandStarted => GameText.Format("cmd.started", new TextArg("cmd", a0)),
+
             CommandFeedbackCode.HelpHeader => GameText.Format("cmd.help.header", new TextArg("page", a0), new TextArg("total", a1), new TextArg("count", a2)),
             CommandFeedbackCode.HelpEntry => GameText.Format("cmd.help.entry", new TextArg("usage", a0)),
             CommandFeedbackCode.Pos => GameText.Format("cmd.pos", new TextArg("player", a3), new TextArg("world", a0), new TextArg("x", a1), new TextArg("y", a2)),
@@ -115,6 +121,22 @@ internal static class CommandFeedbackFormatter
             _ => string.Empty,
         };
     }
+
+    private static string LocalizeBanStep(string raw) => raw switch
+    {
+        CommandFeedbackTokens.BanFlag => GameText.Get("cmd.ban_step.flag"),
+        CommandFeedbackTokens.BanConnections => GameText.Get("cmd.ban_step.connections"),
+        CommandFeedbackTokens.BanSignIns => GameText.Get("cmd.ban_step.sign_ins"),
+        _ => raw,
+    };
+
+    private static string LocalizeJourney(string raw) => raw switch
+    {
+        CommandFeedbackTokens.JourneyTower => GameText.Get("cmd.journey.tower"),
+        CommandFeedbackTokens.JourneyRift => GameText.Get("cmd.journey.rift"),
+        CommandFeedbackTokens.JourneyWar => GameText.Get("cmd.journey.war"),
+        _ => raw,
+    };
 
     private static string LocalizeGameMode(string raw) => raw switch
     {
