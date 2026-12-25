@@ -20,8 +20,8 @@ public sealed class OfferLifetimeTests
         new SocialRules().OfferLifetimeSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.FriendInvite))
             .And.Be(OfferLifetimes.SecondsOf(SystemNoticeKind.GuildInvite));
         new PartyRules().InviteLifetimeSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.PartyInvite));
-        PlayerTradeService.RequestTimeoutSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.TradeInvite));
-        DuelService.InviteSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.DuelInvite));
+        PlayerTradeTable.RequestTimeoutSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.TradeInvite));
+        ActiveDuel.InviteSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.DuelInvite));
         GuildWarRules.ChallengeSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.GuildWarChallenge));
         GuildWarRules.SignUpSeconds.Should().Be(OfferLifetimes.SecondsOf(SystemNoticeKind.GuildWarSignUp));
     }

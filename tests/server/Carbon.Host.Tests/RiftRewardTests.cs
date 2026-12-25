@@ -10,7 +10,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Items;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Rift;

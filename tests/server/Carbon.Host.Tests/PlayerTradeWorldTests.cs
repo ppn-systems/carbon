@@ -66,8 +66,8 @@ public sealed class PlayerTradeWorldTests
         f.Count(ConnB, f.Log).Should().Be(15, "only the offered part of the stack moved");
         f.Player(ConnA).Wallet.Gold.Should().Be(380);
         f.Player(ConnB).Wallet.Gold.Should().Be(220);
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
-        f.World.PlayerTrades.IsBagFrozen(ConnA).Should().BeFalse("the bag thaws when the trade ends");
+        f.World.TradeTable.Count.Should().Be(0);
+        f.World.TradeTable.IsBagFrozen(ConnA).Should().BeFalse("the bag thaws when the trade ends");
         (await achievements.CountAsync(f.CharacterId(ConnA), AchievementCounter.Trades).ConfigureAwait(true)).Should().Be(1U);
         (await achievements.CountAsync(f.CharacterId(ConnB), AchievementCounter.Trades).ConfigureAwait(true)).Should().Be(1U);
     }
@@ -97,7 +97,7 @@ public sealed class PlayerTradeWorldTests
         f.Step(1);
         f.LastStatus(ConnB).Phase.Should().Be(PlayerTradePhase.Closed);
         f.LastStatus(ConnB).Result.Should().Be(PlayerTradeResult.TooFar);
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.World.TradeTable.Count.Should().Be(0);
 
         // Swap: both confirm in the tick they step apart; the swap re-checks the distance and moves nothing.
         f.Step(60 * TickRate);
@@ -131,7 +131,7 @@ public sealed class PlayerTradeWorldTests
 
         (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.Busy);
 
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.World.TradeTable.Count.Should().Be(0);
         notices.Offers.Should().BeEmpty();
         f.Sink.PlayerTradeInvites.Should().BeEmpty();
     }
@@ -150,7 +150,7 @@ public sealed class PlayerTradeWorldTests
         offer.ConnectionId.Should().Be(ConnB, "the invited player gets the line");
         offer.Kind.Should().Be(Carbon.Contracts.Social.SystemNoticeKind.TradeInvite);
         offer.Args.Should().Equal(["Alice"]);
-        offer.Lifetime.Should().Be(TimeSpan.FromSeconds(PlayerTradeService.RequestTimeoutSeconds));
+        offer.Lifetime.Should().Be(TimeSpan.FromSeconds(PlayerTradeTable.RequestTimeoutSeconds));
         notices.OfferedUnderWorldLock.Should().BeFalse("chat lines leave the world after the tick releases its lock");
 
         // Clicking Accept on the chat line answers the request like the notice above the minimap.
@@ -208,9 +208,9 @@ public sealed class PlayerTradeWorldTests
         (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.None);
         f.Sink.PlayerTradeInvites.Should().ContainSingle(i => i.ConnectionId == ConnB).Which.Invite.RequesterName.Should().Be("Alice");
         f.Step((20 * TickRate) - 2);
-        f.World.PlayerTrades.SessionCount.Should().Be(1);
+        f.World.TradeTable.Count.Should().Be(1);
         f.Step(2);
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.World.TradeTable.Count.Should().Be(0);
         f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.TimedOut);
         f.LastStatus(ConnB).Result.Should().Be(PlayerTradeResult.TimedOut, "the invited player's notice goes away too");
         (await f.RespondAsync(ConnB, accept: true).ConfigureAwait(true)).Should().Be(PlayerTradeResult.NotFound);
@@ -308,7 +308,7 @@ public sealed class PlayerTradeWorldTests
 
         bob.IsLingering.Should().BeTrue();
         f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.Disconnected);
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.World.TradeTable.Count.Should().Be(0);
         f.Step(6 * 30);
         (await f.RunTradeAsync(f.World.PlayerTrade.SubmitTradeRequestAsync(ConnA, bobNetworkId)).ConfigureAwait(true))
             .Should().Be(PlayerTradeResult.Busy);
@@ -331,7 +331,7 @@ public sealed class PlayerTradeWorldTests
         f.Step(1);
 
         f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.Disconnected);
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.World.TradeTable.Count.Should().Be(0);
         f.Count(ConnA, f.Log).Should().Be(10);
         f.Player(ConnA).Wallet.Gold.Should().Be(90);
         (await f.CommandAsync(ConnA, id, PlayerTradeAction.Confirm).ConfigureAwait(true)).Should().Be(PlayerTradeResult.NotFound);
@@ -405,7 +405,7 @@ public sealed class PlayerTradeWorldTests
         f.Bag(ConnB).Should().Equal(bagB, "the logs went back to B");
         f.Player(ConnA).Wallet.Gold.Should().Be(300, "A's spent gold was refunded");
         f.Player(ConnB).Wallet.Gold.Should().Be(200, "B's spent gold was refunded");
-        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.World.TradeTable.Count.Should().Be(0);
     }
 
     [Fact]
@@ -496,7 +496,7 @@ public sealed class PlayerTradeWorldTests
 
             completed += f.Sink.PlayerTradeStatuses.Count(s => s.ConnectionId == ConnA && s.Status.Result == PlayerTradeResult.Completed);
             f.Sink.PlayerTradeStatuses.Clear();
-            f.World.PlayerTrades.SessionCount.Should().Be(0);
+            f.World.TradeTable.Count.Should().Be(0);
             f.ItemTotals().Should().Equal(totals, $"no item is created or destroyed (seed {seed}, round {round})");
             (f.Player(ConnA).Wallet.Gold + f.Player(ConnB).Wallet.Gold).Should().Be(gold, $"no gold is created or destroyed (seed {seed}, round {round})");
             f.InstanceIdsAreUnique().Should().BeTrue();
@@ -708,10 +708,10 @@ public sealed class PlayerTradeWorldTests
             this.Sink.PlayerTradeStatuses.Last(s => s.ConnectionId == conn).Status;
 
         public uint SessionId(ulong conn) =>
-            this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Id : 0U;
+            this.World.TradeTable.TryGet(conn, out ActivePlayerTrade? session) ? session.Id : 0U;
 
         public uint Revision(ulong conn) =>
-            this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Revision : 0U;
+            this.World.TradeTable.TryGet(conn, out ActivePlayerTrade? session) ? session.Agreement.Revision : 0U;
 
         public ItemSlot[] Bag(ulong conn) => this.Player(conn).Inventory.Slots[..PlayerInventoryLayout.BagLimit].ToArray();
 

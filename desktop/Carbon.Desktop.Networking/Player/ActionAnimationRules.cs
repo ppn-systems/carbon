@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Networking.Player;
 
-/// <summary>Chooses the local action animation and its length for an item swing or a skill cast.</summary>
+/// <summary>Chooses the action animation for an item swing, an act or a skill cast.</summary>
 internal static class ActionAnimationRules
 {
     /// <summary>
@@ -18,16 +19,6 @@ internal static class ActionAnimationRules
         if (archetype is null)
         {
             return ActionAnimationKind.Punch;
-        }
-
-        if (archetype.Category == ItemCategory.Placeable)
-        {
-            return ActionAnimationKind.PlaceStructure;
-        }
-
-        if (archetype.Category == ItemCategory.Consumable)
-        {
-            return ActionAnimationKind.ConsumeItem;
         }
 
         if (archetype.Category == ItemCategory.Tool)
@@ -47,6 +38,10 @@ internal static class ActionAnimationRules
         return archetype.Category == ItemCategory.Weapon ? ActionAnimationKind.SwordSlash : ActionAnimationKind.Punch;
     }
 
+    /// <summary>Gets the animation of an act (ADR-135): a swing is that of <paramref name="held"/>.</summary>
+    internal static ActionAnimationKind KindOf(PlayerAct act, ItemArchetype? held) =>
+        act == PlayerAct.Swing ? ResolveActionKind(held) : ActAnimations.KindOf(act);
+
     /// <summary>Gets the action animation a skill plays.</summary>
     internal static ActionAnimationKind MapSkillAnimKind(SkillAnimationArchetype anim) => anim switch
     {
@@ -62,14 +57,4 @@ internal static class ActionAnimationRules
         SkillAnimationArchetype.BowString or SkillAnimationArchetype.AxeCleaver or SkillAnimationArchetype.PickaxeStrike or
         SkillAnimationArchetype.SelfAura or _ => ActionAnimationKind.SelfAura,
     };
-
-    /// <summary>
-    /// Gets the local action length: a hero attack lasts its <see cref="HeroAttackTiming"/> (the clip and the server's
-    /// damage tick line up, <c>docs/art/combat-animation.md</c> §3.1); skills and other actions keep fixed lengths.
-    /// </summary>
-    internal static float ResolveActionDuration(ActionAnimationKind kind, byte comboStep)
-    {
-        HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, comboStep));
-        return timing.Total > 0f ? timing.Total : ActionDurations.Seconds(kind);
-    }
 }

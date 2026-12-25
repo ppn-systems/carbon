@@ -38,17 +38,37 @@ public sealed class ChatEvidenceLog : IChatEvidence
     /// <summary>Gets the number of players who left and whose lines are still kept.</summary>
     internal int DepartedCount => _departed.Count;
 
-    /// <summary>Starts keeping the lines of a character; one back within <see cref="Retention"/> keeps the earlier ones.</summary>
+    /// <summary>
+    /// Starts keeping the lines of a character. One back within <see cref="Retention"/>, or still held by an older
+    /// connection, keeps the earlier ones.
+    /// </summary>
     public void Entered(ulong connectionId, Guid characterId, string characterName)
     {
         ArgumentException.ThrowIfNullOrEmpty(characterName);
         this.Sweep(force: true);
-        RecentChatLines lines = _departed.TryRemove(characterName, out Departed? gone) && gone.Speaker.CharacterId == characterId
-            ? gone.Speaker.Lines
-            : new RecentChatLines();
+        RecentChatLines lines = this.TakeOver(connectionId, characterId, characterName);
         Speaker speaker = new(connectionId, characterId, this.AccountOfConnection?.Invoke(connectionId) ?? Guid.Empty, characterName, lines);
         _byConnection[connectionId] = speaker;
         _byName[characterName] = speaker;
+    }
+
+    // Whoever held the lines so far never goes to those who left: the lines live on with the new connection.
+    private RecentChatLines TakeOver(ulong connectionId, Guid characterId, string characterName)
+    {
+        if (_byName.TryGetValue(characterName, out Speaker? holder) && holder.CharacterId == characterId)
+        {
+            if (holder.ConnectionId != connectionId)
+            {
+                _ = _byConnection.TryRemove(holder.ConnectionId, out _);
+            }
+
+            _ = _departed.TryRemove(characterName, out _);
+            return holder.Lines;
+        }
+
+        return _departed.TryRemove(characterName, out Departed? gone) && gone.Speaker.CharacterId == characterId
+            ? gone.Speaker.Lines
+            : new RecentChatLines();
     }
 
     /// <summary>Starts the retention of a player who left.</summary>

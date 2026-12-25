@@ -118,7 +118,7 @@ public sealed class KillLootWorldTests
                 world.LeaveWorld(slayerConn).Should().BeTrue();
                 pickupConn = 801UL;
                 int beforeReentry = sink.Spawns.Count;
-                EnterWorldOutcome reentered = world.TryEnterWorld(pickupConn, slayer with { PositionX = goldPile.PositionX + 40f, PositionY = goldPile.PositionY });
+                EnterWorldOutcome reentered = world.TryEnterWorld(pickupConn, world.Newest(slayer) with { PositionX = goldPile.PositionX + 40f, PositionY = goldPile.PositionY });
                 reentered.Status.Should().Be(OpStatus.Ok);
                 reentered.PlayerNetworkId.Should().NotBe(entered.PlayerNetworkId, "a reconnect gets a new entity");
                 world.StepFixedTick();

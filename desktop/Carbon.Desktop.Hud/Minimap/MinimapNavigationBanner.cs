@@ -49,10 +49,10 @@ internal sealed class MinimapNavigationBanner
         NineSliceUiSkin skin,
         int viewportWidth,
         bool showMinimap,
-        ExploredMapArchive archive,
+        WayMarker way,
         float minTop = 0f)
     {
-        if (archive.TryGetActiveTarget(out MapNavigationTarget activeTarget))
+        if (way.TryGetTarget(out MapNavigationTarget activeTarget))
         {
             RectangleF banner = GetRect(viewportWidth, showMinimap, minTop);
             HudPlate.Draw(spriteBatch, skin, in banner, edge: MapPinGlyphs.GetPinColor(activeTarget.Icon));
@@ -63,14 +63,14 @@ internal sealed class MinimapNavigationBanner
     public static void DrawGeometry(
         GeometryBatch batch,
         IWorldTerrainView world,
-        ExploredMapArchive archive,
+        WayMarker way,
         int viewportWidth,
         bool showMinimap,
         float animTime,
         Vector2? playerCanvasPos,
         float minTop = 0f)
     {
-        if (!archive.TryGetActiveTarget(out MapNavigationTarget target))
+        if (!way.TryGetTarget(out MapNavigationTarget target))
         {
             return;
         }
@@ -103,12 +103,12 @@ internal sealed class MinimapNavigationBanner
         SpriteBatch spriteBatch,
         GameFontSet fonts,
         IWorldTerrainView world,
-        ExploredMapArchive archive,
+        WayMarker way,
         int viewportWidth,
         bool showMinimap,
         float minTop = 0f)
     {
-        if (!archive.TryGetActiveTarget(out MapNavigationTarget target))
+        if (!way.TryGetTarget(out MapNavigationTarget target))
         {
             return;
         }

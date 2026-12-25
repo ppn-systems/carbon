@@ -136,7 +136,7 @@ internal sealed class CharacterPersistenceService
     {
         ArgumentNullException.ThrowIfNull(character);
         CharacterProgressionState progression = new();
-        if (!CharacterProgressionBinaryCodec.TryDeserializeInto(character.ProgressionBlob ?? [], progression))
+        if (!CharacterProgressionBinaryCodec.TryDeserializeInto(character.ProgressionBlob, progression))
         {
             progression.Clear();
         }
@@ -397,7 +397,10 @@ internal sealed class CharacterPersistenceService
     /// <summary>Gets whether the character's saves are held.</summary>
     public bool IsHeld(Guid characterId) => _held.Contains(characterId);
 
-    /// <summary>Rewrites the record waiting to be saved for a player who has left.</summary>
+    /// <summary>
+    /// Rewrites the record waiting to be saved for a player who has left. The result is a later state of the character
+    /// and gets a later time, so a copy read before it is known as older.
+    /// </summary>
     public bool TryPatchPending(Guid characterId, Func<CharacterRecord, CharacterRecord> patch)
     {
         ArgumentNullException.ThrowIfNull(patch);
@@ -406,7 +409,7 @@ internal sealed class CharacterPersistenceService
             return false;
         }
 
-        _dirty[characterId] = patch(record);
+        _dirty[characterId] = patch(record) with { UpdatedAtUtc = _writes.Stamp(_time.GetUtcNow()) };
         return true;
     }
 

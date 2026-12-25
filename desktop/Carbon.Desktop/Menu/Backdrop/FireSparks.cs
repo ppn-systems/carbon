@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -18,10 +19,10 @@ internal sealed class FireSparks : IScenePart
         ArgumentNullException.ThrowIfNull(layout);
         for (int i = 0; i < Sparks; i++)
         {
-            float speed = 0.3f + (SceneHash.Value(i, 111) * 0.35f);
-            float age = ((moment.Time * speed) + SceneHash.Value(i, 112)) % 1f;
-            int x = layout.FireX + SceneHash.Range(i, 113, -4, 4) + (int)MathF.Round(MathF.Sin((age * 8f) + i) * 3f * age);
-            int y = layout.Ground - 12 - (int)(age * (22f + (SceneHash.Value(i, 114) * 26f)));
+            float speed = 0.3f + (CellHash.Value(i, 111) * 0.35f);
+            float age = ((moment.Time * speed) + CellHash.Value(i, 112)) % 1f;
+            int x = layout.FireX + CellHash.Range(i, 113, -4, 4) + (int)MathF.Round(MathF.Sin((age * 8f) + i) * 3f * age);
+            int y = layout.Ground - 12 - (int)(age * (22f + (CellHash.Value(i, 114) * 26f)));
             ColorRgba color = (age < 0.4f ? s_hot : s_cooling).WithAlphaFactor(1f - age);
             canvas.Dot(x, y, color);
         }
