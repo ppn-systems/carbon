@@ -54,7 +54,7 @@ internal sealed class ChatQuietLines
         for (int distance = 0; distance < reach && count < MaxShown; distance++)
         {
             ChatRow row = _log.Rows[_log.Rows.Count - 1 - distance];
-            float alpha = _state.LineAlpha(row.Line);
+            float alpha = _state.Box.LineAlpha(row.Line);
             if (alpha > 0f && (distance < MaxRows || row.Line.HasOpenOffer))
             {
                 _distances[count] = distance;
