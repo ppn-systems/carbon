@@ -462,8 +462,10 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note($"spin {receipt.Status}", receipt);
             }
 
-            this.Sink.Note("spin direct", town.LuckyWheel.TrySpinLuckyWheel(Hero, teller, 1));
-            Step(2);
+            ValueTask<LuckyWheelSpinReceipt> last = town.SubmitLuckyWheelSpinAsync(Hero, teller, 1);
+            Step(1);
+            this.Sink.Note("spin direct", await last.ConfigureAwait(true));
+            Step(1);
 
             // Seasons: the calendar's event, the keeper's exchange, the switch and a firework.
             Step(31);

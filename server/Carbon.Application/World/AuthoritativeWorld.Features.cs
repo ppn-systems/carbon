@@ -15,7 +15,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
-using Carbon.AI.Navigation;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Admin;
@@ -40,7 +39,6 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
@@ -51,7 +49,6 @@ using Carbon.Application.World.War;
 using Carbon.Application.World.Weather;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.WorldChat;
-using Carbon.Combat.Attacks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -60,21 +57,13 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Building;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
-using Carbon.Physics.Obstacles;
-using Carbon.Physics.Shapes;
-using Carbon.Progression.Characters;
-using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World;
 
@@ -722,13 +711,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
 
-    // Codex (its boss achievements with it) and the contracts that name the event boss's kind (ADR-102).
-    private void CountBossKindLocked(PlayerState state, ushort archetype)
-    {
-        _codex.RecordMonsterKillLocked(state, archetype);
-        _worldBounties.OnMonsterKilledLocked(state, archetype);
-    }
-
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
     /// <summary>Gets the auction house terms of the active economy.</summary>
@@ -745,9 +727,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _auction.Commits.CompleteAsync(ticket, committed);
 
-    private bool IsPerishableFoodLocked(uint itemId) =>
-        _needs.TryGetFoodCode(itemId, out string code) && _needs.Food.TryGetIndex(code, out int index) && _needs.Food.Get(index).IsPerishable;
-
     // Mail (ADR-110): the rules live in MailWorldService.
 
     /// <summary>Gets the mail terms of the active economy.</summary>
@@ -763,9 +742,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _mail.Commits.CompleteAsync(ticket, committed);
-
-    private bool IsNearMailboxLocked(Vector2 position) => StationReach.IsNearStructure(
-        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).WholeTiles);
 
     // The guild vault (ADR-085): the rules live in GuildVaultWorldService.
 
@@ -816,146 +792,6 @@ public sealed partial class AuthoritativeWorld :
         _fastTravel.Dispatch();
         this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
-    }
-
-    // The engine's seams into the world, invoked inside the locked simulation tick.
-
-    /// <summary>
-    /// Server <see cref="IAttackEffects"/>: hits use the authoritative player damage path (mitigation, death,
-    /// <c>CombatHit</c>), projectiles are replicated server projectiles. Invoked inside the locked simulation tick.
-    /// </summary>
-    private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
-    {
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
-            this.Reaches(world, attacker, victim, origin) && owner._damage.ApplyMonsterHit(attacker, victim, damage);
-
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
-            owner._damage.LaunchMonsterProjectile(in request);
-
-        // Walls stop a blow as they stop a player's: nothing is hit through a closed house.
-        private bool Reaches(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin)
-        {
-            EntityRegistry entities = world.Entities;
-            if (!entities.HasTransform(victim))
-            {
-                return false;
-            }
-
-            uint mask = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Mask : uint.MaxValue;
-            ITileWalkabilityGrid? land = TerrainMask.IsWaterBound(mask) ? owner._chunkWorld.NavGrid : null;
-            ITileWalkabilityGrid? water = land?.ForTerrainMask(mask);
-
-            // An aim point the attacker cannot see, or one led into a wall, would hide everybody on the attacker's side
-            // of it: the blow then comes from the attacker.
-            if (entities.HasTransform(attacker))
-            {
-                Vector2 from = entities.GetTransform(attacker).Position;
-                if (origin != from && (!this.Sees(water, land, from, origin) || (water is null && IsInsideSolid(world, origin))))
-                {
-                    origin = from;
-                }
-            }
-
-            return this.Sees(water, land, origin, entities.GetTransform(victim).Position);
-        }
-
-        // Deep water is solid to the terrain raycast, so a water creature reads the grids, as it does for its sight.
-        private bool Sees(ITileWalkabilityGrid? water, ITileWalkabilityGrid? land, Vector2 from, Vector2 to) =>
-            water is not null
-                ? WaterSight.IsClear(water, land!, from, to, owner.TileSize)
-                : owner._combat.HasLineOfSight(from, to);
-
-        // The sight rule stops short of its end, so a point just inside a wall still looks seen.
-        private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
-        {
-            Ray2D probe = new(point, Vector2.UnitX, 0.01f);
-            return world.Raycast(in probe, out _);
-        }
-    }
-
-    private sealed class ProjectileHits(AuthoritativeWorld owner) : IProjectileHitHandler
-    {
-        public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection) =>
-            owner._projectileImpacts.OnMonsterHit(in projectile, monster, segmentStart, shotDirection);
-
-        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist) =>
-            owner._projectileImpacts.TryHitOpponent(in projectile, segmentStart, segmentEnd, out duelist);
-
-        public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) =>
-            owner._projectileImpacts.TryHitPlayer(in projectile, segmentStart, segmentEnd);
-    }
-
-    // Handed to a service that is built before the one that answers.
-    private void QueueLootSpawnRefreshLocked(ulong lootNetId) => _replication.QueueSpawnRefresh(lootNetId);
-
-    private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
-
-    private void ReplicateFurnaceLitLocked(int tileX, int tileY) => _building.ReplicateFurnaceLit(tileX, tileY);
-
-    private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
-        _mapSources.RollCryptChestMapLocked(tileX, tileY, filledAtUnixMs);
-
-    private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
-
-    /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
-    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
-    {
-        public void MarkDirty(PlayerState state, bool inventoryChanged) => owner._changes.MarkDirty(state, inventoryChanged);
-
-        public void MarkExchanged(PlayerState state) => owner._persistence.MarkExchanged(state.SourceCharacter.Id);
-
-        public void Wake(PlayerState state) => owner._survival.WakeLocked(state);
-
-        public void EndProtection(PlayerState state) => owner._protection.EndLocked(state);
-
-        public bool IsAboard(PlayerState state) => owner._boats.IsAboardLocked(state);
-
-        public bool IsRiding(PlayerState state) => owner._mounts.IsRidingLocked(state);
-
-        public float FireworkCooldownSeconds => owner._tables.Economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
-
-        public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner._survival.TryBeginEatingActiveSlotLocked(state, in activeSlot);
-
-        public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
-            owner._building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
-
-        public bool TryRequestHomeRecall(PlayerState state) => owner._fastTravel.QueueHomeRecallLocked(state);
-
-        public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
-
-        public bool TryResetAttributesFromConsumable(PlayerState state)
-        {
-            if (owner._progressionService.TryResetAttributes(state, out _) != Carbon.Contracts.Common.OpStatus.Ok)
-            {
-                return false;
-            }
-
-            if (owner._simulation.Entities.HasTransform(state.Entity))
-            {
-                Vector2 pos = owner._simulation.Entities.GetTransform(state.Entity).Position;
-                owner._updates.StageEquipment(state, pos);
-                owner._combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
-            }
-
-            return true;
-        }
-
-        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner._petTaming.TryUseTreatLocked(state, itemId);
-
-        public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner._mapUse.TryUseLocked(state, itemId);
-
-        public bool IsTreasureMapOutOfPlace(uint itemId) => owner._mapUse.IsOutOfPlace(itemId);
-
-        public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
-
-        public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
-            owner._bouts.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
-
-        public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec) =>
-            owner._skillStatuses.ApplySelf(state, skill, in spec);
-
-        public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets) =>
-            owner._skillStatuses.ApplyToMonsters(state, skill, in spec, targets);
     }
 
     // Pets.

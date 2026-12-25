@@ -53,15 +53,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
-            _clock.BeginDraining();
-            try
-            {
-                _commandExecutor.Drain(_commands);
-            }
-            finally
-            {
-                _clock.EndDraining();
-            }
+            _commandExecutor.Drain(_commands);
 
             _trade.DrainLocked();
             if ((_clock.CurrentTick % this.TickRate) == 0UL)
@@ -142,7 +134,7 @@ public sealed partial class AuthoritativeWorld
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();
 
-            _projectiles.Step();
+            _projectiles.Step(_projectileImpacts);
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
