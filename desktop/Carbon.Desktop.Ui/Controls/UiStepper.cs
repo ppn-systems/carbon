@@ -100,12 +100,12 @@ internal sealed class UiStepper
     {
         bool hasMax = !maxLabel.IsEmpty;
         RectangleF at = ValueRect(in bounds, hasMax);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch, font, value, in at, at.Width, UiPalette.TextPrimary.WithAlphaFactor(alpha), UiPalette.TextOutline.WithAlphaFactor(alpha), UiMetrics.BodyScale);
         if (hasMax)
         {
             RectangleF max = MaxRect(in bounds);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, maxLabel, in max, max.Width, UiPalette.TextPrimary.WithAlphaFactor(alpha), UiPalette.TextOutline.WithAlphaFactor(alpha), UiMetrics.CaptionScale);
         }
     }

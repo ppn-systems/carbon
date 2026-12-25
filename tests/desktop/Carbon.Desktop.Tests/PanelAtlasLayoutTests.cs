@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
@@ -19,10 +20,10 @@ public sealed class PanelAtlasLayoutTests
 
         PanelAtlasLayout atlas = PanelAtlasLayout.Pack([a, b]);
 
-        foreach (PanelImage image in new[] { a, b })
+        foreach ((PanelImage image, (RectangleF body, RectangleF frame)) in new[] { a, b }.Zip(atlas.Places))
         {
-            AssertCopied(atlas, image.BodySource, image.Body, image.Width, image.Height);
-            AssertCopied(atlas, image.FrameSource, image.Frame, image.Width, image.Height);
+            AssertCopied(atlas, body, image.Body, image.Width, image.Height);
+            AssertCopied(atlas, frame, image.Frame, image.Width, image.Height);
         }
     }
 
@@ -34,7 +35,7 @@ public sealed class PanelAtlasLayoutTests
 
         PanelAtlasLayout atlas = PanelAtlasLayout.Pack([a, b]);
 
-        RectangleF r = a.FrameSource;
+        RectangleF r = atlas.Places[0].Frame;
         Pixel(atlas, (int)r.X - 1, (int)r.Y).Should().Be(Src(a.Frame, a.Width, 0, 0), "the left gutter repeats column 0");
         Pixel(atlas, (int)r.Right, (int)r.Bottom - 1).Should().Be(Src(a.Frame, a.Width, a.Width - 1, a.Height - 1), "the right gutter repeats the last column");
         Pixel(atlas, (int)r.X, (int)r.Y - 1).Should().Be(Src(a.Frame, a.Width, 0, 0), "the top gutter repeats row 0");
@@ -48,9 +49,10 @@ public sealed class PanelAtlasLayoutTests
         PanelImage b = Image(6, 4, seed: 4);
         PanelImage c = Image(10, 2, seed: 5);
 
-        _ = PanelAtlasLayout.Pack([a, b, c]);
+        PanelAtlasLayout atlas = PanelAtlasLayout.Pack([a, b, c]);
 
-        RectangleF[] rects = [a.BodySource, a.FrameSource, b.BodySource, b.FrameSource, c.BodySource, c.FrameSource];
+        RectangleF[] rects = [.. atlas.Places.SelectMany(static place => new[] { place.Body, place.Frame })];
+        rects.Should().HaveCount(6);
         for (int i = 0; i < rects.Length; i++)
         {
             for (int j = i + 1; j < rects.Length; j++)
@@ -97,6 +99,6 @@ public sealed class PanelAtlasLayoutTests
             frame[i] = (byte)((i * 17) + (seed * 3) + 1);
         }
 
-        return new PanelImage(w, h, body, frame, HasFile: true);
+        return new PanelImage(w, h, body, frame);
     }
 }

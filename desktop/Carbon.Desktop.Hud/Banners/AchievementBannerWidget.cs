@@ -89,8 +89,8 @@ internal sealed class AchievementBannerWidget
         byte alpha = this.Alpha(255f);
         RectangleF box = this.Box(font, viewportWidth);
         ColorRgba outline = WithAlpha(UiPalette.TextOutline, alpha);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("hud.achievement_earned"), new RectangleF(box.X, box.Y + 4f, box.Width, 20f), WithAlpha(UiPalette.TextMuted, alpha), outline, 0.95f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Name(), new RectangleF(box.X, box.Y + 26f, box.Width, 28f), WithAlpha(UiPalette.TextWarm, alpha), outline, NameScale);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("hud.achievement_earned"), new RectangleF(box.X, box.Y + 4f, box.Width, 20f), WithAlpha(UiPalette.TextMuted, alpha), outline, 0.95f);
+        UiText.DrawCenteredText(spriteBatch, font, this.Name(), new RectangleF(box.X, box.Y + 26f, box.Width, 28f), WithAlpha(UiPalette.TextWarm, alpha), outline, NameScale);
     }
 
     private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);

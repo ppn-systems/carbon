@@ -110,18 +110,18 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         {
             Card card = _cards[i];
             float titleWidth = fit.More > 0 && fit.NotePin == i ? width - HudColumnMoreNote.Room : width;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), titleWidth, card.Ready ? HudCardColors.Good : HudCardColors.Brass, outline, TextScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), titleWidth, card.Ready ? HudCardColors.Good : HudCardColors.Brass, outline, TextScale);
             if (fit.Pin(i) == HudPinShape.Title)
             {
                 y += TitleHeight;
                 continue;
             }
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Meta, new Vector2(x, y + LineHeight), width, UiPalette.TextMuted, outline, TextScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, card.Meta, new Vector2(x, y + LineHeight), width, UiPalette.TextMuted, outline, TextScale);
             for (int k = 0; k < card.IngredientCount; k++)
             {
                 Vector2 at = new(x + ((k & 1) * column), y + ((2 + (k / 2)) * LineHeight));
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Ingredients[k], at, column - 4f, card.Met[k] ? UiPalette.SuccessText : UiPalette.TextPrimary, outline, TextScale);
+                UiText.DrawTruncatedOutlinedString(spriteBatch, font, card.Ingredients[k], at, column - 4f, card.Met[k] ? UiPalette.SuccessText : UiPalette.TextPrimary, outline, TextScale);
             }
 
             y += HeightOf(card);
