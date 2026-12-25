@@ -282,11 +282,11 @@ public sealed class HomeStructureTests
         public OpStatus Open(ulong connectionId, int x, int y) => this.World.Furnaces.OpenLocked(connectionId, x, y, open: true);
 
         public OpStatus Put(ulong connectionId, int x, int y, ushort quantity) =>
-            this.World.Furnaces.TransferLocked(
+            this.World.Furnaces.Hand.TransferLocked(
                 connectionId, x, y, FurnaceSlot.Input, take: false, OreSlot, quantity, (ushort)this.Economy.Items.ResolveId("copper_ore"));
 
         public OpStatus Take(ulong connectionId, int x, int y) =>
-            this.World.Furnaces.TransferLocked(
+            this.World.Furnaces.Hand.TransferLocked(
                 connectionId, x, y, FurnaceSlot.Input, take: true, 0, 0, (ushort)this.Economy.Items.ResolveId("copper_ore"));
 
         public FurnaceState Furnace(int x, int y)
