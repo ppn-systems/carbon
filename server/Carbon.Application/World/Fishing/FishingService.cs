@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Quests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,6 +22,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Actions;
 

@@ -14,12 +14,12 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Codex;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Streaming;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.Fishing;
 
 namespace Carbon.Application.World.Inventory;
