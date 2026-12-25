@@ -27,7 +27,6 @@ public sealed class ItemArtShapeTests
         "gold_ore iron_ore",
         "hound_fang wolf_fang",
         "hydra_fang matriarch_gland",
-        "iron_rod wood_rod",
         "mothwing_pendant stormeye_pendant",
         "pharaoh_ankh tempest_plume",
         "pumpkin_soup tomato_soup",

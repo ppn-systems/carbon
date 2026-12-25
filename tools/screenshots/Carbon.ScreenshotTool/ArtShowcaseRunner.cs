@@ -321,6 +321,8 @@ internal static class ArtShowcaseRunner
             FireWeatherSheet.Render(window, geom, sprites, font, ortho, Path.Combine(outputDir, "fire_weather.bmp"));
             FlightSheet.Render(window, geom, ortho, outputDir);
             MountsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
+            BoatsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
+            FishingFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             VillagerSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);

@@ -19,4 +19,7 @@ internal enum HeldRestStyle : byte
 
     /// <summary>At the side, nearly upright.</summary>
     Bow,
+
+    /// <summary>Over the shoulder, tip up and behind.</summary>
+    Rod,
 }

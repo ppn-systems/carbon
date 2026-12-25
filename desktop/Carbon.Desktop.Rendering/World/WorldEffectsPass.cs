@@ -48,7 +48,6 @@ internal sealed class WorldEffectsPass
         float frameDt,
         float animTime,
         float petalDrift,
-        bool stillFigures,
         bool steadyFlames,
         float minX,
         float minY,
@@ -71,8 +70,7 @@ internal sealed class WorldEffectsPass
         feedback.DrawDebrisParticles(batch);
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
-        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, stillFigures || quality == GraphicsQuality.Low, steadyFlames);
-        FishingLineRenderer.Draw(batch, world.LocalFishing, playerPos, tileSize, animTime);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, this.ReduceMotion || quality == GraphicsQuality.Low, steadyFlames);
     }
 
     private void DrawBiomeParticles(
