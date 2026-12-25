@@ -177,7 +177,7 @@ public sealed class PriceLineFitTests : IDisposable
             {
                 AttributeCostConfig curve = config.GetAttributeCost(attribute);
                 uint steps = curve.IsCapped ? curve.MaxSteps - 1U : 1_000U;
-                string price = Format("character.tn_cost", "tn", PowerNumberFormatter.FormatExact(curve.ComputeBatchCost(steps, 1)));
+                string price = Format("character.tn_cost", "tn", NumberText.English.Quantity(curve.ComputeBatchCost(steps, 1)));
                 float priceWidth = font.MeasureString(price, scale: Small).Width;
 
                 string gain = CharacterStatsPreview.Describe(config.Attributes.Get(attribute)!);
@@ -271,9 +271,9 @@ public sealed class PriceLineFitTests : IDisposable
 
         // Balances are told compactly; the diamond cap is 1,000,000.
         PlayerModalLayout skills = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        string balance = PowerNumberFormatter.FormatCompact(999_990_000_000_000UL);
+        string balance = NumberText.English.Compact(999_990_000_000_000UL);
         yield return (
-            GameText.Format("skill_master.wallet", new TextArg("power", balance), new TextArg("tn", balance), new TextArg("diamonds", PowerNumberFormatter.FormatCompact(1_000_000UL))),
+            GameText.Format("skill_master.wallet", new TextArg("power", balance), new TextArg("tn", balance), new TextArg("diamonds", NumberText.English.Compact(1_000_000UL))),
             SkillMasterModalWidget.StatusWidth(in skills),
             Body);
 
@@ -283,9 +283,9 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (
             GameText.Format(
                 "skill_master.req_line",
-                new TextArg("power", PowerNumberFormatter.FormatCompact(power)),
-                new TextArg("tn", PowerNumberFormatter.FormatCompact(potential)),
-                new TextArg("time", PowerNumberFormatter.FormatDuration(seconds))),
+                new TextArg("power", NumberText.English.Compact(power)),
+                new TextArg("tn", NumberText.English.Compact(potential)),
+                new TextArg("time", DurationTextFormatter.Format(seconds))),
             text.Width,
             Small);
     }

@@ -192,7 +192,7 @@ public sealed class ItemUseRulesTests
     {
         SkillDefinition skill = _world.Skills.Current.GetRequired(SkillCatalog.WhirlwindId);
         _world.Progression.Current!.SkillTraining.TryGetScaled(rank, skill.TrainingTier, out ulong power, out _, out _, out _, out _).Should().BeTrue();
-        return PowerNumberFormatter.FormatExact(power);
+        return NumberText.English.Quantity(power);
     }
 
     private HudNotice? Refusal()
