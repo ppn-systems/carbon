@@ -99,6 +99,7 @@ public sealed class ConstructionPhase3BuildTests
             new ItemSlot(StarterGameCatalog.WoodLog, 40));
         ushort plankRecipeId = FindHandPlankRecipeId(world);
         world.TryCraftRecipe(OwnerConn, plankRecipeId, 1).Should().Be(OpStatus.Ok);
+        world.StepFixedTick();
         ulong potentialOutside = sink.StatsSyncs[^1].Potential;
 
         // Enclose spawn in a Workshop room (walls + workbench).
@@ -115,6 +116,7 @@ public sealed class ConstructionPhase3BuildTests
 
         world.Chunks.Buildings.ForcePlaceStructure(ox + 1, oy, StructureKind.Workbench);
         world.TryCraftRecipe(OwnerConn, plankRecipeId, 1).Should().Be(OpStatus.Ok);
+        world.StepFixedTick();
         ulong potentialInside = sink.StatsSyncs[^1].Potential - potentialOutside;
         potentialInside.Should().BeGreaterThan(potentialOutside, "crafting inside an enclosed Workshop grants +25% bonus Potential");
 
