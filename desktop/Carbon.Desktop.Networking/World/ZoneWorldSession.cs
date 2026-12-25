@@ -20,7 +20,6 @@ using Carbon.Simulation.World;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -314,7 +313,7 @@ internal sealed class ZoneWorldSession : IDisposable
             long plotMark = _farmPlots.Mark();
             bool completed = false;
 
-            await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
+            await foreach (MapChunkDelta packet in tcp.StreamAnsweredAsync<MapChunkDelta>(
                 reqLease.Value,
                 reqOpts,
                 _disposed).ConfigureAwait(false))

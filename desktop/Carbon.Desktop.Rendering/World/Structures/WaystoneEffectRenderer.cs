@@ -1,96 +1,46 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
-/// <summary>
-/// Renders arcane glow and orbiting rune-mote vector overlays plus dynamic <see cref="PointLight"/> illumination
-/// for visible <see cref="StructureKind.Waystone"/> structures.
-/// </summary>
+/// <summary>The sign of a live waystone: a ring of twelve cells that grows out of it and fades. Allocation-free.</summary>
 internal static class WaystoneEffectRenderer
 {
-    private const float WaystoneRadius = 132f;
+    /// <summary>How long one ring takes to grow.</summary>
+    public const float RingSeconds = 2.4f;
 
-    private static readonly ColorRgba s_glowInner = new(96, 224, 255, 125);
-    private static readonly ColorRgba s_glowOuter = new(139, 92, 246, 0);
-    private static readonly ColorRgba s_moteCyan = new(103, 232, 249, 220);
-    private static readonly ColorRgba s_moteViolet = new(192, 132, 252, 210);
-    private static readonly ColorRgba s_lightColor = new(142, 210, 255, 255);
+    private const int Cells = 12;
+    private const float SmallRadius = 8f;
+    private const float LargeRadius = 22f;
 
-    /// <summary>Draws visible waystone arcane rune-motes and appends their point lights.</summary>
-    public static void DrawVisibleWaystones(
-        GeometryBatch batch,
-        ReadOnlySpan<(int Tx, int Ty)> waystones,
-        List<PointLight> lights,
-        float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
-        float animTime,
-        bool collectLights)
+    // The ground is seen from above and a little from the south, so a ring on it is flattened.
+    private const float Flatten = 0.6f;
+
+    private static readonly ColorRgba s_ring = new(0x6F, 0xC8, 0xFF);
+
+    /// <summary>Draws the ring of one waystone.</summary>
+    /// <param name="batch">The batch to draw into.</param>
+    /// <param name="centre">The middle of the ring.</param>
+    /// <param name="cell">The edge of one cell.</param>
+    /// <param name="time">Animation time in seconds.</param>
+    /// <param name="seed">What keeps two waystones from pulsing together.</param>
+    /// <param name="still">Show the first picture.</param>
+    public static void DrawRing(GeometryBatch batch, Vector2 centre, float cell, float time, float seed, bool still)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        ArgumentNullException.ThrowIfNull(lights);
-
-        if (waystones.IsEmpty)
+        float age = still ? 0f : AmbientAnimator.Frac((time / RingSeconds) + seed);
+        float radius = SmallRadius + ((LargeRadius - SmallRadius) * age);
+        ColorRgba color = s_ring.WithAlphaFactor(still ? 0.85f : 1f - (age * age));
+        for (int i = 0; i < Cells; i++)
         {
-            return;
-        }
-
-        int minTx = (int)MathF.Floor(minX / tileSize) - 1;
-        int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 1;
-        int minTy = (int)MathF.Floor(minY / tileSize) - 1;
-        int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 2;
-        int lightMinTx = minTx - 5;
-        int lightMaxTx = maxTx + 5;
-        int lightMinTy = minTy - 5;
-        int lightMaxTy = maxTy + 4;
-        float tileScale = tileSize / 32f;
-
-        for (int i = 0; i < waystones.Length; i++)
-        {
-            (int tx, int ty) = waystones[i];
-            bool inGeom = tx >= minTx && tx <= maxTx && ty >= minTy && ty <= maxTy;
-            bool inLight = collectLights && tx >= lightMinTx && tx <= lightMaxTx && ty >= lightMinTy && ty <= lightMaxTy;
-            if (!inGeom && !inLight)
-            {
-                continue;
-            }
-
-            Vector2 center = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
-            float phase = (tx * 0.91f) + (ty * 1.43f);
-            float pulse = 0.92f + (0.08f * MathF.Sin((animTime * 2.8f) + phase));
-            Vector2 runeCenter = center + new Vector2(0f, -8f * tileScale);
-
-            if (inGeom)
-            {
-                batch.FillRadialGradient(runeCenter, 22f * tileScale * pulse, s_glowInner, s_glowOuter, segments: 16);
-
-                for (int m = 0; m < 4; m++)
-                {
-                    float mt = ((animTime * 0.55f) + (m * 0.25f) + (phase * 0.15f)) % 1.0f;
-                    float angle = (mt * MathF.Tau) + (m * 1.57f) + phase;
-                    float mx = MathF.Cos(angle) * (6.5f + (mt * 3.5f)) * tileScale;
-                    float my = (-2f - (mt * 16f) + (MathF.Sin(angle) * 2.2f)) * tileScale;
-                    ColorRgba baseColor = (m & 1) == 0 ? s_moteCyan : s_moteViolet;
-                    byte alpha = (byte)(baseColor.A * MathF.Sin(mt * MathF.PI));
-                    float r = 1.6f * tileScale;
-                    batch.FillRectangle(new RectangleF(runeCenter.X + mx - r, runeCenter.Y + my - r, r * 2f, r * 2f), baseColor with { A = alpha });
-                }
-            }
-
-            if (inLight)
-            {
-                lights.Add(new PointLight(runeCenter, WaystoneRadius * pulse, s_lightColor, 0.80f * pulse));
-            }
+            (float sin, float cos) = MathF.SinCos(i * (MathF.Tau / Cells));
+            Vector2 at = WildPixels.Snap(centre + new Vector2(cos * radius, sin * radius * Flatten) - new Vector2(cell * 0.5f), cell);
+            batch.FillRectangle(new RectangleF(at.X, at.Y, cell, cell), color);
         }
     }
 }

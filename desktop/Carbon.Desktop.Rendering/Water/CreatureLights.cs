@@ -16,7 +16,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Rendering.Water;
 
 /// <summary>
-/// The lights creatures carry on their own bodies (the <c>lights</c> of a monster's art file): collected for those in
+/// The lights creatures and villagers carry on their own bodies (the <c>lights</c> of their art file): collected for those in
 /// view, placed like their shapes (scaled with the drawn height, mirrored when facing west), breathing slowly and
 /// brighter through a wind-up. They show in the dark only, like every lamp.
 /// </summary>
@@ -48,9 +48,14 @@ internal static class CreatureLights
         for (int i = 0; i < others.Count && added < MaxLights; i++)
         {
             RemoteEntityView creature = others[i];
-            if (creature.Kind != EntityKind.Monster ||
-                !art.TryGetMonster(creature.ArchetypeId, out CompiledVectorRig? rig) ||
-                rig.Lights.Length == 0)
+            CompiledVectorRig? rig = null;
+            bool found = creature.Kind switch
+            {
+                EntityKind.Monster => art.TryGetMonster(creature.ArchetypeId, out rig),
+                EntityKind.Npc => art.TryGetNpc(creature.ArchetypeId, out rig),
+                EntityKind.Player or EntityKind.Pet or EntityKind.Projectile or EntityKind.LootDrop or _ => false,
+            };
+            if (!found || rig is null || rig.Lights.Length == 0)
             {
                 continue;
             }

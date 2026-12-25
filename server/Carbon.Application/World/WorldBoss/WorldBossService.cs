@@ -47,6 +47,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.WorldBoss;
 
@@ -56,7 +57,7 @@ namespace Carbon.Application.World.WorldBoss;
 /// pays only through this class, never through the ordinary kill path, and nothing about a turn leaves the server before
 /// its announcement. Call under the world lock, except <see cref="Dispatch"/> and the test seams that take it.
 /// </summary>
-internal sealed class WorldBossService : IEventBoss
+internal sealed class WorldBossService
 {
     private const int BossSpotAttempts = 200;
 
@@ -81,8 +82,7 @@ internal sealed class WorldBossService : IEventBoss
     private readonly StatusEffectService _statusEffects;
     private readonly CharacterProgressionService _progressionService;
     private readonly StructureCatalog _structures;
-    private readonly Func<GameEconomy?> _economy;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
@@ -99,13 +99,13 @@ internal sealed class WorldBossService : IEventBoss
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
     private readonly IPlayerDeeds _deeds;
-    private readonly IPowerRewards _power;
+    private readonly PowerAwardService _power;
     private readonly Func<ISystemNoticeService?> _notices;
-    private readonly ISystemNotices _playerNotices;
+    private readonly WorldChatService _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
-    private readonly INearbyViewers _viewers;
+    private readonly AreaOfInterest _viewers;
     private readonly List<ulong> _viewersScratch = new(64);
     private WorldBossPhase _bossPhase;
     private long _bossTurn = long.MinValue;
@@ -138,8 +138,7 @@ internal sealed class WorldBossService : IEventBoss
         StatusEffectService statusEffects,
         CharacterProgressionService progressionService,
         StructureCatalog structures,
-        Func<GameEconomy?> economy,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         GameplayEntropy entropy,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound,
@@ -156,10 +155,10 @@ internal sealed class WorldBossService : IEventBoss
         ICharacterChanges changes,
         IBagLocks bags,
         IPlayerDeeds deeds,
-        IPowerRewards power,
+        PowerAwardService power,
         Func<ISystemNoticeService?> notices,
-        ISystemNotices playerNotices,
-        INearbyViewers viewers)
+        WorldChatService playerNotices,
+        AreaOfInterest viewers)
     {
         _playerNotices = playerNotices;
         _viewers = viewers;
@@ -173,8 +172,7 @@ internal sealed class WorldBossService : IEventBoss
         _statusEffects = statusEffects;
         _progressionService = progressionService;
         _structures = structures;
-        _economy = economy;
-        _itemRules = itemRules;
+        _tables = tables;
         _entropy = entropy;
         _groundLoot = groundLoot;
         _outbound = outbound;
@@ -252,7 +250,7 @@ internal sealed class WorldBossService : IEventBoss
 
     public void StepLocked()
     {
-        if (_economy()?.WorldBoss is not { } table)
+        if (_tables.Economy?.WorldBoss is not { } table)
         {
             return;
         }
@@ -462,7 +460,7 @@ internal sealed class WorldBossService : IEventBoss
     // search can ask about are built with the world, before its first tick.
     public void PrepareSites()
     {
-        if (_worldKind != WorldKind.Overworld || _economy()?.WorldBoss is not { Settings: { } settings } ||
+        if (_worldKind != WorldKind.Overworld || _tables.Economy?.WorldBoss is not { Settings: { } settings } ||
             _chunkWorld.Generator.Landmarks is not { } landmarks)
         {
             return;
@@ -566,7 +564,7 @@ internal sealed class WorldBossService : IEventBoss
     // From the announcement until the end nothing is built around the spot, so the boss cannot be walled in (ADR-102 D7).
     public bool IsGroundHeldLocked(int tileX, int tileY, StructureKind type, StructureRotation rotation)
     {
-        if (_bossPhase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || _economy()?.WorldBoss is not { } table)
+        if (_bossPhase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || _tables.Economy?.WorldBoss is not { } table)
         {
             return false;
         }
@@ -660,13 +658,9 @@ internal sealed class WorldBossService : IEventBoss
         {
             transform.Position = _bossSpot;
             _simulation.Entities.SetTransform(_bossEntity, transform);
-            if (_simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(_bossEntity, out ThreatTable? threat) && threat is not null)
-            {
-                threat.Clear();
-            }
-
+            EnemyLoss.ForgetAll(_simulation.Entities, _bossEntity);
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(_bossEntity);
-            _simulation.Entities.SetComponent(_bossEntity, brain with { State = AiState.Idle, TargetEntity = default });
+            _simulation.Entities.SetComponent(_bossEntity, brain.GoingHome());
             _simulation.MarkDirty(_bossEntity, EntityDirtyMask.Transform);
         }
     }
@@ -754,7 +748,7 @@ internal sealed class WorldBossService : IEventBoss
 
     public bool TryTakeKilledLocked(ulong monsterNetworkId)
     {
-        if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId) || _economy()?.WorldBoss is not { } table)
+        if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId) || _tables.Economy?.WorldBoss is not { } table)
         {
             return false;
         }
@@ -809,7 +803,7 @@ internal sealed class WorldBossService : IEventBoss
     // out of the offline window, which the Overworld watches.
     private void PayWorldBossClaimsLocked(WorldBossTable table)
     {
-        if (_economy() is not { } economy)
+        if (_tables.Economy is not { } economy)
         {
             return;
         }
@@ -924,9 +918,9 @@ internal sealed class WorldBossService : IEventBoss
             return;
         }
 
-        float durability = _itemRules().Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+        float durability = _tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
         ItemSlot item = new(itemId, (ushort)quantity, Durability: durability);
-        int left = draft.Add(in item, _itemRules().GetMaxStackSize(itemId));
+        int left = draft.Add(in item, _tables.ItemRules.GetMaxStackSize(itemId));
         if (left > 0)
         {
             ItemSlot rest = item with { Quantity = left };

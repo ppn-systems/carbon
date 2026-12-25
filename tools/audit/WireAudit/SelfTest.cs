@@ -104,7 +104,7 @@ internal static class SelfTest
             SimpleNameSyntax name = CSharpSyntaxTree.ParseText("class C { void M() { " + expression + " } }")
                 .GetRoot().DescendantNodes().OfType<SimpleNameSyntax>()
                 .First(static n => n.Identifier.ValueText == "Field");
-            (bool Read, bool Write) got = Program.Analyzer.Classify(name);
+            (bool Read, bool Write) got = FieldAccess.Of(name);
             if (got != (read, write))
             {
                 failures.Add($"`{expression}` is read={got.Read} write={got.Write}, expected read={read} write={write}");
@@ -138,10 +138,5 @@ internal static class SelfTest
         }
     }
 
-    private static string Report((string Path, string Source)[] sources)
-    {
-        Program.Analyzer analyzer = new(null, sources);
-        analyzer.Run();
-        return analyzer.Render();
-    }
+    private static string Report((string Path, string Source)[] sources) => AuditRun.Render(null, sources);
 }

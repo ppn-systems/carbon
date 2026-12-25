@@ -5,7 +5,6 @@ using Carbon.Items.Enchanting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -39,7 +38,7 @@ internal sealed class PlayerDamageService
     private readonly CharacterProgressionService _progression;
     private readonly CombatService _combat;
     private readonly DuelService _duels;
-    private readonly PlayerActionService _actions;
+    private readonly EquipmentWearService _wear;
     private readonly StatusEffectService _statusEffects;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
@@ -60,7 +59,7 @@ internal sealed class PlayerDamageService
         CharacterProgressionService progression,
         CombatService combat,
         DuelService duels,
-        PlayerActionService actions,
+        EquipmentWearService wear,
         StatusEffectService statusEffects,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
@@ -77,7 +76,7 @@ internal sealed class PlayerDamageService
         _progression = progression;
         _combat = combat;
         _duels = duels;
-        _actions = actions;
+        _wear = wear;
         _statusEffects = statusEffects;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
@@ -195,7 +194,7 @@ internal sealed class PlayerDamageService
             _duels.CancelLocked(victim);
             victim.LastCombatDamageTick = _clock.CurrentTick;
             victim.IsStatsDirty = true;
-            _actions.WearArmor(victim, 0.5f);
+            _wear.WearArmor(victim, 0.5f);
             _reactions.Lands(victim);
         }
 
@@ -292,31 +291,10 @@ internal sealed class PlayerDamageService
     public void DropAggro(Entity victimEntity, Vector2 deathPos)
     {
         _simulation.OverlapCircle(deathPos, 480f, _nearbyScratch, out int count, _monsterLayer);
-        EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
 
         for (int i = 0; i < count; i++)
         {
-            Entity mob = _nearbyScratch[i];
-            Entity next = Entity.Null;
-            if (threatStore.TryGet(mob, out ThreatTable? table) && table is not null)
-            {
-                table.Remove(victimEntity);
-                next = table.SelectHighestThreatTarget(_simulation.Entities);
-            }
-
-            if (_simulation.Entities.HasComponent<AiBrainComponent>(mob))
-            {
-                ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(mob);
-                if (brain.TargetEntity == victimEntity)
-                {
-                    brain = brain with
-                    {
-                        State = next.IsValid ? AiState.Chase : AiState.ReturnHome,
-                        TargetEntity = next,
-                        RepathCooldownTicks = 0,
-                    };
-                }
-            }
+            EnemyLoss.Forget(_simulation.Entities, _nearbyScratch[i], victimEntity);
         }
     }
 

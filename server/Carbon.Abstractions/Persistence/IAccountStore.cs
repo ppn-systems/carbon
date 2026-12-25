@@ -2,6 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Security;
 
 namespace Carbon.Abstractions.Persistence;
 
@@ -27,6 +28,14 @@ public interface IAccountStore
     Task<AccountRecord?> FindByIdAsync(System.Guid accountId, CancellationToken ct = default);
 
     /// <summary>
+    /// Finds an account as the database holds it now, past any cache: a sign-in asks at the moment it answers, so that a
+    /// ban, a change of role or a change of password made meanwhile counts (ADR-131).
+    /// </summary>
+    /// <param name="accountId">Account identifier.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<AccountRecord?> FindStoredByIdAsync(System.Guid accountId, CancellationToken ct = default);
+
+    /// <summary>
     /// Inserts a new account record if the normalized username is not already taken.
     /// </summary>
     /// <param name="account">Account to insert.</param>
@@ -45,14 +54,24 @@ public interface IAccountStore
     Task<bool> SetRoleAsync(System.Guid accountId, string roleId, CancellationToken ct = default);
 
     /// <summary>
-    /// Writes a new password hash and salt and deletes every remember-me token of the account in one transaction
-    /// (ADR-127 D4), but only while <paramref name="expectedSalt"/> is still the stored one.
+    /// Writes a new password verifier and deletes every remember-me token of the account in one transaction
+    /// (ADR-127 D4), but only while <paramref name="expected"/> is still the stored one.
     /// </summary>
     /// <returns><see langword="false"/>, having changed nothing, when the account is gone or its password changed meanwhile.</returns>
     Task<bool> TryChangePasswordAsync(
         System.Guid accountId,
-        byte[] expectedSalt,
-        Nalix.Abstractions.Primitives.Bytes32 hash,
-        byte[] salt,
+        PasswordVerifier expected,
+        PasswordVerifier verifier,
+        CancellationToken ct = default);
+
+    /// <summary>
+    /// Replaces the verifier of an unchanged password, leaving the remember-me tokens alone, but only while
+    /// <paramref name="expected"/> is still the stored one (ADR-131).
+    /// </summary>
+    /// <returns><see langword="false"/>, having changed nothing, when the account is gone or its verifier changed meanwhile.</returns>
+    Task<bool> TryRenewPasswordAsync(
+        System.Guid accountId,
+        PasswordVerifier expected,
+        PasswordVerifier renewed,
         CancellationToken ct = default);
 }

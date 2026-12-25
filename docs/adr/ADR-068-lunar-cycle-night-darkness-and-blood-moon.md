@@ -21,7 +21,7 @@ Previously:
   - Widen twilight ambient and color-grading keyframes across `15.8h..21.6h` and `03.8h..08.2h`, and smoothly damp client `Atmosphere` state across frames so neither natural clock progression nor `/time`, `/weather`, `/moon`, or `/event` snaps visually in a single frame.
 - **D3 — Moon-Driven Night Darkness & Darkness-Aware Entity Overlays.**
   - Modulate deep-night ambient light, shadow lift, and radial vignette continuously by effective moon illumination (`FullMoon = 1.0` down to `NewMoon = 0.0`, further dimmed up to 65% by rain/thunder clouds).
-  - Tighten the player's passive night lantern aura (`LanternRadius = 96f`, `LanternIntensity = 0.32f`) so campfires, furnaces, glowing crystals, and lit buildings matter tactically.
+  - Tighten the player's passive night lantern aura (`LanternRadius = 96f`, `LanternIntensity = 0.32f`) so campfires, furnaces, glowing crystals, and lit buildings matter tactically. (amended by prompt 184) The shipped aura is `LanternRadius = 110f`, `LanternIntensity = 0.40f`.
   - In `WorldEntityOverlayRenderer`, shrink passive monster nameplate/HP-bar visibility radius smoothly from `380px` down to `135px` as night darkness peaks, while revealing monsters that are actively attacking, injured, or inside a dynamic `PointLight` pool.
 - **D4 — Blood Moon Event (`NightEventKind.BloodMoon`, Overworld only).**
   - Add `NightEventKind` (`None`, `BloodMoon`) and `NightEventPhase` (`None`, `Warning`, `Active`), driven deterministically per lunar day inside `WorldEnvironmentState` with minimum day (`MinDayNumber`), cooldown (`CooldownDays`), pity (`PityMaxDays`), and higher chance on bright moons (`FullMoon`, gibbous phases).
