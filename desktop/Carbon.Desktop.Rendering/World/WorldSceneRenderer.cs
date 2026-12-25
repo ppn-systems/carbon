@@ -727,7 +727,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
-                        underCanopyShade: this.Quality != GraphicsQuality.Low, propPayload.ScaleY, propPayload.Shine);
+                        underCanopyShade: true, propPayload.ScaleY, propPayload.Shine);
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.FallingProp:

@@ -67,6 +67,23 @@ public sealed class LivingWildsTests : IDisposable
         Enumerable.Range(0, 4000).Count(i => CanopyShade.HasFerns((uint)i * 2654435761u)).Should().BeInRange(1050, 1350, "three trees in ten");
     }
 
+    [Fact]
+    public void The_shade_of_a_crown_has_no_equal_points()
+    {
+        Span<ShadeStrip> strips = stackalloc ShadeStrip[16];
+        for (uint seed = 1; seed < 200; seed++)
+        {
+            CrownShadeShape.Write(seed * 2654435761u, 40, strips);
+
+            ShadeStrip[] edge = strips.ToArray();
+            edge.Should().NotBeEquivalentTo(edge.Select(s => new ShadeStrip(s.Right, s.Left)).ToArray(), o => o.WithStrictOrdering(), "west and east differ");
+            int[] west = [.. edge.Select(s => s.Left)];
+            Enumerable.Range(1, west.Length - 2)
+                .All(i => (west[i] - west[i - 1]) * (west[i + 1] - west[i]) < 0)
+                .Should().BeFalse($"an edge that goes in and out point by point is a star (seed {seed})");
+        }
+    }
+
     [Theory]
     [InlineData(MapPropKind.WillowTree, 3, 3)]
     [InlineData(MapPropKind.SnowPine, 3, 3)]
@@ -332,7 +349,6 @@ public sealed class LivingWildsTests : IDisposable
         List<PointLight> lights = new(64);
         WildsFrame frame = Frame(centre, rich: true);
         _batch.Begin();
-
         wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, MoonPools.Intensity(1f, 0f), steadyLights: false, still: false);
         int ground = this.Quads();
         SkyFrame noon = Above(frame, night: 0f);
@@ -349,7 +365,7 @@ public sealed class LivingWildsTests : IDisposable
     }
 
     [Fact]
-    public void Wilds_OnLow_HoldNoAnimalsShadeOrPools()
+    public void Wilds_OnLow_HoldOnlyTheShadeUnderCrowns()
     {
         (ChunkWorld2D world, Vector2 centre) = Ground(-90, 84);
         Wilds wilds = new();
@@ -361,8 +377,24 @@ public sealed class LivingWildsTests : IDisposable
         SkyFrame noon = Above(frame, night: 0f);
         wilds.DrawAbove(_batch, in noon);
 
-        this.Quads().Should().Be(0);
+        // D10: Low keeps the shade and nothing else of the wilds.
+        int low = this.Quads();
         lights.Should().BeEmpty();
+        _batch.End();
+
+        _batch.Begin();
+        foreach (Carbon.Maps.Data.Chunk2D chunk in world.ActiveChunks)
+        {
+            foreach (MapProp prop in chunk.Props)
+            {
+                if (prop.HasCanopy && CanopyShade.Touches(in prop, frame.Min, frame.Max))
+                {
+                    CanopyShade.Draw(_batch, in prop, rich: false);
+                }
+            }
+        }
+
+        low.Should().BePositive().And.Be(this.Quads());
         _batch.End();
     }
 
