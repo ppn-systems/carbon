@@ -16,9 +16,9 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -137,7 +137,7 @@ public sealed class LunarAndBloodMoonTests
         RecordingOutboundSink sink =
             (RecordingOutboundSink)world.OutboundSink;
 
-        FakeClock clock = new();
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
@@ -203,14 +203,5 @@ public sealed class LunarAndBloodMoonTests
         autoMoon.IsError.Should().BeFalse();
         autoMoon.Args[1].Should().Be(CommandFeedbackTokens.Auto);
         world.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentSync.AutoMoonPhase);
-    }
-
-    private sealed class FakeClock : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan delta) => _now += delta;
     }
 }

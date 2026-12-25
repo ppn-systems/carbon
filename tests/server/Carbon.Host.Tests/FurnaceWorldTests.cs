@@ -271,7 +271,7 @@ public sealed class FurnaceWorldTests
 
         public async Task EnterAsync(int ore, int coal)
         {
-            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(OreSlot, new ItemSlot(this.CopperOre, ore));
@@ -288,7 +288,7 @@ public sealed class FurnaceWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow);
+                ManualClock.DefaultStart);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
             this.Step(4);

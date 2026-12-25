@@ -15,7 +15,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
-using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -59,7 +59,7 @@ internal sealed class OrderDesk
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
             OutboundSink = sink ?? Substitute.For<ICommandOutboundSink>(),
-            Time = time ?? TimeProvider.System,
+            Time = time ?? new ManualClock(),
             ServerBackup = backup is null ? null : new BackupAfter(backup),
             Authorization = authorization,
             RoleTracker = _tracker,

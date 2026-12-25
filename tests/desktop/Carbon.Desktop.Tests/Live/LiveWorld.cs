@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -43,6 +45,10 @@ internal sealed class LiveWorld : IAsyncDisposable
     public const string Overworld = "overworld";
     public const float TileSize = LiveServer.TileSize;
 
+    // The CI step of the live scenarios has three minutes for all of them.
+    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan s_askAgain = TimeSpan.FromMilliseconds(500);
+
     private readonly List<LiveHeroClient> _heroes = [];
     private readonly List<LiveHeroClient> _devices = [];
     private readonly LiveServer _server;
@@ -53,7 +59,10 @@ internal sealed class LiveWorld : IAsyncDisposable
 
     public GameEconomy Economy => _server.Economy;
 
-    public static async Task<LiveWorld> StartAsync() => new(await LiveServer.StartAsync().ConfigureAwait(true));
+    public static async Task<LiveWorld> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null) =>
+        new(await LiveServer.StartAsync(characters).ConfigureAwait(true));
+
+    public LiveServer Server => _server;
 
     public AuthoritativeWorld World(string worldId)
     {
@@ -124,12 +133,41 @@ internal sealed class LiveWorld : IAsyncDisposable
         return device.Client;
     }
 
-    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds; fails after 10 seconds.</summary>
+    /// <summary>Signs in to the account of the hero that joined <paramref name="index"/>th and enters as that hero.</summary>
+    public async Task<LiveHeroClient> EnterAgainAsync(int index)
+    {
+        MultiplayerSession client = await this.SignInAgainAsync(index).ConfigureAwait(true);
+        LiveHeroClient device = _devices[^1];
+        Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
+        (bool entered, string message) = await client.EnterWorldAsync(id).ConfigureAwait(true);
+        entered.Should().BeTrue(message);
+        _ = _devices.Remove(device);
+        _heroes.Add(device);
+        await this.UntilAsync(() => client.IsReady && client.TryGetChunkWorld() is not null, $"{device.Name} is in the world").ConfigureAwait(true);
+        return device;
+    }
+
+    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after 10 seconds.</summary>
     /// <param name="until">The condition.</param>
     /// <param name="expected">What the failure says was expected.</param>
     /// <param name="ask">Sends a query again, at the start and then every half second, for an answer the server only gives when asked.</param>
-    public Task UntilAsync(Func<bool> until, string expected, Action? ask = null) =>
-        LiveWait.UntilAsync(this.FrameAsync, until, expected, ask);
+    public async Task UntilAsync(Func<bool> until, string expected, Action? ask = null)
+    {
+        Stopwatch? asked = null;
+        async Task AskAndRunFrameAsync()
+        {
+            if (ask is not null && (asked is null || asked.Elapsed >= s_askAgain))
+            {
+                ask();
+                asked = Stopwatch.StartNew();
+            }
+
+            await this.FrameAsync().ConfigureAwait(true);
+        }
+
+        await AskAndRunFrameAsync().ConfigureAwait(true);
+        await Eventually.UntilAsync(until, expected, AskAndRunFrameAsync, pauseMilliseconds: 0, s_limit).ConfigureAwait(true);
+    }
 
     /// <summary>Fails unless every one of <paramref name="packets"/> reached a handler of this server.</summary>
     /// <remarks>The guard <c>LiveTestRulesTests</c> reads these calls.</remarks>

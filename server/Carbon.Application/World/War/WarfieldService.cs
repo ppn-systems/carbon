@@ -40,7 +40,7 @@ internal sealed class WarfieldService
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly PlayerTradeService _playerTrade;
+    private readonly PlayerTradeTable _trades;
     private readonly GuildVaultWorldService _guildVault;
     private readonly CharacterPersistenceService _persistence;
     private readonly IWorldClock _clock;
@@ -63,7 +63,7 @@ internal sealed class WarfieldService
         OutboundTickBuffer outbound,
         TimeProvider time,
         ILogger logger,
-        PlayerTradeService playerTrade,
+        PlayerTradeTable trades,
         GuildVaultWorldService guildVault,
         CharacterPersistenceService persistence,
         IWorldClock clock,
@@ -82,7 +82,7 @@ internal sealed class WarfieldService
         _outbound = outbound;
         _time = time;
         _logger = logger;
-        _playerTrade = playerTrade;
+        _trades = trades;
         _guildVault = guildVault;
         _persistence = persistence;
         _clock = clock;
@@ -152,7 +152,7 @@ internal sealed class WarfieldService
 
     private bool IsFreeForWarLocked(PlayerState state) =>
         !state.IsDead && !state.IsLingering && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
-        !_playerTrade.TryGetSession(state.Session.ConnectionId, out _) &&
+        !_trades.TryGet(state.Session.ConnectionId, out _) &&
         !_guildVault.IsBusy(state.Session.ConnectionId) &&
         !_persistence.IsHeld(state.SourceCharacter.Id) &&
         !_defenders.IsDefendingLocked(state);

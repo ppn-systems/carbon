@@ -17,7 +17,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -334,7 +333,7 @@ public sealed class BountyAndWaystoneTests
                 "recalluser",
                 "RECALLUSER",
                 new PasswordVerifier(string.Empty),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false));
 
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -354,7 +353,7 @@ public sealed class BountyAndWaystoneTests
                 100f,
                 0,
                 blob,
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
@@ -381,11 +380,13 @@ public sealed class BountyAndWaystoneTests
             bagAfter.Should().NotContain(s => s.SlotIndex == 0 && s.Slot.ItemId == 362);
 
             string currentWorld = initialWorld;
-            for (int i = 0; i < 40 && !string.Equals(currentWorld, "skyhaven", StringComparison.Ordinal); i++)
-            {
-                await Task.Delay(25);
-                _ = directory.TryGetPlayerContext(connId, out currentWorld, out _);
-            }
+            await Eventually.UntilAsync(
+                () =>
+                {
+                    _ = directory.TryGetPlayerContext(connId, out currentWorld, out _);
+                    return string.Equals(currentWorld, "skyhaven", StringComparison.Ordinal);
+                },
+                "the player is moved to skyhaven").ConfigureAwait(true);
 
             currentWorld.Should().Be("skyhaven");
         }

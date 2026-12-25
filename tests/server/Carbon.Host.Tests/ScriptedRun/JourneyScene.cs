@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Caverns;
 using System;
 using System.Collections.Generic;
@@ -23,7 +22,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// One traveller on the move: on horseback, across a lake by boat, up to town by balloon and back, and down into a cave
 /// and out again.
 /// </summary>
-internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameEconomy economy)
+internal sealed class JourneyScene(TranscriptSink text, ManualClock clock, GameEconomy economy)
 {
     private const ulong Rider = 3001UL;
 

@@ -538,6 +538,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
+        _actors.DrawWakes(_geometryBatch, playerPos, this.Feel, _animTime);
         _actors.DrawJumpDust(_geometryBatch);
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
@@ -557,7 +558,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, minX, minY, maxX, maxY);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _atmosphere.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no

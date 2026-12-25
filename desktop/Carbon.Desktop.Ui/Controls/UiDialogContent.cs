@@ -14,6 +14,8 @@ namespace Carbon.Desktop.Ui.Controls;
 /// <param name="ConfirmKind">Danger for what destroys, primary for what spends or changes.</param>
 /// <param name="HasCell">Whether the caller draws a Medium cell.</param>
 /// <param name="HasStepper">Whether there is a stepper for an amount.</param>
+/// <param name="HasMax">Whether the stepper has a Max button.</param>
+/// <param name="ConfirmDisabled">Whether the action cannot be taken; the body or the subject says why.</param>
 internal readonly record struct UiDialogContent(
     string Title,
     string Subject,
@@ -23,4 +25,6 @@ internal readonly record struct UiDialogContent(
     string CancelLabel,
     UiButtonKind ConfirmKind,
     bool HasCell = false,
-    bool HasStepper = false);
+    bool HasStepper = false,
+    bool HasMax = false,
+    bool ConfirmDisabled = false);

@@ -8,6 +8,7 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Acts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Inventory;
@@ -795,7 +796,8 @@ public sealed class PlayerActionServiceTests
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host);
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
+                new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, static (_, _) => { }));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -907,9 +909,7 @@ public sealed class PlayerActionServiceTests
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => false;
 
-        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype)
-        {
-        }
+        public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) => false;
 
         public bool TryRequestHomeRecall(PlayerState state) => false;
 

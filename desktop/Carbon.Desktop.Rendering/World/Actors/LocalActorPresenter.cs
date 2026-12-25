@@ -15,22 +15,26 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
+
+    private readonly FishingChoreography _fishing = new();
+    private readonly HeldTip _rodTip = new();
 
     public void Draw(
         GeometryBatch batch,
@@ -61,7 +65,6 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
         bool fallen = WorldActorRenderer.IsLocalFallen(world);
-        BoatRenderer.Hull hull = footing.Hull;
         WadingRenderer.Wade wade = footing.Wade;
         ActorVisualEffectMask localVfx = WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects;
         bool riding = footing.IsRiding;
@@ -73,10 +76,25 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
-        bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
+        bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
-        bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
-        RestMode restMode = footing.Rest;
+        ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+            ? world.GetInventorySlot(world.SelectedHotbarSlot)
+            : ItemSlot.Empty;
+        bool hasRod = FishingChoreography.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
+        FishingView line = world.LocalFishing;
+        FishingScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
+        float swingTimer = world.AttackSwingTimer;
+        if (fishing.Shows)
+        {
+            // Both hands are on the rod and the eyes on the float: the cast's own action is not a swing.
+            action = default;
+            swingTimer = 0f;
+            dir8 = fishing.Facing;
+        }
+
+        bool isNorm = downed || action.IsActive || swingTimer > 0f;
+        RestMode restMode = fishing.Shows ? RestMode.None : footing.Rest; // nobody rests with a line out
         string? restClip = ActorClipResolver.RestClip(restMode);
         if (!isNorm && ActorClipResolver.SwimClip(wade.State) is string swimClip)
         {
@@ -96,13 +114,24 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             clip = "idle";
         }
 
-        if (hull.IsAboard)
+        BoatSailor sailor = new(LocalActorTrackKey, footing.Boat, footPos, dir8, velocity);
+        BoatScene boat = boats.Prepare(in sailor, feel, batch.MinLineThickness > 0f, animTime);
+        if (footing.Aboard && !isNorm && restClip is null && clip != ActorClipResolver.EatClip)
         {
-            clip = isNorm ? clip : "idle"; // a sailor stands; the boat does the moving
+            clip = "idle"; // a sailor stands; the boat does the moving
         }
 
+        // At the oars the clip runs with the stroke, at the tiller with the clock.
+        bool rowing = false;
+        if (!isNorm && restClip is null && clip != ActorClipResolver.EatClip && boat.SailorClip is { } sailorClip)
+        {
+            clip = sailorClip;
+            rowing = boat.SailorFollowsStroke;
+        }
+
+        Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
         bool suppressWade = isFlying || footing.ClearOfWater;
-        RiderMoment rider = new(LocalActorTrackKey, footing.Mount, footPos + jumpOffset, dir8, velocity, action.IsActive || world.AttackSwingTimer > 0f, localVfx, !downed && !isFlying && footing.CanGetOnOrOff);
+        RiderMoment rider = new(LocalActorTrackKey, footing.Mount, footPos + jumpOffset, dir8, velocity, action.IsActive || swingTimer > 0f, localVfx, !downed && !isFlying && footing.CanGetOnOrOff);
         MountScene mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
         if (!isNorm && mounted.RiderClip is { } riderClip)
         {
@@ -113,11 +142,12 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         {
             MountPresenter.DrawBehind(batch, in mounted);
         }
-        else if (hull.IsAboard)
+        else if (boat.Boat is not null)
         {
-            BoatRenderer.DrawBehind(batch, footPos, in hull, facing, velocity, animTime);
+            BoatPresenter.DrawBehind(batch, in boat);
         }
-        else if (wade.IsWading && !suppressWade)
+
+        if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, 1u);
         }
@@ -126,13 +156,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             ? 1f
             : action.IsActive
                 ? action.Progress
-                : (world.AttackSwingTimer > 0f ? 1f - Math.Clamp(world.AttackSwingTimer / 0.24f, 0f, 1f) : animTime);
+                : (swingTimer > 0f ? 1f - Math.Clamp(swingTimer / 0.24f, 0f, 1f) : animTime);
         float flash = feel.ScaleFlash(world.LocalHitFlashTimer > 0f ? Math.Clamp(world.LocalHitFlashTimer / 0.16f, 0f, 0.8f) : 0f);
 
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
         Vector2 lean = action.IsActive ? ActorClipResolver.AttackLean(in action) : Vector2.Zero;
 
-        bool suppressArmJump = downed || action.IsActive || world.AttackSwingTimer > 0f || restClip is not null || clip == ActorClipResolver.EatClip;
+        bool suppressArmJump = downed || action.IsActive || swingTimer > 0f || restClip is not null || clip == ActorClipResolver.EatClip;
         JumpVisualState jumpPose;
         if (isFlying)
         {
@@ -172,12 +202,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             ? animStates.StepSecondary(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime)
             : default;
 
+        if (fishing.Clip is { } holding)
+        {
+            clip = holding;
+        }
+
+        Vector2 rodTip = entityPos + new Vector2(0f, -20f);
         if (art is not null && hasRig && rig is not null)
         {
-            ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-                ? world.GetInventorySlot(world.SelectedHotbarSlot)
-                : ItemSlot.Empty;
-            uint shownId = restClip is not null || ((hull.IsAboard || riding) && !action.IsActive)
+            uint shownId = restClip is not null || ((footing.Aboard || riding) && !action.IsActive)
                 ? 0U
                 : (action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId);
             CompiledItemVectorArt? equipped = null;
@@ -186,27 +219,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 _ = art.TryGetItem(shownId, out equipped);
             }
 
-            ItemSlot headSlot = world.GetInventorySlot(PlayerInventoryLayout.HeadSlot);
-            ItemSlot chestSlot = world.GetInventorySlot(PlayerInventoryLayout.ChestSlot);
-            ItemSlot legsSlot = world.GetInventorySlot(PlayerInventoryLayout.LegsSlot);
-            ItemSlot feetSlot = world.GetInventorySlot(PlayerInventoryLayout.FeetSlot);
-            EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
-            ArmorVfx armorFx = new(
-                ArmorLevel(in headSlot),
-                ArmorGlow(enchants, in headSlot),
-                ArmorLevel(in chestSlot),
-                ArmorGlow(enchants, in chestSlot),
-                ArmorLevel(in legsSlot),
-                ArmorGlow(enchants, in legsSlot),
-                ArmorLevel(in feetSlot),
-                ArmorGlow(enchants, in feetSlot));
-            VisualEquipmentLoadout loadout = new((ushort)headSlot.ItemId, (ushort)chestSlot.ItemId, (ushort)legsSlot.ItemId, (ushort)feetSlot.ItemId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
+            VisualEquipmentLoadout loadout = WornLoadout.Of(world, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
 
             ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
             if (!downed)
             {
-                ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
+                ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
             }
 
             VectorRigRenderer.DrawEntityRig(
@@ -214,16 +233,16 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 rig,
                 mounted.Mount is not null
                     ? mounted.RiderFoot + lean
-                    : footPos + jumpOffset + new Vector2(0f, hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + lean,
+                    : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink) + lean,
                 dir8,
                 clip,
-                eval,
-                isNorm,
+                rowing ? boat.Stroke : eval,
+                isNorm || rowing,
                 0f,
                 flash,
                 equipped,
                 action,
-                world.AttackSwingTimer,
+                swingTimer,
                 palette,
                 loadout,
                 art,
@@ -231,22 +250,25 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 tilt: mounted.RiderTilt,
-                layers: ActorMotion.WithHit(animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
+                layers: ActorMotion.WithHit(animStates.Update(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime) with
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.LocalHitFlashTimer, 1f),
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
                 }, world.LocalHitFlashTimer, downed),
-                reduceFlashes: feel.ReduceFlashes);
+                reduceFlashes: feel.ReduceFlashes,
+                heldTipAngle: fishing.RodAngle,
+                heldTip: _rodTip);
+            rodTip = _rodTip.Position ?? rodTip;
             if (!downed)
             {
-                ActorStatusPainter.Draw(batch, footPos + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
+                ActorStatusPainter.Draw(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
             }
 
-            if (!downed && restClip is null)
+            if (!downed && restClip is null && !fishing.Shows)
             {
-                WeaponTrailRenderer.Draw(batch, rig, equipped, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
+                WeaponTrailRenderer.Draw(batch, rig, equipped, stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
             }
         }
         else
@@ -261,22 +283,16 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
         if (eating || consuming)
         {
-            ActorFeedbackRenderer.DrawEatFeedback(batch, footPos + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
+            ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
         }
 
-        if (!suppressWade)
+        if (!suppressWade && !boat.ShowsHull)
         {
             WadingRenderer.DrawFront(batch, art, tileSize, footPos, in wade, velocity, animTime, 1u);
         }
 
-        BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
+        BoatPresenter.DrawFront(batch, in boat);
         MountPresenter.DrawFront(batch, in mounted);
+        FishingPresenter.Draw(batch, art, in fishing, rodTip, entityPos);
     }
-
-    // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
-    private static byte ArmorLevel(in ItemSlot slot) =>
-        slot.IsEmpty ? (byte)0 : slot.UpgradeLevel;
-
-    private static byte ArmorGlow(EnchantmentCatalog enchants, in ItemSlot slot) =>
-        slot.IsEmpty ? (byte)0 : enchants.GetGlow(slot.Enchantments).Pack();
 }

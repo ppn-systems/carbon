@@ -97,6 +97,8 @@ they are active.
 | `CARBON_OPEN_PANEL=character` | Open the Character tab of the player panel on entry. |
 | `CARBON_CAPTURE_MODAL=chest\|auction\|sale_warning` | Place or open the storage chest, the auction house or a staged sale with ordinary requests before the capture. |
 | `CARBON_CAPTURE_MOUSE=x,y` | Pin the cursor at window pixel `x,y` so hover states (e.g. the stat preview) render. |
+| `CARBON_CAPTURE_VOYAGE=<plan>` | The boats: `rest:x,y` sails that way and lies still, `turn` sails east and captures the turn north, `board` walks from the land into the water. The capture waits for the moment (the `boat_*` and `rod_rest_*` scenarios). |
+| `CARBON_CAPTURE_FISHING=<moment>,<place>` | `cast`, `wait`, `bite` or `catch`, from the `shore` or `shallow` water: the client walks there, casts with the first hotbar item and holds the capture until the moment (the `fish_*` scenarios). |
 | `CARBON_CAPTURE_SUBJECT=monster\|boss\|petfight\|swim\|dive\|fallen\|companion` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one, the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`). `monster` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. A subject that never comes fails the scenario. |
 | `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`) or the build palette (`build`) before the capture, to review localized UI. |
 | `CARBON_CRAFTING_SEARCH=<text>` | With `CARBON_CAPTURE_MODAL=crafting`: fill the recipe search, so the first match is selected. |
@@ -109,10 +111,12 @@ they are active.
 | `CARBON_PLAYER_TRADE=target\|invite\|request\|accept` | Drive player-to-player trade by itself (ADR-059): `target` targets the nearest player (the player target frame) and leaves incoming requests on screen, `invite` does the same and waits for one, `request` also asks them to trade, `accept` accepts requests; once a trade opens, `request` and `accept` offer their first bag stacks and some gold, then lock. Every step is a real request the server checks. The capture waits for the target frame (`target`), also for the request notice (`invite`), or for both offers locked (`accept`). |
 | `CARBON_MAIL=send\|inbox\|write\|claim` | Drive mail by itself (ADR-110), next to a mailbox: `send` mails the nearest player two bag stacks and some gold, `inbox` opens the first letter received, `claim` also claims it, `write` fills in a new letter to the nearest player without sending it. Every step is a real request. The capture waits for the state the mode names. |
 | `CARBON_COMPANION_MAIL=<mode>` | Like `CARBON_COMPANION_TRADE`, with `CARBON_MAIL=<mode>` (the `mail_*` scenarios). |
-| `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, adds those client env words to every companion, over its own (`CARBON_AUTO_WALK=0,0` replaces the walk). |
+| `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, adds those client env words to every companion, over its own (`CARBON_AUTO_WALK=0,0` replaces the walk). `CARBON_COMPANION_VOYAGE=<plan>` replaces the walk with a voyage of its own (`boat_pair`). |
 | `CARBON_DUEL=invite\|accept\|forfeit` | Drive a duel by itself (ADR-084): challenge the nearest player, accept, or accept and give up. The capture of `accept` waits for the fight. |
 | `CARBON_COMPANION_DUEL=<mode>` | Log a second client into the same world with `CARBON_DUEL=<mode>` (the `duel_ring` scenario). Read by `capture.sh`. |
 | `CARBON_CAPTURE_TRAVEL=<worldId>` | Board the airship balloon next to the player with the real request of the interact key and capture the flight to that world (`airship_flight`); set `CARBON_CAPTURE_FRAMES` so the flight runs at a fixed step. |
+| `CARBON_CAPTURE_FLIGHT_FRAME=<n>` | With `CARBON_CAPTURE_TRAVEL`: the first capture waits `n` frames after arrival (default 14, the middle). `0` with `CARBON_CAPTURE_FRAMES=32` films the whole flight (the `flight_*` scenarios). |
+| `CARBON_CAPTURE_REDUCE_MOTION=1` | Turn Reduce Motion on for the capture (`flight_down_still`). |
 | `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |
 | `CARBON_CAPTURE_STEPS=furnace-take\|craft:<recipeId>\|bag-full` | Send real requests before the capture so its notice shows: take ingots and ore out of the open furnace (with `CARBON_OPEN_FURNACE=1`), ask for a recipe, or drop the first bag stack and take the worn helmet off into its place. The `notice_*` scenarios use it. |
 | `CARBON_CAPTURE_CAST=<skillId>` | Use the skill scroll in the first hotbar slot (give it with `CARBON_DEBUG_STARTER_ITEMS`), cast that skill due east and capture from the cast on. The `cast_*` scenarios use it. |
@@ -161,6 +165,11 @@ world scale x2, with the same clip mapping, rig renderer and swing VFX as the wo
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare
 attack animation before and after (`docs/art/combat-animation.md`). `SKIP_BUILD=1` reuses the last Release build.
 
+The airship's pages: `balloon.png` shows the balloon moored and flying, with and without the burner and in solid black;
+`flight_bank_*.png` the closing clouds at 0, 60, 120 and 250 ms; `flight_<night_up|night_down|dusk_down|rain_up>_NN.png`
+film the flight at hours and in weather a scripted session cannot reach, every 200 ms, with nobody aboard. The hero in the
+basket, the plate and the world behind come from the `flight_*` scenarios of `capture.sh`.
+
 ## Smoke test
 
 `tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
@@ -176,7 +185,8 @@ kept, with the logs and the crash report of a failed scene, as the run's `smoke-
 `frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame. Bytes are those of
 the quietest of at least four full 120-frame `[FrameStats]` windows after the one that holds the loading, so an event that
 happens once does not count and an allocation of every frame does; draw calls and vertices are the last window's. A budget
-is the highest of the measured runs plus a fifth, rounded up, and a budget for bytes comes from ten runs and is at most 200.
+for draws or vertices is the highest of the measured runs plus a fifth, rounded up; the budget for bytes is 10 in every
+scene, since a quiet frame allocates nothing.
 When the check fails, spend less,
 or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the
 Christmas event, so the date does not change their figures.

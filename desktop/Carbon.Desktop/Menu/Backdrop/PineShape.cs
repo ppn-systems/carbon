@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -36,12 +37,12 @@ internal static class PineShape
 
             // A tier widens downward and then steps back under its lowest branches.
             float width = reach * (1f - (droop * (1f - inTier)));
-            int left = (int)MathF.Round(width * (0.85f + (0.3f * SceneHash.Value(seed + tier, 1))));
-            int right = (int)MathF.Round(width * (0.85f + (0.3f * SceneHash.Value(seed + tier, 2))));
+            int left = (int)MathF.Round(width * (0.85f + (0.3f * CellHash.Value(seed + tier, 1))));
+            int right = (int)MathF.Round(width * (0.85f + (0.3f * CellHash.Value(seed + tier, 2))));
             if (row % 2 == 1)
             {
-                left += SceneHash.Range(seed + row, 3, -1, 1);
-                right += SceneHash.Range(seed + row, 4, -1, 1);
+                left += CellHash.Range(seed + row, 3, -1, 1);
+                right += CellHash.Range(seed + row, 4, -1, 1);
             }
 
             int centre = x + (int)MathF.Round(lean * (1f - down) * (1f - down) * 3f);

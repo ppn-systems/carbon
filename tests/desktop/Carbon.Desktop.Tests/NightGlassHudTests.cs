@@ -40,9 +40,8 @@ public sealed class NightGlassHudTests
     {
         RectangleF panel = BuildPaletteWidget.ComputePanelBounds(width, height);
 
-        RectangleF last = BuildPaletteLayout.GetCardRect(in panel, 7);
-
-        BuildPaletteLayout.FitsInPanel(in panel, in last).Should().BeTrue("the pager is the eighth card");
+        BuildPaletteLayout.CardsPerPage(in panel).Should().Be(8);
+        BuildPaletteLayout.GetCardRect(in panel, 7).Right.Should().BeLessThanOrEqualTo(panel.Right);
     }
 
     [Theory]
@@ -53,7 +52,8 @@ public sealed class NightGlassHudTests
     {
         (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(page, 1280, 720);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         hud.OpenSettings(page);
         IWorldSession session = Substitute.For<IWorldSession>();
 

@@ -25,6 +25,6 @@ public sealed class ActionAnimationRulesTests
     [InlineData(ActionAnimationKind.EarthSlam, 0.46f)]
     [InlineData(ActionAnimationKind.SpinSlash, 0.42f)]
     [InlineData(ActionAnimationKind.GuardAegis, 0.48f)]
-    public void ResolveActionDuration_NonHeroAttack_KeepsFixedLength(ActionAnimationKind kind, float expected) =>
-        ActionAnimationRules.ResolveActionDuration(kind, 0).Should().BeApproximately(expected, 1e-6f, "skills and item use have no hero attack timing");
+    public void Seconds_NonHeroAttack_KeepsFixedLength(ActionAnimationKind kind, float expected) =>
+        ActionDurations.Seconds(kind).Should().BeApproximately(expected, 1e-6f, "skills and item use have no hero attack timing");
 }

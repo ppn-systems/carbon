@@ -13,11 +13,13 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Hosting;
 using Carbon.Simulation.Networking;
 using Carbon.Survival.Events;
 using Carbon.Survival.Systems;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Acts;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
@@ -147,6 +149,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CodexSaver _codexSaver;
 
     private readonly PlayerTradeService _playerTrade;
+    private readonly PlayerTradeTable _tradeTable;
+    private readonly ChatInvitations _invitations = new();
 
     private readonly BagLocks _bagLocks;
     private readonly PlayerVehicles _vehicles;
@@ -168,6 +172,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly IWornGear _gear;
 
     private readonly Duels.DuelService _duels;
+    private readonly Duels.DuelTable _duelTable;
 
     private readonly IWorldGenerator _generator;
 
@@ -192,6 +197,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
 
     private readonly PlayerActionService _actions;
+
+    private readonly PlayerActs _acts;
 
     private readonly WorldSimulation _simulation;
 
@@ -399,9 +406,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => _changes.MarkDirty(state, inventoryChanged: true),
             this.TickRate);
-        _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, _clock, _tables, _outbound, this.OnPlayerTradedLocked, _logger,
-            state => _persistence.IsHeld(state.SourceCharacter.Id), () => this.BlockList);
-        _bagLocks = new BagLocks(_players, _playerTrade, _persistence);
+        PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
+        PlayerBlocks blocks = new(() => this.BlockList);
+        PlayerTradeTable trades = _tradeTable = new PlayerTradeTable(this.TickRate);
+        TradePairCheck tradePair = new(proximity, _persistence, _players);
+        PlayerTradeAnnouncer tradeAnnouncer = new(_players, _outbound, _clock, this.TickRate);
+        PlayerTradeSwap swap = new(_tables, _outbound, this.OnPlayerTradedLocked, _logger);
+        _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, blocks, tradePair, this.TickRate),
+            new PlayerTradeWindow(trades, _players, _clock, tradePair, swap, tradeAnnouncer), _invitations, tradeAnnouncer);
+        _bagLocks = new BagLocks(_players, _tradeTable, _persistence);
         _lootPickup = new GroundLootPickupService(
             _simulation,
             _groundLoot,
@@ -483,6 +496,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, _clock);
         _linger = new Players.LingerService(
             _players, this, !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
+        _acts = new PlayerActs(
+            _players,
+            _simulation,
+            _outbound,
+            _clock,
+            this.TileSize,
+            this.TickRate,
+            (networkId, knowers) => _replication!.CollectKnowers(networkId, knowers));
         _actions = new PlayerActionService(
             _simulation,
             this.TickRate,
@@ -501,13 +522,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _wear,
             _gear,
+            _acts,
             _statusEffects,
             () => _progressionService.Config);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, _boats.IsAboardLocked);
         _playerEntry = new PlayerEntryService(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
-        _commandExecutor = new WorldCommandExecutor(this);
+        _commandExecutor = new WorldCommandExecutor(this, _acts);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, _tables, _outbound, _time, _clock, s => _changes.MarkDirty(s), dependencies.TraderStock, this.StageOf, _bagLocks.IsBagLocked);
         _furnaces = new FurnaceService(
@@ -523,7 +545,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _flusher.MarkTileDirty,
             this.ReplicateFurnaceLitLocked,
             this.OnBagExchangedWithChunkLocked,
-            _bagLocks.IsBagLocked);
+            _bagLocks.IsBagLocked)
+        {
+            Succeeded = command => _acts.TellCommand(in command),
+        };
         _chests = new ChestService(
             _players,
             _simulation,
@@ -540,7 +565,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             new CryptBossLock(_simulation, _actorsByNetworkId, this.TileSize, WorldLayers.Monster).IsLocked,
-            (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
+            (tx, ty) => _guildVault!.IsGuildChest(tx, ty))
+        {
+            Succeeded = command => _acts.TellCommand(in command),
+        };
         _crypts = new CavernCryptCoordinator(
             this.RollCryptTreasureMapLocked,
             _chunkWorld,
@@ -657,11 +685,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _tables,
             s => _changes.MarkDirty(s, inventoryChanged: true),
             _bagLocks.IsBagLocked,
-            _clock);
-        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, !_traits.IsTown && !_traits.IsArena, _clock,
-            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault.IsBusy(connectionId), () => this.BlockList, this.OnDuelStartedLocked, _outbound)
+            _clock)
         {
-            Won = state => _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
+            Opened = connectionId => _acts.TellOpening(
+                WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultWorldService.ChestTile.X, GuildVaultWorldService.ChestTile.Y),
+        };
+        Duels.DuelTable duels = _duelTable = new Duels.DuelTable(this.TickRate);
+        Duels.DuelPairCheck duelPair = new(proximity, !_traits.IsTown && !_traits.IsArena,
+            connectionId => trades.TryGet(connectionId, out _) || _guildVault.IsBusy(connectionId), blocks);
+        Duels.DuelRing ring = new(_simulation, proximity, this.TileSize);
+        Duels.DuelHold hold = new(_simulation, _statusEffects, this.OnDuelStartedLocked);
+        Duels.DuelAnnouncer duelAnnouncer = new(_players, _outbound, _clock, this.TileSize, this.TickRate);
+        Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, _achievementRecorder);
+        _duels = new Duels.DuelService(_players, _clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, this.TickRate),
+            ending, ring, _invitations, duelAnnouncer)
+        {
             Doors = _shutdownDoors,
         };
         _baseDefence = new Defence.BaseDefenceService(
@@ -687,7 +725,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             riftLedger, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, _revival, _aggro, _chat, _riftPayouts,
             new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), _playerDeeds);
         _warfield = new War.WarfieldService(
-            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _playerTrade, _guildVault,
+            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _tradeTable, _guildVault,
             _persistence, _clock, _playerDeeds, _baseDefence, () => this.Notices, _protection)
         {
             Doors = _shutdownDoors,
@@ -732,7 +770,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce, _progressionService, _duels, _traits.IsRift, _clock, _changes, _survival, _aggro, _revival, _warfield, _arenaFallen, _protection);
 
         _bouts = new Bouts.BoutService(
-            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, _warfield, _survival, _mounts);
+            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, _clock, _combat, _warfield, _survival, _mounts);
 
         _claims = new Combat.KillClaims(_worldBoss, _treasure, _rift);
         _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons);
@@ -748,7 +786,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _boutExits = new Admin.BoutExits(_duels, _warfield);
         _creative = new Creative.CreativeModeService(
-            _gate, _players, _simulation, _tables, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
+            _gate, _players, _simulation, _tables, _tradeTable, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
             DefaultEntityRadius, WorldLayers.Player, _clock, _changes, _achievementRecorder, _gear, _updates, _area);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
@@ -1086,6 +1124,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
 
+    /// <summary>Gets the requests and running trades (test seam).</summary>
+    internal PlayerTradeTable TradeTable => _tradeTable;
+
+    /// <summary>Gets the invitations and running duels (test seam).</summary>
+    internal Duels.DuelTable DuelTable => _duelTable;
+
     /// <summary>Test seam: the wandering trader (ADR-089).</summary>
     internal WanderingTraderService Wanderer => _wanderer;
 
@@ -1358,7 +1402,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce.QueueWalletSync(state);
             _questService.EnterQuestLocked(state);
             _shrines.SendSnapshotLocked(state);
-            _treasure.ResendLocked(connectionId, characterId);
 
             if (look is { } wanted && !state.SourceCharacter.Look.Equals(wanted) && _tables.Races.Check(in wanted) == CharacterLookStatus.Valid)
             {
@@ -1409,8 +1452,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.WorldKind,
             this.GeneratorKind);
 
-    /// <summary>Ends every session of the character in this world. Its state stays pending here.</summary>
-    internal bool EndSessionsOf(Guid characterId)
+    /// <summary>
+    /// Ends every session of the character in this world and returns their connections. Its state stays pending here.
+    /// </summary>
+    internal List<ulong> EndSessionsOf(Guid characterId)
     {
         lock (_gate)
         {
@@ -1428,7 +1473,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _ = this.RemovePlayerLocked(connectionId);
             }
 
-            return connections.Count > 0;
+            return connections;
         }
     }
 
@@ -1464,10 +1509,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
-    /// <summary>Spawns the record. <paramref name="unsaved"/> says the store does not hold it yet.</summary>
+    /// <summary>
+    /// Spawns the record. <paramref name="unsaved"/> says the store does not hold it yet. Answers
+    /// <see cref="OpStatus.Conflict"/> when a newer record waits here to be saved: the caller reads again.
+    /// </summary>
     internal EnterWorldOutcome Admit(ulong connectionId, CharacterRecord character, CharacterLook? look, bool unsaved)
     {
         ArgumentNullException.ThrowIfNull(character);
+        CharacterRecord given = character;
 
         if (look is { } wanted && !character.Look.Equals(wanted) && _tables.Races.Check(in wanted) == CharacterLookStatus.Valid)
         {
@@ -1483,6 +1532,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
+            // A commit may have put goods into the waiting record since the caller read it (ADR-103 D9), which gives it
+            // a later time. A character still playing here has no waiting record to lose.
+            bool playing = false;
+            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+            {
+                playing |= pair.Value.SourceCharacter.Id == given.Id;
+            }
+
+            if (!playing && _persistence.TryGetPending(_players.Values, given.Id, out CharacterRecord? waiting) && waiting is not null &&
+                waiting.UpdatedAtUtc > given.UpdatedAtUtc)
+            {
+                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            }
+
             if (_players.ContainsConnection(connectionId))
             {
                 _ = this.RemovePlayerLocked(connectionId);
@@ -1651,9 +1714,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            if (_players.ContainsConnection(connectionId))
+            // The client knows the world now: what belongs to the visit is told after that (ADR-138).
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 _replication.Track(connectionId);
+                if (!state.KnowsWorld)
+                {
+                    state.KnowsWorld = true;
+                    _seasons.ShowLocked(state, _clock.CurrentTick);
+                    _treasure.ShowLocked(state);
+                }
             }
         }
     }

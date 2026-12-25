@@ -787,8 +787,7 @@ public sealed partial class AuthoritativeWorld :
     private void DispatchPendingTickOutputs()
     {
         _outbound.Dispatch(_outboundSink);
-        _playerTrade.MirrorRequestsInChat(this.Notices);
-        _bouts.MirrorDuelInvitesInChat();
+        _invitations.Send(this.Notices);
         _warfield.DispatchGuildWar();
         _worldBoss.Dispatch();
         _power.DispatchLevelChanges(this.Presence);
@@ -895,7 +894,7 @@ public sealed partial class AuthoritativeWorld :
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner._survival.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 
-        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+        public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
             owner._building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
 
         public bool TryRequestHomeRecall(PlayerState state) => owner._fastTravel.QueueHomeRecallLocked(state);

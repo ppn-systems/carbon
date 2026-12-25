@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
@@ -99,6 +100,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     }
 
     public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)
+    {
+    }
+
+    public void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY)
     {
     }
 

@@ -13,14 +13,13 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -35,7 +34,7 @@ public sealed class CommandExecutionTests
         ulong connId = worldHarness.Connections[0];
         RecordingOutboundSink sink = (RecordingOutboundSink)world.OutboundSink;
 
-        FakeClock clock = new();
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
         CommandDispatcher dispatcher = CreateDispatcherForWorld(world, connId, clock, out CommandCaller owner, out ChatParts chat);
         chat.Presence.OnPlayerEntered(connId, world.Players.TryGetByConnection(connId, out PlayerState? pState) ? pState.SourceCharacter.Id : Guid.NewGuid(), pState!.SourceCharacter.Name, pState.Session.PlayerNetworkId);
 
@@ -120,7 +119,7 @@ public sealed class CommandExecutionTests
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
         });
 
-        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
         directory.TryEnterWorld(77UL, hero).Status.Should().Be(OpStatus.Ok);
 
         RoleCatalog roles = RoleCatalog.CreateDefault();
@@ -153,7 +152,7 @@ public sealed class CommandExecutionTests
         directory.ResolveForConnection(77UL).WorldId.Should().Be("overworld");
 
         // Second player spawns in starter world; /tp <player> <target> moves them across worlds to Traveler.
-        CharacterRecord anchorTarget = new(Guid.NewGuid(), Guid.NewGuid(), "Escort", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        CharacterRecord anchorTarget = new(Guid.NewGuid(), Guid.NewGuid(), "Escort", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
         directory.TryEnterWorld(78UL, anchorTarget).Status.Should().Be(OpStatus.Ok);
         chat.Presence.OnPlayerEntered(78UL, anchorTarget.Id, anchorTarget.Name, 1002UL);
         directory.ResolveForConnection(78UL).WorldId.Should().Be(directory.DefaultWorld.WorldId);
@@ -203,14 +202,5 @@ public sealed class CommandExecutionTests
             Logger = NullLogger.Instance,
             Time = clock,
         });
-    }
-
-    private sealed class FakeClock : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan delta) => _now += delta;
     }
 }

@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -67,23 +67,19 @@ public sealed class PlayerDataFolderTests : IDisposable
                 Value(nameof(DesktopOptions.ServerAssetCacheDirectory)),
                 Value(nameof(DesktopOptions.WorldsDirectory)),
                 Value(nameof(DesktopOptions.UserServersFile)),
+                Value(nameof(DesktopOptions.MapsDirectory)),
             ];
 
             new FileRememberedAccountStore(paths[0]).Save(
-                new RememberedAccount("kestrel", "one.example", 57207, new Bytes32([.. Enumerable.Repeat((byte)7, 32)]), DateTimeOffset.UtcNow));
+                new RememberedAccount("kestrel", "one.example", 57207, new Bytes32([.. Enumerable.Repeat((byte)7, 32)]), ManualClock.DefaultStart));
             Type settingsType = abstractions.GetType(typeof(UiSettings).FullName!, throwOnError: true)!;
             object settings = Activator.CreateInstance(settingsType)!;
             Type store = abstractions.GetType("Carbon.Desktop.Abstractions.Configuration.UiSettingsStore", throwOnError: true)!;
             _ = store.GetMethod("Save")!.Invoke(null, [settings, null]);
 
-            Assembly hud = client.LoadFromAssemblyName(typeof(ExploredMapArchive).Assembly.GetName());
-            Type archiveType = hud.GetType(typeof(ExploredMapArchive).FullName!, throwOnError: true)!;
-            object archive = Activator.CreateInstance(archiveType, [null])!;
-            string maps = (string)archiveType.GetField("_directory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(archive)!;
-
             string root = Path.Combine(this.DataHome, "Carbon");
             Directory.EnumerateFileSystemEntries(this.StartedFrom).Should().BeEmpty();
-            paths.Append(maps).Should().Equal(
+            paths.Should().Equal(
                 Path.Combine(root, "account.ini"),
                 Path.Combine(root, "config-cache"),
                 Path.Combine(root, "cache", "server-packs"),
@@ -103,7 +99,7 @@ public sealed class PlayerDataFolderTests : IDisposable
     private sealed class ClientLoadContext() : AssemblyLoadContext(isCollectible: true)
     {
         protected override Assembly? Load(AssemblyName assemblyName) =>
-            assemblyName.Name is "Carbon.Desktop.Abstractions" or "Carbon.Desktop.Hud"
+            assemblyName.Name is "Carbon.Desktop.Abstractions"
                 ? this.LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, assemblyName.Name + ".dll"))
                 : null;
     }

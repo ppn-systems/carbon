@@ -18,7 +18,7 @@ internal static class RiderSeat
 
     /// <summary>Gets how far the saddle lifts its rider, and with them the name over their head.</summary>
     /// <param name="mount">The mount.</param>
-    public static float Lift(CompiledMountArt mount)
+    public static float Lift(CompiledRideArt mount)
     {
         ArgumentNullException.ThrowIfNull(mount);
         return -mount.SeatSouth.Y - HipHeight;
@@ -28,7 +28,7 @@ internal static class RiderSeat
     /// <param name="mount">The mount.</param>
     /// <param name="view">The view drawn.</param>
     /// <param name="mirrored">Whether the view is mirrored.</param>
-    public static Vector2 Of(CompiledMountArt mount, RigView view, bool mirrored)
+    public static Vector2 Of(CompiledRideArt mount, RigView view, bool mirrored)
     {
         ArgumentNullException.ThrowIfNull(mount);
         Vector2 seat = view switch

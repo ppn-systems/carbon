@@ -26,6 +26,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -51,7 +52,8 @@ public sealed class ConfirmationTests : IDisposable
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
     }
 
     public void Dispose()
@@ -83,7 +85,7 @@ public sealed class ConfirmationTests : IDisposable
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
 
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click(layout.Sell);
         _session.Inner.Auction.Received(1).TryCreate(0, 4, 3, 40L);
     }
@@ -100,7 +102,7 @@ public sealed class ConfirmationTests : IDisposable
         _state.AuctionView.Price.SetText("40");
 
         auction.HandleWindowInput(At(layout.Sell), Width, Height);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         _state.AuctionView.Price.SetText("400");
         auction.HandleWindowInput(At(layout.Sell), Width, Height);
 
@@ -121,11 +123,11 @@ public sealed class ConfirmationTests : IDisposable
 
         this.DoubleClick(Click);
         _state.MailView.Gold.SetText("1000");
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
 
         _session.Inner.Mail.DidNotReceiveWithAnyArgs().TrySend(default!);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
         _ = _session.Inner.Mail.ReceivedWithAnyArgs(1).TrySend(default!);
     }
@@ -162,11 +164,11 @@ public sealed class ConfirmationTests : IDisposable
 
         this.DoubleClick(Click);
         _state.GuildVault = Vault(next: 90_000L);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
 
         _ = social.Vault.DidNotReceiveWithAnyArgs().TryDonate(default);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
         _ = social.Vault.Received(1).TryDonate(80_000L);
     }
@@ -222,8 +224,8 @@ public sealed class ConfirmationTests : IDisposable
     private void DoubleClick(Action click)
     {
         click();
-        _clock.Advance(0.1);
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
         click();
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
     }
 }

@@ -19,7 +19,6 @@ using Carbon.Contracts.Social;
 using Carbon.Creatures;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using Carbon.Testing;

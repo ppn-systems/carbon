@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -164,7 +165,7 @@ internal sealed class MenuBackdrop : IDisposable
     private void ComposeLayers(GeometryBatch geometry, SceneSurfaces surfaces, SceneMoment moment, SceneMoment still)
     {
         CellGrid grid = surfaces.Grid;
-        Matrix4x4 cells = SceneSurfaces.Projection(grid.Columns, grid.Rows, Matrix4x4.Identity);
+        Matrix4x4 cells = CellSurfaces.Projection(grid.Columns, grid.Rows, Matrix4x4.Identity);
         BlendState? open = null;
 
         // Indexed: walking the list through its interface would allocate an enumerator every frame.
@@ -174,7 +175,7 @@ internal sealed class MenuBackdrop : IDisposable
             SceneLayer layer = layers[i];
             int offset = this.Clock.Offset(layer.Depth);
             BlendState? wanted = layer.Part is null ? null
-                : layer.Kind == SceneLayerKind.Light ? BlendState.Additive : SceneSurfaces.PaintBlend;
+                : layer.Kind == SceneLayerKind.Light ? BlendState.Additive : CellSurfaces.PaintBlend;
             if (open is not null && !Nullable.Equals(open, wanted))
             {
                 geometry.End();

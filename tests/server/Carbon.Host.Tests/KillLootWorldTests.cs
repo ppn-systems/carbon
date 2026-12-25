@@ -17,12 +17,12 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Achievements;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -57,7 +57,7 @@ public sealed class KillLootWorldTests
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
             CharacterRecord template = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow);
+                Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart);
 
             // Probe wilderness chunks until a monster backed by a loot table enters AoI.
             EntitySpawnSnapshot? mob = null;
@@ -75,7 +75,7 @@ public sealed class KillLootWorldTests
             mob.Should().NotBeNull("wilderness chunks should populate a slime/skeleton/orc/demon");
 
             Guid accountId = Guid.NewGuid();
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "slayer", "SLAYER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "slayer", "SLAYER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
             CharacterRecord slayer = template with { Id = Guid.NewGuid(), AccountId = accountId, Name = "Slayer", PositionX = mob!.Value.PositionX + 16f, PositionY = mob.Value.PositionY };
             (await characters.TryCreateAsync(slayer).ConfigureAwait(true)).Should().BeTrue();
 
@@ -118,7 +118,7 @@ public sealed class KillLootWorldTests
                 world.LeaveWorld(slayerConn).Should().BeTrue();
                 pickupConn = 801UL;
                 int beforeReentry = sink.Spawns.Count;
-                EnterWorldOutcome reentered = world.TryEnterWorld(pickupConn, slayer with { PositionX = goldPile.PositionX + 40f, PositionY = goldPile.PositionY });
+                EnterWorldOutcome reentered = world.TryEnterWorld(pickupConn, world.Newest(slayer) with { PositionX = goldPile.PositionX + 40f, PositionY = goldPile.PositionY });
                 reentered.Status.Should().Be(OpStatus.Ok);
                 reentered.PlayerNetworkId.Should().NotBe(entered.PlayerNetworkId, "a reconnect gets a new entity");
                 world.StepFixedTick();

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
@@ -12,6 +13,8 @@ namespace Carbon.Desktop.VectorArt;
 /// </summary>
 public sealed class CompiledItemVectorArt
 {
+    private readonly CompiledItemVectorArt? _inHand;
+
     /// <summary>Initializes a compiled item vector blueprint.</summary>
     public CompiledItemVectorArt(
         uint itemId,
@@ -87,7 +90,7 @@ public sealed class CompiledItemVectorArt
     /// Gets the art point farthest from the grip (blade tip, axe head, staff focus): the end of the weapon trail
     /// (<c>docs/art/combat-animation.md</c> §3.5).
     /// </summary>
-    public Vector2 TipPoint { get; }
+    public Vector2 TipPoint { get; private init; }
 
     /// <summary>Tier/rarity accent color.</summary>
     public ColorRgba AccentColor { get; }
@@ -101,8 +104,22 @@ public sealed class CompiledItemVectorArt
     /// <summary>Held world draw scale.</summary>
     public float WorldScale { get; }
 
-    /// <summary>Compiled vector primitives.</summary>
+    /// <summary>Compiled vector primitives of the item as its icon shows it.</summary>
     public CompiledVectorShape[] Shapes { get; }
+
+    /// <summary>
+    /// Gets the item as a hand holds it: this art, unless parts of it show only in the icon (a rod's coiled line and float).
+    /// </summary>
+    [AllowNull]
+    public CompiledItemVectorArt InHand
+    {
+        get => _inHand ?? this;
+        init
+        {
+            _inHand = value;
+            this.TipPoint = value?.TipPoint ?? this.TipPoint;
+        }
+    }
 
     private static Vector2 FindTip(Vector2 grip, CompiledVectorShape[] shapes)
     {

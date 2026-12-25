@@ -52,7 +52,8 @@ public sealed class HudModalPriorityTests : IDisposable
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
     public HudModalPriorityTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
 
     public void Dispose() => _hud.Dispose();
 
@@ -104,7 +105,8 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_state, b);
         HudModalKind winner = Winner(s_closeOrder, a, b);
 
-        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
+        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
         foreach (Vector2 point in Grid())
         {
             _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
@@ -121,7 +123,8 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_state, b);
         HudModalKind winner = Winner(s_containsOrder, a, b);
 
-        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
+        using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
         foreach (Vector2 point in Grid())
         {
             _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
@@ -136,7 +139,8 @@ public sealed class HudModalPriorityTests : IDisposable
         foreach (HudModalKind kind in new[] { HudModalKind.Settings, HudModalKind.Player })
         {
             HudUiState state = Single(kind);
-            using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+            using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+                Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
             bool anyClose = false;
             bool anyInside = false;
             foreach (Vector2 point in Grid())

@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -39,6 +38,7 @@ internal sealed class ActionSession
     private readonly LocomotionSession _locomotion;
     private readonly RemoteEntitySession _remotes;
     private readonly LocalActionState _action;
+    private readonly OwnActs _acts;
     private readonly FishingSession _fishing;
     private readonly SessionTransport _connection;
     private readonly GameplayCommandSender _commands;
@@ -57,6 +57,7 @@ internal sealed class ActionSession
         LocomotionSession locomotion,
         RemoteEntitySession remotes,
         LocalActionState action,
+        OwnActs acts,
         FishingSession fishing,
         SessionTransport connection,
         GameplayCommandSender commands,
@@ -73,6 +74,7 @@ internal sealed class ActionSession
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
         _action = action ?? throw new ArgumentNullException(nameof(action));
+        _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _fishing = fishing ?? throw new ArgumentNullException(nameof(fishing));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
@@ -175,21 +177,7 @@ internal sealed class ActionSession
             return false;
         }
 
-        ActionAnimationKind actionKind = ActionAnimationRules.ResolveActionKind(archetype);
-        byte comboStep = _action.NextComboStep(actionKind);
-        float actionDuration = ActionAnimationRules.ResolveActionDuration(actionKind, comboStep);
-        _action.Action = new ActionState(
-            actionKind,
-            actionDuration,
-            actionDuration,
-            _action.AimDirection,
-            activeSlot.ItemId,
-            comboStep);
-
-        if (actionKind is ActionAnimationKind.Punch or ActionAnimationKind.SwordSlash or ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine or ActionAnimationKind.BowShot or ActionAnimationKind.StaffCast)
-        {
-            _action.SwingTimer = actionDuration;
-        }
+        _acts.BeginPrimaryAction(archetype, activeSlot.ItemId);
 
         byte slot = _inventory.SelectedSlot;
         _avatar.RecordSwing(aimWorldPosition, Stopwatch.GetElapsedTime(0).TotalSeconds);
@@ -319,12 +307,6 @@ internal sealed class ActionSession
         Vector2 pos = _avatar.Position;
         Vector2 delta = aimWorldPosition - pos;
         Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : _action.Facing;
-        _action.AimDirection = aimDir;
-        _action.Facing = aimDir;
-
-        ActionAnimationKind actionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
-        byte comboStep = _action.NextComboStep(actionKind);
-        float duration = ActionAnimationRules.ResolveActionDuration(actionKind, comboStep);
 
         uint heldItemId;
         ulong targetNetId;
@@ -334,18 +316,11 @@ internal sealed class ActionSession
             targetNetId = _remotes.LockedTargetNetworkId;
         }
 
-        _action.Action = new ActionState(
-            actionKind,
-            duration,
-            duration,
-            aimDir,
+        _acts.Pose(
+            ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype),
             heldItemId,
-            comboStep,
+            aimDir,
             SkillVfx.ImpactDistance(pos, aimWorldPosition, skillDef, in spec));
-        if (actionKind == ActionAnimationKind.SpinSlash)
-        {
-            _action.SwingTimer = duration;
-        }
 
         lock (_world.Gate)
         {
@@ -412,29 +387,7 @@ internal sealed class ActionSession
             return false;
         }
 
-        Vector2 toProp = bestProp.WorldPosition - pos;
-        Vector2 aimDir = toProp.LengthSquared() > 1e-4f ? Vector2.Normalize(toProp) : _action.Facing;
-        _action.AimDirection = aimDir;
-        _action.Facing = aimDir;
-
-        ItemSlot activeSlot;
-        lock (_world.Gate)
-        {
-            activeSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
-        }
-
-        _ = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
-        ActionAnimationKind harvestKind = ActionAnimationRules.ResolveActionKind(activeArchetype);
-        byte comboStep = _action.NextComboStep(harvestKind);
-        float harvestDuration = ActionAnimationRules.ResolveActionDuration(harvestKind, comboStep);
-        _action.SwingTimer = harvestDuration;
-        _action.Action = new ActionState(
-            harvestKind,
-            harvestDuration,
-            harvestDuration,
-            aimDir,
-            activeSlot.ItemId,
-            comboStep);
+        _acts.BeginAimed(PlayerAct.Swing, bestProp.WorldPosition - pos);
 
         _avatar.HarvestTarget = (bestWx, bestWy);
         _ = _commands.SendPropHarvestAsync(bestWx, bestWy);
@@ -450,6 +403,7 @@ internal sealed class ActionSession
             return false;
         }
 
+        _acts.Begin(PlayerAct.Pluck);
         _ = _commands.SendPickupLootAsync(lootNetworkId);
         return true;
     }

@@ -18,7 +18,7 @@ using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.Core;
@@ -102,7 +102,7 @@ internal sealed class CommandHarness
             ServerLifecycle = lifecycle,
             ServerStatus = status,
             ServerBackup = backup,
-            StopCountdown = new StopCountdown(_ => { }, () => { }, new ShutdownDoors(), [], [], TimeProvider.System),
+            StopCountdown = new StopCountdown(_ => { }, () => { }, new ShutdownDoors(), [], [], new ManualClock()),
             ChatEvidence = Substitute.For<IChatEvidence>(),
             Notices = Substitute.For<ISystemNoticeService>(),
         });

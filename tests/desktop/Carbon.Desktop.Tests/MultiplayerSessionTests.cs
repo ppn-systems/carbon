@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence.Sql;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -49,7 +50,6 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -282,12 +282,15 @@ public sealed class MultiplayerSessionTests
                 clientA.CopyInventorySlots(copiedSlots);
                 copiedSlots[0].ItemId.Should().Be(StarterGameCatalog.WoodAxe);
 
-                for (int t = 0; t < 4; t++)
-                {
-                    clientA.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
-                    world.StepFixedTick();
-                    await Task.Delay(15).ConfigureAwait(true);
-                }
+                await Eventually.UntilAsync(
+                    () => clientA.LocalPlayerGold == 321 && clientA.LocalPlayerDiamonds == 4,
+                    "the wallet push reaches the client",
+                    () =>
+                    {
+                        clientA.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+                        world.StepFixedTick();
+                    },
+                    pauseMilliseconds: 15).ConfigureAwait(true);
 
                 clientA.CycleNearestHostileTarget(32f).Should().BeFalse();
                 clientA.LockedTargetNetworkId.Should().Be(0UL);
@@ -307,12 +310,15 @@ public sealed class MultiplayerSessionTests
                 clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
-                for (int i = 0; i < 20; i++)
-                {
-                    clientA.Update(1.0 / 30.0, new Vector2(1f, 0f), sprint: true);
-                    world.StepFixedTick();
-                    await Task.Delay(15).ConfigureAwait(true);
-                }
+                await Eventually.UntilAsync(
+                    () => clientB.RemoteEntities.Any(e => e.Name == "heroa" && e.Position.X > initialX + 32f) && clientA.LocalPlayerFood < 100f,
+                    "clientB sees heroa walk away and clientA's needs are synced",
+                    () =>
+                    {
+                        clientA.Update(1.0 / 30.0, new Vector2(1f, 0f), sprint: true);
+                        world.StepFixedTick();
+                    },
+                    pauseMilliseconds: 15).ConfigureAwait(true);
 
                 clientA.LocalPlayerMaxFood.Should().Be(100f);
                 clientA.LocalPlayerFood.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsSync").And.BeGreaterThan(99f);
@@ -395,31 +401,39 @@ public sealed class MultiplayerSessionTests
                 List<ConstructionMarker> markers = [];
                 bool sawSite = false;
                 float maxProgress = 0f;
-                for (int i = 0; i < 120 && !clientB.ChunkWorld.Buildings.TryGetStructure(placeX, placeY, out _); i++)
-                {
-                    world.StepFixedTick();
-                    await Task.Delay(20).ConfigureAwait(true);
-
-                    // Network world updates are applied on the client's frame update (audit TS-2), as in the game loop.
-                    clientB.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
-                    clientB.CopyConstructionMarkers(markers);
-                    foreach (ConstructionMarker marker in markers.Where(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction))
+                await Eventually.UntilAsync(
+                    () =>
                     {
-                        sawSite = true;
-                        maxProgress = MathF.Max(maxProgress, marker.Progress);
-                    }
-                }
+                        // Network world updates are applied on the client's frame update (audit TS-2), as in the game loop.
+                        clientB.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+                        clientB.CopyConstructionMarkers(markers);
+                        foreach (ConstructionMarker marker in markers.Where(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction))
+                        {
+                            sawSite = true;
+                            maxProgress = MathF.Max(maxProgress, marker.Progress);
+                        }
+
+                        return clientB.ChunkWorld.Buildings.TryGetStructure(placeX, placeY, out _);
+                    },
+                    "the wall the builder works on reaches clientB",
+                    world.StepFixedTick,
+                    pauseMilliseconds: 20).ConfigureAwait(true);
 
                 clientB.ChunkWorld.Buildings.TryGetStructure(placeX, placeY, out StructureTile placed).Should().BeTrue();
                 placed.Type.Should().Be(StructureKind.WoodWall);
                 sawSite.Should().BeTrue("the blueprint/frame was pushed before the wall completed");
                 maxProgress.Should().BeGreaterThan(0.3f, "construction progress is pushed while the builder works");
 
-                for (int i = 0; i < 10; i++)
-                {
-                    world.StepFixedTick();
-                    await Task.Delay(20).ConfigureAwait(true);
-                }
+                await Eventually.UntilAsync(
+                    () =>
+                    {
+                        clientB.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+                        clientB.CopyConstructionMarkers(markers);
+                        return !markers.Any(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction);
+                    },
+                    "the finished site's marker is cleared on clientB",
+                    world.StepFixedTick,
+                    pauseMilliseconds: 20).ConfigureAwait(true);
 
                 clientB.CopyConstructionMarkers(markers);
                 markers.Should().NotContain(m => m.AnchorX == placeX && m.AnchorY == placeY && !m.IsDeconstruction, "the site marker is cleared on completion");
@@ -430,12 +444,15 @@ public sealed class MultiplayerSessionTests
                 await clientA.DropUdpTransportForTestingAsync().ConfigureAwait(true);
                 clientA.IsUdpActive.Should().BeFalse();
 
-                for (int i = 0; i < 60 && !clientA.IsUdpActive; i++)
-                {
-                    clientA.Update(0.25, Vector2.Zero, sprint: false);
-                    world.StepFixedTick();
-                    await Task.Delay(35).ConfigureAwait(true);
-                }
+                await Eventually.UntilAsync(
+                    () => clientA.IsUdpActive,
+                    "UDP reconnects by itself",
+                    () =>
+                    {
+                        clientA.Update(0.25, Vector2.Zero, sprint: false);
+                        world.StepFixedTick();
+                    },
+                    pauseMilliseconds: 35).ConfigureAwait(true);
 
                 clientA.IsUdpActive.Should().BeTrue("UDP offline state must automatically reconnect without manual login");
                 clientA.ConnectionLabel.Should().Be("ONLINE");
@@ -447,12 +464,17 @@ public sealed class MultiplayerSessionTests
                 clientA.ConnectionLabel.Should().Be("OFFLINE");
                 clientA.IsReady.Should().BeTrue("local world simulation stays alive while reconnecting");
 
-                for (int i = 0; i < 80 && (!clientA.IsConnected || !clientA.IsAuthenticated || !clientA.IsUdpActive); i++)
-                {
-                    clientA.Update(0.25, Vector2.Zero, sprint: false);
-                    world.StepFixedTick();
-                    await Task.Delay(35).ConfigureAwait(true);
-                }
+                await Eventually.UntilAsync(
+                    () => clientA.IsConnected && clientA.IsAuthenticated && clientA.IsUdpActive,
+                    "the client reconnects, signs in again and restores UDP",
+                    async () =>
+                    {
+                        clientA.Update(0.25, Vector2.Zero, sprint: false);
+                        world.StepFixedTick();
+                        // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
+                        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+                    },
+                    pauseMilliseconds: 35).ConfigureAwait(true);
 
                 clientA.IsConnected.Should().BeTrue("OFFLINE state must automatically reconnect TCP");
                 clientA.IsAuthenticated.Should().BeTrue("reconnect must re-authenticate session");

@@ -31,6 +31,8 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class InventorySession
 {
     private const float MinLocalFreshnessSeconds = 0.01f;
+    private const int SnapshotTimeoutMs = 5000;
+    private const int SnapshotRetryMs = 2000;
 
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
@@ -42,6 +44,7 @@ internal sealed class InventorySession
     private readonly SyncedFoodCatalog _foods;
     private readonly InventoryGainTracker _gains = new();
     private bool _loaded;
+    private IncomingBag? _incoming;
     private float _unpublishedSeconds;
     private volatile ItemSlot[] _published = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ushort _itemSeqId;
@@ -95,6 +98,7 @@ internal sealed class InventorySession
         this.Container.Clear();
         this.PublishLocked();
         this.Loaded = false;
+        _incoming = null;
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
@@ -373,50 +377,95 @@ internal sealed class InventorySession
         _unpublishedSeconds = 0f;
     }
 
+    /// <summary>
+    /// Reads the server's whole bag into a new container and, only once the list is complete, puts it on screen. Until
+    /// then the bag on screen stays as it was, and pushed changes go into both.
+    /// </summary>
+    /// <exception cref="TimeoutException">The server stayed silent too long.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> ran out before the list was complete.</exception>
     public async Task FetchSnapshotAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
     {
+        IncomingBag incoming = new(this.Container.Capacity);
         lock (_world.Gate)
         {
             this.Loaded = false;
-            this.Container.Clear();
-            this.PublishLocked();
+            _incoming = incoming;
         }
 
-        try
+        using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
+        await foreach (InventorySlotItem item in tcp.StreamAnsweredAsync<InventorySlotItem>(
+            lease.Value,
+            reqOpts,
+            ct).ConfigureAwait(false))
         {
-            using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
-            await foreach (InventorySlotItem item in tcp.StreamAnsweredAsync<InventorySlotItem>(
-                lease.Value,
-                reqOpts,
-                ct).ConfigureAwait(false))
+            if (item.IsTerminator || item.SlotIndex >= this.Container.Capacity)
             {
-                if (item.IsTerminator || item.SlotIndex >= this.Container.Capacity)
-                {
-                    continue;
-                }
-
-                ItemSlot rawSlot = new(
-                    item.ItemId,
-                    item.Count,
-                    0UL,
-                    item.Durability,
-                    FreshnessSeconds: item.FreshnessSeconds,
-                    Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount),
-                    Sockets: new ItemSockets(item.Sockets));
-                ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
-                lock (_world.Gate)
-                {
-                    this.FoldCountdownLocked();
-                    this.Container.SetSlot(item.SlotIndex, in hydrated);
-                    this.PublishLocked();
-                }
+                continue;
             }
-        }
-        finally
-        {
+
+            ItemSlot rawSlot = new(
+                item.ItemId,
+                item.Count,
+                0UL,
+                item.Durability,
+                FreshnessSeconds: item.FreshnessSeconds,
+                Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount),
+                Sockets: new ItemSockets(item.Sockets));
+            ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
             lock (_world.Gate)
             {
-                this.Loaded = true;
+                incoming.Take(item.SlotIndex, in hydrated);
+            }
+        }
+
+        lock (_world.Gate)
+        {
+            // Emptied or asked for again meanwhile: this list is no longer the bag.
+            if (!ReferenceEquals(_incoming, incoming))
+            {
+                return;
+            }
+
+            _incoming = null;
+            this.FoldCountdownLocked();
+            for (int i = 0; i < this.Container.Capacity; i++)
+            {
+                ItemSlot slot = incoming.Items.GetSlot(i);
+                this.Container.SetSlot(i, in slot);
+            }
+
+            this.PublishLocked();
+            this.Loaded = true;
+        }
+    }
+
+    /// <summary>
+    /// Asks for the bag until it is complete, one limited request at a time, for as long as <paramref name="tcp"/> is the
+    /// session's connection.
+    /// </summary>
+    public async Task RefillAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested && tcp.IsConnected && ReferenceEquals(_connection.Tcp, tcp))
+        {
+            try
+            {
+                using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limit.CancelAfter(SnapshotTimeoutMs);
+                await this.FetchSnapshotAsync(tcp, reqOpts, limit.Token).ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // Refused, unanswered or cut off: the old bag stays on screen and the next request replaces it.
+            }
+
+            try
+            {
+                await Task.Delay(SnapshotRetryMs, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
         }
     }
@@ -426,6 +475,7 @@ internal sealed class InventorySession
         lock (_world.Gate)
         {
             this.FoldCountdownLocked();
+            _incoming?.Push(pkt);
             if (InventorySlotApplier.Apply(pkt, this.Container) && this.Loaded)
             {
                 _gains.Touch();
@@ -538,5 +588,30 @@ internal sealed class InventorySession
         }
 
         return false;
+    }
+
+    // The bag being read. A slot pushed during the read is newer than, or about to be pushed again after, the list's line.
+    private sealed class IncomingBag(int capacity)
+    {
+        private readonly bool[] _pushed = new bool[capacity];
+
+        public InventoryContainer Items { get; } = new(capacity);
+
+        public void Take(int slotIndex, in ItemSlot slot)
+        {
+            if (!_pushed[slotIndex])
+            {
+                this.Items.SetSlot(slotIndex, in slot);
+            }
+        }
+
+        public void Push(InventorySlotChanged pkt)
+        {
+            if (pkt.SlotIndex < _pushed.Length)
+            {
+                _pushed[pkt.SlotIndex] = true;
+                _ = InventorySlotApplier.Apply(pkt, this.Items);
+            }
+        }
     }
 }
