@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 namespace Carbon.LoadBots;
 
 /// <summary>
-/// Spaces the sign-ins of all bots. The server takes five a second from one address, and every bot has the same one,
-/// so without this the reconnects and a slow machine's late joins add up to refusals.
+/// Spaces the sign-ins of all bots. The server hashes a few passwords at a time, so without this the reconnects and a
+/// slow machine's late joins queue up past the client's timeout.
 /// </summary>
 internal sealed class SignInPacer(TimeSpan spacing, TimeProvider time)
 {

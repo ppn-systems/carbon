@@ -469,6 +469,10 @@ public sealed class ProgressionConfig
         }
 
         this.PowerRealms.Validate();
+        if (this.SkillTraining?.Ranks is null || this.SkillTraining.TierMultipliers is null)
+        {
+            throw new InvalidDataException("progression.json is missing skillTraining.");
+        }
     }
 
     private void ValidateExperience()

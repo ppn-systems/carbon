@@ -119,7 +119,7 @@ internal sealed class TileReach
                     return true;
                 }
 
-                nearest = prop.WorldPosition + (fromProp / distFromProp * clearRadius);
+                nearest = propCenter + (fromProp / distFromProp * clearRadius);
             }
         }
 
