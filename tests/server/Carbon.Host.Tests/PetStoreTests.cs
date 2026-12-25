@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -25,7 +25,7 @@ public sealed class PetStoreTests
         ICharacterStore characters = database.Characters;
         Guid accountId = Guid.NewGuid();
         DateTimeOffset at = DateTimeOffset.UnixEpoch;
-        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "tamer", "TAMER", Bytes32.Zero, [1], at, false));
+        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "tamer", "TAMER", new PasswordVerifier(string.Empty), at, false));
         CharacterRecord hero = new(Guid.NewGuid(), accountId, "Tamer", 1, default, 0f, 0f, 100f, 100f, 0, [], at, Pets: [1, 0, 0, 0]);
 
         (await characters.TryCreateAsync(hero)).Should().BeTrue();

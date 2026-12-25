@@ -4,12 +4,12 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -239,7 +239,7 @@ public sealed class StoreRoundTripTests
     }
 
     private static AccountRecord Account(string username) =>
-        new(Guid.NewGuid(), username, username.ToUpperInvariant(), Bytes32.Zero, [1, 0, 2], s_time, IsBanned: false);
+        new(Guid.NewGuid(), username, username.ToUpperInvariant(), new PasswordVerifier(string.Empty), s_time, IsBanned: false);
 
     private static async Task<Guid> CharacterAsync(PersistenceStores stores)
     {

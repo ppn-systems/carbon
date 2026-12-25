@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
@@ -24,7 +25,6 @@ using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Testing;
 
@@ -354,7 +354,7 @@ public sealed class VillageChestLootTests
             if (await _accounts.FindByIdAsync(_accountId).ConfigureAwait(true) is null)
             {
                 string user = $"looter_{_accountId:N}"[..24];
-                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, user, user.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, user, user.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                     .Should().BeTrue();
             }
 

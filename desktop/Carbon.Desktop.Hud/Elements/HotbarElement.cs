@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;
@@ -32,7 +33,7 @@ public sealed class HotbarElement : HudElementView
     internal override HudElement Element => HudElement.Hotbar;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
+        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, mouseScreenPos: f.BackgroundMouse);
 
     internal override void DrawGeometry(in HudFrame f)
     {
@@ -71,7 +72,11 @@ public sealed class HotbarElement : HudElementView
         HotbarWidget.SlotRect(index, selected, viewportWidth, viewportHeight);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _hotbar.DrawText(spriteBatch, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, _hoveredSlot, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
+        _hotbar.DrawText(spriteBatch, f.Skin, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
+
+    /// <summary>Draws the hovered slot's item card over the whole HUD.</summary>
+    internal void DrawCard(in HudWindowFrame frame) =>
+        _hotbar.DrawCard(in frame, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
 
     /// <summary>Hit-tests screen-space pointer coordinates against the 9 _hotbar slots.</summary>
     public bool TryHitTestHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight, out byte slotIndex)

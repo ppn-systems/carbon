@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
@@ -17,10 +15,10 @@ public sealed class SkillsTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly ClassSkillsModalWidget _widget;
 
-    internal SkillsTab(HudSurface surface, ClassSkillsModalWidget widget)
+    internal SkillsTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new ClassSkillsModalWidget();
     }
 
     internal override void Render(in HudWindowFrame f)
@@ -51,45 +49,33 @@ public sealed class SkillsTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    /// <summary>Switches between Active and Passive tabs inside the Class Skills modal.</summary>
-    public bool TrySwitchSkillsModalTab(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    internal override bool HandlePointer(in HudPointer p)
     {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TrySwitchTab(mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Handles skill selection or active bar slot assignment inside the Skills modal (ADR-048).</summary>
-    public bool TryHandleSkillBarAssignment(
-        IWorldReadModel world,
-        Vector2 mousePos,
-        int viewportWidth,
-        int viewportHeight,
-        bool isRightClick,
-        out byte slotIndex,
-        out ushort skillId)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        slotIndex = 0;
-        skillId = 0;
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHandleBarAssignmentClick(world, mousePos, viewportWidth, viewportHeight, isRightClick, out slotIndex, out skillId);
-    }
-
-    /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Class Skills modal.</summary>
-    public bool TryHitTestSkillsBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (_surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Skills && ClassSkillsModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
+        bool right = p.Button == HudMouseButton.Right;
+        if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            if (!right)
+            {
+                _surface.State.CloseOrReturnFromPopupTab();
+            }
+        }
+        else if (!right && ClassSkillsModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
             _surface.State.ReturnToInventoryOnClose = false;
             _surface.State.ShowPlayerModal = false;
-            return false;
+        }
+        else if (!right && _widget.TryHitTestBackToInventoryButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            _surface.State.ReturnToInventoryOnClose = false;
+            _surface.State.ActivePlayerTab = PlayerModalTab.Inventory;
+        }
+        else if ((right || !_widget.TrySwitchTab(p.Mouse, p.ViewportWidth, p.ViewportHeight)) &&
+                 _widget.TryHandleBarAssignmentClick(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
+        {
+            _ = p.Controller.TryEquipSkillSlot(slot, skill);
         }
 
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
+        return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

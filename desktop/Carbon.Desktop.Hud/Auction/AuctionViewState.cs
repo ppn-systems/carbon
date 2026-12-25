@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Hud.Social;
 
 namespace Carbon.Desktop.Hud.Auction;
 
@@ -18,10 +18,10 @@ public sealed class AuctionViewState
     public AuctionLabels Labels { get; } = new();
 
     /// <summary>Gets the name search box.</summary>
-    public SocialTextInput Name { get; } = new(NameLength);
+    public TextFieldBuffer Name { get; } = new(NameLength);
 
     /// <summary>Gets the price box of the sell panel.</summary>
-    public SocialTextInput Price { get; } = new(MaxDigits);
+    public TextFieldBuffer Price { get; } = new(MaxDigits, TextLetters.Digits);
 
     /// <summary>Gets or sets the tab shown.</summary>
     public AuctionTab Tab { get; set; }

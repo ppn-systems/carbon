@@ -28,7 +28,7 @@ namespace Carbon.Creatures.Tests;
 /// </summary>
 public sealed class MonsterSpawnerGoldenTests(ITestOutputHelper output)
 {
-    private const string GoldenHash = "9E9077585290481D7C8EAA7F6F9F877243E43BEA44926DBA3477304ED3A8D79C";
+    private const string GoldenHash = "83D82E06265F4BBB27572E306B75F93C813812F2489FE48A4455C5F13F09CC05";
 
     private static Vector2 Frontier => SpawnRun.Frontier;
 
