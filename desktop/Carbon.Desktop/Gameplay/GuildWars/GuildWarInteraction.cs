@@ -117,12 +117,12 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     {
         if (_phase == GuildWarPhase.Challenged && phase != GuildWarPhase.Challenged)
         {
-            _hud.State.Chat.CloseOffers(SystemNoticeKind.GuildWarChallenge);
+            _hud.State.Chat.Offers.CloseAll(SystemNoticeKind.GuildWarChallenge);
         }
 
         if (_phase == GuildWarPhase.SignUp && (phase != GuildWarPhase.SignUp || (signedUp && !_signedUp)))
         {
-            _hud.State.Chat.CloseOffers(SystemNoticeKind.GuildWarSignUp);
+            _hud.State.Chat.Offers.CloseAll(SystemNoticeKind.GuildWarSignUp);
         }
     }
 

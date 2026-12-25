@@ -306,7 +306,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             chat.BeginTypingOnTab();
             if (preview == "chat-menu")
             {
-                chat.OpenMenu("Ann", new Vector2(150f, 420f), 11UL);
+                chat.Menu.Open("Ann", new Vector2(150f, 420f), 11UL);
             }
         }
         else if (preview == "offers")

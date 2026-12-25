@@ -43,10 +43,10 @@ internal sealed class ChatInputBox
         {
             RectangleF input = ChatPanelLayout.GetInputRect(in panel);
             float textX = input.X + 6f;
-            if (!_state.Input.StartsWith('/'))
+            if (!_state.Draft.Text.StartsWith('/'))
             {
                 string label = this.GetChannelLabel();
-                ColorRgba channelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
+                ColorRgba channelColor = ChatLineFormatter.ColorOf(_state.Address.Channel == ChatChannel.None ? ChatChannel.Nearby : _state.Address.Channel);
                 float labelW = _log.Measure(label);
                 RectangleF pill = new(textX, input.Y + 3f, labelW + 10f, input.Height - 6f);
                 batch.FillRectangle(in pill, channelColor.WithAlpha(42));
@@ -57,7 +57,7 @@ internal sealed class ChatInputBox
             if (((int)(_blink * 2f) & 1) == 0)
             {
                 float available = input.Right - textX - 8f - this.TrailingWidth();
-                ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
+                ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Draft.Text.AsSpan(), available);
                 float caretX = textX + _log.Measure(shown) + 1.5f;
                 float caretH = MathF.Max(10f, font.LineHeight * ChatPanelWidget.TextScale);
                 float caretY = input.Y + MathF.Floor((input.Height - caretH) * 0.5f);
@@ -98,14 +98,14 @@ internal sealed class ChatInputBox
     private void DrawFeeNumber(SpriteBatch spriteBatch, BitmapFont font, in RectangleF badge, long diamonds)
     {
         Span<char> digits = stackalloc char[6];
-        if (!_state.WorldFee.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+        if (!_state.Fee.Diamonds.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
         {
             return;
         }
 
         // Red while the refusal flashes (blinking) or while the balance cannot pay; diamond cyan otherwise.
-        bool flashing = _state.FeeRefusalSeconds > 0f && ((int)(_state.FeeRefusalSeconds * 6f) & 1) == 0;
-        ColorRgba color = flashing || diamonds < _state.WorldFee ? UiPalette.DangerText : UiPalette.DiamondText;
+        bool flashing = _state.Fee.RefusalSeconds > 0f && ((int)(_state.Fee.RefusalSeconds * 6f) & 1) == 0;
+        ColorRgba color = flashing || diamonds < _state.Fee.Diamonds ? UiPalette.DangerText : UiPalette.DiamondText;
         float y = badge.Y + MathF.Floor((badge.Height - (font.LineHeight * ChatPanelWidget.TextScale)) * 0.5f);
         spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(badge.X + FeeIconSize + 2f, y), color, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
     }
@@ -116,10 +116,10 @@ internal sealed class ChatInputBox
         float x = input.X + 6f;
 
         // A typed command names its own channel: the current channel's label would contradict it.
-        if (!_state.Input.StartsWith('/'))
+        if (!_state.Draft.Text.StartsWith('/'))
         {
             string label = this.GetChannelLabel();
-            ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.InputChannel == ChatChannel.None ? ChatChannel.Nearby : _state.InputChannel);
+            ColorRgba labelColor = ChatLineFormatter.ColorOf(_state.Address.Channel == ChatChannel.None ? ChatChannel.Nearby : _state.Address.Channel);
             float labelW = _log.Measure(label);
             spriteBatch.DrawOutlinedString(font, label, new Vector2(x + 5f, y), labelColor, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
             x += labelW + 16f;
@@ -127,7 +127,7 @@ internal sealed class ChatInputBox
 
         // Show the end of a line longer than the box, so the caret stays visible.
         float available = input.Right - x - 8f - this.TrailingWidth();
-        ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
+        ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Draft.Text.AsSpan(), available);
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
         this.DrawLettersLeft(spriteBatch, font, in input, y);
     }
@@ -136,7 +136,7 @@ internal sealed class ChatInputBox
     private void DrawLettersLeft(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input, float y)
     {
         Span<char> digits = stackalloc char[6];
-        if (_state.LettersLeft is not { } left ||
+        if (_state.Draft.LettersLeft is not { } left ||
             !left.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
         {
             return;
@@ -149,18 +149,18 @@ internal sealed class ChatInputBox
 
     // What stands at the right end of the input row and takes room from the text.
     private float TrailingWidth() =>
-        (_state.ShowsWorldFee ? FeeBadgeWidth : 0f) + (_state.LettersLeft is null ? 0f : LettersLeftWidth);
+        (_state.ShowsWorldFee ? FeeBadgeWidth : 0f) + (_state.Draft.LettersLeft is null ? 0f : LettersLeftWidth);
 
     internal string GetChannelLabel()
     {
-        if (_state.InputChannel != ChatChannel.Whisper)
+        if (_state.Address.Channel != ChatChannel.Whisper)
         {
-            return ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+            return ChatLineFormatter.InputLabel(_state.Address.Channel, _state.Address.WhisperTarget);
         }
 
-        return _state.WhisperTarget.Length == 0
+        return _state.Address.WhisperTarget.Length == 0
             ? GameText.Get("chat.channel.whisper_none")
-            : _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.WhisperTarget));
+            : _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.Address.WhisperTarget));
     }
 
     private ReadOnlySpan<char> SliceVisibleTail(ReadOnlySpan<char> text, float available)

@@ -45,15 +45,15 @@ public sealed class OfferClosingTests
 
         clock.Now = clock.Now.AddSeconds(OfferLifetimes.SecondsOf(kind) - 0.5);
         chat.Step(0.016f, hovered: false);
-        chat.HasOpenOffer.Should().BeTrue();
+        chat.Offers.HasOpen.Should().BeTrue();
 
-        int revision = chat.LayoutRevision;
+        int revision = chat.Offers.Revision;
         clock.Now = clock.Now.AddSeconds(1);
         chat.Step(0.016f, hovered: false);
 
         offer.HasOpenOffer.Should().BeFalse();
-        chat.HasOpenOffer.Should().BeFalse();
-        chat.LayoutRevision.Should().BeGreaterThan(revision, "the buttons are rebuilt away");
+        chat.Offers.HasOpen.Should().BeFalse();
+        chat.Offers.Revision.Should().BeGreaterThan(revision, "the buttons are rebuilt away");
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public sealed class OfferClosingTests
         ChatPanelState chat = new(clock);
         ChatLine settled = Offer(SystemNoticeKind.GuildWarChallenge, clock.Now);
         clock.Now = clock.Now.AddSeconds(2);
-        chat.CloseOffers(SystemNoticeKind.GuildWarChallenge);
+        chat.Offers.CloseAll(SystemNoticeKind.GuildWarChallenge);
 
         chat.Add(settled);
         clock.Now = clock.Now.AddSeconds(2);

@@ -5,8 +5,6 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Chat;
 using FluentAssertions;
 using NSubstitute;
@@ -232,21 +230,16 @@ public sealed class ChatRecordingTests
         private readonly ChatPanelState _state = new();
         private readonly ChatPanelWidget _widget;
         private readonly IChatSession _chat = Substitute.For<IChatSession>();
-        private readonly ISocialSession _social = Substitute.For<ISocialSession>();
-        private readonly IPlayerTradeSession _trade = Substitute.For<IPlayerTradeSession>();
-
         public Rig(int fee = 0, bool officer = false)
         {
-            _state.WorldFee = fee;
+            _state.Fee.Diamonds = fee;
             _state.CanInviteToGuild = officer;
             _widget = new ChatPanelWidget(_state);
             _chat.WorldFeeDiamonds.Returns(fee);
             _chat.TrySend(default, null!, null!).ReturnsForAnyArgs(c => this.Note($"send {c[0]} '{c[1]}' '{c[2]}'"));
             _chat.TrySendCommand(null!).ReturnsForAnyArgs(c => this.Note($"command {c[0]}"));
             _chat.TrySetBlocked(null!, default).ReturnsForAnyArgs(c => this.Note($"block {c[0]} {c[1]}"));
-            _social.TryFriend(default, null!).ReturnsForAnyArgs(c => this.Note($"friend {c[0]} {c[1]}"));
-            _social.TryGuild(default, null!).ReturnsForAnyArgs(c => this.Note($"guild {c[0]} '{c[1]}' '{c[2]}' '{c[3]}'"));
-            _trade.TryRequest(default).ReturnsForAnyArgs(c => this.Note($"trade {c[0]}"));
+            _widget.Connect(new RecordingChatActions(this.Effects));
         }
 
         public List<string> Effects { get; } = [];
@@ -266,34 +259,26 @@ public sealed class ChatRecordingTests
 
         public void PutBack(string text) => _state.RestoreInput(text);
 
-        public void Submit(long diamonds = 100L) =>
-            _widget.Submit(
-                _chat,
-                diamonds,
-                _social,
-                name => _ = this.Note($"duel {name}"),
-                tag => _ = this.Note($"war {tag}"),
-                (action, name) => _ = this.Note($"party {action} '{name}'"));
+        public void Submit(long diamonds = 100L) => _widget.Submit(_chat, diamonds);
 
-        public void OpenMenu(string name, ulong senderId) => _state.OpenMenu(name, s_anchor, senderId);
+        public void OpenMenu(string name, ulong senderId) => _state.Menu.Open(name, s_anchor, senderId);
 
         public bool ClickEntry(int entry) => this.Click(new Vector2(s_anchor.X + 10f, s_anchor.Y + 2f + (24f * (entry + 0.5f))));
 
-        public bool Click(Vector2 mouse) =>
-            _widget.HandleClick(_chat, mouse, 1280, 720, _social, _trade, (action, name) => _ = this.Note($"party {action} '{name}'"));
+        public bool Click(Vector2 mouse) => _widget.HandleClick(_chat, mouse, 1280, 720);
 
         public string Standing() =>
-            $"typing={_state.IsTyping} input='{_state.Input}' channel={_state.InputChannel} target='{_state.WhisperTarget}' tab={_state.ActiveTab}";
+            $"typing={_state.IsTyping} input='{_state.Draft.Text}' channel={_state.Address.Channel} target='{_state.Address.WhisperTarget}' tab={_state.View.Tab}";
 
         public IEnumerable<string> History() => Enumerable.Range(0, _state.History.Count).Select(i => _state.History[i]);
 
         public IEnumerable<SystemNoticeKind> Lines() => Enumerable.Range(0, _state.Log.Count).Select(i => _state.Log[i].NoticeKind);
 
-        public bool FeeFlashes() => _state.FeeRefusalSeconds > 0f;
+        public bool FeeFlashes() => _state.Fee.RefusalSeconds > 0f;
 
         public int TooLong() => _state.TooLongRefusals;
 
-        public bool MenuIsOpen() => _state.IsMenuOpen;
+        public bool MenuIsOpen() => _state.Menu.IsOpen;
 
         private bool Note(string effect)
         {

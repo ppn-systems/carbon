@@ -755,8 +755,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Enter);
 
         this.Hud.Chat.IsTyping.Should().BeTrue();
-        this.Hud.Chat.InputChannel.Should().Be(ChatChannel.Whisper);
-        this.Hud.Chat.WhisperTarget.Should().Be("Ann");
+        this.Hud.Chat.Address.Channel.Should().Be(ChatChannel.Whisper);
+        this.Hud.Chat.Address.WhisperTarget.Should().Be("Ann");
     }
 
     [Fact]

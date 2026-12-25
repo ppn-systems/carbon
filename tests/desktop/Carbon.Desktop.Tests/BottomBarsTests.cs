@@ -263,12 +263,13 @@ public sealed class BottomBarsTests : IDisposable
     [Fact]
     public void Step_TheBoxCloses_TheScrollGoesBackToTheNewestRow()
     {
-        ChatPanelState state = new() { ScrollRows = 4 };
+        ChatPanelState state = new();
+        state.View.Scroll(4);
 
         state.Step(0.016f, hovered: true);
-        state.ScrollRows.Should().Be(4);
+        state.View.ScrollRows.Should().Be(4);
         state.Step(0.016f, hovered: false);
-        state.ScrollRows.Should().Be(0);
+        state.View.ScrollRows.Should().Be(0);
     }
 
     [Fact]
@@ -279,7 +280,7 @@ public sealed class BottomBarsTests : IDisposable
         state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 7U });
         ChatLine later = new() { Channel = ChatChannel.World, SenderName = "Bao", Text = "hi" };
         state.Add(later);
-        state.Step(ChatPanelState.IdleFadeSeconds + ChatPanelState.FadeSeconds + 1f, hovered: false);
+        state.Step(ChatBox.IdleFadeSeconds + ChatBox.FadeSeconds + 1f, hovered: false);
         widget.EnsureRows(static text => text.Length * 7f, 340f);
         RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
 

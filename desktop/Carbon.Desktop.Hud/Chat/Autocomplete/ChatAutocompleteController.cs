@@ -37,7 +37,7 @@ internal sealed class ChatAutocompleteController
     internal bool IsActive(ChatPanelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return state.IsTyping && state.Input.StartsWith('/');
+        return state.IsTyping && state.Draft.Text.StartsWith('/');
     }
 
     /// <summary>Updates the synced server command list.</summary>
@@ -54,7 +54,7 @@ internal sealed class ChatAutocompleteController
     internal void RefreshIfNeeded(ChatPanelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!state.IsTyping || !state.Input.StartsWith('/'))
+        if (!state.IsTyping || !state.Draft.Text.StartsWith('/'))
         {
             _suggestions.Clear();
             _hint.Clear();
@@ -64,7 +64,7 @@ internal sealed class ChatAutocompleteController
             return;
         }
 
-        if (string.Equals(_lastSuggestedInput, state.Input, StringComparison.Ordinal) &&
+        if (string.Equals(_lastSuggestedInput, state.Draft.Text, StringComparison.Ordinal) &&
             ReferenceEquals(_lastSuggestedCommands, _availableCommands) &&
             _lastCommandCount == _availableCommands.Count &&
             _lastSourcesVersion == _sources.Version)
@@ -72,15 +72,15 @@ internal sealed class ChatAutocompleteController
             return;
         }
 
-        if (!string.Equals(_lastSuggestedInput, state.Input, StringComparison.Ordinal))
+        if (!string.Equals(_lastSuggestedInput, state.Draft.Text, StringComparison.Ordinal))
         {
             _selectedIndex = 0;
             _scrollOffset = 0;
         }
 
         CommandCompletionContext context = _sources.Context;
-        CommandCompletion.Populate(state.Input, _availableCommands, in context, _suggestions, _hint);
-        _lastSuggestedInput = state.Input;
+        CommandCompletion.Populate(state.Draft.Text, _availableCommands, in context, _suggestions, _hint);
+        _lastSuggestedInput = state.Draft.Text;
         _lastSuggestedCommands = _availableCommands;
         _lastCommandCount = _availableCommands.Count;
         _lastSourcesVersion = _sources.Version;
@@ -187,7 +187,7 @@ internal sealed class ChatAutocompleteController
             return;
         }
 
-        string updated = CommandCompletion.Apply(state.Input, _suggestions[index]);
+        string updated = CommandCompletion.Apply(state.Draft.Text, _suggestions[index]);
         state.SetInput(updated);
         state.History.ResetNavigation();
         _selectedIndex = 0;

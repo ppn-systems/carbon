@@ -52,9 +52,9 @@ internal sealed class GameplayHotkeyRouter
                 // ADR-058: Esc cancels the chat line first.
                 _state.Chat.CancelTyping();
             }
-            else if (_state.Chat.IsMenuOpen)
+            else if (_state.Chat.Menu.IsOpen)
             {
-                _state.Chat.CloseMenu();
+                _state.Chat.Menu.Close();
             }
             else if (_state.Social.IsOpen)
             {

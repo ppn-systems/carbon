@@ -56,7 +56,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Strikes().Should().Be(strikes ? 3 : 0);
         if (on == PressedOn.ChatTab)
         {
-            this.Hud.Chat.ActiveTab.Should().Be(ChatTab.Whisper, "the chat took the press");
+            this.Hud.Chat.View.Tab.Should().Be(ChatTab.Whisper, "the chat took the press");
         }
     }
 
