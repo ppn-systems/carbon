@@ -1225,22 +1225,22 @@
        "rotDeg": 10
       },
       "legLeft": {
-       "rotDeg": -33.66,
+       "rotDeg": -34.57,
        "dy": -1.5,
        "scaleY": 0.884
       },
       "legRight": {
-       "rotDeg": -37.0,
+       "rotDeg": -38.0,
        "dy": 0.0,
        "scaleY": 1.0
       },
       "armBack": {
-       "rotDeg": -2.64,
+       "rotDeg": -2.71,
        "dy": -3.59,
        "scaleY": 0.721
       },
       "armFront": {
-       "rotDeg": -17.73,
+       "rotDeg": -18.21,
        "dy": -3.16,
        "scaleY": 0.754
       }
@@ -1260,22 +1260,22 @@
        "rotDeg": 4
       },
       "legLeft": {
-       "rotDeg": -37.0,
+       "rotDeg": -38.0,
        "dy": 0.0,
        "scaleY": 1.0
       },
       "legRight": {
-       "rotDeg": 37.0,
+       "rotDeg": 38.0,
        "dy": 0.0,
        "scaleY": 1.0
       },
       "armBack": {
-       "rotDeg": -17.73,
+       "rotDeg": -18.21,
        "dy": -3.16,
        "scaleY": 0.754
       },
       "armFront": {
-       "rotDeg": -29.62,
+       "rotDeg": -30.42,
        "dy": -2.16,
        "scaleY": 0.832
       }
@@ -1295,22 +1295,22 @@
        "rotDeg": 8
       },
       "legLeft": {
-       "rotDeg": 37.0,
+       "rotDeg": 38.0,
        "dy": 0.0,
        "scaleY": 1.0
       },
       "legRight": {
-       "rotDeg": 33.66,
+       "rotDeg": 34.57,
        "dy": -1.5,
        "scaleY": 0.884
       },
       "armBack": {
-       "rotDeg": -29.62,
+       "rotDeg": -30.42,
        "dy": -2.16,
        "scaleY": 0.832
       },
       "armFront": {
-       "rotDeg": -36.15,
+       "rotDeg": -37.13,
        "dy": -0.77,
        "scaleY": 0.94
       }
@@ -1330,22 +1330,22 @@
        "rotDeg": 14
       },
       "legLeft": {
-       "rotDeg": 36.15,
+       "rotDeg": 37.13,
        "dy": -0.77,
        "scaleY": 0.94
       },
       "legRight": {
-       "rotDeg": 29.62,
+       "rotDeg": 30.42,
        "dy": -2.16,
        "scaleY": 0.832
       },
       "armBack": {
-       "rotDeg": -33.66,
+       "rotDeg": -34.57,
        "dy": -1.5,
        "scaleY": 0.884
       },
       "armFront": {
-       "rotDeg": -37.0,
+       "rotDeg": -38.0,
        "dy": 0.0,
        "scaleY": 1.0
       }
@@ -1365,22 +1365,22 @@
        "rotDeg": 20
       },
       "legLeft": {
-       "rotDeg": 29.62,
+       "rotDeg": 30.42,
        "dy": -2.16,
        "scaleY": 0.832
       },
       "legRight": {
-       "rotDeg": 17.73,
+       "rotDeg": 18.21,
        "dy": -3.16,
        "scaleY": 0.754
       },
       "armBack": {
-       "rotDeg": -37.0,
+       "rotDeg": -38.0,
        "dy": 0.0,
        "scaleY": 1.0
       },
       "armFront": {
-       "rotDeg": 37.0,
+       "rotDeg": 38.0,
        "dy": 0.0,
        "scaleY": 1.0
       }
@@ -1400,22 +1400,22 @@
        "rotDeg": 26
       },
       "legLeft": {
-       "rotDeg": 17.73,
+       "rotDeg": 18.21,
        "dy": -3.96,
        "scaleY": 0.754
       },
       "legRight": {
-       "rotDeg": 2.64,
+       "rotDeg": 2.71,
        "dy": -4.39,
        "scaleY": 0.721
       },
       "armBack": {
-       "rotDeg": 37.0,
+       "rotDeg": 38.0,
        "dy": -0.8,
        "scaleY": 1.0
       },
       "armFront": {
-       "rotDeg": 33.66,
+       "rotDeg": 34.57,
        "dy": -2.3,
        "scaleY": 0.884
       }
@@ -1435,22 +1435,22 @@
        "rotDeg": 30
       },
       "legLeft": {
-       "rotDeg": -2.64,
+       "rotDeg": -2.71,
        "dy": -7.19,
        "scaleY": 0.721
       },
       "legRight": {
-       "rotDeg": -17.73,
+       "rotDeg": -18.21,
        "dy": -6.76,
        "scaleY": 0.754
       },
       "armBack": {
-       "rotDeg": 31.13,
+       "rotDeg": 31.97,
        "dy": -5.55,
        "scaleY": 0.849
       },
       "armFront": {
-       "rotDeg": 20.0,
+       "rotDeg": 20.54,
        "dy": -6.63,
        "scaleY": 0.764
       }
@@ -1470,17 +1470,17 @@
        "rotDeg": 18
       },
       "legLeft": {
-       "rotDeg": -22.17,
+       "rotDeg": -22.77,
        "dy": -4.64,
        "scaleY": 0.776
       },
       "legRight": {
-       "rotDeg": -32.47,
+       "rotDeg": -33.35,
        "dy": -3.49,
        "scaleY": 0.866
       },
       "armBack": {
-       "rotDeg": 15.37,
+       "rotDeg": 15.79,
        "dy": -5.03,
        "scaleY": 0.745
       },
@@ -1505,22 +1505,22 @@
        "rotDeg": 10
       },
       "legLeft": {
-       "rotDeg": -33.66,
+       "rotDeg": -34.57,
        "dy": -1.5,
        "scaleY": 0.884
       },
       "legRight": {
-       "rotDeg": -37.0,
+       "rotDeg": -38.0,
        "dy": 0.0,
        "scaleY": 1.0
       },
       "armBack": {
-       "rotDeg": -2.64,
+       "rotDeg": -2.71,
        "dy": -3.59,
        "scaleY": 0.721
       },
       "armFront": {
-       "rotDeg": -17.73,
+       "rotDeg": -18.21,
        "dy": -3.16,
        "scaleY": 0.754
       }

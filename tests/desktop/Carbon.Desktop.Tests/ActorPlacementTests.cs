@@ -111,6 +111,26 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Footing_OfAMountedPlayer_CastsItsShadowsWithTheAnimalsSize()
+    {
+        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
+        map.SetTileAtWorld(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        ReplicatedWorld world = this._session.ReplicatedWorld;
+        world.ChunkWorld = map;
+        world.Kind = WorldKind.Overworld;
+        Vector2 at = new(10.5f * Tile, 10.5f * Tile);
+        RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", at, Vector2.Zero, 7f, 100f, 100f) { EquippedWeaponId = 441 };
+        s_art.TryGetMount(441U, out CompiledMountArt? wolf).Should().BeTrue();
+
+        ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
+
+        footing.IsGrounded.Should().BeTrue("a rider has the contact and sun shadow of any figure");
+        footing.Radius.Should().Be(wolf!.ShadowRadius);
+        footing.Height.Should().Be(wolf.Behind.WorldHeight);
+    }
+
+    [Fact]
     public void Petals_DriftByTheWindOfTheFrame_WhenTheWindChanges()
     {
         const float Frame = 1f / 60f;

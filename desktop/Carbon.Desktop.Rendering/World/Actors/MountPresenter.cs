@@ -32,6 +32,7 @@ internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTrack
 
     // The rider bounces with the animal's back this much later.
     private const float BounceLag = 0.04f;
+    private const float BounceSlack = 0.9f;
     private const float SinkDepth = 3f;
     private const float RearRadians = 22f * MathF.PI / 180f;
     private const float RearLift = 5f;
@@ -115,7 +116,10 @@ internal sealed class MountPresenter(IVectorArtLibrary? art, ActorAnimationTrack
         bool galloping = clipName == RunClip && !fleeing;
         bool carries = rider.Ridden is not null;
 
-        float back = BodyBounce(clip!, time, sink > 0f ? MountStride.Sink(since - BounceLag) : 0f) * scale;
+        // The rider follows the back a moment late, but never comes further than a unit off the seat.
+        float under = _bones[(int)VectorBoneId.Body].Dy * scale;
+        float late = BodyBounce(clip!, time, sink > 0f ? MountStride.Sink(since - BounceLag) : 0f) * scale;
+        float back = Math.Clamp(late, under - BounceSlack, under + BounceSlack);
         float lean = carries && galloping && view == RigView.Side ? sign * RiderSeat.GallopLean : 0f;
         Vector2 seat = rider.Foot + (RiderSeat.Of(mount, view, mirrored) * scale) + new Vector2(0f, back + (changing ? change.Dip : 0f));
         Vector2 saddled = RiderSeat.FootUnder(seat, lean);

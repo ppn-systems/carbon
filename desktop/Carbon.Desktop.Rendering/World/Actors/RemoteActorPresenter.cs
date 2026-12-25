@@ -250,24 +250,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     : (1f, 1f);
 
                 // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
-                Vector2 hurtOffset = Vector2.Zero;
-                Vector2? hurtSquash = null;
                 float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
                 float hurtWeight = remoteDead ? 0f : ActorMotion.HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude);
-                if (remote.Kind == EntityKind.Monster && !remote.Attack.IsActive && remote.HitFlashRemaining > 0f)
-                {
-                    // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (MultiplayerSession.Packets.cs);
-                    // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
-                    float hitAge = MonsterHurtPose.HitWindowSeconds - remote.HitFlashRemaining;
-                    (float hurtDistance, Vector2 hurtScale) = MonsterHurtPose.Sample(hitAge, hurtAmplitude);
-                    Vector2 pushAxis = facing.LengthSquared() > 1e-4f ? -Vector2.Normalize(facing) : new Vector2(0f, -1f);
-                    // Reduced motion keeps the flash and the flinch, without the shove and the squash.
-                    if (!feel.ReduceMotion)
-                    {
-                        hurtOffset = pushAxis * hurtDistance;
-                        hurtSquash = hurtScale;
-                    }
-                }
+                (Vector2 hurtOffset, Vector2? hurtSquash) = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive
+                    ? HurtRecoil.Sample(remote.HitFlashRemaining, hurtAmplitude, facing, feel.ReduceMotion)
+                    : (Vector2.Zero, null);
 
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
                 RigPoseLayers remoteSecondary = animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ActorMotion.ForwardSpeed(remote.Velocity, facing), animTime);
