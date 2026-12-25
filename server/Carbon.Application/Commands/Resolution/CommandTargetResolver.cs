@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
+using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
@@ -105,8 +106,21 @@ internal static class CommandTargetResolver
             : Outcome.Fail(CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, token));
     }
 
-    public static bool IsExplicitPlayerOrSelector(IOnlinePlayerRoster roster, string token) =>
-        TargetSelector.LooksLikeSelector(token) || roster.TryFindOnlinePlayer(token, out _);
+    /// <summary>Runs <paramref name="runOne"/> for each player the line names, the caller when it names none.</summary>
+    public static async Task<CommandOutcome> ForTargetsAsync(
+        CommandCaller caller,
+        IOnlinePlayerRoster roster,
+        IWorldAdminService world,
+        CommandArguments arguments,
+        Func<OnlinePlayerEntry, CancellationToken, Task<CommandOutcome>> runOne,
+        CancellationToken ct)
+    {
+        Outcome resolved = await ResolvePlayersAsync(
+            caller, roster, world, arguments.Word("player"), missingMeansSelf: true, arguments.ConsoleUsage, ct).ConfigureAwait(false);
+        return resolved.Succeeded
+            ? await ForEachAsync(resolved.Targets, runOne, ct).ConfigureAwait(false)
+            : resolved.Error;
+    }
 
     public static async Task<CommandOutcome> ForEachAsync(
         OnlinePlayerEntry[] targets,
