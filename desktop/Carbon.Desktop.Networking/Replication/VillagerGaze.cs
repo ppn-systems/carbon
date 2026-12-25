@@ -23,9 +23,6 @@ internal sealed class VillagerGaze
 
     internal const float NoticeMaxSeconds = 0.2f;
 
-    // The speed, squared, above which the actor is drawn walking.
-    private const float WalkingSpeedSquared = 9f;
-
     private static readonly Vector2 s_south = new(0f, 1f);
 
     private readonly float _noticeSeconds;
@@ -51,7 +48,8 @@ internal sealed class VillagerGaze
     /// <param name="player">Where the player stands.</param>
     public void Advance(float seconds, Vector2 position, Vector2 velocity, Vector2 player)
     {
-        if (velocity.LengthSquared() > WalkingSpeedSquared)
+        // As the actor presenters do: anything faster is drawn walking.
+        if (velocity.LengthSquared() > 9f)
         {
             _watching = false;
             _look = null;
