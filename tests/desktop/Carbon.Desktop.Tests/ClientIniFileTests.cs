@@ -16,7 +16,7 @@ public sealed class ClientIniFileTests
     [Fact]
     public void LocaleManifest_FromIni_ReadsLocalesAndFontStacks()
     {
-        IniDocument doc = IniDocument.Parse("[general]\ndefault = en\n[locale.en]\nname = English\nfonts = a.ttf@16, b.ttf@12.5\n[locale.vi]\nname = Tiếng Việt\nfonts = b.ttf@20\n");
+        IniDocument doc = IniDocument.Parse("[general]\ndefault = en\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16, b.ttf@12.5\n[locale.vi]\nname = Tiếng Việt\nfonts = b.ttf@20\n");
 
         LocaleManifest manifest = LocaleManifest.FromIni(doc);
 
@@ -31,7 +31,7 @@ public sealed class ClientIniFileTests
     [Fact]
     public void LocaleManifest_FromIni_RejectsMalformedFontEntry()
     {
-        IniDocument doc = IniDocument.Parse("[locale.en]\nname = English\nfonts = a.ttf\n");
+        IniDocument doc = IniDocument.Parse("[general]\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf\n");
 
         Action read = () => LocaleManifest.FromIni(doc);
 
