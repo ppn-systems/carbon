@@ -81,12 +81,18 @@ internal sealed record ServerGameConfig(
     QuestCatalog Quests)
 {
     /// <summary>
-    /// Documents a running server cannot swap yet, because what reads them is built once at boot
-    /// (<c>village_buildings</c> is read from the copy built into the game, so it needs a new build). A reload that changes them is rejected, so clients never get data the server is not running.
-    /// Restart the server to apply them.
+    /// Documents a running server cannot swap yet, because what reads them is built once at boot. A reload that changes
+    /// them is rejected, so clients never get data the server is not running. Restart the server to apply them.
     /// </summary>
     public static readonly FrozenSet<string> RestartRequiredDocuments =
-        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "pets", "quests", "worlds", "achievements", "chat", "village_buildings"], StringComparer.Ordinal);
+        FrozenSet.ToFrozenSet(["structures", "monsters", "spawning", "npcs", "weather", "farming", "farming_odds", "pets", "quests", "worlds", "achievements", "chat"], StringComparer.Ordinal);
+
+    /// <summary>
+    /// Documents the server and the client read from the copy built into them, so a restart does not apply an edit: it
+    /// needs a new build. A reload that changes them is rejected.
+    /// </summary>
+    public static readonly FrozenSet<string> RebuildRequiredDocuments =
+        FrozenSet.ToFrozenSet(["village_buildings"], StringComparer.Ordinal);
 
     /// <summary>Builds and validates every swappable server domain from <paramref name="catalog"/>.</summary>
     /// <param name="catalog">Config snapshot.</param>
@@ -223,6 +229,11 @@ internal sealed record ServerGameConfig(
                 if (RestartRequiredDocuments.Contains(name))
                 {
                     throw RefusedConfigFile.Because($"{name}.json", $"'{name}.json' changed, and the running server cannot swap it; restart the server to apply it.");
+                }
+
+                if (RebuildRequiredDocuments.Contains(name))
+                {
+                    throw RefusedConfigFile.Because($"{name}.json", $"'{name}.json' changed, and the game reads the copy built into it; an edit needs a new build.");
                 }
             }
 

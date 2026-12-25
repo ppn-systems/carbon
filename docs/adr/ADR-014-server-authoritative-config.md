@@ -35,4 +35,4 @@ Gameplay tables (`items`, `monsters`, `loot`, `recipes`, `needs`, `structures`, 
 
 - A reload never throws: it answers taken, or refused with the file and the reason, and a refusal changes nothing. A failure while the prepared parts are swapped in is a fault of the program: it is logged with its stack and the server goes on.
 - A `null` where a value is required, a list entry included, is refused at start and at a reload.
-- Every document has a reload step or needs a restart. `worlds`, `achievements`, `chat` and `village_buildings` joined D12's restart list; `roles` is a reload step and no mod overlays it.
+- Every document has a reload step or needs a restart. `worlds`, `achievements` and `chat` joined D12's restart list; `village_buildings` is refused with "needs a new build"; `roles` is a reload step and no mod overlays it.

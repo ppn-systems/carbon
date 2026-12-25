@@ -2,9 +2,7 @@
 
 using System;
 using System.IO;
-using System.Text;
 using System.Text.Json.Nodes;
-using Carbon.Application.Chat;
 using Carbon.Configuration.Catalog;
 using Carbon.Infrastructure.Config;
 using Carbon.Host.Configuration;
@@ -88,6 +86,6 @@ public sealed class BrokenFileTests : IDisposable
 
         ConfigCatalog catalog = GameConfigStore.Load(_fixture.ConfigDirectory, modsDirectory: _fixture.ModsDirectory).Catalog;
 
-        ChatRules.Parse(Encoding.UTF8.GetString(catalog.GetUtf8("chat"))).MaxTextLength.Should().Be(17);
+        ChatRulesLoader.Load(catalog).MaxTextLength.Should().Be(17);
     }
 }

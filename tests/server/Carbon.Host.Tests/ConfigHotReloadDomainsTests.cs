@@ -266,6 +266,16 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         _world.Economy.Should().BeSameAs(economyBefore, "a rejected reload swaps no domain, even ones that were valid");
     }
 
+    [Fact]
+    public void Reload_DocumentBuiltIntoTheGameChanged_AsksForANewBuild()
+    {
+        this.Edit("village_buildings.json", json => json.Insert(json.IndexOf('{', StringComparison.Ordinal) + 1, "\"_note\": \"edited\","));
+
+        ConfigReloadResult reload = _config.Reload();
+
+        reload.Refusal!.Reason.Should().Contain("village_buildings").And.Contain("new build").And.NotContain("restart");
+    }
+
     public void Dispose()
     {
         _db.Dispose();

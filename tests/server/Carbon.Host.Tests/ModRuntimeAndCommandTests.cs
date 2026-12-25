@@ -12,7 +12,6 @@ using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Entities;
@@ -64,9 +63,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         GameConfigStore store = GameConfigStore.Load(baseConfigDir, serverOnlyDocuments: ["spawning", "loot"], modsDirectory: exampleModsDir);
         ServerGameConfig gameData = ServerGameConfig.Load(store.Catalog);
         CreatureContent creatures = ServerGameConfig.LoadCreatures(store.Catalog);
-        WorldTemplateCatalog worlds = store.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
-            ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
-            : WorldTemplateCatalog.LoadEmbedded();
+        WorldTemplateCatalog worlds = WorldTemplateCatalogLoader.Load(store.Catalog);
 
         gameData.Economy.ItemRules.Items.TryGet(9101u, out Items.Definitions.ItemArchetype? blade).Should().BeTrue();
         blade!.Code.Should().Be("crimson_fang_blade");

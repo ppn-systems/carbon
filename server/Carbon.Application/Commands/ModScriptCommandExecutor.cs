@@ -97,7 +97,7 @@ public sealed class ModScriptCommandExecutor
             CommandArgs: invocation.Args);
 
         ReplyInterceptingContext capture = new(_context, invocation.Caller.ConnectionId);
-        DeterministicRandom rng = ModScriptRolls.CreateRandom(_rolls.KeyAt(tick), tick, invocation.Caller.ConnectionId, _rolls.NextDraw());
+        DeterministicRandom rng = _rolls.CreateRandom(_rolls.KeyAt(tick), tick, invocation.Caller.ConnectionId);
         ScriptCommandStatus status = _runtime.ExecuteCommand(
             commandName,
             in data,

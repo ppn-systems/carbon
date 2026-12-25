@@ -150,13 +150,9 @@ public static class Program
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
         CreatureContent creatureContent = gameData.Creatures;
         StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
-        WorldTemplateCatalog worldCatalog = config.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
-            ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
-            : WorldTemplateCatalog.LoadEmbedded();
+        WorldTemplateCatalog worldCatalog = WorldTemplateCatalogLoader.Load(config.Catalog);
 
-        ChatRules chatRules = config.Catalog.TryGet("chat", out ConfigCatalogEntry? chatEntry)
-            ? ChatRules.Parse(System.Text.Encoding.UTF8.GetString(chatEntry.Utf8.Span))
-            : new ChatRules();
+        ChatRules chatRules = ChatRulesLoader.Load(config.Catalog);
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         ShutdownDoors doors = new();
 

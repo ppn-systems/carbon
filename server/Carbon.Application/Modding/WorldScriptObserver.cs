@@ -61,7 +61,7 @@ public sealed class WorldScriptObserver : IWorldLifecycleObserver
             MonsterId: worldEvent.MonsterId);
 
         ulong tick = _getCurrentTick();
-        DeterministicRandom rng = ModScriptRolls.CreateRandom(_rolls.KeyAt(tick), tick, worldEvent.PlayerConnectionId, _rolls.NextDraw());
+        DeterministicRandom rng = _rolls.CreateRandom(_rolls.KeyAt(tick), tick, worldEvent.PlayerConnectionId);
         _ = _runtime.ExecuteEvent(kind, in data, _context, ref rng);
     }
 }
