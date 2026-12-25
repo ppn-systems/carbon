@@ -19,6 +19,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -118,6 +119,9 @@ internal sealed class TowerService
         _bags = bags;
         _deeds = deeds;
     }
+
+    /// <summary>Gets whether tower progress is kept at all.</summary>
+    public bool HasStore => _towerStore is not null;
 
     /// <summary>Gets whether the character has a run here, connected or not.</summary>
     public bool HasTowerRun(Guid characterId)
@@ -361,6 +365,11 @@ internal sealed class TowerService
             if (run.MonstersLeft == 0 && present)
             {
                 this.RecordTowerBestLocked(run.CharacterId, run.Floor);
+                if (_players.TryGetByConnection(run.ConnectionId, out PlayerState? climber))
+                {
+                    _deeds.RecordQuestDeed(climber, PlayerDeed.TowerFloor, 0U, run.Floor);
+                }
+
                 if (run.Floor >= TowerRules.FloorCount)
                 {
                     this.EndTowerRunLocked(run, TowerEndReason.Completed);

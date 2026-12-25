@@ -4,7 +4,6 @@ using System;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -65,10 +64,12 @@ public static class ChunkDeltaPacketMapper
     /// Reconstructs a <see cref="ChunkDelta"/> from a received <see cref="MapChunkDelta"/> wire packet.
     /// </summary>
     /// <param name="packet">Received chunk delta packet.</param>
+    /// <param name="structures">The structures of the world that receives it.</param>
     /// <returns>Hydrated domain <see cref="ChunkDelta"/> ready for <see cref="ChunkWorld2D.ImportDelta"/>.</returns>
-    public static ChunkDelta FromPacket(MapChunkDelta packet)
+    public static ChunkDelta FromPacket(MapChunkDelta packet, StructureCatalog structures)
     {
         ArgumentNullException.ThrowIfNull(packet);
+        ArgumentNullException.ThrowIfNull(structures);
 
         ReadOnlySpan<ushort> tileIndices = packet.TileIndices.Span;
         ReadOnlySpan<byte> tileBiomes = packet.TileBiomes.Span;
@@ -223,25 +224,19 @@ public static class ChunkDeltaPacketMapper
                 continue;
             }
 
-            int lx = idx % Chunk2D.Size;
-            int ly = idx / Chunk2D.Size;
-            StructureTile blueprint = BuildingGrid.CreateBlueprint((StructureKind)structTypes[i]);
-            float durability = MathF.Max(0f, structDurabilities[i]);
-            bool destroyed = durability <= 0f;
-            PropDestructibility destructibility = new(
-                blueprint.Destructibility.IsDestructible,
-                blueprint.Destructibility.MaxDurability,
-                destroyed ? 0f : MathF.Min(blueprint.Destructibility.MaxDurability, durability),
-                blueprint.Destructibility.HarvestTier,
-                destroyed);
-
-            StructureTile structure = blueprint with
+            if (!structures.TryGet((StructureKind)structTypes[i], out StructureDefinition definition))
             {
-                Destructibility = destructibility,
-                DoorState = (DoorState)structDoorStates[i],
-                Connectivity = (WallConnectivityMask)structConnectivities[i]
-            };
-            delta.SetStructure(lx, ly, in structure);
+                delta.LeaveOutStructure(idx);
+                continue;
+            }
+
+            float durability = MathF.Max(0f, structDurabilities[i]);
+            StructureTile structure = definition.RestoreTile(
+                durability,
+                destroyed: durability <= 0f,
+                (DoorState)structDoorStates[i],
+                (WallConnectivityMask)structConnectivities[i]);
+            delta.SetStructure(idx % Chunk2D.Size, idx / Chunk2D.Size, in structure);
         }
 
         for (int i = 0; i < siteCount; i++)
@@ -293,6 +288,7 @@ public static class ChunkDeltaPacketMapper
             }
         }
 
+        delta.DropLeftOutRecords();
         delta.RestoreRevision(packet.Revision);
         return delta;
     }

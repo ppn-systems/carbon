@@ -35,6 +35,7 @@ public sealed class ChunkDelta
     private readonly HashSet<int> _noRoof = new();
     private readonly ReadOnlySet<int> _noRoofView;
     private readonly Dictionary<int, StructureTile> _structures = new();
+    private HashSet<int>? _leftOutStructures;
     private readonly Dictionary<int, ConstructionSite> _sites = new();
     private readonly Dictionary<int, StructureRecord> _records = new();
     private readonly Dictionary<int, FurnaceState> _furnaces = new();
@@ -113,6 +114,23 @@ public sealed class ChunkDelta
     /// battle on the same tile keeps an earlier cooldown.
     /// </summary>
     public IReadOnlyDictionary<(int Index, ulong OwnerId), DefenceMark> DefenceMarks => _marks;
+
+    /// <summary>
+    /// Gets how many structure tiles the last load left out because the catalog does not know their kind.
+    /// </summary>
+    public int LeftOutStructureCount => _leftOutStructures?.Count ?? 0;
+
+    internal void LeaveOutStructure(int index) => (_leftOutStructures ??= []).Add(index);
+
+    // The ownership record and the name of a tile that was left out go with it.
+    internal void DropLeftOutRecords()
+    {
+        foreach (int index in _leftOutStructures ?? [])
+        {
+            _ = _records.Remove(index);
+            _ = _names.Remove(index);
+        }
+    }
 
     /// <summary>Records a broken structure on its anchor tile.</summary>
     /// <param name="localX">Local tile X.</param>
@@ -530,12 +548,13 @@ public sealed class ChunkDelta
     /// <summary>Decodes a delta written by <see cref="Serialize"/>.</summary>
     /// <param name="data">The encoded delta.</param>
     /// <param name="currentTick">The world tick now: stored respawn delays are rescheduled from it.</param>
+    /// <param name="structures">The structures of the world that loads the delta.</param>
     /// <returns>The delta, at the generator version it was recorded with.</returns>
     /// <exception cref="FormatException">
-    /// The data is truncated, has an unknown or retired format (1 to 3, ADR-039) or bad tile indices.
+    /// The data is truncated, has an unknown or retired format (ADR-119) or bad tile indices.
     /// </exception>
-    public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick) =>
-        ChunkDeltaCodec.Deserialize(data, currentTick);
+    public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick, StructureCatalog structures) =>
+        ChunkDeltaCodec.Deserialize(data, currentTick, structures);
 
     /// <summary>Applies this delta onto a freshly generated chunk.</summary>
     /// <param name="chunk">The chunk, already populated from the seed.</param>

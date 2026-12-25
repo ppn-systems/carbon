@@ -420,7 +420,7 @@ public sealed class EnchantmentCatalog
     /// Gets the gold an enchant on an item of <paramref name="itemTier"/> costs after <paramref name="appliedCount"/>
     /// earlier enchants: <c>base(tier) × (growth%)^count</c>, the factor capped at <see cref="MaxGrowthMultiplier"/>.
     /// </summary>
-    /// <param name="itemTier">Item tier (clamped to 1..5).</param>
+    /// <param name="itemTier">Item tier (clamped to 1..6).</param>
     /// <param name="appliedCount">Enchants ever applied to the item.</param>
     /// <returns>Gold.</returns>
     public long GetEnchantGold(int itemTier, int appliedCount)

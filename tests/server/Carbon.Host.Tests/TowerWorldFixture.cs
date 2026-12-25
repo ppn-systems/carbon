@@ -83,7 +83,7 @@ internal sealed class TowerWorldFixture : IDisposable
     }
 
     /// <summary>A character standing next to the Tower Keeper in Skyhaven.</summary>
-    public Climber Join(string name = "Climber")
+    public Climber Join(string name = "Climber", CharacterQuest quest = default)
     {
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         StarterGameCatalog.GrantStarterLoadout(bag);
@@ -100,7 +100,8 @@ internal sealed class TowerWorldFixture : IDisposable
             SelectedHotbarSlot: 2,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
             UpdatedAtUtc: DateTimeOffset.UtcNow,
-            WorldId: "skyhaven");
+            WorldId: "skyhaven",
+            Quest: quest);
         ulong connection = ++_nextConnection;
         this.Directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
         this.Town.StepFixedTick();

@@ -40,4 +40,22 @@ public enum QuestGoalKind : byte
 
     /// <summary>Kill a boss; the target is a boss's monster id, or empty for any boss.</summary>
     Boss = 11,
+
+    /// <summary>Clear a challenge tower floor; the count is the floor, no target. The stored best counts at once.</summary>
+    TowerFloor = 12,
+
+    /// <summary>Clear a party rift tier; the count is the tier, no target. The stored best counts at once.</summary>
+    RiftTier = 13,
+
+    /// <summary>Earn a share of a scheduled world boss; no target.</summary>
+    WorldBoss = 14,
+
+    /// <summary>Set a gem into a socket; no target.</summary>
+    Socket = 15,
+
+    /// <summary>Harvest a crop from an own plot; no target.</summary>
+    Harvest = 16,
+
+    /// <summary>Tame a pet; no target.</summary>
+    Tame = 17,
 }
