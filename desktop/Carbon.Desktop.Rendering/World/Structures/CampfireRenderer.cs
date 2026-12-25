@@ -36,7 +36,8 @@ internal static class CampfireRenderer
         float minY,
         float maxY,
         float animTime,
-        bool collectLights)
+        bool collectLights,
+        bool drawGlow = true)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
@@ -66,7 +67,7 @@ internal static class CampfireRenderer
             }
 
             Vector2 center = new((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize);
-            DrawCampfire(batch, lights, center, tx, ty, animTime, inGeom, inLight);
+            DrawCampfire(batch, lights, center, tx, ty, animTime, inGeom, inLight, drawGlow);
         }
     }
 
@@ -78,7 +79,8 @@ internal static class CampfireRenderer
         int ty,
         float animTime,
         bool inGeom,
-        bool inLight)
+        bool inLight,
+        bool drawGlow)
     {
         float phase = (tx * 0.73f) + (ty * 1.19f);
         float flicker = 0.88f + (0.12f * MathF.Sin((animTime * 11.5f) + phase)) + (0.06f * MathF.Cos((animTime * 18.7f) + phase));
@@ -87,7 +89,11 @@ internal static class CampfireRenderer
         {
             float sway = MathF.Sin((animTime * 6.4f) + phase) * 2.2f;
 
-            batch.FillRadialGradient(center + new Vector2(0f, -2f), 28f * flicker, s_glowInner, s_glowOuter, segments: 18);
+            if (drawGlow)
+            {
+                batch.FillRadialGradient(center + new Vector2(0f, -2f), 28f * flicker, s_glowInner, s_glowOuter, segments: 18);
+            }
+
             DrawSmokeWisps(batch, center, animTime, phase);
 
             Vector2 basePos = center + new Vector2(0f, 1f);

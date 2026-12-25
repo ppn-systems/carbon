@@ -232,6 +232,52 @@
       "facing": "any",
       "points": [
         [
+          -16.8,
+          -35.0
+        ],
+        [
+          -21.0,
+          -48.0
+        ],
+        [
+          -11.2,
+          -34.0
+        ]
+      ],
+      "color": "$iceLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          11.2,
+          -35.0
+        ],
+        [
+          21.0,
+          -48.0
+        ],
+        [
+          16.8,
+          -34.0
+        ]
+      ],
+      "color": "$iceLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
           -13.5,
           -32.5
         ],
@@ -459,6 +505,102 @@
         ]
       ],
       "color": "$white"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -10.0,
+      "y": -29.0,
+      "x2": -6.0,
+      "y2": -24.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -6.0,
+      "y": -24.0,
+      "x2": -8.5,
+      "y2": -19.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 10.0,
+      "y": -18.0,
+      "x2": 6.5,
+      "y2": -16.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 6.5,
+      "y": -16.0,
+      "x2": 7.5,
+      "y2": -13.5,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -6.0,
+      "y": -24.0,
+      "x2": -2.0,
+      "y2": -23.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -2.0,
+      "y": -23.0,
+      "x2": -3.0,
+      "y2": -15.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 10.5,
+      "y": -30.0,
+      "x2": 6.0,
+      "y2": -26.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 6.0,
+      "y": -26.0,
+      "x2": 8.0,
+      "y2": -21.0,
+      "thickness": 1.4,
+      "color": "$frostCore",
+      "tag": "rage"
     },
     {
       "kind": "capsule",
@@ -803,6 +945,16 @@
       "outlineThickness": 1.2
     }
   ],
+  "phasePalettes": {
+    "phase2": {
+      "eye": "#FFB020",
+      "frostCore": "#FFB020"
+    },
+    "rage": {
+      "eye": "#FF3B30",
+      "frostCore": "#FF3B30"
+    }
+  },
   "animations": {
     "idle": {
       "duration": 1.6,

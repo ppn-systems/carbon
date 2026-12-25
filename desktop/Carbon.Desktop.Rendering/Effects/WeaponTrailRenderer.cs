@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
@@ -175,7 +176,7 @@ public static class WeaponTrailRenderer
 
         weapon = style is HeroAttackStyle.Jab or HeroAttackStyle.Hook ? null : item;
         float uniformScale = rig.WorldHeight / rig.DesignHeight;
-        bool mirrorX = dir8 is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
+        bool mirrorX = VectorRigRenderer.IsMirrored(dir8);
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         int last = outer.Length - 1;
         for (int i = 0; i <= last; i++)

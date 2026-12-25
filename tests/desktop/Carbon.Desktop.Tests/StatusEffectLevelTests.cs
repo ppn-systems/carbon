@@ -161,11 +161,11 @@ public sealed class StatusEffectLevelTests
     {
         StatusLevelLabels labels = new(s_english);
 
-        CombatFeedbackTracker.ComposeText(new CombatFeedbackEvent(default, 2.4f, false, false, StatusEffectId: 1, StatusEffectLevel: 3), labels)
+        CombatTextFeed.ComposeText(new CombatFeedbackEvent(default, 2.4f, false, false, StatusEffectId: 1, StatusEffectLevel: 3), labels)
             .Should().Be("-3 III", "CombatHit.StatusEffectLevel names the pulse's level (ADR-036 D4)");
-        CombatFeedbackTracker.ComposeText(new CombatFeedbackEvent(default, 2.4f, false, false, StatusEffectId: 1, StatusEffectLevel: 1), labels)
+        CombatTextFeed.ComposeText(new CombatFeedbackEvent(default, 2.4f, false, false, StatusEffectId: 1, StatusEffectLevel: 1), labels)
             .Should().Be("-3", "level I keeps the bare number, like the strip icon");
-        CombatFeedbackTracker.ComposeText(new CombatFeedbackEvent(default, 7f, true, false, StatusEffectLevel: 3), labels)
+        CombatTextFeed.ComposeText(new CombatFeedbackEvent(default, 7f, true, false, StatusEffectLevel: 3), labels)
             .Should().Be("-7!", "a direct hit has no effect level");
     }
 

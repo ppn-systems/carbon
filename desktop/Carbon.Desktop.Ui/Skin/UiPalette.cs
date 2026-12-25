@@ -149,7 +149,10 @@ public static class UiPalette
     public static readonly ColorRgba SuccessText = new(168, 226, 186, 255);
 
     /// <summary>Floating damage number dealt or taken.</summary>
-    public static readonly ColorRgba CombatDamage = new(248, 113, 113, 255);
+    public static readonly ColorRgba CombatDamage = new(255, 244, 224, 255);
+
+    /// <summary>Damage the own character takes.</summary>
+    public static readonly ColorRgba CombatTaken = new(255, 90, 90, 255);
 
     /// <summary>Floating critical-hit number.</summary>
     public static readonly ColorRgba CombatCritical = new(250, 204, 21, 255);
