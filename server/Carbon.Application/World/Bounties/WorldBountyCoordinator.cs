@@ -11,6 +11,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
+using Carbon.Application.Persistence;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
@@ -194,7 +195,15 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             dayNumber = this.Today();
         }
 
-        await this.EnsureHydratedAsync(characterId, dayNumber, service, ct).ConfigureAwait(false);
+        try
+        {
+            await this.EnsureHydratedAsync(characterId, dayNumber, service, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException && ex is not OperationCanceledException)
+        {
+            _logger.StoreFailed(ex, "Bounty", characterId);
+            return new WorldBountyOutcome(OpStatus.NotFound, dayNumber, []);
+        }
 
         OpStatus status = action switch
         {

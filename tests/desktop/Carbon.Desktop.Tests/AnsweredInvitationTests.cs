@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
@@ -11,9 +12,10 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Gameplay.Duels;
+using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -28,6 +30,9 @@ namespace Carbon.Desktop.Tests;
 /// <summary>An invitation that is no longer open takes the buttons of its chat line with it.</summary>
 public sealed class AnsweredInvitationTests : IDisposable
 {
+    // Far enough ahead that no run of the suite reaches it.
+    private static readonly DateTimeOffset s_later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private const int Width = 1280;
     private const int Height = 720;
 
@@ -37,6 +42,7 @@ public sealed class AnsweredInvitationTests : IDisposable
     private readonly HudOverlayRenderer _hud;
     private readonly DuelInteraction _duels;
     private readonly PlayerTradeInteraction _trade;
+    private readonly PartyInteraction _party;
     private uint _notices;
 
     public AnsweredInvitationTests()
@@ -46,6 +52,7 @@ public sealed class AnsweredInvitationTests : IDisposable
             Substitute.For<IVectorArtLibrary>(), _state);
         _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
         _trade = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
+        _party = new PartyInteraction(_world, _hud, new DesktopOptions());
         _session.RemoteEntities.Returns([]);
         _session.Duels.Current.Returns((DuelView?)null);
         _session.PlayerTrade.Invites.Returns([]);
@@ -66,11 +73,11 @@ public sealed class AnsweredInvitationTests : IDisposable
         this.DuelIs(Invitation());
         ChatLine line = this.Offered(SystemNoticeKind.DuelInvite, "Ann");
         _duels.Sync(1);
+        this.ArrangeCards();
         _session.Duels.TrySend(Arg.Any<DuelAction>(), Arg.Any<ulong>()).Returns(true);
 
-        float canvas = this.CanvasWidth();
-        RectangleF button = accept ? DuelWidget.AcceptRect((int)canvas, 0f) : DuelWidget.CancelRect((int)canvas, 0f);
-        _duels.HandleHudClick(this.Click(button), Width, Height).Should().BeTrue();
+        _duels.HandleHudClick(this.Click(this.ButtonOfTheFirstCard(accept)), Width, Height).Should().BeTrue();
+        _session.Duels.Received(1).TrySend(accept ? DuelAction.Accept : DuelAction.Decline, 7UL);
         _duels.Sync(2);
 
         line.HasOpenOffer.Should().BeFalse();
@@ -128,6 +135,45 @@ public sealed class AnsweredInvitationTests : IDisposable
         fromBo.HasOpenOffer.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PartyInvitation_AnsweredOnItsCard_SendsWhatItsChatButtonsSend(bool accept)
+    {
+        ChatLine line = this.Offered(SystemNoticeKind.PartyInvite, "Ann");
+        line.ExpiresAt = s_later;
+        this.ArrangeCards();
+        _session.Chat.TryAnswer(line.NoticeId, accept).Returns(true);
+
+        _state.Invitations.Count.Should().Be(1, "a party invitation has a card");
+        _party.HandleHudClick(this.Click(this.ButtonOfTheFirstCard(accept)), Width, Height).Should().BeTrue();
+
+        _session.Chat.Received(1).TryAnswer(line.NoticeId, accept);
+        line.HasOpenOffer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void OwnInvitations_HaveOnlyATakeBack_ThatCallsThemOff()
+    {
+        _session.PlayerTrade.Active.Returns(new PlayerTradeView(
+            3U, PlayerTradePhase.Requested, 9UL, "Bo", 0U, default, false, false, false, false, 0L, 0L, [], []));
+        this.DuelIs(Invitation() with { Incoming = false });
+        _trade.Sync(1);
+        _duels.Sync(1);
+        this.ArrangeCards();
+        _state.Invitations.Count.Should().Be(2);
+
+        for (int i = 0; i < 2; i++)
+        {
+            RectangleF card = InvitationLayout.Card((int)this.CanvasWidth(), i);
+            DesktopInputFrame click = this.Click(InvitationLayout.Dismiss(in card));
+            _ = _duels.HandleHudClick(in click, Width, Height) || _trade.HandleHudClick(in click, Width, Height);
+        }
+
+        _session.Duels.Received(1).TrySend(DuelAction.Forfeit, 7UL);
+        _session.PlayerTrade.Received(1).TrySend(PlayerTradeAction.Cancel);
+    }
+
     [Fact]
     public void TradeRequest_AnsweredBeforeItsLineWasRead_GivesTheLineNoButtons()
     {
@@ -160,6 +206,18 @@ public sealed class AnsweredInvitationTests : IDisposable
         ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = kind, Args = [sender], NoticeId = ++_notices, ReceivedAt = received };
         _state.Chat.Add(line);
         return line;
+    }
+
+    private void ArrangeCards()
+    {
+        InvitationFeed.Offer(_state, _state.FrameTime, _state.Invitations);
+        _state.Invitations.Arrange(InvitationStack.EnterSeconds);
+    }
+
+    private RectangleF ButtonOfTheFirstCard(bool accept)
+    {
+        RectangleF card = InvitationLayout.Card((int)this.CanvasWidth(), 0);
+        return accept ? InvitationLayout.Accept(in card) : InvitationLayout.Dismiss(in card);
     }
 
     private float CanvasWidth()
