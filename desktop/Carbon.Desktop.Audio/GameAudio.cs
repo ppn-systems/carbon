@@ -72,7 +72,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     /// <returns>The service (silent when no device or catalog is available).</returns>
     public static GameAudio Create(
         string audioRoot,
-        UiSettings settings,
+        AudioSettings settings,
         Action<string>? log = null,
         IReadOnlyList<string>? modAudioDirectories = null)
     {
@@ -83,7 +83,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     /// <summary>Creates the service over the outputs <paramref name="openBackend"/> makes for a device name.</summary>
     internal static GameAudio Create(
         string audioRoot,
-        UiSettings settings,
+        AudioSettings settings,
         Func<string, IAudioBackend> openBackend,
         Action<string> logger,
         IReadOnlyList<string>? modAudioDirectories = null)
@@ -118,7 +118,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     /// <summary>
     /// Hot-reloads layered mod <c>assets/audio</c> catalogs and SFX clips when synced/local overlays change (ADR-071).
     /// </summary>
-    public void ReloadOverlays(IReadOnlyList<string>? modAudioDirectories, UiSettings settings)
+    public void ReloadOverlays(IReadOnlyList<string>? modAudioDirectories, AudioSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (string.IsNullOrWhiteSpace(_audioRoot))
@@ -193,7 +193,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
 
     /// <summary>Applies volumes, switches and the output device from <paramref name="settings"/>.</summary>
     /// <param name="settings">Current settings.</param>
-    public void Apply(UiSettings settings)
+    public void Apply(AudioSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         this.Engine.Mix.SetVolumePercent(AudioBus.Master, settings.MasterVolume);

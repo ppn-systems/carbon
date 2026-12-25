@@ -41,9 +41,9 @@ internal static class DesktopApplication
     {
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
-        UiSettings startup = UiSettings.LoadOrDefault();
-        _ = GameText.Initialize(startup.Language, modAssets.Localization);
-        GameText.UseKeys(startup.Keys);
+        PlayerFiles files = PlayerFiles.OfPlayer();
+        _ = GameText.Initialize(files.Settings.Settings.General.Language, modAssets.Localization);
+        GameText.UseKeys(files.Settings.Settings.Keys.Bindings);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
@@ -54,7 +54,7 @@ internal static class DesktopApplication
 
         try
         {
-            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, capture);
+            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, files, capture);
             return 0;
         }
         finally
@@ -66,7 +66,7 @@ internal static class DesktopApplication
         }
     }
 
-    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, ICaptureSession? capture)
+    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, PlayerFiles files, ICaptureSession? capture)
     {
         WindowSettings settings = new()
         {
@@ -92,9 +92,9 @@ internal static class DesktopApplication
                 sceneDirector = new SceneDirector(w, camera);
                 audio = GameAudio.Create(
                     Path.Combine(AppContext.BaseDirectory, "resources", "audio"),
-                    UiSettings.LoadOrDefault(),
+                    files.Settings.Settings.Audio,
                     modAudioDirectories: modAssets.Audio);
-                menuFlow = ComposeMenuFlow(openSession(), options, camera, localWorld, modAssets, audio);
+                menuFlow = ComposeMenuFlow(openSession(), options, camera, localWorld, modAssets, audio, files);
                 menuFlow.Window = w;
                 menuFlow.Capture = capture;
                 sceneDirector.ChangeScene(
@@ -160,12 +160,13 @@ internal static class DesktopApplication
         Camera2D camera,
         ILocalWorld localWorld,
         ModAssetRoots modAssets,
-        GameAudio audio)
+        GameAudio audio,
+        PlayerFiles files)
     {
-        static UiSettings loadProfileSettings() => UiSettings.LoadOrDefault();
+        UiSettings settings = files.Settings.Settings;
         IRememberedAccountStore accounts = new FileRememberedAccountStore(options.AccountFile);
         ServerDirectory servers = ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile));
-        UiScaleState ui = new(static () => UiSettings.LoadOrDefault().UiScaleChoice);
+        UiScaleState ui = new(() => settings.Display.UiScaleChoice);
         MenuNotice notice = new();
         PlayTarget target = new(options, servers);
         return new MenuFlow(
@@ -179,13 +180,13 @@ internal static class DesktopApplication
             localWorld,
             ui,
             audio,
-            loadProfileSettings,
+            files,
             notice,
             new TitleSplash(Random.Shared.Next(TitleSplash.Keys.Count)),
             target,
-            new EffectiveModAssets(session, options, modAssets, ui, audio, loadProfileSettings),
+            new EffectiveModAssets(session, options, modAssets, ui, audio, settings),
             new RememberedSignIns(session, accounts, target, notice),
-            new HeroWorldEntry(session, loadProfileSettings));
+            new HeroWorldEntry(session, files.Heroes));
     }
 
     private static void TryApplyWindowIcon(WindowSettings settings)

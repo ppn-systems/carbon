@@ -65,6 +65,11 @@ public sealed class PlayerIniFile
         return document;
     }
 
+    /// <summary>The lines of the file, each read on its own; <see langword="null"/> when there is no file.</summary>
+    /// <exception cref="IOException">The file is there and cannot be opened.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file is there and may not be opened.</exception>
+    internal List<PlayerLine>? ReadLines() => this.ReadBytes() is { } content ? PlayerLine.ReadAll(content) : null;
+
     /// <summary>Replaces the file, keeping a copy of what it held when that could not all be read.</summary>
     /// <param name="lines">The new content.</param>
     /// <param name="keepCopy">Keeps the copy anyway: the writer never saw what the file holds.</param>

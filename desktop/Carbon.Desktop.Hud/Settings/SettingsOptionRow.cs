@@ -16,6 +16,17 @@ internal static class SettingsOptionRow
 {
     private const float Pad = UiMetrics.CardInset;
 
+    /// <summary>Draws the plate of a setting's row and, for a yes or no, its check box.</summary>
+    public static void DrawSkin(in SettingsSkinPass pass, RectangleF rect, SettingRow row)
+    {
+        bool hover = pass.Mouse is { } point && rect.Contains(point);
+        UiRow.Draw(pass.SpriteBatch, pass.Skin, in rect, hover);
+        if (row.Kind == SettingRowKind.Switch)
+        {
+            DrawSwitch(pass.SpriteBatch, pass.Skin, in rect, row.IsOn, hover);
+        }
+    }
+
     /// <summary>Draws the check box of a yes or no option in a skin pass.</summary>
     public static void DrawSwitch(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, bool on, bool hover)
     {

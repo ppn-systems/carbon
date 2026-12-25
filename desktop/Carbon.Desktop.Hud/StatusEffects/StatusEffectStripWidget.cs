@@ -16,7 +16,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Hud.StatusEffects;
 
@@ -71,7 +70,7 @@ internal sealed class StatusEffectStripWidget
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the minimap is shown (<see cref="UiSettings.ShowMinimap"/>): the strip sits
+    /// Gets or sets a value indicating whether the minimap is shown (<see cref="Carbon.Desktop.Abstractions.Configuration.DisplaySettings.ShowMinimap"/>): the strip sits
     /// under the clock, which moves up to the corner when the minimap is hidden.
     /// </summary>
     public bool ShowMinimap { get; set; } = true;

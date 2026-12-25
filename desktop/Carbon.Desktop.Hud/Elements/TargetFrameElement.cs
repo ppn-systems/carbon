@@ -15,7 +15,7 @@ internal sealed class TargetFrameElement(HudSurface surface) : HudElementView
     public TopCard Card => _widget.Card;
 
     internal override void Prepare(in HudStep step) =>
-        _widget.UpdateTarget(step.World, step.Feedback, step.AimedWorldPos, step.FrameDt, surface.Settings.ReduceMotion, surface.Settings.ReduceFlashes, surface.Art);
+        _widget.UpdateTarget(step.World, step.Feedback, step.AimedWorldPos, step.FrameDt, surface.Settings.Display.ReduceMotion, surface.Settings.Display.ReduceFlashes, surface.Art);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

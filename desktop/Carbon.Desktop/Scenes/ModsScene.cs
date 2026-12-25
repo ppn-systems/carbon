@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Numerics;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
@@ -83,10 +82,10 @@ internal sealed class ModsScene : MenuScene
     private float _elapsed;
     private Vector2 _lastMousePos = new(-1000f, -1000f);
 
-    public ModsScene(MenuFlow flow, Func<GameScene>? back = null, UiSettings? settings = null)
+    public ModsScene(MenuFlow flow, Func<GameScene>? back = null)
         : base(nameof(ModsScene), flow, "mods")
     {
-        _back = back ?? (() => new MenuSettingsScene(this.Flow, settings));
+        _back = back ?? (() => new MenuSettingsScene(this.Flow));
         _searchField.IsFocused = true;
         _packs = new ModPackList(_modState);
         _cursor = new ModPackCursor(_packs);

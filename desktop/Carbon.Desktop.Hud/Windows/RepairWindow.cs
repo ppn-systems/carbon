@@ -24,7 +24,7 @@ public sealed class RepairWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedRepair is { IsOpen: true } repair)
         {
-            _widget.Render(in f, repair, f.World, state.PointerDown, _surface.Settings.ReduceFlashes);
+            _widget.Render(in f, repair, f.World, state.PointerDown, _surface.Settings.Display.ReduceFlashes);
         }
     }
 

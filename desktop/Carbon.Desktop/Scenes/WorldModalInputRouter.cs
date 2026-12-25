@@ -168,7 +168,7 @@ internal sealed class WorldModalInputRouter(
         }
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {
-            applyZoomPreset(hud.Settings.CameraZoomPreset);
+            applyZoomPreset(hud.Settings.Display.CameraZoomPreset);
         }
         else if (act == SettingsModalAction.LockedGameModeAttempt)
         {

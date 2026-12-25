@@ -143,10 +143,10 @@ internal abstract class MenuScene : GameScene
         _boundInput.CharacterReceived += this.ReceiveCharacter;
         _boundInput.BackspaceTyped += this.OnBackspace;
         _transition.Restart();
-        UiSettings settings = this.Flow.LoadProfileSettings();
-        this.ReducedMotion = settings.ReduceMotion;
-        _transition.ReduceMotion = settings.ReduceMotion;
-        this.Skin?.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        DisplaySettings display = this.Flow.Files.Settings.Settings.Display;
+        this.ReducedMotion = display.ReduceMotion;
+        _transition.ReduceMotion = display.ReduceMotion;
+        this.Skin?.SoftShadows = display.GraphicsQuality != GraphicsQuality.Low;
         if (this.Flow.Notice.Take() is { } notice)
         {
             this.SetStatus(notice, isError: true);

@@ -23,9 +23,9 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
 
     internal override void Step(in HudStep step)
     {
-        (_training ??= new TrainingWatch(surface.Settings, this.Feed)).Step(step.World);
+        (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(step.World);
         (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
-        this.Feed.ReduceMotion = surface.Settings.ReduceMotion;
+        this.Feed.ReduceMotion = surface.Settings.Display.ReduceMotion;
         this.Feed.Step(step.FrameDt);
     }
 
@@ -54,7 +54,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
         HudUiState state = surface.State;
         bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.LocalDeath) is not null;
         return covered
-            ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.StripInset))
+            ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset))
             : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
     }
 
