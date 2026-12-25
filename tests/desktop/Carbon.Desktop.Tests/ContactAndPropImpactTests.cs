@@ -231,6 +231,21 @@ public sealed class ContactAndPropImpactTests
         scene.Sink.DidNotReceive().OnPropImpact(in Arg.Any<PropImpactEvent>(), Arg.Any<bool>());
     }
 
+    [Fact]
+    public void Tree_OnLow_IsHeardBreakingWithTheAxeNotBeforeIt()
+    {
+        Scene scene = new() { Low = true };
+        MapProp tree = MapProp.Create(MapPropKind.OakTree, 5, 4, 176f, 144f, 14f, true, 0u, 0u);
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0f));
+        scene.Strike(scene.Tile(1, 0) with { IsDestroyed = true, Previous = tree });
+
+        scene.Step(0.05f);
+        scene.Sink.DidNotReceive().OnTreeLanded(Arg.Any<Vector2>());
+
+        scene.Step(0.1f);
+        scene.Sink.Received(1).OnTreeLanded(tree.WorldPosition);
+    }
+
     private sealed class Scene
     {
         private readonly IWorldReadModel _model;
@@ -276,6 +291,8 @@ public sealed class ContactAndPropImpactTests
 
         public void Strike(params PropImpactEvent[] impacts) => _pending.AddRange(impacts);
 
-        public void Step(float dt) => this.Presenter.Update(_model, _model, dt, 1f);
+        public bool Low { get; init; }
+
+        public void Step(float dt) => this.Presenter.Update(_model, _model, dt, 1f, low: this.Low);
     }
 }

@@ -202,6 +202,13 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
             feedback.Debris.SpawnImpactDebris(in impact, animTime, _colors);
         }
         this.SoundSink?.OnPropImpact(in impact, own);
+
+        // Low shows the stump at once: the tree is heard with the axe that fells it.
+        if (_low && impact.IsDestroyed && KindOf(impact.Previous) is PropFallKind.Tree or PropFallKind.YoungTree)
+        {
+            this.SoundSink?.OnTreeLanded(impact.Previous.WorldPosition);
+        }
+
         if (!structure && !impact.WasTierBlocked && impact.DamageDealt > 0.5f)
         {
             CombatFeedbackEvent number = new(impact.WorldPosition, impact.DamageDealt, IsCritical: false, IsHeal: false);
@@ -236,22 +243,18 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     private void StartLeaving(in PropImpactEvent impact, bool own, float wait, IWorldTerrainView terrain, float animTime)
     {
         MapProp prop = impact.Previous;
-        if (impact.Category == PropCategory.Structure || prop.Type == MapPropKind.None || KindOf(in prop) is not PropFallKind kind)
+        if (impact.Category == PropCategory.Structure || KindOf(in prop) is not PropFallKind kind)
+        {
+            return;
+        }
+
+        // Low shows the stump at once: nothing leaves the picture.
+        if (_low)
         {
             return;
         }
 
         bool tree = PropFallPose.ThudSeconds(kind) > 0f;
-        if (_low)
-        {
-            // Low shows the stump at once, so it is heard at once too.
-            if (tree)
-            {
-                this.SoundSink?.OnTreeLanded(prop.WorldPosition);
-            }
-
-            return;
-        }
 
         Vector2 fromStriker = own ? prop.WorldPosition - terrain.LocalPlayerInterpolatedPosition : Vector2.Zero;
         BuildingGrid buildings = terrain.ChunkWorld.Buildings;
@@ -340,6 +343,11 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
 
     private static PropFallKind? KindOf(in MapProp prop)
     {
+        if (prop.Type == MapPropKind.None)
+        {
+            return null;
+        }
+
         if (MapProp.IsTree(prop.Type))
         {
             return prop.GrowthStage switch
