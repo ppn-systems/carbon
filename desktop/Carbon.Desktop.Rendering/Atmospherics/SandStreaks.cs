@@ -33,8 +33,8 @@ internal static class SandStreaks
     // Cells between the rows of a band.
     private const int RowStep = 3;
 
-    private static readonly ColorRgba s_lit = new(0xFF, 0xF0, 0xC8, 225);
-    private static readonly ColorRgba s_sand = new(0xEC, 0xC8, 0x88, 200);
+    private static readonly ColorRgba s_lit = new(0xFF, 0xF8, 0xE0, 255);
+    private static readonly ColorRgba s_sand = new(0xFF, 0xE4, 0xAC, 240);
 
     /// <summary>Gets row <paramref name="row"/> of band <paramref name="band"/> of a square at <paramref name="time"/>.</summary>
     public static SandStreak Sample(int squareX, int squareY, int band, int row, float time, bool reduceMotion, float pixel)
