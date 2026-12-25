@@ -7,19 +7,20 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
@@ -53,7 +54,7 @@ internal sealed class SurvivalService
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
     private readonly CodexDiscoveries _codex;
-    private readonly PlayerActionService _actions;
+    private readonly ConsumableEffects _consumables;
     private readonly RoomComfort _comfort;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
@@ -62,7 +63,7 @@ internal sealed class SurvivalService
     private readonly ICharacterChanges _characters;
     private readonly PlayerDeeds _deeds;
     private readonly CombatService _hits;
-    private readonly FishingService _casts;
+    private readonly FishingLines _casts;
     private readonly PlayerVehicles _vehicles;
 
     public SurvivalService(
@@ -75,7 +76,7 @@ internal sealed class SurvivalService
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
         CodexDiscoveries codex,
-        PlayerActionService actions,
+        ConsumableEffects consumables,
         RoomComfort comfort,
         float tileSize,
         ushort tickRate,
@@ -84,7 +85,7 @@ internal sealed class SurvivalService
         ICharacterChanges characters,
         PlayerDeeds deeds,
         CombatService hits,
-        FishingService casts,
+        FishingLines casts,
         PlayerVehicles vehicles)
     {
         _gate = gate;
@@ -96,7 +97,7 @@ internal sealed class SurvivalService
         _statusEffects = statusEffects;
         _outbound = outbound;
         _codex = codex;
-        _actions = actions;
+        _consumables = consumables;
         _comfort = comfort;
         _tileSize = tileSize;
         _tickRate = tickRate;
@@ -319,7 +320,7 @@ internal sealed class SurvivalService
                 }
             }
 
-            _ = _actions.ApplyConsumableEffects(state, def, restoreScale);
+            _ = _consumables.Apply(state, def, restoreScale);
         }
 
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
@@ -330,7 +331,7 @@ internal sealed class SurvivalService
     public void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
-        _casts.CancelCastLocked(victim);
+        _casts.EndLocked(victim, FishingPhase.Cancelled);
         this.WakeLocked(victim);
     }
 

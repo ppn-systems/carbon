@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Survival.Stamina;
 

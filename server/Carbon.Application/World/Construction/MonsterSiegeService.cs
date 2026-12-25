@@ -16,6 +16,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
+using Carbon.Application.World.WorldBoss;
+
 namespace Carbon.Application.World.Construction;
 
 /// <summary>Traps that hurt monsters and monsters that break structures (ADR-096).</summary>
@@ -29,7 +31,7 @@ internal sealed class MonsterSiegeService
     private readonly CombatService _combat;
     private readonly MonsterDeathService _deaths;
     private readonly IWorldClock _clock;
-    private readonly Func<ulong> _bossNetworkId;
+    private readonly WorldBossService _worldBoss;
     private readonly ushort _tickRate;
     private readonly float _tileSize;
 
@@ -45,7 +47,7 @@ internal sealed class MonsterSiegeService
         CombatService combat,
         MonsterDeathService deaths,
         IWorldClock clock,
-        Func<ulong> bossNetworkId,
+        WorldBossService worldBoss,
         ushort tickRate,
         float tileSize)
     {
@@ -57,7 +59,7 @@ internal sealed class MonsterSiegeService
         _combat = combat;
         _deaths = deaths;
         _clock = clock;
-        _bossNetworkId = bossNetworkId;
+        _worldBoss = worldBoss;
         _tickRate = tickRate;
         _tileSize = tileSize;
     }
@@ -100,7 +102,7 @@ internal sealed class MonsterSiegeService
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
             // ADR-096: a battle monster only touches the plot under attack; RaidSiege drives its siege.
-            if (hasTraps && kvp.Key != _bossNetworkId() &&
+            if (hasTraps && kvp.Key != _worldBoss.NetworkId &&
                 (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
                 _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))

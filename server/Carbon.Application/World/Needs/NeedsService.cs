@@ -84,6 +84,10 @@ internal sealed class NeedsService
         _spoiledItemIdByFood = this.ResolveSpoiledItemIds();
     }
 
+    /// <summary>Gets whether <paramref name="itemId"/> is a food that spoils.</summary>
+    public bool IsPerishableFood(uint itemId) =>
+        this.TryGetFoodCode(itemId, out string code) && this.Food.TryGetIndex(code, out int index) && this.Food.Get(index).IsPerishable;
+
     /// <summary>Gets the food code of <paramref name="itemId"/> when it is edible.</summary>
     public bool TryGetFoodCode(uint itemId, out string code)
     {

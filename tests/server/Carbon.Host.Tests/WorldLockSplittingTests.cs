@@ -16,6 +16,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Progression.Quests;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -127,11 +128,12 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 ManualClock.DefaultStart);
             world.TryEnterWorld(702UL, hero).Status.Should().Be(OpStatus.Ok);
 
-            AllocationResult window = AllocationProbe.Measure(500, warmupIterations: 200, i =>
+            AllocationResult window = AllocationProbe.Measure(500, warmupIterations: 1_000, i =>
             {
                 _ = world.TrySelectHotbarSlot(702UL, 0);
                 _ = world.TryMoveInventorySlot(702UL, PlayerInventoryLayout.ChestSlot, 20);
                 _ = world.TryMoveInventorySlot(702UL, 20, PlayerInventoryLayout.ChestSlot);
+                world.StepFixedTick();
             });
 
             output.WriteLine($"Direct TrySelectHotbarSlot + TryMoveInventorySlot(ChestSlot): {window}");

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -34,6 +36,8 @@ public sealed class QuestBookTests : System.IDisposable
 {
     private const int Width = 1280;
     private const int Height = 720;
+    private const ulong ItsCharacter = 7UL;
+    private const ulong AnotherCharacter = 8UL;
 
     private static readonly QuestCatalog s_quests = QuestCatalog.Embedded;
 
@@ -118,11 +122,43 @@ public sealed class QuestBookTests : System.IDisposable
     [Fact]
     public void TalkQuest_IsTurnedInOnlyBesideItsCharacter()
     {
-        int index = Enumerable.Range(0, s_quests.Count).First(i => s_quests[i].Kind == QuestGoalKind.Talk);
-        IWorldSession world = World(index, accepted: true);
+        IWorldSession world = BesideTalkers();
 
         QuestOffer.BlockedKey(world, 0UL).Should().Be("quest.talk_hint");
-        QuestOffer.BlockedKey(world, 7UL).Should().BeNull();
+        QuestOffer.BlockedKey(world, ItsCharacter).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ItsCharacter, true)]
+    [InlineData(AnotherCharacter, false)]
+    public void TalkQuest_BesideACharacter_TheButtonAgreesWithTheServer(ulong npc, bool turnsIn)
+    {
+        IWorldSession world = BesideTalkers();
+        HudUiState state = new() { QuestNpcNetworkId = npc };
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        IGameplayController controller = Substitute.For<IGameplayController>();
+        HudPointer pointer = Pointer(world, QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center, controller);
+
+        _ = hud.QuestWindow.HandlePointer(in pointer);
+
+        QuestOffer.CanTurnIn(world, npc).Should().Be(turnsIn);
+        QuestOffer.BlockedKey(world, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
+        controller.Received(turnsIn ? 1 : 0).TrySendQuestCommand(QuestAction.TurnIn, npc, false);
+    }
+
+    // The first talk quest, accepted, with the character it names and another one in sight.
+    private static IWorldSession BesideTalkers()
+    {
+        int index = Enumerable.Range(0, s_quests.Count).First(i => s_quests[i].Kind == QuestGoalKind.Talk);
+        IWorldSession world = World(index, accepted: true);
+        world.RemoteEntities.Returns(
+        [
+            new RemoteEntityView(ItsCharacter, EntityKind.Npc, string.Empty, default, default, 8f, 1f, 1f, ArchetypeId: 215),
+            new RemoteEntityView(AnotherCharacter, EntityKind.Npc, string.Empty, default, default, 8f, 1f, 1f, ArchetypeId: 204),
+        ]);
+        world.IsQuestGoalNpc(215).Returns(true);
+        return world;
     }
 
     [Theory]

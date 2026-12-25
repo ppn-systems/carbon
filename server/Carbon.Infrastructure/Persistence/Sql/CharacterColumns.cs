@@ -9,6 +9,7 @@ using System.Linq;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Progression.Quests;
 using Carbon.Progression.Races;
 
 namespace Carbon.Infrastructure.Persistence.Sql;

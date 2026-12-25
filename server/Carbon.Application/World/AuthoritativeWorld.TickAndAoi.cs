@@ -8,13 +8,13 @@ using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -53,15 +53,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
-            _clock.BeginDraining();
-            try
-            {
-                _commandExecutor.Drain(_commands);
-            }
-            finally
-            {
-                _clock.EndDraining();
-            }
+            _commandExecutor.Drain(_commands);
 
             _trade.DrainLocked();
             if ((_clock.CurrentTick % this.TickRate) == 0UL)
@@ -134,13 +126,15 @@ public sealed partial class AuthoritativeWorld
                 _survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             _monsterSpawns.ProcessAttackUtilities();
-            _treasure.StepTreasureLocked();
+            _mapStudy.StepLocked();
+            _huntStep.StepLocked();
+            _prizeDrop.StepLocked();
             _raidRound.TickLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();
 
-            _projectiles.Step();
+            _projectiles.Step(_projectileImpacts);
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -159,7 +153,7 @@ public sealed partial class AuthoritativeWorld
             _siege.Step();
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
-            _fishing.StepLocked();
+            _fishingLines.StepLocked();
             _fields?.Pace?.Step();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
@@ -184,7 +178,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastCodexTileY = obsTileY;
                     BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
                     _codex.RecordBiomeLocked(observer, biome);
-                    _questService.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
+                    _questGoals.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
