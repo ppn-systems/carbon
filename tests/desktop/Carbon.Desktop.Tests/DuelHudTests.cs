@@ -41,13 +41,15 @@ public sealed class DuelHudTests : IDisposable
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
         using HudOverlayRenderer hud = new(device, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, now, now.AddHours(1), null);
+        // The renderer stamps its frames with the real clock, so what must not run out ends far ahead of any run.
+        DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, now, later, null);
         hud.State.TradeInvites =
         [
-            new PlayerTradeInviteView(1UL, "Bo", now, now.AddHours(1)),
-            new PlayerTradeInviteView(2UL, "A_name_far_too_long_for_one_card_to_hold", now, now.AddHours(1)),
-            new PlayerTradeInviteView(3UL, "Cy", now, now.AddHours(1)),
+            new PlayerTradeInviteView(1UL, "Bo", now, later),
+            new PlayerTradeInviteView(2UL, "A_name_far_too_long_for_one_card_to_hold", now, later),
+            new PlayerTradeInviteView(3UL, "Cy", now, later),
         ];
 
         void Frame()

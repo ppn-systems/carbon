@@ -30,6 +30,9 @@ namespace Carbon.Desktop.Tests;
 /// <summary>An invitation that is no longer open takes the buttons of its chat line with it.</summary>
 public sealed class AnsweredInvitationTests : IDisposable
 {
+    // Far enough ahead that no run of the suite reaches it.
+    private static readonly DateTimeOffset s_later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     private const int Width = 1280;
     private const int Height = 720;
 
@@ -138,7 +141,7 @@ public sealed class AnsweredInvitationTests : IDisposable
     public void PartyInvitation_AnsweredOnItsCard_SendsWhatItsChatButtonsSend(bool accept)
     {
         ChatLine line = this.Offered(SystemNoticeKind.PartyInvite, "Ann");
-        line.ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(60);
+        line.ExpiresAt = s_later;
         this.ArrangeCards();
         _session.Chat.TryAnswer(line.NoticeId, accept).Returns(true);
 
@@ -207,7 +210,7 @@ public sealed class AnsweredInvitationTests : IDisposable
 
     private void ArrangeCards()
     {
-        InvitationFeed.Offer(_state, DateTimeOffset.UtcNow, _state.Invitations);
+        InvitationFeed.Offer(_state, _state.FrameTime, _state.Invitations);
         _state.Invitations.Arrange(InvitationStack.EnterSeconds);
     }
 
