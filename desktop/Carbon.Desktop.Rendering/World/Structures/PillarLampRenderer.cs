@@ -14,7 +14,7 @@ using Carbon.Contracts.Common;
 namespace Carbon.Desktop.Rendering.World.Structures;
 
 /// <summary>
-/// The lanterns on the front pillars of a town: every front pillar of the town hub and of a landmark carries one, and two
+/// The lanterns on the front pillars of a town: every front pillar of the town hub and every one a village built carries one, and two
 /// pillars of one stall share a light that falls on the trader behind the counter. A pillar a player built stays dark,
 /// because light costs a torch there.
 /// </summary>
@@ -103,8 +103,9 @@ internal sealed class PillarLampRenderer
         float tileSize = chunkWorld.TileSize;
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.RoofPillar))
         {
+            // The record says who built it: a player's pillar stays dark, also inside a village.
             bool town = world == WorldKind.TownHub ||
-                chunkWorld.Generator.Landmarks?.TryGetAt(tx, ty, out _) == true;
+                (chunkWorld.Construction.TryGetRecord(tx, ty, out StructureRecord record) && record.OwnerId == StructureOwners.Village);
             if (town && IsFront(chunkWorld.Buildings, tx, ty))
             {
                 _lanterns.Add((tx, ty));
