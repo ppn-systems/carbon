@@ -125,7 +125,7 @@ public sealed partial class AuthoritativeWorld
             _settlements.RestUnloadedVillagers();
             _simulation.Tick(new FixedTickArgs(_clock.CurrentTick, dt, _clock.CurrentTick * dt));
             this.ProcessStatusPulsesLocked();
-            this.ProcessSurvivalEventsLocked();
+            _survival.ProcessSurvivalEventsLocked(_death, _bouts);
             _oxygen.Step(_players, dt);
             if ((_clock.CurrentTick % this.TickRate) == 0UL)
             {
@@ -534,7 +534,7 @@ public sealed partial class AuthoritativeWorld
 
         if (killed)
         {
-            this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
+            _death.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
         }
     }
 

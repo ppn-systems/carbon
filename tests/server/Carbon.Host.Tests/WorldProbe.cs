@@ -100,7 +100,7 @@ internal static class WorldProbe
         lock (Gate(world))
         {
             Vector2 at = world.Simulation.Entities.GetTransform(victim.Entity).Position;
-            _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", Private)!.Invoke(world, [victim, 0UL, at, DeathCause.Unknown]);
+            world.Death.KillPlayerLocked(victim, 0UL, at, DeathCause.Unknown);
         }
     }
 

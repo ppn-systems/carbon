@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
 using Carbon.Contracts.Common;
 using Carbon.Items.Enchanting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Threat;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Duels;
@@ -44,12 +44,11 @@ internal sealed class PlayerDamageService
     private readonly MonsterCatalog _creatureCatalog;
     private readonly ProjectileService _projectiles;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly uint _monsterLayer;
     private readonly IWorldClock _clock;
-    private readonly IPlayerFates _fates;
+    private readonly PlayerDeathService _death;
+    private readonly MonsterAggro _aggro;
     private readonly IMonsterBlowReactions _reactions;
     private readonly Entity[] _thornsScratch = new Entity[1];
-    private readonly Entity[] _nearbyScratch = new Entity[32];
 
     /// <summary>Initializes a new instance of the <see cref="PlayerDamageService"/> class.</summary>
     public PlayerDamageService(
@@ -65,9 +64,9 @@ internal sealed class PlayerDamageService
         MonsterCatalog creatureCatalog,
         ProjectileService projectiles,
         ChunkWorld2D chunkWorld,
-        uint monsterLayer,
         IWorldClock clock,
-        IPlayerFates fates,
+        PlayerDeathService death,
+        MonsterAggro aggro,
         IMonsterBlowReactions reactions)
     {
         _players = players;
@@ -82,9 +81,9 @@ internal sealed class PlayerDamageService
         _creatureCatalog = creatureCatalog;
         _projectiles = projectiles;
         _chunkWorld = chunkWorld;
-        _monsterLayer = monsterLayer;
         _clock = clock;
-        _fates = fates;
+        _death = death;
+        _aggro = aggro;
         _reactions = reactions;
     }
 
@@ -205,7 +204,7 @@ internal sealed class PlayerDamageService
         if (killed && victim is not null)
         {
             // ADR-031: the player stays dead where they fell until they ask to respawn.
-            _fates.Kill(victim, attackerNetId, defPos, DeathCause.Monster);
+            _death.KillPlayerLocked(victim, attackerNetId, defPos, DeathCause.Monster);
         }
         else if (killed)
         {
@@ -217,7 +216,7 @@ internal sealed class PlayerDamageService
                 _simulation.Entities.SetVelocity(targetEntity, new Velocity2D(0f, 0f, 5f));
             }
 
-            this.DropAggro(targetEntity, defPos);
+            _aggro.Drop(targetEntity, defPos);
             _statusEffects.Clear(targetEntity);
         }
         else
@@ -283,20 +282,6 @@ internal sealed class PlayerDamageService
         _actorsByNetworkId.TryGetValue(attackerNetworkId, out NpcActorProfile meta)
             ? _progression.ResolveMonsterDamageKind(meta.ArchetypeId, kind)
             : DamageKind.Physical;
-
-    /// <summary>
-    /// Takes a player who is down out of the threat tables of the monsters around <paramref name="deathPos"/>. A monster
-    /// that chased them turns to the next in its table and goes home only when none is left.
-    /// </summary>
-    public void DropAggro(Entity victimEntity, Vector2 deathPos)
-    {
-        _simulation.OverlapCircle(deathPos, 480f, _nearbyScratch, out int count, _monsterLayer);
-
-        for (int i = 0; i < count; i++)
-        {
-            EnemyLoss.Forget(_simulation.Entities, _nearbyScratch[i], victimEntity);
-        }
-    }
 
     /// <summary>
     /// Reflects the victim's barbed-veil share (ADR-052, at most a few percent) of a physical hit back to the attacking

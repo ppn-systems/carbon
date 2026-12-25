@@ -87,8 +87,8 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint,
     IPlayerHitReactions, IMonsterBinding,
-    IPlayerFates, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses,
+    IGatedSaves,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IMonsterPulses,
     IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
 {
@@ -275,8 +275,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void AbandonTowerRunLocked(Guid characterId) => _tower.AbandonTowerRunLocked(characterId);
 
-    private void DieInTowerLocked(PlayerState victim) => _tower.DieInTowerLocked(victim);
-
     private bool IsLeavingTowerLocked(PlayerState victim) => _tower.IsLeavingTowerLocked(victim);
 
     private void StepTowerLocked() => _tower.StepTowerLocked();
@@ -291,13 +289,6 @@ public sealed partial class AuthoritativeWorld :
             this.SaveRiftProgress();
         }
     }
-
-    void IPlayerFates.Kill(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
-        this.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
-
-    void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
-
-    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
 
     // Rifts.
 
@@ -320,8 +311,6 @@ public sealed partial class AuthoritativeWorld :
     internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
 
     private void AbandonRiftLocked(Guid characterId) => _rift.AbandonRiftLocked(characterId);
-
-    private void DieInRiftLocked(PlayerState victim) => _rift.DieInRiftLocked(victim);
 
     private void StepRiftLocked()
     {
@@ -1482,13 +1471,7 @@ public sealed partial class AuthoritativeWorld :
 
     private void AdvanceFoodSpoilageLocked(float elapsedSeconds) => _survival.AdvanceFoodSpoilageLocked(elapsedSeconds);
 
-    private void ProcessSurvivalEventsLocked() => _survival.ProcessSurvivalEventsLocked();
-
     private void WakeLocked(PlayerState state) => _survival.WakeLocked(state);
-
-    void IArenaFallen.DieInTower(PlayerState victim) => this.DieInTowerLocked(victim);
-
-    void IArenaFallen.DieInRift(PlayerState victim) => this.DieInRiftLocked(victim);
 
     // Death and respawn.
 
@@ -1501,11 +1484,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
-
-    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
-        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
-
-    private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
 
     void IMonsterPulses.Died(ushort archetypeId, Vector2 home) => _crypts.OnMonsterDiedLocked(archetypeId, home);
 

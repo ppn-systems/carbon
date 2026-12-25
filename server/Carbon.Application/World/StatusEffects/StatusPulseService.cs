@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
@@ -33,7 +34,7 @@ internal sealed class StatusPulseService
     private readonly OutboundTickBuffer _outbound;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ICharacterChanges _characters;
-    private readonly IPlayerFates _fates;
+    private readonly PlayerDeathService _death;
     private readonly CombatService _hits;
     private readonly BoutService _bouts;
     private readonly IMonsterPulses _monsters;
@@ -47,7 +48,7 @@ internal sealed class StatusPulseService
         OutboundTickBuffer outbound,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ICharacterChanges characters,
-        IPlayerFates fates,
+        PlayerDeathService death,
         CombatService hits,
         BoutService bouts,
         IMonsterPulses monsters)
@@ -60,7 +61,7 @@ internal sealed class StatusPulseService
         _outbound = outbound;
         _actorsByNetworkId = actorsByNetworkId;
         _characters = characters;
-        _fates = fates;
+        _death = death;
         _hits = hits;
         _bouts = bouts;
         _monsters = monsters;
@@ -119,7 +120,7 @@ internal sealed class StatusPulseService
                     // A lethal pulse (bleeding) enters the same dead state as a hit (ADR-031), which also clears every effect.
                     Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                     DeathCause cause = _oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
-                    _fates.Kill(state, attackerNetId, deathPos, cause);
+                    _death.KillPlayerLocked(state, attackerNetId, deathPos, cause);
                     _hits.QueueCombatHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
                 }
             }

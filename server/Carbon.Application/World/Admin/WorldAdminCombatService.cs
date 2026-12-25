@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Application.World.StatusEffects;
@@ -52,7 +53,8 @@ internal sealed class WorldAdminCombatService
     private readonly WorldSelectorEvaluator _selectors;
     private readonly CombatService _hits;
     private readonly BoutExits _bouts;
-    private readonly IPlayerFates _fates;
+    private readonly PlayerDeathService _death;
+    private readonly PlayerRevival _revival;
     private readonly ICharacterChanges _characters;
     private readonly IGameModes _gameModes;
 
@@ -71,7 +73,8 @@ internal sealed class WorldAdminCombatService
         WorldSelectorEvaluator selectors,
         CombatService hits,
         BoutExits bouts,
-        IPlayerFates fates,
+        PlayerDeathService death,
+        PlayerRevival revival,
         ICharacterChanges characters,
         IGameModes gameModes)
     {
@@ -89,7 +92,8 @@ internal sealed class WorldAdminCombatService
         _selectors = selectors;
         _hits = hits;
         _bouts = bouts;
-        _fates = fates;
+        _death = death;
+        _revival = revival;
         _characters = characters;
         _gameModes = gameModes;
     }
@@ -219,7 +223,7 @@ internal sealed class WorldAdminCombatService
 
         target.IsGodMode = false;
         Vector2 deathPos = _simulation.Entities.GetTransform(target.Entity).Position;
-        _fates.Kill(target, 0UL, deathPos, DeathCause.Unknown);
+        _death.KillPlayerLocked(target, 0UL, deathPos, DeathCause.Unknown);
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name);
     }
 
@@ -239,7 +243,7 @@ internal sealed class WorldAdminCombatService
         _bouts.LeaveBout(target);
         if (target.IsDead)
         {
-            _fates.Respawn(target, teleportToSanctuary: false);
+            _revival.Revive(target, teleportToSanctuary: false);
         }
         else
         {
@@ -399,7 +403,7 @@ internal sealed class WorldAdminCombatService
 
             self.IsGodMode = false;
             Vector2 selfDeathPos = _simulation.Entities.GetTransform(self.Entity).Position;
-            _fates.Kill(self, 0UL, selfDeathPos, DeathCause.Unknown);
+            _death.KillPlayerLocked(self, 0UL, selfDeathPos, DeathCause.Unknown);
             return new WorldAdminOutcome(OpStatus.Ok, self.SourceCharacter.Name, "player");
         }
 
@@ -454,7 +458,7 @@ internal sealed class WorldAdminCombatService
                 PlayerState victim = _playerKillScratch[i];
                 victim.IsGodMode = false;
                 Vector2 dPos = _simulation.Entities.GetTransform(victim.Entity).Position;
-                _fates.Kill(victim, 0UL, dPos, DeathCause.Unknown);
+                _death.KillPlayerLocked(victim, 0UL, dPos, DeathCause.Unknown);
                 killedPlayers++;
                 lastPlayerName = victim.SourceCharacter.Name;
             }
