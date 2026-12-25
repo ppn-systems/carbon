@@ -24,12 +24,12 @@ internal static class WorldMapMarkPainter
     public static void DrawAreas(GeometryBatch batch, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
     {
         RectangleF area = plot.Area;
-        if (world.LocalTreasure is { IsHunting: true } hunt)
+        if (world.Treasure.View is { IsHunting: true } hunt)
         {
             TreasureCircle.Draw(batch, view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f), hunt.RadiusTiles * view.PixelsPerTile, in area);
         }
 
-        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out QuestMarker quest) && quest.Kind == QuestMarkerKind.Area)
+        if (world.Quests.TryGetMarker(out QuestMarker quest) && quest.Kind == QuestMarkerKind.Area)
         {
             QuestGoalGlyph.DrawArea(batch, view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f), QuestMarker.AreaRadiusTiles * view.PixelsPerTile, in area);
         }

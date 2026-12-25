@@ -228,7 +228,7 @@ public sealed class MenuDrawTests : IDisposable
         _ = directory.AddUserServer("Mine", "10.9.9.9", 57207);
         return new MenuFlowBuilder
         {
-            Session = Substitute.For<IWorldSession>(),
+            Session = QuietWorld.For<IWorldSession>(),
             Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false },
             Camera = new Camera2D(Width, Height),
             Accounts = Substitute.For<IRememberedAccountStore>(),

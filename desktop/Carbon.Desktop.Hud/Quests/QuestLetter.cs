@@ -66,7 +66,7 @@ internal sealed class QuestLetter
         RectangleF main = QuestWindowLayout.Primary(in panel);
         UiButton.Draw(f.SpriteBatch, f.Skin, in main, UiButtonKind.Primary, UiButton.Resolve(in main, f.Mouse, pointerDown, enabled));
         RectangleF track = QuestWindowLayout.Track(in panel);
-        UiCheckBox.Draw(f.SpriteBatch, f.Skin, in track, f.World.Quest.Tracked, f.Mouse is { } point && track.Contains(point));
+        UiCheckBox.Draw(f.SpriteBatch, f.Skin, in track, f.World.Quests.View.Tracked, f.Mouse is { } point && track.Contains(point));
         if (QuestOffer.CanSkip(f.World))
         {
             RectangleF skip = QuestWindowLayout.Skip(in panel);
@@ -134,8 +134,8 @@ internal sealed class QuestLetter
     // A finished quest is full; a talk quest counts only when it is handed in.
     private static long Progress(IWorldReadModel world, QuestDefinition quest, bool current) =>
         !current ? QuestGoalRules.Needed(quest)
-        : quest.Kind == QuestGoalKind.Talk || !world.Quest.Accepted ? 0L
-        : Math.Min(world.Quest.Progress, quest.Count);
+        : quest.Kind == QuestGoalKind.Talk || !world.Quests.View.Accepted ? 0L
+        : Math.Min(world.Quests.View.Progress, quest.Count);
 
     private void DrawGoal(in HudWindowFrame f, QuestDefinition quest, bool current, in RectangleF panel)
     {
@@ -154,7 +154,7 @@ internal sealed class QuestLetter
 
     private void DrawActions(in HudWindowFrame f, ulong npcNetworkId, in RectangleF panel, bool pointerDown, bool askingToSkip)
     {
-        QuestView view = f.World.Quest;
+        QuestView view = f.World.Quests.View;
         bool canSkip = QuestOffer.CanSkip(f.World);
         bool enabled = QuestOffer.CanAccept(f.World) || QuestOffer.CanTurnIn(f.World, npcNetworkId);
         RectangleF primary = QuestWindowLayout.Primary(in panel);

@@ -131,12 +131,13 @@ internal sealed class SocialAnswersWorld : IDisposable
 
     private async Task Build()
     {
-        SocialService social = new(
+        SocialParts social = new(
             this.Rules, this.Log, _chat.Notices, new ChatProfanityMask(["fuck"]), this.Log, () => this.Cost, _chat.BlockLists, new EmptyWallet(), this.Time);
-        social.LoadGuilds(await this.Log.LoadGuildsAsync().ConfigureAwait(false));
-        social.LoadGuildApplications(await this.Log.LoadGuildApplicationsAsync().ConfigureAwait(false));
-        this.Social = social;
-        this.Presence = social;
+        social.Load(
+            await this.Log.LoadGuildsAsync().ConfigureAwait(false),
+            await this.Log.LoadGuildApplicationsAsync().ConfigureAwait(false));
+        this.Social = social.Requests;
+        this.Presence = social.Presence;
         _social = social;
     }
 

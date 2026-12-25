@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -20,7 +21,7 @@ public sealed class TrainingWatchTests : IDisposable
     private static readonly Guid s_hero = new("11111111-1111-1111-1111-111111111111");
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"carbon-training-{Guid.NewGuid():N}.ini");
-    private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
+    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
 
     public TrainingWatchTests()
     {

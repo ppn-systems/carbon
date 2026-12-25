@@ -86,7 +86,7 @@ internal sealed class RiftModalWidget
 
     public void Render(in HudWindowFrame f, int chosenTier, bool pointerDown)
     {
-        RiftView view = f.World.Rift;
+        RiftView view = f.World.Rift.View;
         RectangleF panel = RiftWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         this.FillReward(in f, in view, in panel);
 
