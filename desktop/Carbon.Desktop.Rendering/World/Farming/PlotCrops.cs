@@ -1,0 +1,33 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Graphics.Batching.Geometry;
+
+namespace Carbon.Desktop.Rendering.World.Farming;
+
+/// <summary>Where the three plants of a plot stand, and their painting from back to front.</summary>
+internal static class PlotCrops
+{
+    // In 32nds of a tile: two plants at the back, one in front between them.
+    private static readonly Vector2 s_backLeft = new(9f, 16f);
+    private static readonly Vector2 s_backRight = new(23f, 17f);
+    private static readonly Vector2 s_front = new(16f, 27f);
+
+    /// <summary>Draws the crop of a plot whose tile starts at <paramref name="origin"/>; an empty plot shows none.</summary>
+    public static void Draw(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, float time, bool still)
+    {
+        if (plot.Crop == CropKind.None)
+        {
+            return;
+        }
+
+        float unit = tile / 32f;
+        CropLook look = CropArt.LookOf(plot.Crop, plot.Stage, plot.StageShare);
+        int lean = CropSway.LeanAt(time, origin, still);
+        CropPainter.Draw(batch, in look, origin + (s_backLeft * unit), lean);
+        CropPainter.Draw(batch, in look, origin + (s_backRight * unit), lean);
+        CropPainter.Draw(batch, in look, origin + (s_front * unit), lean);
+    }
+}

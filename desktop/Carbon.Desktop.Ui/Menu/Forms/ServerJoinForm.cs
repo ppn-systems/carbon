@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Identity;
 using System;
 using Carbon.Desktop.Ui.Menu.Widgets;
 
@@ -133,7 +134,7 @@ internal sealed class ServerJoinForm
                 return this.SubmitAttempted ? "login.error.password_required" : null;
             }
 
-            return this.Password.Length > AccountRules.MaxPassword && (_passwordTouched || this.SubmitAttempted)
+            return this.Password.Length > PasswordRules.MaxLength && (_passwordTouched || this.SubmitAttempted)
                 ? "login.error.password_length"
                 : null;
         }
@@ -187,7 +188,7 @@ internal sealed class ServerJoinForm
             return "auth.credentials_required";
         }
 
-        return this.Password.Length > AccountRules.MaxPassword ? "login.error.password_length" : null;
+        return this.Password.Length > PasswordRules.MaxLength ? "login.error.password_length" : null;
     }
 
     private string? ValidateRegister()
@@ -203,7 +204,7 @@ internal sealed class ServerJoinForm
     }
 
     private static string? RegisterPasswordError(string password) =>
-        password.Length is < AccountRules.MinPassword or > AccountRules.MaxPassword
+        password.Length is < PasswordRules.MinLength or > PasswordRules.MaxLength
             ? "login.error.password_length"
             : null;
 

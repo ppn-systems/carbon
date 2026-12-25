@@ -40,6 +40,14 @@ public sealed partial class MultiplayerSession
         _signIn.RequestRememberTokenAsync(ct);
 
     /// <inheritdoc/>
+    public Task<PasswordChangeOutcome> ChangePasswordAsync(
+        string currentPassword,
+        string newPassword,
+        string? rememberedUsername,
+        CancellationToken ct = default) =>
+        _signIn.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
+
+    /// <inheritdoc/>
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default) =>
         _signIn.RevokeRememberTokenAsync(host, tcpPort, token, ct);
 

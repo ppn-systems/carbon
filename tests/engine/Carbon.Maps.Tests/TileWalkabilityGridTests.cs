@@ -111,20 +111,20 @@ public sealed class TileWalkabilityGridTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         // 1. Solid stone wall at (10, 10) -> Impassable
-        _ = world.Buildings.TryPlaceStructure(10, 10, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+        world.Buildings.ForcePlaceStructure(10, 10, StructureKind.StoneWall);
         Assert.Equal(TileWalkability.Impassable, world.NavGrid.GetWalkability(10, 10));
         Assert.False(world.NavGrid.IsWalkable(10, 10));
 
         // 2. Closed door at (10, 11) -> Impassable
-        _ = world.Buildings.TryPlaceStructure(10, 11, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _);
+        world.Buildings.ForcePlaceStructure(10, 11, StructureKind.WoodDoor);
         Assert.Equal(TileWalkability.Impassable, world.NavGrid.GetWalkability(10, 11));
 
         // Open the door -> Walkable
-        _ = world.Buildings.ToggleDoor(10, 11, out _);
+        _ = world.Buildings.SetDoorState(10, 11, DoorState.Open, out _);
         Assert.True(world.NavGrid.IsWalkable(10, 11));
 
         // 3. Wood floor at (10, 12) -> WalkableFast with speed boost (cost < 1.0f)
-        _ = world.Buildings.TryPlaceStructure(10, 12, StructureKind.WoodFloor, BiomeKind.LushPlains, false, out _);
+        world.Buildings.ForcePlaceStructure(10, 12, StructureKind.WoodFloor);
         Assert.Equal(TileWalkability.WalkableFast, world.NavGrid.GetWalkability(10, 12));
         Assert.True(world.NavGrid.GetMoveCost(10, 12) < 0.9f);
     }
@@ -138,8 +138,8 @@ public sealed class TileWalkabilityGridTests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         // Build a corner: Wall at (20, 19) and Wall at (19, 20)
-        _ = world.Buildings.TryPlaceStructure(20, 19, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
-        _ = world.Buildings.TryPlaceStructure(19, 20, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+        world.Buildings.ForcePlaceStructure(20, 19, StructureKind.StoneWall);
+        world.Buildings.ForcePlaceStructure(19, 20, StructureKind.StoneWall);
 
         // Trying to walk diagonally from (19, 19) to (20, 20) through the squeeze point
         bool canSqueezeThroughCorner = world.NavGrid.CanTraverse(19, 19, 20, 20);
