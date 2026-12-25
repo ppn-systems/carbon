@@ -42,6 +42,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -191,6 +192,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
         }
         _duels = new DuelInteraction(_session, _hudRenderer, _options);
+        if (_sound is not null)
+        {
+            _duels.FightStarted += _sound.OnNotification;
+        }
+
         _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
         _party = new PartyInteraction(_session, _hudRenderer, _options);
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
@@ -518,8 +524,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
-        _worldRenderer.DuelRing = _hudState.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } ring ? (ring.Center, ring.Radius) : null;
-        _worldRenderer.WarFlags = _hudState.GuildWar is { OnField: true } war ? (war.Arena, war.CentreFlag, war.NorthFlag, war.SouthFlag) : null;
+        this.ShowArenas();
         _worldRenderer.Render(
             _session,
             _cameraRig,
@@ -734,6 +739,53 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _duels?.HandleHudClick(in input, width, height) == true ||
             _playerTrade?.HandleHudClick(in input, width, height) == true)) ||
         this.HandleTreasureClick(in input, width, height));
+
+    // The server's countdown: the ring draws itself over it.
+    private const float DuelCountdownSeconds = 3f;
+
+    // The duel's ring and the war's flags follow what the HUD was told this frame.
+    private void ShowArenas()
+    {
+        DuelRingPresenter ring = _worldRenderer!.DuelRing;
+        if (_hudState.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } duel)
+        {
+            float left = (float)(duel.EndsAt - _hudState.FrameTime).TotalSeconds;
+            ring.Show(new DuelRingSight(
+                duel.Center,
+                duel.Radius,
+                _session.ChunkWorld.TileSize,
+                duel.Phase == DuelPhase.Countdown ? Math.Clamp(1f - (left / DuelCountdownSeconds), 0.02f, 1f) : 1f,
+                _session.LocalPlayerInterpolatedPosition,
+                this.PositionOf(duel.OpponentNetworkId)));
+        }
+        else
+        {
+            ring.Dissolve(_hudState.DuelEnding?.Result == DuelResult.Victory);
+        }
+
+        if (_hudState.GuildWar is { OnField: true } war)
+        {
+            _worldRenderer.WarFlags.Show(war.Arena, war.CentreFlag, war.NorthFlag, war.SouthFlag);
+        }
+        else
+        {
+            _worldRenderer.WarFlags.Clear();
+        }
+    }
+
+    private Vector2? PositionOf(ulong networkId)
+    {
+        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            if (remotes[i].NetworkId == networkId && remotes[i].Kind == EntityKind.Player)
+            {
+                return remotes[i].Position;
+            }
+        }
+
+        return null;
+    }
 
     // A click on the hunt's card must not also swing at the world behind it.
     private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)

@@ -22,8 +22,7 @@ internal static class HudComposition
         HudElement.PlayerFrame,
         HudElement.PlayerTargetFrame,
         HudElement.PetFrame,
-        HudElement.TradeInvite,
-        HudElement.DuelNotice,
+        HudElement.Invitations,
         HudElement.TreasureTracker,
         HudElement.WorldBoss,
         HudElement.GuildWar,
@@ -42,6 +41,7 @@ internal static class HudComposition
         HudElement.AchievementBanner,
         HudElement.WorldEventBanner,
         HudElement.DefenceBanner,
+        HudElement.DuelBanner,
         HudElement.Chat,
         HudElement.Toasts,
         HudElement.StatusEffects,
@@ -58,7 +58,7 @@ internal static class HudComposition
     private static readonly HudElement[] s_worldReadOrder = [HudElement.TargetFrame, HudElement.PlayerTargetFrame];
 
     // After the column inset is applied; the skill bar starts under the status strip's last row.
-    private static readonly HudElement[] s_layoutOrder = [HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker];
+    private static readonly HudElement[] s_layoutOrder = [HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker, HudElement.DuelBanner];
 
     private static readonly HudElement[] s_deathVeil = [HudElement.DeathVeil];
 

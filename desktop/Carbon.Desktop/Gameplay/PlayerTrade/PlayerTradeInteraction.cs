@@ -14,6 +14,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -56,6 +57,8 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private long _sentGold;
     private long _sentAt;
     private PlayerTradeView? _sentOver;
+    private uint _requestSeen;
+    private DateTimeOffset _requestSince;
 
     /// <summary>Raised for the trade moments the scene voices (ADR-059 D10; wired to the audio when it is on).</summary>
     public event Action<PlayerTradeSfxCue>? SfxCue;
@@ -72,7 +75,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     internal static bool IsSceneShown(string? mode, HudUiState state, IPlayerTradeSession trade) => mode switch
     {
         "target" => state.PlayerTargets.Count > 0,
-        "invite" => state.PlayerTargets.Count > 0 && state.TradeInvite is not null,
+        "invite" => state.PlayerTargets.Count > 0 && state.TradeInvites.Count > 0,
         "accept" => trade.Active is { Phase: PlayerTradePhase.Locked, TheirLines.Count: > 0 },
         _ => true,
     };
@@ -83,7 +86,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     {
         IPlayerTradeSession trade = _session.PlayerTrade;
         HudUiState state = _hud.State;
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _clock.GetUtcNow();
 
         // A window the HUD closed (Esc, another window) cancels the trade.
         PlayerTradeView? active = trade.Active;
@@ -109,8 +112,9 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         _shown = state.PlayerTrade is not null;
         this.CloseSettledOffers(trade.Invites);
-        state.TradeInvite = FirstLive(trade.Invites, now);
-        ulong inviteFrom = state.TradeInvite?.RequesterNetworkId ?? 0UL;
+        state.TradeInvites = trade.Invites;
+        state.TradeRequest = this.OwnRequest(active, now);
+        ulong inviteFrom = FirstLive(trade.Invites, now)?.RequesterNetworkId ?? 0UL;
         if (inviteFrom != 0UL && inviteFrom != _lastInviteFrom)
         {
             this.SfxCue?.Invoke(PlayerTradeSfxCue.Invite);
@@ -133,7 +137,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         this.Automate(frame, active);
     }
 
-    /// <summary>Handles a click on the request notice or the player target frame (no window open).</summary>
+    /// <summary>Handles a click on a trade invitation's card or the player target frame (no window open).</summary>
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Window width.</param>
     /// <param name="height">Window height.</param>
@@ -147,24 +151,11 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         (Vector2 mouse, int canvasWidth, _) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
         HudUiState state = _hud.State;
-        if (state.TradeInvite is PlayerTradeInviteView invite)
+        InvitationHit hit = state.Invitations.HitTest(mouse, canvasWidth, out Invitation invitation);
+        if (hit != InvitationHit.None && invitation.Kind == InvitationKind.Trade)
         {
-            if (PlayerTradeInviteWidget.AcceptRect(canvasWidth).Contains(mouse))
-            {
-                _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: true);
-                return true;
-            }
-
-            if (PlayerTradeInviteWidget.DeclineRect(canvasWidth).Contains(mouse))
-            {
-                _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: false);
-                return true;
-            }
-
-            if (PlayerTradeInviteWidget.Rect(canvasWidth).Contains(mouse))
-            {
-                return true;
-            }
+            this.AnswerCard(hit, in invitation);
+            return true;
         }
 
         int count = PlayerTargetWidget.Resolve(_session, state.PlayerTargets, _targets);
@@ -584,7 +575,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             return;
         }
 
-        if (mode == "accept" && _hud.State.TradeInvite is PlayerTradeInviteView invite)
+        if (mode == "accept" && FirstLive(_session.PlayerTrade.Invites, _clock.GetUtcNow()) is { } invite)
         {
             _ = _session.PlayerTrade.TryRespond(invite.RequesterNetworkId, accept: true);
         }
@@ -592,6 +583,43 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         {
             _ = _session.PlayerTrade.TryRequest(nearest);
         }
+    }
+
+    private void AnswerCard(InvitationHit hit, in Invitation invitation)
+    {
+        IPlayerTradeSession trade = _session.PlayerTrade;
+        if (hit == InvitationHit.Accept)
+        {
+            _ = trade.TryRespond(invitation.Key, accept: true);
+        }
+        else if (hit == InvitationHit.Dismiss)
+        {
+            _ = invitation.IsOwn ? trade.TrySend(PlayerTradeAction.Cancel) : trade.TryRespond(invitation.Key, accept: false);
+        }
+    }
+
+    // The server tells only the requester that the request waits, with no time: it is counted from the first sight of it.
+    private Invitation? OwnRequest(PlayerTradeView? active, DateTimeOffset now)
+    {
+        if (active is not { Phase: PlayerTradePhase.Requested })
+        {
+            _requestSeen = 0U;
+            return null;
+        }
+
+        if (active.SessionId != _requestSeen)
+        {
+            _requestSeen = active.SessionId;
+            _requestSince = now;
+        }
+
+        return new Invitation(
+            InvitationKind.Trade,
+            active.PartnerNetworkId,
+            active.PartnerName,
+            IsOwn: true,
+            _requestSince,
+            _requestSince.AddSeconds(OfferLifetimes.TradeSeconds));
     }
 
     private bool TryFindNearestPlayer(out ulong networkId)

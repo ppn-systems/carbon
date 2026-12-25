@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
@@ -54,6 +55,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudSurface _surface;
     private readonly HudElementRegistry _elements = new();
     private readonly HudColumn _column;
+    private readonly InvitationElement _invitations;
+    private readonly DuelBannerElement _duelBanner;
     private readonly WorldExplorationTracker _exploration = new();
     private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
@@ -133,8 +136,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
         _ = _elements.Register(new WayArrowsElement(_surface));
         _ = _elements.Register(new PetFrameElement(_surface, _toasts.Feed));
-        _ = _elements.Register(new TradeInviteElement(_surface));
-        _ = _elements.Register(new DuelNoticeElement(_surface, _column));
+        _invitations = _elements.Register(new InvitationElement(_surface));
+        _duelBanner = _elements.Register(new DuelBannerElement(_surface));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
         _ = _elements.Register(new WorldBossElement(_column));
         _ = _elements.Register(new GuildWarElement(_surface));
@@ -149,7 +152,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new InteractPromptElement(_surface));
         _worldEvent = _elements.Register(new WorldEventBannerElement(_surface));
         DefenceBannerElement defence = _elements.Register(new DefenceBannerElement(_surface));
-        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence);
+        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence, _duelBanner);
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
         _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
@@ -529,6 +532,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.ReloadFontIfLanguageChanged();
         _elements.Prepare(HudComposition.WorldReadOrder, in step);
         _state.FrameTime = DateTimeOffset.UtcNow;
+        _invitations.Arrange(frameDt);
         _column.ApplyInset(DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
 
         _state.ModalTransition.ReduceMotion = this.Settings.ReduceMotion;
@@ -577,7 +581,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
-            Achievement: _achievement.CardOf(font, viewportWidth));
+            Achievement: _achievement.CardOf(font, viewportWidth),
+            Duel: _duelBanner.CardOf());
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.ShowMinimap);
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
     }
