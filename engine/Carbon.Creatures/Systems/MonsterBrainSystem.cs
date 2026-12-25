@@ -224,16 +224,13 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             if (hasBestProfile)
             {
                 ref readonly AttackProfile chosen = ref _attacks.GetProfile(bestProfileId);
-                Vector2 aimPos = ResolvePredictedAimPosition(entities, brain.TargetEntity, targetPos, dist, in chosen, monster.Rank, tick.DeltaTime);
-                started = _attacks.TryBeginAttack(
-                    world,
-                    entity,
+                AttackOrder order = new(
                     bestProfileId,
                     brain.TargetEntity,
-                    aimPos,
                     monster.Damage * chosen.DamageMultiplier * damageMult,
                     brain.TargetLayerMask,
-                    tick.TickIndex);
+                    AccuracyOf(monster.Rank));
+                started = _attacks.TryBeginAttack(world, entity, in order, tick);
             }
 
             if (started)
@@ -273,6 +270,16 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
     /// <summary>Whether a boss of <paramref name="def"/> is enraged: it moves faster and hits harder.</summary>
     internal static bool IsEnraged(MonsterDefinition def, float hpFraction) => def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
+
+    // How much of the right lead on a moving target each rank takes (AttackOrder.Accuracy).
+    private static float AccuracyOf(MonsterRank rank) => rank switch
+    {
+        MonsterRank.Veteran => 0.72f,
+        MonsterRank.Elite => 0.85f,
+        MonsterRank.Champion => 0.92f,
+        MonsterRank.Mythic or MonsterRank.Boss => 0.98f,
+        MonsterRank.Normal or _ => 0.55f,
+    };
 
     private static bool IsCrowded(
         WorldSimulation world,
@@ -402,45 +409,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         }
 
         return score;
-    }
-
-    private static Vector2 ResolvePredictedAimPosition(
-        EntityRegistry entities,
-        Entity target,
-        Vector2 targetPos,
-        float dist,
-        in AttackProfile profile,
-        MonsterRank rank,
-        float deltaTime)
-    {
-        if (!entities.HasVelocity(target))
-        {
-            return targetPos;
-        }
-
-        Vector2 targetVel = entities.GetVelocity(target).Linear;
-        if (targetVel.LengthSquared() < 1f)
-        {
-            return targetPos;
-        }
-
-        float windupSeconds = profile.WindupTicks * deltaTime;
-        float leadSeconds = profile.Kind switch
-        {
-            AttackKind.Projectile => MathF.Min(0.75f, windupSeconds + (dist / MathF.Max(120f, profile.ProjectileSpeed))),
-            AttackKind.Melee => MathF.Min(0.25f, windupSeconds * 0.50f),
-            AttackKind.Leap or AttackKind.Spell or _ => MathF.Min(0.55f, windupSeconds * 0.70f),
-        };
-        float accuracy = rank switch
-        {
-            MonsterRank.Veteran => 0.72f,
-            MonsterRank.Elite => 0.85f,
-            MonsterRank.Champion => 0.92f,
-            MonsterRank.Mythic or MonsterRank.Boss => 0.98f,
-            MonsterRank.Normal or _ => 0.55f,
-        };
-
-        return targetPos + (targetVel * (leadSeconds * accuracy));
     }
 
     private static Vector2 SteerToSlot(

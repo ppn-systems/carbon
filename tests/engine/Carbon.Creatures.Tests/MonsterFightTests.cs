@@ -255,7 +255,8 @@ public sealed class MonsterFightTests
                 leap++;
             }
 
-            _systems.Attacks.TryBeginAttack(this.World, monster, leap, this.Player, aim, 1f, _config.TargetLayerMask, _tick).Should().BeTrue();
+            AttackOrder order = new(leap, Entity.Null, 1f, _config.TargetLayerMask, Accuracy: 1f) { Point = aim };
+            _systems.Attacks.TryBeginAttack(this.World, monster, in order, new FixedTickArgs(_tick, TickSeconds, _tick * TickSeconds)).Should().BeTrue();
         }
 
         // What CombatService does to a surviving monster.
