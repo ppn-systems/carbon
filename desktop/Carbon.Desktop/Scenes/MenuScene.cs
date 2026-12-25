@@ -232,7 +232,7 @@ internal abstract class MenuScene : GameScene
         }
 
         context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
-        context.Device.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        context.Device.Clear(ClearBufferMask.ColorBufferBit);
 
         RectangleF card = this.Layout(this.CanvasWidth, this.CanvasHeight);
         this.PanelBounds = card;

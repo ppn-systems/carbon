@@ -293,7 +293,6 @@ public sealed class SpriteBatch : IDisposable
         }
 
         _stateCache.SetBlendState(in _blendState);
-        _stateCache.SetDepthStencilState(DepthStencilState.None);
         _vao.Bind();
 
         if (_sortMode == DepthSortMode.Immediate)

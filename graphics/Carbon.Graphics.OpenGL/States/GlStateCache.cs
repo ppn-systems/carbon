@@ -27,10 +27,6 @@ public sealed class GlStateCache
     private bool _hasBlendState;
     private bool _blendEnabled;
 
-    private DepthStencilState _currentDepthState = new(DepthTestEnabled: false, DepthWriteEnabled: true, DepthFunction: DepthFunction.Less);
-    private bool _hasDepthState;
-    private bool _depthTestEnabled;
-
     private int _viewportX = -1;
     private int _viewportY = -1;
     private uint _viewportWidth;
@@ -43,11 +39,6 @@ public sealed class GlStateCache
     /// Gets the currently cached viewport rectangle (X, Y, Width, Height) without querying the GPU.
     /// </summary>
     internal (int X, int Y, uint Width, uint Height) Viewport => (_viewportX, _viewportY, _viewportWidth, _viewportHeight);
-
-    /// <summary>
-    /// Gets the currently cached depth stencil state.
-    /// </summary>
-    internal DepthStencilState CurrentDepthState => _currentDepthState;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GlStateCache"/> class.
@@ -181,40 +172,6 @@ public sealed class GlStateCache
     }
 
     /// <summary>
-    /// Applies depth stencil configuration, eliminating duplicate depth calls.
-    /// </summary>
-    /// <param name="state">The desired depth stencil state.</param>
-    public void SetDepthStencilState(in DepthStencilState state)
-    {
-        if (state.DepthTestEnabled)
-        {
-            if (!_depthTestEnabled)
-            {
-                _gl.Enable(EnableCap.DepthTest);
-                _depthTestEnabled = true;
-            }
-
-            if (!_hasDepthState || _currentDepthState.DepthFunction != state.DepthFunction)
-            {
-                _gl.DepthFunc(state.DepthFunction);
-            }
-        }
-        else if (_depthTestEnabled)
-        {
-            _gl.Disable(EnableCap.DepthTest);
-            _depthTestEnabled = false;
-        }
-
-        if (!_hasDepthState || _currentDepthState.DepthWriteEnabled != state.DepthWriteEnabled)
-        {
-            _gl.DepthMask(state.DepthWriteEnabled);
-        }
-
-        _currentDepthState = state;
-        _hasDepthState = true;
-    }
-
-    /// <summary>
     /// Sets the viewport rectangle, avoiding duplicate glViewport calls.
     /// </summary>
     /// <param name="x">The left coordinate.</param>
@@ -326,9 +283,6 @@ public sealed class GlStateCache
         _currentBlendState = default;
         _hasBlendState = false;
         _blendEnabled = false;
-        _currentDepthState = new(DepthTestEnabled: false, DepthWriteEnabled: true, DepthFunction: DepthFunction.Less);
-        _hasDepthState = false;
-        _depthTestEnabled = false;
         _viewportX = -1;
         _viewportY = -1;
         _viewportWidth = 0;

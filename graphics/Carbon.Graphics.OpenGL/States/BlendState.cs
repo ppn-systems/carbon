@@ -22,15 +22,6 @@ public readonly record struct BlendState(
     BlendEquationModeEXT AlphaEquation = BlendEquationModeEXT.FuncAdd)
 {
     /// <summary>
-    /// Standard alpha blending state with pre-multiplied alpha.
-    /// </summary>
-    internal static readonly BlendState AlphaBlend = new(
-        BlendingFactor.One,
-        BlendingFactor.OneMinusSrcAlpha,
-        BlendingFactor.One,
-        BlendingFactor.OneMinusSrcAlpha);
-
-    /// <summary>
     /// Standard non-premultiplied alpha blending state (common for 2D/2.5D sprite graphics).
     /// </summary>
     public static readonly BlendState NonPremultiplied = new(
