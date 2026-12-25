@@ -74,6 +74,8 @@ internal sealed class ShorePainter
         ShoreFacing.Any or _ => true,
     };
 
+    private static bool IsSoft(in ShoreBand band) => band.Most >= 8 && band.Facing == ShoreFacing.Any;
+
     private static bool Owns(in ShoreEdgeRecord record, int lx, int ly) =>
         (record.LandX == lx && record.LandY == ly) || record.IsAcross(lx, ly);
 
@@ -97,9 +99,13 @@ internal sealed class ShorePainter
                     continue;
                 }
 
-                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), new Strip(
+                Strip strip = new(
                     StripKind.Band, -1, band.Least, band.Most, band.Salt, band.Beyond, caps,
-                    record.Water.Under(band.Color, band.Cover), TerrainShader.WaterGround));
+                    record.Water.Under(band.Color, band.Cover), TerrainShader.WaterGround)
+                {
+                    FromEdge = caps && IsSoft(in band),
+                };
+                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip);
             }
         }
     }
@@ -126,9 +132,13 @@ internal sealed class ShorePainter
                     continue;
                 }
 
-                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), new Strip(
+                Strip strip = new(
                     StripKind.Band, 1, band.Least, band.Most, band.Salt, band.Beyond, !water,
-                    record.Land.Under(band.Color, band.Cover), TerrainShader.Ground));
+                    record.Land.Under(band.Color, band.Cover), TerrainShader.Ground)
+                {
+                    FromEdge = !water && IsSoft(in band),
+                };
+                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip);
             }
         }
     }

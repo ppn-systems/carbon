@@ -40,9 +40,14 @@ internal sealed class ShoreEdges
         slot.Count++;
         _records.Add(record);
         GroundEdge edge = record.Edge;
-        for (int i = 0; i < GroundEdge.Columns; i++)
+        int first = _lines.Count;
+        CollectionsMarshal.SetCount(_lines, first + GroundEdge.Columns);
+        Span<sbyte> line = CollectionsMarshal.AsSpan(_lines)[first..];
+        line.Clear();
+        (int start, int end) = edge.LineColumns(GroundEdge.Cap);
+        for (int i = start; i < end; i++)
         {
-            _lines.Add((sbyte)ShoreLine.At(in edge, edge.FirstColumn + i, record.Corners));
+            line[i] = (sbyte)ShoreLine.At(in edge, edge.FirstColumn + i, record.Corners);
         }
     }
 

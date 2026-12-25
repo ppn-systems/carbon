@@ -8,8 +8,6 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 /// <summary>The table of shores: which biome has which, and what each looks like (docs/art/look.md, shores).</summary>
 internal static class ShoreStyles
 {
-    private static readonly ColorRgba s_shelf = ShoreShelf.Rgba;
-
     private static readonly ShoreStyle s_sand = new(
         Land:
         [
@@ -18,7 +16,6 @@ internal static class ShoreStyles
         ],
         Water:
         [
-            new(4, 10, 0x13u, s_shelf, Cover: 0.45f, Beyond: 6),
             new(4, 10, 0x13u, Rgb(0x9FD6CC), Cover: 0.85f),
         ],
         ShoreDecor.None,
@@ -28,7 +25,6 @@ internal static class ShoreStyles
         Land: [],
         Water:
         [
-            new(5, 9, 0x21u, s_shelf, Cover: 0.42f, Beyond: 4),
             new(5, 5, 0x22u, Rgb(0x2F6E78), Facing: ShoreFacing.Front),
             new(4, 4, 0x22u, Rgb(0x3E3140), Facing: ShoreFacing.Front),
             new(3, 3, 0x22u, Rgb(0x6B5138), Facing: ShoreFacing.Front),
@@ -50,7 +46,6 @@ internal static class ShoreStyles
         ],
         Water:
         [
-            new(4, 9, 0x41u, s_shelf, Cover: 0.4f, Beyond: 4),
             new(2, 5, 0x42u, Rgb(0xBFD9EA), Cover: 0.95f),
             new(1, 1, 0x43u, Rgb(0xA9C3DA), Facing: ShoreFacing.Shaded),
         ],
@@ -61,7 +56,6 @@ internal static class ShoreStyles
         Land: [],
         Water:
         [
-            new(5, 9, 0x51u, s_shelf, Cover: 0.35f, Beyond: 3),
             new(2, 2, 0x52u, Rgb(0x26303E), Cover: 0.62f),
         ],
         ShoreDecor.Stones,

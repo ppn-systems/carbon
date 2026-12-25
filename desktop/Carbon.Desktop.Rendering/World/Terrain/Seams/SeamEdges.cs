@@ -69,6 +69,16 @@ internal sealed class SeamEdges
     public ReadOnlySpan<sbyte> Line(int index) =>
         CollectionsMarshal.AsSpan(_lines).Slice(index * GroundEdge.Columns, GroundEdge.Columns);
 
+    // Whether the side along is the same seam: the same two biomes, the same way round.
+    private static bool RunsOn(
+        ChunkGroundSampler ground, int x, int y, int ox, int oy, bool firstWins, BiomeKind strong, BiomeKind weak)
+    {
+        ref readonly MapTile first = ref ground.Tile(x, y);
+        ref readonly MapTile second = ref ground.Tile(ox, oy);
+        return SeamStrength.Meet(in first, in second) && (firstWins ? first : second).Biome == strong &&
+            (firstWins ? second : first).Biome == weak;
+    }
+
     private void TryAdd(ChunkGroundSampler ground, int lx, int ly, bool upright, int baseX, int baseY, float size, IVectorArtLibrary? art)
     {
         int ox = upright ? lx + 1 : lx;
@@ -89,16 +99,29 @@ internal sealed class SeamEdges
         int endY = upright ? oy + 1 : oy;
         float from = (upright ? baseY + oy : baseX + ox) * size;
         float perp = (upright ? baseX + ox : baseY + oy) * size;
-        GroundEdge edge = new(from, from + size, perp, perp, firstWins ? 1 : -1, upright);
+        int ax = upright ? 0 : 1;
+        int ay = upright ? 1 : 0;
+        GroundEdge edge = new(from, from + size, perp, perp, firstWins ? 1 : -1, upright)
+        {
+            RunsOnFrom = RunsOn(ground, lx - ax, ly - ay, ox - ax, oy - ay, firstWins, strong.Biome, weak.Biome),
+            RunsOnTo = RunsOn(ground, lx + ax, ly + ay, ox + ax, oy + ay, firstWins, strong.Biome, weak.Biome),
+        };
         _edges.Add(new SeamEdge(
             edge, strong.Biome, weak.Biome,
             new ColorPair(ground.CornerColor(ox, oy, in strong, art), ground.CornerColor(endX, endY, in strong, art)),
             new ColorPair(ground.CornerColor(ox, oy, in weak, art), ground.CornerColor(endX, endY, in weak, art)),
             upright ? baseY + ly : baseX + lx,
             TerrainSurface.Hash(baseX + ox, baseY + oy, upright ? 0x5EB1u : 0x5EB2u)));
-        for (int i = 0; i < GroundEdge.Columns; i++)
+        int firstColumn = _lines.Count;
+        CollectionsMarshal.SetCount(_lines, firstColumn + GroundEdge.Columns);
+        Span<sbyte> line = CollectionsMarshal.AsSpan(_lines)[firstColumn..];
+        line.Clear();
+
+        // A seam's line rounds off within its own depth of an end.
+        (int firstRead, int lastRead) = edge.LineColumns(SeamLine.Bound + 1);
+        for (int i = firstRead; i < lastRead; i++)
         {
-            _lines.Add((sbyte)SeamLine.At(in edge, edge.FirstColumn + i));
+            line[i] = (sbyte)SeamLine.At(in edge, edge.FirstColumn + i);
         }
     }
 }

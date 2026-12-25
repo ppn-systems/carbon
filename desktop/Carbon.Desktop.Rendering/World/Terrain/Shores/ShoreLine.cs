@@ -71,8 +71,10 @@ internal static class ShoreLine
         int cy = y >= 0 ? y / cell : ((y + 1) / cell) - 1;
         float fx = (x - (cx * cell)) / (float)cell;
         float fy = (y - (cy * cell)) / (float)cell;
-        float top = Value(cx, cy, salt) + ((Value(cx + 1, cy, salt) - Value(cx, cy, salt)) * fx);
-        float bottom = Value(cx, cy + 1, salt) + ((Value(cx + 1, cy + 1, salt) - Value(cx, cy + 1, salt)) * fx);
+        float nw = Value(cx, cy, salt);
+        float sw = Value(cx, cy + 1, salt);
+        float top = nw + ((Value(cx + 1, cy, salt) - nw) * fx);
+        float bottom = sw + ((Value(cx + 1, cy + 1, salt) - sw) * fx);
         return top + ((bottom - top) * fy);
     }
 
@@ -80,7 +82,7 @@ internal static class ShoreLine
     {
         float along = pixelX + (0.71f * pixelY);
         float across = pixelY - pixelX;
-        float drift = 0.2f * Noise(pixelX, pixelY, 48, 0x5E01u);
+        float drift = 0.2f * Sine(((0.6f * pixelX) - pixelY) / 211f);
         return (1.3f * Sine((along / LongPixels) + drift)) + (1.8f * Sine((across / ShortPixels) - drift)) +
             (0.3f * Noise(pixelX, pixelY, 5, 0x5E02u));
     }

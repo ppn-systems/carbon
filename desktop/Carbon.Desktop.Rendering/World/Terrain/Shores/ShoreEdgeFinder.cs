@@ -71,7 +71,7 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
             for (int lx = -1; lx <= Chunk2D.Size; lx++)
             {
                 ref readonly MapTile tile = ref ground.Tile(lx, ly);
-                if (ShoreStyles.Of(tile.Biome) is { } style)
+                if (ShoreStyles.Of(tile.Biome) is { } style && this.IsNearWater(lx, ly, in tile))
                 {
                     this.AddTile(edges, style, lx, ly, baseX, baseY, size, art);
                 }
@@ -106,7 +106,11 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
         float y = (baseY + ly) * size;
         float perp = side switch { 0 => y, 1 => x + size, 2 => y + size, _ => x };
         float from = upright ? y : x;
-        GroundEdge edge = new(from, from + size, perp, perp, -(dx + dy), upright);
+        GroundEdge edge = new(from, from + size, perp, perp, -(dx + dy), upright)
+        {
+            RunsOnFrom = upright ? this.IsOpenSide(lx, ly - 1, side) : this.IsOpenSide(lx - 1, ly, side),
+            RunsOnTo = upright ? this.IsOpenSide(lx, ly + 1, side) : this.IsOpenSide(lx + 1, ly, side),
+        };
 
         // The two ends, west to east or north to south, as corner points of the tile grid.
         (int ax, int ay) = (side == 1 ? lx + 1 : lx, side == 2 ? ly + 1 : ly);
@@ -147,7 +151,13 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
         Vector2 a = new(x + ((1 - cx) * size), y + (cy * size));
         Vector2 b = new(x + (cx * size), y + ((1 - cy) * size));
         (Vector2 west, Vector2 east) = a.X < b.X ? (a, b) : (b, a);
-        GroundEdge edge = new(west.X, east.X, west.Y, east.Y, cy == 0 ? 1 : -1, Upright: false);
+        // A diagonal coast is one cut after another, each a tile on and a tile up or down.
+        int slope = east.Y > west.Y ? 1 : -1;
+        GroundEdge edge = new(west.X, east.X, west.Y, east.Y, cy == 0 ? 1 : -1, Upright: false)
+        {
+            RunsOnFrom = this.IsCut(lx - 1, ly - slope, corner),
+            RunsOnTo = this.IsCut(lx + 1, ly + slope, corner),
+        };
         ref readonly MapTile tile = ref ground.Tile(lx, ly);
         ref readonly MapTile water = ref ground.Tile(lx + (cx * 2) - 1, ly);
         int westX = lx + (west == a ? 1 - cx : cx);

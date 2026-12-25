@@ -24,6 +24,12 @@ internal readonly record struct GroundEdge(float From, float To, float PerpFrom,
     /// <summary>The most columns of one edge with its caps: a tile is 21 and a third art pixels.</summary>
     public const int Columns = 23 + (2 * Cap);
 
+    /// <summary>Gets whether the next tile's edge carries the line on past <see cref="From"/>.</summary>
+    public bool RunsOnFrom { get; init; }
+
+    /// <summary>Gets whether the next tile's edge carries the line on past <see cref="To"/>.</summary>
+    public bool RunsOnTo { get; init; }
+
     /// <summary>Gets whether the edge is the hypotenuse of a cut corner.</summary>
     public bool IsDiagonal => this.PerpFrom != this.PerpTo;
 
@@ -56,6 +62,17 @@ internal readonly record struct GroundEdge(float From, float To, float PerpFrom,
             Vector2 n = this.ToLand;
             return n.X + n.Y < -0.1f;
         }
+    }
+
+    /// <summary>
+    /// Gets the columns of the line, counted from <see cref="FirstColumn"/>, that anything reads: the edge itself, and
+    /// past an end that does not run on, <paramref name="cap"/> more.
+    /// </summary>
+    public (int Start, int End) LineColumns(int cap)
+    {
+        int start = Cap - (this.RunsOnFrom ? 1 : cap);
+        int end = ArtPixels.At(this.To) - this.FirstColumn + 1 + (this.RunsOnTo ? 1 : cap);
+        return (Math.Max(0, start), Math.Min(Columns, end));
     }
 
     /// <summary>Gets the length in art pixels.</summary>
