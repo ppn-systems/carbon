@@ -39,13 +39,16 @@ public sealed class HudModalPriorityTests : IDisposable
 
     // Priority orders as the dispatch had them, highest first.
     private static readonly HudModalKind[] s_drawOrder =
-        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap];
+        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap];
 
     private static readonly HudModalKind[] s_closeOrder =
-        [HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap];
+        [HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player];
 
     private static readonly HudModalKind[] s_containsOrder =
-        [HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social];
+        [HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Forge, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social];
+
+    private static readonly HudModalKind[] s_clickOrder =
+        [HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Rift, HudModalKind.Waystones, HudModalKind.Tower, HudModalKind.Pets, HudModalKind.Quests, HudModalKind.Festival, HudModalKind.Codex];
 
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
@@ -57,8 +60,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     public void Dispose() => _hud.Dispose();
 
-    public static TheoryData<HudModalKind> Kinds() =>
-        [HudModalKind.Settings, HudModalKind.Player, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap];
+    public static TheoryData<HudModalKind> Kinds() => [.. s_drawOrder];
 
     public static TheoryData<HudModalKind, HudModalKind> Pairs()
     {
@@ -131,6 +133,54 @@ public sealed class HudModalPriorityTests : IDisposable
                 alone.Input.IsPointInActiveModal(point, Width, Height),
                 $"{a}+{b} at {point}: the window under the cursor is {winner}");
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void Drawn_TwoOpen_FollowsTheDrawOrder(HudModalKind a, HudModalKind b)
+    {
+        Open(_state, a);
+        Open(_state, b);
+
+        _state.StepModalTransition(0.01f);
+
+        _state.DisplayedModalKind.Should().Be(Winner(s_drawOrder, a, b), "the same window is drawn and takes the wheel");
+    }
+
+    // A pointer-only window that closes on a click beside it shows which one had the click.
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void RouteWindowClick_TwoOpen_GoesToTheClickOrderWinner(HudModalKind a, HudModalKind b)
+    {
+        Open(_state, a);
+        Open(_state, b);
+        bool pointerOnly = s_clickOrder.Contains(a) || s_clickOrder.Contains(b);
+        HudModalKind winner = pointerOnly ? Winner(s_clickOrder, a, b) : HudModalKind.None;
+
+        bool taken = _hud.Input.RouteWindowClick(
+            _world, Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(),
+            new Vector2(1f, 1f), leftClickPressed: true, Width, Height);
+
+        taken.Should().Be(pointerOnly);
+        foreach (HudModalKind kind in new[] { a, b })
+        {
+            if (kind != winner)
+            {
+                _state.IsOpen(kind).Should().BeTrue($"{a}+{b}: only {winner} had the click");
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void CloseAllModals_TwoOpen_EscapeClosesBoth(HudModalKind a, HudModalKind b)
+    {
+        Open(_state, a);
+        Open(_state, b);
+
+        _state.CloseAllModals();
+
+        _state.HasActiveModal.Should().BeFalse();
     }
 
     [Fact]
@@ -328,7 +378,7 @@ public sealed class HudModalPriorityTests : IDisposable
                 state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
                 break;
             case HudModalKind.Festival:
-                state.OpenFestival(1UL);
+                state.ShowFestivalModal = true;
                 break;
             case HudModalKind.Auction:
                 state.Auction = new AuctionContents(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
