@@ -15,7 +15,7 @@ Nhà của cuộn giấy hồi hương và của đá dẫn đường là chiế
 - **D2 — Giường ấy mất thì đi theo thứ tự cố định.** Giường bị phá, hay quyền bị lấy lại, thì nhà là giường của chính người chơi có thế giới, hàng, cột nhỏ nhất; không còn giường nào thì như cũ (đá dẫn đường, rồi Skyhaven). Thứ tự của tập hợp hay của kho dữ liệu không quyết định gì nữa.
 - **D3 — Đến bên cạnh, không đến bên trong.** Thế giới đến tìm ô trống gần giường hay đá nhất (tối đa 3 ô mỗi chiều) mà không tường, cửa nào che, trước khi đặt người đến. Không có ô nào thì người đó đến quảng trường Skyhaven.
 - **D4 — Tường che thì đồ nằm yên.** Nhặt theo lệnh, tự nhặt và thú đi nhặt đều hỏi cùng đường nhìn như rương và cửa. Đường nhìn tới đúng chỗ món đồ nằm; món nằm chung ô với vật đặc (tường, trạm chế tạo, gốc cây) thì thấy được khi thấy ô đó.
-- **D5 — Chuột giữa hỏi bảng thu hoạch** (`props.json` `harvest`) thay vì một danh sách mã thứ hai.
+- **D5 — Chuột giữa chọn đúng vật phẩm** đã được giải quyết bởi #622: bảng thu hoạch chỉ ở máy chủ (ADR-040), máy khách giữ `PropYields` và một test đối chiếu nó với bảng. ADR này không đổi gì thêm.
 
 ## Alternatives considered
 

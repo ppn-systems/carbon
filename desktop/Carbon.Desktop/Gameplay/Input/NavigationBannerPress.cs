@@ -1,0 +1,13 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>A click on the navigation banner stops the way or shows its target on the map.</summary>
+internal sealed class NavigationBannerPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+{
+    public bool TryHandle(in WorldPress press) =>
+        press.HudShown && hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(session, press.Input.MouseScreenPosition, press.Width);
+}
