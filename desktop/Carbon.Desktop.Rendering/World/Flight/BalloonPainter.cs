@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// </summary>
 internal static class BalloonPainter
 {
-    private static readonly ColorRgba s_outline = BalloonColors.Of(BalloonMaterial.Outline, 0, lit: false, night: false);
+    private static readonly ColorRgba s_outline = BalloonColors.Of(BalloonMaterial.Outline, 0, glow: 0, night: false);
     private static readonly ColorRgba s_pennant = new(0xF0, 0xC0, 0x40);
     private static readonly ColorRgba s_pennantShade = new(0xC0, 0x6A, 0x3C);
 
@@ -20,12 +20,15 @@ internal static class BalloonPainter
     public static void PaintBack(ICellCanvas canvas, int x, int y, in BalloonPose pose)
     {
         Paint(canvas, BalloonShape.Back, x, y, in pose);
-        PaintPennant(canvas, x + pose.Lean, y + BalloonShape.CrownRow - 8, pose.Flutter);
+        PaintPennant(canvas, x + pose.Lean, y + BalloonShape.CrownRow - 8, pose.Flutter, pose.Downwind);
     }
 
     /// <summary>Paints the basket and what hangs on it.</summary>
-    public static void PaintFront(ICellCanvas canvas, int x, int y, in BalloonPose pose) =>
+    public static void PaintFront(ICellCanvas canvas, int x, int y, in BalloonPose pose)
+    {
         Paint(canvas, BalloonShape.Front, x, y, in pose);
+        Paint(canvas, BalloonShape.Hung, x + pose.Trail, y, in pose);
+    }
 
     /// <summary>Returns how far the envelope stands downwind at a row: nothing at the skirt, the full lean at the crown.</summary>
     public static int ShiftAt(int row, int lean)
@@ -39,28 +42,48 @@ internal static class BalloonPainter
         ArgumentNullException.ThrowIfNull(canvas);
         foreach (BalloonRun run in runs)
         {
-            bool lit = pose.Burning && run.Y >= BalloonShape.LitRow && run.Y < BalloonShape.SkirtRow;
+            int glow = Glow(run, pose.Burning);
+            int sag = run.Material == BalloonMaterial.Rope ? SagAt(run.Y, pose.Trail) : 0;
             canvas.Fill(
-                x + run.X + ShiftAt(run.Y, pose.Lean),
+                x + run.X + ShiftAt(run.Y, pose.Lean) + sag,
                 y + run.Y,
                 run.Length,
                 1,
-                BalloonColors.Of(run.Material, run.Value, lit, pose.Night));
+                BalloonColors.Of(run.Material, run.Value, glow, pose.Night));
         }
     }
 
+    // The burner lights from below, in steps: the foot of the envelope most, the lower third and the ropes a step.
+    private static int Glow(in BalloonRun run, bool burning)
+    {
+        if (!burning || run.Y < BalloonShape.LitRow || run.Y >= BalloonShape.RimRow)
+        {
+            return 0;
+        }
+
+        bool envelope = run.Y < BalloonShape.SkirtRow;
+        return envelope && run.Y >= BalloonShape.GlowRow ? 2 : envelope || run.Material == BalloonMaterial.Rope ? 1 : 0;
+    }
+
+    // The ropes hang a cell behind the swing at their middle and not at their ends.
+    private static int SagAt(int row, int trail)
+    {
+        float share = (row - (BalloonShape.SkirtRow + 2)) / (float)(BalloonShape.RimRow - 1 - (BalloonShape.SkirtRow + 2));
+        return share is > 0.2f and < 0.8f ? Math.Sign(trail) : 0;
+    }
+
     // A long triangle that flies downwind from the top of the mast, in three pictures.
-    private static void PaintPennant(ICellCanvas canvas, int x, int y, int flutter)
+    private static void PaintPennant(ICellCanvas canvas, int x, int y, int flutter, int downwind)
     {
         for (int column = 1; column <= 9; column++)
         {
             int wave = column < 3 ? 0 : ((column + (flutter * 2)) / 3 % 3) - 1;
             int height = column <= 3 ? 4 : column <= 6 ? 3 : column <= 8 ? 2 : 1;
             int top = y + wave + ((4 - height) / 2);
-            canvas.Fill(x + column, top - 1, 1, 1, s_outline);
-            canvas.Fill(x + column, top, 1, height, s_pennant);
-            canvas.Fill(x + column, top + height - 1, 1, 1, s_pennantShade);
-            canvas.Fill(x + column, top + height, 1, 1, s_outline);
+            canvas.Fill(x + (downwind * column), top - 1, 1, 1, s_outline);
+            canvas.Fill(x + (downwind * column), top, 1, height, s_pennant);
+            canvas.Fill(x + (downwind * column), top + height - 1, 1, 1, s_pennantShade);
+            canvas.Fill(x + (downwind * column), top + height, 1, 1, s_outline);
         }
     }
 }

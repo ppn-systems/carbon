@@ -84,9 +84,20 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly WeatherService _weather;
 
-    private readonly FishingService _fishing;
+    private readonly FishingLines _fishingLines;
+    private readonly FishingCast _cast;
+    private readonly FishingReel _reel;
 
-    private readonly TreasureService _treasure;
+    private readonly TreasureGuards _treasureGuards;
+    private readonly RunningHunts _hunts;
+    private readonly HuntFlush _huntFlush;
+    private readonly HuntLoads _huntLoads;
+    private readonly MapStudy _mapStudy;
+    private readonly MapUse _mapUse;
+    private readonly TreasureRequests _treasureRequests;
+    private readonly HuntStep _huntStep;
+    private readonly PrizeDrop _prizeDrop;
+    private readonly MapSources _mapSources;
 
     private readonly ArenaGrounds _arenas;
 
@@ -220,7 +231,21 @@ public sealed partial class AuthoritativeWorld :
 
     internal Construction.BuildingService Building => _building;
 
-    internal TreasureService Treasure => _treasure;
+    internal RunningHunts Hunts => _hunts;
+
+    internal MapSources MapSources => _mapSources;
+
+    /// <summary>Tests: waits for the hunt loads and site searches that are still running.</summary>
+    internal async Task WaitForTreasureWorkAsync()
+    {
+        Task[] work;
+        lock (_gate)
+        {
+            work = [.. _hunts.PendingLoads, .. _mapStudy.PendingSearches];
+        }
+
+        await Task.WhenAll(work).ConfigureAwait(false);
+    }
 
     internal GroundLootService GroundLoot => _groundLoot;
 
@@ -309,8 +334,8 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
         _commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
 
-    /// <inheritdoc cref="TreasureService.TryTreasureAction"/>
-    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _treasure.TryTreasureAction(connectionId, action);
+    /// <inheritdoc cref="TreasureRequests.TryTreasureAction"/>
+    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _treasureRequests.TryTreasureAction(connectionId, action);
 
     /// <summary>Tests: the item of every stack on the ground.</summary>
     internal IEnumerable<uint> GroundLootItemIds
@@ -340,11 +365,11 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
         _commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
 
-    /// <inheritdoc cref="FishingService.TryFishingCast"/>
-    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _fishing.TryFishingCast(connectionId, tileX, tileY);
+    /// <inheritdoc cref="FishingCast.TryFishingCast"/>
+    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _cast.TryFishingCast(connectionId, tileX, tileY);
 
-    /// <inheritdoc cref="FishingService.TryFishingReel"/>
-    public OpStatus TryFishingReel(ulong connectionId) => _fishing.TryFishingReel(connectionId);
+    /// <inheritdoc cref="FishingReel.TryFishingReel"/>
+    public OpStatus TryFishingReel(ulong connectionId) => _reel.TryFishingReel(connectionId);
 
     // Weather.
 

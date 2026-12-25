@@ -12,7 +12,7 @@ internal static class BurnerFlame
     /// <summary>Draws the flame standing at <paramref name="mouth"/>, in cells of side <paramref name="cell"/>.</summary>
     public static void Draw(GeometryBatch batch, Vector2 mouth, float cell, float time, bool burning, bool still)
     {
-        FlameShape shape = burning ? FlameShape.Torch : FlameShape.Hearth;
+        FlameShape shape = burning ? FlameShape.RiftTorch : FlameShape.Hearth;
         PixelFlame.Draw(batch, shape, mouth, cell, PixelFlame.PictureAt(time, 0f, still), lean: false, low: false);
     }
 }
