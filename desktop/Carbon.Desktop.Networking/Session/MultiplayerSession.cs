@@ -333,16 +333,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
         _travel = new TravelSession(() => _connection.Tcp, () => _world.Id, _feedback.Notify, ActAtTile);
+        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
-            _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
+            _remotes, _action, statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
             () => Volatile.Read(ref _disposedFlag) != 0,
             () => Volatile.Write(ref _signedOutFlag, 1),
             () => _features!.OnZoneLeft(),
             _disposeCts.Token);
         _fullReconnect = _entry.ReconnectAsync;
         _lightning = new LightningSession(TimeProvider.System, _clock);
-        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
 
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
         // bounties and then the sign-in all take SystemNotice. The config and mod assets come before everything.

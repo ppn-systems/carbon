@@ -53,7 +53,7 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly LocomotionSession _locomotion;
     private readonly RemoteEntitySession _remotes;
     private readonly LocalActionState _action;
-    private readonly StatusEffectState _statusEffects;
+    private readonly StatusEffectSession _statusEffects;
     private readonly AnvilSession _anvil;
     private readonly SessionFeedback _feedback;
     private readonly EnvironmentSession _sky;
@@ -110,7 +110,7 @@ internal sealed class WorldEntrySession : SessionFeature
         LocomotionSession locomotion,
         RemoteEntitySession remotes,
         LocalActionState action,
-        StatusEffectState statusEffects,
+        StatusEffectSession statusEffects,
         AnvilSession anvil,
         SessionFeedback feedback,
         EnvironmentSession sky,
@@ -229,8 +229,9 @@ internal sealed class WorldEntrySession : SessionFeature
             _local.ResetWalletAndNeeds();
         }
 
-        // Titles and progress are pushed before the reply too.
+        // Titles, progress and the effects on the character are pushed before the reply too.
         _achievements.Reset();
+        _statusEffects.Clear();
 
         using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
             selectLease.Value,
@@ -254,7 +255,6 @@ internal sealed class WorldEntrySession : SessionFeature
             _inventory.ResetLocked(); // another character's bag, or none
             _action.Facing = new Vector2(0f, 1f);
             _action.Reset();
-            _statusEffects.Effects = [];
             _action.ResetCombo();
 
             _avatar.CharacterId = characterId;

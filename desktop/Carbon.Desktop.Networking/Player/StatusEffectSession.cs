@@ -37,7 +37,8 @@ internal sealed class StatusEffectSession(StatusEffectState effects, MovementSes
     /// <summary>Takes the server's list; it sends the whole list, and only when it changes.</summary>
     public void OnStatusEffectSync(StatusEffectSync packet) => _movement.ApplyStatusEffects(CombatPacketViews.ToLocalStatusEffects(packet));
 
-    private void Clear()
+    /// <summary>Empties the effects shown, as before the server pushes another character's.</summary>
+    public void Clear()
     {
         lock (_worldGate)
         {

@@ -30,7 +30,7 @@ namespace Carbon.Desktop.Tests;
 /// is slower than the client waits, and when the client is gone before the server is done.
 /// </summary>
 [Collection(LiveHostGroup.Name)]
-public sealed class WorldEntryAnswerTests
+public sealed partial class WorldEntryAnswerTests
 {
     // Far past the longest wait of the client, so reaching it means the wait has no end.
     private static readonly TimeSpan s_noEnd = TimeSpan.FromSeconds(30);
