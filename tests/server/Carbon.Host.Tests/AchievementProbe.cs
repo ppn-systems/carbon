@@ -24,13 +24,15 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
         this.Store = store ?? new InMemoryAchievementStore();
         AchievementBook book = new(AchievementCatalog.Embedded);
         AchievementAnnouncer announcer = new(this, this, guild);
-        AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, this.Store, history);
-        this.Ledger = new AchievementLedger(book, storage, announcer, static power => (int)(power / 100UL));
+        this.Storage = new AchievementStorage(book, announcer, AchievementCatalog.Embedded, this.Store, history);
+        this.Ledger = new AchievementLedger(book, this.Storage, announcer, static power => (int)(power / 100UL));
     }
 
     public IAchievementStore Store { get; }
 
     public AchievementLedger Ledger { get; }
+
+    public AchievementStorage Storage { get; }
 
     public List<(ulong Connection, bool IsReply, AchievementResult Result, string Title, uint[] Counters, string[] Earned)> Statuses { get; } = [];
 
@@ -44,7 +46,7 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
     /// <summary>Saves and returns the stored counter of a character.</summary>
     public async Task<uint> CountAsync(Guid characterId, AchievementCounter counter)
     {
-        await this.Ledger.FlushAsync().ConfigureAwait(false);
+        await this.Storage.FlushAsync().ConfigureAwait(false);
         CharacterAchievementRecord? record = await this.Store.LoadAsync(characterId).ConfigureAwait(false);
         string prefix = counter.ToString() + "=";
         string? pair = record?.Counters.Split(';').FirstOrDefault(p => p.StartsWith(prefix, StringComparison.Ordinal));

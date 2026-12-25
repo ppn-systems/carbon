@@ -64,14 +64,14 @@ public sealed class AchievementLedgerTests
         AchievementProbe first = new(store, history);
 
         first.Ledger.OnPlayerEntered(Ann, character, "Ann", 101UL, power: 2_500UL);
-        await first.Ledger.FlushAsync();
+        await first.Storage.FlushAsync();
 
         first.Notices.Should().BeEmpty("forty banners at login is the wrong result");
         first.Statuses[^1].Earned.Should().Contain(["kill_10", "kill_100", "stage_20"]).And.NotContain("kill_1000");
 
         AchievementProbe restarted = new(store, history);
         restarted.Ledger.OnPlayerEntered(Ann, character, "Ann", 101UL, power: 2_500UL);
-        await restarted.Ledger.WaitForLoadsAsync();
+        await restarted.Storage.WaitForLoadsAsync();
 
         history.Reads.Should().Be(1, "a saved character is never filled in again");
         restarted.Notices.Should().BeEmpty();
@@ -91,10 +91,10 @@ public sealed class AchievementLedgerTests
 
         probe.Ledger.SetCreative(ann, creative: true);
         probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL, power: 0UL);
-        await probe.Ledger.WaitForLoadsAsync();
+        await probe.Storage.WaitForLoadsAsync();
         probe.Ledger.SetCreative(ann, creative: false);
         probe.Ledger.Add(ann, AchievementCounter.MonsterKills);
-        await probe.Ledger.FlushAsync();
+        await probe.Storage.FlushAsync();
 
         CharacterAchievementRecord? record = await store.LoadAsync(ann);
         record!.Counters.Should().Contain("MonsterKills=501;");
@@ -148,7 +148,7 @@ public sealed class AchievementLedgerTests
         AchievementLedger ledger = probe.Ledger;
         Guid ann = Guid.NewGuid();
         ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL);
-        await ledger.WaitForLoadsAsync();
+        await probe.Storage.WaitForLoadsAsync();
 
         ledger.Add(ann, AchievementCounter.MonsterKills, 1_000U);
 

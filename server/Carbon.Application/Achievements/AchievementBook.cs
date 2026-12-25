@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Social;
 using Carbon.Progression.Achievements;
 
@@ -198,23 +197,23 @@ public sealed class AchievementBook
         }
     }
 
-    /// <summary>Takes the records of every loaded character that changed; they count as saved from now.</summary>
-    internal List<CharacterAchievementRecord> TakeUnsaved()
+    /// <summary>Copies every loaded character that changed; they count as unchanged from now.</summary>
+    internal List<AchievementView> TakeUnsaved()
     {
-        List<CharacterAchievementRecord> records = [];
+        List<AchievementView> changed = [];
         lock (_gate)
         {
             foreach (AchievementEntry entry in _roster.Entries)
             {
                 if (entry.Tally.IsLoaded && entry.IsDirty)
                 {
-                    records.Add(AchievementRecordText.Write(entry.CharacterId, entry.Tally.Progress));
+                    changed.Add(ViewLocked(entry));
                     entry.IsDirty = false;
                 }
             }
         }
 
-        return records;
+        return changed;
     }
 
     /// <summary>Marks a character as unsaved again after its save failed.</summary>

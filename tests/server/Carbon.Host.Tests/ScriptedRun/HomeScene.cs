@@ -90,7 +90,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
             parties.OnPlayerEntered(connection, record.Id, record.Name, connection);
             _services.Flush();
             achievements.OnPlayerEntered(connection, record.Id, record.Name, ScriptStage.State(world, connection).Session.PlayerNetworkId);
-            await achievements.FlushAsync().ConfigureAwait(false);
+            await storage.FlushAsync().ConfigureAwait(false);
             _services.Flush();
         }
 
@@ -116,7 +116,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
         stage.Step(2);
         text.Note("leave", world.LeaveWorld(Friend), world.LeaveWorld(Keeper));
         stage.Step(2);
-        await achievements.FlushAsync().ConfigureAwait(false);
+        await storage.FlushAsync().ConfigureAwait(false);
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(false);
         _services.Flush();
 

@@ -2,8 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
@@ -12,7 +10,7 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Application.Achievements;
 
 /// <summary>
-/// Achievements and titles (ADR-108): takes what players do and ask, keeps it in the book, has it loaded and saved, and
+/// Achievements and titles (ADR-108): takes what players do and ask, keeps it in the book, has it loaded, and
 /// has it announced. One ledger serves every world, so progress follows a character across zones and survives a leave
 /// until it is saved. Counting an event takes only the book's lock and allocates nothing until something is earned.
 /// </summary>
@@ -96,12 +94,6 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         _announcer.Title(view);
         _storage.StartLoad(view.CharacterId);
     }
-
-    /// <summary>Waits for every load that has started (tests, shutdown).</summary>
-    public Task WaitForLoadsAsync() => _storage.WaitForLoadsAsync();
-
-    /// <summary>Saves every changed character, retries failed loads and forgets saved characters who left.</summary>
-    public Task FlushAsync(CancellationToken ct = default) => _storage.FlushAsync(ct);
 
     private void Record(Guid characterId, AchievementCounter counter, uint amount, bool sum)
     {

@@ -265,6 +265,7 @@ public static class Program
         AchievementLedger achievements = new(
             achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
         world.Achievements = achievements;
+        world.AchievementStorage = achievementStorage;
         social.Achievements = achievements;
 
         // ADR-110: letters live in the store; only their world steps run on the tick.

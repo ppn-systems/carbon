@@ -66,7 +66,8 @@ public sealed class AchievementStorage
         }
     }
 
-    internal Task WaitForLoadsAsync()
+    /// <summary>Waits for every load that has started (tests, shutdown).</summary>
+    public Task WaitForLoadsAsync()
     {
         lock (_loadsGate)
         {
@@ -75,7 +76,7 @@ public sealed class AchievementStorage
     }
 
     /// <summary>Saves every changed character, retries failed loads and forgets saved characters who left.</summary>
-    internal async Task FlushAsync(CancellationToken ct)
+    public async Task FlushAsync(CancellationToken ct = default)
     {
         foreach (Guid characterId in _book.Unloaded())
         {
@@ -89,14 +90,15 @@ public sealed class AchievementStorage
         }
 
         // Without a store the book holds the only copy: nothing is saved and nobody is forgotten.
-        List<CharacterAchievementRecord> records = _book.TakeUnsaved();
+        List<AchievementView> unsaved = _book.TakeUnsaved();
         if (_store is null)
         {
             return;
         }
 
-        foreach (CharacterAchievementRecord record in records)
+        foreach (AchievementView view in unsaved)
         {
+            CharacterAchievementRecord record = AchievementRecordText.Write(view.CharacterId, view.Counters, view.Earned, view.TitleId);
             try
             {
                 await _store.UpsertAsync(record, ct).ConfigureAwait(false);
