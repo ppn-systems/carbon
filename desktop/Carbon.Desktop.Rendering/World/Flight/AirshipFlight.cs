@@ -16,7 +16,7 @@ internal sealed class AirshipFlight : IDisposable
     private readonly FlightScene _scene = new();
     private readonly FlightPassenger _passenger = new();
     private FlightStage? _stage;
-    private (SkyPalette Palette, MoonPhase Moon, bool LampsLit)? _light;
+    private FlightLight? _light;
     private float _remaining;
 
     /// <summary>Draws the frame with <paramref name="remainingSeconds"/> left; no batch may be open.</summary>
@@ -24,15 +24,14 @@ internal sealed class AirshipFlight : IDisposable
     {
         FlightSettings settings = request.Settings;
         FlightMoment moment = FlightTimeline.At(remainingSeconds, ascending, in settings);
-        (SkyPalette palette, MoonPhase moon, bool lampsLit) = this.Light(in request, remainingSeconds);
-        FlightView view = new(CellGrid.For(request.Window.Width, request.Window.Height), palette, moon, lampsLit);
+        FlightView view = new(CellGrid.For(request.Window.Width, request.Window.Height), this.Light(in request, remainingSeconds));
         _passenger.Read(request.World, request.Art);
 
         FlightStage stage = _stage ??= new FlightStage(request.Device, _passenger);
         stage.BeginFrame(in view, request.Window.Width, request.Window.Height);
         _scene.Compose(stage, in view, in moment, ascending, in settings, request.Time);
         stage.EndFrame();
-        FlightCaption.Draw(in request, ascending, moment.CaptionShown, moment.CaptionRise);
+        FlightCaption.Draw(in request, ascending, moment.Caption.Shown, moment.Caption.Place);
     }
 
     /// <summary>Frees the still pictures; the flight is over.</summary>
@@ -44,7 +43,7 @@ internal sealed class AirshipFlight : IDisposable
 
     // A film keeps the light it began with: a change of hour or weather would repaint every still with the bank open.
     // More time left than the frame before is another flight.
-    private (SkyPalette Palette, MoonPhase Moon, bool LampsLit) Light(in FlightRequest request, float remainingSeconds)
+    private FlightLight Light(in FlightRequest request, float remainingSeconds)
     {
         if (remainingSeconds > _remaining)
         {
@@ -52,8 +51,9 @@ internal sealed class AirshipFlight : IDisposable
         }
 
         _remaining = remainingSeconds;
-        return _light ??= (
+        return _light ??= new FlightLight(
             SkyPalette.For(request.Hour, request.Night, request.Rain),
+            request.Hour,
             request.World.AuthoritativeMoonPhase ?? MoonPhase.FullMoon,
             LampRule.Lit(request.Night));
     }

@@ -33,10 +33,16 @@ internal static class FlightTimeline
         float parted = Part(t, BankClosed, BankOpen);
         float end = Part(t, SweepStart, Duration);
         (float shown, float place) = Caption(t, still);
+        CaptionMoment caption = new(shown, place);
         if (still)
         {
             return new FlightMoment(
-                0f, 1f - parted, 0.48f, 0, 0, 0, ascending ? 0.45f : 1f, ascending ? 1f : 0f, 0f, 0f, 1f - end, shown, place);
+                new BankMoment(0f, 1f - parted),
+                new VesselMoment(0.48f, 0, 0, 0, 0),
+                new LandMoment(ascending ? 0.45f : 1f, 0f, ascending ? 1f : 0f),
+                0f,
+                new EndMoment(0f, 1f - end),
+                caption);
         }
 
         float sway = MathF.Sin(t * 2.7f);
@@ -49,19 +55,12 @@ internal static class FlightTimeline
         float rise = ascending ? 1f - EaseIn(Part(t, 0.30f, 1.90f)) : EaseOut(Part(t, 0.12f, 1.75f));
         float drop = ascending ? EaseOut(Part(t, 0.30f, 1.65f)) : 0f;
         return new FlightMoment(
-            EaseInOut(parted),
-            parted < 1f ? 1f : 0f,
-            height,
-            dip,
-            (int)MathF.Round(3f * sway),
-            MathF.Abs(sway) > 0.45f ? MathF.Sign(sway) : 0,
-            rise,
-            drop,
+            new BankMoment(EaseInOut(parted), parted < 1f ? 1f : 0f),
+            new VesselMoment(height, dip, (int)MathF.Round(3f * sway), MathF.Abs(sway) > 0.45f ? MathF.Sign(sway) : 0, 0),
+            new LandMoment(rise, 0f, drop),
             t,
-            end,
-            end < 1f ? 1f : 0f,
-            shown,
-            place);
+            new EndMoment(end, end < 1f ? 1f : 0f),
+            caption);
     }
 
     // The caption enters with a little overshoot and leaves quickly, before the clouds sweep (docs/art/look.md rule 8).

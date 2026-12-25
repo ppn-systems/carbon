@@ -121,7 +121,7 @@ internal static class FlightSheet
     {
         FlightSettings settings = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
         FlightMoment moment = FlightTimeline.At(FlightTimeline.Duration - elapsed, ascending, in settings);
-        FlightView view = new(CellGrid.For(window.Width, window.Height), SkyPalette.For(hour, night, rain), MoonPhase.WaxingGibbous, LampRule.Lit(night));
+        FlightView view = new(CellGrid.For(window.Width, window.Height), new FlightLight(SkyPalette.For(hour, night, rain), hour, MoonPhase.WaxingGibbous, LampRule.Lit(night)));
         stage.BeginFrame(in view, window.Width, window.Height);
         scene.Compose(stage, in view, in moment, ascending, in settings, elapsed);
         stage.EndFrame();
