@@ -46,6 +46,14 @@ server_report() { # $1 = scenario name, $2 = what to say of a living server
     tail -n 60 "$WORK/$1.server.log" >&2
 }
 
+# A listed owner has an account before any client starts, with a password of the server's own (ADR-137): the one in the
+# file the server's log names. Prints nothing for a user the server made no account for.
+owner_password() { # $1 = scenario name, $2 = user name
+    local file
+    file="$(sed -n "s/.*Created owner account $2; its password is in \(.*\)\. Sign in.*/\1/p" "$WORK/$1.server.log")"
+    [[ -z "$file" ]] || cat "$file"
+}
+
 server_stop() {
     if [[ -n "$SERVER_PID" ]]; then
         kill "$SERVER_PID" 2>/dev/null || true

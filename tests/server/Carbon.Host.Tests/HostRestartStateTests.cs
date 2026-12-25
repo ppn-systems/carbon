@@ -46,7 +46,6 @@ namespace Carbon.Host.Tests;
 public sealed class HostRestartStateTests
 {
     private const string Name = "restartowner";
-    private const string Password = "restart-test-password";
     private const string GuildName = "Restart Keepers";
     private const string GuildTag = "RSK";
     private const ushort PetSpecies = 101;
@@ -77,7 +76,7 @@ public sealed class HostRestartStateTests
                 await using (tcp.ConfigureAwait(true))
                 {
                     using Pushes pushes = new(tcp);
-                    await RegisterAsync(tcp).ConfigureAwait(true);
+                    await CreateCharacterAsync(tcp, directory.FullName).ConfigureAwait(true);
                     characterId = await EnterAsync(tcp).ConfigureAwait(true);
 
                     await CommandAsync(tcp, "/gold 50000").ConfigureAwait(true);
@@ -118,7 +117,7 @@ public sealed class HostRestartStateTests
                 await using (tcp.ConfigureAwait(true))
                 {
                     using Pushes pushes = new(tcp);
-                    await LoginAsync(tcp).ConfigureAwait(true);
+                    await LoginAsync(tcp, directory.FullName).ConfigureAwait(true);
                     _ = await EnterAsync(tcp).ConfigureAwait(true);
 
                     using PetCommand summon = new() { Action = PetAction.Summon, Slot = 1 };
@@ -133,7 +132,7 @@ public sealed class HostRestartStateTests
                 await using (tcp.ConfigureAwait(true))
                 {
                     using Pushes pushes = new(tcp);
-                    await LoginAsync(tcp).ConfigureAwait(true);
+                    await LoginAsync(tcp, directory.FullName).ConfigureAwait(true);
                     (await EnterAsync(tcp).ConfigureAwait(true)).Should().Be(characterId);
 
                     await UntilAsync(
@@ -248,11 +247,10 @@ public sealed class HostRestartStateTests
         }
     }
 
-    private static async Task RegisterAsync(TcpSession tcp)
+    private static async Task CreateCharacterAsync(TcpSession tcp, string directory)
     {
-        using AuthRegister register = new() { Username = Name, Password = Password, ClientProtocolVersion = WireProtocol.Version };
-        using AuthResult account = await tcp.RequestAsync<AuthResult>(register, s_request).ConfigureAwait(true);
-        account.Status.Should().Be(AuthStatus.Ok);
+        // The name is a listed owner, so the server made the account at its first start and no one can register it.
+        await LoginAsync(tcp, directory).ConfigureAwait(true);
 
         CharacterLook look = TestLooks.Human;
         using CharacterCreate create = new()
@@ -266,9 +264,15 @@ public sealed class HostRestartStateTests
         created.Status.Should().Be(OpStatus.Ok);
     }
 
-    private static async Task LoginAsync(TcpSession tcp)
+    private static async Task LoginAsync(TcpSession tcp, string directory)
     {
-        using AuthLogin login = new() { Username = Name, Password = Password, ClientProtocolVersion = WireProtocol.Version };
+        string file = Directory.GetFiles(directory, $"owner-{Name}.txt", SearchOption.AllDirectories).Should().ContainSingle().Which;
+        using AuthLogin login = new()
+        {
+            Username = Name,
+            Password = (await File.ReadAllTextAsync(file).ConfigureAwait(true)).Trim(),
+            ClientProtocolVersion = WireProtocol.Version,
+        };
         using AuthResult account = await tcp.RequestAsync<AuthResult>(login, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
     }

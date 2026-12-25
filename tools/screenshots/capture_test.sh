@@ -26,6 +26,10 @@ if [[ "$1" == */Carbon.Host.dll ]]; then
     echo "$$" >"$STUB_DIR/server.pid"
     for n in {1..70}; do echo "server line $n."; done
     [[ "${STUB_SERVER:-}" == noboot ]] && exit 3
+    if [[ -n "${CARBON_OWNER_ACCOUNTS:-}" ]]; then
+        echo generated-secret >"$STUB_DIR/owner password.txt"
+        echo "      Created owner account $CARBON_OWNER_ACCOUNTS; its password is in $STUB_DIR/owner password.txt. Sign in, change it."
+    fi
     echo "Carbon.Host ready"
     if [[ "${STUB_SERVER:-}" == abort* ]]; then
         # What the runtime writes when it is asked to.
@@ -172,6 +176,12 @@ grep -qx 'CARBON_EQUIP_ARMOR=1' "$TREE/seen/shots_kind" || fail "the captured cl
 rm -f "$TREE"/seen/*
 capture out <<<'kind | | CARBON_WEATHER=clear'
 [[ ! -e "$TREE/seen/shots_kind_b" ]] || fail "a scenario without a companion started one"
+
+case_name="a scenario whose user is a listed owner"
+rm -f "$TREE"/seen/*
+capture out <<<$'boss | CARBON_OWNER_ACCOUNTS=shots_boss |\nguest | |'
+grep -qx 'CARBON_PASSWORD=generated-secret' "$TREE/seen/shots_boss" 2>/dev/null || fail "$case_name: it does not sign in with the server's password"
+grep -qx 'CARBON_PASSWORD=carbon123' "$TREE/seen/shots_guest" 2>/dev/null || fail "$case_name: another user lost the usual password"
 
 if (( failures > 0 )); then
     echo "capture_test: $failures failure(s)" >&2
