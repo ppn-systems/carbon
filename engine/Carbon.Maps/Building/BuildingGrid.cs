@@ -33,6 +33,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly int _maxLightRadius;
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
+    private readonly ConcurrentDictionary<(int X, int Y), byte> _bridgesBeneath = new();
     private readonly Func<int, int, bool> _isConnectableDelegate;
     private readonly Func<int, int, bool> _supportsRoofDelegate;
     private readonly Func<int, int, bool> _isRoomBoundaryDelegate;
@@ -114,15 +115,35 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <summary>
-    /// Gets whether the tile carries an unbroken bridge deck, which movement crosses whatever the ground below is.
+    /// Gets whether the tile carries an unbroken bridge deck, which movement crosses whatever the ground below is: the
+    /// bridge is the piece on the tile, or the floor the piece stands on.
     /// </summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><c>true</c> on a bridge.</returns>
     public bool IsBridgeAt(int worldTileX, int worldTileY) =>
-        this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
-        !structure.IsDestroyed &&
-        structure.Type == StructureKind.WoodBridge;
+        (this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+            !structure.IsDestroyed &&
+            this.IsBridge(structure.Type)) ||
+        _bridgesBeneath.ContainsKey((worldTileX, worldTileY));
+
+    /// <summary>Gets whether a piece of this kind is a bridge.</summary>
+    /// <param name="kind">The piece.</param>
+    /// <returns><c>true</c> for a bridge.</returns>
+    public bool IsBridge(StructureKind kind) => _catalog.TryGet(kind, out StructureDefinition definition) && definition.IsBridge;
+
+    /// <summary>Takes note of the floor beneath the piece on a tile (<see cref="StructureKind.None"/> when there is none).</summary>
+    internal void NoteFloorBeneath(int worldTileX, int worldTileY, StructureKind floor)
+    {
+        if (this.IsBridge(floor))
+        {
+            _ = _bridgesBeneath.TryAdd((worldTileX, worldTileY), 1);
+        }
+        else
+        {
+            _ = _bridgesBeneath.TryRemove((worldTileX, worldTileY), out _);
+        }
+    }
 
     /// <summary>
     /// Gets a snapshot enumerable of all placed structures and their coordinates.

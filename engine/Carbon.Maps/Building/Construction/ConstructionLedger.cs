@@ -23,14 +23,19 @@ public sealed class ConstructionLedger
     private readonly Dictionary<(int X, int Y), int> _entriesByChunk = new();
     private readonly Action<int, int, ConstructionSite?>? _onSiteChanged;
     private readonly Action<int, int, StructureRecord?>? _onRecordChanged;
+    private readonly Action<int, int, StructureKind>? _onFloorBeneathChanged;
 
     /// <summary>Initializes a new standalone instance of the <see cref="ConstructionLedger"/> class.</summary>
     public ConstructionLedger()
     {
     }
 
-    internal ConstructionLedger(Action<int, int, ConstructionSite?> onSiteChanged, Action<int, int, StructureRecord?> onRecordChanged)
+    internal ConstructionLedger(
+        Action<int, int, ConstructionSite?> onSiteChanged,
+        Action<int, int, StructureRecord?> onRecordChanged,
+        Action<int, int, StructureKind>? onFloorBeneathChanged = null)
     {
+        _onFloorBeneathChanged = onFloorBeneathChanged;
         _onSiteChanged = onSiteChanged;
         _onRecordChanged = onRecordChanged;
     }
@@ -69,6 +74,23 @@ public sealed class ConstructionLedger
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><c>true</c> when reserved.</returns>
     public bool IsReserved(int worldTileX, int worldTileY) => _reservations.ContainsKey((worldTileX, worldTileY));
+
+    /// <summary>Counts the sites of an owner that nothing has been delivered to.</summary>
+    /// <param name="ownerId">Owner id.</param>
+    /// <returns>The number of such sites.</returns>
+    public int CountUnpaidSites(ulong ownerId)
+    {
+        int count = 0;
+        foreach (KeyValuePair<(int X, int Y), ConstructionSite> entry in _sites)
+        {
+            if (entry.Value.OwnerId == ownerId && !entry.Value.HasDeliveries)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
 
     /// <summary>Gets the ownership record of a completed structure tile.</summary>
     /// <param name="worldTileX">World tile X.</param>
@@ -157,7 +179,7 @@ public sealed class ConstructionLedger
         }
 
         _ = this.RemoveSiteSilently(anchorX, anchorY);
-        ConstructionSite site = new(type, rotation, ownerId: 0, width, height, costEntries: 0)
+        ConstructionSite site = new(type, rotation, ownerId: 0, width, height)
         {
             Stage = stage,
             WorkDone = workDone
@@ -326,6 +348,7 @@ public sealed class ConstructionLedger
         }
 
         _records[key] = record;
+        _onFloorBeneathChanged?.Invoke(worldTileX, worldTileY, record.FloorBeneath);
         if (IsIndexedAnchor(in record))
         {
             if (!_anchorsByOwner.TryGetValue(record.OwnerId, out HashSet<(int X, int Y)>? anchors))
@@ -348,6 +371,7 @@ public sealed class ConstructionLedger
 
         this.CountEntry(worldTileX, worldTileY, -1);
         this.UntrackAnchor(key, previous);
+        _onFloorBeneathChanged?.Invoke(worldTileX, worldTileY, StructureKind.None);
         return true;
     }
 

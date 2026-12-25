@@ -634,9 +634,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
     private void SetLit(int tileX, int tileY, bool lit)
     {
-        if (_chunkWorld.Buildings.SetFurnaceLit(tileX, tileY, lit, out StructureTile updated))
+        if (_chunkWorld.Buildings.SetFurnaceLit(tileX, tileY, lit, out _))
         {
-            this.ReplicateLit(tileX, tileY, updated);
+            this.ReplicateLit(tileX, tileY);
         }
     }
 
@@ -691,13 +691,13 @@ internal sealed class FurnaceService : IWorldSmeltingService
     }
 
     // Sends a furnace whose lit state changed to the players near it (ADR-053).
-    private void ReplicateLit(int tileX, int tileY, StructureTile updated)
+    private void ReplicateLit(int tileX, int tileY)
     {
         _markChunkDirty(tileX, tileY);
         (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
         if (count > 0)
         {
-            _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
+            _outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(_chunkWorld.Buildings, offset, count, tileX, tileY));
         }
     }
 }

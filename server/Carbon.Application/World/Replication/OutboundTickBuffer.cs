@@ -224,7 +224,13 @@ internal sealed class OutboundTickBuffer
                 st.TileY,
                 st.StructureType,
                 st.DoorState,
-                st.IsDamaged);
+                st.IsDamaged,
+                st.NoRoof);
+        }
+
+        for (int i = 0; i < batch.BuildRefusals.Count; i++)
+        {
+            sink.SendBuildRefusal(batch.BuildRefusals[i].ConnectionId, batch.BuildRefusals[i].Status);
         }
 
         for (int i = 0; i < batch.FarmPlots.Count; i++)
