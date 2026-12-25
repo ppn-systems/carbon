@@ -4,7 +4,6 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
 using Carbon.AI.Systems;
-using Carbon.AI.Tactics;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.AI.States;
@@ -89,7 +88,7 @@ internal sealed class ChaseState : IAiState
         float ground = AiLocomotion.GroundSpeed(in context);
         Vector2 direction = _steering.Direction(in context, targetPosition, hasClearance, ref brain);
         if (brain.StuckTicks >= UnstuckTicks && direction != Vector2.Zero &&
-            AiSteering.TryFindOpenDirection(context.World, position, direction, AiSteering.ProbeDistance, brain.UnstuckStrafeSign, out Vector2 open))
+            OpenDirection.TryFind(context.World, position, direction, OpenDirection.ProbeDistance, brain.UnstuckStrafeSign, default, out Vector2 open))
         {
             direction = open;
         }

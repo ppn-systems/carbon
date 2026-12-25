@@ -9,7 +9,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
-using System;
+using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Boats;
 
@@ -24,20 +24,20 @@ internal sealed class BoatService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly IHeldItemWear _wear;
+    private readonly WorldTables _tables;
+    private readonly EquipmentWearService _wear;
 
     public BoatService(
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         OutboundTickBuffer outbound,
-        Func<ItemRules> itemRules,
-        IHeldItemWear wear)
+        WorldTables tables,
+        EquipmentWearService wear)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _outbound = outbound;
-        _itemRules = itemRules;
+        _tables = tables;
         _wear = wear;
     }
 
@@ -45,7 +45,7 @@ internal sealed class BoatService
     public float HullSpeedLocked(PlayerState state) =>
         state.IsDead || state.IsCreativeFlying
             ? 0f
-            : BoatRules.HullSpeedOf(_itemRules(), state.Inventory, state.Session.SelectedHotbarSlot);
+            : BoatRules.HullSpeedOf(_tables.ItemRules, state.Inventory, state.Session.SelectedHotbarSlot);
 
     public bool IsAboardLocked(PlayerState state) =>
         _simulation.Entities.HasTransform(state.Entity) &&
@@ -66,7 +66,7 @@ internal sealed class BoatService
     public void WearBoatLocked(PlayerState state, float loss)
     {
         ItemSlot held = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot);
-        if (_wear.TryWearHeldItem(state, in held, loss, out ItemSlot worn))
+        if (_wear.WearActiveTool(state, in held, loss, out ItemSlot worn))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
         }

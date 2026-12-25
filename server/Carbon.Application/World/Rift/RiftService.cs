@@ -5,7 +5,6 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Economy;
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Arenas;
@@ -35,6 +34,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Rift;
 
@@ -58,7 +58,7 @@ internal sealed class RiftService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
     private readonly StatusEffectService _statusEffects;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -72,7 +72,7 @@ internal sealed class RiftService
     private readonly ICharacterChanges _characters;
     private readonly IBagLocks _bags;
     private readonly IPlayerFates _fates;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     public RiftService(
         Lock gate,
@@ -81,7 +81,7 @@ internal sealed class RiftService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         NpcCatalog npcs,
         StatusEffectService statusEffects,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -96,7 +96,7 @@ internal sealed class RiftService
         ICharacterChanges characters,
         IBagLocks bags,
         IPlayerFates fates,
-        ISystemNotices notices,
+        WorldChatService notices,
         RiftPayouts payouts,
         RiftItemRewards rewards,
         IPlayerDeeds deeds)
@@ -114,7 +114,7 @@ internal sealed class RiftService
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
         _statusEffects = statusEffects;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -140,7 +140,7 @@ internal sealed class RiftService
         {
             lock (_gate)
             {
-                return _economy()?.Rift;
+                return _tables.Economy?.Rift;
             }
         }
     }
@@ -247,7 +247,7 @@ internal sealed class RiftService
                 member.IsGone |= !here;
             }
 
-            if (run.ActiveCount < RiftRules.MinMembers || _economy()?.Rift is not { } table)
+            if (run.ActiveCount < RiftRules.MinMembers || _tables.Economy?.Rift is not { } table)
             {
                 this.ReadRiftConnectionsLocked(run);
                 this.EndRiftLocked(run, RiftEndReason.Cancelled);
@@ -330,7 +330,7 @@ internal sealed class RiftService
     public void DieInRiftLocked(PlayerState victim)
     {
         RiftMember? member = this.FindRiftMemberLocked(victim.SourceCharacter.Id, out RiftRun? run);
-        if (member is null || !run!.IsStarted || member.IsLeaving || _economy()?.Rift is not { } table)
+        if (member is null || !run!.IsStarted || member.IsLeaving || _tables.Economy?.Rift is not { } table)
         {
             HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
             _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(hp.Max, hp.Max));
@@ -505,7 +505,7 @@ internal sealed class RiftService
 
     private void StepRiftRunLocked(RiftRun run, bool second)
     {
-        if (_economy()?.Rift is not { } table)
+        if (_tables.Economy?.Rift is not { } table)
         {
             return;
         }
@@ -831,7 +831,7 @@ internal sealed class RiftService
             RiftClear clear = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
             if (!clear.Paid)
             {
-                _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+                _notices.QueueSystemNoticeLocked(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
             }
             else if (!WalletRoom.Fits(state, gold, 0L))
             {

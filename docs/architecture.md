@@ -8,27 +8,21 @@ A feature is a class in `server/Carbon.Application/World/<Feature>/` and the onl
 
 ## What a feature asks of the world
 
-The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, and add one only for a need none of them covers. All are called under the world lock except `ISlotSender`.
+A feature that needs what one class owns takes that class. A narrow interface in `World/Hosting/` exists for several consumers or a construction cycle ([ADR-130](adr/ADR-130-the-world-lends-itself-to-nobody.md) D2); several of those below still have one consumer and are served by the world. Where two features need each other, one takes a `Late<T>`. All are called under the world lock.
 
 | Interface | What it does | Served by |
 | :--- | :--- | :--- |
-| `IWorldClock` | Reads the current tick and whether commands are draining | world |
-| `ICharacterChanges` | Marks a character changed | world |
+| `IWorldClock` | Reads the current tick and whether commands are draining | `WorldTickClock` |
+| `ICharacterChanges` | Marks a character changed | `CharacterChanges` |
 | `IBagLocks` | Says whether a bag is frozen | world |
-| `ISlotSender` | Sends changed slots at once, after the lock | world |
-| `ISystemNotices` | Queues a system notice | world |
 | `IPlayerDeeds` | Counts deeds for achievements and quests | world |
 | `IPlayerFates` | Kills, respawns, and makes monsters forget a fallen player | world |
 | `IPlayerHitReactions` | Applies what a blow does beyond damage | world |
-| `IToolWear` | Wears the held item | world |
-| `INearbyViewers` | Finds who sees a place | world |
 | `IMonsterBinding` | Registers monsters just spawned | world |
-| `IEventBoss` | Says whether a monster is the event boss | world |
 | `ISaplingPlanting` | Plants a sapling | world |
 | `IReservedGround` | Says whether building is forbidden on a tile | world |
 | `ISpawnedMonsterRules` | Says what a new monster is to the world, and announces a boss | world |
 | `IMonsterBlowReactions` | Answers a monster's blow beyond its damage | world |
-| `IDuelStrikes` | Lands a blow on a duel opponent | world |
 | `IKillClaims` | Takes the blows and kills that other rules pay | world |
 | `IKillSharing` | Shares a monster's worth with a party and a taming | world |
 | `IKillSpoils` | Gives what a kill leaves besides its loot table | world |
@@ -37,20 +31,9 @@ The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, 
 | `IGuardedMonsters` | Says whether a monster guards a treasure | `TreasureService` |
 | `IPlayerVehicles` | Says whether a boat or a mount carries a player | world |
 | `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
-| `IPowerRewards` | Grants a player the power and potential a feat pays | world, `PowerAwardService` |
 | `IGatedSaves` | Saves everything unsaved in one pass | world |
-| `IPlayerGrowth` | Raises power and stages what follows from it | world |
-| `IHeldItemWear` | Wears the held item and hands back the slot to send | world |
 | `IWornGear` | Recomputes stats and shows changed gear | world |
-| `ICombatHits` | Stages a blow or a pulse for those who see it | world |
-| `ICasts` | Ends a broken fishing cast | world, `FishingService` |
-| `IMealInterrupts` | Stops the meal, cast and rest of a disturbed player | world |
-| `ISurvivalStates` | Applies death and rebirth to rest and needs | world |
-| `IRiders` | Puts a fighter on foot for a duel | world |
-| `IBoutDefeats` | Ends the bout of a fighter brought down | world |
-| `IBoutPulses` | Settles a damage pulse on a fighter | world |
 | `IBoutExits` | Takes a player out of a duel or war | world |
-| `IWarFallen` | Takes down a war fighter | world |
 | `IArenaFallen` | Handles a death in the tower or a rift | world |
 | `IMonsterPulses` | Credits damage pulses on a monster | world |
 | `IWorldPopulation` | Fills in the content around a position | world |
