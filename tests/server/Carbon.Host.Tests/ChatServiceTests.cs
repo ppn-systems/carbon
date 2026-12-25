@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
@@ -223,6 +224,59 @@ public sealed class ChatServiceTests
 
         answers.Should().BeEmpty();
         h.Chat.Offer(99UL, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann").Should().Be(0U, "the player is not online");
+    }
+
+    [Fact]
+    public void Offer_AnsweredAfterItsLifetime_AnswersOfferExpired()
+    {
+        Harness h = Harness.Create();
+        List<bool> answers = [];
+        uint id = h.Chat.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
+
+        h.Time.Advance(31);
+        h.Chat.Answer(Bob, id, accept: true);
+
+        answers.Should().BeEmpty();
+        h.Sink.Notices.Select(static n => n.Kind).Should().Equal(SystemNoticeKind.FriendInvite, SystemNoticeKind.OfferExpired);
+    }
+
+    [Theory]
+    [InlineData(ChatChannel.World)]
+    [InlineData(ChatChannel.Nearby)]
+    [InlineData(ChatChannel.Whisper)]
+    [InlineData(ChatChannel.Guild)]
+    [InlineData(ChatChannel.Party)]
+    public async Task SubmitAsync_WhileMuted_IsRefusedOnEveryChannel(ChatChannel channel)
+    {
+        Harness h = Harness.Create();
+        h.Chat.GuildChannel = new EveryGroup();
+        h.Chat.Parties = new EveryGroup();
+        h.Nearby.Result = [Bob];
+        (await h.Chat.MutePlayerAsync("Ann", TimeSpan.FromMinutes(1)).ConfigureAwait(true)).Should().BeTrue();
+
+        await h.Chat.SubmitAsync(Ann, channel, "Bob", "hello").ConfigureAwait(true);
+
+        h.Sink.Lines.Should().BeEmpty();
+        SentNotice notice = h.Sink.Notices.Should().ContainSingle().Subject;
+        notice.Kind.Should().Be(SystemNoticeKind.Muted);
+        notice.Args.Should().Equal("60");
+    }
+
+    private sealed class EveryGroup : IGuildChannel, IPartyService
+    {
+        public bool TryCollectGuildRecipients(ulong connectionId, List<ulong> output) => Add(output);
+
+        public bool TryCollectPartyRecipients(ulong connectionId, List<ulong> output) => Add(output);
+
+        public void Command(ulong connectionId, PartyAction action, string? targetName) => throw new NotSupportedException();
+
+        public void Ping(ulong connectionId, int tileX, int tileY, PartyPingKind kind) => throw new NotSupportedException();
+
+        private static bool Add(List<ulong> output)
+        {
+            output.Add(Bob);
+            return true;
+        }
     }
 
     [Fact]
