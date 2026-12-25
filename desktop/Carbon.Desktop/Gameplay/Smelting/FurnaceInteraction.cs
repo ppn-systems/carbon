@@ -221,6 +221,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         {
             FurnaceSlot.Input => "furnace.error.not_smeltable",
             FurnaceSlot.Fuel => "furnace.error.not_fuel",
+            FurnaceSlot.Output or null => "furnace.error.not_usable",
             _ => "furnace.error.not_usable",
         };
 
