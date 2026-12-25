@@ -71,9 +71,9 @@ internal sealed class RiverNetwork : IRiverDistanceSource
         RiverRegion data = _regions.Get(rx, ry);
         int index = ((worldY - (ry * RegionSize)) * RegionSize) + (worldX - (rx * RegionSize));
         byte q = data.DistanceField[index];
-        float distance = q == RiverRegion.FarAway ? float.MaxValue : q / RiverNetworkStamper.Quantum;
+        float distance = WaterField.DistanceOf(q);
         waterDepth = distance <= WorldConstants.RiverChannel
-            ? MathF.Max(data.DepthField[index] * (WaterDepth.MaxInlandDepth / 255f), WaterDepth.MinDepth)
+            ? MathF.Max(WaterField.DepthOf(data.DepthField[index]), WaterDepth.MinDepth)
             : 0f;
         return distance;
     }
