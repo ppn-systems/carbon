@@ -50,10 +50,7 @@ public sealed class WorldSimulation
     /// <summary>Gets the transforms of the previous tick and the reads between it and the present one.</summary>
     public TransformHistory History { get; }
 
-    /// <summary>
-    /// Gets or sets the optional world physics provider for terrain speed scaling, continuous collision resolution,
-    /// and static world raycasting. A world without one hits nothing.
-    /// </summary>
+    /// <summary>Gets or sets the static world: terrain speed, collision and ray casts. A world without one hits nothing.</summary>
     public IWorldPhysics2D? WorldPhysics { get; set; }
 
     /// <summary>
