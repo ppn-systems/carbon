@@ -146,7 +146,7 @@ internal abstract class MenuScene : GameScene
         UiSettings settings = this.Flow.LoadProfileSettings();
         this.ReducedMotion = settings.ReduceMotion;
         _transition.ReduceMotion = settings.ReduceMotion;
-        this.Skin?.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        this.Skin?.Requests.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
         if (this.Flow.TakeNotice() is { } notice)
         {
             this.SetStatus(notice, isError: true);

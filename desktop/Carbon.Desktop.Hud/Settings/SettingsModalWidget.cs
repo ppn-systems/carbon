@@ -326,13 +326,13 @@ internal sealed class SettingsModalWidget
             RectangleF window = new(ox, oy, w, h);
             RectangleF closeRect = UiWindowFrame.CloseRect(in window);
             UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in closeRect, mouseScreenPos, pointerDown: false));
-            skin.Flat = true;
+            skin.Requests.Flat = true;
         }
 
         if (_page == SettingsPage.Menu)
         {
             this.DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos, context.IsSingleplayer);
-            skin.Flat = false;
+            skin.Requests.Flat = false;
             return;
         }
 
@@ -361,7 +361,7 @@ internal sealed class SettingsModalWidget
         // On the Account page the password change is the one primary action.
         UiButtonKind doneKind = _page == SettingsPage.Account ? UiButtonKind.Secondary : UiButtonKind.Primary;
         UiButton.Draw(spriteBatch, skin, in doneRect, doneKind, UiButton.Resolve(in doneRect, mouseScreenPos, pointerDown: false));
-        skin.Flat = false;
+        skin.Requests.Flat = false;
     }
 
     internal RectangleF CloseRect(int viewportWidth, int viewportHeight, bool isSingleplayer)

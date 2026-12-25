@@ -38,7 +38,7 @@ internal static class UiTextField
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(field);
-        skin.ControlSink?.Add(bounds);
+        skin.Requests.ControlSink?.Add(bounds);
         skin.DrawFill(spriteBatch, in bounds, hover && !field.IsFocused ? s_hover : s_fill);
         if (field.IsFocused)
         {

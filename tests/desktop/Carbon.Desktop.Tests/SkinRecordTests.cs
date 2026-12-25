@@ -71,8 +71,8 @@ public sealed class SkinRecordTests : IDisposable
     public void Sprites_AreUnchanged(float scale, bool flat, bool softShadows, string record)
     {
         _skin.PixelScale = scale;
-        _skin.Flat = flat;
-        _skin.SoftShadows = softShadows;
+        _skin.Requests.Flat = flat;
+        _skin.Requests.SoftShadows = softShadows;
         List<byte> recorded = [];
         int quads = 0;
         foreach (RectangleF bounds in s_bounds)

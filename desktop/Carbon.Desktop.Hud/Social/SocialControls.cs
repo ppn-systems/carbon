@@ -21,7 +21,7 @@ internal static class SocialControls
         ArgumentNullException.ThrowIfNull(skin);
         if (state != UiButtonState.Disabled)
         {
-            skin.ControlSink?.Add(bounds);
+            skin.Requests.ControlSink?.Add(bounds);
         }
 
         UiButton.Draw(spriteBatch, skin, in bounds, kind, state);
@@ -31,7 +31,7 @@ internal static class SocialControls
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(pointer);
-        skin.ControlSink?.Add(bounds);
+        skin.Requests.ControlSink?.Add(bounds);
         UiChip.Draw(spriteBatch, skin, in bounds, on, pointer.Over(in bounds));
     }
 

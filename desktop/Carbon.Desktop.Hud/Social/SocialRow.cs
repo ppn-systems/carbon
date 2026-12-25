@@ -36,7 +36,7 @@ internal static class SocialRow
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, bool hover, bool chosen)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        skin.ControlSink?.Add(row);
+        skin.Requests.ControlSink?.Add(row);
         UiRow.Draw(spriteBatch, skin, in row, hover, chosen);
     }
 

@@ -341,6 +341,9 @@ public sealed class NineSliceUiSkin : IDisposable
     /// </summary>
     public float PixelScale { get; set; } = 1f;
 
+    /// <summary>Gets what the windows of the current pass ask for; <see cref="UiPassRequests.Flat"/> changes what is drawn here.</summary>
+    public UiPassRequests Requests { get; } = new();
+
     /// <summary>
     /// Renders a dual-layer nine-slice panel with independently tinted <paramref name="bodyColor"/>
     /// interior fill and <paramref name="frameColor"/> border filigree.
@@ -398,12 +401,6 @@ public sealed class NineSliceUiSkin : IDisposable
             spriteBatch.DrawNineSliceAtScale(_atlas, in frameSource, in clampedMargins, in destination, frameColor, cornerScale);
         }
     }
-
-    /// <summary>Gets or sets whether windows cast a soft shadow; off on the Low preset.</summary>
-    public bool SoftShadows { get; set; } = true;
-
-    /// <summary>Gets where the windows of the current pass were drawn.</summary>
-    public WindowFootprint Footprint { get; } = new();
 
     /// <summary>Draws a flat rectangle from the skin atlas, so it stays in the panels' batch (no extra draw call).</summary>
     public void DrawFill(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color)
@@ -470,24 +467,10 @@ public sealed class NineSliceUiSkin : IDisposable
     public void DrawOutline(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color) =>
         this.DrawRing(spriteBatch, in bounds, 1f, color);
 
-    /// <summary>Draws an ornate dialog window backdrop and frame.</summary>
-    /// <summary>
-    /// Gets or sets whether the ornate panels draw flat (docs/art/hud-ui.md). Set it while a page shared with the start
-    /// menus draws inside a world, and clear it afterwards: a button keeps its rectangle, a card loses its frame and the
-    /// window panel is left to <see cref="UiWindowFrame"/>.
-    /// </summary>
-    public bool Flat { get; set; }
-
-    /// <summary>
-    /// Gets or sets the list a window collects its clickable rectangles into while it draws, for keyboard focus
-    /// (<c>docs/art/hud-ui.md</c>); <see langword="null"/> collects nothing.
-    /// </summary>
-    public List<RectangleF>? ControlSink { get; set; }
-
-    /// <summary>Draws the ornate window panel (nothing while <see cref="Flat"/>).</summary>
+    /// <summary>Draws the ornate window panel (nothing while <see cref="UiPassRequests.Flat"/>).</summary>
     public void DrawWindow(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 246)
     {
-        if (!this.Flat)
+        if (!this.Requests.Flat)
         {
             this.DrawPanel(spriteBatch, UiPanelStyle.OrnateWindow, in bounds, new ColorRgba(UiPalette.WindowFill.R, UiPalette.WindowFill.G, UiPalette.WindowFill.B, bodyAlpha), frameColor);
         }
@@ -496,7 +479,7 @@ public sealed class NineSliceUiSkin : IDisposable
     /// <summary>Draws a clean double-bevel card with obsidian dark tint.</summary>
     public void DrawCard(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba frameColor, byte bodyAlpha = 238)
     {
-        if (this.Flat)
+        if (this.Requests.Flat)
         {
             this.DrawFill(spriteBatch, in bounds, UiPalette.GlassCard);
             return;
@@ -512,7 +495,7 @@ public sealed class NineSliceUiSkin : IDisposable
     /// <summary>Draws a stylized RPG button frame.</summary>
     public void DrawButton(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor)
     {
-        if (this.Flat)
+        if (this.Requests.Flat)
         {
             this.DrawFill(spriteBatch, in bounds, FlatButtonFill(fillColor));
             return;
@@ -532,7 +515,7 @@ public sealed class NineSliceUiSkin : IDisposable
     /// <summary>Draws a thin crisp inset panel (inputs, tooltips, badges).</summary>
     public void DrawInset(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba fillColor, ColorRgba frameColor)
     {
-        if (this.Flat)
+        if (this.Requests.Flat)
         {
             this.DrawFill(spriteBatch, in bounds, fillColor == UiPalette.SlotFill ? UiPalette.GlassCell : fillColor);
             return;
