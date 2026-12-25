@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -43,14 +44,14 @@ internal sealed class StarSky : IScenePainting
     {
         if (i % 3 == 2)
         {
-            x = (int)(SceneHash.Value(i, 1) * layout.Columns);
-            y = (int)(SceneHash.Value(i, 2) * layout.Rows * 0.48f);
+            x = (int)(CellHash.Value(i, 1) * layout.Columns);
+            y = (int)(CellHash.Value(i, 2) * layout.Rows * 0.48f);
         }
         else
         {
-            (float cx, float cy) = s_clusters[(int)(SceneHash.Value(i, 3) * s_clusters.Length)];
-            float a = SceneHash.Value(i, 4) * MathF.Tau;
-            float r = SceneHash.Value(i, 5);
+            (float cx, float cy) = s_clusters[(int)(CellHash.Value(i, 3) * s_clusters.Length)];
+            float a = CellHash.Value(i, 4) * MathF.Tau;
+            float r = CellHash.Value(i, 5);
             x = layout.X(cx) + (int)(MathF.Cos(a) * r * 30f);
             y = layout.Y(cy) + (int)(MathF.Sin(a) * r * 18f);
         }
@@ -65,7 +66,7 @@ internal sealed class StarSky : IScenePainting
     /// <summary>Draws star <paramref name="i"/> at a brightness of 0 to 1.</summary>
     public static void Draw(ICellCanvas canvas, int x, int y, int i, float brightness)
     {
-        float kind = SceneHash.Value(i, 6);
+        float kind = CellHash.Value(i, 6);
         byte a = (byte)(255f * brightness);
         if (kind > 0.9f)
         {
@@ -104,11 +105,11 @@ internal sealed class StarSky : IScenePainting
 
                 // Thick over the upper left and thinning toward the moon.
                 float density = (1f - (MathF.Abs(dy) / (half + 1f))) * (0.40f - (0.32f * Math.Clamp(t, 0f, 1f)));
-                float pick = SceneHash.Value(x, y);
+                float pick = CellHash.Value(x, y);
                 if (pick < density)
                 {
                     // A few of the cells are far stars, so the patch reads as fine and deep rather than as haze.
-                    ColorRgba color = pick < density * 0.07f ? s_farStar : SceneHash.Value(y, x) > 0.86f ? s_dustCore : s_dust;
+                    ColorRgba color = pick < density * 0.07f ? s_farStar : CellHash.Value(y, x) > 0.86f ? s_dustCore : s_dust;
                     canvas.Dot(x, y, color);
                 }
             }

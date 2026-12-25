@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
@@ -28,6 +29,7 @@ internal sealed class ForgeSession
     private readonly Lock _worldGate;
     private readonly Action<OpStatus, EnhancementOutcome, ushort, byte, bool> _onForgeLocked;
     private readonly Action<EnchantOutcomeView, OpStatus> _onEnchantLocked;
+    private readonly Action<PlayerAct> _began;
     private uint _forgeResultSerial;
     private uint _enchantResultSerial;
     private EnchantOutcomeView _lastEnchantResult;
@@ -36,12 +38,15 @@ internal sealed class ForgeSession
     /// <param name="worldGate">The session's world lock; results are recorded under it.</param>
     /// <param name="onForgeLocked">Runs under <paramref name="worldGate"/> for every forge reply (status, outcome, item, new level, protection consumed).</param>
     /// <param name="onEnchantLocked">Runs under <paramref name="worldGate"/> for every enchant reply, with its status.</param>
+    /// <param name="began">Starts the player's own act where they stand.</param>
     public ForgeSession(
         Func<TcpSession?> tcp,
         Lock worldGate,
         Action<OpStatus, EnhancementOutcome, ushort, byte, bool> onForgeLocked,
-        Action<EnchantOutcomeView, OpStatus> onEnchantLocked)
+        Action<EnchantOutcomeView, OpStatus> onEnchantLocked,
+        Action<PlayerAct> began)
     {
+        _began = began ?? throw new ArgumentNullException(nameof(began));
         _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
         _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
         _onForgeLocked = onForgeLocked ?? throw new ArgumentNullException(nameof(onForgeLocked));
@@ -70,16 +75,25 @@ internal sealed class ForgeSession
     public EnchantOutcomeView LastEnchantResultLocked => _lastEnchantResult;
 
     /// <summary>Sends an upgrade request; the reply is recorded when it arrives.</summary>
-    public void SendUpgrade(ushort slotIndex, ushort protectionItemId, ushort seq) =>
+    public void SendUpgrade(ushort slotIndex, ushort protectionItemId, ushort seq)
+    {
+        _began(PlayerAct.Hammer);
         _ = this.ExecuteUpgradeRequestAsync(slotIndex, protectionItemId, seq);
+    }
 
     /// <summary>Sends an enchant request; the reply is recorded when it arrives.</summary>
-    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq) =>
+    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq)
+    {
+        _began(PlayerAct.Reach);
         _ = this.ExecuteEnchantRequestAsync(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
+    }
 
     /// <summary>Sends one socket action (ADR-093); <paramref name="onRefused"/> runs for a refusal, the slots arrive on their own.</summary>
-    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex, ushort seq, Action<OpStatus> onRefused) =>
+    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex, ushort seq, Action<OpStatus> onRefused)
+    {
+        _began(PlayerAct.Reach);
         _ = this.ExecuteSocketRequestAsync(action, slotIndex, socketIndex, gemSlotIndex, seq, onRefused);
+    }
 
     /// <summary>Runs the pulse down; the caller holds the world lock.</summary>
     public void TickLocked(float dt)

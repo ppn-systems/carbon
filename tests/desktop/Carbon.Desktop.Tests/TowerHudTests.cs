@@ -122,4 +122,22 @@ public sealed class TowerHudTests
 
         (back.AirshipFlightRemaining > 0f).Should().Be(flies);
     }
+
+    [Fact]
+    public void AFlight_AfterALongFrame_StepsAtMostAFifteenthOfASecond()
+    {
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.WorldId.Returns("skyhaven");
+        world.WorldKind.Returns(WorldKind.TownHub);
+        WorldExplorationTracker tracker = new(string.Empty);
+        tracker.TrackWorldTransition(world);
+        world.WorldId.Returns("overworld");
+        world.WorldKind.Returns(WorldKind.Overworld);
+        tracker.TrackWorldTransition(world);
+        float whole = tracker.AirshipFlightRemaining;
+
+        tracker.StepCutscene(2f);
+
+        tracker.AirshipFlightRemaining.Should().BeApproximately(whole - (1f / 15f), 0.0001f);
+    }
 }

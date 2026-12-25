@@ -12,6 +12,7 @@ using Silk.NET.OpenGL;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
@@ -42,6 +43,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -108,6 +110,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private ForgeStation? _forge;
     private RiftAutomation? _riftAutomation;
     private Task? _pendingLogoutTask;
+    private float _pendingLogoutSeconds;
 
     private Vector2 _mouseScreenPosition;
     private Vector2 _mouseWorldPosition;
@@ -280,6 +283,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (_pendingLogoutTask is not null)
         {
+            _pendingLogoutSeconds += (float)dt;
             this.PollPendingLogout(context);
             return;
         }
@@ -511,7 +515,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
 
-        if (_pendingLogoutTask is not null || _cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
+        if (_pendingLogoutTask is not null)
+        {
+            this.RenderPendingLogout(context, spriteBatch);
+            return;
+        }
+
+        if (_cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
         {
             return;
         }
@@ -544,9 +554,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
-        if (_hudRenderer.LinkState == SessionLinkState.SignedOut && !_signedOutMenuOpened)
+        if (_hudRenderer.LinkState is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_signedOutMenuOpened)
         {
-            // The server refused the reconnect sign-in: the session cannot recover, so offer Back to Title Screen at once.
+            // The session cannot recover (refused sign-in, or the hero was entered elsewhere): offer Back to Title Screen.
             _signedOutMenuOpened = true;
             _hudRenderer.OpenSettings(SettingsPage.Menu);
         }
@@ -622,6 +632,25 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         base.Dispose(disposing);
+    }
+
+    /// <summary>Gets whether the screen says the local world is being saved: leaving it has taken over a second.</summary>
+    internal bool IsShowingSavingNotice => _pendingLogoutTask is not null && _flow.IsSingleplayer && _pendingLogoutSeconds > 1f;
+
+    private void RenderPendingLogout(SceneContext context, SpriteBatch spriteBatch)
+    {
+        if (!this.IsShowingSavingNotice || _hudRenderer is null)
+        {
+            return;
+        }
+
+        context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
+        context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth, context.WindowHeight));
+        RectangleF screen = new(0f, 0f, context.WindowWidth, context.WindowHeight);
+        NineSliceUiSkin.DrawCenteredText(
+            spriteBatch, _hudRenderer.Font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
+        spriteBatch.End();
     }
 
     private void PollPendingLogout(SceneContext context)

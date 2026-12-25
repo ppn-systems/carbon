@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -56,7 +57,7 @@ internal sealed class CottagePainter : IScenePainting
         canvas.Fill(left - 1, ground - 5, width + 2, 6, s_stoneDark);
         for (int x = left; x < left + width - 2;)
         {
-            int w = SceneHash.Range(x - left, 91, 4, 8);
+            int w = CellHash.Range(x - left, 91, 4, 8);
             w = Math.Min(w, left + width - x);
             canvas.Fill(x, ground - 4, w - 1, 4, s_stone);
             canvas.Fill(x, ground - 4, w - 1, 1, s_stoneLit);

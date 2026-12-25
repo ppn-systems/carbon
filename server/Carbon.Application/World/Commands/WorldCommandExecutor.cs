@@ -3,6 +3,7 @@
 using Carbon.Contracts.Maps;
 using System;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Acts;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
@@ -17,12 +18,14 @@ namespace Carbon.Application.World.Commands;
 internal sealed class WorldCommandExecutor
 {
     private readonly IWorldCommandTarget _handlers;
+    private readonly PlayerActs _acts;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCommandExecutor"/> class.</summary>
-    public WorldCommandExecutor(IWorldCommandTarget handlers)
+    public WorldCommandExecutor(IWorldCommandTarget handlers, PlayerActs acts)
     {
         _handlers = handlers ?? throw new ArgumentNullException(nameof(handlers));
+        _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _execute = this.Execute;
     }
 
@@ -43,7 +46,20 @@ internal sealed class WorldCommandExecutor
         ((LeavesCharacter(command.Kind) || command.Kind is WorldCommandKind.SocketItem or WorldCommandKind.QuestTurnIn) && _handlers.IsBagLocked(command.ConnectionId)) ||
         (command.Kind is WorldCommandKind.HarvestProp or WorldCommandKind.CharacterRespec && _handlers.IsDueling(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
-            : this.Run(command);
+            : this.RunAndShow(command);
+
+    // The hand is read first: the last seed or stone leaves it as the command succeeds.
+    private WorldMutationOutcome RunAndShow(WorldCommand command)
+    {
+        ushort held = _acts.HeldItem(command.ConnectionId);
+        WorldMutationOutcome outcome = this.Run(command);
+        if (outcome.Status == OpStatus.Ok)
+        {
+            _acts.TellCommand(in command, held);
+        }
+
+        return outcome;
+    }
 
     /// <summary>Commands that change the bag, refused while the player's bag is frozen by an open trade (ADR-059).</summary>
     private static bool IsBagCommand(WorldCommandKind kind) => kind is

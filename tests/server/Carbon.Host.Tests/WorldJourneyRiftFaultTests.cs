@@ -46,9 +46,9 @@ public sealed class WorldJourneyRiftFaultTests
         Hero[] party = f.Party("Ash", "Birch", "Cedar");
 
         (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
-        time.Reading = () => // Ash has arrived; Birch is entering.
+        time.Reading = () => // Ash has arrived; Birch has left Skyhaven and is entering.
         {
-            if (f.WorldOf(party[0]).WorldId == "rift")
+            if (f.WorldOf(party[0]).WorldId == "rift" && !f.Town.TryGetSessionByConnection(party[1].Connection, out _))
             {
                 time.Reading = null;
                 throw new InvalidOperationException("the world cannot take anyone");

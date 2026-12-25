@@ -4,6 +4,7 @@
 - **Date**: 2026-12-13
 - **Branch**: `feature/codex-bestiary-wardrobe`
 - **Update 2026-12-25**: `SqliteCodexStore` and `PostgresCodexStore` are one class, `SqlCodexStore`, on both databases.
+- **Update 2026-12-25**: `InMemoryCodexStore` is test code, in `tests/shared/Persistence`.
 
 ## Context
 Carbon already features 45 monster archetypes across 16 biomes (including the procedural subterranean Cavern biome), status-effect procs, crafting/cooking/alchemy progression, and equipped armor visuals. Players needed a unified in-game encyclopedia to track discovered monsters, explored biomes, and crafted/eaten items, while keeping equipped combat armor visually honest (Minecraft-style: no hiding or overriding equipped armor visuals and no vanity titles).

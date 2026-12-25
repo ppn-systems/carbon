@@ -11,7 +11,6 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
 using FluentAssertions;

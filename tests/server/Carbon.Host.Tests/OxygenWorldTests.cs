@@ -208,7 +208,7 @@ public sealed class OxygenWorldTests
         world.TryGetOxygen(1UL, out float before, out _);
         _ = world.LeaveWorld(1UL);
 
-        _ = world.TryEnterWorld(3UL, diver);
+        world.TryEnterWorld(3UL, world.Newest(diver)).Status.Should().Be(OpStatus.Ok);
         Step(world, 1);
 
         before.Should().BeLessThan(world.WaterRules.MaxOxygenSeconds);

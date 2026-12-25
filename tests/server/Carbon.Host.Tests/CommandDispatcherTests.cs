@@ -15,7 +15,6 @@ using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;

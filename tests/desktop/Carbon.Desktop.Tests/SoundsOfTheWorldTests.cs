@@ -182,7 +182,7 @@ public sealed class SoundsOfTheWorldTests
         this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SwordSlash });
 
         // The engine's clock has not moved: a shared id would still be cooling down.
-        _sound.Audio.Play(WorldSoundCues.ActionCue(ActionAnimationKind.SwordSlash, ConsumedSound.Silent)!);
+        _sound.Audio.Play(WorldSoundCues.ActionCue(ActionAnimationKind.SwordSlash, ConsumedSound.Silent, onTile: false)!);
 
         _sound.Count("swing_sword").Should().Be(2);
     }
