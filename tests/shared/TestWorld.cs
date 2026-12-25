@@ -17,6 +17,9 @@ using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
 using Carbon.Progression.Quests;
+using Carbon.Progression.Races;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
 using Carbon.Progression.Skills;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -64,9 +67,12 @@ internal static class TestWorld
             Progression = ProgressionConfig.LoadShippedDefaults(),
             TraderStock = new InMemoryTraderStockStore(),
             Entropy = GameplayEntropy.CreateEphemeral(TickRate),
-            StatusEffects = StatusEffectCatalog.LoadShippedDefaults(),
+            StatusEffects = StatusEffectLoader.ShippedDefaults(),
             Stamina = StaminaConfig.LoadShippedDefaults(),
             PropRegrowth = PropRegrowthRules.LoadEmbedded(),
+            PropHarvest = PropHarvestTable.LoadEmbedded(),
+            Races = RaceCatalog.LoadShippedDefaults(),
+            Water = WaterRules.Default,
             Skills = SkillBookCatalog.Embedded,
             Npcs = NpcCatalog.Embedded,
             Quests = QuestCatalog.Embedded,

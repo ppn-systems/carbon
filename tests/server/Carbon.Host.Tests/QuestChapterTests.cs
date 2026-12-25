@@ -16,7 +16,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Chapters 6 to 10 of the quest chain (ADR-121): skipping, the saved id, the chain's shape and its rewards.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class QuestChapterTests
 {
     private const ulong Conn = QuestWorldFixture.Conn;

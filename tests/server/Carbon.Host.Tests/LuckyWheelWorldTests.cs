@@ -34,7 +34,6 @@ namespace Carbon.Host.Tests;
 /// <c>1x</c> &amp; <c>10x</c> ticket spins, pre-roll bag capacity guarantee, P2P trade bag freeze refusal,
 /// range checks, and Creative Mode free spins.
 /// </summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class LuckyWheelWorldTests
 {
     private const ulong HeroConn = 91UL;
@@ -139,11 +138,11 @@ public sealed class LuckyWheelWorldTests
     }
 
     [Fact]
-    public void TrySpinLuckyWheel_InsufficientTickets_RefusesAndSpendsNothing()
+    public async Task TrySpinLuckyWheel_InsufficientTickets_RefusesAndSpendsNothing()
     {
         SkyhavenWheelFixture f = new(initialTickets: 3);
 
-        LuckyWheelSpinReceipt refused = f.World.LuckyWheel.TrySpinLuckyWheel(HeroConn, f.FortuneTellerNetworkId, spinCount: 10);
+        LuckyWheelSpinReceipt refused = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
         refused.Status.Should().Be(OpStatus.Conflict);
         refused.Error.Should().Be(LuckyWheelError.InsufficientTickets);
         refused.WedgeIndices.IsEmpty.Should().BeTrue();
@@ -151,18 +150,18 @@ public sealed class LuckyWheelWorldTests
     }
 
     [Fact]
-    public void TrySpinLuckyWheel_BagCapacityPreCheck_RefusesWhenFull_AndSucceedsWhenTicketStackFreesNeededSlot()
+    public async Task TrySpinLuckyWheel_BagCapacityPreCheck_RefusesWhenFull_AndSucceedsWhenTicketStackFreesNeededSlot()
     {
         // Fill 26 slots with wood_log + 1 slot with 10 tickets = 27 occupied, 9 empty out of 36.
         // Removing all 10 tickets frees that 1 ticket slot -> 9 + 1 = 10 empty slots -> 10x spin fits!
         SkyhavenWheelFixture exactFit = new(initialTickets: 10, occupiedWoodSlots: 26);
-        LuckyWheelSpinReceipt ok = exactFit.World.LuckyWheel.TrySpinLuckyWheel(exactFit.HeroConnectionId, exactFit.FortuneTellerNetworkId, spinCount: 10);
+        LuckyWheelSpinReceipt ok = await SpinAsync(exactFit.World, exactFit.HeroConnectionId, exactFit.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
         ok.IsOk.Should().BeTrue("consuming the entire 10-ticket stack frees the 10th bag slot before rolling");
         exactFit.HeroTicketCount().Should().Be(0);
 
         // With 11 tickets in that slot, removing 10 leaves 1 ticket -> only 9 empty slots < 10 needed: refused before rolling!
         SkyhavenWheelFixture oneShort = new(initialTickets: 11, occupiedWoodSlots: 26);
-        LuckyWheelSpinReceipt full = oneShort.World.LuckyWheel.TrySpinLuckyWheel(oneShort.HeroConnectionId, oneShort.FortuneTellerNetworkId, spinCount: 10);
+        LuckyWheelSpinReceipt full = await SpinAsync(oneShort.World, oneShort.HeroConnectionId, oneShort.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
         full.Status.Should().Be(OpStatus.InventoryFull);
         full.Error.Should().Be(LuckyWheelError.InventoryFull);
         oneShort.HeroTicketCount().Should().Be(11, "refusal before rolling never consumes tickets");
@@ -189,20 +188,28 @@ public sealed class LuckyWheelWorldTests
     }
 
     [Fact]
-    public void TrySpinLuckyWheel_OutOfRangeOrCreativeMode_EnforcesDistanceAndFreeCreativeSpins()
+    public async Task TrySpinLuckyWheel_OutOfRangeOrCreativeMode_EnforcesDistanceAndFreeCreativeSpins()
     {
         // Spawn hero at tile (0, 12) -> 224 px from Fortune Teller at (0, 5): inside AoI (768 px) so client knows the NPC, but > 175 px reach.
         SkyhavenWheelFixture far = new(initialTickets: 5, spawnTileX: 0, spawnTileY: 12);
         far.FortuneTellerNetworkId.Should().NotBe(0UL);
-        LuckyWheelSpinReceipt outOfRange = far.World.LuckyWheel.TrySpinLuckyWheel(HeroConn, far.FortuneTellerNetworkId, spinCount: 1);
+        LuckyWheelSpinReceipt outOfRange = await SpinAsync(far.World, HeroConn, far.FortuneTellerNetworkId, spinCount: 1).ConfigureAwait(true);
         outOfRange.Status.Should().Be(OpStatus.OutOfRange);
         outOfRange.Error.Should().Be(LuckyWheelError.OutOfRange);
 
         // Creative Mode near Fortune Teller spins 10x with 0 tickets.
         SkyhavenWheelFixture creative = new(initialTickets: 0, creative: true);
-        LuckyWheelSpinReceipt freeSpin = creative.World.LuckyWheel.TrySpinLuckyWheel(HeroConn, creative.FortuneTellerNetworkId, spinCount: 10);
+        LuckyWheelSpinReceipt freeSpin = await SpinAsync(creative.World, HeroConn, creative.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
         freeSpin.IsOk.Should().BeTrue();
         freeSpin.SpinCount.Should().Be(10);
+    }
+
+    // A spin runs on the tick, like every request of a player (ADR-017).
+    private static async Task<LuckyWheelSpinReceipt> SpinAsync(AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount)
+    {
+        ValueTask<LuckyWheelSpinReceipt> spin = world.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
+        world.StepFixedTick();
+        return await spin.ConfigureAwait(true);
     }
 
     private sealed class SkyhavenWheelFixture

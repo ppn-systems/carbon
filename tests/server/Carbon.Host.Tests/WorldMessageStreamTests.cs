@@ -52,6 +52,7 @@ namespace Carbon.Host.Tests;
 /// the life of the server. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
 /// this test on both.
 /// </summary>
+// Runs alone: the treasure site search runs on the thread pool, and beside other tests it can land after its ready tick.
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
@@ -461,8 +462,10 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note($"spin {receipt.Status}", receipt);
             }
 
-            this.Sink.Note("spin direct", town.LuckyWheel.TrySpinLuckyWheel(Hero, teller, 1));
-            Step(2);
+            ValueTask<LuckyWheelSpinReceipt> last = town.SubmitLuckyWheelSpinAsync(Hero, teller, 1);
+            Step(1);
+            this.Sink.Note("spin direct", await last.ConfigureAwait(true));
+            Step(1);
 
             // Seasons: the calendar's event, the keeper's exchange, the switch and a firework.
             Step(31);

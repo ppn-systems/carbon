@@ -71,7 +71,7 @@ public sealed class StatusEffectRecordedRunTests
     public void SavedText_OfEveryEffectKind_ComesBackByteForByte()
     {
         List<string> texts = [];
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog catalog = StatusEffectLoader.ShippedDefaults();
         foreach (StatusEffectDefinition definition in Enumerable.Range(1, 30).Select(id => catalog.TryGet((uint)id, out StatusEffectDefinition d) ? d : null!))
         {
             if (definition.Derived != StatusDerivation.None)
@@ -139,7 +139,7 @@ public sealed class StatusEffectRecordedRunTests
         foreach (ActiveStatusEffect effect in rig.Buffer.ActiveEffects)
         {
             _ = rig.Service.Catalog.TryGet(effect.EffectId, out StatusEffectDefinition definition);
-            _ = text.Append(CultureInfo.InvariantCulture, $"[{definition.Key} L{effect.Level} x{effect.Stacks} {effect.RemainingTicks}]");
+            _ = text.Append(CultureInfo.InvariantCulture, $"[{definition.Key} L{effect.Values.Level} x{effect.Stacks} {effect.Time.RemainingTicks}]");
         }
 
         return text.ToString();

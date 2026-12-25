@@ -108,6 +108,9 @@ internal sealed class RecordingWorldSession : IWorldSession
     /// <summary>Gets or sets the world the interact key scans for doors and anvils (null: unsupported).</summary>
     public ChunkWorld2D? World { get; set; }
 
+    /// <summary>Gets how many strikes the world was asked for (opt-in with <see cref="World"/>).</summary>
+    public int Strikes { get; private set; }
+
     /// <summary>Gets or sets the local player's position in world pixels.</summary>
     public Vector2 PlayerPosition { get; set; }
 
@@ -207,7 +210,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public float AttackSwingTimer => Unused<float>();
     public Vector2 LocalFacingDirection => Unused<Vector2>();
     public float LocalHitFlashTimer => Unused<float>();
-    public ActionState CurrentAction => Unused<ActionState>();
+    public ActionState CurrentAction => this.World is null ? Unused<ActionState>() : default;
     public ulong WorldSeed => Unused<ulong>();
     public ulong LockedTargetNetworkId => Unused<ulong>();
     public float ForgeFeedbackTimer => Unused<float>();
@@ -239,7 +242,18 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false) => Unused<bool>();
     public void SelectHotbarSlot(byte slotIndex) => Unused<bool>();
-    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) => throw NotUsed();
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
+    {
+        invalidatedChunk = default;
+        if (this.World is null)
+        {
+            throw NotUsed();
+        }
+
+        // Counted, not recorded: a command string would be an allocation of the double's own.
+        this.Strikes++;
+        return true;
+    }
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
     public IRepairSession Repair => Unused<IRepairSession>();
 

@@ -50,7 +50,6 @@ live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=15 power=34
 == turn in too early: Conflict
 live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
 == kill
-SendPlayerStatsSync
 SendInventorySlotChanged 9100 0 189 1 69.7 0 0 0 0 0
 SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=1;Hidden=False;QuestId="first_hunt";}
 SendPlayerStatsSync
@@ -110,7 +109,6 @@ SendCodexProgress 9100 ItemDiscovered 160 1 []
 saved done=3 id=first_fire accepted=False progress=0 hidden=False gold=43 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x10 5:100x1 6:160x2
 live done=3 id=first_fire accepted=False progress=0 hidden=False gold=43 power=4005 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x10 5:100x1 6:160x2
 == build before the quest
-SendPlayerStatsSync
 SendInventorySlotChanged 9100 7 0 0 0 0 0 0 0 0
 SendPlayerStatsSync
 SendInventorySlotChanged 9100 4 140 11 0 0 0 0 0 0

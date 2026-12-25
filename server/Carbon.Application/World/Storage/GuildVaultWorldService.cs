@@ -60,7 +60,7 @@ internal sealed class GuildVaultWorldService
         Func<ulong, bool> isBagLocked,
         IWorldClock clock)
     {
-        _hasChest = string.Equals(worldId, GuildVaultSite.WorldId, StringComparison.OrdinalIgnoreCase);
+        _hasChest = HasChest(worldId);
         _players = players;
         _simulation = simulation;
         _chunkWorld = chunkWorld;
@@ -77,8 +77,10 @@ internal sealed class GuildVaultWorldService
     /// <summary>Gets the tile of the guild chest in Skyhaven.</summary>
     public static (int X, int Y) ChestTile => s_tile.Value;
 
-    /// <summary>Gets whether the tile is this world's guild chest (it is not an ordinary storage chest).</summary>
-    public bool IsGuildChest(int tileX, int tileY) => _hasChest && (tileX, tileY) == ChestTile;
+    /// <summary>Gets whether the tile holds the guild vault chest in the world <paramref name="worldId"/>.</summary>
+    public static bool IsGuildChest(string worldId, int tileX, int tileY) => HasChest(worldId) && (tileX, tileY) == ChestTile;
+
+    private static bool HasChest(string worldId) => string.Equals(worldId, GuildVaultSite.WorldId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Gets whether a vault operation of this player is waiting for its commit. Call under the world lock.</summary>
     public bool IsBusy(ulong connectionId) =>
