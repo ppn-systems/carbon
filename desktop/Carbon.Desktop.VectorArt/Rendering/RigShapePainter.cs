@@ -275,9 +275,9 @@ internal static class RigShapePainter
         }
     }
 
-    // An ellipse of lines: rx and ry, turned with the shape and its bone.
     private static Vector2 Turn(float x, float y, float cos, float sin) => new((x * cos) - (y * sin), (x * sin) + (y * cos));
 
+    // An ellipse: rx and ry, turned with the shape and its bone.
     private static void DrawRing(
         GeometryBatch batch,
         in CompiledVectorShape s,
