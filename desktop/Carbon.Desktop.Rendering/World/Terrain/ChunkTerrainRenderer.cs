@@ -40,24 +40,17 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     private readonly Dictionary<long, ChunkMesh2D> _meshCache = new();
     private readonly List<long> _evictionBuffer = new();
     private readonly Dictionary<long, WaterfallEdge[]> _waterfalls = new();
-    private readonly Dictionary<long, RippleSpot[]> _ripples = new();
+    private readonly Dictionary<long, ShoreSpot[]> _shoreSpots = new();
 
-    /// <summary>A point on open water where an animated ripple glint plays, or a stretch of coast its foam breaks on.</summary>
+    /// <summary>A stretch of coast its foam breaks on.</summary>
     /// <param name="Centre">Tile centre in world pixels.</param>
-    /// <param name="Seed">Stable per-tile seed.</param>
-    /// <param name="IsDeep">Deep ocean (dim, blue glints).</param>
-    public readonly record struct RippleSpot(Vector2 Centre, int Seed, bool IsDeep)
-    {
-        /// <summary>Gets the stretch of coast, when the spot is a shore.</summary>
-        internal ShoreFoamSpot Shore { get; init; }
+    /// <param name="Seed">Stable per-spot seed.</param>
+    /// <param name="Shore">The stretch of coast.</param>
+    internal readonly record struct ShoreSpot(Vector2 Centre, int Seed, ShoreFoamSpot Shore);
 
-        /// <summary>Gets whether this spot is a shoreline (lapping foam instead of glints).</summary>
-        public bool IsShore => this.Shore.Foam != ShoreFoam.None;
-    }
-
-    /// <summary>Gets the ripple spots of a chunk (empty until the chunk has been rendered once).</summary>
-    public ReadOnlySpan<RippleSpot> GetRipples(long chunkKey) =>
-        _ripples.TryGetValue(chunkKey, out RippleSpot[]? spots) ? spots : [];
+    /// <summary>Gets the shore spots of a chunk (empty until the chunk has been rendered once).</summary>
+    internal ReadOnlySpan<ShoreSpot> GetShoreSpots(long chunkKey) =>
+        _shoreSpots.TryGetValue(chunkKey, out ShoreSpot[]? spots) ? spots : [];
 
     /// <summary>The lip of a waterfall: the curtain hangs CliffFaceHeight pixels below the edge A-B.</summary>
     public readonly record struct WaterfallEdge(Vector2 A, Vector2 B, int Seed);
@@ -190,7 +183,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
 
             _meshCache[key] = mesh;
             _waterfalls[key] = [.. _baker.Waterfalls];
-            _ripples[key] = [.. _baker.Ripples];
+            _shoreSpots[key] = [.. _baker.ShoreSpots];
         }
 
         mesh.Draw();
@@ -233,7 +226,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         {
             long key = _evictionBuffer[i];
             _ = _waterfalls.Remove(key);
-            _ = _ripples.Remove(key);
+            _ = _shoreSpots.Remove(key);
             if (_meshCache.Remove(key, out ChunkMesh2D? mesh))
             {
                 mesh.Dispose();
@@ -265,7 +258,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     {
         long key = Chunk2D.PackKey(chunkX, chunkY);
         _ = _waterfalls.Remove(key);
-        _ = _ripples.Remove(key);
+        _ = _shoreSpots.Remove(key);
         if (_meshCache.Remove(key, out ChunkMesh2D? mesh))
         {
             mesh.Dispose();
@@ -284,7 +277,7 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
 
         _meshCache.Clear();
         _waterfalls.Clear();
-        _ripples.Clear();
+        _shoreSpots.Clear();
     }
 
     private ChunkMesh2D BuildChunkMesh(Chunk2D chunk, ChunkWorld2D world)
