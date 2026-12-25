@@ -65,7 +65,7 @@ public sealed class AchievementWorldTests
     public async Task Bounty_CountsWhenTheRewardIsClaimed()
     {
         AchievementProbe achievements = new();
-        BountyService bounties = new(TestGameplayEntropy.Create(7UL), new InMemoryBountyStore());
+        BountyService bounties = new(TestGameplayEntropy.Create(7UL), TestGameplayEntropy.Key(7UL), new InMemoryBountyStore());
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements, bounties);
         int tx = (int)MathF.Floor(hero.PositionX / 32f) + 1;
         int ty = (int)MathF.Floor(hero.PositionY / 32f);
@@ -77,7 +77,7 @@ public sealed class AchievementWorldTests
         for (int i = 0; i < accepted.Entries[0].RequiredCount; i++)
         {
             world.Players.TryGetByConnection(Conn, out PlayerState? hunter).Should().BeTrue();
-            ((WorldBountyCoordinator)world.Bounties).OnMonsterKilledLocked(hunter!, accepted.Entries[0].TargetId, accepted.DayNumber);
+            ((WorldBountyCoordinator)world.Bounties).OnMonsterKilledLocked(hunter!, accepted.Entries[0].TargetId);
         }
 
         (await BountyRequests.AnswerAsync(world, world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Claim, 0, tx, ty))).Status.Should().Be(OpStatus.Ok);

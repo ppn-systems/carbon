@@ -60,6 +60,8 @@ internal static class WorldProbe
 
     public static VillagerSpawner Villagers(AuthoritativeWorld world) => Field<VillagerSpawner>(world, "_villagerSpawner");
 
+    public static WorldTickClock Clock(AuthoritativeWorld world) => Field<WorldTickClock>(world, "_clock");
+
     public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Field<WorldEnvironmentState>(world, "_environment");
 
     public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");

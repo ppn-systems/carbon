@@ -15,9 +15,11 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlBountyStore : IBountyStore
 {
     private const string LoadSql = """
-        SELECT slot_index, state, progress
+        SELECT day_number, slot_index, state, progress
         FROM character_bounties
-        WHERE character_id = @charId AND day_number = @day
+        WHERE character_id = @charId AND day_number = COALESCE(
+            (SELECT MAX(day_number) FROM character_bounties WHERE character_id = @charId AND state IN (@held1, @held2)),
+            @day)
         ORDER BY slot_index;
         """;
 
@@ -33,7 +35,11 @@ public sealed class SqlBountyStore : IBountyStore
 
     private const string DeleteBeforeSql = """
         DELETE FROM character_bounties
-        WHERE day_number < @minDay;
+        WHERE day_number < @minDay AND NOT EXISTS (
+            SELECT 1 FROM character_bounties AS held
+            WHERE held.character_id = character_bounties.character_id
+                AND held.day_number = character_bounties.day_number
+                AND held.state IN (@held1, @held2));
         """;
 
     private readonly SqlDatabase _database;
@@ -43,23 +49,31 @@ public sealed class SqlBountyStore : IBountyStore
     public SqlBountyStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(
+    public async Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(
         Guid characterId,
-        int dayNumber,
+        int today,
         CancellationToken ct = default)
     {
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@charId", _database.IdValue(characterId)), ("@day", dayNumber));
+        DbCommand cmd = SqlStatements.Command(
+            conn,
+            null,
+            LoadSql,
+            ("@charId", _database.IdValue(characterId)),
+            ("@day", today),
+            ("@held1", (short)BountyProgressRecord.HoldingStates[0]),
+            ("@held2", (short)BountyProgressRecord.HoldingStates[1]));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         List<BountyProgressRecord> rows = [];
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            byte slotIndex = (byte)reader.GetInt16(0);
-            BountySlotState state = (BountySlotState)reader.GetInt16(1);
-            ushort progress = (ushort)Math.Clamp(reader.GetInt32(2), 0, ushort.MaxValue);
+            int dayNumber = reader.GetInt32(0);
+            byte slotIndex = (byte)reader.GetInt16(1);
+            BountySlotState state = (BountySlotState)reader.GetInt16(2);
+            ushort progress = (ushort)Math.Clamp(reader.GetInt32(3), 0, ushort.MaxValue);
             rows.Add(new BountyProgressRecord(characterId, dayNumber, slotIndex, state, progress));
         }
 
@@ -83,5 +97,10 @@ public sealed class SqlBountyStore : IBountyStore
 
     /// <inheritdoc/>
     public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default) =>
-        _database.ExecuteAsync(DeleteBeforeSql, ct, ("@minDay", minDayNumber));
+        _database.ExecuteAsync(
+            DeleteBeforeSql,
+            ct,
+            ("@minDay", minDayNumber),
+            ("@held1", (short)BountyProgressRecord.HoldingStates[0]),
+            ("@held2", (short)BountyProgressRecord.HoldingStates[1]));
 }
