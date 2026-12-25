@@ -21,7 +21,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
@@ -197,14 +196,12 @@ public sealed class MonsterFightWorldTests
         {
             for (int y = -3; y <= 3; y++)
             {
-                this.World.Chunks.Buildings.TryPlaceStructure(_tileX + column, _tileY + y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _)
-                    .Should().Be(PlacementValidationOutcome.Success);
+                this.World.Chunks.Buildings.ForcePlaceStructure(_tileX + column, _tileY + y, StructureKind.StoneWall);
             }
         }
 
         public void BuildTile(int column) =>
-            this.World.Chunks.Buildings.TryPlaceStructure(_tileX + column, _tileY, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _)
-                .Should().Be(PlacementValidationOutcome.Success);
+            this.World.Chunks.Buildings.ForcePlaceStructure(_tileX + column, _tileY, StructureKind.StoneWall);
 
         public void Flood(int fromColumn, int toColumn, WaterDepthTier tier)
         {

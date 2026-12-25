@@ -116,6 +116,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.SeasonRunning => GameText.Format("chat.notice.season_running", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.SeasonEnded => GameText.Format("chat.notice.season_ended", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
+            SystemNoticeKind.PlayerReported => GameText.Format(
+                "chat.notice.player_reported", new TextArg("reporter", a0), new TextArg("player", a1), new TextArg("reason", a2)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
             SystemNoticeKind.FarmPlotLimit => GameText.Format("chat.notice.farm_plot_limit", new TextArg("limit", a0)),
             SystemNoticeKind.SprinklerLimit => GameText.Format("chat.notice.sprinkler_limit", new TextArg("limit", a0)),
@@ -180,6 +182,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildApplicationExists => GameText.Format("chat.notice.guild_application_exists", new TextArg("guild", a0)),
             SystemNoticeKind.GuildApplicationLimitReached => GameText.Format("chat.notice.guild_application_limit_reached", new TextArg("limit", a0)),
             SystemNoticeKind.GuildApplicationNotFound => GameText.Get("chat.notice.guild_application_not_found"),
+            SystemNoticeKind.WalletFull => GameText.Format(
+                a0 == "diamond" ? "chat.notice.wallet_full_diamond" : "chat.notice.wallet_full_gold", new TextArg("amount", a1)),
             SystemNoticeKind.BountyAccepted => GameText.Get("chat.notice.bounty_accepted"),
             SystemNoticeKind.BountyReadyToClaim => GameText.Get("chat.notice.bounty_ready"),
             SystemNoticeKind.BountyClaimed => a0 switch

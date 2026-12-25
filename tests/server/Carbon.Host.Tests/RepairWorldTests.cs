@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
@@ -25,13 +26,13 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Host.Tests;
 
@@ -197,7 +198,7 @@ public sealed class RepairWorldTests
         public StationHarness()
         {
             WorldSimulation simulation = new();
-            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, (_, _) => { });
+            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, _ => { });
             this.Inventory = new InventoryService(
                 simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => 50UL,
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });
@@ -210,7 +211,7 @@ public sealed class RepairWorldTests
 
         public Items.Repair.RepairTable Table => this.Rules.Repair;
 
-        public BuildingGrid Grid { get; } = new();
+        public BuildingGrid Grid { get; } = new(TestStructures.Shipped);
 
         public InventoryService Inventory { get; }
 

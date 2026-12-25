@@ -39,7 +39,7 @@ public sealed class VillageMaterializer
 
     /// <summary>Initializes a new instance of the <see cref="VillageMaterializer"/> class.</summary>
     /// <param name="world">The world to build in.</param>
-    /// <param name="villages">Village templates (normally <see cref="VillageBuildingCatalog.Default"/>).</param>
+    /// <param name="villages">Village templates.</param>
     /// <param name="structures">Structure definitions.</param>
     public VillageMaterializer(ChunkWorld2D world, VillageBuildingCatalog villages, StructureCatalog structures)
     {
@@ -120,7 +120,7 @@ public sealed class VillageMaterializer
             {
                 foreach (VillagePlacement p in _scratch)
                 {
-                    bool furniture = p.FloorBeneath != StructureKind.None || IsFurnitureType(p.Type);
+                    bool furniture = p.FloorBeneath != StructureKind.None || this.IsFurnitureType(p.Type);
                     if (pass == 0 == furniture)
                     {
                         continue;
@@ -156,8 +156,9 @@ public sealed class VillageMaterializer
         return placed;
     }
 
-    private static bool IsFurnitureType(StructureKind type) =>
-        BuildingGrid.CreateBlueprint(type).Category is StructureCategory.Furniture or StructureCategory.Station;
+    private bool IsFurnitureType(StructureKind type) =>
+        _structures.TryGet(type, out StructureDefinition definition) &&
+        definition.CreateTile().Category is StructureCategory.Furniture or StructureCategory.Station;
 
     private bool TryPlace(in VillagePlacement p)
     {

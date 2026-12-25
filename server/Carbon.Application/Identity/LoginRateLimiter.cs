@@ -13,7 +13,7 @@ namespace Carbon.Application.Identity;
 /// fixed windows, and refuses a key once it reaches its limit until the window expires. Thread-safe; bounded by pruning
 /// expired entries, then any.
 /// </summary>
-internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
+public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
 {
     /// <summary>
     /// Failed logins allowed per account from one address within <see cref="LoginFailureWindow"/> before that address
@@ -33,6 +33,12 @@ internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registra
     /// </summary>
     public const int MaxFailedLoginsPerAddressWindow = 20;
 
+    /// <summary>
+    /// Password changes and sign-outs of other devices one account may try within <see cref="PasswordTryWindow"/>, right
+    /// or wrong (ADR-127 D3).
+    /// </summary>
+    public const int MaxPasswordTriesPerWindow = 5;
+
     /// <summary>Upper bound on tracked client addresses; expired entries are pruned when it is exceeded.</summary>
     public const int MaxTrackedAddresses = 50_000;
 
@@ -42,12 +48,16 @@ internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registra
     /// <summary>Window over which failed logins are counted; a locked account unlocks when it expires.</summary>
     public static readonly TimeSpan LoginFailureWindow = TimeSpan.FromMinutes(5);
 
+    /// <summary>Window over which password tries are counted, from the first of them.</summary>
+    public static readonly TimeSpan PasswordTryWindow = TimeSpan.FromMinutes(15);
+
     /// <summary>Window over which registrations are counted.</summary>
     public static readonly TimeSpan RegistrationWindow = TimeSpan.FromMinutes(10);
 
     private readonly ConcurrentDictionary<Guid, Tally> _loginFailures = new();
     private readonly ConcurrentDictionary<(Guid Account, string Address), Tally> _pairFailures = new();
     private readonly ConcurrentDictionary<string, Tally> _addressFailures = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<Guid, Tally> _passwordTries = new();
     private readonly ConcurrentDictionary<string, Tally> _registrations = new(StringComparer.Ordinal);
     private readonly Lock _pruneGate = new();
 
@@ -90,6 +100,10 @@ internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registra
     /// stays, so signing in does not give other addresses a fresh set of guesses.
     /// </summary>
     public void ClearAccount(Guid accountId, string? address) => _ = _pairFailures.TryRemove((accountId, address ?? string.Empty), out _);
+
+    /// <summary>Spends one password try of the account; <see langword="false"/> when its window has none left.</summary>
+    public bool TrySpendPasswordTry(Guid accountId, DateTimeOffset now) =>
+        this.Count(_passwordTries, accountId, MaxTrackedAccounts, PasswordTryWindow, now) <= MaxPasswordTriesPerWindow;
 
     /// <summary>
     /// Spends one registration of <paramref name="address"/> (unlimited when it is unknown or the limit is 0). Counting

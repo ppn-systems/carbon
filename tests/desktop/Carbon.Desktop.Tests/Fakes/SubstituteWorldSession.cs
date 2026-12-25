@@ -34,6 +34,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => this.Season;
 
+    /// <summary>Gets or sets the world the hero is in: the member has a default body, so the substitute cannot serve it.</summary>
+    public string WorldId { get; set; } = "skyhaven";
+
+    string global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldId => this.WorldId;
+
     /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
     public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
 
@@ -72,6 +77,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthenticationOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginWithTokenAsync(global::System.String host, global::System.UInt16 tcpPort, global::Nalix.Abstractions.Primitives.Bytes32 token, global::System.Threading.CancellationToken ct) => this.Inner.LoginWithTokenAsync(host, tcpPort, token, ct);
 
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.RememberTokenGrant?> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.RequestRememberTokenAsync(global::System.Threading.CancellationToken ct) => this.Inner.RequestRememberTokenAsync(ct);
+
+    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.PasswordChangeOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.ChangePasswordAsync(global::System.String currentPassword, global::System.String newPassword, global::System.String? rememberedUsername, global::System.Threading.CancellationToken ct) => this.Inner.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
 
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.RevokeRememberTokenAsync(global::System.String host, global::System.UInt16 tcpPort, global::Nalix.Abstractions.Primitives.Bytes32 token, global::System.Threading.CancellationToken ct) => this.Inner.RevokeRememberTokenAsync(host, tcpPort, token, ct);
 

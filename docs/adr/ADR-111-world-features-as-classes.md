@@ -15,6 +15,7 @@
 - **D1 — Một tính năng, một class.** Trạng thái và luật chạy của một tính năng nằm trong class riêng ở `server/Carbon.Application/World/<Tính năng>/`. Class đó là nơi duy nhất ghi trạng thái ấy.
 - **D2 — Phần còn lại của `AuthoritativeWorld`.** Khóa, thứ tự các bước trong tick, vào và ra thế giới, và các cổng `IWorld*` chuyển lời gọi tới class phụ trách.
 - **D3 — Phụ thuộc.** Constructor nhận đúng những dịch vụ cần dùng, hoặc một interface hẹp do chính tính năng định nghĩa. Không class nào nhận `AuthoritativeWorld`, `WorldDirectory` hay một interface gom hết mọi thứ. Tính năng này cần tính năng kia thì gọi qua interface hẹp, không đọc trường.
+  - *2026-12-25 (prompt 170):* hành trình giữa các thế giới theo cùng quy tắc: `WorldSessions` giữ kết nối đang ở thế giới nào, `WorldTransfers` chuyển người chơi; tính năng đi qua thế giới khác gọi interface hẹp `IWorldJourneys`.
 - **D4 — Luật miền ở `engine/`.** Phép tính và chuyển trạng thái không cần khóa, mạng, database hay đồng hồ thì nằm trong module miền của `engine/`. `Carbon.Application` điều phối. Một luật chỉ có một chỗ ở, server và client cùng gọi.
 - **D5 — Khóa và tick.** Hậu tố `Locked` giữ nguyên nghĩa: gọi khi đang giữ khóa thế giới. Tách class không thêm khóa, không đổi thứ tự bước trong tick, không cấp phát trên đường nóng.
 - **D6 — Client.** Mỗi mảng của phiên chơi là một class `<Mảng>Session`; `MultiplayerSession` chỉ giữ kết nối, vòng đời và chuyển lời gọi. HUD và scene theo cùng nguyên tắc D1 và D3.

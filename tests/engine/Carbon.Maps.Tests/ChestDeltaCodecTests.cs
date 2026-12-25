@@ -4,6 +4,7 @@ using System;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

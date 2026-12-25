@@ -9,6 +9,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -64,7 +65,7 @@ public sealed class ConstructionDeltaSyncTests
         ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1, costEntries: 1);
         site.WorkDone.Should().Be(0f);
         delta.SetSite(4, 5, site);
-        delta.SetStructure(10, 10, BuildingGrid.CreateBlueprint(StructureKind.Stove));
+        delta.SetStructure(10, 10, TestStructures.Blueprint(StructureKind.Stove));
         delta.SetStructureRecord(10, 10, new StructureRecord(OwnerId, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
         delta.SetStructureRecord(11, 10, new StructureRecord(OwnerId, 1, 0, StructureRotation.West, StructureKind.None));
 

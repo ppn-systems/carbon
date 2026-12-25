@@ -81,6 +81,12 @@ internal sealed class RememberTokenIssuer
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
+        // The password may have been changed since the token was found, perhaps in a cache (ADR-127 D5).
+        if (!await _tokens.IsStoredAsync(hash, ct).ConfigureAwait(false))
+        {
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
         return account.IsBanned
             ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
             : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
@@ -95,6 +101,9 @@ internal sealed class RememberTokenIssuer
 
         _ = await _tokens.DeleteAsync(HashToken(token), ct).ConfigureAwait(false);
     }
+
+    public async Task RevokeAccountAsync(Guid accountId, CancellationToken ct) =>
+        _ = await _tokens.RevokeAccountAsync(accountId, ct).ConfigureAwait(false);
 
     /// <summary>Keccak-256 of the token: the only form of a remember-me token the server keeps.</summary>
     private static Bytes32 HashToken(Bytes32 token) => Keccak256.HashDataToFixed(token.AsSpan());

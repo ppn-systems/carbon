@@ -16,7 +16,7 @@ public static class BuiltInCommandCatalog
     {
         ArgumentNullException.ThrowIfNull(deps);
 
-        List<ISlashCommand> commands = new(36);
+        List<ISlashCommand> commands = new(37);
         CommandRegistry? registry = null;
         CommandTreeSynchronizer sync = new(
             () => registry?.Ordered ?? commands,
@@ -35,6 +35,11 @@ public static class BuiltInCommandCatalog
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World, deps.World).CreateCommands());
         commands.AddRange(new ModInspectionCommands(deps.ModCatalog).CreateCommands());
+
+        if (deps.ChatEvidence is { } evidence && deps.Notices is { } notices)
+        {
+            commands.AddRange(new ReportCommands(evidence, deps.Roster, deps.RoleTracker, notices, deps.Time, deps.Logger).CreateCommands());
+        }
 
         List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.World, deps.Roster, deps.World.TickRate).CreateCommands();
         registry = new CommandRegistry(commands, extensionCommands);

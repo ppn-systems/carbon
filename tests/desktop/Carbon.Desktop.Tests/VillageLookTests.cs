@@ -64,6 +64,8 @@ public sealed class VillageLookTests : IDisposable
     [InlineData(14, 5, false)]
     [InlineData(40, 5, false)]
     [InlineData(14, 10, true)]
+    [InlineData(19, 19, false)]
+    [InlineData(19, 19, true)]
     public void Draw_VisibleHouse_StaysWithinItsQuadBudget(int wide, int high, bool stone)
     {
         (RoofRenderer roofs, BuildingGrid grid) = House(wide, high, 2, smithy: true, stone ? StructureKind.StoneWall : StructureKind.WoodWall);
@@ -93,7 +95,7 @@ public sealed class VillageLookTests : IDisposable
             }
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
         FieldInfo count = typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -142,14 +144,14 @@ public sealed class VillageLookTests : IDisposable
         {
             for (int cx = -130; cx < 130; cx++)
             {
-                SmartStructureBaker.Slab slab = SmartStructureBaker.SlabAt(cx, cy);
+                PavingBaker.Slab slab = PavingBaker.SlabAt(cx, cy);
                 _ = sizes.Add((slab.Width, slab.Height));
                 cx.Should().BeInRange(slab.X, slab.X + slab.Width - 1);
                 cy.Should().BeInRange(slab.Y, slab.Y + slab.Height - 1);
 
                 // Its own cells agree on it, so the tiles and chunks that share it bake the same colour.
-                SmartStructureBaker.SlabAt(slab.X, slab.Y).Should().Be(slab);
-                SmartStructureBaker.SlabAt(slab.X + slab.Width - 1, slab.Y + slab.Height - 1).Should().Be(slab);
+                PavingBaker.SlabAt(slab.X, slab.Y).Should().Be(slab);
+                PavingBaker.SlabAt(slab.X + slab.Width - 1, slab.Y + slab.Height - 1).Should().Be(slab);
             }
         }
 
@@ -168,7 +170,7 @@ public sealed class VillageLookTests : IDisposable
         s_structures.TryGet(kind, out StructureDefinition definition).Should().BeTrue();
         StructureTile tile = definition.CreateTile();
 
-        SmartStructureBaker.Stands(tile).Should().Be(stands);
+        StructureNeighbours.Stands(tile).Should().Be(stands);
     }
 
     [Fact]
@@ -180,7 +182,7 @@ public sealed class VillageLookTests : IDisposable
             Walls(grid, 10 + (i % 8 * 12), 10 + (i / 8 * 8), 9, 5, doorColumn: 4);
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 120f * Tile, 60f * Tile);
         FacadeRenderer facade = new(Tile, roofs.Fronts);
         List<PointLight> lights = [];
@@ -207,7 +209,7 @@ public sealed class VillageLookTests : IDisposable
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
         Walls(grid, 10, 10, 7, 5, doorColumn: 3);
         Walls(grid, 16, 10, 7, 5, doorColumn: 3);
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 30f * Tile);
 
         HashSet<int> columns = [];
@@ -227,7 +229,7 @@ public sealed class VillageLookTests : IDisposable
     {
         ChunkMeshBuilder builder = new();
 
-        SmartStructureBaker.BakeContactShade(builder, 0f, 0f, Tile, 1, 1);
+        ContactShadeBaker.Bake(builder, 0f, 0f, Tile, 1, 1);
 
         ReadOnlySpan<VertexColor> vertices = builder.Vertices;
         vertices.Length.Should().Be(8);
@@ -249,7 +251,7 @@ public sealed class VillageLookTests : IDisposable
             Place(grid, StructureKind.ForgeAnvil, 12, 11);
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         return (roofs, grid);
     }

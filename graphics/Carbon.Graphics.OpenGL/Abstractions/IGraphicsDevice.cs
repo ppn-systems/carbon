@@ -34,6 +34,12 @@ public interface IGraphicsDevice : IDisposable
     long DrawCallCount { get; }
 
     /// <summary>
+    /// Gets the number of vertices those draw calls issued: the index count of an indexed draw, the vertex count of the
+    /// others.
+    /// </summary>
+    long VertexCount { get; }
+
+    /// <summary>
     /// Gets a value indicating whether the graphics device and GL context are active and valid.
     /// </summary>
     bool IsActive { get; }

@@ -17,7 +17,7 @@ public sealed class RoomCosinessTests
 {
     private static readonly StructureCatalog s_catalog = StructureCatalog.LoadEmbedded();
 
-    private readonly BuildingGrid _grid = new();
+    private readonly BuildingGrid _grid = new(TestStructures.Shipped);
     private readonly ConstructionLedger _ledger = new();
     private readonly RoomCosinessIndex _index;
 

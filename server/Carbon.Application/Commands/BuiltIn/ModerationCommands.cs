@@ -219,12 +219,7 @@ public sealed class ModerationCommands
 
         string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : string.Empty;
         _world.ExpelAccount(account.Id);
-        List<ulong> connections = [];
-        _roleTracker.CollectConnectionsForAccount(account.Id, connections);
-        for (int i = 0; i < connections.Count; i++)
-        {
-            _disconnectPort?.DisconnectSession(connections[i], reason);
-        }
+        _disconnectPort?.DisconnectAccount(account.Id, 0UL, reason);
 
         return CommandOutcome.Ok(CommandFeedbackCode.PlayerBanned, account.Username, reason);
     }
