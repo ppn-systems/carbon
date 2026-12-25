@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using System.Collections.Generic;
 using System.Linq;
@@ -110,7 +111,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.TabUntil(scene, () => scene.FocusIndex == _servers.Servers.Count + 2);
         this.PressOn(scene, Key.Enter);
 
-        scene.Mode.Should().Be(ServerSelectScene.BrowserMode.DirectConnect);
+        scene.Page.Title.Should().Be(GameText.Get("multiplayer.direct_connect"));
     }
 
     [Fact]
@@ -125,7 +126,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Enter);
 
-        scene.Mode.Should().Be(ServerSelectScene.BrowserMode.List);
+        scene.Page.Should().BeSameAs(scene.List);
         _changes.Should().BeEmpty();
     }
 

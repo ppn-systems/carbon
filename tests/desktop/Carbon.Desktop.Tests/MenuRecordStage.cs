@@ -20,6 +20,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
@@ -58,9 +59,8 @@ internal sealed class MenuRecordStage : IDisposable
     private MouseSnapshot _mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
     private string _changed = "-";
 
-    public MenuRecordStage(string language = "en", int width = 1280, int height = 720, int servers = 2, int worlds = 3)
+    public MenuRecordStage(int width, int height, int servers, int worlds)
     {
-        _ = GameText.Initialize(language);
         _ = Directory.CreateDirectory(_dir);
         this.Scale = width / 1280f;
         _sprites = new SpriteBatch(_device);
@@ -97,7 +97,7 @@ internal sealed class MenuRecordStage : IDisposable
             Probe = _probe,
             Worlds = this.Worlds,
             LocalWorld = this.Host = Substitute.For<ILocalWorld>(),
-            Files = SettingsFiles.With(files => files.Settings.Settings.General.Language = language),
+            Files = SettingsFiles.With(files => files.Settings.Settings.General.Language = GameText.Current.Language),
         }.Build();
         this.Flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => TestFonts.Bake(
             new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), scale)));
@@ -266,7 +266,7 @@ internal sealed class MenuRecordStage : IDisposable
         StringBuilder state = new();
         if (scene is ServerSelectScene servers)
         {
-            _ = state.Append("page=").Append(servers.Mode)
+            _ = state.Append("page=").Append(ServerPage(servers))
                 .Append(" focus=").Append(this.ServerFocus(servers))
                 .Append(" question=").Append(servers.IsConfirmingDelete ? "open" : "-")
                 .Append(" server=").Append(this.Flow.Target.SelectedServer.Name);
@@ -275,9 +275,9 @@ internal sealed class MenuRecordStage : IDisposable
         {
             SingleplayerWorldScene worlds = (SingleplayerWorldScene)scene;
             string page = worlds.IsCreateMode ? "Create" : worlds.IsEditMode ? "Edit" : "List";
-            LocalWorldEntry? selected = (LocalWorldEntry?)Read(Read(scene, "_worlds")!, "Selected");
+            LocalWorldEntry? selected = worlds.List.Worlds.Selected;
             _ = state.Append("page=").Append(page)
-                .Append(" focus=").Append(this.WorldFocus(worlds, page))
+                .Append(" focus=").Append(WorldFocus(worlds))
                 .Append(" question=").Append(worlds.IsConfirmingDelete ? "open" : "-")
                 .Append(" world=").Append(selected?.Name ?? "-")
                 .Append(" listed=").Append(worlds.Worlds.Count)
@@ -336,31 +336,27 @@ internal sealed class MenuRecordStage : IDisposable
         return bytes.Length / stride;
     }
 
+    private static string ServerPage(ServerSelectScene scene) =>
+        scene.Page == scene.List ? "List"
+        : scene.Form.Entry.IsDirect ? "DirectConnect"
+        : scene.Form.Entry.TitleKey == "multiplayer.edit" ? "EditServer" : "AddServer";
+
     private string ServerFocus(ServerSelectScene scene)
     {
-        if (scene.Mode != ServerSelectScene.BrowserMode.List)
+        if (scene.Page == scene.Form)
         {
-            int at = (int)Read(Read(scene, "_form")!, "_focus")!;
-            return at switch { 0 => "name", 1 => "address", 2 => "confirm", _ => "cancel" };
+            return scene.Form.Focus.ToString().ToLowerInvariant();
         }
 
-        int count = this.Flow.Servers.Servers.Count;
-        int focus = scene.FocusIndex;
-        return focus < count
-            ? string.Create(CultureInfo.InvariantCulture, $"row{focus}")
-            : (focus - count) switch { 0 => "back", 1 => "join", 2 => "direct", 3 => "add", 4 => "edit", 5 => "delete", _ => "refresh" };
+        return scene.List.Focus == ServerStop.List
+            ? string.Create(CultureInfo.InvariantCulture, $"row{scene.List.FocusedRow}")
+            : scene.List.Focus.ToString().ToLowerInvariant();
     }
 
-    private string WorldFocus(SingleplayerWorldScene scene, string page)
-    {
-        if (page == "List")
-        {
-            return Read(scene, "_focus")!.ToString()!.ToLowerInvariant();
-        }
-
-        int at = (int)Read(Read(scene, "_form")!, "_formFieldFocus")!;
-        return at switch { 0 => "name", 1 => "seed", 2 => "mode", 3 => "cheats", 4 => "confirm", _ => "cancel" };
-    }
+    private static string WorldFocus(SingleplayerWorldScene scene) =>
+        scene.Page == scene.Form
+            ? scene.Form.Focus.ToString().ToLowerInvariant()
+            : scene.List.Focus.ToString().ToLowerInvariant();
 
     private string Name(IScene scene)
     {

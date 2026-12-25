@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -148,7 +149,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
     private static void LoadingShot(
         StringBuilder report, string name, (string Language, int Width, int Height) window, Held held, string? refusal, int frames)
     {
-        using MenuRecordStage stage = new(window.Language, window.Width, window.Height);
+        using MenuRecordStage stage = Stage(window.Language, window.Width, window.Height);
         Arrange(stage, held, refusal, CancellationToken.None);
         MenuScene scene = stage.Load();
         for (int i = 0; i < frames; i++)
@@ -165,7 +166,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(steps);
-        using MenuRecordStage stage = new();
+        using MenuRecordStage stage = Stage();
         stage.Servers.Fails = name.Contains("save fails", StringComparison.Ordinal);
         stage.Servers.Unreadable = name.Contains("unreadable", StringComparison.Ordinal);
         Play(stage, "servers", name, steps);
@@ -219,7 +220,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(steps);
-        using MenuRecordStage stage = new(worlds: name.Contains("empty", StringComparison.Ordinal) ? 0 : name.Contains("many", StringComparison.Ordinal) ? 12 : 3);
+        using MenuRecordStage stage = Stage(worlds: name.Contains("empty", StringComparison.Ordinal) ? 0 : name.Contains("many", StringComparison.Ordinal) ? 12 : 3);
         stage.Worlds.ListFails = name.Contains("unreadable", StringComparison.Ordinal) ? new IOException("gone") : null;
         stage.Worlds.WriteFails = name.Contains("in use", StringComparison.Ordinal)
             ? new LocalWorldInUseException("open")
@@ -297,7 +298,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
     public async Task LocalWorld_StartsAsItDid(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        using MenuRecordStage stage = new();
+        using MenuRecordStage stage = Stage();
         using CancellationTokenSource gate = new();
         Held held = name switch
         {
@@ -367,7 +368,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
 
     private void Picture(StringBuilder report, string screen, string language, int width, int height, string name, int servers, int worlds, string[] steps)
     {
-        using MenuRecordStage stage = new(language, width, height, servers, worlds);
+        using MenuRecordStage stage = Stage(language, width, height, servers, worlds);
         MenuScene scene = stage.Open(screen);
         foreach (string step in steps)
         {
@@ -375,6 +376,13 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         }
 
         _ = report.Append(name).Append(": ").AppendLine(stage.Picture(scene));
+    }
+
+    // The language is process-wide, so it is chosen here, in the class that holds the "GameText" collection.
+    private static MenuRecordStage Stage(string language = "en", int width = 1280, int height = 720, int servers = 2, int worlds = 3)
+    {
+        _ = GameText.Initialize(language);
+        return new MenuRecordStage(width, height, servers, worlds);
     }
 
     private static void Play(MenuRecordStage stage, string screen, string name, string[] steps)
