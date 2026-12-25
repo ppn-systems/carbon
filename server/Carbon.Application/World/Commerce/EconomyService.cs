@@ -84,7 +84,7 @@ internal sealed class EconomyService
     /// </summary>
     /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
     /// <returns><see langword="false"/> when no economy or table applies.</returns>
-    public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1, PartyShare? share = null, bool isBonusRoll = false)
+    public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1, PartyShare? share = null, int bonusRoll = 0)
     {
         ArgumentNullException.ThrowIfNull(killer);
         GameEconomy? economy = _economy();
@@ -96,8 +96,8 @@ internal sealed class EconomyService
         }
 
         ulong tick = _currentTick();
-        LootContext context = new(monsterLevel, killerStage, IsElite: table.IsElite, IsBoss: table.IsBoss, IsBonusRoll: isBonusRoll);
-        DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, victimNetworkId);
+        LootContext context = new(monsterLevel, killerStage, IsElite: table.IsElite, IsBoss: table.IsBoss, IsBonusRoll: bonusRoll > 0);
+        DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, victimNetworkId, bonusRoll);
         LootPityState pity = killer.LootPity;
         Span<LootDrop> drops = stackalloc LootDrop[MaxLootStacksPerKill];
         LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);

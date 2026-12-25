@@ -104,7 +104,7 @@ public sealed class TreeGrowthTests
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
-        world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL));
+        world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped));
         Assert.False(world.TryGetChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _), "the chunk is not loaded");
         Assert.Equal(1, Grow(world, s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate)));
 
@@ -119,7 +119,7 @@ public sealed class TreeGrowthTests
         FellToStump(world, x, y, mature, atTick: 100UL);
         Assert.True(world.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
 
-        ChunkDelta reloaded = ChunkDelta.Deserialize(delta!.Serialize(currentTick: 150UL), currentTick: 0UL);
+        ChunkDelta reloaded = ChunkDelta.Deserialize(delta!.Serialize(currentTick: 150UL), currentTick: 0UL, TestStructures.Shipped);
 
         int key = ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y));
         Assert.Equal(new TreeGrowth(TreeGrowthStage.Stump, mature.Type), reloaded.GrowthAt(key));
@@ -187,7 +187,7 @@ public sealed class TreeGrowthTests
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
-        client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received));
+        client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped));
 
         Assert.True(client.TryGetPropAt(x, y, out MapProp seen));
         Assert.Equal(TreeGrowthStage.Stump, seen.GrowthStage);
