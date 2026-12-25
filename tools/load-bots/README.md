@@ -18,7 +18,6 @@ dotnet artifacts/bin/Carbon.LoadBots/release/Carbon.LoadBots.dll --bots 50 --sec
 | `--tcp-port` | none | Connect to a server that already runs. Without it the tool starts its own. |
 | `--host` | `127.0.0.1` | The server's address. Anything but loopback is refused without `--allow-remote`. |
 | `--allow-remote` | off | Permit another machine. Only for a server you run yourself. |
-| `--shipped-rate-limits` | off | Keep the server's limits per address (see below). |
 | `--join-together` | off | Each bot waits signed in until all are, then all enter the world at once. That wait is outside the 60 s a join may take. |
 
 ## What it does with the server
@@ -27,15 +26,16 @@ Without `--tcp-port` the tool starts `Carbon.Host` in a second process, on a new
 directory and free ports, with the `CARBON_*` and `NALIX_*` variables of your shell removed. It stops it with `/stop`.
 The directory, with `host.log`, is deleted after a run that passed and kept after one that failed.
 
-All bots come from one address, and the server keeps two limits per address. The throw-away server gets them lifted:
+Every bot plays with the request budget the server ships, which is per connection. All bots come from one address, so
+the throw-away server gets the one limit per address that would stop them lifted:
+`CARBON_MAX_REGISTRATIONS_PER_ADDRESS=0` ([server settings](../../docs/server-settings.md)). The connection quota per
+address needs no change: it exempts loopback.
 
-- registrations: `CARBON_MAX_REGISTRATIONS_PER_ADDRESS=0` ([server settings](../../docs/server-settings.md));
-- requests: the `[TokenBucket]` capacity and refill of `server.ini`, once per bot.
+With `--tcp-port` set the registration limit on that server yourself, or only 5 bots get an account. From another
+machine the connection quota applies too: raise `[ConnectionQuota]` there for more than 64 bots.
 
-With `--tcp-port` set both on that server yourself, or only 5 bots get in and reconnects stall. With
-`--shipped-rate-limits` the throw-away server keeps both as shipped, as for players behind one router. The
-per-request limits on handlers (sign-in: five a second) cannot be configured and stay shared, so all bots together start
-two sign-ins a second, first joins and reconnects alike.
+Sign-ins are paced at four a second, first joins and reconnects together, because the server hashes only a few
+passwords at a time.
 
 ## The report
 

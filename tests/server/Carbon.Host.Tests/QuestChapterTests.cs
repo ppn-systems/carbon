@@ -1,0 +1,172 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
+using Carbon.Economy;
+using Carbon.Progression.Quests;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Chapters 6 to 10 of the quest chain (ADR-121): skipping, the saved id, the chain's shape and its rewards.</summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class QuestChapterTests
+{
+    private const ulong Conn = QuestWorldFixture.Conn;
+    private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+    private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_configDir);
+    private static readonly QuestCatalog s_chain = QuestCatalog.Embedded;
+
+    [Theory]
+    [InlineData("together_rift_one")]
+    [InlineData("together_rift_five")]
+    [InlineData("together_boss")]
+    public async Task Skip_OfAGroupQuest_OffersTheNextAndPaysNothing(string questId)
+    {
+        QuestWorldFixture f = new(quest: QuestWorldFixture.QuestAt(questId, hidden: true));
+        long gold = f.Hero.Wallet.Gold;
+        ulong power = f.Hero.Power;
+        int[] bag = [.. f.Hero.Inventory.Slots.ToArray().Select(s => s.Quantity)];
+
+        ValueTask<WorldMutationOutcome> skip = f.World.SubmitQuestSkipAsync(Conn);
+        f.Step(1);
+
+        (await skip.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        f.Quest.Should().Be(QuestWorldFixture.QuestAt(s_chain.IndexOf(questId) + 1, accepted: false, hidden: true));
+        f.Hero.Wallet.Gold.Should().Be(gold);
+        f.Hero.Power.Should().Be(power);
+        f.Hero.Inventory.Slots.ToArray().Select(s => s.Quantity).Should().Equal(bag);
+    }
+
+    [Theory]
+    [InlineData("first_hunt")]
+    [InlineData("tower_five")]
+    [InlineData("together_hunt")]
+    public void Skip_OfAQuestOnePlayerCanDo_IsRefused(string questId)
+    {
+        QuestWorldFixture f = new(quest: QuestWorldFixture.QuestAt(questId));
+        CharacterQuest before = f.Quest;
+
+        f.World.TrySkipQuest(Conn).Should().Be(OpStatus.Invalid);
+
+        f.Quest.Should().Be(before);
+    }
+
+    [Fact]
+    public void Skip_InCreativeMode_IsForbidden()
+    {
+        QuestWorldFixture f = new(quest: QuestWorldFixture.QuestAt("together_boss"));
+        f.World.Creative.SetPlayerCreativeModeLocked(f.Hero, creative: true);
+
+        f.World.TrySkipQuest(Conn).Should().Be(OpStatus.Forbidden);
+    }
+
+    [Fact]
+    public void Entry_AfterTheChainWasReordered_StaysOnTheSameQuestWithItsProgress()
+    {
+        QuestCatalog reordered = Chain("""
+            {"id":"b","chapter":1,"kind":"Kill","target":"wild_slime","count":5},
+            {"id":"a","chapter":1,"kind":"Kill","target":"wild_slime","count":5}
+            """);
+
+        QuestWorldFixture f = new(quests: reordered, quest: new CharacterQuest(0, true, 3L, false, "a"));
+
+        f.Quest.Should().Be(new CharacterQuest(1, true, 3L, false, "a"));
+    }
+
+    [Fact]
+    public void Entry_WhoseQuestIsGone_StartsTheQuestAtThatPlaceAnew()
+    {
+        QuestCatalog changed = Chain("""
+            {"id":"a","chapter":1,"kind":"Kill","target":"wild_slime","count":5},
+            {"id":"c","chapter":1,"kind":"Kill","target":"wild_slime","count":5}
+            """);
+
+        QuestWorldFixture f = new(quests: changed, quest: new CharacterQuest(1, true, 4L, true, "b"));
+
+        f.Quest.Should().Be(new CharacterQuest(1, false, 0L, true, "c"));
+    }
+
+    [Fact]
+    public void Entry_WhoFinishedTheTwentyFive_SeesTheTwentySixthOpen()
+    {
+        QuestWorldFixture f = new(quest: new CharacterQuest(25, false, 0L, false));
+
+        f.Quest.Should().Be(QuestWorldFixture.QuestAt(25, accepted: false));
+        s_chain[25].Chapter.Should().Be(6);
+        f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public void Chain_HasTenChapters_AndEveryGroupQuestFollowsASoloOne()
+    {
+        List<QuestDefinition> quests = [.. Enumerable.Range(0, s_chain.Count).Select(i => s_chain[i])];
+
+        quests.Should().HaveCount(55);
+        quests.Select(q => q.Chapter).Should().BeInAscendingOrder();
+        for (int chapter = 1; chapter <= 10; chapter++)
+        {
+            quests.Count(q => q.Chapter == chapter).Should().Be(chapter <= 5 ? 5 : 6);
+        }
+
+        for (int i = 0; i < quests.Count; i++)
+        {
+            if (quests[i].CanSkip)
+            {
+                quests[i - 1].CanSkip.Should().BeFalse(quests[i].Id);
+            }
+        }
+
+        s_chain.IndexOf("alchemist").Should().Be(s_chain.IndexOf("bone_hunt") + 1);
+        quests.Where(q => q.Kind == QuestGoalKind.TowerFloor).Should().OnlyContain(q => q.Count <= 30);
+        quests.Where(q => q.Kind == QuestGoalKind.RiftTier).Select(q => q.Count).Should().Equal(1, 5);
+        ((int)QuestGoalKind.TowerFloor, (int)QuestGoalKind.Tame).Should().Be((12, 17));
+    }
+
+    [Fact]
+    public void Chain_AsksOnlyForThingsThatCanBeBuiltAndCrafted()
+    {
+        foreach (QuestDefinition quest in Enumerable.Range(0, s_chain.Count).Select(i => s_chain[i]))
+        {
+            if (quest.Kind == QuestGoalKind.Craft)
+            {
+                uint item = s_economy.ItemRules.ItemCatalog.ResolveId(quest.Target);
+                s_economy.ItemRules.Recipes.All.ToArray().Should().Contain(r => r.Output.ItemId == item, quest.Id);
+            }
+        }
+    }
+
+    // ADR-121 D4: gold at most 20 minutes of hunting at the quest's level, and gold and Power of the 30 about 15 hours.
+    [Fact]
+    public void Rewards_OfChaptersSixToTen_StayWithinTheHuntingTheyAreWorth()
+    {
+        (int From, int Mid)[] levels = [(15, 22), (25, 35), (35, 45), (50, 57), (65, 72)];
+        Dictionary<int, (double Power, double Hours)> run = File.ReadLines(Path.Combine(Carbon.Testing.RepositoryPaths.Root, "docs", "balance", "levels.csv"))
+            .Skip(1)
+            .Select(line => line.Split(','))
+            .ToDictionary(
+                c => int.Parse(c[0], CultureInfo.InvariantCulture),
+                c => (double.Parse(c[1], CultureInfo.InvariantCulture), double.Parse(c[3], CultureInfo.InvariantCulture)));
+        double hours = 0d;
+        for (int i = 25; i < s_chain.Count; i++)
+        {
+            QuestDefinition quest = s_chain[i];
+            (int from, int mid) = levels[quest.Chapter - 6];
+            quest.Gold.Should().BeLessThanOrEqualTo((long)(s_economy.EstimateBandKillGoldPerHour(from, from) / 3d), quest.Id);
+            double powerPerHour = (run[mid + 5].Power - run[mid - 5].Power) / (run[mid + 5].Hours - run[mid - 5].Hours);
+            hours += (quest.Gold / s_economy.EstimateBandKillGoldPerHour(mid, mid)) + (quest.Xp / powerPerHour);
+        }
+
+        hours.Should().BeInRange(13d, 17d);
+    }
+
+    private static QuestCatalog Chain(string quests) => QuestCatalog.LoadFromJson($$"""{"version":1,"quests":[{{quests}}]}""");
+}

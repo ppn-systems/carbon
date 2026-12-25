@@ -17,10 +17,10 @@ public sealed class HostProcessTests
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-load-test-");
         try
         {
-            ProcessStartInfo start = HostProcess.StartInfo(directory.FullName, loadBots: null, warmupSeconds: 60, tcpPort: 1234);
+            ProcessStartInfo start = HostProcess.StartInfo(directory.FullName, warmupSeconds: 60, tcpPort: 1234);
 
             start.Environment["CARBON_PARENT_PID"].Should().Be(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
-            start.Environment.Should().NotContainKey("CARBON_MAX_REGISTRATIONS_PER_ADDRESS");
+            start.Environment["CARBON_MAX_REGISTRATIONS_PER_ADDRESS"].Should().Be("0", "every bot has the same address");
         }
         finally
         {

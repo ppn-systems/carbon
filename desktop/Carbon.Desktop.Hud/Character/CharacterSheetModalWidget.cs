@@ -35,6 +35,7 @@ internal sealed class CharacterSheetModalWidget
     private readonly CachedLabel<(bool Creative, int Count, int Version)> _respecBtnLabel = new();
     private readonly CachedLabel<(string TitleId, string RealmCode, int Version)> _identity = new();
     private readonly CachedLabel<(ulong Power, int Version)> _smText = new();
+    private readonly CachedLabel<(int Level, int Version)> _levelText = new();
     private readonly CachedLabel<(ulong Potential, int Version)> _tnText = new();
     private readonly CachedText _pointsBadge = new();
     private readonly CachedLabel<ulong> _pointsExact = new();
@@ -408,12 +409,23 @@ internal sealed class CharacterSheetModalWidget
             static k => GameText.Format(
                 "character.power_exact",
                 new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(k.Power))));
+        // The level a "reach level N" quest asks for, beside Power.
+        string levelText = this.LevelText(_preview.Level);
+        float levelW = uiFont.MeasureString(levelText, scale: ts).Width;
+        spriteBatch.DrawOutlinedString(
+            uiFont,
+            levelText,
+            new Vector2(leftCard.Right - idPad - levelW, leftCard.Y + MathF.Round(30f * s)),
+            UiPalette.TextWarm,
+            black,
+            1,
+            ts);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
             numericFont,
             smLine,
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(30f * s)),
-            idW,
+            idW - levelW - UiMetrics.Space2,
             UiPalette.TextPrimary,
             black,
             ts);
@@ -765,4 +777,9 @@ internal sealed class CharacterSheetModalWidget
                 ts);
         }
     }
+
+    /// <summary>Gets the level line of the sheet, formatted again only when it changes.</summary>
+    internal string LevelText(int level) => _levelText.Get(
+        (level, GameText.Current.Version),
+        static k => GameText.Format("character.level", new TextArg("level", k.Level)));
 }

@@ -411,6 +411,10 @@ internal sealed class WorldEntrySession
                 _feedback.Notify(HudNotice.Success(GameText.Get("net.reconnected")));
             }
         }
+        catch (ServerBusyException busy)
+        {
+            _feedback.Notify(HudNotice.Warning(busy.Message));
+        }
         catch (OperationCanceledException)
         {
             // Session disposed or timed out during reconnect.

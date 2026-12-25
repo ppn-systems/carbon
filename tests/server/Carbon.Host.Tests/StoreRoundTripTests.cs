@@ -83,7 +83,7 @@ public sealed class StoreRoundTripTests
             ReturnPositionY = 8f,
             HasReturnPosition = true,
             LastOnlineUtcMs = long.MaxValue,
-            Quest = new CharacterQuest(65_535, Accepted: true, Progress: long.MaxValue, Hidden: true),
+            Quest = new CharacterQuest(65_535, Accepted: true, Progress: long.MaxValue, Hidden: true, QuestId: "first_boss"),
             Pets = [1, 0, 0, 0],
         };
         await database.Characters.SaveBatchAsync([saved]).ConfigureAwait(true);
