@@ -134,8 +134,8 @@ internal sealed class PlayerFrameWidget
         ColorRgba outline = UiPalette.TextOutline;
         float powerWidth = font.MeasureString(_powerText, scale: UiMetrics.CaptionScale).Width;
         spriteBatch.DrawOutlinedString(font, _powerText, new Vector2(MathF.Floor(right - powerWidth), frame.Y + 7f), UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(x, frame.Y + 5f), right - powerWidth - x - 6f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _realmText, new Vector2(x, frame.Y + 24f), right - x, PowerRealmPalette.Accent(this.Tier), outline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(x, frame.Y + 5f), right - powerWidth - x - 6f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _realmText, new Vector2(x, frame.Y + 24f), right - x, PowerRealmPalette.Accent(this.Tier), outline, UiMetrics.CaptionScale);
     }
 
     private static RectangleF Well() => new(HudLeftColumn.X + WellInset, Top + WellInset, WellSize, WellSize);

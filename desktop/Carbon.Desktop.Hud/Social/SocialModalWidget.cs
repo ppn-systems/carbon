@@ -297,7 +297,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         _controls.Clear();
-        skin.ControlSink = _controls;
+        skin.Requests.ControlSink = _controls;
         RectangleF close = SocialModalLayout.CloseRect(in window);
         UiWindowFrame.Draw(spriteBatch, skin, in window, _pointer.State(in close), 1f);
         _controls.Add(close);
@@ -310,7 +310,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         RectangleF content = SocialModalLayout.ContentRect(in window);
         this.Page(social.Snapshot).DrawSkin(spriteBatch, skin, this.Frame(social, chat), in content);
-        skin.ControlSink = null;
+        skin.Requests.ControlSink = null;
     }
 
     public void DrawGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, ChatPanelState chat)
@@ -420,7 +420,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         }
 
         float x = titleRect.X + font.MeasureString(title, TextLayoutOptions.Default, UiMetrics.TitleScale).Width + UiMetrics.Space4;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, _answerText.AsSpan(), new Vector2(MathF.Floor(x), titleRect.Y + 7f), titleRect.Right - x,
             ChatLineFormatter.ColorOf(answer), UiPalette.TextOutline, UiMetrics.BodyScale);
     }

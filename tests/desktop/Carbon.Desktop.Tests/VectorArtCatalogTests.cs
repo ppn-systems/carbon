@@ -48,7 +48,7 @@ public sealed class VectorArtCatalogTests
         summary.StructuresValidated.Should().Be(Enum.GetValues<StructureKind>().Length - 1, "every non-None structure type has art");
         summary.RasterImagesFound.Should().Be(0, "declarative vector pipeline uses zero PNG/JPG images");
 
-        string? uiPanelDir = NineSliceUiSkin.TryFindPanelDirectory();
+        string? uiPanelDir = PanelPictureSource.TryFindPanelDirectory();
         uiPanelDir.Should().NotBeNull("standardized 9-slice UI panels must exist under resources/ui/panels/");
         File.Exists(Path.Combine(uiPanelDir!, "ornate_window.png")).Should().BeTrue();
         File.Exists(Path.Combine(uiPanelDir!, "ornate_highlight.png")).Should().BeTrue();

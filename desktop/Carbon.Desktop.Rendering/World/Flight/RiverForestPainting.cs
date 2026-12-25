@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -20,7 +21,7 @@ internal sealed class RiverForestPainting : IFlightPainting
 
     public void Paint(ICellCanvas canvas, in FlightView view)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int top = view.Rows * 78 / 100;
         Ground(canvas, in view, top);
         River(canvas, in view, top);
@@ -62,7 +63,7 @@ internal sealed class RiverForestPainting : IFlightPainting
 
     private static void Ground(ICellCanvas canvas, in FlightView view, int top)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         for (int x = -CellGrid.Margin; x < view.Columns + CellGrid.Margin; x++)
         {
             int edge = TopOf(top, x);
@@ -73,7 +74,7 @@ internal sealed class RiverForestPainting : IFlightPainting
 
     private static void River(ICellCanvas canvas, in FlightView view, int top)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         for (int y = top - 2; y < view.Rows; y++)
         {
             float down = Math.Max(0f, (y - top) / (float)Math.Max(1, view.Rows - top));

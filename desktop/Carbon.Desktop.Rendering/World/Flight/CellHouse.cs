@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -22,7 +23,7 @@ internal static class CellHouse
     /// </summary>
     public static void Paint(ICellCanvas canvas, in FlightView view, int x, int baseRow, int width, int wall, RoofColors roof)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int top = baseRow - wall;
         int rise = (width / 3) + 1;
         ColorRgba outline = palette.Lit(s_outline);

@@ -179,46 +179,47 @@ public sealed class SingleplayerHostAuthTests
     }
 
     [Fact]
-    public void HostRuntimeOptions_SingleplayerArgsAndEnv_DisableWebSocketsAndHotReload()
+    public void Launch_SingleplayerArgsAndEnv_DisableWebSocketsAndHotReload()
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(name => name switch
+        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
             _ => null,
         }, ["--singleplayer", "--parent-pid", "4242"]);
 
-        options.Singleplayer.Should().BeTrue();
-        options.SingleplayerSecret.Should().Be(EphemeralSecret);
-        options.ParentPid.Should().Be(4242);
-        options.EnableWebSocket.Should().BeFalse();
-        options.WebSocketPort.Should().Be(0);
-        options.ConfigHotReload.Should().BeFalse();
+        launch.Singleplayer.Should().NotBeNull();
+        launch.Singleplayer!.Secret.Should().Be(EphemeralSecret);
+        launch.ParentPid.Should().Be(4242);
+        launch.Listeners.WebSocketEnabled.Should().BeFalse();
+        launch.Listeners.WebSocketPort.Should().Be(0);
+        launch.Content.HotReload.Should().BeFalse();
     }
 
     [Theory]
     [InlineData("1", "creative", true, GameMode.Creative)]
     [InlineData("0", "survival", false, GameMode.Survival)]
-    public void HostRuntimeOptions_SingleplayerFlagAlone_KeepsTheVariablesThatDependOnIt(string cheats, string mode, bool allowed, GameMode expected)
+    public void Launch_SingleplayerFlagAlone_KeepsTheVariablesThatDependOnIt(string cheats, string mode, bool allowed, GameMode expected)
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(name => name switch
+        ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_ALLOW_CHEATS" => cheats,
             "CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE" => mode,
             _ => null,
         }, ["--singleplayer"]);
 
-        options.SingleplayerAllowCheats.Should().Be(allowed);
-        options.SingleplayerDefaultGameMode.Should().Be(expected);
+        launch.Singleplayer!.AllowCheats.Should().Be(allowed);
+        launch.Singleplayer.GameMode.Should().Be(expected);
     }
 
     [Fact]
-    public void HostRuntimeOptions_AFlag_WinsOverTheVariable()
+    public void Launch_AFlag_WinsOverTheVariable()
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(
+        ServerLaunch launch = LaunchReader.Read(
+            new HostRuntimeOptions(),
             name => name == "CARBON_SINGLEPLAYER_ALLOW_CHEATS" ? "0" : null,
             ["--singleplayer", "--allow-cheats"]);
 
-        options.SingleplayerAllowCheats.Should().BeTrue();
+        launch.Singleplayer!.AllowCheats.Should().BeTrue();
     }
 
     [Fact]
@@ -325,18 +326,23 @@ public sealed class SingleplayerHostAuthTests
     }
 
     [Fact]
-    public void HostRuntimeOptions_WithOverrides_PreservesSingleplayerFields()
+    public void Launch_Singleplayer_KeepsItsFieldsAndNeverPrintsTheSecrets()
     {
-        HostRuntimeOptions options = new HostRuntimeOptions { SingleplayerSecret = EphemeralSecret }
-            .WithOverrides(_ => null, ["--singleplayer", "--parent-pid=4321"]);
+        ServerLaunch launch = LaunchReader.Read(
+            new HostRuntimeOptions(),
+            name => name switch
+            {
+                "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
+                "CARBON_DB_CONNECTION" => "Data Source=a.db;Password=hidden-word",
+                _ => null,
+            },
+            ["--singleplayer", "--parent-pid=4321"]);
 
-        HostRuntimeOptions cloned = options.WithOverrides(_ => null);
-
-        cloned.Singleplayer.Should().BeTrue();
-        cloned.ParentPid.Should().Be(4321);
-        cloned.SingleplayerSecret.Should().Be(EphemeralSecret);
-        cloned.EnableWebSocket.Should().BeFalse();
-        cloned.WebSocketPort.Should().Be(0);
+        launch.Singleplayer!.Secret.Should().Be(EphemeralSecret);
+        launch.ParentPid.Should().Be(4321);
+        launch.Listeners.WebSocketEnabled.Should().BeFalse();
+        launch.Listeners.WebSocketPort.Should().Be(0);
+        launch.ToString().Should().NotContain(EphemeralSecret).And.NotContain("hidden-word");
     }
 
     private sealed class BlockingEofReader : TextReader

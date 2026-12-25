@@ -173,7 +173,7 @@ internal sealed class FurnaceModalWidget
             : FurnaceReadout.StoppedKey(furnace, table) is string stopped ? GameText.Get(stopped) : null;
         if (status is not null)
         {
-            NineSliceUiSkin.DrawCenteredText(
+            UiText.DrawCenteredText(
                 f.SpriteBatch, f.Font, status, layout.Status, seconds >= 0 ? UiPalette.TextPrimary : UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
         }
 
@@ -196,6 +196,6 @@ internal sealed class FurnaceModalWidget
     }
 
     private void DrawCaption(in HudWindowFrame f, string key, in RectangleF cell) =>
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             f.SpriteBatch, f.Font, GameText.Get(key), FurnaceLayout.CaptionOver(in cell), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
 }

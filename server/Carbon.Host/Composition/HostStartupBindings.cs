@@ -39,7 +39,7 @@ internal static class HostStartupBindings
 {
     internal static INetworkApplicationBuilder RegisterHandlers(
         INetworkApplicationBuilder builder,
-        HostRuntimeOptions options,
+        bool loopbackOnly,
         IAuthService authService,
         IAuthoritativeWorld world,
         SessionTransportRegistry transportRegistry,
@@ -59,7 +59,7 @@ internal static class HostStartupBindings
         CancellationToken shutdownToken = default)
     {
         builder = builder
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: loopbackOnly, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
@@ -117,35 +117,35 @@ internal static class HostStartupBindings
         return builder;
     }
 
-    internal static INetworkApplicationBuilder BindTransports(IProtocolBindingBuilder tcpBinding, HostRuntimeOptions options)
+    internal static INetworkApplicationBuilder BindTransports(IProtocolBindingBuilder tcpBinding, ListenerSettings listeners)
     {
-        if (options.TcpPort is ushort tcpPort)
+        if (listeners.TcpPort is ushort tcpPort)
         {
             tcpBinding = tcpBinding.OnPort(tcpPort);
         }
 
         INetworkApplicationBuilder builder = tcpBinding.Bind()
             .MapDatagram<DefaultProtocol>()
-                .OnPort(options.UdpPort)
+                .OnPort(listeners.UdpPort)
                 .Bind();
 
-        if (!options.EnableWebSocket || options.WebSocketPort == 0)
+        if (!listeners.ListensOnWebSocket)
         {
             return builder;
         }
 
-        if (options.WebSocketHost is { Length: > 0 } wsHost)
+        if (listeners.WebSocketHost is { Length: > 0 } wsHost)
         {
             builder = builder.Configure<NetworkWebSocketOptions>(o => o.Host = wsHost);
         }
 
         IWebSocketBindingBuilder wsBinding = builder.MapWebSocket<DefaultProtocol>();
-        if (options.WebSocketPort is ushort wsPort)
+        if (listeners.WebSocketPort is ushort wsPort)
         {
             wsBinding = wsBinding.OnPort(wsPort);
         }
 
-        if (options.WebSocketPath is { Length: > 0 } wsPath)
+        if (listeners.WebSocketPath is { Length: > 0 } wsPath)
         {
             wsBinding = wsBinding.WithPath(wsPath);
         }

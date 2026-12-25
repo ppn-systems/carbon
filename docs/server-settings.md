@@ -1,7 +1,79 @@
 # Server settings
 
 The server writes `config/server.ini` when it first starts and reads it on every start. A `CARBON_*` variable, where
-one exists, wins over the file.
+one exists, wins over the file, and a launch argument wins over a variable.
+
+## What stops the start
+
+The server takes nothing as something else than what was written. It stops with a message that names the variable or
+argument when:
+
+- a variable holds something it may not (the table below); a variable that is empty or blank is not set, except the
+  gameplay secret and boot salt, where blank text is refused;
+- an argument is unknown, has no value where it needs one, has a value where it takes none, or has a wrong value;
+- the whole cannot run: PostgreSQL without a connection string, or a singleplayer world without a secret of at least 16
+  characters (exit code 2).
+
+A switch takes `1`, `0`, `true` or `false`, and words are read in any case. A secret's value is never shown.
+
+Arguments: `--singleplayer`, `--allow-cheats`, `--verify-boot` (start, check, end), `--parent-pid <pid>` (the server
+ends when that process does) and `--mods-dir <folder>`; `--name=value` is read too.
+
+## Variables
+
+| Variable | Values |
+| :--- | :--- |
+| `CARBON_DB_PROVIDER` | `sqlite` or `postgres`. |
+| `CARBON_DB_CONNECTION` | The connection string. `postgres` needs one. |
+| `CARBON_WORLD_SEED` | A whole number from 0 to 18446744073709551615. |
+| `CARBON_TICK_RATE` | Not a setting any more: only `30` passes. |
+| `CARBON_TCP_PORT` | 1 to 65535. |
+| `CARBON_UDP_PORT` | 1 to 65535. |
+| `CARBON_WS_HOST` | The WebSocket listen host. |
+| `CARBON_WS_PORT` | 0 to 65535; 0 turns the listener off, another number turns it on. |
+| `CARBON_WS_PATH` | The WebSocket path. |
+| `CARBON_CONFIG_DIR` | The gameplay config folder. |
+| `CARBON_MODS_DIR` | The mod packs folder. |
+| `CARBON_CONFIG_HOT_RELOAD` | A switch: watch the config files. |
+| `CARBON_GAMEPLAY_SECRET` | 32 hex characters, not all zero. Secret. For tests and replays. |
+| `CARBON_GAMEPLAY_BOOT_SALT` | Up to 16 hex characters. For replays. |
+| `CARBON_GAMEPLAY_EPOCH_SECONDS` | 1 to 2147483647. |
+| `CARBON_OWNER_ACCOUNTS` | User names, separated by commas or semicolons. |
+| `CARBON_MAX_REGISTRATIONS_PER_ADDRESS` | 0 to 2147483647; 0 sets no limit. |
+| `CARBON_SINGLEPLAYER` | A switch: the server is a local singleplayer world. |
+| `CARBON_SINGLEPLAYER_SECRET` | The local client's secret, at least 16 characters. Secret. |
+| `CARBON_SINGLEPLAYER_ALLOW_CHEATS` | A switch. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE` | `survival`, `creative`, `0` or `1`. Singleplayer only. |
+| `CARBON_PARENT_PID` | 1 to 2147483647: the server ends when that process does. |
+| `CARBON_LOG_LEVEL` | `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical` or `None`. |
+| `CARBON_STOP_NOTICE_SECONDS` | 0 to 15 ([operations](server-operations.md)). |
+| `CARBON_BACKUP_DIR` | The backup folder ([persistence](persistence.md)). |
+| `CARBON_BACKUP_INTERVAL_MINUTES` | 0 to 525600; 0 writes none by itself. |
+| `CARBON_BACKUP_KEEP` | 1 to 100000. |
+
+Developer variables, read by Debug builds only ([screenshot tool](../tools/screenshots/README.md) says what each shows):
+
+| Variable | Values |
+| :--- | :--- |
+| `CARBON_DEBUG_SPAWN_TILE` | `x,y`. |
+| `CARBON_DEBUG_SPAWN_OFFSET` | `dx,dy`. |
+| `CARBON_DEBUG_SPAWN_BIOME` | A biome; an unknown one stops the start. |
+| `CARBON_DEBUG_SPAWN_POI` | `type[:role[:inside]]`; an unknown one stops the start. |
+| `CARBON_DEBUG_SPAWN_WORLD` | A world id; an unknown one stops the start. |
+| `CARBON_DEBUG_START_HOUR` | From 0 to below 24. |
+| `CARBON_DEBUG_START_LEVEL` | 1 to 65535; 1 changes nothing. |
+| `CARBON_DEBUG_ARMOR_FX` | `level[:lines]`, level 0 to 10 and lines 0 to 4. |
+| `CARBON_DEBUG_STARTER_ITEMS` | `id[xQty][+Level]` entries separated by commas, level 0 to 10; an item the game does not have stops the start. |
+| `CARBON_DEBUG_STATUS_EFFECTS` | `v1;key:ms:stacks:level;...` or `key:ms:stacks;...`; an unknown effect stops the start. |
+| `CARBON_DEBUG_WORN_GEAR` | A switch, or percents from 1 to 100 separated by commas. |
+| `CARBON_DEBUG_SEASON` | `none`, `tet`, `hung_kings`, `mid_autumn`, `halloween` or `christmas`. |
+| `CARBON_DEBUG_RIFT_CLEAR` | 0 to 4. |
+| `CARBON_DEBUG_FORGE_KIT` | A switch. |
+| `CARBON_DEBUG_PETS` | A switch. |
+| `CARBON_DEBUG_FURNACE` | A switch. |
+| `CARBON_DEBUG_FARM` | A switch. |
+| `CARBON_DEBUG_TREE_STAGES` | A switch. |
+| `CARBON_DEBUG_PLANTED_GROVE` | A switch. |
 
 ## The owner's account
 
@@ -75,7 +147,7 @@ such an account answers faster than an unknown name does. Lowering the count cha
 ## Reloading the config while the server runs
 
 The server watches `resources/config` (`CARBON_CONFIG_DIR`) and takes a changed file over about half a second after it
-is saved. `CARBON_CONFIG_HOT_RELOAD=0` turns the watching off; `/reload` does the same work on demand, and reads the
+is saved. `CARBON_CONFIG_HOT_RELOAD=0` (or `false`) turns the watching off; `/reload` does the same work on demand, and reads the
 mods again. Editing only a mod's file starts nothing: use `/reload`.
 
 A reload takes everything or nothing. When a file cannot be taken, the server keeps what it had, goes on running and
