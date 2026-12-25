@@ -66,12 +66,12 @@ internal sealed class SpawnRun
         for (int i = 0; i < ticks; i++)
         {
             _ = this.World.Update(1.0 / 30.0);
-            foreach (MonsterSpawnedEvent spawn in this.World.ReadEvents<MonsterSpawnedEvent>())
+            foreach (MonsterSpawnedEvent spawn in this.World.Events.Read<MonsterSpawnedEvent>())
             {
                 this.Spawns.Add(spawn);
             }
 
-            this.World.ClearAllEvents();
+            this.World.Events.ClearAll();
         }
     }
 

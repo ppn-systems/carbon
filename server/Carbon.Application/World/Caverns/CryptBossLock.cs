@@ -30,7 +30,7 @@ internal sealed class CryptBossLock(
     {
         Vector2 center = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
         float radius = RadiusTiles * tileSize;
-        simulation.OverlapCircle(center, radius, _overlapScratch, out int count, monsterLayer);
+        simulation.Overlaps.Circle(center, radius, _overlapScratch, out int count, monsterLayer);
 
         for (int i = 0; i < count; i++)
         {

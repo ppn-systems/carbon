@@ -1,0 +1,181 @@
+> select Ok
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+= map in hand
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> use map Ok
+SendTreasureStatus 71 Searching 0 0 0 0
+= studying
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendInventorySlotChanged 71 1 385 2 0 0 0 0 0 0
+SendTreasureStatus 71 Circle 1 -5 36 24
+= searched
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= on the spot
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1002;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=459.9;PositionY=1144.2;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1003;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=458.4;PositionY=1155.5;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendTreasureStatus 71 Guarded 1 -5 36 24
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Leap;Phase=Windup;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=12;Progress=0;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Leap;Phase=Windup;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=12;Progress=0;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Leap;Phase=Travel;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=10;Progress=0.3;VisualVfxId=31;}
+SendCombatHit [71,] 1003 1001 20.3 79.7 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Leap;Phase=Travel;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=10;Progress=0.3;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Leap;Phase=Active;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=2;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Leap;Phase=Recovery;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=14;Progress=0.6;VisualVfxId=31;}
+SendCombatHit [71,] 1002 1001 20.3 79.7 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Leap;Phase=Active;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=2;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Leap;Phase=Recovery;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=14;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Leap;Phase=None;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=0;Progress=1;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=535.0;TargetY=1167.0;DirectionX=0.1;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Leap;Phase=None;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=0.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=0;Progress=1;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=535.1;TargetY=1165.8;DirectionX=0.1;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=535.7;TargetY=1162.3;DirectionX=1.0;DirectionY=-0.2;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendCombatHit [71,] 1003 1001 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=535.1;TargetY=1165.8;DirectionX=0.1;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=535.1;TargetY=1165.8;DirectionX=0.1;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=537.8;TargetY=1160.3;DirectionX=1.0;DirectionY=-0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendCombatHit [71,] 1002 1001 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=537.8;TargetY=1160.3;DirectionX=1.0;DirectionY=-0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1002;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=537.8;TargetY=1160.3;DirectionX=1.0;DirectionY=-0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1003;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=535.1;TargetY=1165.8;DirectionX=0.1;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+= dug
+  row none; hunt guards=2 guarded=True digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= guards
+  row none; hunt guards=2 guarded=True digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+SendEntityDespawn 71 1002
+SendEntityDespawn 71 1003
+SendTreasureStatus 71 GuardsGone 1 -5 36 24
+= dies
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= on the spot
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1005;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=485.7;PositionY=1084.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1004;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=518.6;PositionY=1231.8;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1006;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=467.0;PositionY=1144.6;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendTreasureStatus 71 Guarded 1 -5 36 24
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Leap;Phase=Windup;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=-1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=12;Progress=0;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Leap;Phase=Windup;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.2;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=12;Progress=0;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=-0.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Leap;Phase=Travel;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=-1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=10;Progress=0.3;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Leap;Phase=Travel;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.2;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=10;Progress=0.3;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=-0.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendCombatHit [71,] 1004 1001 20.3 79.7 False False 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=2;Stacks=1;RemainingMs=2966;DurationMs=3000;Magnitude=0.6;SourceKind=1;SourceId=101;Level=1;},StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Leap;Phase=Active;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=-1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=2;Progress=0.6;VisualVfxId=31;}
+SendCombatHit [71,] 1006 1001 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=-0.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Leap;Phase=Recovery;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=-1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=14;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=-0.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendCombatHit [71,] 1005 1001 20.3 79.7 False False 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=2;Stacks=1;RemainingMs=2966;DurationMs=3000;Magnitude=0.6;SourceKind=1;SourceId=101;Level=1;},StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Leap;Phase=Active;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.2;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=2;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Leap;Phase=Recovery;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.2;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=14;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=528;TargetY=1168;DirectionX=1.0;DirectionY=-0.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Leap;Phase=None;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=-1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=0;Progress=1;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=539.5;TargetY=1164.9;DirectionX=0.3;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=539.8;TargetY=1164.1;DirectionX=0.9;DirectionY=-0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Leap;Phase=None;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.2;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=0;Progress=1;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=540.3;TargetY=1162.6;DirectionX=0.8;DirectionY=0.6;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=540.0;TargetY=1163.3;DirectionX=0.3;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=540.3;TargetY=1162.6;DirectionX=0.9;DirectionY=-0.4;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendCombatHit [71,] 1004 1001 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=540.0;TargetY=1163.3;DirectionX=0.3;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendCombatHit [71,] 1006 1001 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=540.3;TargetY=1162.6;DirectionX=0.9;DirectionY=-0.4;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=540.0;TargetY=1163.3;DirectionX=0.3;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=542.4;TargetY=1162.5;DirectionX=0.8;DirectionY=0.5;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=540.3;TargetY=1162.6;DirectionX=0.9;DirectionY=-0.4;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendCombatHit [71,] 1005 1001 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=542.4;TargetY=1162.5;DirectionX=0.8;DirectionY=0.5;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=542.4;TargetY=1162.5;DirectionX=0.8;DirectionY=0.5;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=540.0;TargetY=1163.3;DirectionX=0.3;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1006;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=540.3;TargetY=1162.6;DirectionX=0.9;DirectionY=-0.4;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1004;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=547.5;TargetY=1162.5;DirectionX=-0.2;DirectionY=-1.0;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1005;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=542.4;TargetY=1162.5;DirectionX=0.8;DirectionY=0.5;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+= dug
+  row none; hunt guards=3 guarded=True digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> leave True
+= left
+  row none; hunt guards=3 guarded=True digging=False
+  ground
+SendCodexProgress 18446744073709550614 BiomeDiscovered 12 1 []
+= gone
+  row none; no hunt
+  ground
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=4104;MonsterArchetypeIds=[];MonsterKillCounts=[];DiscoveredItemIds=[371,385,];DropOwnerArchetypeIds=[];DropItemIds=[];}
+SendTreasureStatus 71 Circle 1 -5 36 24
+SendQuestStatus 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendShrineStatus 71 Snapshot 0 [] []
+SendWalletSync 71 0 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+= returned
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= on the spot
+  row none; hunt guards=0 guarded=False digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+> dig Ok
+SendTreasureStatus 71 Digging 1 -5 36 24
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1009;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=472.7;PositionY=1219.3;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1008;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=522.1;PositionY=1097.1;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=2048;Power=0;}
+SendTreasureStatus 71 Guarded 1 -5 36 24
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Leap;Phase=Windup;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.7;DirectionY=-0.7;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=12;Progress=0;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Leap;Phase=Windup;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=12;Progress=0;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Leap;Phase=Travel;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.7;DirectionY=-0.7;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=10;Progress=0.3;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Leap;Phase=Travel;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=10;Progress=0.3;VisualVfxId=31;}
+SendCombatHit [71,] 1009 1007 20.3 79.7 False False 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=2;Stacks=1;RemainingMs=2966;DurationMs=3000;Magnitude=0.6;SourceKind=1;SourceId=101;Level=1;},StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Leap;Phase=Active;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.7;DirectionY=-0.7;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=2;Progress=0.6;VisualVfxId=31;}
+SendCombatHit [71,] 1008 1007 20.3 79.7 False False 0 0
+SendStatusEffects 71 [StatusEffectEntry{EffectId=2;Stacks=1;RemainingMs=2966;DurationMs=3000;Magnitude=0.6;SourceKind=1;SourceId=101;Level=1;},StatusEffectEntry{EffectId=8;Stacks=1;RemainingMs=0;DurationMs=0;Magnitude=1.5;SourceKind=3;SourceId=0;Level=1;},]
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Leap;Phase=Active;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=2;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Leap;Phase=Recovery;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.7;DirectionY=-0.7;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=14;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Leap;Phase=Recovery;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=14;Progress=0.6;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Leap;Phase=None;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.7;DirectionY=-0.7;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=0;Progress=1;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Leap;Phase=None;Shape=Circle;TargetX=528;TargetY=1168;DirectionX=0.1;DirectionY=1.0;AreaRadius=26;HalfAngleRadians=0;PhaseDurationTicks=0;Progress=1;VisualVfxId=31;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=538.6;TargetY=1165.2;DirectionX=1.0;DirectionY=0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=539.4;TargetY=1165.5;DirectionX=0.5;DirectionY=-0.8;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=541.0;TargetY=1165.9;DirectionX=1.0;DirectionY=0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Melee;Phase=Travel;Shape=Cone;TargetX=542.0;TargetY=1165.6;DirectionX=0.7;DirectionY=-0.8;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.3;VisualVfxId=0;}
+SendCombatHit [71,] 1008 1007 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=541.0;TargetY=1165.9;DirectionX=1.0;DirectionY=0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendCombatHit [71,] 1009 1007 14.5 85.5 False False 0 0
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Melee;Phase=Active;Shape=Cone;TargetX=542.0;TargetY=1165.6;DirectionX=0.7;DirectionY=-0.8;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=3;Progress=0.5;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=541.0;TargetY=1165.9;DirectionX=1.0;DirectionY=0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Melee;Phase=Recovery;Shape=Cone;TargetX=542.0;TargetY=1165.6;DirectionX=0.7;DirectionY=-0.8;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=10;Progress=0.6;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=541.0;TargetY=1165.9;DirectionX=1.0;DirectionY=0.3;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Melee;Phase=None;Shape=Cone;TargetX=542.0;TargetY=1165.6;DirectionX=0.7;DirectionY=-0.8;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=0;Progress=1;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1008;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=547.0;TargetY=1163.9;DirectionX=0.9;DirectionY=0.4;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+SendEntityAttackPhase [71,] AttackPhaseSnapshot{NetworkId=1009;AttackKind=Melee;Phase=Windup;Shape=Cone;TargetX=547.0;TargetY=1163.9;DirectionX=0.7;DirectionY=-0.8;AreaRadius=22;HalfAngleRadians=0.9;PhaseDurationTicks=8;Progress=0;VisualVfxId=0;}
+= dug
+  row none; hunt guards=2 guarded=True digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
+= guards again
+  row none; hunt guards=2 guarded=True digging=False
+  bag [0]371x1/60 [1]385x2/0
+  ground
