@@ -21,7 +21,7 @@ public sealed class PlayerFrameTests
     [InlineData(5_000UL, "5K")]
     [InlineData(1_999_999UL, "1.9M")]
     [InlineData(200_000_000_000UL, "200B")]
-    public void PowerNumber_Format_NeverRoundsUp(ulong power, string expected) => NumberText.English.Compact(power).Should().Be(expected);
+    public void CompactPower_IsNeverRoundedUp(ulong power, string expected) => NumberText.English.Compact(power).Should().Be(expected);
 
     [Fact]
     public void Gauge_IsTheWayFromThisRealmToTheNext()
