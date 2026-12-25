@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -15,253 +16,162 @@ using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// Audio &amp; Sounds tab page of <see cref="SettingsModalWidget"/>: volume sliders, mute toggles, and device selector.
+/// The Music &amp; Sounds page: volume sliders, switches and the output device. A held slider follows the pointer and is
+/// written once, when the hold ends.
 /// </summary>
-internal static class SettingsAudioPage
+internal sealed class SettingsAudioPage : SettingsPageView
 {
-    internal const int AudioOptionCount = 10;
-    internal const int AudioSliderCount = 5;
+    internal const int SliderCount = 5;
     private const float SliderPadX = 14f;
 
-    internal static int HitSlider(Vector2 mousePos, float ox, float oy)
-    {
-        for (int idx = 0; idx < AudioSliderCount; idx++)
-        {
-            if (GetOptionButtonRect(ox, oy, idx / 2, idx % 2).Contains(mousePos))
-            {
-                return idx;
-            }
-        }
+    private readonly UiSettingsStore _store;
+    private readonly SettingRow[] _rows;
+    private int _held = -1;
+    private bool _unsaved;
 
-        return -1;
+    public SettingsAudioPage(UiSettingsStore store)
+    {
+        _store = store;
+        _rows = SettingsAudioRows.Create(store, () => this.Devices);
     }
 
-    internal static bool UpdateSlider(int sliderIndex, Vector2 mousePos, UiSettings settings, float ox, float oy)
+    /// <summary>Gets or sets the output devices offered (empty = system default only).</summary>
+    public IReadOnlyList<string> Devices { get; set; } = [];
+
+    /// <summary>Gets whether a slider is held.</summary>
+    public bool IsHolding => _held >= 0;
+
+    public override SettingsPage Id => SettingsPage.Audio;
+
+    public override string HeadingKey => "settings.audio_title";
+
+    public override int FocusCount => _rows.Length + 1;
+
+    public override RectangleF RowRect(int index, float ox, float oy) => GetOptionButtonRect(ox, oy, index / 2, index % 2);
+
+    public override bool IsSliderStop(int index) => index is >= 0 and < SliderCount;
+
+    // The sliders take their value from where they are clicked, so Enter has no value to give them.
+    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
     {
-        if (sliderIndex is < 0 or >= AudioSliderCount)
+        for (int i = SliderCount; i < _rows.Length; i++)
         {
-            return false;
+            targets.Add(this.RowRect(i, ox, oy));
         }
-
-        RectangleF rect = GetOptionButtonRect(ox, oy, sliderIndex / 2, sliderIndex % 2);
-        int next = SliderValueAt(in rect, mousePos.X);
-        if (GetSliderValue(sliderIndex, settings) == next)
-        {
-            return false;
-        }
-
-        SetSliderValue(sliderIndex, settings, next);
-        return true;
     }
 
-    /// <summary>Moves a volume slider by <paramref name="step"/> notches of 5 percent; returns whether it changed.</summary>
-    internal static bool StepSlider(int sliderIndex, int step, UiSettings settings)
+    public override SettingsModalAction Click(Vector2 point, float ox, float oy)
     {
-        if (sliderIndex is < 0 or >= AudioSliderCount)
+        for (int i = 0; i < _rows.Length; i++)
         {
-            return false;
-        }
-
-        int current = GetSliderValue(sliderIndex, settings);
-        int next = Math.Clamp(current + (step * 5), 0, 100);
-        if (next == current)
-        {
-            return false;
-        }
-
-        SetSliderValue(sliderIndex, settings, next);
-        return true;
-    }
-
-    internal static SettingsModalAction HandleClick(
-        Vector2 mousePos,
-        UiSettings settings,
-        float ox,
-        float oy,
-        IReadOnlyList<string> audioDevices)
-    {
-        for (int idx = 0; idx < AudioOptionCount; idx++)
-        {
-            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
-            if (!rect.Contains(mousePos))
+            RectangleF rect = this.RowRect(i, ox, oy);
+            if (!rect.Contains(point))
             {
                 continue;
             }
 
-            switch (idx)
+            if (_rows[i].Kind != SettingRowKind.Volume)
             {
-                case < AudioSliderCount:
-                    SetSliderValue(idx, settings, SliderValueAt(in rect, mousePos.X));
-                    break;
-                case 5:
-                    settings.MusicEnabled = !settings.MusicEnabled;
-                    break;
-                case 6:
-                    settings.MuteAll = !settings.MuteAll;
-                    break;
-                case 7:
-                    settings.MuteWhenUnfocused = !settings.MuteWhenUnfocused;
-                    break;
-                case 8:
-                    settings.CombatMusic = !settings.CombatMusic;
-                    break;
-                default:
-                    settings.AudioDevice = NextAudioDevice(settings.AudioDevice, audioDevices);
-                    break;
+                return _rows[i].Press();
             }
 
-            settings.Save();
+            _held = i;
+            this.Drag(point, ox, oy);
             return SettingsModalAction.SettingChanged;
         }
 
         return SettingsModalAction.None;
     }
 
-    internal static void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        UiSettings settings,
-        float ox,
-        float oy,
-        Vector2? mouseScreenPos)
+    /// <summary>
+    /// Follows the pointer with a held slider, heard at once, and ends the hold when the button is no longer down. It costs
+    /// nothing while no slider is held.
+    /// </summary>
+    public void Hold(Vector2 point, bool down, int viewportWidth, int viewportHeight)
     {
-        for (int idx = 0; idx < AudioOptionCount; idx++)
+        if (!down)
         {
-            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
-            bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-            UiRow.Draw(spriteBatch, skin, in rect, hover);
-            if (TryGetToggle(idx, settings, out bool on))
-            {
-                SettingsOptionRow.DrawSwitch(spriteBatch, skin, in rect, on, hover);
-            }
-            else if (idx < AudioSliderCount)
+            this.Release();
+        }
+        else if (this.IsHolding)
+        {
+            RectangleF panel = this.Panel(viewportWidth, viewportHeight);
+            this.Drag(point, panel.X, panel.Y);
+        }
+    }
+
+    /// <summary>Ends the hold and writes what it changed.</summary>
+    public void Release()
+    {
+        _held = -1;
+        if (_unsaved)
+        {
+            _unsaved = false;
+            _store.Take(_store.Settings.Audio);
+        }
+    }
+
+    public override bool StepSlider(int slider, int notches)
+    {
+        if (!this.IsSliderStop(slider) || !_rows[slider].SetLevel(_rows[slider].Level + (notches * AudioSettings.VolumeStep)))
+        {
+            return false;
+        }
+
+        _store.Take(_store.Settings.Audio);
+        return true;
+    }
+
+    public override void Leave() => this.Release();
+
+    // Heard at once, written by Release.
+    private void Drag(Vector2 point, float ox, float oy)
+    {
+        if (_held < 0 || !_rows[_held].SetLevel(SliderValueAt(this.RowRect(_held, ox, oy), point.X)))
+        {
+            return;
+        }
+
+        _unsaved = true;
+        _store.Tell(_store.Settings.Audio);
+    }
+
+    public override void DrawSkin(in SettingsSkinPass pass, float ox, float oy)
+    {
+        for (int i = 0; i < _rows.Length; i++)
+        {
+            RectangleF rect = this.RowRect(i, ox, oy);
+            SettingsOptionRow.DrawSkin(in pass, rect, _rows[i]);
+            if (_rows[i].Kind == SettingRowKind.Volume)
             {
                 RectangleF track = new(rect.X + SliderPadX, rect.Bottom - 8f, rect.Width - (2f * SliderPadX), UiGauge.Thin);
-                UiGauge.Draw(spriteBatch, skin, in track, GetSliderValue(idx, settings) / 100f, UiPalette.Ember);
+                UiGauge.Draw(pass.SpriteBatch, pass.Skin, in track, _rows[i].Level / (float)AudioSettings.MaxVolume, UiPalette.Ember);
             }
         }
     }
 
-    internal static void DrawText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        UiSettings settings,
-        float ox,
-        float oy,
-        ColorRgba outline)
+    public override void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy)
     {
-        for (int idx = 0; idx < AudioOptionCount; idx++)
+        for (int i = 0; i < _rows.Length; i++)
         {
-            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
-            ReadOnlySpan<char> value = idx < AudioSliderCount
-                ? SettingsOptionLabels.PercentText[Math.Clamp(GetSliderValue(idx, settings), 0, 100)]
-                : TryGetToggle(idx, settings, out _)
-                    ? default
-                    : string.IsNullOrEmpty(settings.AudioDevice) ? GameText.Get("settings.audio.device_default") : ReadableDeviceName(settings.AudioDevice);
-            float lift = idx < AudioSliderCount ? 4f : 0f;
-            SettingsOptionRow.DrawText(spriteBatch, font, in rect, GameText.Get(AudioLabelKey(idx)), value, outline, lift: lift);
+            SettingRow row = _rows[i];
+            RectangleF rect = this.RowRect(i, ox, oy);
+            bool slider = row.Kind == SettingRowKind.Volume;
+            SettingsOptionRow.DrawText(
+                spriteBatch,
+                font,
+                in rect,
+                GameText.Get(row.LabelKey),
+                slider ? SettingsOptionLabels.PercentText[row.Level] : row.Value,
+                UiPalette.TextOutline,
+                lift: slider ? 4f : 0f);
         }
     }
 
     internal static int SliderValueAt(in RectangleF row, float mouseX)
     {
+        const int notches = AudioSettings.MaxVolume / AudioSettings.VolumeStep;
         float t = (mouseX - (row.X + SliderPadX)) / MathF.Max(1f, row.Width - (2f * SliderPadX));
-        return Math.Clamp((int)MathF.Round(Math.Clamp(t, 0f, 1f) * 20f) * 5, 0, 100);
+        return (int)MathF.Round(Math.Clamp(t, 0f, 1f) * notches) * AudioSettings.VolumeStep;
     }
-
-    // OpenAL Soft puts its own name before each device's; the row has no room for it and it says nothing to a player.
-    internal static ReadOnlySpan<char> ReadableDeviceName(string device) =>
-        device.StartsWith("OpenAL Soft on ", StringComparison.Ordinal)
-            ? device.AsSpan(device.IndexOf(" on ", StringComparison.Ordinal) + 4)
-            : device;
-
-    internal static string NextAudioDevice(string current, IReadOnlyList<string> devices)
-    {
-        if (devices.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        if (string.IsNullOrEmpty(current))
-        {
-            return devices[0];
-        }
-
-        for (int i = 0; i < devices.Count; i++)
-        {
-            if (string.Equals(devices[i], current, StringComparison.Ordinal))
-            {
-                return i + 1 < devices.Count ? devices[i + 1] : string.Empty;
-            }
-        }
-
-        return string.Empty;
-    }
-
-    private static int GetSliderValue(int idx, UiSettings settings) => idx switch
-    {
-        0 => settings.MasterVolume,
-        1 => settings.MusicVolume,
-        2 => settings.SfxVolume,
-        3 => settings.AmbienceVolume,
-        _ => settings.UiVolume,
-    };
-
-    private static void SetSliderValue(int idx, UiSettings settings, int value)
-    {
-        switch (idx)
-        {
-            case 0:
-                settings.MasterVolume = value;
-                break;
-            case 1:
-                settings.MusicVolume = value;
-                break;
-            case 2:
-                settings.SfxVolume = value;
-                break;
-            case 3:
-                settings.AmbienceVolume = value;
-                break;
-            default:
-                settings.UiVolume = value;
-                break;
-        }
-    }
-
-    private static bool TryGetToggle(int idx, UiSettings settings, out bool on)
-    {
-        switch (idx)
-        {
-            case 5:
-                on = settings.MusicEnabled;
-                return true;
-            case 6:
-                on = settings.MuteAll;
-                return true;
-            case 7:
-                on = settings.MuteWhenUnfocused;
-                return true;
-            case 8:
-                on = settings.CombatMusic;
-                return true;
-            default:
-                on = false;
-                return false;
-        }
-    }
-
-    private static string AudioLabelKey(int idx) => idx switch
-    {
-        0 => "settings.audio.master",
-        1 => "settings.audio.music_volume",
-        2 => "settings.audio.sfx",
-        3 => "settings.audio.ambience",
-        4 => "settings.audio.ui",
-        5 => "settings.audio.music",
-        6 => "settings.audio.mute_all",
-        7 => "settings.audio.mute_unfocused",
-        8 => "settings.audio.combat_music",
-        _ => "settings.audio.device",
-    };
 }

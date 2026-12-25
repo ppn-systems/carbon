@@ -9,13 +9,15 @@ using Carbon.Graphics.Windowing.Window;
 namespace Carbon.Desktop;
 
 /// <summary>
-/// Joins the window to <c>[window]</c> in <c>settings.ini</c>: the saved choices shape the window at start, and it saves
+/// Joins the window to the <c>window.</c> lines of <c>settings.ini</c>: the saved choices shape the window at start, and it saves
 /// each change. A forced size (<c>CARBON_WINDOW_SIZE</c>) replaces mode and size, and then nothing is written.
 /// </summary>
 internal sealed class WindowPreferenceBinding
 {
     private readonly (int Width, int Height)? _forcedSize;
     private readonly string? _filePath;
+
+    private WindowPreferenceFile File => new(_filePath ?? UiSettingsStore.PlayerPath);
 
     public WindowPreferenceBinding((int Width, int Height)? forcedSize, string? filePath = null)
     {
@@ -27,7 +29,7 @@ internal sealed class WindowPreferenceBinding
     public void Configure(WindowSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        WindowPreferences saved = WindowPreferences.LoadOrDefault(_filePath);
+        WindowPreferences saved = this.File.Load();
         settings.DisplayMode = _forcedSize is null ? ToMode(saved.Mode) : WindowDisplayMode.Windowed;
         settings.LastFullMode = ToMode(saved.FullMode);
         (settings.Width, settings.Height) = _forcedSize ?? AtLeastMinimum(saved.Width, saved.Height);
@@ -46,8 +48,8 @@ internal sealed class WindowPreferenceBinding
         }
 
         (int width, int height) = AtLeastMinimum(window.WindowedSize.Width, window.WindowedSize.Height);
-        new WindowPreferences(ToValue(window.DisplayMode), ToValue(window.LastFullMode), width, height, window.IsVSyncEnabled, window.FrameCap)
-            .Save(_filePath);
+        this.File.Save(
+            new WindowPreferences(ToValue(window.DisplayMode), ToValue(window.LastFullMode), width, height, window.IsVSyncEnabled, window.FrameCap));
     }
 
     private static (int Width, int Height) AtLeastMinimum(int width, int height) =>

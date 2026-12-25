@@ -49,13 +49,13 @@ public sealed class ForgeWindow : HudWindow
 
         UiSettings settings = _surface.Settings;
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, f.AnimTime, f.ReduceMotion, settings.ReduceFlashes);
+        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, f.AnimTime, f.ReduceMotion, settings.Display.ReduceFlashes);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
         _widget.DrawGeometry(
             f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight,
-            new StageStyle(f.Quality, f.ReduceMotion, settings.ReduceFlashes), f.AnimTime, ForgeSheen.QualityFor(settings));
+            new StageStyle(f.Quality, f.ReduceMotion, settings.Display.ReduceFlashes), f.AnimTime, ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse));
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

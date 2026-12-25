@@ -72,10 +72,11 @@ public sealed class PlayerDataFolderTests : IDisposable
 
             new FileRememberedAccountStore(paths[0]).Save(
                 new RememberedAccount("kestrel", "one.example", 57207, new Bytes32([.. Enumerable.Repeat((byte)7, 32)]), ManualClock.DefaultStart));
-            Type settingsType = abstractions.GetType(typeof(UiSettings).FullName!, throwOnError: true)!;
-            object settings = Activator.CreateInstance(settingsType)!;
-            Type store = abstractions.GetType("Carbon.Desktop.Abstractions.Configuration.UiSettingsStore", throwOnError: true)!;
-            _ = store.GetMethod("Save")!.Invoke(null, [settings, null]);
+            Type store = abstractions.GetType(typeof(UiSettingsStore).FullName!, throwOnError: true)!;
+            object opened = Activator.CreateInstance(store, [store.GetProperty(nameof(UiSettingsStore.PlayerPath))!.GetValue(null), null])!;
+            object settings = store.GetProperty(nameof(UiSettingsStore.Settings))!.GetValue(opened)!;
+            object display = settings.GetType().GetProperty(nameof(UiSettings.Display))!.GetValue(settings)!;
+            _ = store.GetMethod(nameof(UiSettingsStore.Save))!.Invoke(opened, [display]);
 
             string root = Path.Combine(this.DataHome, "Carbon");
             Directory.EnumerateFileSystemEntries(this.StartedFrom).Should().BeEmpty();

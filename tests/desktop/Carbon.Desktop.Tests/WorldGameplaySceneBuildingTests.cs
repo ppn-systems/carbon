@@ -150,7 +150,7 @@ public sealed partial class WorldGameplaySceneInputTests
         catalog.TryGet(StructureKind.WoodWall, out StructureDefinition piece).Should().BeTrue();
         _session.StructureDefinitions.Returns(catalog);
         _session.Items.Returns(new SyncedItemCatalog());
-        _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
         this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
 
         this.Press(Key.H);

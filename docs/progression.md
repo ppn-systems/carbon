@@ -30,7 +30,7 @@ reward     = rankedPool × stageDifference(monsterLevel − playerEquivalentStag
 
 ## 2. Dark Fantasy Power Realms (12 Tiers)
 
-Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough banners, audio cues, overhead `[Realm Title] Name` nameplates (toggleable via `UiSettings.ShowRealmTitles`), and raises per-attribute step caps:
+Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough banners, audio cues, overhead `[Realm Title] Name` nameplates (toggleable via `DisplaySettings.ShowRealmTitles`), and raises per-attribute step caps:
 
 | Tier | Realm Code | Min Power (`SM`) | Equiv. Stage | Core Step Cap | Special Step Cap |
 | ---: | :--- | ---: | ---: | ---: | ---: |
@@ -113,7 +113,7 @@ All 15 skills (9 active + 6 passive) advance from **Rank 1 to Rank 7 (`Cấp 1..
 1. **Timed NPC Training (`SkillTrainingService`)**: At any `SkillMaster` NPC (`scroll_merchant`, ID `209` in Skyhaven and Overworld villages), a character may train one skill rank at a time by meeting `RequiredPower` and spending `PotentialCost` (scaled by the skill's `tierMultipliers`: `1.0×`, `2.5×`, or `5.0×`). Wall-clock `TrainingFinishUtcMs` continues advancing offline and can be completed early with Diamonds (`SkillTrainingOp.SkipWithDiamonds`).
 2. **Instant Multi-Scroll Mastery (`Diamond Tome Shop`)**: `scroll_merchant` operates a Diamond-only (`CurrencyKind.Diamond`) Tome Shop stocking all 15 skill scrolls (`maxStack: 999`). Consuming `1 / 3 / 7 / 15 / 30 / 60 / 100` matching scrolls while meeting `RequiredPower` upgrades the skill by `+1` rank immediately.
 
-A finished training is announced once, also at the next login: the server only clears it, so the client keeps the training it last saw running in `settings.ini` (`[training]`, per character id) and tells its end by the skill's rank. A cancelled one says nothing.
+A finished training is announced once, also at the next login: the server only clears it, so the client keeps the training it last saw running in `heroes.ini` (`training.<character id>`) and tells its end by the skill's rank. A cancelled one says nothing.
 
 | Target Rank | Base Required `SM` | Base `TN` Cost | Base Duration | Max Skip Diamonds | Scroll Count |
 | ---: | ---: | ---: | ---: | ---: | ---: |
