@@ -4,6 +4,7 @@ using Carbon.Desktop.Ui.Menu.Widgets;
 using System;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
+using Silk.NET.Input;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using System.Numerics;
@@ -101,6 +102,28 @@ public sealed class SettingsWindow : HudWindow
             _widget.PollKeyCapture(in keyboard, in mouse, _surface.Settings, pointer, width, height, inWorld: true);
     }
 
+    /// <summary>Gives this frame's keys, and the pointer on the scrollbars, to the shown Mods page.</summary>
+    public SettingsModalAction UpdateModsPage(IInputState input, int windowWidth, int windowHeight)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (!_surface.State.IsVisible || !_surface.State.ShowSettingsModal || windowWidth <= 0 || windowHeight <= 0)
+        {
+            return SettingsModalAction.None;
+        }
+
+        KeyboardSnapshot keyboard = input.Keyboard;
+        MouseSnapshot mouse = input.Mouse;
+        (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
+        return _widget.UpdateModsPage(
+            in keyboard,
+            pointer,
+            mouse.IsButtonPressed(MouseButton.Left),
+            mouse.IsButtonDown(MouseButton.Left),
+            width,
+            height,
+            _surface.State.IsSingleplayer);
+    }
+
     /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
     public bool HandleSettingsScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -193,12 +216,7 @@ public sealed class SettingsWindow : HudWindow
 
                 break;
             case SettingsPage.Mods:
-                for (int i = 0; i < SettingsModsPage.VisibleRows; i++)
-                {
-                    targets.Add(SettingsModsPage.ComputeAvailableRowRect(ox, oy, i));
-                }
-
-                break;
+                return; // the page moves its own focus: see UpdateModsPage
             case SettingsPage.Account:
                 for (int i = 0; i < SettingsAccountForm.StopCount; i++)
                 {
