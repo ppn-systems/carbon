@@ -8,85 +8,22 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Chat input line, idle fade and tabs (ADR-058).</summary>
+/// <summary>What concerns several parts of the chat: the open line, the box and the tabs (ADR-058).</summary>
 public sealed class ChatPanelStateTests
 {
     [Fact]
-    public void AppendChar_VietnameseCombiningMarks_ComposeIntoPrecomposedLetters()
-    {
-        ChatPanelState state = new();
-        state.BeginTyping();
-
-        foreach (char c in "Việt")
-        {
-            _ = state.AppendChar(c);
-        }
-
-        state.Draft.Text.Should().Be("Việt");
-    }
-
-    [Fact]
-    public void AppendChar_IgnoresControlCharacters_AndStopsAtTheLimit_AndNeedsTyping()
+    public void Typing_EditsTheLineOnlyWhileItIsOpen()
     {
         ChatPanelState state = new();
         state.AppendChar('a').Should().BeFalse("nothing is typed until the input line is open");
+        state.Backspace().Should().BeFalse();
+        state.SetInput("a");
+        state.Draft.Text.Should().BeEmpty();
+
         state.BeginTyping();
 
-        state.AppendChar('\r').Should().BeFalse();
-        state.AppendChar('\u0008').Should().BeFalse();
-        for (int i = 0; i < ChatLimits.MaxTextLength + 10; i++)
-        {
-            _ = state.AppendChar('x');
-        }
-
-        state.Draft.Text.Should().HaveLength(ChatLimits.MaxTextLength);
-    }
-
-    [Fact]
-    public void Backspace_RemovesAWholeLetterWithItsMarks_OrASurrogatePair()
-    {
-        ChatPanelState state = new();
-        state.BeginTyping();
-        foreach (char c in "ab😀")
-        {
-            _ = state.AppendChar(c);
-        }
-
-        state.Backspace().Should().BeTrue();
-        state.Draft.Text.Should().Be("ab");
-        state.Backspace().Should().BeTrue();
+        state.AppendChar('a').Should().BeTrue();
         state.Draft.Text.Should().Be("a");
-    }
-
-    [Fact]
-    public void LineAlpha_ALine_StandsForEightSecondsAfterItArrivesThenFades()
-    {
-        ChatPanelState state = new();
-        state.Step(100f, hovered: false);
-        ChatLine line = new() { Channel = ChatChannel.World, SenderName = "Ann", Text = "hi" };
-        state.Add(line);
-
-        state.Step(ChatBox.IdleFadeSeconds - 0.1f, hovered: false);
-        state.Box.LineAlpha(line).Should().Be(1f);
-        state.Step(0.1f + (ChatBox.FadeSeconds / 2f), hovered: false);
-        state.Box.LineAlpha(line).Should().BeApproximately(0.5f, 0.01f);
-        state.Step(ChatBox.FadeSeconds, hovered: false);
-        state.Box.LineAlpha(line).Should().Be(0f);
-    }
-
-    [Fact]
-    public void LineAlpha_AnOfferStillOpen_DoesNotFade()
-    {
-        ChatPanelState state = new();
-        ChatLine offer = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 1U };
-        state.Add(offer);
-
-        state.Step(ChatBox.IdleFadeSeconds + ChatBox.FadeSeconds + 1f, hovered: false);
-
-        offer.HasOpenOffer.Should().BeTrue();
-        state.Box.LineAlpha(offer).Should().Be(1f);
-        state.Offers.Close(offer);
-        state.Box.LineAlpha(offer).Should().Be(0f);
     }
 
     [Fact]

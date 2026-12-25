@@ -85,16 +85,16 @@ internal sealed class ChatPanelWidget
     /// <param name="mouse">Mouse on the canvas, if any.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
-    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
-    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
+    /// <param name="world">The world read model, if any, for player and catalog command completions.</param>
+    /// <param name="social">The social session, if any, for online friend/guild player command completions.</param>
     internal void Update(
         IChatSession session,
         float dt,
         Vector2? mouse,
         int viewportWidth,
         int viewportHeight,
-        IWorldReadModel? world = null,
-        ISocialSession? social = null)
+        IWorldReadModel? world,
+        ISocialSession? social)
     {
         ArgumentNullException.ThrowIfNull(session);
         _state.Fee.Diamonds = session.WorldFeeDiamonds;
@@ -160,7 +160,7 @@ internal sealed class ChatPanelWidget
         _painter.DrawGeometry(batch, art, viewportWidth, viewportHeight, _hoverMouse);
 
     /// <summary>Draws the tab labels, the log and the input line.</summary>
-    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont, int viewportWidth, int viewportHeight, long diamonds = long.MaxValue) =>
+    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont, int viewportWidth, int viewportHeight, long diamonds) =>
         _painter.DrawText(spriteBatch, font, captionFont, viewportWidth, viewportHeight, diamonds);
 
     /// <summary>Draws the name menu or the completion popup above all main HUD layers.</summary>

@@ -110,7 +110,7 @@ public sealed class ChatPanelWidgetTests
         ChatPanelState state = new();
         ChatPanelWidget widget = new(state);
         RecordingChatSession session = new() { WorldFeeDiamonds = 2 };
-        widget.Update(session, 0f, null, 1280, 720);
+        widget.Update(session, 0f, null, 1280, 720, world: null, social: null);
 
         Type(state, "/world selling ore");
         widget.Submit(session, diamonds: 1);
