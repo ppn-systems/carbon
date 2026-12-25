@@ -39,7 +39,7 @@ public sealed class HostSignalShutdownTests
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(60);
 
     [LinuxAndMacFact]
-    public Task Host_Sigterm_SavesUnflushedStateAndExitsZero() => WithUnsavedGrantAsync(static _ => Task.CompletedTask, async running =>
+    public Task Host_Sigterm_SavesUnflushedStateAndExitsZero() => WithUnsavedGrantAsync(static async running =>
     {
         // Twice: a repeated signal must not end the process before the flush.
         await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
@@ -47,19 +47,17 @@ public sealed class HostSignalShutdownTests
     });
 
     [LinuxAndMacFact]
-    public Task Host_SigtermDuringTheFinalSave_FinishesTheSaveAndExitsZero() => WithUnsavedGrantAsync(
-        // Every save of a grant fails while the trigger stands, so the final save is under way for as long as the test likes.
-        static database => ExecuteAsync(database, "CREATE TRIGGER held BEFORE INSERT ON build_permissions BEGIN SELECT RAISE(ABORT, 'held by the test'); END;"),
-        static async running =>
-        {
-            await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
-            await Eventually.UntilAsync(() => running.Logged("Final persistence flush failed"), "the final save begins").ConfigureAwait(true);
-            await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
-            await ExecuteAsync(running.Database, "DROP TRIGGER held;").ConfigureAwait(true);
-        });
+    public Task Host_SigtermDuringTheFinalSave_FinishesTheSaveAndExitsZero() => WithUnsavedGrantAsync(static async running =>
+    {
+        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
+        await FinalSaveBegunAsync(running).ConfigureAwait(true);
+        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
+    });
 
     // A real host with one grant saved and a second one that only its final flush can save, ended by <paramref name="end"/>.
-    private static async Task WithUnsavedGrantAsync(Func<string, Task> beforeSecondGrant, Func<RunningHost, Task> end)
+    // Saves of a grant fail while the test's trigger stands, so no periodic flush can write the second one, even one that
+    // is still going through the other worlds; the trigger goes once the final save is under way.
+    private static async Task WithUnsavedGrantAsync(Func<RunningHost, Task> end)
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-sigterm-");
         using ObjectPoolManager pool = new();
@@ -77,11 +75,13 @@ public sealed class HostSignalShutdownTests
                     await GrantAsync(owner, "sigtermguest").ConfigureAwait(true);
                     await Eventually.UntilAsync(() => CountGrants(running.Database) >= 1, "the first grant reaches the database", pauseMilliseconds: 100).ConfigureAwait(true);
 
-                    await beforeSecondGrant(running.Database).ConfigureAwait(true);
+                    await ExecuteAsync(running.Database, "CREATE TRIGGER held BEFORE INSERT ON build_permissions BEGIN SELECT RAISE(ABORT, 'held by the test'); END;").ConfigureAwait(true);
                     await GrantAsync(guest, "sigtermowner").ConfigureAwait(true);
                     CountGrants(running.Database).Should().Be(1, "the second grant must still be unsaved when the signal arrives");
 
                     await end(running).ConfigureAwait(true);
+                    await FinalSaveBegunAsync(running).ConfigureAwait(true);
+                    await ExecuteAsync(running.Database, "DROP TRIGGER held;").ConfigureAwait(true);
                     await running.WaitForExitAsync().ConfigureAwait(true);
                 }
 
@@ -98,6 +98,9 @@ public sealed class HostSignalShutdownTests
             directory.Delete(recursive: true);
         }
     }
+
+    private static Task FinalSaveBegunAsync(RunningHost running) =>
+        Eventually.UntilAsync(() => running.Logged("Final persistence flush failed"), "the final save begins");
 
     private static async Task ExecuteAsync(string database, string sql)
     {
