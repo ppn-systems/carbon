@@ -18,7 +18,6 @@ internal sealed class HudColumnFit
     private readonly HudPinShape[] _shapes = new HudPinShape[CharacterMarks.MaxPins];
     private int _pins;
     private int _bounties;
-    private bool _hasDeadline;
 
     /// <summary>Gets the height of the pinned recipes' card; 0 while none of them shows.</summary>
     public float PinnedHeight { get; private set; }
@@ -29,10 +28,10 @@ internal sealed class HudColumnFit
     /// <summary>Gets how many bounty rows show.</summary>
     public int BountyRows { get; private set; }
 
-    /// <summary>Gets whether the plate of the claim's deadline shows under the rows.</summary>
-    public bool DeadlineShown { get; private set; }
+    /// <summary>Gets whether the plate that says the contract waits shows under the rows.</summary>
+    public bool WaitsShown { get; private set; }
 
-    /// <summary>Gets how many pinned recipes, bounties and plates of a deadline do not show.</summary>
+    /// <summary>Gets how many pinned recipes, bounties and such plates do not show.</summary>
     public int More { get; private set; }
 
     /// <summary>Gets the top of the title line that says <see cref="More"/>: the last card that shows.</summary>
@@ -48,12 +47,8 @@ internal sealed class HudColumnFit
         fullHeights[.._pins].CopyTo(_fullHeights);
     }
 
-    /// <summary>Takes how many bounty rows there are and whether a deadline sits under them.</summary>
-    public void SetBounties(int rows, bool hasDeadline)
-    {
-        _bounties = rows;
-        _hasDeadline = hasDeadline;
-    }
+    /// <summary>Takes how many bounty rows there are.</summary>
+    public void SetBounties(int rows) => _bounties = rows;
 
     /// <summary>Gets how the pinned recipe <paramref name="index"/> shows.</summary>
     public HudPinShape Pin(int index) => _shapes[index];
@@ -92,10 +87,10 @@ internal sealed class HudColumnFit
 
         // Nothing shows under a card that is missing.
         this.BountyRows = shown < _pins ? 0 : Math.Clamp((int)MathF.Floor((floor - this.BountyTop + HudColumnLayout.Gap) / Pitch), 0, _bounties);
-        this.DeadlineShown = _hasDeadline && this.BountyRows > 0 && this.BountyRows == _bounties
-            && this.BountyTop + (this.BountyRows * Pitch) + BountyTrackerWidget.ExpiryHeight <= floor;
+        this.WaitsShown = this.BountyRows > 0 && this.BountyRows == _bounties
+            && this.BountyTop + (this.BountyRows * Pitch) + BountyTrackerWidget.WaitsHeight <= floor;
         this.More = _pins - shown + _bounties - this.BountyRows;
-        if (_hasDeadline && _bounties > 0 && this.BountyRows == _bounties && !this.DeadlineShown)
+        if (_bounties > 0 && this.BountyRows == _bounties && !this.WaitsShown)
         {
             this.More++;
         }

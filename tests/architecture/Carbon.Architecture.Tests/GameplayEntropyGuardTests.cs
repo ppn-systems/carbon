@@ -44,7 +44,6 @@ public sealed class GameplayEntropyGuardTests
         ["InventoryService"] = [".ctor"],
         ["EconomyService"] = [".ctor"],
         ["NeedsService"] = [".ctor"],
-        ["TradeService"] = [".ctor"],
         ["PlayerActionService"] = [".ctor"],
         ["CharacterProgressionService"] = [".ctor"],
         ["StatusProcRoll"] = ["Sample"],
@@ -61,7 +60,7 @@ public sealed class GameplayEntropyGuardTests
     {
         "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
         "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "WanderingMonsters", "MonsterPlacer", "InventoryService", "EconomyService", "NeedsService",
-        "TradeService", "PlayerActionService", "CharacterProgressionService", "GameplayEntropy", "MonsterHitStatuses",
+        "PlayerActionService", "CharacterProgressionService", "GameplayEntropy", "MonsterHitStatuses",
         "BountyService", "StepLunarEvents",
     };
 

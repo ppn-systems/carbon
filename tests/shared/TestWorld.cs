@@ -62,7 +62,7 @@ internal static class TestWorld
             StructureCatalog = StructureCatalog.LoadEmbedded(),
             Creatures = CreatureContent.LoadDefault(),
             Progression = ProgressionConfig.LoadShippedDefaults(),
-            TraderStock = null,
+            TraderStock = new InMemoryTraderStockStore(),
             Entropy = GameplayEntropy.CreateEphemeral(TickRate),
             StatusEffects = StatusEffectCatalog.LoadShippedDefaults(),
             Stamina = StaminaConfig.LoadShippedDefaults(),
@@ -112,6 +112,7 @@ internal static class TestWorld
             {
                 SharedBountyService = new BountyService(
                     dependencies.Entropy,
+                    dependencies.Entropy.BountyKey,
                     store,
                     BountyBoardPolicy.FromCatalogs(dependencies.Creatures.Catalog, rules.ItemCatalog, dependencies.Creatures.Spawning)),
             };

@@ -63,7 +63,7 @@ public sealed class ArmourShapeTests
         File.WriteAllText(odd, File.ReadAllText(file).Replace("\"greathelm\"", "\"tricorn\"", StringComparison.Ordinal));
         try
         {
-            Action compile = () => CvgBlueprintCompiler.CompileItem(odd);
+            Action compile = () => ItemArtCompiler.Compile(odd);
 
             compile.Should().Throw<InvalidDataException>().WithMessage("*tricorn*");
         }
