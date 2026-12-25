@@ -17,7 +17,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 
 ## Shared parts
 
-The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money are drawn by the parts listed in [hud-ui.md](hud-ui.md); a window does not draw its own.
+The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.
 
 ## Roofs
 
