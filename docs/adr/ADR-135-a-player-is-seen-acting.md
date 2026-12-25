@@ -1,0 +1,35 @@
+# ADR-135: Người khác thấy người chơi đang làm gì
+
+- **Date**: 2026-12-25
+- **Status**: Accepted (theo ủy quyền của owner, prompt 223)
+- **Scope**: `contracts`, `server`, `desktop`
+
+## Context
+
+Client chỉ biết một người chơi khác vung tay khi có `CombatHit`, nên đòn vào không khí, nhát rìu vào cây, bữa ăn, việc xây, việc đồng áng đều vô hình. Client của chính người chơi thì tự đoán độ dài của từng động tác, và đoán khác với những gì người khác thấy.
+
+## Decision
+
+- **D1 — Một act là một hình ảnh, không phải luật chơi.** `PlayerAct` (`byte`): `Swing`, `Eat`, `Drink`, `Reach`, `Hammer`, `Fell`, `Till`, `Sow`, `Pour`, `Pluck`, `Dig`, `Kneel`. Không có act nào đổi trạng thái, và mất một act không hỏng gì.
+- **D2 — Packet `PlayerActed` (S2C, `0x123F`)**: `NetworkId` (`ulong`), `Act`, `ItemId` (`ushort`, món đang cầm), `AimX`, `AimY` (`float`). Đi trên stream, như các sự kiện chiến đấu. Nó không mang nội dung rương, quyền, hay gì khác về nơi được tác động.
+- **D3 — Người nhận** là những người đang biết người chơi đó (AOI), trừ chính người đó.
+- **D4 — Một lớp duy nhất quyết định.** `PlayerActs` ghi vào outbound buffer của tick. Mỗi người chơi tối đa một act trong một tick, và không lặp lại cùng một act khi act trước còn đang diễn.
+- **D5 — Lệnh nào là act gì** nằm trong một bảng, `PlayerActTable`, liệt kê mọi `WorldCommandKind`. Lệnh bị từ chối không có act. Feature service không biết gì về hình ảnh; rương và lò chỉ báo "lệnh đã thành công".
+- **D6 — Độ dài của act** là một luật chung, `PlayerActDurations` trong `contracts`: server dùng để không lặp, client dùng để vẽ. Đòn đánh có bảng thời gian riêng của hero vẫn theo bảng đó.
+- **D7 — Người chơi vung tay theo act, không theo `CombatHit`.** `CombatHit` chỉ còn làm pet vung. Quái theo các pha tấn công của nó.
+- **D8 — Act của chính mình bắt đầu ngay lúc bấm**, không chờ server. Yêu cầu bị client chặn trước khi gửi thì không có act.
+- **D9 — Hai đầu đổi cùng lúc.** Không có đường lùi cho client hay server cũ.
+
+## Alternatives considered
+
+- **Suy act ở client từ các thay đổi của thế giới** (cây mất, công trình xuất hiện). Bỏ: không biết ai làm, và nhiều việc không đổi gì nhìn thấy được.
+- **Phát lại lệnh cho người xung quanh.** Bỏ: lộ tham số của lệnh và buộc client hiểu mọi lệnh.
+- **Một trường act trong entity delta.** Bỏ: một sự kiện ngắn trong trạng thái cần thêm bộ đếm để phân biệt hai lần giống nhau.
+- **Kênh datagram.** Bỏ cho đến khi số đo cho thấy stream không chịu được.
+
+## Consequences
+
+- Client của mình có thể diễn một act mà server sau đó từ chối.
+- Phát bắn vẫn được thấy qua `SkillCastBroadcast`; skill không đổi.
+- Thêm một `WorldCommandKind` thì phải nói trong bảng nó là act nào, hoặc không là act nào.
+- Hình và âm riêng cho từng act là việc của phần 2 prompt 223; trước đó các act mượn clip gần nhất.
