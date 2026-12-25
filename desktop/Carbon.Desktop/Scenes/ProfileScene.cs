@@ -344,7 +344,7 @@ internal sealed class ProfileScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
-        _stage.DrawGeometry(geometry, in _stageCard, this.Flow.GetOrLoadVectorArt(), _races, _appearance.Look, this.Elapsed);
+        _stage.DrawGeometry(geometry, in _stageCard, this.Flow.Mods.VectorArt.Value, _races, _appearance.Look, this.Elapsed);
         _randomizeButton.DrawOverlay(geometry);
         _nameField.DrawCursorGeometry(geometry, font);
 

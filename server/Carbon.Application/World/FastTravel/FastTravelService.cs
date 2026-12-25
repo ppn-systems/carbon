@@ -98,7 +98,7 @@ internal sealed class FastTravelService
         lock (_gate)
         {
             return _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null
-                ? delta.StructureNameAt(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY))
+                ? delta.Contents.StructureNameAt(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY))
                 : string.Empty;
         }
     }
@@ -142,7 +142,7 @@ internal sealed class FastTravelService
             return OpStatus.Invalid;
         }
 
-        delta.SetStructureName(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), name);
+        delta.Contents.SetStructureName(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), name);
         _markChunkDirty(tileX, tileY);
         return OpStatus.Ok;
     }

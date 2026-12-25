@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Props;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.Stored;
 
@@ -10,20 +11,20 @@ internal static class PlantedSection
 {
     private const int EntrySize = 2 + 1;
 
-    public static int SizeOf(ChunkDelta delta) => 2 + (delta.RawPlanted.Count * EntrySize);
+    public static int SizeOf(PropChanges props) => 2 + (props.PlantedEntries.Count * EntrySize);
 
-    public static void Write(ref ChunkWriter writer, ChunkDelta delta)
+    public static void Write(ref ChunkWriter writer, PropChanges props)
     {
-        using RentedKeys<int> keys = SortedKeys.Of(delta.RawPlanted);
+        using RentedKeys<int> keys = SortedKeys.Of(props.PlantedEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach (int key in keys.Span)
         {
             writer.UInt16((ushort)key);
-            writer.Byte((byte)delta.RawPlanted[key]);
+            writer.Byte((byte)props.PlantedEntries[key]);
         }
     }
 
-    public static void Read(ref ChunkReader reader, ChunkDelta delta)
+    public static void Read(ref ChunkReader reader, PropChanges props)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -35,7 +36,7 @@ internal static class PlantedSection
                 throw new FormatException("Chunk delta planted prop is not a tree.");
             }
 
-            delta.RawPlanted[key] = type;
+            props.RestorePlanted(key, type);
         }
     }
 }

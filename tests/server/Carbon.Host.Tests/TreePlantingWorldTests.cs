@@ -116,11 +116,10 @@ public sealed class TreePlantingWorldTests
         f.World.TryPlantSapling(RegrowthWorldFixture.Conn, x, y).Should().Be(OpStatus.Ok);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        AuthoritativeWorld restarted = f.Restart();
-        await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
+        AuthoritativeWorld restarted = await f.RestartAsync().ConfigureAwait(true);
 
-        RegrowthWorldFixture.IsPlanted(restarted, x, y).Should().BeTrue("the planted tree is saved with its chunk (format 6)");
-        RegrowthWorldFixture.Probe(restarted, x, y).Should().Be((false, TreeGrowthStage.Sapling), "with its growth stage");
+        RegrowthWorldFixture.IsPlanted(restarted, RegrowthWorldFixture.Conn, x, y).Should().BeTrue("the planted tree is saved with its chunk (format 6)");
+        RegrowthWorldFixture.Probe(restarted, RegrowthWorldFixture.Conn, x, y).Should().Be((false, TreeGrowthStage.Sapling), "with its growth stage");
     }
 
     private static ItemSlot Saplings(int count) => new(s_saplingId, count);

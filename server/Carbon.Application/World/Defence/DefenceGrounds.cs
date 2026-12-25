@@ -73,13 +73,13 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
 
         int localX = Chunk2D.ToLocalCoord(anchorX);
         int localY = Chunk2D.ToLocalCoord(anchorY);
-        if (delta!.TryGetFurnace(localX, localY, out FurnaceState furnace))
+        if (delta!.Contents.TryGetFurnace(localX, localY, out FurnaceState furnace))
         {
             ruin = ruin with { Furnace = furnace };
-            delta.SetFurnace(localX, localY, default);
+            delta.Contents.SetFurnace(localX, localY, default);
         }
 
-        delta.SetRuin(localX, localY, ruin);
+        delta.Battle.SetRuin(localX, localY, ruin);
         battle.Broken.Add((anchorX, anchorY));
         for (int i = 0; i < ruin.Width * ruin.Height; i++)
         {
@@ -94,7 +94,7 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
     {
         ruin = null;
         return this.TryGetDelta(anchorX, anchorY, out ChunkDelta? delta) &&
-            delta!.Ruins.TryGetValue(ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(anchorX), Chunk2D.ToLocalCoord(anchorY)), out ruin);
+            delta!.Battle.Ruins.TryGetValue(ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(anchorX), Chunk2D.ToLocalCoord(anchorY)), out ruin);
     }
 
     /// <summary>Unlocks a record's tiles and, once the structure stands again, forgets it.</summary>
@@ -107,7 +107,7 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
 
         if (restored && this.TryGetDelta(anchorX, anchorY, out ChunkDelta? delta))
         {
-            _ = delta!.RemoveRuin(Chunk2D.ToLocalCoord(anchorX), Chunk2D.ToLocalCoord(anchorY));
+            _ = delta!.Battle.RemoveRuin(Chunk2D.ToLocalCoord(anchorX), Chunk2D.ToLocalCoord(anchorY));
             markDirty(anchorX, anchorY);
         }
     }
