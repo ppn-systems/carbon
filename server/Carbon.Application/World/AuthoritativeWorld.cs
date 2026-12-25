@@ -228,6 +228,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CavernHazardStep _cavernHazards;
     private readonly DespawnStep _despawns;
     private readonly PlayerPreparationStep _preparation;
+    private readonly PlayerObservationStep _observation;
     private readonly Weather.LunarEventStep _lunarEvents;
     private readonly Weather.NightState _night;
     private readonly Monsters.MonsterWatch _monsterWatch;
@@ -956,6 +957,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _despawns = new DespawnStep(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
         _monsterWatch = new Monsters.MonsterWatch(_creatures, _replication, this.TileSize, _players, _simulation);
         _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
+        _observation = new PlayerObservationStep(
+            _players, _simulation,
+            new PlayerExploration(_traits, _chunkWorld, _codex, _questService, _population, this.TileSize),
+            new PlayerReport(_clock, _replication, _updates, _statusPulses, _oxygen, _stamina, _gear),
+            _healthRegeneration, _lootPickup,
+            new Progression.SkillTrainingPulse(_progressionService, _time, _clock, this.TickRate));
         _cavernHazards = new CavernHazardStep(
             _traits, _clock, this.TileSize, _chunkWorld, _simulation,
             new CavernHazardStrike(_duels, _simulation, _survival, _statusEffects, _combat, _death, _clock));

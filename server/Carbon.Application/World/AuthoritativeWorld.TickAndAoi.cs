@@ -1,15 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.Numerics;
-using System;
 using Carbon.Combat.Statuses;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Data;
 using Carbon.Simulation.Clock;
-using Carbon.Simulation.Networking;
 
 namespace Carbon.Application.World;
 
@@ -116,82 +110,7 @@ public sealed partial class AuthoritativeWorld
 
             _propRegrowth.StepLocked();
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-            {
-                PlayerState observer = kvp.Value;
-                if (!_simulation.Entities.IsAlive(observer.Entity) || !_simulation.Entities.HasTransform(observer.Entity))
-                {
-                    continue;
-                }
-
-                Vector2 obsPos = _simulation.Entities.GetTransform(observer.Entity).Position;
-                int obsTileX = (int)MathF.Floor(obsPos.X / this.TileSize);
-                int obsTileY = (int)MathF.Floor(obsPos.Y / this.TileSize);
-                // ADR-106 D6: a rift unlocks nothing, not even a biome.
-                if (!_traits.IsRift && (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY))
-                {
-                    observer.LastCodexTileX = obsTileX;
-                    observer.LastCodexTileY = obsTileY;
-                    BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
-                    _codex.RecordBiomeLocked(observer, biome);
-                    _questService.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
-                }
-
-                int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
-                int obsChunkY = Chunk2D.ToChunkCoord(obsTileY);
-                if (observer.LastStreamedChunkX != obsChunkX || observer.LastStreamedChunkY != obsChunkY)
-                {
-                    observer.LastStreamedChunkX = obsChunkX;
-                    observer.LastStreamedChunkY = obsChunkY;
-                    _chunkWorld.UpdateAroundPosition(obsPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: kvp.Key);
-                    _population.PopulateAround(obsPos);
-                }
-
-                // ADR-124 D5: nobody is there to be told anything, or to pick anything up.
-                if (observer.IsLingering)
-                {
-                    _healthRegeneration.StepLocked(observer);
-                    continue;
-                }
-
-                EntityDirtyMask selfDirty = _replication.ReplicateTo(
-                    observer.Session.ConnectionId,
-                    observer.Session.PlayerNetworkId,
-                    observer.Entity,
-                    obsPos,
-                    observer.LastClientTick,
-                    _clock.CurrentTick);
-                if ((selfDirty & EntityDirtyMask.Transform) != 0)
-                {
-                    observer.IsPersistenceDirty = true;
-                }
-
-                _healthRegeneration.StepLocked(observer);
-
-                // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
-                if (!observer.IsDead && observer.Bout is null)
-                {
-                    _lootPickup.CollectNearbyGroundLoot(observer, obsPos);
-                }
-
-                _statusPulses.QueueStatusEffectSyncLocked(observer);
-                _oxygen.QueueSync(observer);
-
-                if ((_clock.CurrentTick % this.TickRate) == 0UL && observer.Progression.IsTrainingSkill)
-                {
-                    _ = _progressionService.TickSkillTraining(observer, _time.GetUtcNow().ToUnixTimeMilliseconds());
-                }
-
-                // Again, for what this tick's attacks and pickups changed.
-                _gear.SyncLocked(observer);
-                if (observer.IsStatsDirty || (_clock.CurrentTick % 10UL) == 0UL)
-                {
-                    _updates.StageStats(observer, observer.HasLeveledUpPending);
-                    observer.IsStatsDirty = false;
-                }
-
-                _stamina.QueueStatusIfChanged(observer);
-            }
+            _observation.StepLocked();
 
             _shrines.StepLocked(); // after the loop above, which regenerates health
 
