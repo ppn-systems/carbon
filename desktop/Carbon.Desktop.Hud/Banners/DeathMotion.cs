@@ -22,9 +22,6 @@ internal sealed class DeathMotion
     /// <summary>Gets or sets the ReduceMotion setting: the window only fades.</summary>
     public bool ReduceMotion { get; set; }
 
-    /// <summary>Gets the seconds since the fall began.</summary>
-    public float Age => _age;
-
     /// <summary>Gets how far the veil has closed, 0 to 1.</summary>
     public float VeilOpacity => _down ? Math.Clamp(_age / FallSeconds, 0f, 1f) : 0f;
 

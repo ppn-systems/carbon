@@ -54,7 +54,7 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.Press(Key.F1);
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
-        RectangleF respawn = DeathScreenWidget.GetRespawnButtonRect(1280, 720);
+        RectangleF respawn = DeathWindowLayout.Respawn(1280, 720);
         this.Watch(1.2);
 
         this.Click(MouseButton.Left, new Vector2(respawn.X + (respawn.Width * 0.5f), respawn.Y + (respawn.Height * 0.5f)));

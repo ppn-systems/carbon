@@ -30,14 +30,6 @@ internal sealed class DeathScreenWidget
     private string _lootTime = string.Empty;
     private int _lootSeconds = -1;
 
-    /// <summary>Returns the free Return to Spawn button rectangle for a viewport.</summary>
-    public static RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
-        DeathWindowLayout.Respawn(viewportWidth, viewportHeight);
-
-    /// <summary>Returns the revive-on-the-spot button rectangle for a viewport.</summary>
-    public static RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
-        DeathWindowLayout.ReviveHere(viewportWidth, viewportHeight);
-
     /// <summary>Gets the window of a death with <paramref name="text"/>.</summary>
     internal static RectangleF Panel(int viewportWidth, int viewportHeight, in DeathScreenText text) =>
         DeathWindowLayout.Panel(viewportWidth, viewportHeight, Notes(in text));
@@ -60,9 +52,9 @@ internal sealed class DeathScreenWidget
         RectangleF panel = Panel(viewportWidth, viewportHeight, in text);
         HudPlate.Draw(spriteBatch, skin, Below(panel, offsetY), edge: s_bar, opacity: opacity);
 
-        RectangleF spawn = GetRespawnButtonRect(viewportWidth, viewportHeight);
+        RectangleF spawn = DeathWindowLayout.Respawn(viewportWidth, viewportHeight);
         UiButton.Draw(spriteBatch, skin, Below(spawn, offsetY), UiButtonKind.Primary, UiButton.Resolve(in spawn, mouse, pointerDown: false, !pending), opacity);
-        RectangleF revive = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
+        RectangleF revive = DeathWindowLayout.ReviveHere(viewportWidth, viewportHeight);
         UiButton.Draw(
             spriteBatch, skin, Below(revive, offsetY), UiButtonKind.Secondary,
             UiButton.Resolve(in revive, mouse, pointerDown: false, !pending && death.AffordsRevival(diamonds)), opacity);
@@ -96,10 +88,10 @@ internal sealed class DeathScreenWidget
             Line(spriteBatch, font, text.DiamondsLine, panel, ref y, DeathWindowLayout.LineHeight, ink.WithAlphaFactor(opacity), outline, UiMetrics.CaptionScale);
         }
 
-        RectangleF spawn = Below(GetRespawnButtonRect(viewportWidth, viewportHeight), offsetY);
+        RectangleF spawn = Below(DeathWindowLayout.Respawn(viewportWidth, viewportHeight), offsetY);
         Label(spriteBatch, font, text.Button, text.SpawnSubtext, spawn, pending ? UiPalette.TextDisabled : UiPalette.TextPrimary, pending ? UiPalette.TextDisabled : UiPalette.TextMuted, opacity);
 
-        RectangleF revive = Below(GetReviveInPlaceButtonRect(viewportWidth, viewportHeight), offsetY);
+        RectangleF revive = Below(DeathWindowLayout.ReviveHere(viewportWidth, viewportHeight), offsetY);
         bool open = affordable && !pending;
         Label(spriteBatch, font, text.ReviveHereButton, text.ReviveHereSubtext, revive, open ? UiPalette.TextPrimary : UiPalette.TextDisabled, open ? UiPalette.DiamondText : UiPalette.TextDisabled, opacity);
     }

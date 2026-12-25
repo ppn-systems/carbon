@@ -18,6 +18,7 @@ internal sealed class TopBannerQueue
     private readonly float[] _waited = new float[Count];
     private readonly bool[] _held = new bool[Count];
     private readonly bool[] _evicted = new bool[Count];
+    private readonly bool[] _admitted = new bool[Count];
 
     /// <summary>Gets whether <paramref name="banner"/> waits: it is neither drawn nor does its time run.</summary>
     public bool IsHeld(TopBanner banner) => _held[(int)banner];
@@ -29,7 +30,7 @@ internal sealed class TopBannerQueue
     public void Leave(TopBanner banner)
     {
         int i = (int)banner;
-        (_shown[i], _waited[i], _held[i], _evicted[i]) = (0f, 0f, false, false);
+        (_shown[i], _waited[i], _held[i], _evicted[i], _admitted[i]) = (0f, 0f, false, false, false);
     }
 
     /// <summary>
@@ -73,13 +74,17 @@ internal sealed class TopBannerQueue
         return count;
     }
 
-    /// <summary>Gets whether <paramref name="banner"/> is to show whatever room is left.</summary>
-    public bool IsOverdue(TopBanner banner) => _waited[(int)banner] >= MaxWaitSeconds;
+    /// <summary>
+    /// Gets whether <paramref name="banner"/> is to show whatever room is left: it has waited its full time, or was let in
+    /// after it and has not left since.
+    /// </summary>
+    public bool IgnoresRoom(TopBanner banner) => _admitted[(int)banner] || _waited[(int)banner] >= MaxWaitSeconds;
 
     /// <summary>Records that <paramref name="banner"/> has its place this frame.</summary>
     public void Show(TopBanner banner, float frameDt)
     {
         int i = (int)banner;
+        _admitted[i] |= _waited[i] >= MaxWaitSeconds;
         _shown[i] += MathF.Max(0f, frameDt) + float.Epsilon;
         _waited[i] = 0f;
         _held[i] = false;

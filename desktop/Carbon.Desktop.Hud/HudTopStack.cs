@@ -93,7 +93,7 @@ internal sealed class HudTopStack
             TopBanner banner = order[i];
             TopCard card = banners[(int)banner];
             float top = MathF.Max(TopMargin, _cursor);
-            if (top + card.Height > lowest && !_banners.IsOverdue(banner))
+            if (top + card.Height > lowest && !_banners.IgnoresRoom(banner))
             {
                 _banners.Hold(banner, frameDt);
                 continue;

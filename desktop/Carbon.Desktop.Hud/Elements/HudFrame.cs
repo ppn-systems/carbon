@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -27,7 +28,8 @@ internal readonly record struct HudFrame(
     bool RespawnPending = false,
     Vector2? PlayerCanvasPos = null,
     float NightDepth = 0f,
-    int RespawnWait = 0)
+    int RespawnWait = 0,
+    float CameraZoom = CameraRig2D.RestingZoom)
 {
     public BitmapFont Font => this.Fonts.Ui;
 }

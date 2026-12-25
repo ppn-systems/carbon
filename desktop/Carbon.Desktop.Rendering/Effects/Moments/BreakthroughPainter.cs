@@ -38,7 +38,7 @@ internal static class BreakthroughPainter
         ColorRgba lit = Mix(accent, s_white, 0.6f);
         if (moment.Glow > 0f)
         {
-            float reach = tile * float.Lerp(0.7f, 1.35f, Math.Clamp((moment.Age - BreakthroughMoment.GatherSeconds) * 4f, 0f, 1f));
+            float reach = tile * moment.GlowTiles;
             Disc(ref surface, feet, reach, accent.WithAlpha((byte)(84f * moment.Glow)));
             Disc(ref surface, feet, reach * 0.55f, lit.WithAlpha((byte)(110f * moment.Glow)));
         }

@@ -41,7 +41,12 @@ public sealed class MomentTests
         At(BreakthroughMoment.RingGoneAt).RingRadius.Should().Be(0f);
         At(0f).Light.Should().Be(BreakthroughMoment.LightIntensity);
         At(BreakthroughMoment.LightGoneAt).Light.Should().Be(0f);
-        At(BreakthroughMoment.Seconds).IsOver.Should().BeTrue();
+
+        BreakthroughWatch watch = new();
+        Frame(watch, hero: 0UL);
+        Frame(watch, hero: 100UL);
+        watch.Age(BreakthroughMoment.Seconds);
+        watch.Count.Should().Be(0, "the moment is over");
     }
 
     [Fact]
@@ -63,6 +68,7 @@ public sealed class MomentTests
             BreakthroughMoment still = new(age, ReduceMotion: true, false, false);
             still.Gather.Should().Be(-1f);
             still.RingRadius.Should().Be(0f);
+            still.GlowTiles.Should().Be(At(BreakthroughMoment.GlowGoneAt).GlowTiles, "the pool only fades");
         }
     }
 

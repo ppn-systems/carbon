@@ -1,10 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Linq;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Generators;
+using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
+using Silk.NET.OpenGL;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -26,8 +42,8 @@ public sealed class DeathMomentTests
 
         tallest.Y.Should().BeGreaterThan(body.Bottom);
         tallest.Bottom.Should().BeLessThan(height - 80, "it stands above the hotbar");
-        DeathScreenWidget.GetRespawnButtonRect(width, height).Bottom.Should().BeLessThan(tallest.Bottom);
-        DeathScreenWidget.GetRespawnButtonRect(width, height).Y.Should().BeGreaterThan(tallest.Y);
+        DeathWindowLayout.Respawn(width, height).Bottom.Should().BeLessThan(tallest.Bottom);
+        DeathWindowLayout.Respawn(width, height).Y.Should().BeGreaterThan(tallest.Y);
     }
 
     [Fact]
@@ -51,6 +67,62 @@ public sealed class DeathMomentTests
         motion.IsWindowStanding.Should().BeTrue();
         motion.WindowOpacity.Should().Be(1f);
         motion.WindowOffsetY.Should().Be(0f);
+    }
+
+    [Theory]
+    [InlineData(0.75f)]
+    [InlineData(2.4f)]
+    [InlineData(4f)]
+    public void The_clearing_is_sized_for_the_zoom_in_use(float zoom)
+    {
+        using GeometryCapture capture = new();
+        using UiScaleState scale = new(() => null);
+        using HudResourceSet resources = new(Substitute.For<IGraphicsDevice>(), scale, ownsUi: false);
+        HudSurface surface = new(new HudUiState(), new UiSettings(), resources);
+        surface.Death.Step(0f, down: true);
+        surface.Death.Step(DeathMotion.FallSeconds, down: true);
+        DeathVeilElement veil = new(surface);
+        HudFrame frame = new(Substitute.For<IWorldReadModel>(), null!, capture.Batch, null!, null, 0f, 1280, 720, null, null, CameraZoom: zoom);
+
+        float clear = capture.Draw(_ => veil.DrawGeometry(frame))
+            .Where(v => (v.Color >> 24) == 0)
+            .Max(v => MathF.Abs(v.Position.X - 640f));
+
+        clear.Should().BeApproximately(DeathVeil.ClearTilesWide * WorldGenerationConfig.DefaultTileSize * zoom * 0.5f, 0.5f);
+    }
+
+    [Fact]
+    public void A_rift_wait_is_not_drawn_over_an_open_window()
+    {
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using SpriteBatch sprites = new(device);
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        StillWorld world = new() { Rift = new RiftView { Phase = RiftPhase.Run } };
+        hud.State.ShowPlayerModal = true;
+
+        long Draws()
+        {
+            for (int frame = 0; frame < 120; frame++)
+            {
+                hud.Update(world, 1280, 720, 1f / 60f);
+                hud.Render(world, sprites, 1280, 720, 1f / 60f);
+            }
+
+            long before = device.DrawCallCount;
+            hud.Render(world, sprites, 1280, 720, 1f / 60f);
+            return device.DrawCallCount - before;
+        }
+
+        long alive = Draws();
+        world.Rift = new RiftView { Phase = RiftPhase.Run, RespawnSeconds = 8 };
+
+        Draws().Should().Be(alive, "the window stays on top and takes the clicks");
+        hud.State.ShowPlayerModal = false;
+        hud.State.ModalTransition.ReduceMotion = true;
+        long open = Draws();
+        world.Rift = new RiftView { Phase = RiftPhase.Run };
+        open.Should().BeGreaterThan(Draws(), "with no window the wait is shown");
     }
 
     [Fact]

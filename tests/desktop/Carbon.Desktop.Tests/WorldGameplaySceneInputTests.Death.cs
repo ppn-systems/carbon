@@ -30,7 +30,7 @@ public sealed partial class WorldGameplaySceneInputTests
     public void DeathScreen_TakesNoPressBeforeItsMoment(bool enter, double early)
     {
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
-        Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
+        Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Watch(early);
         this.Answer(enter, respawn);
@@ -47,7 +47,7 @@ public sealed partial class WorldGameplaySceneInputTests
     public void DeathScreen_TakesAClickOnTheWindowFromItsFirstFrame()
     {
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
-        Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
+        Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Watch(DeathMotion.FallSeconds + 0.05);
         this.Answer(enter: false, respawn);
@@ -59,7 +59,7 @@ public sealed partial class WorldGameplaySceneInputTests
     public void DeathScreen_ThePressHeldFromBeforeItWokeDoesNotCount()
     {
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
-        Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
+        Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Hold(respawn, wasDown: false);
         for (int frame = 0; frame < 60; frame++)

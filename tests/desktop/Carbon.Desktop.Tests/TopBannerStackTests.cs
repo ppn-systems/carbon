@@ -72,6 +72,12 @@ public sealed class TopBannerStackTests
 
         stack.IsEvicted(TopBanner.Achievement).Should().BeTrue();
         stack.IsHeld(TopBanner.LevelUp).Should().BeFalse();
+
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Arrange(stack, s_tall, levelUp: s_levelUp);
+            stack.IsHeld(TopBanner.LevelUp).Should().BeFalse("once let in it stays until it leaves");
+        }
     }
 
     private static void Arrange(HudTopStack stack, TopCard instance, TopCard levelUp = default, TopCard worldEvent = default, TopCard achievement = default) =>

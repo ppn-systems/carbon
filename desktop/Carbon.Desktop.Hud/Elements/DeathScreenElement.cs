@@ -31,9 +31,7 @@ public sealed class DeathScreenElement : HudElementView
     internal override void Step(in HudStep step)
     {
         _surface.Death.ReduceMotion = _surface.Settings.ReduceMotion;
-        bool down = (_surface.State.DeathPreview ?? step.World.LocalDeath) is not null
-            || (step.World.Rift.IsRunning && step.World.Rift.RespawnSeconds > 0);
-        _surface.Death.Step(step.FrameDt, down);
+        _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, step.World).IsDown);
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
@@ -76,18 +74,18 @@ public sealed class DeathScreenElement : HudElementView
 
     /// <summary>Returns the Return to Spawn button rectangle (ADR-031), in window pixels.</summary>
     public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
-        this.MapCanvasRectToWindow(DeathScreenWidget.GetRespawnButtonRect, viewportWidth, viewportHeight);
+        this.MapCanvasRectToWindow(DeathWindowLayout.Respawn, viewportWidth, viewportHeight);
 
     /// <summary>Returns the revive-on-the-spot button rectangle, in window pixels.</summary>
     public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
-        this.MapCanvasRectToWindow(DeathScreenWidget.GetReviveInPlaceButtonRect, viewportWidth, viewportHeight);
+        this.MapCanvasRectToWindow(DeathWindowLayout.ReviveHere, viewportWidth, viewportHeight);
 
     internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        targets.Add(DeathScreenWidget.GetRespawnButtonRect(width, height));
+        targets.Add(DeathWindowLayout.Respawn(width, height));
         if (world.LocalDeath is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
         {
-            targets.Add(DeathScreenWidget.GetReviveInPlaceButtonRect(width, height));
+            targets.Add(DeathWindowLayout.ReviveHere(width, height));
         }
     }
 

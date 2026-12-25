@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Rendering.Effects.Moments;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 
@@ -32,7 +33,7 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
     {
         if (step.World.Progression?.Current?.PowerRealms.Resolve(step.World.LocalPlayerPower) is { } realm)
         {
-            if (_lastSeenRealmTier != 0 && realm.Tier > _lastSeenRealmTier)
+            if (RealmRise.Is(_lastSeenRealmTier, realm.Tier))
             {
                 _widget.Show(realm.Tier, realm.Code);
             }

@@ -276,6 +276,21 @@ public sealed class DeathScreenTests : IDisposable
         session.Commands.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task MoveFocus_DuringTheFall_FindsNoButtonUntilTheWindowStands()
+    {
+        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40) };
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        _hud.DeathScreenPanel.Step(new HudStep(session, 1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+
+        _hud.Input.MoveFocus(session, backwards: false, Width, Height);
+        _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeFalse("no button is shown yet");
+
+        this.Wake(session);
+        _hud.Input.MoveFocus(session, backwards: false, Width, Height);
+        _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeTrue();
+    }
+
     // The screen takes a press once the hero has fallen and the window stands.
     private void Wake(RecordingWorldSession session)
     {

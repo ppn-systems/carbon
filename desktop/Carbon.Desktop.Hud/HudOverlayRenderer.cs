@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
@@ -612,7 +613,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         float timeOfDayHour = 12f,
         float nightFactor = 0f,
         float rainIntensity = 0f,
-        float nightDepth = 0f)
+        float nightDepth = 0f,
+        float cameraZoom = CameraRig2D.RestingZoom)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -645,7 +647,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
             viewportWidth, viewportHeight, this.Input.WindowPointer(mouseScreenPos), _animTime, TransitionAlpha: 1f,
             this.Settings.EffectiveGraphicsQuality, this.Settings.ReduceMotion);
-        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth);
+        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth, CameraZoom: cameraZoom);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
@@ -662,16 +664,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
         _modalLayer.Render(in windowFrame);
 
-        // The death screen covers everything else while the player is down (ADR-031): dead, or waiting out a fall in a rift.
-        DeathView? death = _state.DeathPreview ?? world.LocalDeath;
-        int wait = death is null && world.Rift.IsRunning ? world.Rift.RespawnSeconds : 0;
-        if (death is not null || wait > 0)
+        // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open
+        // window instead: the window stays on top and takes the clicks.
+        bool covered = _state.HasActiveModal || _state.ModalTransition.IsVisible;
+        HeroDown down = HeroDown.Of(_state.DeathPreview, world);
+        if (down.Death is not null || (down.RiftWait > 0 && !covered))
         {
             HudFrame deathFrame = frame with
             {
                 BackgroundMouse = mouseScreenPos,
-                Death = death,
-                RespawnWait = wait,
+                Death = down.Death,
+                RespawnWait = down.RiftWait,
                 RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
@@ -683,7 +686,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawFocusRing(in focused, in screenProj);
         }
 
-        if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.LocalDeath) is not null)
+        if (covered || down.IsDown)
         {
             this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
         }
