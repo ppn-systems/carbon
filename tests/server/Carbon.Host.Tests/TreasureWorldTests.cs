@@ -546,6 +546,28 @@ public sealed class TreasureWorldTests
         f.Hero.Inventory.GetSlot(0).Quantity.Should().Be(2);
     }
 
+    [Fact]
+    public async Task HuntCircle_OfAReturningPlayer_WaitsUntilTheClientIsInItsWorld_AndComesOnce()
+    {
+        Fixture f = new();
+        await f.StartHuntAsync().ConfigureAwait(true);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        CharacterRecord entered = f.Saved();
+        f.World.LeaveWorld(Conn).Should().BeTrue();
+        f.World.TryGetPendingCharacterSnapshot(entered.Id, out CharacterRecord? saved).Should().BeTrue();
+        f.Statuses.Clear();
+
+        f.World.TryEnterWorld(Conn, saved!).Status.Should().Be(OpStatus.Ok);
+        await f.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+        f.Step(10); // the entry is still on its way: a save, or a reply not written yet
+        f.Statuses.Should().BeEmpty();
+
+        f.World.RefreshPlayerVisibility(Conn);
+        f.Step(10);
+
+        f.Statuses.Should().ContainSingle().Which.Event.Should().Be(TreasureEvent.Circle);
+    }
+
     private sealed class GatedStore : ITreasureHuntStore
     {
         public List<TaskCompletionSource<TreasureHuntRecord?>> Loads { get; } = [];
