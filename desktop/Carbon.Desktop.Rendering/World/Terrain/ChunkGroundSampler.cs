@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
@@ -14,14 +15,16 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
-/// The tiles of the chunk being baked, with a two-tile border, and the ground colour at each tile corner. Owned by one
+/// The tiles of the chunk being baked, with a four-tile border, and the ground colour at each tile corner. Owned by one
 /// baker; not thread-safe.
 /// </summary>
 internal sealed class ChunkGroundSampler
 {
-    private const int BakeBorder = 2;
+    private const int BakeBorder = 4;
     private const int BakeStride = Chunk2D.Size + (2 * BakeBorder);
-    private const int CornerStride = Chunk2D.Size + 1;
+    // Shores and seams run one tile past the chunk, so their corners do too.
+    private const int CornerBorder = 1;
+    private const int CornerStride = Chunk2D.Size + 1 + (2 * CornerBorder);
 
     private readonly MapTile[] _bakeTiles = new MapTile[BakeStride * BakeStride];
     private readonly TerrainSurface.Field[] _cornerFields = new TerrainSurface.Field[CornerStride * CornerStride];
@@ -32,14 +35,10 @@ internal sealed class ChunkGroundSampler
     private readonly CornerSlot[] _cornerSlotsA = new CornerSlot[CornerStride * CornerStride];
     private readonly CornerSlot[] _cornerSlotsB = new CornerSlot[CornerStride * CornerStride];
 
-    // Shore water is lifted towards this sandy turquoise over about two tiles.
-    private static readonly Vector3 s_shoreShelf = new(150f, 206f, 204f);
+    // Shore water is lifted towards the sandy shelf over about two tiles.
     private const float ShoreShelfBlend = 0.35f;
 
-    /// <summary>Gets the tiles of the chunk and its border.</summary>
-    public ReadOnlySpan<MapTile> Tiles => _bakeTiles;
-
-    /// <summary>Gets the tile at local coordinates of the chunk, up to two tiles outside it.</summary>
+    /// <summary>Gets the tile at local coordinates of the chunk, up to four tiles outside it.</summary>
     public ref readonly MapTile Tile(int lx, int ly) => ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];
 
     /// <summary>Reads the chunk and its border, and forgets the colours of the last chunk.</summary>
@@ -58,17 +57,19 @@ internal sealed class ChunkGroundSampler
             }
         }
 
-        for (int cy = 0; cy < CornerStride; cy++)
+        for (int cy = -CornerBorder; cy < CornerStride - CornerBorder; cy++)
         {
-            for (int cx = 0; cx < CornerStride; cx++)
+            for (int cx = -CornerBorder; cx < CornerStride - CornerBorder; cx++)
             {
-                _cornerFields[(cy * CornerStride) + cx] = TerrainSurface.Sample(x0 + cx, y0 + cy);
+                _cornerFields[CornerIndex(cx, cy)] = TerrainSurface.Sample(x0 + cx, y0 + cy);
             }
         }
 
         Array.Clear(_cornerSlotsA);
         Array.Clear(_cornerSlotsB);
     }
+
+    private static int CornerIndex(int cx, int cy) => ((cy + CornerBorder) * CornerStride) + cx + CornerBorder;
 
     private BiomeSurfaceStyle StyleOf(BiomeKind biome, IVectorArtLibrary? art)
     {
@@ -88,7 +89,7 @@ internal sealed class ChunkGroundSampler
         return slot;
     }
 
-    // Colour of the corner (cx, cy) (local corner coordinates, 0..32) as seen from a tile like `self`: the average
+    // Colour of the corner (cx, cy) (local corner coordinates, -1..33) as seen from a tile like `self`: the average
     // ground of the tiles sharing the corner that are the same land biome (or water) at the same height. Every such
     // tile computes the same value, so a biome is one smooth field while borders, cliffs and shores stay crisp.
     // Near land, water lifts towards a sandy shelf by how much of the surrounding 4x4 tiles is land.
@@ -100,11 +101,11 @@ internal sealed class ChunkGroundSampler
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public Vector3 CornerGround(int cx, int cy, in MapTile self, IVectorArtLibrary? art)
     {
-        bool selfWater = TerrainSurface.IsWater(self.Biome);
+        bool selfWater = WaterWading.IsWater(self.Biome);
         // Water of both depths blends; land only with its own biome.
         int kind = selfWater ? 0x100 : (int)self.Biome;
         int key = (((kind << 8) | self.HeightLevel) << 1) + 1;
-        int index = (cy * CornerStride) + cx;
+        int index = CornerIndex(cx, cy);
         ref CornerSlot a = ref _cornerSlotsA[index];
         if (a.Key == key)
         {
@@ -126,14 +127,14 @@ internal sealed class ChunkGroundSampler
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private Vector3 ComputeCornerGround(int cx, int cy, in MapTile self, bool selfWater, IVectorArtLibrary? art)
     {
-        ref readonly TerrainSurface.Field field = ref _cornerFields[(cy * CornerStride) + cx];
+        ref readonly TerrainSurface.Field field = ref _cornerFields[CornerIndex(cx, cy)];
         Vector3 sum = Vector3.Zero;
         float depthSum = 0f;
         int count = 0;
         for (int i = 0; i < 4; i++)
         {
             ref readonly MapTile t = ref this.Tile(cx - 1 + (i & 1), cy - 1 + (i >> 1));
-            if (t.HeightLevel == self.HeightLevel && (selfWater ? TerrainSurface.IsWater(t.Biome) : t.Biome == self.Biome))
+            if (t.HeightLevel == self.HeightLevel && (selfWater ? WaterWading.IsWater(t.Biome) : t.Biome == self.Biome))
             {
                 sum += TerrainSurface.Ground(this.StyleOf(t.Biome, art), t.HeightLevel, in field);
                 depthSum += WaterDepth.Of(t);
@@ -157,13 +158,13 @@ internal sealed class ChunkGroundSampler
         {
             for (int dx = -2; dx < 2; dx++)
             {
-                land += TerrainSurface.IsWater(this.Tile(cx + dx, cy + dy).Biome) ? 0 : 1;
+                land += WaterWading.IsWater(this.Tile(cx + dx, cy + dy).Biome) ? 0 : 1;
             }
         }
 
         // A straight shore puts 8 of the 16 tiles on the land side at the waterline, 4 one tile away.
         float shore = Math.Clamp(land / 7f, 0f, 1f);
-        return Vector3.Lerp(c, s_shoreShelf, shore * shore * ShoreShelfBlend);
+        return Vector3.Lerp(c, ShoreShelf.Color, shore * shore * ShoreShelfBlend);
     }
 
     private readonly record struct CornerSlot(int Key, Vector3 Value);
