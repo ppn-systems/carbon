@@ -73,8 +73,8 @@ public sealed class WindowFrameTests : IAsyncDisposable
     {
         InventoryQuestion.ConfirmKind(InventoryDialogKind.ConfirmDrop).Should().Be(UiButtonKind.Danger);
         InventoryQuestion.ConfirmKind(InventoryDialogKind.Split).Should().Be(UiButtonKind.Primary);
-        SocialConfirmDialog.ConfirmKind(SocialConfirmKind.RemoveFriend).Should().Be(UiButtonKind.Danger);
-        SocialConfirmDialog.ConfirmKind(SocialConfirmKind.TransferLeader).Should().Be(UiButtonKind.Primary);
+        SocialConfirm.ConfirmKind(SocialConfirmKind.RemoveFriend).Should().Be(UiButtonKind.Danger);
+        SocialConfirm.ConfirmKind(SocialConfirmKind.TransferLeader).Should().Be(UiButtonKind.Primary);
     }
 
     [Theory]

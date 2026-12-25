@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Elements;
 
@@ -22,8 +22,16 @@ public sealed class CodexWindow : HudWindow
 
     internal override void Render(in HudWindowFrame f)
     {
+        // A held scroll bar follows the pointer while the button stays down.
+        if (f.Mouse is { } held)
+        {
+            _widget.HandleDrag(held, _surface.State.PointerDown, _surface.State.Codex, f.ViewportWidth, f.ViewportHeight);
+        }
+
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.Art, _surface.State.Codex, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.State.PointerDown);
+        _widget.Render(
+            f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.ScreenProj, f.World, f.Art, _surface.State.Codex, f.ViewportWidth, f.ViewportHeight,
+            f.Mouse, f.AnimTime, _surface.State.PointerDown, f.Quality, f.ReduceMotion);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => CodexModalLayout.HitClose(mouse, width, height);
@@ -41,6 +49,12 @@ public sealed class CodexWindow : HudWindow
         return true;
     }
 
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        _widget.HandleScroll(notches, p.Mouse, _surface.State.Codex, p.World, p.ViewportWidth, p.ViewportHeight);
+        return true;
+    }
+
     /// <summary>Closes every window and opens the Codex (ADR-079).</summary>
     public void Open()
     {
@@ -49,53 +63,6 @@ public sealed class CodexWindow : HudWindow
         _surface.State.ShowCodexModal = true;
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
-    {
-        _ = _widget.HandleScroll(notches, p.Mouse, _surface.State.Codex, p.World, p.ViewportWidth, p.ViewportHeight);
-        return true;
-    }
-
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
-    {
-        CodexModalLayout layout = CodexModalLayout.Compute(width, height);
-        targets.Add(layout.TabBestiary);
-        targets.Add(layout.TabBiomes);
-        targets.Add(layout.TabCompendium);
-        targets.Add(layout.TabAchievements);
-        switch (_surface.State.Codex.ActiveTab)
-        {
-            case CodexModalTab.Bestiary:
-                for (int i = 0; i < CodexModalLayout.BestiaryVisibleRows; i++)
-                {
-                    targets.Add(layout.GetBestiaryRowRect(i));
-                }
-
-                break;
-            case CodexModalTab.Compendium:
-                for (int i = 0; i < CodexModalLayout.CompendiumColumns * CodexModalLayout.CompendiumVisibleRows; i++)
-                {
-                    targets.Add(layout.GetCompendiumCellRect(i));
-                }
-
-                break;
-            case CodexModalTab.Achievements:
-                for (int i = 0; i < CodexAchievementsPage.Groups; i++)
-                {
-                    targets.Add(layout.GetAchievementGroupRect(i));
-                }
-
-                for (int i = 0; i < CodexAchievementsPage.VisibleRows; i++)
-                {
-                    targets.Add(layout.GetUseTitleRect(i));
-                }
-
-                targets.Add(layout.GetNoTitleRect());
-                break;
-            case CodexModalTab.Biomes:
-            default:
-                break;
-        }
-
-        targets.Add(layout.CloseButton);
-    }
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+        _widget.CollectFocus(targets, _surface.State.Codex, world, width, height);
 }

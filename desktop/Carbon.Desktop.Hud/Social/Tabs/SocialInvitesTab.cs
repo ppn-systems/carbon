@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -8,52 +7,56 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Social.Tabs;
 
-/// <summary>
-/// Invites &amp; Join Applications tab (ADR-066):
-/// Left column shows pending friend, guild, party and war offers (Accept / Decline via chat notice offers);
-/// Right column shows incoming Guild Join Applications for Officers and Leaders (Accept / Decline).
-/// </summary>
-internal sealed class SocialInvitesTab
+/// <summary>The invitations page: the offers the player can answer, and the applications to their guild.</summary>
+internal sealed class SocialInvitesTab : ISocialPage
 {
-    private const int CachedRowCapacity = 16;
+    // More rows than a list can show.
+    private const int CachedRows = 12;
 
     private readonly List<ChatLine> _offers = new(16);
-    private readonly CachedText[] _offerHeadlines = CachedText.CreateArray(CachedRowCapacity);
-    private readonly CachedText[] _offerSubs = CachedText.CreateArray(CachedRowCapacity);
-    private readonly CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>[] _appSubs = CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>.Rows(CachedRowCapacity);
+    private readonly CachedText[] _headlines = CachedText.CreateArray(CachedRows);
+    private readonly CachedText[] _offerSubs = CachedText.CreateArray(CachedRows);
+    private readonly CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>[] _applicationSubs =
+        CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>.Rows(CachedRows);
 
-    // Friend, guild, party and war offers are all answered here; trade and duel requests are over too soon to be listed.
-    private static bool IsInvitation(SystemNoticeKind kind) => kind is
-        SystemNoticeKind.FriendInvite or SystemNoticeKind.GuildInvite or SystemNoticeKind.PartyInvite or
-        SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
+    public SocialList Offers { get; } = new();
+
+    public SocialList Applications { get; } = new();
+
+    public void Reset()
+    {
+        this.Offers.Reset();
+        this.Applications.Reset();
+    }
 
     internal static (string Headline, string Sub) Keys(SystemNoticeKind kind)
     {
-        if (kind is SystemNoticeKind.GuildInvite or SystemNoticeKind.PartyInvite)
+        if (kind == SystemNoticeKind.GuildInvite)
         {
-            return kind == SystemNoticeKind.GuildInvite
-                ? ("social.invites.guild_from", "social.invites.guild_sub")
-                : ("social.invites.party_from", "social.invites.party_sub");
+            return ("social.invites.guild_from", "social.invites.guild_sub");
         }
 
-        if (kind is SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp)
+        if (kind == SystemNoticeKind.PartyInvite)
         {
-            return kind == SystemNoticeKind.GuildWarChallenge
-                ? ("social.invites.war_from", "social.invites.war_sub")
-                : ("social.invites.signup_from", "social.invites.signup_sub");
+            return ("social.invites.party_from", "social.invites.party_sub");
         }
 
-        return ("social.invites.friend_from", "social.invites.friend_sub");
+        if (kind == SystemNoticeKind.GuildWarChallenge)
+        {
+            return ("social.invites.war_from", "social.invites.war_sub");
+        }
+
+        return kind == SystemNoticeKind.GuildWarSignUp
+            ? ("social.invites.signup_from", "social.invites.signup_sub")
+            : ("social.invites.friend_from", "social.invites.friend_sub");
     }
 
     public int CollectOpenOffers(ChatLog log, List<ChatLine> output)
@@ -71,340 +74,204 @@ internal sealed class SocialInvitesTab
         return output.Count;
     }
 
-    public int CountPendingBadges(SocialSnapshot snapshot, ChatPanelState chat)
-    {
-        int invites = this.CollectOpenOffers(chat.Log, _offers);
-        int apps = snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer
-            ? snapshot.ApplicationsOrEmpty.Count
-            : 0;
-        return invites + apps;
-    }
+    public int CountPendingBadges(SocialSnapshot snapshot, ChatPanelState chat) =>
+        this.CollectOpenOffers(chat.Log, _offers) + ApplicationsOf(snapshot).Count;
 
-    public static void ComputeRects(
-        in RectangleF content,
-        float scale,
-        out RectangleF leftPane,
-        out RectangleF invitesListRect,
-        out RectangleF rightPane,
-        out RectangleF appsListRect)
+    public bool Click(in SocialFrame frame, in RectangleF content, Vector2 mouse)
     {
-        SocialModalLayout.SplitColumns(content, scale, out leftPane, out rightPane);
-        float pad = MathF.Round(10f * scale);
-        float headerH = MathF.Round(28f * scale);
-        invitesListRect = new RectangleF(leftPane.X + pad, leftPane.Y + pad + headerH, leftPane.Width - (pad * 2f), leftPane.Height - (pad * 2f) - headerH);
-        appsListRect = new RectangleF(rightPane.X + pad, rightPane.Y + pad + headerH, rightPane.Width - (pad * 2f), rightPane.Height - (pad * 2f) - headerH);
-    }
-
-    private static void ComputeRowActionButtons(in RectangleF rowRect, float scale, out RectangleF acceptRect, out RectangleF declineRect)
-    {
-        float btnW = MathF.Round(66f * scale);
-        float btnH = MathF.Round(24f * scale);
-        float gap = MathF.Round(6f * scale);
-        float by = MathF.Floor(rowRect.Y + ((rowRect.Height - btnH) * 0.5f));
-        declineRect = new RectangleF(rowRect.Right - 8f - btnW, by, btnW, btnH);
-        acceptRect = new RectangleF(declineRect.X - gap - btnW, by, btnW, btnH);
-    }
-
-    public bool HandleClick(
-        ISocialSession social,
-        IChatSession? chatSession,
-        SocialModalState state,
-        ChatPanelState chat,
-        in RectangleF content,
-        float scale,
-        Vector2 mouse)
-    {
-        ComputeRects(content, scale, out RectangleF leftPane, out RectangleF invitesListRect, out RectangleF rightPane, out RectangleF appsListRect);
-        float rowH = MathF.Round(48f * scale);
-
-        if (invitesListRect.Contains(mouse))
+        InvitesLayout layout = InvitesLayout.For(in content);
+        if (this.Offers.Press(layout.Offers, mouse) || this.Applications.Press(layout.Applications, mouse))
         {
-            _ = this.CollectOpenOffers(chat.Log, _offers);
-            int visible = Math.Max(1, (int)(invitesListRect.Height / rowH));
-            int offset = Math.Clamp(state.ScrollRows, 0, Math.Max(0, _offers.Count - visible));
-            float rowW = _offers.Count > visible ? invitesListRect.Width - MathF.Round(10f * scale) : invitesListRect.Width;
-            int idx = SocialModalLayout.RowAt(mouse.Y, invitesListRect.Y, rowH, offset, visible, _offers.Count);
-            if (idx >= 0)
+            return true;
+        }
+
+        _ = this.CollectOpenOffers(frame.Chat.Log, _offers);
+        UiRowList offers = this.Offers.Rows(layout.Offers, _offers.Count);
+        if (offers.TryHit(mouse, out int offer) && offers.TryGetRect(offer, out RectangleF offerRow) && frame.ChatSession is { } chatSession)
+        {
+            (RectangleF accept, RectangleF decline) = InvitesLayout.Answers(in offerRow);
+            if (accept.Contains(mouse) || decline.Contains(mouse))
             {
-                RectangleF rowRect = new(invitesListRect.X, invitesListRect.Y + ((idx - offset) * rowH), rowW, rowH - 2f);
-                ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-                ChatLine line = _offers[idx];
-                if (acceptRect.Contains(mouse) && chatSession is not null)
-                {
-                    chat.CloseOffer(line);
-                    _ = chatSession.TryAnswer(line.NoticeId, true);
-                    return true;
-                }
-
-                if (declineRect.Contains(mouse) && chatSession is not null)
-                {
-                    chat.CloseOffer(line);
-                    _ = chatSession.TryAnswer(line.NoticeId, false);
-                    return true;
-                }
+                ChatLine line = _offers[offer];
+                frame.Chat.CloseOffer(line);
+                _ = chatSession.TryAnswer(line.NoticeId, accept.Contains(mouse));
             }
-
-            return true;
         }
 
-        SocialSnapshot snapshot = social.Snapshot;
-        if (snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer && appsListRect.Contains(mouse))
+        IReadOnlyList<GuildApplicationEntry> applications = ApplicationsOf(frame.Snapshot);
+        UiRowList rows = this.Applications.Rows(layout.Applications, applications.Count);
+        if (rows.TryHit(mouse, out int index) && rows.TryGetRect(index, out RectangleF row))
         {
-            IReadOnlyList<GuildApplicationEntry> apps = snapshot.ApplicationsOrEmpty;
-            int visible = Math.Max(1, (int)(appsListRect.Height / rowH));
-            int offset = Math.Clamp(state.SecondaryScrollRows, 0, Math.Max(0, apps.Count - visible));
-            float rowW = apps.Count > visible ? appsListRect.Width - MathF.Round(10f * scale) : appsListRect.Width;
-            int idx = SocialModalLayout.RowAt(mouse.Y, appsListRect.Y, rowH, offset, visible, apps.Count);
-            if (idx >= 0)
+            (RectangleF accept, RectangleF decline) = InvitesLayout.Answers(in row);
+            if (accept.Contains(mouse) || decline.Contains(mouse))
             {
-                RectangleF rowRect = new(appsListRect.X, appsListRect.Y + ((idx - offset) * rowH), rowW, rowH - 2f);
-                ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-                GuildApplicationEntry app = apps[idx];
-                if (acceptRect.Contains(mouse))
-                {
-                    _ = social.TryGuild(GuildAction.AcceptApplication, app.Name);
-                    return true;
-                }
-
-                if (declineRect.Contains(mouse))
-                {
-                    _ = social.TryGuild(GuildAction.DeclineApplication, app.Name);
-                    return true;
-                }
+                _ = frame.Social.TryGuild(
+                    accept.Contains(mouse) ? GuildAction.AcceptApplication : GuildAction.DeclineApplication, applications[index].Name);
             }
-
-            return true;
         }
 
-        return leftPane.Contains(mouse) || rightPane.Contains(mouse);
+        return layout.OffersCard.Contains(mouse) || layout.ApplicationsCard.Contains(mouse);
     }
 
-    public bool HandleScroll(ISocialSession social, SocialModalState state, ChatPanelState chat, in RectangleF content, float scale, Vector2 mouse, int delta)
+    public void Drag(in SocialFrame frame, in RectangleF content, Vector2 mouse)
     {
-        ComputeRects(content, scale, out RectangleF leftPane, out RectangleF invitesListRect, out RectangleF rightPane, out RectangleF appsListRect);
-        float rowH = MathF.Round(48f * scale);
+        InvitesLayout layout = InvitesLayout.For(in content);
+        this.Offers.Drag(layout.Offers, mouse);
+        this.Applications.Drag(layout.Applications, mouse);
+    }
 
-        if (leftPane.Contains(mouse))
+    public bool Wheel(in SocialFrame frame, in RectangleF content, Vector2 mouse, int notches)
+    {
+        InvitesLayout layout = InvitesLayout.For(in content);
+        if (layout.OffersCard.Contains(mouse))
         {
-            int count = this.CollectOpenOffers(chat.Log, _offers);
-            int visible = Math.Max(1, (int)(invitesListRect.Height / rowH));
-            state.ScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.ScrollRows);
+            _ = this.Offers.Rows(layout.Offers, this.CollectOpenOffers(frame.Chat.Log, _offers));
+            this.Offers.Wheel(notches);
             return true;
         }
 
-        if (rightPane.Contains(mouse))
+        if (layout.ApplicationsCard.Contains(mouse))
         {
-            SocialSnapshot snapshot = social.Snapshot;
-            int count = snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer ? snapshot.ApplicationsOrEmpty.Count : 0;
-            int visible = Math.Max(1, (int)(appsListRect.Height / rowH));
-            state.SecondaryScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.SecondaryScrollRows);
+            _ = this.Applications.Rows(layout.Applications, ApplicationsOf(frame.Snapshot).Count);
+            this.Applications.Wheel(notches);
             return true;
         }
 
         return false;
     }
 
-    public void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        ISocialSession social,
-        SocialModalState state,
-        ChatPanelState chat,
-        in RectangleF content,
-        float scale,
-        SocialPointer pointer)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in SocialFrame frame, in RectangleF content)
     {
-        ComputeRects(content, scale, out RectangleF leftPane, out RectangleF invitesListRect, out RectangleF rightPane, out RectangleF appsListRect);
-        UiSurface.DrawCard(spriteBatch, skin, leftPane);
-        UiSurface.DrawCard(spriteBatch, skin, rightPane);
+        InvitesLayout layout = InvitesLayout.For(in content);
+        UiSurface.DrawCard(spriteBatch, skin, layout.OffersCard);
+        UiSurface.DrawCard(spriteBatch, skin, layout.ApplicationsCard);
 
-        float rowH = MathF.Round(48f * scale);
-
-        _ = this.CollectOpenOffers(chat.Log, _offers);
-        int visibleInv = Math.Max(1, (int)(invitesListRect.Height / rowH));
-        int offsetInv = Math.Clamp(state.ScrollRows, 0, Math.Max(0, _offers.Count - visibleInv));
-        state.ScrollRows = offsetInv;
-        float rowWInv = _offers.Count > visibleInv ? invitesListRect.Width - MathF.Round(10f * scale) : invitesListRect.Width;
-
-        for (int r = 0; r < visibleInv && (offsetInv + r) < _offers.Count; r++)
+        _ = this.CollectOpenOffers(frame.Chat.Log, _offers);
+        UiRowList offers = this.Offers.Rows(layout.Offers, _offers.Count);
+        for (int i = offers.Range.First; offers.TryGetRect(i, out RectangleF row); i++)
         {
-            RectangleF rowRect = new(invitesListRect.X, invitesListRect.Y + (r * rowH), rowWInv, rowH - 2f);
-            SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, pointer.Over(rowRect), false);
-            ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, acceptRect, UiButtonKind.Primary, pointer.State(acceptRect));
-            SocialSkinPrimitives.DrawButton(spriteBatch, skin, declineRect, UiButtonKind.Secondary, pointer.State(declineRect));
+            DrawRow(spriteBatch, skin, in row, SignOf(_offers[i].NoticeKind), frame.Pointer);
         }
 
-        SocialSnapshot snapshot = social.Snapshot;
-        if (snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer)
-        {
-            IReadOnlyList<GuildApplicationEntry> apps = snapshot.ApplicationsOrEmpty;
-            int visibleApps = Math.Max(1, (int)(appsListRect.Height / rowH));
-            int offsetApps = Math.Clamp(state.SecondaryScrollRows, 0, Math.Max(0, apps.Count - visibleApps));
-            state.SecondaryScrollRows = offsetApps;
-            float rowWApps = apps.Count > visibleApps ? appsListRect.Width - MathF.Round(10f * scale) : appsListRect.Width;
+        this.Offers.Draw(spriteBatch, skin, layout.Offers, frame.Pointer.Mouse, frame.Pointer.Down);
 
-            for (int r = 0; r < visibleApps && (offsetApps + r) < apps.Count; r++)
-            {
-                RectangleF rowRect = new(appsListRect.X, appsListRect.Y + (r * rowH), rowWApps, rowH - 2f);
-                SocialSkinPrimitives.DrawRowSlot(spriteBatch, skin, rowRect, pointer.Over(rowRect), false);
-                ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, acceptRect, UiButtonKind.Primary, pointer.State(acceptRect));
-                SocialSkinPrimitives.DrawButton(spriteBatch, skin, declineRect, UiButtonKind.Secondary, pointer.State(declineRect));
-            }
+        IReadOnlyList<GuildApplicationEntry> applications = ApplicationsOf(frame.Snapshot);
+        UiRowList rows = this.Applications.Rows(layout.Applications, applications.Count);
+        for (int i = rows.Range.First; rows.TryGetRect(i, out RectangleF row); i++)
+        {
+            DrawRow(spriteBatch, skin, in row, applications[i].Online ? SocialSign.Online : SocialSign.Offline, frame.Pointer);
+        }
+
+        this.Applications.Draw(spriteBatch, skin, layout.Applications, frame.Pointer.Mouse, frame.Pointer.Down);
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in SocialFrame frame, in RectangleF content)
+    {
+        InvitesLayout layout = InvitesLayout.For(in content);
+        Header(spriteBatch, fonts, layout.OffersCard, "social.invites.offers_title");
+        Header(spriteBatch, fonts, layout.ApplicationsCard, "social.invites.apps_title");
+        this.DrawOffers(spriteBatch, fonts, in frame, in layout);
+        this.DrawApplications(spriteBatch, fonts, in frame, in layout);
+    }
+
+    // Friend, guild, party and war offers are all answered here; trade and duel requests are over too soon to be listed.
+    private static bool IsInvitation(SystemNoticeKind kind) => kind is
+        SystemNoticeKind.FriendInvite or SystemNoticeKind.GuildInvite or SystemNoticeKind.PartyInvite or
+        SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
+
+    private static IReadOnlyList<GuildApplicationEntry> ApplicationsOf(SocialSnapshot snapshot) =>
+        snapshot.InGuild && GuildPermissions.CanManageApplications(snapshot.MyRank) ? snapshot.ApplicationsOrEmpty : [];
+
+    private static SocialSign SignOf(SystemNoticeKind kind)
+    {
+        if (kind == SystemNoticeKind.FriendInvite)
+        {
+            return SocialSign.Friend;
+        }
+
+        return kind == SystemNoticeKind.PartyInvite ? SocialSign.Party : SocialSign.Guild;
+    }
+
+    private static void DrawRow(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, SocialSign sign, SocialPointer pointer)
+    {
+        SocialRow.Draw(spriteBatch, skin, in row, pointer.Over(in row), chosen: false);
+        SocialRow.DrawSign(spriteBatch, skin, in row, sign);
+        (RectangleF accept, RectangleF decline) = InvitesLayout.Answers(in row);
+        SocialControls.Button(spriteBatch, skin, in accept, UiButtonKind.Primary, pointer.State(in accept));
+        SocialControls.Button(spriteBatch, skin, in decline, UiButtonKind.Secondary, pointer.State(in decline));
+    }
+
+    private static void DrawAnswerLabels(SpriteBatch spriteBatch, GameFontSet fonts, in RectangleF row, SocialPointer pointer)
+    {
+        (RectangleF accept, RectangleF decline) = InvitesLayout.Answers(in row);
+        UiButton.DrawLabel(spriteBatch, fonts.Ui, GameText.Get("social.invites.accept"), in accept, pointer.State(in accept), UiMetrics.CaptionScale);
+        UiButton.DrawLabel(spriteBatch, fonts.Ui, GameText.Get("social.invites.decline"), in decline, pointer.State(in decline), UiMetrics.CaptionScale);
+    }
+
+    private static void Header(SpriteBatch spriteBatch, GameFontSet fonts, in RectangleF card, string key)
+    {
+        RectangleF inner = SocialModalLayout.Inner(in card);
+        SocialControls.Line(spriteBatch, fonts.Ui, GameText.Get(key), inner.X, inner.Y, inner.Width, UiPalette.TextPrimary);
+    }
+
+    private void DrawOffers(SpriteBatch spriteBatch, GameFontSet fonts, in SocialFrame frame, in InvitesLayout layout)
+    {
+        if (this.CollectOpenOffers(frame.Chat.Log, _offers) == 0)
+        {
+            SocialControls.Hint(spriteBatch, fonts.Ui, GameText.Get("social.empty.invites"), layout.Offers);
+            return;
+        }
+
+        UiRowList rows = this.Offers.Rows(layout.Offers, _offers.Count);
+        for (int i = rows.Range.First; rows.TryGetRect(i, out RectangleF row); i++)
+        {
+            ChatLine line = _offers[i];
+            int at = (i - rows.Range.First) % CachedRows;
+            string first = line.Args.Length > 0 ? line.Args[0] : string.Empty;
+            string second = line.Args.Length > 1 ? line.Args[1] : string.Empty;
+            (string headlineKey, string subKey) = Keys(line.NoticeKind);
+
+            // The guild invite names the guild second; the war lines name only the guild.
+            bool aboutGuild = line.NoticeKind is SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
+            string headline = _headlines[at].Format(
+                headlineKey,
+                line.NoticeKind == SystemNoticeKind.GuildInvite ? new TextArg("guild", second) : new TextArg(aboutGuild ? "guild" : "name", first));
+            string sub = line.NoticeKind == SystemNoticeKind.GuildInvite
+                ? _offerSubs[at].Format(subKey, new TextArg("name", first))
+                : GameText.Get(subKey);
+            SocialRow.DrawLines(
+                spriteBatch, fonts.Ui, in row, InvitesLayout.Answers(in row).Accept.X - UiMetrics.Space2, headline, UiPalette.TextPrimary, sub,
+                frame.Pointer);
+            DrawAnswerLabels(spriteBatch, fonts, in row, frame.Pointer);
         }
     }
 
-    public void DrawGeometry(
-        GeometryBatch batch,
-        ISocialSession social,
-        SocialModalState state,
-        ChatPanelState chat,
-        in RectangleF content,
-        float scale)
+    private void DrawApplications(SpriteBatch spriteBatch, GameFontSet fonts, in SocialFrame frame, in InvitesLayout layout)
     {
-        ComputeRects(content, scale, out _, out RectangleF invitesListRect, out _, out RectangleF appsListRect);
-        float rowH = MathF.Round(48f * scale);
-
-        _ = this.CollectOpenOffers(chat.Log, _offers);
-        int visibleInv = Math.Max(1, (int)(invitesListRect.Height / rowH));
-        int offsetInv = Math.Clamp(state.ScrollRows, 0, Math.Max(0, _offers.Count - visibleInv));
-        if (_offers.Count > visibleInv)
+        SocialSnapshot snapshot = frame.Snapshot;
+        IReadOnlyList<GuildApplicationEntry> applications = ApplicationsOf(snapshot);
+        if (applications.Count == 0)
         {
-            RectangleF trackBounds = SocialModalLayout.ScrollbarTrackRect(invitesListRect, scale);
-            MenuListScrollbar.ComputeGeometry(trackBounds.X, trackBounds.Y, trackBounds.Height, _offers.Count, visibleInv, offsetInv, out RectangleF track, out RectangleF thumb);
-            batch.FillRectangle(track, UiPalette.GaugeTrack);
-            batch.FillRectangle(thumb, UiPalette.TextMuted);
-        }
-
-        SocialSnapshot snapshot = social.Snapshot;
-        if (snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer)
-        {
-            IReadOnlyList<GuildApplicationEntry> apps = snapshot.ApplicationsOrEmpty;
-            int visibleApps = Math.Max(1, (int)(appsListRect.Height / rowH));
-            int offsetApps = Math.Clamp(state.SecondaryScrollRows, 0, Math.Max(0, apps.Count - visibleApps));
-            float rowWApps = apps.Count > visibleApps ? appsListRect.Width - MathF.Round(10f * scale) : appsListRect.Width;
-
-            for (int r = 0; r < visibleApps && (offsetApps + r) < apps.Count; r++)
-            {
-                GuildApplicationEntry app = apps[offsetApps + r];
-                RectangleF rowRect = new(appsListRect.X, appsListRect.Y + (r * rowH), rowWApps, rowH - 2f);
-                Vector2 dot = new(MathF.Floor(rowRect.X + 12f), MathF.Floor(rowRect.Y + 14f));
-                batch.FillCircle(dot, 3.5f, app.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted, 12);
-            }
-
-            if (apps.Count > visibleApps)
-            {
-                RectangleF trackBounds = SocialModalLayout.ScrollbarTrackRect(appsListRect, scale);
-                MenuListScrollbar.ComputeGeometry(trackBounds.X, trackBounds.Y, trackBounds.Height, apps.Count, visibleApps, offsetApps, out RectangleF track, out RectangleF thumb);
-                batch.FillRectangle(track, UiPalette.GaugeTrack);
-                batch.FillRectangle(thumb, UiPalette.TextMuted);
-            }
-        }
-    }
-
-    public void DrawText(
-        SpriteBatch spriteBatch,
-        GameFontSet fonts,
-        ISocialSession social,
-        SocialModalState state,
-        ChatPanelState chat,
-        in RectangleF content,
-        float scale,
-        DateTimeOffset nowUtc,
-        SocialPointer pointer)
-    {
-        ComputeRects(content, scale, out RectangleF leftPane, out RectangleF invitesListRect, out RectangleF rightPane, out RectangleF appsListRect);
-        BitmapFont ui = fonts.Ui;
-        BitmapFont cap = fonts.Caption;
-        float pad = MathF.Round(10f * scale);
-        float rowH = MathF.Round(48f * scale);
-
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.invites.offers_title").AsSpan(), new Vector2(MathF.Floor(leftPane.X + pad), MathF.Floor(leftPane.Y + pad)), leftPane.Width - (pad * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-
-        _ = this.CollectOpenOffers(chat.Log, _offers);
-        if (_offers.Count == 0)
-        {
-            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.empty.invites"), in invitesListRect, UiPalette.TextMuted);
-        }
-        else
-        {
-            int visibleInv = Math.Max(1, (int)(invitesListRect.Height / rowH));
-            int offsetInv = Math.Clamp(state.ScrollRows, 0, Math.Max(0, _offers.Count - visibleInv));
-            float rowWInv = _offers.Count > visibleInv ? invitesListRect.Width - MathF.Round(10f * scale) : invitesListRect.Width;
-
-            for (int r = 0; r < visibleInv && (offsetInv + r) < _offers.Count; r++)
-            {
-                ChatLine line = _offers[offsetInv + r];
-                RectangleF rowRect = new(invitesListRect.X, invitesListRect.Y + (r * rowH), rowWInv, rowH - 2f);
-                ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-                float maxW = Math.Max(40f, acceptRect.X - rowRect.X - 14f);
-
-                string a0 = line.Args.Length > 0 ? line.Args[0] : string.Empty;
-                string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
-                (string headlineKey, string subKey) = Keys(line.NoticeKind);
-                // The guild invite names the guild second; the war lines name only the guild.
-                bool aboutGuild = line.NoticeKind is SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
-                TextArg headlineArg = line.NoticeKind == SystemNoticeKind.GuildInvite
-                    ? new TextArg("guild", a1)
-                    : new TextArg(aboutGuild ? "guild" : "name", a0);
-                string headline = r < CachedRowCapacity
-                    ? _offerHeadlines[r].Format(headlineKey, headlineArg)
-                    : GameText.Format(headlineKey, headlineArg);
-                string sub = line.NoticeKind != SystemNoticeKind.GuildInvite
-                    ? GameText.Get(subKey)
-                    : (r < CachedRowCapacity
-                        ? _offerSubs[r].Format(subKey, new TextArg("name", a0))
-                        : GameText.Format(subKey, new TextArg("name", a0)));
-
-                SocialSkinPrimitives.DrawRowText(spriteBatch, ui, headline, new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 5f)), maxW, UiPalette.TextPrimary, pointer, in rowRect, UiMetrics.BodyScale);
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
-
-                UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, pointer.State(acceptRect), 1f);
-                UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.decline"), in declineRect, pointer.State(declineRect), 1f);
-            }
-        }
-
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, GameText.Get("social.invites.apps_title").AsSpan(), new Vector2(MathF.Floor(rightPane.X + pad), MathF.Floor(rightPane.Y + pad)), rightPane.Width - (pad * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-        SocialSnapshot snapshot = social.Snapshot;
-        if (!snapshot.InGuild)
-        {
-            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.invites.apps_no_guild"), in appsListRect, UiPalette.TextMuted);
+            string key = !snapshot.InGuild ? "social.invites.apps_no_guild"
+                : !GuildPermissions.CanManageApplications(snapshot.MyRank) ? "social.guild.officer_only"
+                : "social.invites.apps_empty";
+            SocialControls.Hint(spriteBatch, fonts.Ui, GameText.Get(key), layout.Applications);
             return;
         }
 
-        if (snapshot.MyRank < GuildRank.Officer)
+        int version = GameText.Current.Version;
+        UiRowList rows = this.Applications.Rows(layout.Applications, applications.Count);
+        for (int i = rows.Range.First; rows.TryGetRect(i, out RectangleF row); i++)
         {
-            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.guild.officer_only"), in appsListRect, UiPalette.TextMuted);
-            return;
-        }
-
-        IReadOnlyList<GuildApplicationEntry> apps = snapshot.ApplicationsOrEmpty;
-        if (apps.Count == 0)
-        {
-            SocialSkinPrimitives.DrawHint(spriteBatch, cap, GameText.Get("social.invites.apps_empty"), in appsListRect, UiPalette.TextMuted);
-            return;
-        }
-
-        int visibleApps = Math.Max(1, (int)(appsListRect.Height / rowH));
-        int offsetApps = Math.Clamp(state.SecondaryScrollRows, 0, Math.Max(0, apps.Count - visibleApps));
-        float rowWApps = apps.Count > visibleApps ? appsListRect.Width - MathF.Round(10f * scale) : appsListRect.Width;
-
-        for (int r = 0; r < visibleApps && (offsetApps + r) < apps.Count; r++)
-        {
-            GuildApplicationEntry app = apps[offsetApps + r];
-            RectangleF rowRect = new(appsListRect.X, appsListRect.Y + (r * rowH), rowWApps, rowH - 2f);
-            ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
-            float maxW = Math.Max(40f, acceptRect.X - rowRect.X - 24f);
-
-            SocialSkinPrimitives.DrawRowText(spriteBatch, ui, app.Name, new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 5f)), maxW, app.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, pointer, in rowRect, UiMetrics.BodyScale);
-            string sub = r < CachedRowCapacity
-                ? _appSubs[r].Get((app.Power, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), static k => $"{SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)} · {SocialTimeFormatter.FormatBucket(k.Bucket)}")
-                : $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
-
-            UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.accept"), in acceptRect, pointer.State(acceptRect), 1f);
-            UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.invites.decline"), in declineRect, pointer.State(declineRect), 1f);
+            GuildApplicationEntry application = applications[i];
+            int at = (i - rows.Range.First) % CachedRows;
+            string sub = _applicationSubs[at].Get(
+                (application.Power, application.ClassId, SocialTimeFormatter.LastOnlineBucket(application.AppliedUnixSeconds, frame.NowUtc), version),
+                static k => $"{SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)} · {SocialTimeFormatter.FormatBucket(k.Bucket)}");
+            SocialRow.DrawLines(
+                spriteBatch, fonts.Ui, in row, InvitesLayout.Answers(in row).Accept.X - UiMetrics.Space2, application.Name,
+                application.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, sub, frame.Pointer);
+            DrawAnswerLabels(spriteBatch, fonts, in row, frame.Pointer);
         }
     }
 }

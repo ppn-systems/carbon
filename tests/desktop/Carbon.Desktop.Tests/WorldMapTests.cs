@@ -93,19 +93,19 @@ public sealed class WorldMapTests
         MapPinEntry? pin = archive.AddPin(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
         pin.Should().NotBeNull();
         mapUi.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
-        mapUi.PinNameDraftLength.Should().Be(0);
+        mapUi.PinName.Text.Should().BeEmpty();
 
         // Reverting when left blank keeps the previous/default name safely
-        WorldMapModalWidget.CommitOrRevertDraftName(mapUi, archive);
+        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive);
         archive.FindPin(pin!.Id)!.Name.Should().Be(mapUi.PreEditPinName);
 
         foreach (char c in "Gold Mine")
         {
-            mapUi.AppendChar(c).Should().BeTrue();
+            mapUi.PinName.AppendChar(c).Should().BeTrue();
         }
 
-        mapUi.PinNameDraftLength.Should().Be("Gold Mine".Length);
-        WorldMapModalWidget.CommitOrRevertDraftName(mapUi, archive);
+        mapUi.PinName.Text.Should().Be("Gold Mine");
+        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive);
         archive.FindPin(pin.Id)!.Name.Should().Be("Gold Mine");
         archive.FindPin(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
 
@@ -165,7 +165,7 @@ public sealed class WorldMapTests
     [InlineData(9f)]
     public void ScaleBarTiles_DrawsAPowerOfTwoBetween60And140Pixels(float pixelsPerTile)
     {
-        int tiles = WorldMapModalWidget.ScaleBarTiles(pixelsPerTile);
+        int tiles = WorldMapStatusPainter.ScaleBarTiles(pixelsPerTile);
 
         (tiles & (tiles - 1)).Should().Be(0, "scale lengths are powers of two");
         (tiles * pixelsPerTile).Should().BeInRange(60f, 140f);
@@ -192,7 +192,7 @@ public sealed class WorldMapTests
             PointOfInterestKind.SwampVillage, PointOfInterestKind.MountainShrine,
         ];
 
-        kinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();
+        kinds.Select(WorldMapLabelPainter.LandmarkNameKey).Should().OnlyHaveUniqueItems();
 
         MapLandmarkKind[] landmarkKinds =
         [
@@ -200,7 +200,7 @@ public sealed class WorldMapTests
             MapLandmarkKind.SwampVillage, MapLandmarkKind.MountainShrine, MapLandmarkKind.CaveEntrance, MapLandmarkKind.CaveExit,
         ];
 
-        landmarkKinds.Select(WorldMapModalWidget.LandmarkNameKey).Should().OnlyHaveUniqueItems();
+        landmarkKinds.Select(WorldMapLabelPainter.LandmarkNameKey).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

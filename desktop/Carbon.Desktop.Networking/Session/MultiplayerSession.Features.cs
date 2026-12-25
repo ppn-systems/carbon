@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Networking.World;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -101,6 +102,9 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public WaystoneView Waystones => _travel.Waystones;
+
+    /// <summary>The waystone and shrine state, for the capture tool's sample list.</summary>
+    internal TravelSession Travel => _travel;
 
     /// <inheritdoc/>
     public ShrineView Shrines => _travel.Shrines;

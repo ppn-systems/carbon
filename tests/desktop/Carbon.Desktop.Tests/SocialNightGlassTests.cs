@@ -21,24 +21,21 @@ public sealed class SocialNightGlassTests
     public void CloseButton_AtTheSharedFramePlace_IsHitWhereItIsDrawn()
     {
         RectangleF window = SocialModalLayout.WindowRect(Width, Height);
-        float scale = SocialModalLayout.Scale(Width, Height);
-        RectangleF close = UiWindowFrame.CloseRect(in window, scale);
+        RectangleF close = UiWindowFrame.CloseRect(in window);
 
-        SocialModalLayout.CloseRect(window, scale).Should().Be(close);
+        SocialModalLayout.CloseRect(in window).Should().Be(close);
         SocialModalLayout.TryHitTestClose(new Vector2(close.X + 1f, close.Y + 1f), Width, Height).Should().BeTrue();
     }
 
     [Fact]
     public void OnlineFilter_OnTheReferenceCanvas_HasRoomForItsVietnameseLabel()
     {
-        RectangleF window = SocialModalLayout.WindowRect(Width, Height);
-        float scale = SocialModalLayout.Scale(Width, Height);
+        RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));
 
-        SocialFriendsTab.ComputeRects(
-            SocialModalLayout.ContentRect(window, scale), scale, out _, out RectangleF search, out _, out RectangleF online, out _, out _, out _, out _, out _, out _);
+        SocialFilterBar filter = FriendsLayout.For(in content).Filter;
 
-        online.Width.Should().BeGreaterThanOrEqualTo(72f * scale);
-        search.Right.Should().BeLessThanOrEqualTo(online.X, "the filters do not cover the search box");
+        filter.Online.Width.Should().BeGreaterThanOrEqualTo(72f);
+        filter.Search.Right.Should().BeLessThanOrEqualTo(filter.All.X, "the filters do not cover the search box");
     }
 
     [Fact]
@@ -61,8 +58,8 @@ public sealed class SocialNightGlassTests
     [Fact]
     public void GuildFee_TheBalanceCannotPay_IsReportedAsLacking()
     {
-        SocialGuildBrowserTab.CanAffordFee(localBalance: 99L, fee: 100U).Should().BeFalse();
-        SocialGuildBrowserTab.CanAffordFee(localBalance: 100L, fee: 100U).Should().BeTrue();
-        SocialGuildBrowserTab.CanAffordFee(localBalance: 0L, fee: 0U).Should().BeTrue();
+        SocialGuildCreatePage.CanAffordFee(balance: 99L, fee: 100U).Should().BeFalse();
+        SocialGuildCreatePage.CanAffordFee(balance: 100L, fee: 100U).Should().BeTrue();
+        SocialGuildCreatePage.CanAffordFee(balance: 0L, fee: 0U).Should().BeTrue();
     }
 }
