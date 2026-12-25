@@ -26,12 +26,13 @@ Each band of five tiers has its own boss: Gnoll Warchief (1–5), Glacial Titan 
 ## In the rift
 
 - Eight runs can be under way at once, each in its own zone; a ninth is told every rift is in use.
-- The run has a 15-minute clock. The next room opens a moment after the last monster of a room falls.
+- The run has a 15-minute clock. After the last monster of a room falls the members stay there for 2 seconds, so that the blow is seen, and the clock stands still. They then move on, and the next room's monsters appear 3 seconds later.
 - **Death** raises the player in the current room after 10 seconds, with full health, and takes 30 seconds off the clock. No gold or items are lost and there is no death screen: the character lies on the floor until it is raised, also after a reconnect.
 - The run is lost when the clock reaches zero.
 - A disconnected member has 60 seconds to come back to the current room. After that they are sent to Skyhaven and the others go on.
 - The run ends for everyone if the party disbands. Leaving or being removed from the party does not take a member out of a run already started, and nobody can be added to it.
 - Nothing can be built, dropped or rested in, and no one rides. Monsters give no gold, items, power, experience, quest or achievement progress, event tokens or taming. Clearing the run counts toward a quest that asks for a rift tier ([quests](quests.md)). Pets stay outside.
+- After the boss falls the members stay in its room for 4 seconds and then go home, where the result window opens. The reward is already safe at the moment of the kill: leaving (which goes home at once), losing the connection or closing the game loses nothing and pays nothing twice. Nothing can go wrong in these seconds: the rules of the run and the clock no longer apply, and a fallen member stands up.
 - Every way a run ends returns the players to Skyhaven, alive, with nothing lost. A server restart does the same.
 
 ## Rules

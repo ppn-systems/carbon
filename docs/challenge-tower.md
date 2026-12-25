@@ -7,7 +7,7 @@ Thirty solo floors, entered from the Tower Keeper in Skyhaven. Decided by [ADR-0
 1. Talk to the Tower Keeper. The window shows the best floor cleared, the floors a run may start on and this week's milestone rewards.
 2. Choose a start floor. The server reserves one of 16 arenas in the `tower` world and moves the player there. With every arena taken the request is refused; there is no queue.
 3. Kill the whole wave within the floor time. Every fifth floor has a boss. Monster levels rise evenly from floor 1 to floor 30. Each band of five floors has its own boss: Slime King, Orc Warlord, Tidecaller Hydra, Mire Matriarch, Tempest Roc and Crypt Warden. Minions a boss calls have the boss's level, must die before the floor is cleared and give nothing.
-4. After a rest the next floor starts. Health and mana are not refilled.
+4. After a rest the next floor starts. Health and mana are not refilled. After floor 30 the climber stays 4 seconds on the top and is then sent home; the floor, the quest and the achievement are recorded at the last kill, nothing can hurt the climber any more, and leaving also completes the run.
 5. The run ends on clearing floor 30, on death, on the floor time running out, on leaving, or after being disconnected longer than the grace time. The player returns to Skyhaven alive with full health and loses nothing.
 
 A run starts on floor 1, or on the floor after any passed milestone (6, 11, 16, 21, 26).

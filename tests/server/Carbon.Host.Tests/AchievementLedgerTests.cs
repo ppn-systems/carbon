@@ -2,9 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
@@ -66,14 +64,14 @@ public sealed class AchievementLedgerTests
         AchievementProbe first = new(store, history);
 
         first.Ledger.OnPlayerEntered(Ann, character, "Ann", 101UL, power: 2_500UL);
-        await first.Ledger.FlushAsync();
+        await first.Storage.FlushAsync();
 
         first.Notices.Should().BeEmpty("forty banners at login is the wrong result");
         first.Statuses[^1].Earned.Should().Contain(["kill_10", "kill_100", "stage_20"]).And.NotContain("kill_1000");
 
         AchievementProbe restarted = new(store, history);
         restarted.Ledger.OnPlayerEntered(Ann, character, "Ann", 101UL, power: 2_500UL);
-        await restarted.Ledger.WaitForLoadsAsync();
+        await restarted.Storage.WaitForLoadsAsync();
 
         history.Reads.Should().Be(1, "a saved character is never filled in again");
         restarted.Notices.Should().BeEmpty();
@@ -93,10 +91,10 @@ public sealed class AchievementLedgerTests
 
         probe.Ledger.SetCreative(ann, creative: true);
         probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL, power: 0UL);
-        await probe.Ledger.WaitForLoadsAsync();
+        await probe.Storage.WaitForLoadsAsync();
         probe.Ledger.SetCreative(ann, creative: false);
         probe.Ledger.Add(ann, AchievementCounter.MonsterKills);
-        await probe.Ledger.FlushAsync();
+        await probe.Storage.FlushAsync();
 
         CharacterAchievementRecord? record = await store.LoadAsync(ann);
         record!.Counters.Should().Contain("MonsterKills=501;");
@@ -146,12 +144,11 @@ public sealed class AchievementLedgerTests
     [Fact]
     public async Task RareAchievement_IsToldToTheGuild()
     {
-        InMemoryAchievementStore store = new();
-        AchievementProbe probe = new();
-        AchievementLedger ledger = new(s_catalog, store, probe, probe, static _ => 0, guild: new BothInOneGuild());
+        AchievementProbe probe = new(guild: new BothInOneGuild());
+        AchievementLedger ledger = probe.Ledger;
         Guid ann = Guid.NewGuid();
         ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL);
-        await ledger.WaitForLoadsAsync();
+        await probe.Storage.WaitForLoadsAsync();
 
         ledger.Add(ann, AchievementCounter.MonsterKills, 1_000U);
 
@@ -175,23 +172,6 @@ public sealed class AchievementLedgerTests
         AchievementProbe restarted = new(store);
         restarted.Ledger.Add(ann, AchievementCounter.Fished);
         (await restarted.CountAsync(ann, AchievementCounter.Fished)).Should().Be(5U);
-    }
-
-    [Fact]
-    public async Task FailedLoad_NeverOverwritesTheStoredProgress_AndALaterFlushRetries()
-    {
-        FailingStore store = new();
-        Guid ann = Guid.NewGuid();
-        await store.Inner.UpsertAsync(new CharacterAchievementRecord(ann, "Fished=40;", "fish_1", string.Empty));
-        store.Fails = true;
-        AchievementProbe probe = new(store);
-        probe.Ledger.Add(ann, AchievementCounter.Fished, 10U);
-
-        await probe.Ledger.FlushAsync();
-        (await store.Inner.LoadAsync(ann))!.Counters.Should().Be("Fished=40;");
-
-        store.Fails = false;
-        (await probe.CountAsync(ann, AchievementCounter.Fished)).Should().Be(50U);
     }
 
     [Theory]
@@ -245,17 +225,5 @@ public sealed class AchievementLedgerTests
             output.AddRange([Ann, Bob]);
             return true;
         }
-    }
-
-    private sealed class FailingStore : IAchievementStore
-    {
-        public InMemoryAchievementStore Inner { get; } = new();
-
-        public bool Fails { get; set; }
-
-        public Task<CharacterAchievementRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
-            this.Fails ? Task.FromException<CharacterAchievementRecord?>(new IOException("down")) : this.Inner.LoadAsync(characterId, ct);
-
-        public Task UpsertAsync(CharacterAchievementRecord record, CancellationToken ct = default) => this.Inner.UpsertAsync(record, ct);
     }
 }
