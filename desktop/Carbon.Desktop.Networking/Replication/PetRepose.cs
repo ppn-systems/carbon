@@ -23,10 +23,16 @@ internal sealed class PetRepose
     /// <summary>Gets or sets where it looks while it sits; <see langword="null"/> to keep its own way.</summary>
     public Vector2? Look { get; set; }
 
+    /// <summary>Gets for how long it has been sitting; negative while it has not stood long enough.</summary>
+    public float SitSeconds => this.StillSeconds - PetSettling.SitAfterSeconds;
+
+    /// <summary>Gets or sets the seconds since it last swung at something.</summary>
+    public float SinceSwing { get; set; } = float.PositiveInfinity;
+
     /// <summary>Gets what the pet is drawn doing.</summary>
     public PetPosture Posture =>
         this.ShakeSeconds >= 0f ? new PetPosture(PetAct.Shakes, this.ShakeSeconds)
-        : this.StillSeconds >= PetSettling.SitAfterSeconds ? new PetPosture(PetAct.Sits, this.StillSeconds - PetSettling.SitAfterSeconds)
+        : this.SitSeconds >= 0f ? new PetPosture(PetAct.Sits, this.SitSeconds)
         : default;
 
     /// <summary>Gets which way the pet is drawn: where it looks, or <paramref name="heading"/> while it looks nowhere.</summary>

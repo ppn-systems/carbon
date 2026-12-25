@@ -4,6 +4,7 @@ using System.IO;
 using System.Numerics;
 using Silk.NET.OpenGL;
 using Carbon.Desktop.Rendering.Capture;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -94,9 +95,7 @@ internal static class PetSheet
     private static float Foot(int row) => (row * RowHeight) + 108f;
 
     private static string Sits(VectorArtLibrary art, int row, Direction8 way) =>
-        way == Direction8.East && art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig) && rig.TryGetAnimation("rest_side", out _)
-            ? "rest_side"
-            : "rest";
+        art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig) ? PetPose.SitsIn(rig, way) : PetPose.Rest;
 
     private static void Begin(IGameWindow window, GeometryBatch geom, Matrix4x4 ortho)
     {

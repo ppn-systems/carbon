@@ -34,6 +34,7 @@ internal static class PetPose
         _ => standing,
     };
 
-    private static string SitsIn(CompiledVectorRig rig, Direction8 direction) =>
+    /// <summary>Gets the sitting clip of a rig seen the way it faces.</summary>
+    public static string SitsIn(CompiledVectorRig rig, Direction8 direction) =>
         RigPoser.ViewOf(direction) == RigView.Side && rig.TryGetAnimation(RestSide, out _) ? RestSide : Rest;
 }

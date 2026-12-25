@@ -11,13 +11,12 @@ namespace Carbon.Application.World.Actors;
 /// </summary>
 internal static class DebugMeeting
 {
-    private const ushort Elder = 215;
     private const int TilesWest = 6;
 
     public static void Stage(VillagerSpawner spawner, int spawnX, int spawnY)
     {
         SettlementOrigin origin = default;
-        Stand(spawner, Elder, in origin, spawnX - TilesWest - 2, spawnY);
+        Stand(spawner, WorldActorCatalog.Elder, in origin, spawnX - TilesWest - 2, spawnY);
         Stand(spawner, WorldActorCatalog.FortuneTeller, in origin, spawnX - TilesWest, spawnY);
     }
 

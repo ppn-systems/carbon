@@ -84,6 +84,22 @@ public sealed class PetSettlingTests
     }
 
     [Fact]
+    public void Advance_AWetPetThatJustSwung_DoesNotShakeBetweenBites()
+    {
+        Stage stage = new();
+        stage.Pet.Repose!.IsWet = true;
+        stage.Pet.AttackAnimTimer = 0.2f;
+        stage.Run(Frame);
+        stage.Pet.AttackAnimTimer = 0f;
+
+        stage.Run(PetSettling.ShakeAfterSwingSeconds - 0.2f);
+        stage.Pet.Repose.Posture.Act.Should().Be(PetAct.None);
+
+        stage.Run(0.3f);
+        stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
+    }
+
+    [Fact]
     public void Every_tameable_species_has_a_rest_and_a_shake_clip()
     {
         using JsonDocument pets = JsonDocument.Parse(File.ReadAllText(Path.Combine(ConfigDirectory(), "pets.json")));

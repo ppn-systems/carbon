@@ -20,6 +20,12 @@ internal sealed class PetSettling
     /// <summary>How near a player has to be for a sitting pet to look their way.</summary>
     internal const float CompanyPx = 64f;
 
+    /// <summary>
+    /// Seconds after a swing within which a wet pet does not shake: a little more than lies between two bites, or it would
+    /// shake in the middle of a fight.
+    /// </summary>
+    internal const float ShakeAfterSwingSeconds = 2.5f;
+
     private readonly List<(Vector2 Position, Vector2 Facing)> _players = new();
 
     /// <summary>Advances every pet by one frame.</summary>
@@ -55,7 +61,9 @@ internal sealed class PetSettling
     private void Settle(float seconds, RemoteEntityState pet, PetRepose repose, ChunkWorld2D? chunks)
     {
         bool wading = chunks is not null && chunks.GetWaterTierAt(pet.Position) != Maps.Hydrology.WaterDepthTier.Dry;
-        bool busy = ActorGait.IsDrawnWalking(pet.Velocity) || pet.AttackAnimTimer > 0f || pet.AttackPhase != AttackPhase.None;
+        bool swings = pet.AttackAnimTimer > 0f || pet.AttackPhase != AttackPhase.None;
+        bool busy = swings || ActorGait.IsDrawnWalking(pet.Velocity);
+        repose.SinceSwing = swings ? 0f : repose.SinceSwing + seconds;
         repose.IsWet |= wading;
         repose.Look = null;
         if (busy || wading)
@@ -67,6 +75,11 @@ internal sealed class PetSettling
 
         if (repose.IsWet)
         {
+            if (repose.SinceSwing < ShakeAfterSwingSeconds)
+            {
+                return;
+            }
+
             repose.IsWet = false;
             repose.ShakeSeconds = 0f;
         }
@@ -81,7 +94,7 @@ internal sealed class PetSettling
         else
         {
             repose.StillSeconds += seconds;
-            if (repose.StillSeconds >= SitAfterSeconds)
+            if (repose.SitSeconds >= 0f)
             {
                 repose.Look = this.NearestPlayerFacing(pet.Position);
             }

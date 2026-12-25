@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Creatures.Pets;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Navigation;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -88,7 +87,7 @@ internal sealed class PetMovement
         if (ahead > 0f)
         {
             Vector2 goal = owner + (Vector2.Normalize(walk) * ahead);
-            if (this.IsOpenGround(owner, goal) && this.IsOpenGround(pet, goal))
+            if (StraightRun.IsOpen(_chunks, owner, goal) && StraightRun.IsOpen(_chunks, pet, goal))
             {
                 runsAhead = true;
                 return goal;
@@ -96,33 +95,5 @@ internal sealed class PetMovement
         }
 
         return owner + PetHabits.Heel;
-    }
-
-    // Whether a pet may run straight from one point to the other: nothing blocks, no ledge, no water it would swim.
-    private bool IsOpenGround(Vector2 from, Vector2 to)
-    {
-        float tile = _chunks.TileSize;
-        TileWalkabilityGrid grid = _chunks.NavGrid;
-        int steps = (int)MathF.Ceiling(Vector2.Distance(from, to) / (tile * 0.25f));
-        (int x, int y) = ((int)MathF.Floor(from.X / tile), (int)MathF.Floor(from.Y / tile));
-        for (int i = 1; i <= steps; i++)
-        {
-            Vector2 at = Vector2.Lerp(from, to, i / (float)steps);
-            (int nextX, int nextY) = ((int)MathF.Floor(at.X / tile), (int)MathF.Floor(at.Y / tile));
-            if (nextX == x && nextY == y)
-            {
-                continue;
-            }
-
-            if (!grid.CanTraverse(x, y, nextX, nextY) ||
-                WaterRules.SwimStateOf(_chunks.GetWaterTierAt(at)) is not (SwimState.Walking or SwimState.Wading))
-            {
-                return false;
-            }
-
-            (x, y) = (nextX, nextY);
-        }
-
-        return true;
     }
 }
