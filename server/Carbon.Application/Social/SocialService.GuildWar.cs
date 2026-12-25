@@ -44,7 +44,7 @@ public sealed partial class SocialService : IGuildWarRoster
     {
         lock (_state.Gate)
         {
-            if (_state.Guilds.TryGetValue(guildId, out Guild? found))
+            if (_registry.TryGetLocked(guildId, out Guild found))
             {
                 guild = new GuildWarGuild(found.Id, found.Name, found.Tag);
                 return true;
@@ -60,7 +60,7 @@ public sealed partial class SocialService : IGuildWarRoster
     {
         lock (_state.Gate)
         {
-            if (!string.IsNullOrWhiteSpace(tag) && _state.GuildByTag.TryGetValue(tag.Trim(), out Guild? found))
+            if (!string.IsNullOrWhiteSpace(tag) && _registry.TryGetByTagLocked(tag.Trim(), out Guild found))
             {
                 guild = new GuildWarGuild(found.Id, found.Name, found.Tag);
                 return true;
@@ -77,7 +77,7 @@ public sealed partial class SocialService : IGuildWarRoster
         ArgumentNullException.ThrowIfNull(output);
         lock (_state.Gate)
         {
-            if (!_state.Guilds.TryGetValue(guildId, out Guild? guild))
+            if (!_registry.TryGetLocked(guildId, out Guild guild))
             {
                 return;
             }
@@ -98,16 +98,16 @@ public sealed partial class SocialService : IGuildWarRoster
     {
         lock (_state.Gate)
         {
-            if (_state.Guilds.TryGetValue(guildId, out Guild? guild))
+            if (_registry.TryGetLocked(guildId, out Guild guild))
             {
-                guild.Renown += renown;
+                guild.AddRenown(renown);
             }
         }
     }
 
     private bool TryBuildMemberLocked(SocialMember online, out GuildWarMember member)
     {
-        if (_state.GuildOf.TryGetValue(online.CharacterId, out Guild? guild))
+        if (_registry.TryGetGuildOfLocked(online.CharacterId, out Guild guild))
         {
             int index = guild.IndexOf(online.CharacterId);
             if (index >= 0)

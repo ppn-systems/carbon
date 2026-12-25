@@ -289,6 +289,6 @@ internal sealed class MovementSession
         }
 
         moveSpeedMultiplier = 1f;
-        manaRegenPerSecond = 6f;
+        manaRegenPerSecond = 0f; // no progression synced yet: the server's next word sets the bar
     }
 }
