@@ -12,7 +12,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Scenes;

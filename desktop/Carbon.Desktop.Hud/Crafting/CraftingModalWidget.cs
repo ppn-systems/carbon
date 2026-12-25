@@ -237,7 +237,6 @@ internal sealed class CraftingModalWidget
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         RectangleF close = UiWindowFrame.CloseRect(in window);
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown));
-        UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
 
         _tabs.Draw(spriteBatch, skin, GetTabsRect(in layout), CraftingText.TabKeys.Length, _activeTab, time, reduceMotion);
         RectangleF ready = GetReadyRect(in layout);

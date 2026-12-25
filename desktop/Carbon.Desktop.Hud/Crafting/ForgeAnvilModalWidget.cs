@@ -281,7 +281,6 @@ internal sealed class ForgeAnvilModalWidget
         RectangleF window = GetWindowRect(ox, oy);
         RectangleF close = GetCloseButtonRect(ox, oy);
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown));
-        UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
         _tabs.Draw(spriteBatch, skin, GetTabsRect(ox, oy), TabCount, (int)_tab, time, reduceMotion);
         _gear.DrawSkin(spriteBatch, skin, inventory, _slots, slot, ox, oy, mouseScreenPos, pointerDown);
         UiSurface.DrawCard(spriteBatch, skin, GetDetailCardRect(ox, oy));

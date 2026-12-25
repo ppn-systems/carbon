@@ -71,7 +71,6 @@ internal sealed class RepairModalWidget
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         UiWindowFrame.Draw(sprites, skin, RepairLayout.Window(ox, oy), UiButton.Resolve(in close, frame.Mouse, pointerDown));
-        UiWindowFrame.DrawCloseCross(sprites, skin, RepairLayout.Window(ox, oy));
         _list.DrawSkin(sprites, skin, frame.World, state, _slots, full.HasItem ? full.SlotIndex : -1, ox, oy, frame.Mouse, pointerDown);
         RepairDetail.DrawSkin(sprites, skin, frame.World, state, in full, requirements.Length, ox, oy);
         UiButton.Draw(sprites, skin, in fullButton, UiButtonKind.Primary, fullState);
