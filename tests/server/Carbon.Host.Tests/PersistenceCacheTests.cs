@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Infrastructure.Persistence.Caching;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
@@ -24,8 +25,7 @@ public sealed class PersistenceCacheTests
             accountId,
             "Hero",
             "hero",
-            default,
-            [1, 2, 3],
+            new PasswordVerifier(string.Empty),
             s_fixedUtc,
             false);
 
@@ -72,8 +72,7 @@ public sealed class PersistenceCacheTests
             accountId,
             "Alice",
             "alice",
-            default,
-            [4, 5],
+            new PasswordVerifier(string.Empty),
             s_fixedUtc,
             false);
 
@@ -355,9 +354,12 @@ public sealed class PersistenceCacheTests
 
         public RecordingAccountStore(AccountRecord? initial) => this._record = initial;
 
-        public Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Nalix.Abstractions.Primitives.Bytes32 hash, byte[] salt, CancellationToken ct = default)
+        public Task<bool> TryChangePasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier, CancellationToken ct = default) =>
+            this.TryRenewPasswordAsync(accountId, expected, verifier, ct);
+
+        public Task<bool> TryRenewPasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier renewed, CancellationToken ct = default)
         {
-            this._record = this._record! with { PasswordHash = hash, PasswordSalt = salt };
+            this._record = this._record! with { PasswordVerifier = renewed };
             return Task.FromResult(true);
         }
 
@@ -382,6 +384,8 @@ public sealed class PersistenceCacheTests
                     ? this._record
                     : null);
         }
+
+        public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
 
         public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
         {

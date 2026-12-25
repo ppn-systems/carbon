@@ -88,7 +88,7 @@ internal readonly record struct ActorFooting(
             : MountRiding.ArtUnder(art, world, held, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, position);
 
         bool downed = previewDowned || fallen;
-        bool still = velocity.LengthSquared() <= 9f && !world.CurrentAction.IsActive && world.AttackSwingTimer <= 0f;
+        bool still = !ActorGait.IsDrawnWalking(velocity) && !world.CurrentAction.IsActive && world.AttackSwingTimer <= 0f;
         RestMode rest = downed || wade.IsWading || !still || ActorClipResolver.RestClip(world.LocalPlayerRestMode) is null
             ? RestMode.None
             : world.LocalPlayerRestMode;

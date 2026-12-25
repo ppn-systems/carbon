@@ -30,3 +30,7 @@ The first screens on these rules, before above and after below, at 1280x720: [ti
 ## Titles
 
 A language's titles come from one face. Titles (`fonts.display`) and rare names (`fonts.arcane`) are Cinzel and Uncial Antiqua in English and Playfair Display SC Bold in Vietnamese, because neither English face draws every Vietnamese letter. The game's name is Cinzel in every language (`wordmark` in `locales.ini`). `LocalizationTests` fails when a letter of a language is missing from the first face of a stack.
+
+## Villagers
+
+A keeper is read from the outline before the colour: the merchant's belly and feathered hat, the wanderer's pack, the ore broker's helmet lamp and pick, the pointed hood, the two-tipped cap. Each rig carries its trade in its hands and works at it inside one idle loop, borrows the merchant's stroll, wears a lamp at the belt at every hour, and turns to a player within talking reach (`VillagerGaze`). Look at `villagers.png` from `tools/screenshots/filmstrip.sh` before changing one: its last rows show every villager in solid black. Pairs from the first pass, before above and after below: [village](../screenshots/villagers-by-trade/village.jpg), [hub](../screenshots/villagers-by-trade/hub.jpg), [night](../screenshots/villagers-by-trade/night.jpg), [trades](../screenshots/villagers-by-trade/trades.jpg).
