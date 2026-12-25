@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -37,6 +38,7 @@ internal sealed class LootDropTracker
     private readonly float[] _firstSeen = new float[Capacity];
     private readonly bool[] _thrown = new bool[Capacity];
     private readonly bool[] _seen = new bool[Capacity];
+    private readonly Vector2[] _at = new Vector2[Capacity];
     private readonly Vector2[] _deathAt = new Vector2[MaxDeaths];
     private readonly ulong[] _deathIds = new ulong[MaxDeaths];
     private readonly float[] _deathTimes = new float[MaxDeaths];
@@ -70,6 +72,21 @@ internal sealed class LootDropTracker
         _deathAt[_nextDeath] = position;
         _deathTimes[_nextDeath] = landsAt;
         _nextDeath = (_nextDeath + 1) % MaxDeaths;
+        this.HoldWhatArrivedFirst(position, landsAt);
+    }
+
+    // The drop can reach the client a frame before the blow or the death that threw it is known here.
+    private void HoldWhatArrivedFirst(Vector2 position, float landsAt)
+    {
+        for (int slot = 0; slot < Capacity; slot++)
+        {
+            if (_ids[slot] != 0UL && landsAt > _now && _now - _firstSeen[slot] is >= 0f and <= HeroAttackTiming.MaxAnticipationSeconds &&
+                Vector2.DistanceSquared(_at[slot], position) <= DeathNearness * DeathNearness)
+            {
+                _thrown[slot] = true;
+                _firstSeen[slot] = landsAt;
+            }
+        }
     }
 
     /// <summary>Takes this frame's drops: remembers the new ones and forgets those that are gone.</summary>
@@ -107,6 +124,7 @@ internal sealed class LootDropTracker
                 }
 
                 _ids[slot] = remote.NetworkId;
+                _at[slot] = remote.Position;
                 _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull, out float landsAt);
                 _firstSeen[slot] = MathF.Max(time, landsAt);
             }

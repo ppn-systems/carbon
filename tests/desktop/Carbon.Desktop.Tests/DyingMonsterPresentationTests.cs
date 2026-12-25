@@ -133,6 +133,22 @@ public sealed class DyingMonsterPresentationTests
         loot.IsHeld(drop.NetworkId).Should().BeFalse();
     }
 
+    [Fact]
+    public void Drop_SeenAMomentBeforeItsDeathIsKnown_IsStillHeld_AndAnOldOneIsNot()
+    {
+        LootDropTracker loot = new();
+        RemoteEntityView old = new(8UL, EntityKind.LootDrop, "Bone", new Vector2(108f, 100f), Vector2.Zero, 4f, 0f, 0f);
+        RemoteEntityView early = new(9UL, EntityKind.LootDrop, "Pelt", new Vector2(110f, 100f), Vector2.Zero, 4f, 0f, 0f);
+        loot.Observe([old], Vector2.Zero, 1f);
+        loot.Observe([old, early], Vector2.Zero, 2f);
+
+        loot.NoteDeath(Wolf, new Vector2(100f, 100f), landsAt: 2.3f);
+        loot.Observe([old, early], Vector2.Zero, 2.02f);
+
+        loot.IsHeld(early.NetworkId).Should().BeTrue();
+        loot.IsHeld(old.NetworkId).Should().BeFalse();
+    }
+
     private sealed class Scene
     {
         private readonly IWorldReadModel _model;
