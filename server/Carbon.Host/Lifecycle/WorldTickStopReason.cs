@@ -12,7 +12,7 @@ internal enum WorldTickStopReason
     /// <summary>A tick threw: the run stopped the host so its supervisor restarts it (audit TS-5).</summary>
     Faulted = 1,
 
-    // 2 to 5 are other exit codes of the host.
+    // 2 to 5 and 7 are other exit codes of the host.
 
     /// <summary>An orderly stop whose final save failed: rows of the world were lost (ADR-128).</summary>
     SaveFailed = 6,
