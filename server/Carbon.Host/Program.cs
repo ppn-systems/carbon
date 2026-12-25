@@ -195,6 +195,8 @@ public static class Program
             Weather = gameData.Weather,
             Quests = gameData.Quests,
             Doors = doors,
+            Time = TimeProvider.System,
+            PropRegrowth = gameData.Props,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {

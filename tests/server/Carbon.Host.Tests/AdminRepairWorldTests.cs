@@ -15,8 +15,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -32,13 +32,9 @@ public sealed class AdminRepairWorldTests
         economy.ItemRules.Items.TryGet(sword, out ItemArchetype? def).Should().BeTrue();
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(economy.ItemRules, def!, 10);
         max.Should().BeGreaterThan(def!.MaxDurability);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            TileSize = 32f,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+            WorldSeed = 0UL,
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
         });

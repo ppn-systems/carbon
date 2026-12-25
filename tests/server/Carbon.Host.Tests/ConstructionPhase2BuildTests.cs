@@ -25,7 +25,7 @@ using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -233,15 +233,11 @@ public sealed class ConstructionPhase2BuildTests
     }
 
     private static AuthoritativeWorld CreateEmptyWorld(RecordingOutboundSink sink) =>
-        new(
-            1337UL,
-            TileSize,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(1337UL));
+        TestWorld.Create(sink, d => d with
+        {
+            TileSize = TileSize,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
 
     private static void EnterPlayer(AuthoritativeWorld world, string name, params ItemSlot[] items)
     {
