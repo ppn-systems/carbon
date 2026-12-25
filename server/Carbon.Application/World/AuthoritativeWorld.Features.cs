@@ -174,6 +174,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly PropRegrowthService _propRegrowth;
 
     private readonly WarfieldService _warfield;
+    private readonly WarReadiness _warReadiness;
 
     private readonly WorldBossService _worldBoss;
     private readonly Hosting.ArrivalGround? _arrivalGround;
@@ -980,16 +981,18 @@ public sealed partial class AuthoritativeWorld :
     internal GuildWarService? War => _warfield.War;
 
     /// <inheritdoc cref="WarfieldService.AttachGuildWarAsync"/>
-    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove) =>
-        _warfield.AttachGuildWarAsync(roster, store, onMove);
+    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
+        _warfield.AttachGuildWarAsync(roster, store, recruits, mover);
 
     /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
     internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
 
     internal WarfieldService Warfield => _warfield;
 
-    /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
-    internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
+    internal WarReadiness WarReadiness => _warReadiness;
+
+    /// <inheritdoc cref="War.WarReadiness.IsFreeForWar"/>
+    internal bool IsFreeForWar(ulong connectionId) => _warReadiness.IsFreeForWar(connectionId);
 
     // World boss.
 

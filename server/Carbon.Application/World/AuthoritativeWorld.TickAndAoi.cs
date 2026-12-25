@@ -82,8 +82,8 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
-            this.War?.DrainLocked();
-            this.War?.TickLocked();
+            this.War?.Inbox.DrainLocked();
+            this.War?.Round.TickLocked();
             _chat.DrainNearbyLookupsLocked();
             _chat.DrainFeeChargesLocked();
             _admin.DrainLocked();
