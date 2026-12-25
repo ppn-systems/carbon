@@ -64,8 +64,7 @@ public static class Program
 
         HostRuntimeOptions options = ConfigurationManager.Instance.Get<HostRuntimeOptions>()
                                                                   .WithEnvironmentOverrides(Environment
-                                                                  .GetEnvironmentVariable);
-        options.ApplyCommandLineArgs(args);
+                                                                  .GetEnvironmentVariable, args);
 
         if (options.Singleplayer && (string.IsNullOrWhiteSpace(options.SingleplayerSecret) || options.SingleplayerSecret.Length < 16))
         {
