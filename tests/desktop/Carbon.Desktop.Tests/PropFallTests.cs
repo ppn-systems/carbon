@@ -206,6 +206,20 @@ public sealed class PropFallTests
     }
 
     [Fact]
+    public void LastBlowOnARock_HoldsItsOreUntilItBreaks()
+    {
+        PropScene scene = new();
+        scene.BreakRock();
+
+        scene.Loot.Observe(scene.Logs, scene.Foot, 1.01f);
+        scene.Loot.IsHeld(PropScene.Log).Should().BeTrue("the rock still stands");
+
+        scene.Step(0.1f);
+        scene.Loot.Observe(scene.Logs, scene.Foot, 1.1f);
+        scene.Loot.IsHeld(PropScene.Log).Should().BeFalse();
+    }
+
+    [Fact]
     public void LastBlowOnATreeOnLow_ShowsNoFallAndIsHeardAtOnce()
     {
         PropScene scene = new();
@@ -354,6 +368,15 @@ public sealed class PropFallTests
                 3 + dx, 4, tree.WorldPosition, MapPropKind.OakTree, PropCategory.Flora, 40f, 0f, 620f, 1,
                 IsDestroyed: true, WasTierBlocked: false, Previous: tree));
             this.Step(0f, low);
+        }
+
+        public void BreakRock()
+        {
+            MapProp rock = MapProp.Create(MapPropKind.IronVein, 3, 4, this.Foot.X, this.Foot.Y, 10f, true, 0u, 0u);
+            _pending.Add(new PropImpactEvent(
+                3, 4, rock.WorldPosition, MapPropKind.IronVein, PropCategory.Mineral, 40f, 0f, 1250f, 2,
+                IsDestroyed: true, WasTierBlocked: false, Previous: rock));
+            this.Step(0f);
         }
 
         public void StrikeWall(StructureKind wall)

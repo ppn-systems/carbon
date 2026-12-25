@@ -247,10 +247,11 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         int side = FallingProps.SideFor(fromStriker, wallLeft, wallRight, hash);
         _falls.Add(in prop, impact.TileX, impact.TileY, kind, side, -wait);
 
-        if (tree)
+        if (tree || kind == PropFallKind.Rock)
         {
-            // The logs start their arc when the tree meets the ground.
-            loot.NoteDeath(s_felled | (ulong)Key(impact.TileX, impact.TileY), prop.WorldPosition, animTime + wait + PropFallPose.ThudSeconds(kind));
+            // The logs start their arc when the tree meets the ground, the ore when the rock breaks.
+            float gives = tree ? PropFallPose.ThudSeconds(kind) : PropFallPose.EndSeconds(kind);
+            loot.NoteDeath(s_felled | (ulong)Key(impact.TileX, impact.TileY), prop.WorldPosition, animTime + wait + gives);
         }
 
         if (_feel.ReduceMotion)
