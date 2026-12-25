@@ -4,8 +4,9 @@
     python3 -I check_frame_stats.py <frame-budgets.json> <scene>.framestats.log...
     python3 -I check_frame_stats.py --self-test
 
-A log holds the [FrameStats] lines of one capture (capture.sh writes it beside the picture); the last full window of the
-world scene is judged: its draw calls, vertices and managed bytes per frame. Milliseconds are printed and never judged.
+A log holds the [FrameStats] lines of one capture (capture.sh writes it beside the picture). Managed bytes per frame are
+those of the quietest full window of the world scene after the first, which holds the loading: what every frame allocates
+stands in every window, an event in one. Draw calls and vertices are the last window's. Milliseconds are never judged.
 The budgets name exactly the scenes that are measured.
 """
 
@@ -16,27 +17,39 @@ import sys
 
 WORLD_SCENE = "WorldGameplayScene"
 SUFFIX = ".framestats.log"
+# full windows of the world scene that must stand after the first
+QUIET_WINDOWS = 4
+BYTES_PATTERN = r"alloc_B_per_frame=([0-9.]+)"
 ADVICE = "spend less, or raise the budget in tools/screenshots/frame-budgets.json in the same pull request with the reason"
 # budget key, the field of a [FrameStats] line, what it counts
 FIGURES = (
     ("draws", r"draws_per_frame avg=([0-9.]+)", "draw calls"),
     ("vertices", r"vertices_per_frame avg=([0-9.]+)", "vertices"),
-    ("bytes", r"alloc_B_per_frame=([0-9.]+)", "bytes allocated"),
+    ("bytes", BYTES_PATTERN, "bytes allocated"),
 )
 
 
-def last_window(lines):
-    """Returns the last line of a full window of the world scene, or None."""
-    windows = [line for line in lines if line.startswith(f"[FrameStats] scene={WORLD_SCENE} ")]
-    return windows[-1].strip() if windows else None
+def world_windows(lines):
+    """Returns the lines of the full windows of the world scene, in order."""
+    return [line.strip() for line in lines if line.startswith(f"[FrameStats] scene={WORLD_SCENE} ")]
 
 
-def judge(scene, line, budget):
-    """Returns the failures of one window against its budget, and the report of its figures."""
+def quietest(windows):
+    """Returns the window after the first that allocates least; one without a figure wins, so that it fails."""
+
+    def size(line):
+        found = re.search(BYTES_PATTERN, line)
+        return -1.0 if found is None else float(found.group(1))
+
+    return min(windows[1:], key=size)
+
+
+def judge(scene, last, quiet, budget):
+    """Returns the failures of a scene against its budget, and the report: bytes from quiet, the rest from last."""
     failures = []
     report = []
     for key, pattern, name in FIGURES:
-        found = re.search(pattern, line)
+        found = re.search(pattern, quiet if key == "bytes" else last)
         if found is None:
             failures.append(f"{scene}: the log has no figure for {name}")
             continue
@@ -49,7 +62,7 @@ def judge(scene, line, budget):
         if value > limit:
             failures.append(f"{scene}: {value:g} {name} per frame, budget {limit}: {ADVICE}")
 
-    milliseconds = re.search(r"cpu_ms avg=\S+ p50=(\S+) p95=(\S+)", line)
+    milliseconds = re.search(r"cpu_ms avg=\S+ p50=(\S+) p95=(\S+)", last)
     if milliseconds:
         report.append(f"cpu_ms p50={milliseconds.group(1)} p95={milliseconds.group(2)} (not judged)")
     return failures, ", ".join(report)
@@ -66,11 +79,17 @@ def check(budgets, logs):
         if scene not in budgets:
             failures.append(f"{scene}: was measured but has no budget: {ADVICE}")
             continue
-        line = None if logs[scene] is None else last_window(logs[scene])
-        if line is None:
+        windows = [] if logs[scene] is None else world_windows(logs[scene])
+        if not windows:
             failures.append(f"{scene}: no full [FrameStats] window of {WORLD_SCENE} (is CARBON_FRAME_STATS set?)")
             continue
-        found, figures = judge(scene, line, budgets[scene])
+        if len(windows) <= QUIET_WINDOWS:
+            failures.append(
+                f"{scene}: {len(windows) - 1} full windows of {WORLD_SCENE} after the first, {QUIET_WINDOWS} are needed "
+                "(raise CARBON_FRAME_STATS in tools/screenshots/smoke_scenes.txt)"
+            )
+            continue
+        found, figures = judge(scene, windows[-1], quietest(windows), budgets[scene])
         failures += found
         report.append(f"{scene}: {figures}")
     return failures, report
@@ -104,19 +123,33 @@ def self_test():
     def failures(*lines):
         return check(budget, {"a": list(lines)})[0]
 
-    assert failures(window("18.0", 1000, 400)) == [], "at the budget is inside it, and milliseconds are not judged"
+    def steady(line):
+        return failures(*[line] * 5)
+
+    assert steady(window("18.0", 1000, 400)) == [], "at the budget is inside it, and milliseconds are not judged"
     for over, name in ((("18.1", 1000, 400), "draw calls"), (("18.0", 1001, 400), "vertices"), (("18.0", 1000, 401), "bytes")):
-        found = failures(window(*over))
+        found = steady(window(*over))
         assert len(found) == 1 and name in found[0] and "budget" in found[0] and ADVICE in found[0], found
 
-    assert failures(window("99.0", 9, 9), window("1.0", 9, 9)) == [], "only the last window counts"
-    assert failures(window("1.0", 9, 9), window("99.0", 9, 9)), "the last window counts"
-    assert failures(window("1.0", 9, 9), window("99.0", 9, 9, scene="StartScene")) == [], "only the world counts"
+    quiet = window("1.0", 9, 100)
+    loud = window("1.0", 9, 900)
+    assert failures(loud, quiet, quiet, quiet, quiet) == [], "a loud first window holds the loading and is ignored"
+    assert failures(quiet, quiet, loud, quiet, quiet) == [], "one loud window among quiet ones is an event"
+    assert failures(quiet, quiet, quiet, quiet, loud) == [], "a loud last window is an event too"
+    found = failures(quiet, loud, loud, loud, loud)
+    assert len(found) == 1 and "bytes" in found[0], "an allocation in every window fails"
+    assert failures(quiet, loud, loud, loud, loud, loud), "more windows do not hide it"
+    found = failures(quiet, quiet, quiet, quiet)
+    assert len(found) == 1 and "3 full windows" in found[0] and "CARBON_FRAME_STATS" in found[0], found
+    assert failures(*[window("1.0", 9, 9)] * 4, window("99.0", 9, 9)), "draws and vertices are the last window's"
+    assert failures(*[window("99.0", 9, 9)] * 4, window("1.0", 9, 9)) == [], "earlier draws are not judged"
+    start = window("99.0", 9, 900, scene="StartScene")
+    assert failures(quiet, quiet, quiet, quiet, quiet, start) == [], "only the world counts"
     assert "no full" in failures(window("1.0", 9, 9, scene="StartScene"))[0]
     assert "no full" in check(budget, {"a": None})[0][0]
     assert "not measured" in check(budget, {})[0][0]
-    assert "has no budget" in check({}, {"a": [window("1.0", 9, 9)]})[0][0]
-    assert "no budget for 'bytes'" in check({"a": {"draws": 9, "vertices": 9}}, {"a": [window("1.0", 9, 9)]})[0][0]
+    assert "has no budget" in check({}, {"a": [window("1.0", 9, 9)] * 5})[0][0]
+    assert "no budget for 'bytes'" in check({"a": {"draws": 9, "vertices": 9}}, {"a": [window("1.0", 9, 9)] * 5})[0][0]
     assert scene_of("out/a" + SUFFIX) == "a"
     print("check_frame_stats: self-test OK")
 
