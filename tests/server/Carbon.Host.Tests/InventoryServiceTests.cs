@@ -249,7 +249,14 @@ public sealed class InventoryServiceTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickupService(this.Simulation, loot.Book, loot.Walkover, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++, static (_, _) => true);
+            this.Pickup = new GroundLootPickupService(
+                this.Simulation,
+                loot.Book,
+                loot.Walkover,
+                this.Clock,
+                static (_, _) => true,
+                new BagPickup(_tables, loot.Book, this.Outbound, new RecordingCharacterChanges(_ => this.DirtyMarks++), static _ => false, static (_, _) => { }),
+                new WalletPickup(loot.Book, this.Outbound, this.Clock, new RecordingCharacterChanges(_ => this.DirtyMarks++), static (_, _, amount) => amount));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

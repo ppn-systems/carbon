@@ -823,15 +823,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation,
             _lyingLoot,
             walkover,
-            _tables,
             _clock,
-            _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
             _reach.HasClearLine,
-            _codex.RecordItemDiscoveredLocked,
-            state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
-            _partyRewards,
-            this.MarkBagExchangedLocked);
+            new BagPickup(
+                _tables, _lyingLoot, _outbound, _changes,
+                state => _bagLocks.IsBagLocked(state.Session.ConnectionId), _codex.RecordItemDiscoveredLocked),
+            new WalletPickup(_lyingLoot, _outbound, _clock, _changes, _partyRewards.ShareGoldLocked));
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
@@ -2329,8 +2326,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
         }
     }
-
-    private void MarkBagExchangedLocked(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
 
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
     private void OnBagExchangedWithChunkLocked(PlayerState state)
