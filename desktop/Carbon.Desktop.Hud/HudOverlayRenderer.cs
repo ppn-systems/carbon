@@ -30,7 +30,7 @@ using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -681,19 +681,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         if (_exploration.AirshipFlightRemaining > 0f)
         {
-            AirshipFlightCutscene.Render(
-                _resources.GeometryBatch,
-                spriteBatch,
-                hudFont,
-                screenProj,
-                viewportWidth,
-                viewportHeight,
-                _exploration.AirshipFlightRemaining,
-                _exploration.AirshipFlightAscending,
-                _animTime,
-                world.AuthoritativeTimeHour ?? timeOfDayHour,
-                nightFactor,
-                rainIntensity);
+            FlightRequest flight = new(_resources.Device, _art, world, spriteBatch, _resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
+            {
+                Time = _animTime,
+                Hour = world.AuthoritativeTimeHour ?? timeOfDayHour,
+                Night = nightFactor,
+                Rain = rainIntensity,
+                Settings = new FlightSettings(this.Settings.ReduceMotion, this.Settings.ReduceFlashes, this.Settings.EffectiveGraphicsQuality == GraphicsQuality.Low),
+            };
+            _exploration.Flight.Render(in flight, _exploration.AirshipFlightRemaining, _exploration.AirshipFlightAscending);
             _exploration.StepCutscene(frameDt);
         }
     }

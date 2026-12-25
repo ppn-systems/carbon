@@ -27,6 +27,7 @@ internal sealed class WorldEffectsPass
     private readonly VisibleStructureEffectIndex _structureEffects = new(
         StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon);
     private readonly BiomeParticleField _biomeParticles = new();
+    private readonly AirshipBalloonRenderer _balloons = new();
 
     /// <summary>Forgets the biome of the world left behind.</summary>
     public void Reset() => _biomeParticles.Fade.Forget();
@@ -44,6 +45,7 @@ internal sealed class WorldEffectsPass
         float frameDt,
         float animTime,
         float petalDrift,
+        bool stillFigures,
         float minX,
         float minY,
         float maxX,
@@ -65,7 +67,7 @@ internal sealed class WorldEffectsPass
         feedback.DrawDebrisParticles(batch);
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
-        AirshipBalloonRenderer.DrawVisibleBalloons(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, stillFigures || quality == GraphicsQuality.Low);
         FishingLineRenderer.Draw(batch, world.LocalFishing, playerPos, tileSize, animTime);
     }
 

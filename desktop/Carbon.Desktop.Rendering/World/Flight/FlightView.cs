@@ -1,0 +1,14 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Rendering.Cells;
+
+namespace Carbon.Desktop.Rendering.World.Flight;
+
+/// <summary>What the still pictures of a flight are painted for: the window's grid, the hour's colours and the moon.</summary>
+internal readonly record struct FlightView(CellGrid Grid, FlightPalette Palette, MoonPhase Moon)
+{
+    public int Columns => this.Grid.Columns;
+
+    public int Rows => this.Grid.Rows;
+}

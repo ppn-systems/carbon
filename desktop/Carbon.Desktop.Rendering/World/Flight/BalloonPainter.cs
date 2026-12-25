@@ -1,0 +1,66 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Rendering.Cells;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.World.Flight;
+
+/// <summary>
+/// Paints the one balloon in cells, docked or flying: only the size of a cell differs. Whatever stands in the basket is
+/// drawn between <see cref="PaintBack"/> and <see cref="PaintFront"/>, the burner's flame after the back.
+/// </summary>
+internal static class BalloonPainter
+{
+    private static readonly ColorRgba s_outline = new(0x14, 0x18, 0x24);
+    private static readonly ColorRgba s_pennant = new(0xF0, 0xC0, 0x40);
+    private static readonly ColorRgba s_pennantShade = new(0xC0, 0x6A, 0x3C);
+
+    /// <summary>Paints envelope, skirt, ropes, burner and pennant, the foot of the basket at (x, y).</summary>
+    public static void PaintBack(ICellCanvas canvas, int x, int y, in BalloonPose pose)
+    {
+        Paint(canvas, BalloonShape.Back, x, y, in pose);
+        PaintPennant(canvas, x + pose.Lean, y + BalloonShape.CrownRow - 8, pose.Flutter);
+    }
+
+    /// <summary>Paints the basket and what hangs on it.</summary>
+    public static void PaintFront(ICellCanvas canvas, int x, int y, in BalloonPose pose) =>
+        Paint(canvas, BalloonShape.Front, x, y, in pose);
+
+    /// <summary>Returns how far the envelope stands downwind at a row: nothing at the skirt, the full lean at the crown.</summary>
+    public static int ShiftAt(int row, int lean)
+    {
+        float share = Math.Clamp((BalloonShape.SkirtRow - row) / (float)(BalloonShape.SkirtRow - BalloonShape.CrownRow), 0f, 1f);
+        return (int)MathF.Round(lean * share);
+    }
+
+    private static void Paint(ICellCanvas canvas, BalloonRun[] runs, int x, int y, in BalloonPose pose)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        foreach (BalloonRun run in runs)
+        {
+            bool lit = pose.Burning && run.Y >= BalloonShape.LitRow && run.Y < BalloonShape.SkirtRow;
+            canvas.Fill(
+                x + run.X + ShiftAt(run.Y, pose.Lean),
+                y + run.Y,
+                run.Length,
+                1,
+                BalloonColors.Of(run.Material, run.Value, lit, pose.Night));
+        }
+    }
+
+    // A long triangle that flies downwind from the top of the mast, in three pictures.
+    private static void PaintPennant(ICellCanvas canvas, int x, int y, int flutter)
+    {
+        for (int column = 1; column <= 9; column++)
+        {
+            int wave = column < 3 ? 0 : ((column + (flutter * 2)) / 3 % 3) - 1;
+            int height = column <= 3 ? 4 : column <= 6 ? 3 : column <= 8 ? 2 : 1;
+            int top = y + wave + ((4 - height) / 2);
+            canvas.Fill(x + column, top - 1, 1, 1, s_outline);
+            canvas.Fill(x + column, top, 1, height, s_pennant);
+            canvas.Fill(x + column, top + height - 1, 1, 1, s_pennantShade);
+            canvas.Fill(x + column, top + height, 1, 1, s_outline);
+        }
+    }
+}

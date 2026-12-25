@@ -76,6 +76,9 @@ internal sealed class CellSurfaces : IDisposable
         this.Begin(_frame);
     }
 
+    /// <summary>Makes the frame the place painted on again after a picture was painted, keeping what it holds.</summary>
+    public void ResumeFrame() => _frame?.Bind();
+
     /// <summary>
     /// Adds a picture to the frame with its upper left corner at cell (x, y), tinted by <paramref name="tint"/>, whose
     /// colours are already multiplied by its alpha.

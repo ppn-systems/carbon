@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Hud;
@@ -25,6 +25,9 @@ internal sealed class WorldExplorationTracker
     private string? _fallenCharacter;
 
     public ExploredMapArchive Archive { get; } = new();
+
+    /// <summary>Gets the film drawn while <see cref="AirshipFlightRemaining"/> runs.</summary>
+    public AirshipFlight Flight { get; } = new();
 
     public float AirshipFlightRemaining { get; private set; }
 
@@ -100,7 +103,8 @@ internal sealed class WorldExplorationTracker
             (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&
             !ArenaWorlds.Contains(_lastObservedWorldId) && !ArenaWorlds.Contains(world.WorldId))
         {
-            this.AirshipFlightRemaining = AirshipFlightCutscene.DurationSeconds;
+            this.Flight.Release();
+            this.AirshipFlightRemaining = FlightTimeline.Duration;
             this.AirshipFlightAscending = world.WorldKind == WorldKind.TownHub;
         }
 
@@ -108,6 +112,12 @@ internal sealed class WorldExplorationTracker
         _lastObservedWorldKind = world.WorldKind;
     }
 
-    public void StepCutscene(float frameDt) =>
+    public void StepCutscene(float frameDt)
+    {
         this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - frameDt);
+        if (this.AirshipFlightRemaining <= 0f)
+        {
+            this.Flight.Release();
+        }
+    }
 }
