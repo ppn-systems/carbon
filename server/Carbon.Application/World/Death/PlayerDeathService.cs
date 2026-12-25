@@ -25,6 +25,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Death;
 
@@ -53,7 +54,7 @@ internal sealed class PlayerDeathService
     private readonly ICharacterChanges _characters;
     private readonly ISurvivalStates _survival;
     private readonly IPlayerFates _fates;
-    private readonly IWarFallen _war;
+    private readonly WarfieldService _war;
     private readonly IArenaFallen _arenas;
     private readonly PlayerProtection _protection;
 
@@ -77,7 +78,7 @@ internal sealed class PlayerDeathService
         ICharacterChanges characters,
         ISurvivalStates survival,
         IPlayerFates fates,
-        IWarFallen war,
+        WarfieldService war,
         IArenaFallen arenas,
         PlayerProtection protection)
     {
@@ -180,7 +181,7 @@ internal sealed class PlayerDeathService
         // ADR-097 D5: nobody dies on the guild war battlefield.
         if (victim.Bout is War.WarFighter)
         {
-            _war.Down(victim, byEnemy: false);
+            _war.DownLocked(victim, byEnemy: false);
             return;
         }
 

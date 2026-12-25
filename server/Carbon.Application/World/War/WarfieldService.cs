@@ -90,6 +90,9 @@ internal sealed class WarfieldService
         _notices = notices;
     }
 
+    /// <summary>Takes down a guild war fighter, who never dies on the battlefield. Call under the world lock.</summary>
+    public void DownLocked(PlayerState state, bool byEnemy) => _war?.DownLocked(state, byEnemy);
+
     /// <summary>Gets the wars, once <see cref="AttachGuildWarAsync"/> has run; else <see langword="null"/>.</summary>
     public GuildWarService? War => _war;
 

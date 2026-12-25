@@ -18,6 +18,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Mounts;
+using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Bouts;
 
@@ -33,7 +34,7 @@ internal sealed class BoutService
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly IWorldClock _clock;
     private readonly CombatService _hits;
-    private readonly IWarFallen _war;
+    private readonly WarfieldService _war;
     private readonly SurvivalService _meals;
     private readonly MountService _riders;
 
@@ -47,7 +48,7 @@ internal sealed class BoutService
         Func<ISystemNoticeService?> notices,
         IWorldClock clock,
         CombatService hits,
-        IWarFallen war,
+        WarfieldService war,
         SurvivalService meals,
         MountService riders)
     {
@@ -204,7 +205,7 @@ internal sealed class BoutService
         }
         else
         {
-            _war.Down(state, byEnemy);
+            _war.DownLocked(state, byEnemy);
         }
     }
 

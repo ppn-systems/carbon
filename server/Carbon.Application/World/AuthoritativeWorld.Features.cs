@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -1615,8 +1615,6 @@ public sealed partial class AuthoritativeWorld :
     void ISurvivalStates.Wake(PlayerState state) => this.WakeLocked(state);
 
     void ISurvivalStates.ResetAfterDeath(PlayerState state) => this.ResetNeedsAfterDeathLocked(state);
-
-    void IWarFallen.Down(PlayerState state, bool byEnemy) => this.War?.DownLocked(state, byEnemy);
 
     void IArenaFallen.DieInTower(PlayerState victim) => this.DieInTowerLocked(victim);
 
