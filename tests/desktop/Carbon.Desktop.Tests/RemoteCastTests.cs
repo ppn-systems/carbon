@@ -9,8 +9,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Progression.Skills;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -20,8 +20,8 @@ namespace Carbon.Desktop.Tests;
 public sealed class RemoteCastTests
 {
     [Theory]
-    [InlineData(SkillCatalog.ThunderstrikeId, ActionAnimationKind.LightningStrike, 90f)]
-    [InlineData(SkillCatalog.IronAegisId, ActionAnimationKind.GuardAegis, 0f)]
+    [InlineData(TestSkillIds.ThunderstrikeId, ActionAnimationKind.LightningStrike, 90f)]
+    [InlineData(TestSkillIds.IronAegisId, ActionAnimationKind.GuardAegis, 0f)]
     public async Task SkillCastBroadcast_ShowsTheSkillsLengthAndImpact(ushort skillId, ActionAnimationKind kind, float impact)
     {
         MultiplayerSession session = new(new DesktopOptions());

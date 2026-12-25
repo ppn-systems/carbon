@@ -4,11 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
+using Carbon.Configuration.Caching;
 
-namespace Carbon.Configuration.Caching;
+namespace Carbon.Testing;
 
-/// <summary>Process-local <see cref="IConfigCacheStore"/>, for tests and clients without a writable disk.</summary>
-public sealed class MemoryConfigCacheStore : IConfigCacheStore
+/// <summary>Process-local <see cref="IConfigCacheStore"/> that keeps the documents in memory.</summary>
+internal sealed class MemoryConfigCacheStore : IConfigCacheStore
 {
     private readonly Dictionary<string, byte[]> _entries = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();

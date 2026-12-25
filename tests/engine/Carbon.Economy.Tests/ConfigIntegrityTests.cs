@@ -162,7 +162,7 @@ public sealed class ConfigIntegrityTests
         foreach (CraftingRecipe recipe in ShippedConfig.Recipes.All)
         {
             prices.GetOutputValue(recipe).Should().BeGreaterThanOrEqualTo(
-                prices.GetIngredientValue(recipe),
+                recipe.Ingredients.Sum(i => ShippedConfig.Items.TryGet(i.ItemId, out ItemCatalogEntry? item) ? item.BasePrice * i.Quantity : 0L),
                 $"crafting '{recipe.Code}' should add value at base prices");
         }
     }

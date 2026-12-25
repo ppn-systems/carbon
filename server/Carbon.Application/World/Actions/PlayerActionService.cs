@@ -200,7 +200,7 @@ internal sealed class PlayerActionService
 
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
         {
-            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility, ushort.MaxValue);
+            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
@@ -208,12 +208,9 @@ internal sealed class PlayerActionService
             _host.MarkDirty(state, inventoryChanged: false);
         }
 
-        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
-            this.Rules,
-            state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                : ItemSlot.Empty,
-            ushort.MaxValue);
+        ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+            : ItemSlot.Empty;
 
         // Checked after the slot switch above: attacking with another item leaves the boat or mount first.
         if (_host.IsAboard(state) || _host.IsRiding(state))
@@ -925,12 +922,9 @@ internal sealed class PlayerActionService
             return;
         }
 
-        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
-            this.Rules,
-            state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                : ItemSlot.Empty,
-            ushort.MaxValue);
+        ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+            : ItemSlot.Empty;
         float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
             ? MathF.Max(weaponBase, (20f + (state.Stats.MaxMana * 0.22f)) * (1f + state.Stats.DamageBonus)) * state.Stats.SpellPowerMultiplier
