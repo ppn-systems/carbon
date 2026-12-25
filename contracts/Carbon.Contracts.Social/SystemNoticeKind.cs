@@ -273,4 +273,7 @@ public enum SystemNoticeKind : byte
     /// The hero was entered from another connection (ADR-138); this one is closed after the notice. Args: none.
     /// </summary>
     EnteredElsewhere = 108,
+
+    /// <summary>The guild vault could not be checked, so the guild stays as it is. Args: none.</summary>
+    GuildStoreFailed = 109,
 }

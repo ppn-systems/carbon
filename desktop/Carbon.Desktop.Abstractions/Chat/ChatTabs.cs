@@ -39,7 +39,7 @@ public static class ChatTabs
             SystemNoticeKind.GuildCreated or SystemNoticeKind.GuildInviteSent or SystemNoticeKind.GuildNameInvalid or
             SystemNoticeKind.GuildNameTaken or SystemNoticeKind.GuildFull or SystemNoticeKind.GuildPermissionDenied or
             SystemNoticeKind.AlreadyInGuild or SystemNoticeKind.NotInGuild or SystemNoticeKind.InsufficientGold or
-            SystemNoticeKind.GuildVaultNotEmpty or SystemNoticeKind.GuildNoticeInvalid or
+            SystemNoticeKind.GuildVaultNotEmpty or SystemNoticeKind.GuildStoreFailed or SystemNoticeKind.GuildNoticeInvalid or
             SystemNoticeKind.GuildApplicationSent or SystemNoticeKind.GuildApplicationCancelled or
             SystemNoticeKind.GuildApplicationExists or SystemNoticeKind.GuildApplicationLimitReached or
             SystemNoticeKind.GuildApplicationNotFound or SystemNoticeKind.PartyRefused or SystemNoticeKind.PartyDeclined or

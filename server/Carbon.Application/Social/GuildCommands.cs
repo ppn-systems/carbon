@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
+using Carbon.Application.Persistence;
 using Carbon.Contracts.Social;
 
 namespace Carbon.Application.Social;
@@ -62,10 +63,25 @@ internal sealed class GuildCommands(
         SemaphoreSlim guildLock = await _state.LockGuildAsync(guild.Id).ConfigureAwait(false);
         try
         {
-            if (this.WouldEmptyGuild(connectionId, action) && _vault is not null && await _vault.HasItemsAsync(guild.Id).ConfigureAwait(false))
+            if (this.WouldEmptyGuild(connectionId, action) && _vault is not null)
             {
-                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildVaultNotEmpty);
-                return;
+                bool hasItems;
+                try
+                {
+                    hasItems = await _vault.HasItemsAsync(guild.Id).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    _state.Logger.StoreFailed(ex, "Guild vault", guild.Id);
+                    _state.Notices.Notify(connectionId, SystemNoticeKind.GuildStoreFailed);
+                    return;
+                }
+
+                if (hasItems)
+                {
+                    _state.Notices.Notify(connectionId, SystemNoticeKind.GuildVaultNotEmpty);
+                    return;
+                }
             }
 
             await this.DispatchAsync(connectionId, action, targetName, null).ConfigureAwait(false);

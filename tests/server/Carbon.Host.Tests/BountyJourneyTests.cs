@@ -120,7 +120,9 @@ public sealed class BountyJourneyTests
         j.Store.LoadFailing = true;
         j.Enter(j.Home, snapshot);
         await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
-        await j.Awaiting(x => x.EntryAsync(x.Home)).Should().ThrowAsync<IOException>().ConfigureAwait(true);
+        WorldBountyOutcome unread = await j.QueryAsync(j.Home).ConfigureAwait(true);
+        unread.Status.Should().Be(OpStatus.NotFound);
+        unread.Entries.Should().BeEmpty();
 
         j.Store.LoadFailing = false;
         j.Enter(j.Home, j.Leave(j.Home));
@@ -144,6 +146,27 @@ public sealed class BountyJourneyTests
 
         WorldBountyOutcome answer = await request.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
         answer.Status.Should().Be(OpStatus.NotFound);
+    }
+
+    [Theory]
+    [InlineData(BountyActionKind.Query)]
+    [InlineData(BountyActionKind.Accept)]
+    public async Task BoardRequest_WhileTheLoadFails_IsAnsweredAndWorksOnceItRecovers(BountyActionKind action)
+    {
+        Journey j = await Journey.StartAsync().ConfigureAwait(true);
+        CharacterRecord snapshot = j.Leave(j.Home);
+        j.Store.LoadFailing = true;
+        j.Enter(j.Home, snapshot);
+        await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+
+        WorldBountyOutcome refused = await j.RequestAsync(j.Home, action).ConfigureAwait(true);
+
+        refused.Status.Should().Be(OpStatus.NotFound);
+        refused.Entries.Should().BeEmpty();
+        j.Store.LoadFailing = false;
+        (await j.RequestAsync(j.Home, BountyActionKind.Query).ConfigureAwait(true)).Entries[0].State
+            .Should().Be(BountySlotState.Available, "nothing ran while the board could not be read");
+        (await j.RequestAsync(j.Home, action).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }
 
     private sealed class Journey
@@ -202,6 +225,8 @@ public sealed class BountyJourneyTests
 
         public async Task<BountyContractEntry> EntryAsync(AuthoritativeWorld world) =>
             (await this.ActAsync(world, BountyActionKind.Query, _slot).ConfigureAwait(true)).Entries[_slot];
+
+        public Task<WorldBountyOutcome> RequestAsync(AuthoritativeWorld world, BountyActionKind action) => this.ActAsync(world, action, 0);
 
         public Task<WorldBountyOutcome> QueryAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Query, _slot);
 
