@@ -23,7 +23,7 @@ internal sealed class BossPhasePresenter(IVectorArtLibrary? art)
     private const float RearSeconds = 0.4f;
     private const float RingSeconds = 0.55f;
     private const int RingCells = 16;
-    private const float RingReach = 60f;
+    private const float RingSpread = 60f;
     private const float PhaseTrauma = 0.25f;
     private const string CastClip = "cast";
 
@@ -83,7 +83,7 @@ internal sealed class BossPhasePresenter(IVectorArtLibrary? art)
         for (int i = 0; i < RingCells; i++)
         {
             float angle = (i + 0.5f) / RingCells * MathF.Tau;
-            float distance = radius + (RingReach * (low || feel.ReduceMotion ? 0.3f : out01));
+            float distance = radius + (RingSpread * (low || feel.ReduceMotion ? 0.3f : out01));
             Vector2 at = new(MathF.Cos(angle) * distance, MathF.Sin(angle) * distance * 0.42f);
             squares.Add(at, 7f - (3f * k), 5f - (2f * k), colour, 1f - (k * k), ArrivalLayer.Ground);
         }

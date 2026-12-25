@@ -21,7 +21,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
 {
     private const int Tracked = 32;
     private const float ThumpTrauma = 0.35f;
-    private const float ThumpReach = 400f;
+    private const float ThumpSight = 400f;
 
     private static readonly ColorRgba s_plainGround = new(110, 104, 92, 255);
 
@@ -101,7 +101,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
 
             if (boss && arrival.Seconds < ArrivalBeats.ThumpSeconds && monster.ArrivalSeconds >= ArrivalBeats.ThumpSeconds &&
                 feel.ScreenShake && !feel.ReduceMotion &&
-                Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, arrival.Ground) <= ThumpReach * ThumpReach)
+                Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, arrival.Ground) <= ThumpSight * ThumpSight)
             {
                 impact.AddTrauma(ThumpTrauma);
             }

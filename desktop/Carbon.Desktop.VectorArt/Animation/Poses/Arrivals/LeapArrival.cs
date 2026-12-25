@@ -12,7 +12,7 @@ namespace Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 /// </summary>
 internal sealed class LeapArrival : IArrivalWay
 {
-    private const float Reach = 44f;
+    private const float ArcSpan = 44f;
     private const float ArcHeight = 30f;
     private const float FallHeight = 70f;
     private const float Landing = 0.7f;
@@ -29,7 +29,7 @@ internal sealed class LeapArrival : IArrivalWay
         {
             // Comes over in a curve: sideways first, then straight down onto its place.
             Vector2 across = new(-subject.Away.Y, subject.Away.X);
-            Vector2 curve = (subject.Away * (Reach * left * left)) + (across * (MathF.Sin(p * MathF.PI) * 18f));
+            Vector2 curve = (subject.Away * (ArcSpan * left * left)) + (across * (MathF.Sin(p * MathF.PI) * 18f));
             float height = (FallHeight * left * left) - (MathF.Sin(ArrivalCurves.Share(k, Landing, 1f) * MathF.PI) * 5f);
             return ArrivalFrame.Standing with { Offset = curve, Lift = height, Opacity = opacity, Shadow = 0.45f + (0.55f * p) };
         }
@@ -40,7 +40,7 @@ internal sealed class LeapArrival : IArrivalWay
             float stretch = 0.14f * MathF.Abs(MathF.Cos(p * MathF.PI));
             return ArrivalFrame.Standing with
             {
-                Offset = subject.Away * (Reach * left),
+                Offset = subject.Away * (ArcSpan * left),
                 Lift = ArcHeight * air * (subject.IsBoss ? 1.6f : 1f),
                 Scale = new Vector2(1f - (stretch * 0.6f), 1f + stretch),
                 Opacity = opacity,

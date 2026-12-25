@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.Camera;
 public sealed class BossEntranceLean
 {
     /// <summary>The most the view moves, in world units.</summary>
-    public const float Reach = 72f;
+    public const float LeanUnits = 72f;
 
     private const float SightTiles = 10f;
     private const float EdgeTiles = 2f;
@@ -64,7 +64,7 @@ public sealed class BossEntranceLean
         }
 
         float length = _toward.Length();
-        Vector2 offset = length > Reach ? _toward * (Reach / length) : _toward;
+        Vector2 offset = length > LeanUnits ? _toward * (LeanUnits / length) : _toward;
         float zoom = MathF.Max(0.1f, camera.Zoom);
         float free = EdgeTiles * tileSize;
         float spanX = MathF.Max(0f, (camera.ViewportSize.X * 0.5f / zoom) - free);

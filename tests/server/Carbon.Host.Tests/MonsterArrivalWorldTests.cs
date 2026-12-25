@@ -73,7 +73,7 @@ public sealed class MonsterArrivalWorldTests
         for (int probe = 1; probe <= 12 && monsters.Count == 0; probe++)
         {
             CharacterRecord scout = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, ((probe * 32) + 16) * Tile, 16f * Tile, 100f, 100f, 2, [], DateTimeOffset.UtcNow);
+                Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, ((probe * 32) + 16) * Tile, 16f * Tile, 100f, 100f, 2, [], ManualClock.DefaultStart);
             _ = world.TryEnterWorld(700UL + (ulong)probe, scout);
             world.StepFixedTick();
             monsters = [.. sink.Spawns.Select(x => x.Snapshot).Where(x => x.Kind == EntityKind.Monster)];
