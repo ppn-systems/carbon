@@ -21,6 +21,8 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Abstractions.Auction;
@@ -329,16 +331,28 @@ public sealed class HudUiState
     /// </summary>
     public int PlayerTargetActions { get; set; } = PlayerTargetWidget.TradeOnly;
 
-    /// <summary>Gets or sets the client time of the frame being drawn (one clock read per frame for the trade UI).</summary>
+    /// <summary>Gets or sets the client time of the frame being drawn (one clock read per frame for the trade and duel UI).</summary>
     public DateTimeOffset FrameTime { get; set; } = DateTimeOffset.UtcNow;
 
-    /// <summary>Gets or sets the trade request shown above the minimap, or <see langword="null"/> (ADR-059).</summary>
-    public PlayerTradeInviteView? TradeInvite { get; set; }
+    /// <summary>Gets or sets the trade requests that wait for an answer (ADR-059).</summary>
+    public IReadOnlyList<PlayerTradeInviteView> TradeInvites { get; set; } = [];
+
+    /// <summary>Gets or sets the local player's own trade request that waits, or <see langword="null"/>.</summary>
+    internal Invitation? TradeRequest { get; set; }
+
+    /// <summary>Gets the invitation cards above the minimap.</summary>
+    internal InvitationStack Invitations { get; } = new();
+
+    /// <summary>Gets what the banner of a running duel shows.</summary>
+    internal DuelBoard DuelBoard { get; } = new();
+
+    /// <summary>Gets or sets how the last duel ended, or <see langword="null"/>.</summary>
+    internal DuelEnding? DuelEnding { get; set; }
 
     /// <summary>Gets or sets whether the treasure tracker's Give up waits for its second click (ADR-088).</summary>
     public bool TreasureConfirmingGiveUp { get; set; }
 
-    /// <summary>Gets or sets the duel shown above the minimap, or <see langword="null"/> (ADR-084).</summary>
+    /// <summary>Gets or sets the duel as last heard: an invitation, a countdown or a fight, or <see langword="null"/> (ADR-084).</summary>
     public DuelView? Duel { get; set; }
 
     /// <summary>Gets or sets the guild war the local player's guild is in (ADR-097).</summary>

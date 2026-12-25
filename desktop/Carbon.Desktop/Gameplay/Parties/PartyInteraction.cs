@@ -11,6 +11,8 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Input;
+using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Hud.Invitations;
 
 namespace Carbon.Desktop.Gameplay.Parties;
 
@@ -68,7 +70,17 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     /// <returns><see langword="true"/> when the click was used here.</returns>
     public bool HandleHudClick(in DesktopInputFrame input, int width, int height)
     {
-        if (!input.LeftClickPressed || _hud.State.Party is not { } party)
+        if (!input.LeftClickPressed)
+        {
+            return false;
+        }
+
+        if (this.HandleInvitationCard(in input, width, height))
+        {
+            return true;
+        }
+
+        if (_hud.State.Party is not { } party)
         {
             return false;
         }
@@ -98,6 +110,24 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         return PartyFrameWidget.Rect(party, _hud.LeftColumn.Party).Contains(mouse);
+    }
+
+    // The party invitation's card sends what its chat line's buttons send.
+    private bool HandleInvitationCard(in DesktopInputFrame input, int width, int height)
+    {
+        (Vector2 mouse, int canvasWidth, _) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        InvitationHit hit = _hud.State.Invitations.HitTest(mouse, canvasWidth, out Invitation invitation);
+        if (hit == InvitationHit.None || invitation.Kind != InvitationKind.Party)
+        {
+            return false;
+        }
+
+        if (hit != InvitationHit.Card && invitation.Line is { } line && _session.Chat.TryAnswer(line.NoticeId, hit == InvitationHit.Accept))
+        {
+            _hud.State.Chat.Offers.Close(line);
+        }
+
+        return true;
     }
 
     // A frame button asks first; only the same click again, soon, sends the request. Typed commands are already deliberate.

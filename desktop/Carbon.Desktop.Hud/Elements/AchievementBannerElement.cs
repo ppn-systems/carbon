@@ -13,25 +13,45 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
 {
     private readonly AchievementBannerWidget _widget = new();
 
-    public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
+    // A duel's banner and its ending have the top of the screen: an achievement earned in it waits until they are gone.
+    private bool Waits => surface.State.DuelBoard.IsShown;
+
+    public TopCard CardOf(BitmapFont font, int viewportWidth) => this.Waits ? default : _widget.CardOf(font, viewportWidth);
 
     internal override HudElement Element => HudElement.AchievementBanner;
 
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.Achievement;
-        return _widget.VisibleBottom;
+        return this.Waits ? 0f : _widget.VisibleBottom;
     }
 
     public void Show(string achievementId, bool hold) => _widget.Show(achievementId, hold: hold);
 
-    internal override void Step(in HudStep step) => _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered);
+    internal override void Step(in HudStep step)
+    {
+        if (!this.Waits)
+        {
+            _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered);
+        }
+    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
+        if (this.Waits)
+        {
+            return;
+        }
+
         _widget.Top = surface.TopStack.Achievement;
         _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        if (!this.Waits)
+        {
+            _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+        }
+    }
 }
