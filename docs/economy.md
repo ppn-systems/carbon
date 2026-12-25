@@ -100,7 +100,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 
 **Daily bounties** ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) pay the gold, Diamonds or lucky tickets of a contract's rank. A claim pays at most `bounty.goldPerStage` × the claimer's stage in gold (`economy.json`), and the board shows the capped amount. The lucky wheel is held to its stake, the capped gold a ticket replaces, from stage 35 up; below, its prizes do not scale with the stage and a rare spin is luck, not an income. A Mythril contract names one boss of level 35 or more with a lair on land, one kill; with no such boss, an elite of that level.
 
-The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
+The quest chain is a one-time faucet, about three hours of hunting over the first 25 quests and fifteen over the 30 after them (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
 
 Seasonal event tokens are a separate, non-gold currency: they drop from same-stage kills during an event and buy only festival goods, none of which an NPC buys ([seasons.md](seasons.md)).
 
