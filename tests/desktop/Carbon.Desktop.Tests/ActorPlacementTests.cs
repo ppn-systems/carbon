@@ -242,13 +242,10 @@ public sealed class ActorPlacementTests : IAsyncDisposable
 
     private static List<float> VertexHeights(GeometryBatch batch)
     {
-        Array vertices = (Array)typeof(GeometryBatch).GetField("_vertices", Private)!.GetValue(batch)!;
-        int count = (int)typeof(GeometryBatch).GetField("_vertexCount", Private)!.GetValue(batch)!;
-        List<float> heights = new(count);
-        for (int i = 0; i < count; i++)
+        List<float> heights = new(BatchContents.VertexCount(batch));
+        foreach (VertexColor vertex in BatchContents.Vertices(batch))
         {
-            object vertex = vertices.GetValue(i)!;
-            heights.Add(((VertexColor)vertex).Position.Y);
+            heights.Add(vertex.Position.Y);
         }
 
         return heights;

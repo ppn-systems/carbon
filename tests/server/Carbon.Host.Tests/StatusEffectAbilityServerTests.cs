@@ -7,7 +7,6 @@ using System.Numerics;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Creatures;
@@ -44,12 +43,12 @@ public sealed class StatusEffectAbilityServerTests
     [Fact]
     public void OnMonsterHit_RockGolem_StunsOnlyOnAHitOfTwelvePercentOfMaxHealth()
     {
-        Harness h = new(entropyLabel: 3UL);
+        StatusRig h = new(entropyLabel: 3UL);
 
-        h.Service.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, RockGolem, dealt: 11.9f, victimMaxHealth: 100f, tick: 1UL).Should().BeFalse();
+        h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, RockGolem, dealt: 11.9f, victimMaxHealth: 100f, tick: 1UL).Should().BeFalse();
         h.Buffer.TryGet(Stunned, out _).Should().BeFalse("below 12 % the golem's stun does not roll");
 
-        h.Service.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, RockGolem, dealt: 12f, victimMaxHealth: 100f, tick: 2UL).Should().BeTrue();
+        h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, RockGolem, dealt: 12f, victimMaxHealth: 100f, tick: 2UL).Should().BeTrue();
         h.Buffer.TryGet(Stunned, out ActiveStatusEffect stun).Should().BeTrue();
         (stun.Source, stun.SourceId).Should().Be((StatusSource.Monster, RockGolem), "the golem's own proc, below the 25 % global heavy hit");
     }
@@ -59,9 +58,9 @@ public sealed class StatusEffectAbilityServerTests
     {
         StatusEffectCatalog catalog = StatusEffectCatalog.LoadFromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 2, "key": "slowed", "icon": "i", "durationSeconds": 3, "stacking": "Strongest", "moveSpeedMultiplier": 0.6 } ], "monsterProcs": [ { "monster": "wild_slime", "effect": "slowed", "chance": 1, "durationSeconds": 9 } ] }""");
-        Harness h = new(entropyLabel: 1UL, catalog);
+        StatusRig h = new(entropyLabel: 1UL, catalog);
 
-        h.Service.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, 101, dealt: 1f, victimMaxHealth: 100f, tick: 1UL).Should().BeTrue();
+        h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, 101, dealt: 1f, victimMaxHealth: 100f, tick: 1UL).Should().BeTrue();
 
         h.Buffer.TryGet(2, out ActiveStatusEffect slow).Should().BeTrue();
         slow.RemainingTicks.Should().Be(270U, "9 s at 30 Hz, not the effect's 3 s");
@@ -70,7 +69,7 @@ public sealed class StatusEffectAbilityServerTests
     [Fact]
     public void ExtinguishInWater_Burning_GoesOutFromShallowWaterButNotOnTheShore()
     {
-        Harness h = new(entropyLabel: 1UL);
+        StatusRig h = new(entropyLabel: 1UL);
         h.Service.Apply(h.Player, "burning", StatusSource.Monster, 104).Should().BeTrue();
 
         h.Service.ExtinguishInWater(h.Player, WaterDepthTier.Shore).Should().BeFalse("wet sand does not put out a fire");
@@ -153,8 +152,8 @@ public sealed class StatusEffectAbilityServerTests
     {
         for (ulong tick = 1UL; tick < 500UL; tick++)
         {
-            Harness h = new(entropyLabel: 7UL);
-            if (h.Service.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, archetype, dealt: 5f, victimMaxHealth: 100f, tick) &&
+            StatusRig h = new(entropyLabel: 7UL);
+            if (h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, archetype, dealt: 5f, victimMaxHealth: 100f, tick) &&
                 h.Buffer.TryGet(effectId, out _))
             {
                 return tick;
@@ -166,8 +165,8 @@ public sealed class StatusEffectAbilityServerTests
 
     private static byte ApplyArcherHit(ulong tick, int monsterLevel, bool night)
     {
-        Harness h = new(entropyLabel: 7UL);
-        _ = h.Service.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, SkeletonArcher, dealt: 5f, victimMaxHealth: 100f, tick, monsterLevel, night);
+        StatusRig h = new(entropyLabel: 7UL);
+        _ = h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, SkeletonArcher, dealt: 5f, victimMaxHealth: 100f, tick, monsterLevel, night);
         return h.Buffer.TryGet(Poisoned, out ActiveStatusEffect poison) ? poison.Level : (byte)0;
     }
 
@@ -200,23 +199,5 @@ public sealed class StatusEffectAbilityServerTests
         });
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StatusEffects = statusEffects });
         return (world, sink);
-    }
-
-    private sealed class Harness
-    {
-        public Harness(ulong entropyLabel, StatusEffectCatalog? catalog = null)
-        {
-            this.Service = new StatusEffectService(this.Simulation, 30, catalog, CreatureContent.LoadDefault().Catalog, TestGameplayEntropy.Create(entropyLabel));
-            this.Player = this.Simulation.SpawnEntity(Vector2.Zero, radius: 8f);
-            _ = this.Service.Attach(this.Player);
-        }
-
-        public WorldSimulation Simulation { get; } = new(tickRate: 30);
-
-        public StatusEffectService Service { get; }
-
-        public Entity Player { get; }
-
-        public StatusEffectBuffer Buffer => this.Service.TryGetBuffer(this.Player, out StatusEffectBuffer buffer) ? buffer : throw new InvalidOperationException("no buffer");
     }
 }
