@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.War;
 using Carbon.Economy.Trading;
 using System;
 using System.Collections.Generic;
@@ -36,7 +37,7 @@ internal sealed class WorldSaveService
     private readonly FarmingService _farming;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
-    private readonly Func<Task?> _warSaves;
+    private readonly WarfieldService _warfield;
     private readonly ILogger _logger;
     private Task _exchangeSave = Task.CompletedTask;
     private bool _exchangeSaveQueued;
@@ -56,7 +57,7 @@ internal sealed class WorldSaveService
         FarmingService farming,
         IWorldClock clock,
         TimeProvider time,
-        Func<Task?> warSaves,
+        WarfieldService warfield,
         ILogger logger)
     {
         _gate = gate;
@@ -72,7 +73,7 @@ internal sealed class WorldSaveService
         _farming = farming;
         _clock = clock;
         _time = time;
-        _warSaves = warSaves;
+        _warfield = warfield;
         _logger = logger;
     }
 
@@ -297,7 +298,7 @@ internal sealed class WorldSaveService
         Task? pendingWarSaves;
         lock (_gate)
         {
-            pendingWarSaves = _warSaves();
+            pendingWarSaves = _warfield.War?.Saves;
         }
 
         if (pendingWarSaves is { } warSaves)

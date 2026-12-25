@@ -28,7 +28,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
     private readonly PlayerDamageService _damage;
     private readonly IWorldClock _clock;
     private readonly BoutService _opponents;
-    private readonly IMonsterBlowReactions _reactions;
+    private readonly MonsterBlowReactions _reactions;
     private readonly float _entityRadius;
     private readonly Entity[] _struckScratch = new Entity[1];
 
@@ -42,7 +42,7 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
         PlayerDamageService damage,
         IWorldClock clock,
         BoutService opponents,
-        IMonsterBlowReactions reactions,
+        MonsterBlowReactions reactions,
         float entityRadius)
     {
         _players = players;

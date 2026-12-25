@@ -69,7 +69,7 @@ public sealed partial class AuthoritativeWorld
                 _seasons.UpdateLocked(_clock.CurrentTick);
             }
 
-            this.DrainLuckyWheelSpinsLocked();
+            _luckyWheel.DrainSpinsLocked();
             _furnaces.DrainLocked();
             _furnaces.TickLocked(_clock.CurrentTick);
             _chests.DrainLocked();
@@ -83,8 +83,8 @@ public sealed partial class AuthoritativeWorld
             _duels.TickLocked();
             this.War?.DrainLocked();
             this.War?.TickLocked();
-            this.DrainNearbyLookupsLocked();
-            this.DrainFeeChargesLocked();
+            _chat.DrainNearbyLookupsLocked();
+            _chat.DrainFeeChargesLocked();
             _admin.DrainLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
@@ -109,7 +109,7 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            this.StepWeatherLocked();
+            _weather.StepWeatherLocked();
 
             bool isBloodMoonActive = _environment.ActiveNightEvent == NightEventKind.BloodMoon
                 && _environment.NightEventPhase == NightEventPhase.Active;
@@ -121,19 +121,19 @@ public sealed partial class AuthoritativeWorld
                 : 1f;
             bool isNightNow = _creatures.Spawner.IsNight;
             _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
-            this.ExtinguishInRainLocked();
+            _weather.ExtinguishInRainLocked();
             this.WatchForPlayersLocked();
             _settlements.RestUnloadedVillagers();
             _simulation.Tick(new FixedTickArgs(_clock.CurrentTick, dt, _clock.CurrentTick * dt));
-            this.ProcessStatusPulsesLocked();
+            _statusPulses.ProcessStatusPulsesLocked();
             _survival.ProcessSurvivalEventsLocked(_death, _bouts);
             _oxygen.Step(_players, dt);
             if ((_clock.CurrentTick % this.TickRate) == 0UL)
             {
-                this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
+                _survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             _monsterSpawns.ProcessAttackUtilities();
-            this.StepTreasureLocked();
+            _treasure.StepTreasureLocked();
             _baseDefence.StepDefenceLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
@@ -152,18 +152,18 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
-            this.StepPetsLocked(dt);
+            _pets.StepPetsLocked(dt);
             _building.StepJobs(dt);
             _doors.StepAutoDoorsLocked();
             _siege.Step();
-            this.StepLightningLocked();
+            _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
-            this.StepFishingLocked();
+            _fishing.StepLocked();
             _farming.StepHarvestSaveLocked();
-            this.StepTowerLocked();
+            _tower.StepTowerLocked();
             this.StepRiftLocked();
 
-            this.StepPropRegrowthLocked();
+            _propRegrowth.StepLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -183,7 +183,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastCodexTileY = obsTileY;
                     BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
                     _codex.RecordBiomeLocked(observer, biome);
-                    this.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
+                    _questService.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);
@@ -230,7 +230,7 @@ public sealed partial class AuthoritativeWorld
                     _lootPickup.CollectNearbyGroundLoot(observer, obsPos);
                 }
 
-                this.QueueStatusEffectSyncLocked(observer);
+                _statusPulses.QueueStatusEffectSyncLocked(observer);
                 _oxygen.QueueSync(observer);
 
                 if ((_clock.CurrentTick % this.TickRate) == 0UL && observer.Progression.IsTrainingSkill)
@@ -242,7 +242,7 @@ public sealed partial class AuthoritativeWorld
                 this.SyncGearLocked(observer);
                 if (observer.IsStatsDirty || (_clock.CurrentTick % 10UL) == 0UL)
                 {
-                    this.EnqueueStatsSyncLocked(observer, observer.HasLeveledUpPending);
+                    _updates.StageStats(observer, observer.HasLeveledUpPending);
                     observer.IsStatsDirty = false;
                 }
 
@@ -355,35 +355,35 @@ public sealed partial class AuthoritativeWorld
             pendingJump = !movementLocked && state.IsPendingJump;
             if (inputMoving || state.IsPendingJump)
             {
-                this.WakeLocked(state);
+                _survival.WakeLocked(state);
             }
 
             wantsSprint = !movementLocked && inputMoving && state.IsPendingSprint;
         }
 
-        bool isMoving = !movementLocked && (inputMoving || this.IsPlayerMovingLocked(state));
+        bool isMoving = !movementLocked && (inputMoving || _survival.IsPlayerMovingLocked(state));
 
         // ADR-094 D2/D3: on board there is no sprint, no jump and no swimming.
-        float hullSpeed = this.HullSpeedLocked(state);
-        bool aboard = this.IsAboardLocked(state);
+        float hullSpeed = _boats.HullSpeedLocked(state);
+        bool aboard = _boats.IsAboardLocked(state);
         if (aboard)
         {
             wantsSprint = false;
             pendingJump = false;
             if (isMoving)
             {
-                this.StepBoatWearLocked(state, dt);
+                _boats.StepBoatWearLocked(state, dt);
             }
         }
 
         // ADR-105 D3: no sprint in the saddle, so no stamina is spent; jumping stays.
-        float mountSpeed = this.MountSpeedLocked(state);
+        float mountSpeed = _mounts.MountSpeedLocked(state);
         if (mountSpeed > 0f)
         {
             wantsSprint = false;
             if (isMoving)
             {
-                this.StepMountWearLocked(state, dt);
+                _mounts.StepMountWearLocked(state, dt);
             }
         }
 
@@ -450,7 +450,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        this.PrepareNeedsForTickLocked(state, isSprinting);
+        _survival.PrepareNeedsForTickLocked(state, isSprinting);
         this.StepCavernHazardsLocked(state);
 
         if (state.PendingPickupLootId != 0UL)

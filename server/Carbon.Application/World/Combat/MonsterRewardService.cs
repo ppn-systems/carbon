@@ -49,9 +49,9 @@ internal sealed class MonsterRewardService
     private readonly PowerAwardService _power;
     private readonly PlayerDeeds _deeds;
     private readonly ICharacterChanges _changes;
-    private readonly IKillClaims _claims;
-    private readonly IKillSharing _sharing;
-    private readonly IKillSpoils _spoils;
+    private readonly KillClaims _claims;
+    private readonly KillSharing _sharing;
+    private readonly KillSpoils _spoils;
     private readonly string _worldId;
     private readonly ushort _tickRate;
     private readonly bool _isArenaWorld;
@@ -77,9 +77,9 @@ internal sealed class MonsterRewardService
         PowerAwardService power,
         PlayerDeeds deeds,
         ICharacterChanges changes,
-        IKillClaims claims,
-        IKillSharing sharing,
-        IKillSpoils spoils,
+        KillClaims claims,
+        KillSharing sharing,
+        KillSpoils spoils,
         string worldId,
         ushort tickRate,
         bool isArenaWorld,

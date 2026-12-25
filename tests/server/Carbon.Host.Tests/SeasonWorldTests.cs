@@ -183,7 +183,7 @@ public sealed class SeasonWorldTests
             NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
             for (int i = 0; i < count; i++)
             {
-                f.Hub.TryDropSeasonTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
+                f.Hub.Seasons.TryDropTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
             }
         }
     }

@@ -17,6 +17,8 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Deeds;
+using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
@@ -64,19 +66,19 @@ internal static class WorldProbe
     public static void OnPlayerDeed(AuthoritativeWorld world, PlayerState state, PlayerDeed deed, uint subject, int count) =>
         PlayerDeeds(world)(state, deed, subject, count);
 
-    /// <summary>The world's own deed handler as a delegate, for a test that measures what calling it allocates.</summary>
+    /// <summary>The quest book's deed handler as a delegate, for a test that measures what calling it allocates.</summary>
     public static Action<PlayerState, PlayerDeed, uint, int> PlayerDeeds(AuthoritativeWorld world) =>
-        Method<Action<PlayerState, PlayerDeed, uint, int>>(world, "OnPlayerDeedLocked");
+        Field<QuestService>(world, "_questService").OnPlayerDeedLocked;
 
     public static void OnAchievementDeed(AuthoritativeWorld world, PlayerState state, AchievementDeed deed, uint subject, uint count) =>
-        Method<Action<PlayerState, AchievementDeed, uint, uint>>(world, "OnAchievementDeedLocked")(state, deed, subject, count);
+        Field<AchievementRecorder>(world, "_achievementRecorder").OnAchievementDeedLocked(state, deed, subject, count);
 
-    public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Method<Func<PlayerState, float>>(world, "MountSpeedLocked");
+    public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Field<MountService>(world, "_mounts").MountSpeedLocked;
 
     public static Action RiftStep(AuthoritativeWorld world) => Method<Action>(world, "StepRiftLocked");
 
     public static Task SaveRiftProgressAsync(AuthoritativeWorld world) =>
-        Method<Func<CancellationToken, Task>>(world, "SaveRiftProgressAsync")(CancellationToken.None);
+        Rift(world).SaveRiftProgressAsync(CancellationToken.None);
 
     /// <summary>Owner and currency of every stack on the ground.</summary>
     public static List<(Guid Owner, CurrencyKind Currency)> GroundStacks(AuthoritativeWorld world)

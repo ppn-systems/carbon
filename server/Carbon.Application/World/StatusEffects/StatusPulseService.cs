@@ -39,7 +39,7 @@ internal sealed class StatusPulseService
     private readonly PlayerDeathService _death;
     private readonly CombatService _hits;
     private readonly BoutService _bouts;
-    private readonly IMonsterPulses _monsters;
+    private readonly MonsterPulses _monsters;
 
     public StatusPulseService(
         PlayerRegistry players,
@@ -55,7 +55,7 @@ internal sealed class StatusPulseService
         PlayerDeathService death,
         CombatService hits,
         BoutService bouts,
-        IMonsterPulses monsters)
+        MonsterPulses monsters)
     {
         _players = players;
         _simulation = simulation;

@@ -48,7 +48,7 @@ internal sealed class PlayerDamageService
     private readonly IWorldClock _clock;
     private readonly PlayerDeathService _death;
     private readonly MonsterAggro _aggro;
-    private readonly IMonsterBlowReactions _reactions;
+    private readonly MonsterBlowReactions _reactions;
     private readonly Entity[] _thornsScratch = new Entity[1];
 
     /// <summary>Initializes a new instance of the <see cref="PlayerDamageService"/> class.</summary>
@@ -69,7 +69,7 @@ internal sealed class PlayerDamageService
         IWorldClock clock,
         PlayerDeathService death,
         MonsterAggro aggro,
-        IMonsterBlowReactions reactions)
+        MonsterBlowReactions reactions)
     {
         _players = players;
         _simulation = simulation;

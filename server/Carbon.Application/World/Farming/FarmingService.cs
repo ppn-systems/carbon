@@ -85,7 +85,7 @@ internal sealed class FarmingService
     private readonly BagLocks _bags;
     private readonly PlayerVehicles _vehicles;
     private readonly WorldChatService _systemNotices;
-    private readonly IGatedSaves _saves;
+    private readonly Late<Persistence.WorldSaveService> _saves;
     private readonly PlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
@@ -132,7 +132,7 @@ internal sealed class FarmingService
         BagLocks bags,
         PlayerVehicles vehicles,
         WorldChatService systemNotices,
-        IGatedSaves saves,
+        Late<Persistence.WorldSaveService> saves,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
         PlayerDeeds deeds)
     {
@@ -828,7 +828,7 @@ internal sealed class FarmingService
                 return;
             }
 
-            if (await _saves.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
+            if (await _saves.Value.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
             {
                 throw new AggregateException("The transferred character was not saved.", failures);
             }
@@ -973,7 +973,7 @@ internal sealed class FarmingService
                     _harvestSaveQueued = false;
                 }
 
-                if (await _saves.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
+                if (await _saves.Value.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
                 {
                     _logger.LogWarning(new AggregateException(failures), "Saving a harvest failed; the next flush retries.");
                 }
