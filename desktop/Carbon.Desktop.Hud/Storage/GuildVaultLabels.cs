@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Hud.Storage;
 /// The guild vault window's strings, built when the pushed vault, the pending donation or the language changes, so that
 /// drawing an unchanged window allocates nothing.
 /// </summary>
-public sealed class GuildVaultLabels
+internal sealed class GuildVaultLabels
 {
     private readonly string[] _donate = new string[GuildVaultLayout.DonateButtons];
     private GuildVaultContents? _vault;
@@ -34,6 +34,9 @@ public sealed class GuildVaultLabels
 
     /// <summary>Gets the donate button labels.</summary>
     public ReadOnlySpan<string> Donate => _donate;
+
+    /// <summary>Gets the label of the button that sends the donation asked about, or nothing.</summary>
+    public string Confirm { get; private set; } = string.Empty;
 
     /// <summary>Gets the log lines, newest first.</summary>
     public ReadOnlySpan<string> Log => _log;
@@ -65,8 +68,10 @@ public sealed class GuildVaultLabels
         this.Withdrawals = GuildVaultText.Withdrawals(vault.WithdrawalsLeft);
         for (int i = 0; i < _donate.Length; i++)
         {
-            _donate[i] = GuildVaultText.DonateLabel(vault, i, confirm == i);
+            _donate[i] = GuildVaultText.DonateLabel(vault, i, confirming: false);
         }
+
+        this.Confirm = confirm >= 0 ? GuildVaultText.DonateLabel(vault, confirm, confirming: true) : string.Empty;
 
         _log = new string[vault.Log.Count];
         _fullLog = new string[vault.Log.Count];
@@ -76,7 +81,7 @@ public sealed class GuildVaultLabels
             string item = line.ItemId == 0u ? string.Empty : inventory.Items.GetDisplayName(line.ItemId);
             string text = GuildVaultText.LogLine(in line, item);
             _fullLog[i] = text;
-            _log[i] = font is null ? text : NineSliceUiSkin.TruncateToWidth(font, text, logWidth, UiMetrics.BodyScale);
+            _log[i] = font is null ? text : NineSliceUiSkin.TruncateToWidth(font, text, logWidth, UiMetrics.CaptionScale);
         }
     }
 }

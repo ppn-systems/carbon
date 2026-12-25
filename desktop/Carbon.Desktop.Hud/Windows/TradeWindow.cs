@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
 
@@ -30,7 +31,7 @@ public sealed class TradeWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedTrader is TraderView trader)
         {
-            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
+            _widget.Render(in f, trader, state.TradeBasket, state.TradeDragSlot, state.TradeStockScrollOffset, state.PointerDown);
             if (state.TradeDragSlot < 0 && f.Mouse is { } mouse &&
                 TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
@@ -50,11 +51,43 @@ public sealed class TradeWindow : HudWindow
         _surface.State.TradeStockScrollOffset = Math.Clamp(_surface.State.TradeStockScrollOffset + delta, 0, maxScroll);
     }
 
+    /// <summary>
+    /// Follows the pointer on the scroll bars of the goods and of the sale, in canvas units. Returns whether the pointer is
+    /// theirs, so that nothing under them takes it.
+    /// </summary>
+    public bool HandleScrollBars(Vector2 mouse, bool pressed, bool down, int width, int height)
+    {
+        if (_surface.State.Trader is not { } trader)
+        {
+            return false;
+        }
+
+        TradeBasket basket = _surface.State.TradeBasket;
+        TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, _surface.State.TradeStockScrollOffset);
+        bool taken = _widget.ScrollBars.HandlePointer(in layout, mouse, pressed, down, out int firstStock, out int firstSale);
+        if (taken)
+        {
+            _surface.State.TradeStockScrollOffset = firstStock;
+            basket.ScrollSell(firstSale - layout.FirstSale, TradeModalLayout.MaxSaleRows);
+        }
+
+        return taken;
+    }
+
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
         if (_surface.State.Trader is { } trader)
         {
-            this.ScrollTradeStock(notches, trader.ItemIds.Length);
+            TradeBasket basket = _surface.State.TradeBasket;
+            TradeModalLayout layout = TradeModalWidget.Layout(p.ViewportWidth, p.ViewportHeight, trader, basket, _surface.State.TradeStockScrollOffset);
+            if (layout.Sale.Contains(p.Mouse))
+            {
+                basket.ScrollSell(notches, TradeModalLayout.MaxSaleRows);
+            }
+            else
+            {
+                this.ScrollTradeStock(notches, trader.ItemIds.Length);
+            }
         }
 
         return true;
@@ -67,84 +100,104 @@ public sealed class TradeWindow : HudWindow
             return;
         }
 
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(width, height, trader.ItemIds.Length, _surface.State.TradeStockScrollOffset);
         TradeBasket basket = _surface.State.TradeBasket;
-        CollectStockFocus(targets, in layout, trader, basket);
+        TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, _surface.State.TradeStockScrollOffset);
+        long balance = trader.UsesDiamonds ? world.LocalPlayerDiamonds : world.LocalPlayerGold;
+        CollectGoodsFocus(targets, in layout, trader, basket, balance);
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (TradeModalWidget.IsBagSlotActive(trader, basket, in slots[i], i))
+            if (TradeWindowRules.IsBagSlotActive(trader, basket, in slots[i], i))
             {
                 targets.Add(layout.BagCell(i));
             }
         }
 
-        long balance = trader.UsesDiamonds ? world.LocalPlayerDiamonds : world.LocalPlayerGold;
-        CollectCardFocus(targets, layout.CartCard, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance);
-        if (TradeModalWidget.BuysFromPlayers(trader))
+        if (TradeWindowRules.BuysFromPlayers(trader))
         {
-            CollectCardFocus(targets, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance);
-            if (TradeModalWidget.CanAddMaterials(basket))
-            {
-                targets.Add(TradeModalLayout.MaterialsRect(layout.SellCard));
-            }
+            CollectSaleFocus(targets, in layout, basket, balance);
         }
 
-        if (TradeModalWidget.ShowsRepair(trader))
+        if (TradeWindowRules.ShowsRepair(trader))
         {
-            targets.Add(layout.RepairButton);
+            targets.Add(layout.Repair(trader.CanRepair));
         }
 
         if (trader.CanRepair)
         {
-            targets.Add(layout.EnhanceButton);
+            targets.Add(layout.Enhance);
         }
 
-        targets.Add(layout.CloseButton);
+        targets.Add(layout.Close);
     }
 
-    private static void CollectStockFocus(HudFocusTargets targets, in TradeModalLayout layout, TraderView trader, TradeBasket basket)
+    private static void CollectGoodsFocus(HudFocusTargets targets, in TradeModalLayout layout, TraderView trader, TradeBasket basket, long balance)
     {
-        if (layout.HasScrollbar)
+        for (int i = 0; i < layout.StockRows; i++)
         {
-            targets.Add(layout.ScrollUpButton);
-            targets.Add(layout.ScrollDownButton);
-        }
-
-        for (int i = 0; i < layout.VisibleStock; i++)
-        {
-            if (!TradeModalWidget.IsSoldOut(trader, basket, layout.ScrollOffset + i))
+            int stock = layout.FirstStock + i;
+            RectangleF row = layout.StockRow(i);
+            if (!TradeWindowRules.IsSoldOut(trader, basket, stock))
             {
-                targets.Add(layout.StockRow(i));
+                targets.Add(row);
+            }
+
+            // The stepper of a row in the cart is always there, so keys can take units back.
+            if (basket.InCartAt(stock) > 0)
+            {
+                RectangleF stepper = TradeModalLayout.StockStepper(in row);
+                targets.Add(UiStepper.MinusRect(in stepper));
+                targets.Add(UiStepper.PlusRect(in stepper, hasMax: false));
             }
         }
+
+        if (layout.GoodsScroll)
+        {
+            RectangleF track = layout.GoodsTrack;
+            targets.Add(TradeScrollBars.TopEnd(in track));
+            targets.Add(TradeScrollBars.BottomEnd(in track));
+        }
+
+        CollectFooterFocus(targets, layout.ClearBuy, layout.Buy, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance);
     }
 
-    private static void CollectCardFocus(HudFocusTargets targets, RectangleF card, int lines, bool isPending, bool isBuy, long total, long balance)
+    private static void CollectSaleFocus(HudFocusTargets targets, in TradeModalLayout layout, TradeBasket basket, long balance)
     {
-        if (lines > TradeModalWidget.VisibleLines)
+        if (TradeWindowRules.CanAddMaterials(basket))
         {
-            targets.Add(TradeModalLayout.LinesUpRect(card, isBuy));
-            targets.Add(TradeModalLayout.LinesDownRect(card, isBuy));
+            targets.Add(layout.Materials);
         }
 
-        for (int i = 0; i < Math.Min(TradeModalWidget.VisibleLines, lines); i++)
+        for (int i = 0; i < layout.SaleRows; i++)
         {
-            RectangleF line = TradeModalLayout.LineRect(card, i);
-            targets.Add(TradeModalLayout.MinusRect(line));
-            targets.Add(TradeModalLayout.PlusRect(line));
+            RectangleF row = layout.SaleRow(i);
+            RectangleF stepper = TradeModalLayout.SaleStepper(in row);
+            targets.Add(UiStepper.MinusRect(in stepper));
+            targets.Add(UiStepper.PlusRect(in stepper, hasMax: false));
         }
 
-        if (TradeModalWidget.CanClear(lines))
+        if (layout.SaleScroll)
         {
-            targets.Add(TradeModalLayout.ClearRect(card));
+            RectangleF track = layout.SaleTrack;
+            targets.Add(TradeScrollBars.TopEnd(in track));
+            targets.Add(TradeScrollBars.BottomEnd(in track));
         }
 
-        if (TradeModalWidget.CanCommit(lines, isPending, isBuy, total, balance))
+        CollectFooterFocus(targets, layout.ClearSale, layout.Sell, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance);
+    }
+
+    private static void CollectFooterFocus(HudFocusTargets targets, RectangleF clear, RectangleF action, int lines, bool isPending, bool isBuy, long total, long balance)
+    {
+        if (TradeWindowRules.CanClear(lines))
         {
-            targets.Add(TradeModalLayout.ActionRect(card));
+            targets.Add(clear);
+        }
+
+        if (TradeWindowRules.CanCommit(lines, isPending, isBuy, total, balance))
+        {
+            targets.Add(action);
         }
     }
 }

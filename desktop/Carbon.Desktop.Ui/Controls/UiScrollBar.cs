@@ -50,6 +50,11 @@ internal sealed class UiScrollBar
     /// </summary>
     public bool HandlePointer(in RectangleF track, ScrollRange range, Vector2 mouse, bool pressed, bool down)
     {
+        if (pressed)
+        {
+            this.Release();
+        }
+
         if (!range.IsScrollable || !down)
         {
             this.IsDragging = false;

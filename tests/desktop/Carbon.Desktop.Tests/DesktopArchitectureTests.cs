@@ -37,9 +37,6 @@ public sealed class DesktopArchitectureTests
     [
         "Codex/CodexBestiaryPage.cs",
         "Codex/CodexCompendiumPage.cs",
-        "Festivals/FestivalShopWidget.cs",
-        "LuckyWheel/LuckyWheelModalWidget.cs",
-        "Trade/TradeModalWidget.cs",
     ];
 
     /// <summary>An item in a box is drawn by the item parts: no other file of the HUD draws an item icon or a wear bar.</summary>

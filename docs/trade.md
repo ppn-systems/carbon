@@ -33,11 +33,12 @@ A request is refused when:
 | Left grid | Your offer: up to 9 bag lines. Click a bag item to offer the whole stack; right-click to offer one more unit. Click an offered item to take it back; right-click to take back one unit. |
 | Right grid | The other player's offer. Hover any item for its full tooltip: forge level, enchant lines, durability. |
 | Gold row | The gold each side offers. The chips add 1, 10, 100 or 1,000 gold (right-click takes away); **0** clears it. You cannot offer more than you have. |
-| Padlock | Lock your offer. Press again to unlock. |
-| Check | Confirm. It opens **3 s** after both offers are locked; the button counts down. |
-| Cross | Cancel the trade. Closing the window also cancels it. |
+| Lock | Lock your offer. Press again to unlock. |
+| Confirm | It opens **3 s** after both offers are locked; the button counts down. |
+| Cancel | Cancel the trade. Closing the window also cancels it. |
 
-The badges on each grid show whether that side has locked (padlock) and confirmed (check). Any change to either offer,
+The caption of each grid says in words where that side stands (choosing, locked, confirmed), with a tick once it has done
+something. Only the next step a player can take is the ember button. Any change to either offer,
 or either player unlocking, clears both locks and both confirmations, and the countdown starts again once both lock.
 The trade happens the moment both players confirm.
 

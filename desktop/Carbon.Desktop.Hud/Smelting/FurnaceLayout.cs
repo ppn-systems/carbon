@@ -2,146 +2,107 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.Smelting;
 
 /// <summary>
-/// Fixed layout of the furnace window (<see cref="FurnaceModalWidget"/>), shared by drawing and hit testing: the furnace
-/// card on top (ore slot over the flame meter over the fuel slot, the progress arrow, the ingot slot), the bag below
-/// (hotbar row, then the backpack).
+/// Where everything of the furnace window is, shared by drawing, clicking and focus: one card with the ore over the fuel on
+/// the left, the ingots on the right and the fire between them, and the bag below.
 /// </summary>
-public static class FurnaceLayout
+public readonly record struct FurnaceLayout
 {
-    /// <summary>Window width.</summary>
-    public const float PanelW = 520f;
+    /// <summary>The width of the window.</summary>
+    public const float Width = 484f;
 
-    /// <summary>Window height.</summary>
-    public const float PanelH = 482f;
+    /// <summary>The height of the window.</summary>
+    public const float Height = 480f;
 
-    /// <summary>Bag slot edge.</summary>
-    public const float BagSlot = 44f;
+    private const float CardHeight = 168f;
+    private const float CaptionHeight = 16f;
+    private const float FlameSide = 40f;
 
-    /// <summary>Bag columns (the hotbar width).</summary>
-    public const int BagColumns = PlayerInventoryLayout.HotbarCount;
+    private readonly Vector2 _origin;
 
-    private const float BagGap = 4f;
+    private FurnaceLayout(Vector2 origin) => _origin = origin;
 
-    /// <summary>Gets the window's top-left corner, centred in the viewport.</summary>
-    public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
+    /// <summary>Gets the window.</summary>
+    public RectangleF Window => new(_origin.X, _origin.Y, Width, Height);
 
-    /// <summary>Gets the header furnace icon (hover shows the furnace name).</summary>
-    public static RectangleF HeaderIconRect(float ox, float oy) => new(ox + 21f, oy + 3f, 26f, 26f);
+    /// <summary>Gets the close cross.</summary>
+    public RectangleF Close => UiWindowFrame.CloseRect(this.Window);
 
-    /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
+    /// <summary>Gets the card of the furnace itself.</summary>
+    public RectangleF Card => new(
+        _origin.X + UiMetrics.WindowInset, _origin.Y + UiMetrics.WindowContentTop, Width - (2f * UiMetrics.WindowInset), CardHeight);
 
-    /// <summary>Gets the furnace card.</summary>
-    public static RectangleF FurnaceCard(float ox, float oy) => new(ox + 16f, oy + 44f, PanelW - 32f, 192f);
+    /// <summary>Gets the ore cell.</summary>
+    public RectangleF Input => new(this.Card.X + UiMetrics.CardInset, this.Card.Y + UiMetrics.CardInset + CaptionHeight - 4f, ItemCell.Large, ItemCell.Large);
 
-    /// <summary>Gets the bag card.</summary>
-    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + 244f, PanelW - 32f, 222f);
+    /// <summary>Gets the fuel cell.</summary>
+    public RectangleF Fuel => new(this.Input.X, this.Card.Bottom - UiMetrics.CardInset - ItemCell.Large, ItemCell.Large, ItemCell.Large);
 
-    /// <summary>Gets the ore (input) slot.</summary>
-    public static RectangleF InputRect(float ox, float oy) => new(ox + 112f, oy + 58f, 56f, 56f);
+    /// <summary>Gets the ingot cell.</summary>
+    public RectangleF Output => new(
+        this.Card.Right - UiMetrics.CardInset - ItemCell.Large, this.Card.Y + ((CardHeight - ItemCell.Large) * 0.5f), ItemCell.Large, ItemCell.Large);
 
-    /// <summary>Gets the flame meter between the ore and fuel slots.</summary>
-    public static RectangleF FlameRect(float ox, float oy) => new(ox + 120f, oy + 116f, 40f, 40f);
+    /// <summary>Gets where the flame burns.</summary>
+    public RectangleF Flame => new(MathF.Round(this.Between.X + ((this.Between.Width - FlameSide) * 0.5f)), this.Card.Y + 30f, FlameSide, FlameSide);
 
-    /// <summary>Gets the fuel slot.</summary>
-    public static RectangleF FuelRect(float ox, float oy) => new(ox + 112f, oy + 158f, 56f, 56f);
+    /// <summary>Gets the gauge of the current smelt.</summary>
+    public RectangleF Gauge => new(this.Between.X + UiMetrics.Space4, this.Card.Y + 84f, this.Between.Width - (2f * UiMetrics.Space4), 8f);
 
-    /// <summary>Gets the progress arrow.</summary>
-    public static RectangleF ArrowRect(float ox, float oy) => new(ox + 196f, oy + 118f, 112f, 36f);
+    /// <summary>Gets the line under the gauge: the seconds left, or why nothing burns.</summary>
+    public RectangleF Status => new(this.Between.X, this.Card.Y + 102f, this.Between.Width, 20f);
 
-    /// <summary>Gets the ingot (output) slot.</summary>
-    public static RectangleF OutputRect(float ox, float oy) => new(ox + 332f, oy + 102f, 68f, 68f);
+    internal BagPane Bag => new(new Vector2(this.Card.X, this.Card.Bottom + UiMetrics.WindowCardGap), ItemCellSize.Medium);
 
-    /// <summary>Gets the caption box left of a furnace slot (<c>Ore</c>, <c>Fuel</c>), right-aligned against it.</summary>
-    public static RectangleF SideCaptionRect(RectangleF slot) => new(slot.X - 92f, slot.Y, 84f, slot.Height);
-
-    /// <summary>Gets the caption box under the ingot slot.</summary>
-    public static RectangleF OutputCaptionRect(float ox, float oy)
+    // The column between the two cells on the left and the ingots.
+    private RectangleF Between
     {
-        RectangleF output = OutputRect(ox, oy);
-        return new RectangleF(output.X - 30f, output.Bottom + 4f, output.Width + 60f, 18f);
+        get
+        {
+            float left = this.Input.Right + UiMetrics.Space4;
+            return new RectangleF(left, this.Card.Y, this.Output.X - UiMetrics.Space4 - left, CardHeight);
+        }
     }
 
-    /// <summary>Gets the time-left line under the progress arrow.</summary>
-    public static RectangleF TimeLeftRect(float ox, float oy)
+    /// <summary>Lays the window out centred on the viewport.</summary>
+    public static FurnaceLayout For(int viewportWidth, int viewportHeight) =>
+        new(new Vector2(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Floor((viewportHeight - Height) * 0.5f)));
+
+    /// <summary>Gets the caption line over one of the three cells.</summary>
+    public static RectangleF CaptionOver(in RectangleF cell) => new(cell.X - 8f, cell.Y - CaptionHeight, cell.Width + 16f, CaptionHeight);
+
+    /// <summary>Gets where bag slot <paramref name="slot"/> is.</summary>
+    public RectangleF BagRect(int slot) => this.Bag.SlotRect(slot);
+
+    /// <summary>Gets what is under <paramref name="point"/>; <paramref name="bagSlot"/> says which bag cell.</summary>
+    public FurnaceTarget HitTest(Vector2 point, out int bagSlot)
     {
-        RectangleF arrow = ArrowRect(ox, oy);
-        return new RectangleF(arrow.X, arrow.Bottom + 6f, arrow.Width, 18f);
-    }
-
-    /// <summary>Gets the line under the arrow and ingot slot that says what each slot takes.</summary>
-    public static RectangleF AcceptsRect(float ox, float oy) => new(ox + 180f, oy + 196f, PanelW - 204f, 18f);
-
-    /// <summary>Gets the line that says why a cold furnace does not work.</summary>
-    public static RectangleF StoppedRect(float ox, float oy) => new(ox + 180f, oy + 214f, PanelW - 204f, 18f);
-
-    /// <summary>Gets bag slot <paramref name="index"/> (0..35: the hotbar row first, then the backpack).</summary>
-    public static RectangleF BagRect(float ox, float oy, int index)
-    {
-        int row = index / BagColumns;
-        int col = index % BagColumns;
-        float width = (BagColumns * BagSlot) + ((BagColumns - 1) * BagGap);
-        float x0 = ox + MathF.Floor((PanelW - width) * 0.5f);
-
-        // The hotbar row sits a little apart from the backpack, as on the inventory screen.
-        float y = oy + 256f + (row * (BagSlot + BagGap)) + (row > 0 ? 6f : 0f);
-        return new RectangleF(x0 + (col * (BagSlot + BagGap)), y, BagSlot, BagSlot);
-    }
-
-    /// <summary>Gets what <paramref name="mouse"/> is over.</summary>
-    /// <param name="mouse">Cursor position.</param>
-    /// <param name="viewportWidth">Viewport width.</param>
-    /// <param name="viewportHeight">Viewport height.</param>
-    /// <param name="index">The bag slot when the target is <see cref="FurnaceTarget.Bag"/>.</param>
-    /// <returns>The target.</returns>
-    public static FurnaceTarget HitTest(Vector2 mouse, int viewportWidth, int viewportHeight, out int index)
-    {
-        index = -1;
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        if (CloseRect(ox, oy).Contains(mouse))
+        bagSlot = -1;
+        if (this.Close.Contains(point))
         {
             return FurnaceTarget.Close;
         }
 
-        if (InputRect(ox, oy).Contains(mouse))
+        if (this.Input.Contains(point))
         {
             return FurnaceTarget.Input;
         }
 
-        if (FuelRect(ox, oy).Contains(mouse))
+        if (this.Fuel.Contains(point))
         {
             return FurnaceTarget.Fuel;
         }
 
-        if (OutputRect(ox, oy).Contains(mouse))
+        if (this.Output.Contains(point))
         {
             return FurnaceTarget.Output;
         }
 
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            if (BagRect(ox, oy, i).Contains(mouse))
-            {
-                index = i;
-                return FurnaceTarget.Bag;
-            }
-        }
-
-        return FurnaceTarget.None;
-    }
-
-    /// <summary>Gets whether <paramref name="mouse"/> is inside the window.</summary>
-    public static bool Contains(Vector2 mouse, int viewportWidth, int viewportHeight)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return new RectangleF(ox, oy, PanelW, PanelH).Contains(mouse);
+        return this.Bag.TryHit(point, out bagSlot) ? FurnaceTarget.Bag : FurnaceTarget.None;
     }
 }
