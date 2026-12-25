@@ -12,4 +12,5 @@ internal readonly record struct TopCards(
     TopCard Defence,
     TopCard LevelUp,
     TopCard WorldEvent,
-    TopCard Achievement);
+    TopCard Achievement,
+    TopCard Duel = default);
