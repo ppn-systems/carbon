@@ -122,7 +122,7 @@ internal sealed record ServerGameConfig(
             NeedsConfig needs = NeedsConfig.LoadFromJson(Read(catalog, "needs.json"));
             FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
             ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
-            StatusEffectCatalog statusEffects = StatusEffectCatalog.LoadFromJson(Read(catalog, "status_effects.json"));
+            StatusEffectCatalog statusEffects = StatusEffectLoader.FromJson(Read(catalog, "status_effects.json"));
             CreatureContent creatures = LoadCreatures(catalog);
             MonsterCatalog monsters = creatures.Catalog;
             if (economy.Tower is null)

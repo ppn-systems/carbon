@@ -138,9 +138,9 @@ public sealed class AoiReplicatorTests
         h.Outbound.Pending.Spawns.Should().ContainSingle("500 is inside the 768 view");
         h.Outbound.Swap();
         StatusEffectBuffer statuses = h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(h.Observer, static () => new StatusEffectBuffer());
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog catalog = StatusEffectLoader.ShippedDefaults();
         catalog.TryGetByKey("blindness", out StatusEffectDefinition blindness).Should().BeTrue();
-        _ = statuses.ApplyOrRefresh(StatusEffectCatalog.CreateActive(blindness, 30, Entity.Null, StatusSource.Monster, 104));
+        _ = statuses.ApplyOrRefresh(new StatusApplication(blindness, Entity.Null, StatusSource.Monster, 104).ToEffect(30, 0f));
 
         _ = h.Replicate();
 

@@ -52,6 +52,7 @@ namespace Carbon.Host.Tests;
 /// the life of the server, and the life of one furnace. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
 /// this test on both.
 /// </summary>
+// Runs alone: the treasure site search runs on the thread pool, and beside other tests it can land after its ready tick.
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {

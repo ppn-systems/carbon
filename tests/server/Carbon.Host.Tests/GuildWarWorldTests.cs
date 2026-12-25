@@ -415,18 +415,13 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         StatusEffectBuffer burning = f.Field.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>()
             .GetOrAdd(f.Player(b[0]).Entity, static () => new StatusEffectBuffer());
         _ = burning.ApplyOrRefresh(new ActiveStatusEffect(
-            EffectId: 900U,
-            Caster: f.Player(a[0]).Entity,
-            ControlMask: CrowdControlMask.None,
-            MagnitudePerStack: 0.1f,
-            RemainingTicks: 300U,
-            PulseIntervalTicks: 30U,
-            TicksUntilNextPulse: 30U,
-            Stacks: 1,
-            MaxStacks: 1,
-            IsDamage: true,
-            Lethal: true,
-            IsPercentMaxHealth: true));
+            900U,
+            StatusStacking.Stack,
+            1,
+            new StatusEffectValues(
+                1, CrowdControlMask.None, new StatusModifiers(1f, 1f, 1f, 1f, 1f), new StatusPulse(0.1f, 30U, Lethal: true, IsPercentMaxHealth: true), false, default),
+            new StatusOrigin(f.Player(a[0]).Entity, StatusSource.None, 0, 0f),
+            new StatusTimer(300U, 0U, 30U)));
         f.Step(31);
         f.Health(b[0]).Current.Should().BeLessThan(f.Health(b[0]).Max, "the control: it burns while its caster is there");
 

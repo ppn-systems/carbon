@@ -29,7 +29,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>What the directory does over all worlds holds when one of them fails.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldDirectoryFaultTests
 {
     private const ulong Conn = 71UL;

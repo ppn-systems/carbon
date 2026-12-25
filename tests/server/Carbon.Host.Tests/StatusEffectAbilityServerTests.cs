@@ -50,20 +50,20 @@ public sealed class StatusEffectAbilityServerTests
 
         h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, RockGolem, dealt: 12f, victimMaxHealth: 100f, tick: 2UL).Should().BeTrue();
         h.Buffer.TryGet(Stunned, out ActiveStatusEffect stun).Should().BeTrue();
-        (stun.Source, stun.SourceId).Should().Be((StatusSource.Monster, RockGolem), "the golem's own proc, below the 25 % global heavy hit");
+        (stun.Origin.Source, stun.Origin.SourceId).Should().Be((StatusSource.Monster, RockGolem), "the golem's own proc, below the 25 % global heavy hit");
     }
 
     [Fact]
     public void OnMonsterHit_ProcDurationOverride_LastsTheConfiguredSeconds()
     {
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadFromJson(
+        StatusEffectCatalog catalog = StatusEffectLoader.FromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 2, "key": "slowed", "icon": "i", "durationSeconds": 3, "stacking": "Strongest", "moveSpeedMultiplier": 0.6 } ], "monsterProcs": [ { "monster": "wild_slime", "effect": "slowed", "chance": 1, "durationSeconds": 9 } ] }""");
         StatusRig h = new(entropyLabel: 1UL, catalog);
 
         h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, 101, dealt: 1f, victimMaxHealth: 100f, tick: 1UL).Should().BeTrue();
 
         h.Buffer.TryGet(2, out ActiveStatusEffect slow).Should().BeTrue();
-        slow.RemainingTicks.Should().Be(270U, "9 s at 30 Hz, not the effect's 3 s");
+        slow.Time.RemainingTicks.Should().Be(270U, "9 s at 30 Hz, not the effect's 3 s");
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class StatusEffectAbilityServerTests
     [Fact]
     public void ShippedProcs_EveryMonsterAppliesAtLeastOneEffect()
     {
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog catalog = StatusEffectLoader.ShippedDefaults();
         ReadOnlySpan<MonsterDefinition> monsters = CreatureContent.LoadDefault().Catalog.Definitions;
         List<string> without = [];
         for (int i = 0; i < monsters.Length; i++)
@@ -146,7 +146,7 @@ public sealed class StatusEffectAbilityServerTests
     private const int DryX = 940;
 
     private static ushort Id(string key) =>
-        StatusEffectCatalog.LoadShippedDefaults().TryGetByKey(key, out StatusEffectDefinition def) ? def.Id : (ushort)0;
+        StatusEffectLoader.ShippedDefaults().TryGetByKey(key, out StatusEffectDefinition def) ? def.Id : (ushort)0;
 
     private static ulong FirstProcTick(ushort archetype, ushort effectId)
     {
@@ -167,7 +167,7 @@ public sealed class StatusEffectAbilityServerTests
     {
         StatusRig h = new(entropyLabel: 7UL);
         _ = h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, SkeletonArcher, dealt: 5f, victimMaxHealth: 100f, tick, monsterLevel, night);
-        return h.Buffer.TryGet(Poisoned, out ActiveStatusEffect poison) ? poison.Level : (byte)0;
+        return h.Buffer.TryGet(Poisoned, out ActiveStatusEffect poison) ? poison.Values.Level : (byte)0;
     }
 
     private static Vector2 ShallowTile()
