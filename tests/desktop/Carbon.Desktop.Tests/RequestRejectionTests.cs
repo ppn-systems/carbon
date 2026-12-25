@@ -252,18 +252,19 @@ public sealed class RequestRejectionTests
             SessionTransportRegistry registry = new();
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();
-            HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
+            HostRuntimeOptions file = new();
+            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                WorldSeed = options.WorldSeed,
-                TileSize = options.TileSize,
-                Frequency = options.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            NetworkApplication app = Startup.Build(options, auth, world, registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth, world, registry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
             return new LiveHost(root, database, auth, app, world, tcpPort);
         }

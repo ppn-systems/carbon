@@ -157,21 +157,20 @@ public sealed class RoleCatalogTests
     [Fact]
     public void HostRuntimeOptions_SingleplayerAllowCheats_IgnoredWhenNotSingleplayer()
     {
-        HostRuntimeOptions dedicated = HostRuntimeOptions.FromEnvironment(name => name switch
+        ServerLaunch dedicated = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER_ALLOW_CHEATS" => "1",
             "CARBON_OWNER_ACCOUNTS" => "alice, bob",
             _ => null,
         });
 
-        dedicated.Singleplayer.Should().BeFalse();
-        dedicated.SingleplayerAllowCheats.Should().BeFalse("multiplayer hosts must never honor CARBON_SINGLEPLAYER_ALLOW_CHEATS");
-        dedicated.OwnerAccounts.Should().Be("alice, bob");
+        dedicated.Singleplayer.Should().BeNull("multiplayer hosts must never honor CARBON_SINGLEPLAYER_ALLOW_CHEATS");
+        dedicated.Accounts.Owners.Should().Be("alice, bob");
 
-        HostRuntimeOptions dedicatedCli = HostRuntimeOptions.FromEnvironment(_ => null, ["--allow-cheats"]);
-        dedicatedCli.SingleplayerAllowCheats.Should().BeFalse("--allow-cheats requires --singleplayer");
+        ServerLaunch dedicatedCli = LaunchReader.Read(new HostRuntimeOptions(), _ => null, ["--allow-cheats"]);
+        dedicatedCli.Singleplayer.Should().BeNull("--allow-cheats requires --singleplayer");
 
-        HostRuntimeOptions singleplayer = HostRuntimeOptions.FromEnvironment(name => name switch
+        ServerLaunch singleplayer = LaunchReader.Read(new HostRuntimeOptions(), name => name switch
         {
             "CARBON_SINGLEPLAYER" => "1",
             "CARBON_SINGLEPLAYER_SECRET" => "0123456789abcdef",
@@ -179,8 +178,8 @@ public sealed class RoleCatalogTests
             _ => null,
         });
 
-        singleplayer.Singleplayer.Should().BeTrue();
-        singleplayer.SingleplayerAllowCheats.Should().BeTrue();
+        singleplayer.Singleplayer.Should().NotBeNull();
+        singleplayer.Singleplayer!.AllowCheats.Should().BeTrue();
     }
 
     [Fact]

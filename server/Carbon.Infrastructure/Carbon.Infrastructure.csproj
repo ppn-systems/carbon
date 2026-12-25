@@ -9,6 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\engine\Carbon.Economy\Carbon.Economy.csproj" />
         <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
     </ItemGroup>
 
