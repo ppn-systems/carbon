@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;
@@ -87,32 +88,32 @@ public sealed class RoofFingerprintTests
 
     private static readonly Dictionary<string, (int Vertices, ulong Picture, int Lights, ulong Glow)> s_expected = new()
     {
-        ["shingle"] = (27728, 0x4CF092BF56E6E795UL, 122, 0x0FA5BA2D7E6C0D5DUL),
-        ["shingle_snow"] = (28256, 0xAEE4802E02FC9A09UL, 122, 0x0FA5BA2D7E6C0D5DUL),
-        ["shingle_irregular"] = (35640, 0xD3FB3586800975CDUL, 130, 0xDD597B6402030575UL),
-        ["shingle_irregular_snow"] = (35820, 0xBDE23DB22E16EE71UL, 130, 0x66067DEB453676CDUL),
-        ["thatch"] = (28752, 0x0CE32D704EB9069DUL, 122, 0xE11CFE576B3F54FDUL),
-        ["thatch_snow"] = (25056, 0xD3221A304E8A03E9UL, 122, 0x6204D6231083DB85UL),
-        ["thatch_irregular"] = (34960, 0x5F9DE74483769ADDUL, 130, 0xA441190F0744698DUL),
-        ["thatch_irregular_snow"] = (35400, 0x28E2849C65213EA5UL, 130, 0xA441190F0744698DUL),
-        ["slate"] = (28248, 0x4BBC25B8D00D890DUL, 122, 0xA16608E82FFD8F4DUL),
-        ["slate_snow"] = (24464, 0x94D4731490DDE60DUL, 92, 0x8F54959D1A0E6A45UL),
-        ["slate_irregular"] = (37380, 0x5BDF1DB1A69D2541UL, 130, 0x7D42075D25FF1E45UL),
-        ["slate_irregular_snow"] = (37660, 0x6E750B14590148A1UL, 100, 0x187901F8244F431DUL),
-        ["clay"] = (10304, 0x9DA659ABABAD02E9UL, 122, 0x0FA5BA2D7E6C0D5DUL),
-        ["clay_snow"] = (11304, 0x4FB23019DF78B829UL, 122, 0xA16608E82FFD8F4DUL),
-        ["clay_irregular"] = (35040, 0x785564141AE52095UL, 130, 0xDD597B6402030575UL),
-        ["clay_irregular_snow"] = (35300, 0xD5B971112B203345UL, 130, 0xA441190F0744698DUL),
-        ["metal"] = (29040, 0x7F1BCD9BC203A8BDUL, 122, 0x6204D6231083DB85UL),
-        ["metal_snow"] = (23552, 0x6CC9C0B29AEF1B1DUL, 122, 0x0FA5BA2D7E6C0D5DUL),
-        ["metal_irregular"] = (35800, 0x2F898F9E20C1F59DUL, 130, 0xA441190F0744698DUL),
-        ["metal_irregular_snow"] = (36000, 0x5129AC4D5628B851UL, 130, 0xDD597B6402030575UL),
-        ["smithy"] = (28496, 0xCDC9D5929433667DUL, 122, 0x3D280A73B9F15865UL),
-        ["store_open_door"] = (22500, 0x880928B5BE321379UL, 84, 0x4A0FBEE7B1CA8EEDUL),
-        ["tall"] = (28000, 0xF960D705C561D255UL, 106, 0xE25E9F373A43EAD1UL),
-        ["neighbours"] = (31584, 0xBA49BAB001B9EAC9UL, 182, 0xEB1D08A87A367345UL),
-        ["hall"] = (41904, 0xD70DF41D7C109D8DUL, 182, 0x965FF89D480F6CC9UL),
-        ["hall_slate_irregular_snow"] = (37328, 0x2797EE3887AB1FCDUL, 122, 0x0BBB3A7107D7538DUL),
+        ["shingle"] = (27728, 0x5D2A3BC465B36FF5UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["shingle_snow"] = (28256, 0x7F49441A6BFCAA85UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["shingle_irregular"] = (35640, 0x33CCA767D2ABC3D9UL, 98, 0x62BB4CAD50B61265UL),
+        ["shingle_irregular_snow"] = (35820, 0x23C7C0D43D6FFE65UL, 98, 0x11A464D4B5F03A95UL),
+        ["thatch"] = (28752, 0x75CF5C3B8E434FF5UL, 90, 0x4F84B0EAAC2AD031UL),
+        ["thatch_snow"] = (25056, 0x654124CAA15A02A5UL, 90, 0x1F3D0CC441254809UL),
+        ["thatch_irregular"] = (34960, 0xEA4993DB5A3B93E5UL, 98, 0x69CC570D49BB1FD5UL),
+        ["thatch_irregular_snow"] = (35400, 0xE9B09840A50A061DUL, 98, 0x69CC570D49BB1FD5UL),
+        ["slate"] = (28248, 0x6C027B2FC453C245UL, 90, 0xF8A0694626BA6FF1UL),
+        ["slate_snow"] = (24464, 0xCD9237A2A0F2BCD5UL, 84, 0x99D6726C2DF51365UL),
+        ["slate_irregular"] = (38220, 0x3030D6D43B119ED5UL, 98, 0x9011452F4327D2A5UL),
+        ["slate_irregular_snow"] = (37880, 0xB9D13AF2E613A7A5UL, 92, 0x80FF4C39D95A83E5UL),
+        ["clay"] = (10304, 0x2759C0F77566E365UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["clay_snow"] = (11304, 0x680E1F2123D5CF25UL, 90, 0xF8A0694626BA6FF1UL),
+        ["clay_irregular"] = (35040, 0x9F0733CC8CBA34B1UL, 98, 0x62BB4CAD50B61265UL),
+        ["clay_irregular_snow"] = (35300, 0xCFDC40B1D35BB7D9UL, 98, 0x69CC570D49BB1FD5UL),
+        ["metal"] = (29040, 0xB992AA582C0E4D95UL, 90, 0x1F3D0CC441254809UL),
+        ["metal_snow"] = (23552, 0x9A04035FFE263995UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["metal_irregular"] = (35800, 0x3D4899D60BA6F219UL, 98, 0x69CC570D49BB1FD5UL),
+        ["metal_irregular_snow"] = (36000, 0xE298CA3170362A5DUL, 98, 0x62BB4CAD50B61265UL),
+        ["smithy"] = (28496, 0xFE79391E09673635UL, 90, 0x2240EFF7053C2465UL),
+        ["store_open_door"] = (22500, 0x0FFE272F25CE1B69UL, 78, 0x89FE13FBAA3FCEA5UL),
+        ["tall"] = (28000, 0x8E29BB5010E72AC5UL, 74, 0x26058DAF2C3084F5UL),
+        ["neighbours"] = (31584, 0x272BEC87C564E145UL, 126, 0xD52BAD1343E55205UL),
+        ["hall"] = (41904, 0x63979B2D7420C7A5UL, 126, 0x48D0B26C49364375UL),
+        ["hall_slate_irregular_snow"] = (39824, 0xC5E8C93CD6771055UL, 90, 0x1C95D45A4D7672EDUL),
     };
 
     public static TheoryData<int> Houses()
@@ -283,15 +284,16 @@ public sealed class RoofFingerprintTests
             float blend = sun.Length > 0f ? 1f : 0.5f;
             _houses.Survey.Refresh(grid, 0f, 0f, View, View);
             _houses.Place.Follow(grid, player, blend);
-            _houses.Renderer.DrawShadows(batch, player, 0f, 0f, View, View, in sun);
-            _houses.Renderer.Draw(batch, grid, player, 0f, 0f, View, View, 1.3f, night, in sun);
+            _houses.Opacity.Follow(new RectangleF(player.X - 11f, player.Y - 29f, 22f, 36f), 0f, reduceMotion: true);
+            _houses.Renderer.DrawShadows(batch, 0f, 0f, View, View, in sun);
+            RoofDrawing.DrawAll(_houses, batch, grid, View, View, 1.3f, night, in sun);
             _houses.Mask.Draw(batch, grid, blend, 0f, 0f, View, View);
         }
 
         public List<PointLight> Lights(float night)
         {
             List<PointLight> lights = [];
-            _houses.Lights.Collect(lights, 0f, 0f, View, View, 1.3f, night);
+            _houses.Lights.Collect(lights, 0f, 0f, View, View, 1.3f, night, steady: false);
             return lights;
         }
     }

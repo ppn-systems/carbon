@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
+using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
@@ -9,12 +9,13 @@ using Carbon.Maps.Building;
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
-/// Draws the houses in view over the world (ADR-025): their ground shadows, then each front and roof, as opaque as
-/// <see cref="RoofOpacity"/> says. Steady frames do not allocate.
+/// Draws the houses in view (ADR-025): their ground shadows, then each front and roof as <see cref="HouseLayer"/>s the
+/// caller sorts with everything that stands, as opaque as <see cref="RoofOpacity"/> says. Steady frames do not allocate.
 /// </summary>
 internal sealed class RoofRenderer(
     float tileSize,
     HousesInView houses,
+    IrregularRoofLayout layout,
     RoofOpacity opacity,
     FacadeRenderer facade,
     HouseShadowPainter shadows,
@@ -23,6 +24,15 @@ internal sealed class RoofRenderer(
 {
     private const float DrawMargin = 64f; // smoke above and the long shadow beside a house just off screen
 
+    // A front lies under the roof on the same line, and both under whoever stands on it.
+    private const float FrontBias = 0.02f;
+    private const float RoofBias = 0.01f;
+
+    // The quads the fronts of each room took this frame (the roof has the rest of the room's share), and the shingles the
+    // rows of an irregular roof have taken of that.
+    private readonly List<int> _frontQuads = new(128);
+    private readonly List<int> _shingles = new(128);
+
     /// <summary>Gets or sets whether motion is reduced: chimney smoke stands still.</summary>
     public bool ReduceMotion { get; set; }
 
@@ -30,62 +40,110 @@ internal sealed class RoofRenderer(
     /// Draws the ground shadows of the visible houses, before anything that stands on the ground is drawn. A default
     /// <paramref name="sun"/> draws the static strip of the Low preset.
     /// </summary>
-    public void DrawShadows(GeometryBatch batch, Vector2 playerWorld, float minX, float minY, float maxX, float maxY, in SunShadow.State sun)
+    public void DrawShadows(GeometryBatch batch, float minX, float minY, float maxX, float maxY, in SunShadow.State sun)
     {
         ArgumentNullException.ThrowIfNull(batch);
         for (int i = 0; i < houses.RoomCount; i++)
         {
-            if (this.TryGetVisible(i, playerWorld, minX, minY, maxX, maxY, out float alpha))
+            float alpha = opacity.FrontOf(houses.BuildingOf(i));
+            if (alpha > 0.01f && this.IsInView(i, minX, minY, maxX, maxY))
             {
                 shadows.Draw(batch, i, in sun, alpha);
             }
         }
     }
 
-    /// <summary>
-    /// Draws every visible house (front and roof). Windows light up above <see cref="FacadeRenderer.LitAt"/> of
-    /// <paramref name="night"/>; a default <paramref name="sun"/> draws the static look of the Low preset.
-    /// </summary>
-    public void Draw(GeometryBatch batch, BuildingGrid grid, Vector2 playerWorld, float minX, float minY, float maxX, float maxY, float time, float night, in SunShadow.State sun)
+    /// <summary>Fills <paramref name="into"/> with the layers of the houses in view, for the caller to sort and draw.</summary>
+    public void CollectLayers(List<HouseLayer> into, float minX, float minY, float maxX, float maxY)
     {
-        ArgumentNullException.ThrowIfNull(batch);
-        ArgumentNullException.ThrowIfNull(grid);
-        bool moving = sun.Length > 0f; // no sun state is the Low preset: no smoke motion, no shingle joints
-        float smokeTime = this.ReduceMotion || !moving ? 0f : time;
+        ArgumentNullException.ThrowIfNull(into);
+        into.Clear();
+        _frontQuads.Clear();
+        _shingles.Clear();
         for (int i = 0; i < houses.RoomCount; i++)
         {
-            if (!this.TryGetVisible(i, playerWorld, minX, minY, maxX, maxY, out float alpha))
+            _frontQuads.Add(0);
+            _shingles.Add(0);
+            if (opacity.Of(houses.BuildingOf(i)) <= 0.01f || !this.IsInView(i, minX, minY, maxX, maxY))
             {
                 continue;
             }
 
+            foreach (int row in facade.RowsOf(i))
+            {
+                into.Add(new HouseLayer(((row + 1) * tileSize) - FrontBias, i, row, IsRoof: false));
+            }
+
             RoofRoom room = houses.Room(i);
-            int building = houses.BuildingOf(i);
-            bool snowed = houses.IsSnowed(building);
-            int share = QuadBudget.Share(houses.RoomsIn(building), room.TileCount, houses.FloorTilesIn(building));
-            int budget = share - facade.DrawFront(batch, grid, i, in room, night, alpha) - 2;
             if (room.IsRectangular)
             {
-                rectRoofs.Draw(batch, in room, smokeTime, alpha, budget, joints: moving, snowed);
+                into.Add(new HouseLayer(((room.MaxY + 1) * tileSize) - RoofBias, i, room.MaxY, IsRoof: true));
+                continue;
             }
-            else
+
+            int from = into.Count;
+            foreach (RoofRun run in layout.RunsOf(i))
             {
-                runRoofs.Draw(batch, i, room.Style, alpha, budget, joints: moving, snowed);
+                int row = run.Row + run.Rows - 1;
+                if (!HasRoofRow(into, from, row))
+                {
+                    into.Add(new HouseLayer(((row + 1) * tileSize) - RoofBias, i, row, IsRoof: true));
+                }
             }
         }
     }
 
-    private bool TryGetVisible(int room, Vector2 playerWorld, float minX, float minY, float maxX, float maxY, out float alpha)
+    /// <summary>
+    /// Draws one layer. The fronts of a room are drawn before its roof. Windows light up above
+    /// <see cref="FacadeRenderer.LitAt"/> of <paramref name="night"/>; a default <paramref name="sun"/> draws the static
+    /// look of the Low preset.
+    /// </summary>
+    public void DrawLayer(GeometryBatch batch, BuildingGrid grid, in HouseLayer layer, float time, float night, in SunShadow.State sun)
     {
-        RoofRoom r = houses.Room(room);
-        alpha = 0f;
-        if ((r.MaxX + 1) * tileSize < minX - DrawMargin || r.MinX * tileSize > maxX + DrawMargin ||
-            (r.MaxY + 1) * tileSize < minY - DrawMargin || r.MinY * tileSize > maxY + DrawMargin)
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(grid);
+        RoofRoom room = houses.Room(layer.Room);
+        int building = houses.BuildingOf(layer.Room);
+        if (!layer.IsRoof)
         {
-            return false;
+            _frontQuads[layer.Room] += facade.DrawFront(batch, grid, layer.Room, layer.Row, in room, night, opacity.FrontOf(building));
+            return;
         }
 
-        alpha = opacity.Of(houses.BuildingOf(room), playerWorld);
-        return alpha > 0.01f;
+        bool moving = sun.Length > 0f; // no sun state is the Low preset: no smoke motion, no shingle joints
+        bool snowed = houses.IsSnowed(building);
+        int share = QuadBudget.Share(houses.RoomsIn(building), room.TileCount, houses.FloorTilesIn(building));
+        int budget = share - _frontQuads[layer.Room] - 2;
+        float alpha = opacity.Of(building);
+        if (room.IsRectangular)
+        {
+            rectRoofs.Draw(batch, in room, this.ReduceMotion || !moving ? 0f : time, alpha, budget, joints: moving, snowed);
+        }
+        else
+        {
+            int spent = _shingles[layer.Room];
+            runRoofs.Draw(batch, layer.Room, layer.Row, room.Style, alpha, budget, ref spent, joints: moving, snowed);
+            _shingles[layer.Room] = spent;
+        }
+    }
+
+    private static bool HasRoofRow(List<HouseLayer> layers, int from, int row)
+    {
+        for (int i = from; i < layers.Count; i++)
+        {
+            if (layers[i].Row == row)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsInView(int room, float minX, float minY, float maxX, float maxY)
+    {
+        RoofRoom r = houses.Room(room);
+        return (r.MaxX + 1) * tileSize >= minX - DrawMargin && r.MinX * tileSize <= maxX + DrawMargin &&
+            (r.MaxY + 1) * tileSize >= minY - DrawMargin && r.MinY * tileSize <= maxY + DrawMargin;
     }
 }

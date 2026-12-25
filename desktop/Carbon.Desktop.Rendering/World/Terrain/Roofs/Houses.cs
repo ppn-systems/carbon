@@ -16,14 +16,16 @@ internal sealed class Houses
         this.Fronts = new HouseFrontLayout(tileSize);
         this.Survey = new HouseSurvey(tileSize, this.InView, new RoomFinder(), new BuildingGrouper(ground), this.Fronts, roofs);
         this.Place = new PlayerPlace(this.InView, tileSize);
-        this.Opacity = new RoofOpacity(this.InView, this.Place, tileSize);
+        RoofArea area = new(tileSize, this.InView, roofs);
+        this.Opacity = new RoofOpacity(this.InView, this.Place, area);
         this.Renderer = new RoofRenderer(
             tileSize,
             this.InView,
+            roofs,
             this.Opacity,
             new FacadeRenderer(tileSize, this.Fronts),
             new HouseShadowPainter(tileSize, this.Fronts),
-            new RectRoofPainter(tileSize, new SideEntrancePainter(tileSize)),
+            new RectRoofPainter(tileSize, area, new SideEntrancePainter(tileSize)),
             new RunsRoofPainter(tileSize, roofs));
         this.Mask = new ExteriorMaskPainter(tileSize, this.InView, this.Place);
         this.Lights = new HouseLights(tileSize, this.InView, this.Fronts, this.Opacity);

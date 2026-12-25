@@ -417,6 +417,7 @@ public sealed partial class WorldSceneRenderer
         RemoteEntity = 2,
         DyingMonster = 3,
         FallingProp = 4,
+        HouseLayer = 5,
     }
 
     private readonly record struct StruckLook(Vector2 Trunk, float CrownX, float HitFlash, float ScaleY, float Shine);

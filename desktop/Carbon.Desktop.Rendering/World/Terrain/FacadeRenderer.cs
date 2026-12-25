@@ -59,8 +59,11 @@ internal sealed class FacadeRenderer
         _layout = layout;
     }
 
-    /// <summary>Draws the front of a room and returns how many quads it took.</summary>
-    public int DrawFront(GeometryBatch batch, BuildingGrid grid, int room, in RoofRoom info, float night, float alpha)
+    /// <summary>Gets the rows a room has a front on, north first.</summary>
+    public RowsOfRoom RowsOf(int room) => new(_layout.SpansOf(room));
+
+    /// <summary>Draws the part of a room's front on one row and returns how many quads it took.</summary>
+    public int DrawFront(GeometryBatch batch, BuildingGrid grid, int room, int row, in RoofRoom info, float night, float alpha)
     {
         int quads = 0;
         ReadOnlySpan<HouseFrontLayout.Span> spans = _layout.SpansOf(room);
@@ -68,6 +71,11 @@ internal sealed class FacadeRenderer
         int doors = 0;
         for (int i = 0; i < spans.Length; i++)
         {
+            if (spans[i].Row != row)
+            {
+                continue;
+            }
+
             quads += this.DrawWall(batch, spans[i], info.Style, windows, alpha);
             for (int column = spans[i].X0; column < spans[i].X1; column++)
             {
@@ -80,11 +88,14 @@ internal sealed class FacadeRenderer
 
         for (int i = 0; i < windows.Length; i++)
         {
-            quads += DrawWindow(batch, in windows[i], night > LitAt, alpha);
+            if ((int)MathF.Floor(windows[i].Y / _tileSize) == row)
+            {
+                quads += DrawWindow(batch, in windows[i], night > LitAt, alpha);
+            }
         }
 
         int sign = _layout.SignColumnOf(room);
-        if (sign != int.MinValue)
+        if (sign != int.MinValue && _layout.SignRowOf(room) == row)
         {
             float cx = (sign + 0.5f) * _tileSize;
             quads += ShopSignPainter.Draw(batch, info.Emblem, cx, ((_layout.SignRowOf(room) + 1) * _tileSize) - HouseFrontLayout.Height, alpha);
@@ -93,7 +104,12 @@ internal sealed class FacadeRenderer
         // The eave throws its shadow over the top of the front.
         for (int i = 0; i < spans.Length; i++)
         {
-            float y = ((spans[i].Row + 1) * _tileSize) - HouseFrontLayout.Height;
+            if (spans[i].Row != row)
+            {
+                continue;
+            }
+
+            float y = ((row + 1) * _tileSize) - HouseFrontLayout.Height;
             batch.FillRectangle(new RectangleF(spans[i].X0 * _tileSize, y, (spans[i].X1 - spans[i].X0) * _tileSize, 4f), s_eaveShadow.WithAlphaFactor(alpha));
             quads++;
         }
