@@ -26,6 +26,9 @@ internal sealed class PetSettling
     /// </summary>
     internal const float ShakeAfterSwingSeconds = 2.5f;
 
+    /// <summary>Seconds a wet pet stands before it shakes: it often takes a last step to its heel.</summary>
+    internal const float ShakeAfterStillSeconds = 0.4f;
+
     private readonly List<(Vector2 Position, Vector2 Facing)> _players = new();
 
     /// <summary>Advances every pet by one frame.</summary>
@@ -68,6 +71,8 @@ internal sealed class PetSettling
         repose.Look = null;
         if (busy || wading)
         {
+            // A shake cut short is still to come.
+            repose.IsWet |= repose.ShakeSeconds >= 0f;
             repose.StillSeconds = 0f;
             repose.ShakeSeconds = -1f;
             return;
@@ -75,12 +80,14 @@ internal sealed class PetSettling
 
         if (repose.IsWet)
         {
-            if (repose.SinceSwing < ShakeAfterSwingSeconds)
+            repose.StillSeconds += seconds;
+            if (repose.SinceSwing < ShakeAfterSwingSeconds || repose.StillSeconds < ShakeAfterStillSeconds)
             {
                 return;
             }
 
             repose.IsWet = false;
+            repose.StillSeconds = 0f;
             repose.ShakeSeconds = 0f;
         }
         else if (repose.ShakeSeconds >= 0f)

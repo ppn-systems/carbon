@@ -390,46 +390,36 @@
       "color": "$primaryDark"
     },
     {
-      "kind": "ellipse",
-      "bone": "body",
-      "facing": "north",
-      "x": 0.0,
-      "y": -9.6,
-      "rx": 3.6,
-      "ry": 2.2,
-      "color": "$primaryLight"
-    },
-    {
       "kind": "polygon",
       "bone": "tail",
       "facing": "north",
       "points": [
         [
-          -1.8,
-          -13.4
+          -1.7,
+          -13.6
         ],
         [
-          1.6,
-          -14.0
+          1.7,
+          -14.4
         ],
         [
-          5.4,
-          -10.6
+          6.6,
+          -11.8
         ],
         [
-          6.8,
-          -6.0
+          9.4,
+          -7.2
         ],
         [
-          3.4,
+          6.6,
           -6.4
         ],
         [
-          -0.6,
-          -10.0
+          1.0,
+          -9.6
         ]
       ],
-      "color": "$primary",
+      "color": "$primaryDark",
       "outlineColor": "$outline",
       "outlineThickness": 1.0
     },
@@ -439,16 +429,20 @@
       "facing": "north",
       "points": [
         [
-          5.6,
-          -8.6
+          7.6,
+          -10.1
         ],
         [
-          6.8,
-          -6.0
+          9.4,
+          -7.2
         ],
         [
-          3.8,
-          -6.3
+          6.6,
+          -6.4
+        ],
+        [
+          5.9,
+          -7.9
         ]
       ],
       "color": "$primaryLight"

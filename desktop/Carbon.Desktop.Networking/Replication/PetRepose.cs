@@ -32,7 +32,7 @@ internal sealed class PetRepose
     /// <summary>Gets what the pet is drawn doing.</summary>
     public PetPosture Posture =>
         this.ShakeSeconds >= 0f ? new PetPosture(PetAct.Shakes, this.ShakeSeconds)
-        : this.SitSeconds >= 0f ? new PetPosture(PetAct.Sits, this.SitSeconds)
+        : !this.IsWet && this.SitSeconds >= 0f ? new PetPosture(PetAct.Sits, this.SitSeconds)
         : default;
 
     /// <summary>Gets which way the pet is drawn: where it looks, or <paramref name="heading"/> while it looks nowhere.</summary>

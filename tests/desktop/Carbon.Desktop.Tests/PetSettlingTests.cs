@@ -73,7 +73,7 @@ public sealed class PetSettlingTests
         Stage stage = new();
         stage.Pet.Repose!.IsWet = true;
 
-        stage.Run(Frame);
+        stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
 
         stage.Run(PetPosture.ShakeSeconds + Frame);
@@ -81,6 +81,22 @@ public sealed class PetSettlingTests
 
         stage.Run(4.1f);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Sits);
+    }
+
+    [Fact]
+    public void Advance_AShakeCutShortByAStep_ShakesAgainOnceItStands()
+    {
+        Stage stage = new();
+        stage.Pet.Repose!.IsWet = true;
+        stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
+        stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
+
+        stage.Pet.Velocity = new Vector2(40f, 0f);
+        stage.Run(Frame);
+        stage.Pet.Velocity = Vector2.Zero;
+        stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
+
+        stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
     }
 
     [Fact]

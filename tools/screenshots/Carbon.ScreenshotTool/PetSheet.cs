@@ -3,6 +3,7 @@
 using System.IO;
 using System.Numerics;
 using Silk.NET.OpenGL;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
@@ -30,6 +31,8 @@ internal static class PetSheet
 
     private static readonly (ushort Id, string Name)[] s_species =
         [(101, "slime"), (131, "hound"), (118, "boar"), (103, "wolf"), (123, "moth"), (102, "golem")];
+
+    private const float ArtPixel = 1.5f;
 
     private static readonly ColorRgba s_backdrop = new(96, 108, 92, 255);
     private static readonly ColorRgba s_paper = new(226, 228, 232, 255);
@@ -123,6 +126,14 @@ internal static class PetSheet
         if (art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig))
         {
             VectorRigRenderer.DrawEntityRig(geom, rig, foot / Zoom, direction, clip, time, normalized, art: art);
+            if (clip == PetPose.Shake)
+            {
+                // The drops as the game draws them, on its art cell.
+                float cell = geom.MinLineThickness;
+                geom.MinLineThickness = ArtPixel;
+                PetDrops.Draw(geom, foot / Zoom, rig.WorldHeight, time * PetPosture.ShakeSeconds, (ulong)row, reduceMotion: false);
+                geom.MinLineThickness = cell;
+            }
         }
     }
 }
