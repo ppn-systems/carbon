@@ -16,7 +16,16 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class RigShapePainter
 {
     private const int EllipsePts = 12;
+    private const float FarSideMix = 0.25f;
+    private const float DarkShare = 0.25f;
     private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipsePts);
+
+    /// <summary>A colour on the far side of a profile: a quarter of the way to the ink.</summary>
+    internal static ColorRgba FarSide(ColorRgba c) => new(
+        (byte)(c.R + ((RigSpace.Outline.R - c.R) * FarSideMix)),
+        (byte)(c.G + ((RigSpace.Outline.G - c.G) * FarSideMix)),
+        (byte)(c.B + ((RigSpace.Outline.B - c.B) * FarSideMix)),
+        c.A);
 
     /// <summary>Draws one shape of a prop or structure whose bone pivot is the origin.</summary>
     internal static void DrawShapeAt(
@@ -106,6 +115,7 @@ internal static class RigShapePainter
     internal static void DrawPassShapes(
         GeometryBatch batch,
         CompiledVectorRig rig,
+        ReadOnlySpan<CompiledVectorShape> shapes,
         in Span<BonePose> bones,
         Vector2 origin,
         float sx,
@@ -117,9 +127,10 @@ internal static class RigShapePainter
         float hitFlash,
         CharacterPalette palette,
         bool supportsModularHuman,
-        byte alpha)
+        byte alpha,
+        RigOverlay overlays,
+        ArmLayer layer = default)
     {
-        CompiledVectorShape[] shapes = rig.Shapes;
         for (int i = 0; i < shapes.Length; i++)
         {
             ref readonly CompiledVectorShape shape = ref shapes[i];
@@ -130,6 +141,11 @@ internal static class RigShapePainter
                 {
                     continue;
                 }
+            }
+
+            if (!layer.Draws(shape.Bone))
+            {
+                continue;
             }
 
             bool visible = shape.Facing switch
@@ -147,7 +163,9 @@ internal static class RigShapePainter
 
             BonePose bonePose = bones[(int)shape.Bone];
             Vector2 bonePivot = rig.GetBonePivot(shape.Bone);
-            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha);
+            bool far = isSide && supportsModularHuman && shape.Bone is VectorBoneId.ArmBack or VectorBoneId.LegLeft;
+            bool jaw = isSide && shape.Bone == VectorBoneId.Head && shape.Role == VectorPaletteRole.Skin;
+            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha, farSide: far, jaw: jaw, rank: overlays);
         }
     }
 
@@ -163,9 +181,17 @@ internal static class RigShapePainter
         CharacterPalette palette = default,
         bool supportsModularHuman = false,
         byte alpha = 255,
-        in ItemArtTint tint = default)
+        in ItemArtTint tint = default,
+        bool farSide = false,
+        bool jaw = false,
+        RigOverlay rank = RigOverlay.None)
     {
         ColorRgba baseCol = palette.ColorOf(in s, supportsModularHuman);
+        if (farSide)
+        {
+            baseCol = FarSide(baseCol);
+        }
+
         ColorRgba fill = HitFlash.Apply(baseCol, hitFlash);
         if (!tint.IsNone)
         {
@@ -177,7 +203,7 @@ internal static class RigShapePainter
             fill = new ColorRgba(fill.R, fill.G, fill.B, (byte)(fill.A * alpha / 255));
         }
 
-        ColorRgba outline = s.HasOutline ? HitFlash.Apply(s.OutlineColor, hitFlash * 0.45f) : default;
+        ColorRgba outline = s.HasOutline ? HitFlash.Apply(RigRankLook.InkOutline(s.OutlineColor, rank), hitFlash * 0.45f) : default;
         if (s.HasOutline && !tint.IsNone)
         {
             outline = tint.ApplyOutline(outline);
@@ -194,7 +220,7 @@ internal static class RigShapePainter
         switch (s.Kind)
         {
             case VectorShapeKind.Ellipse:
-                DrawEllipse(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill);
+                DrawEllipse(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill, s.HasOutline, outline, flatFill, jaw);
                 break;
 
             case VectorShapeKind.Rect:
@@ -262,7 +288,8 @@ internal static class RigShapePainter
         ColorRgba fill,
         bool hasOutline,
         ColorRgba outline,
-        bool flatFill)
+        bool flatFill,
+        bool jaw)
     {
         Span<Vector2> pts = stackalloc Vector2[EllipsePts];
         float cosL = MathF.Cos(s.RotRad);
@@ -278,12 +305,16 @@ internal static class RigShapePainter
         if (!hasOutline || !flatFill || outline != fill)
         {
             FillEllipseSpan(pts, s.P0, s.P1.X, s.P1.Y, cosL, sinL, invertOrder, bonePivot, in bone, origin, sx, sy, cosB, sinB);
-            FillBodyPolygon(batch, in s, pts, fill, flatFill);
+            // Under the jaw of a profile one art pixel of shade is enough (1.5 design units without pixel art).
+            float darkShare = jaw
+                ? MathF.Min(DarkShare, batch.MinLineThickness > 0f ? batch.MinLineThickness / (2f * s.P1.Y * MathF.Abs(sy)) : 1.5f / (2f * s.P1.Y))
+                : DarkShare;
+            FillBodyPolygon(batch, in s, pts, fill, flatFill, darkShare);
         }
     }
 
     /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>) or renders a solid tint silhouette.</summary>
-    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill, bool flatFill)
+    private static void FillBodyPolygon(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, ColorRgba fill, bool flatFill, float darkShare = DarkShare)
     {
         if (flatFill || s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
         {
@@ -291,8 +322,12 @@ internal static class RigShapePainter
             return;
         }
 
-        (ColorRgba top, ColorRgba bottom) = ShadeRamp.For(fill, s.Shade);
-        batch.FillConvexPolygonBanded(pts, top, fill, bottom);
+        // Only a tinted, flashing or recoloured fill needs its bands derived again.
+        bool skin = s.Role is VectorPaletteRole.Skin or VectorPaletteRole.SkinShadow;
+        (ColorRgba top, ColorRgba bottom) = fill == s.Color
+            ? (s.LightBand, s.DarkBand)
+            : skin ? ShadeRamp.ForSkin(fill, s.Shade) : ShadeRamp.For(fill, s.Shade);
+        batch.FillConvexPolygonBanded(pts, top, fill, bottom, darkFrac: darkShare);
     }
 
     private static void FillEllipseSpan(

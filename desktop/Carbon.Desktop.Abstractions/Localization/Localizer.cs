@@ -50,6 +50,9 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
     public LocaleInfo Locale => _locale;
 
     /// <inheritdoc/>
+    public LocaleFontFace? Wordmark => _catalog.Manifest.Wordmark;
+
+    /// <inheritdoc/>
     public IReadOnlyList<LocaleInfo> Locales => _catalog.Manifest.Locales;
 
     /// <inheritdoc/>

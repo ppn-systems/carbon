@@ -22,7 +22,7 @@ internal static class EnhancementSlotOverlay
     /// Draws the corner frame and the badge plate (geometry pass, over the slot frame). Corner arms grow with the band; +10
     /// also gets a faint full frame. <paramref name="scale"/> is the UI scale.
     /// </summary>
-    public static void DrawFrame(GeometryBatch batch, in RectangleF rect, byte level, float scale)
+    public static void DrawFrame(GeometryBatch batch, in RectangleF rect, byte level, float scale, bool atFoot = false)
     {
         if (level == 0)
         {
@@ -52,13 +52,13 @@ internal static class EnhancementSlotOverlay
         batch.FillRectangle(new RectangleF(r - arm + px, b, arm, px), c);
         batch.FillRectangle(new RectangleF(r, b - arm + px, px, arm), c);
 
-        RectangleF plate = GetBadgeRect(in rect, level, scale);
+        RectangleF plate = GetBadgeRect(in rect, level, scale, atFoot);
         batch.FillRectangle(plate, new ColorRgba(8, 10, 14, 230));
         batch.DrawRectangle(plate, style.Accent, MathF.Max(1f, 1.2f * scale));
     }
 
     /// <summary>Draws the <c>+N</c> badge text on its plate (text pass).</summary>
-    public static void DrawBadgeText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, byte level, float textScale, float scale)
+    public static void DrawBadgeText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, byte level, float textScale, float scale, bool atFoot = false)
     {
         if (level == 0)
         {
@@ -66,7 +66,7 @@ internal static class EnhancementSlotOverlay
         }
 
         string badge = EnhancementTierStyles.Badge(level);
-        RectangleF plate = GetBadgeRect(in rect, level, scale);
+        RectangleF plate = GetBadgeRect(in rect, level, scale, atFoot);
         TextMeasureOutcome size = font.MeasureString(badge, TextLayoutOptions.Default, textScale);
         spriteBatch.DrawOutlinedString(
             font,
@@ -78,12 +78,12 @@ internal static class EnhancementSlotOverlay
             textScale);
     }
 
-    /// <summary>Gets the corner plate behind the badge (top-right of the slot).</summary>
-    public static RectangleF GetBadgeRect(in RectangleF rect, byte level, float scale)
+    /// <summary>Gets the corner plate behind the badge: top right, or bottom right above the foot's bars.</summary>
+    public static RectangleF GetBadgeRect(in RectangleF rect, byte level, float scale, bool atFoot = false)
     {
         float h = MathF.Round(15f * scale);
         float w = MathF.Round((level >= 10 ? 27f : 21f) * scale);
         float pad = MathF.Round(3f * scale);
-        return new RectangleF(rect.Right - w - pad, rect.Y + pad, w, h);
+        return new RectangleF(rect.Right - w - pad, atFoot ? rect.Bottom - h - MathF.Round(8f * scale) : rect.Y + pad, w, h);
     }
 }

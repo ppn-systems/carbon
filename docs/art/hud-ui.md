@@ -29,7 +29,7 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 4. **Enter** presses the focused control with one whole click at its centre, through the same handler as the mouse. The focus drops when the window, page or dialog changes, or another control takes its place. Tab skips an item slot whose single click picks up or moves the stack (inventory, chest, furnace, guild vault); trade cells only stage, so they take focus. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn.
 5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
 
-A window adds its controls in `HudInput.Focus.cs`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
+A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
 
 ## Key bindings
 
@@ -61,3 +61,28 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
 
 The HUD frames, before and after, at 1280x720, are in [docs/screenshots/hud-frames](../screenshots/hud-frames/).
+
+## Bottom of the screen
+
+The HUD under the world follows [look.md](look.md). One responsibility per type: `VitalsLayout` holds every rectangle of
+the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of a wait.
+
+1. **Vitals** are one rectangle of 526 units: health 230, mana 230, a food tile and a rest tile of 24 each, 6 apart, with
+   the stamina bar under both meters. A bar is three hard bands with a bright leading edge and a notch every 25 points
+   (every tenth above 250).
+2. **A hit** drops the health at once, shows the lost part white for 90 ms and shakes the bar. Under three tenths the rim
+   beats twice every 1.1 s. Reduce Flashes drops the white and holds the rim steady; Reduce Motion drops the shake.
+3. **Tiles** fill from the bottom behind a pixel glyph. Their words are a caption above them, shown only while there is
+   something to say. The cosiness level is a badge on the rest tile's corner.
+4. **Hotbar** slots lie on a `HudPlate`. The selected slot lifts and carries the ember ring, rarity is a bar at the foot, the
+   wear bar shows only under full durability, in the colour `repair.json` gives it (as the tooltip and the bag do).
+5. **Answers**: a key or a click sinks the icon and rings the slot, a gain swells the icon and raises `+N`, and a skill
+   ready again pops. Reduce Motion keeps a still ring; Low draws no ring and no `+N`.
+6. **Cooldowns** are a clockwise veil of at most nine triangles with a hand at its edge.
+7. **Chat** has no box until it is hovered or typed in ([chat.md](../chat.md)).
+
+Before and after at 1600x900: [day](../screenshots/hud-bars/hud_day_en.jpg), [night](../screenshots/hud-bars/hud_night_en.jpg),
+[low health](../screenshots/hud-bars/hud_low_health_en.jpg), [cooldowns](../screenshots/hud-bars/hud_cooldowns_en.jpg),
+[gear](../screenshots/hud-bars/gear_held_world_en.jpg), [closed chat](../screenshots/hud-bars/chat_idle_en.jpg),
+[wear bars](../screenshots/hud-bars/hotbar_wear_en.jpg). Vietnamese:
+[gear](../screenshots/hud-bars/gear_held_world_vi.jpg), [low health](../screenshots/hud-bars/hud_low_health_vi.jpg).

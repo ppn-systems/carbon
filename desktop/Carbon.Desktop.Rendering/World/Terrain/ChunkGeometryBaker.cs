@@ -24,9 +24,6 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
     private readonly CliffBaker _cliffs;
 
-    /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
-    public ChunkGeometryBaker() => _cliffs = new CliffBaker(this, _waterfalls);
-
     ref readonly MapTile CliffBaker.ISurroundings.TileAt(int lx, int ly) => ref this.BakeTile(lx, ly);
 
     ColorRgba CliffBaker.ISurroundings.CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art) => this.CornerColor(cx, cy, in tile, art);

@@ -138,9 +138,10 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         hud.PushNotification(GameText.Get("fishing.bag_full"), NoticeTone.Warning);
     }
 
-    // CARBON_UI_PREVIEW=chat | chat-idle (ADR-058): sample lines on every channel (a long line, Vietnamese, a whisper, system
-    // lines and an offer) in the panel; "chat" opens the input line, "chat-idle" holds the panel faded. Visual only.
-    private void ApplyChatPreview(ChatPanelState chat, bool typing)
+    // CARBON_UI_PREVIEW=chat | chat-idle | chat-quiet (ADR-058): sample lines on every channel (a long line, Vietnamese, a whisper, system
+    // lines and an offer) in the panel; "chat" opens the input line, "chat-idle" ages every line away, "chat-quiet"
+    // leaves the fresh lines over the world. Visual only.
+    private void ApplyChatPreview(ChatPanelState chat, bool typing, bool aged)
     {
         if (!_chatPreviewed)
         {
@@ -164,7 +165,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             }
         }
 
-        if (!typing)
+        if (aged)
         {
             chat.Step(60f, hovered: false);
         }
@@ -440,9 +441,9 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
-        if (hud is not null && options.UiPreview is "chat" or "chat-idle")
+        if (hud is not null && options.UiPreview is "chat" or "chat-idle" or "chat-quiet")
         {
-            this.ApplyChatPreview(hud.State.Chat, typing: options.UiPreview == "chat");
+            this.ApplyChatPreview(hud.State.Chat, typing: options.UiPreview == "chat", aged: options.UiPreview == "chat-idle");
             return null;
         }
 

@@ -13,8 +13,7 @@ namespace Carbon.Architecture.Tests;
 /// <summary>
 /// Server authority guards for <c>desktop/</c>: the client must not own gameplay balance data.
 /// Gameplay numbers (damage, speeds, cooldowns, prices, recipes, XP curves, ...) must come from the server.
-/// These are heuristics: they block NEW violations; existing ones are listed below and tracked in
-/// docs/audit/2026-11-codebase-audit.md.
+/// These are heuristics (ADR-014): they block NEW violations; the existing ones are listed below.
 /// </summary>
 public sealed partial class ServerAuthorityTests
 {
@@ -64,7 +63,6 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
 
         // MOVED, not new: the worn items with a shape of their own, read before by ModularCharacterOverlays.
-        "desktop/Carbon.Desktop.VectorArt/Characters/WornArmorModels.cs|StarterGameCatalog",
 
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed

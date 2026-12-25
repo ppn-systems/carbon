@@ -191,6 +191,47 @@ public sealed class LocalizationTests
     }
 
     [Fact]
+    public void TitleAndNumberFaces_HoldEveryLetterOfTheirLocale()
+    {
+        List<string> gaps = [];
+        foreach (LocaleInfo locale in LocalizationStore.Manifest.Locales)
+        {
+            (string Role, List<LocaleFontFace> Stack)[] roles =
+                [("display", locale.DisplayFonts), ("arcane", locale.ArcaneFonts), ("numeric", locale.NumericFonts)];
+            foreach ((string role, List<LocaleFontFace> stack) in roles)
+            {
+                byte[] face = File.ReadAllBytes(Path.Combine(LocalizationStore.FontsDirectory, stack[0].File));
+                string[] missing = LettersMissing(LocalizationStore.Tables[locale.Code].Values, face);
+                if (missing.Length > 0)
+                {
+                    gaps.Add($"{locale.Code}: the {role} face {stack[0].File} lacks {missing.Length} letters: {string.Join(' ', missing)}");
+                }
+            }
+        }
+
+        gaps.Should().BeEmpty(
+            "a language's titles and numbers come from one face: every letter of its .ini file must be in the FIRST face of the stack (resources/localization/locales.ini)");
+    }
+
+    [Fact]
+    public void LettersMissing_ReportsOnlyTheLettersTheFaceLacks()
+    {
+        byte[] cinzel = File.ReadAllBytes(Path.Combine(LocalizationStore.FontsDirectory, "cinzel_bold.ttf"));
+
+        LettersMissing(["Đạ 12!", "ạ → ★"], cinzel).Should().Equal(["ạ"], "Cinzel draws Đ and lacks ạ; digits, signs and repeats do not count");
+    }
+
+    private static string[] LettersMissing(IEnumerable<string> values, byte[] face) =>
+    [
+        .. values.SelectMany(v => v.EnumerateRunes())
+            .Where(Rune.IsLetter)
+            .Distinct()
+            .Order()
+            .Where(r => !TrueTypeFontLoader.HasGlyph(face, r.Value))
+            .Select(r => r.ToString()),
+    ];
+
+    [Fact]
     public void FontStacks_CharactersFallInsideTheBakedRanges()
     {
         IReadOnlyList<CodePointRange> baked = UnicodeGlyphRanges.LatinFull;

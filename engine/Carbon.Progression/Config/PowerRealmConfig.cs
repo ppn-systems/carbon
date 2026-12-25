@@ -12,50 +12,21 @@ namespace Carbon.Progression.Config;
 /// </summary>
 public sealed class PowerRealmConfig
 {
-    private static readonly PowerRealmTierConfig[] s_defaultTiers =
-    [
-        new() { Tier = 1, Code = "forsaken_stray", MinPower = 0UL, MaxCoreSteps = 25U, MaxSpecialSteps = 2U },
-        new() { Tier = 2, Code = "ash_initiate", MinPower = 10_000UL, MaxCoreSteps = 50U, MaxSpecialSteps = 4U },
-        new() { Tier = 3, Code = "ironblood_wanderer", MinPower = 50_000UL, MaxCoreSteps = 80U, MaxSpecialSteps = 6U },
-        new() { Tier = 4, Code = "blackbrand_warden", MinPower = 250_000UL, MaxCoreSteps = 120U, MaxSpecialSteps = 8U },
-        new() { Tier = 5, Code = "bloodsworn_knight", MinPower = 1_500_000UL, MaxCoreSteps = 180U, MaxSpecialSteps = 10U },
-        new() { Tier = 6, Code = "abysswalker", MinPower = 10_000_000UL, MaxCoreSteps = 260U, MaxSpecialSteps = 12U },
-        new() { Tier = 7, Code = "runebound_inquisitor", MinPower = 50_000_000UL, MaxCoreSteps = 360U, MaxSpecialSteps = 14U },
-        new() { Tier = 8, Code = "dreadlord_of_dusk", MinPower = 250_000_000UL, MaxCoreSteps = 500U, MaxSpecialSteps = 16U },
-        new() { Tier = 9, Code = "voidcrown_sovereign", MinPower = 1_500_000_000UL, MaxCoreSteps = 700U, MaxSpecialSteps = 18U },
-        new() { Tier = 10, Code = "eclipsed_demigod", MinPower = 10_000_000_000UL, MaxCoreSteps = 1_000U, MaxSpecialSteps = 19U },
-        new() { Tier = 11, Code = "harbinger_of_ruin", MinPower = 50_000_000_000UL, MaxCoreSteps = 1_500U, MaxSpecialSteps = 20U },
-        new() { Tier = 12, Code = "abyssal_elder_god", MinPower = 200_000_000_000UL, MaxCoreSteps = 0U, MaxSpecialSteps = 20U },
-    ];
-
     /// <summary>Ordered Dark Fantasy realm tiers from lowest to highest.</summary>
-    public IReadOnlyList<PowerRealmTierConfig> Tiers { get; init; } = s_defaultTiers;
+    public IReadOnlyList<PowerRealmTierConfig> Tiers { get; init; } = [];
 
     /// <summary>Resolves the realm tier corresponding to <paramref name="power"/>.</summary>
     public PowerRealmTierConfig Resolve(ulong power)
     {
-        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers.Count > 0 ? this.Tiers : s_defaultTiers;
-        for (int i = tiers.Count - 1; i >= 0; i--)
-        {
-            if (power >= tiers[i].MinPower)
-            {
-                return tiers[i];
-            }
-        }
-
-        return tiers[0];
+        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers;
+        return tiers[IndexOf(tiers, power)];
     }
 
     /// <summary>Gets the realm of <paramref name="power"/>, the next one and how far the way to it is.</summary>
     public PowerRealmProgress ProgressOf(ulong power)
     {
-        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers.Count > 0 ? this.Tiers : s_defaultTiers;
-        int index = tiers.Count - 1;
-        while (index > 0 && power < tiers[index].MinPower)
-        {
-            index--;
-        }
-
+        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers;
+        int index = IndexOf(tiers, power);
         PowerRealmTierConfig current = tiers[index];
         if (index == tiers.Count - 1)
         {
@@ -87,6 +58,18 @@ public sealed class PowerRealmConfig
         PowerRealmTierConfig curr = this.Resolve(currentPower);
         enteredRealm = curr;
         return curr.Tier > prev.Tier;
+    }
+
+    // The last tier whose threshold the power reaches; the first one below every threshold.
+    private static int IndexOf(IReadOnlyList<PowerRealmTierConfig> tiers, ulong power)
+    {
+        int index = tiers.Count - 1;
+        while (index > 0 && power < tiers[index].MinPower)
+        {
+            index--;
+        }
+
+        return index;
     }
 
     /// <summary>Validates that <see cref="Tiers"/> is non-empty, starts at 0 SM, and has strictly ascending tiers and thresholds.</summary>

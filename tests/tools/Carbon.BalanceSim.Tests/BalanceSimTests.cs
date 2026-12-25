@@ -42,7 +42,7 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
         BalanceReportData data = BalanceAnalysis.Analyze(s_content.Value, BalanceProfile.Fast);
 
         data.Violations.Where(v => v.Kind == "gold-sinks").Should().BeEmpty("every band's sinks reach designTargets.sinkShare");
-        data.Violations.Where(v => v.Subject == "copper_ore").Should().BeEmpty("the first ore keeps a use beyond the starter sword");
+        data.Materials.Single(m => m.Code == "copper_ore").Consumed.Should().BeGreaterThan(3, "the first ore keeps a use beyond the starter sword's three ingots");
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Mail;
 using System;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 

@@ -17,6 +17,13 @@ internal sealed class CvgEntityRigDto
     public Dictionary<string, CvgPointDto>? BonePivots { get; set; }
     public Dictionary<string, string> Palette { get; set; } = [];
     public List<CvgShapeDto> Shapes { get; set; } = [];
+
+    /// <summary>
+    /// Optional palette entries a phased boss swaps in (<c>phase2</c>, <c>rage</c>). The entry <c>eye</c> also colours the
+    /// painted eye glow of that phase.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, string>>? PhasePalettes { get; set; }
+
     public Dictionary<string, CvgAnimationDto> Animations { get; set; } = [];
 
     /// <summary>
@@ -29,6 +36,9 @@ internal sealed class CvgEntityRigDto
     public float TorsoWidthScale { get; set; } = 1f;
 
     public CvgRigMarkersDto? Markers { get; set; }
+
+    /// <summary>Optional lights a monster carries on its body, in the form props use; offsets are in design units.</summary>
+    public List<CvgPointLightDto>? Lights { get; set; }
 
     /// <summary>Optional springs on the Cape and Tail bones (ADR-063).</summary>
     public CvgSecondaryDto? Secondary { get; set; }

@@ -74,7 +74,10 @@ internal static class CvgGeometryParser
                 s.OutlineThickness > 0f ? s.OutlineThickness : 1.1f,
                 pts,
                 role,
-                MathF.Max(0f, s.Shade));
+                MathF.Max(0f, s.Shade))
+            {
+                Bend = s.Bend,
+            };
         }
 
         return compiled;

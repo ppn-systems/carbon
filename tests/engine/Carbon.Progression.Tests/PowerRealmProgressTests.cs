@@ -9,6 +9,8 @@ namespace Carbon.Progression.Tests;
 /// <summary>The way from a power's realm to the next one.</summary>
 public sealed class PowerRealmProgressTests
 {
+    private static readonly PowerRealmConfig s_realms = ProgressionConfig.LoadShippedDefaults().PowerRealms;
+
     [Theory]
     [InlineData(0UL, 1, 2, 0f)]
     [InlineData(5_000UL, 1, 2, 0.5f)]
@@ -16,7 +18,7 @@ public sealed class PowerRealmProgressTests
     [InlineData(30_000UL, 2, 3, 0.5f)]
     public void ProgressOf_IsTheShareOfTheWayToTheNextRealm(ulong power, byte current, byte next, float share)
     {
-        PowerRealmProgress way = new PowerRealmConfig().ProgressOf(power);
+        PowerRealmProgress way = s_realms.ProgressOf(power);
 
         way.Current.Tier.Should().Be(current);
         way.Next!.Tier.Should().Be(next);
@@ -28,7 +30,7 @@ public sealed class PowerRealmProgressTests
     [InlineData(ulong.MaxValue)]
     public void ProgressOf_InTheLastRealm_HasNoNextAndIsFull(ulong power)
     {
-        PowerRealmProgress way = new PowerRealmConfig().ProgressOf(power);
+        PowerRealmProgress way = s_realms.ProgressOf(power);
 
         way.Current.Tier.Should().Be(12);
         way.Next.Should().BeNull();

@@ -25,12 +25,4 @@ internal static class DurabilityBarStyle
             DurabilityBand.Low => UiPalette.DurabilityLowFill,
             DurabilityBand.Healthy or _ => UiPalette.StaminaFill,
         };
-
-    /// <summary>Returns whether an item is at or below the critical share (the hotbar outlines it red).</summary>
-    /// <param name="repair">The synced repair table (warning shares).</param>
-    /// <param name="durability">Current durability.</param>
-    /// <param name="maxDurability">Effective maximum durability (0 for an item without durability).</param>
-    /// <returns><see langword="true"/> when the item is about to break.</returns>
-    public static bool IsCritical(RepairTable repair, float durability, float maxDurability) =>
-        repair.GetDurabilityBand(durability, maxDurability) == DurabilityBand.Critical;
 }

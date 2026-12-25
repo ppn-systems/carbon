@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 
@@ -94,6 +95,29 @@ public sealed class LuckyWheelTable
         }
 
         return spinCount == this.MultiSpinCount ? this.MultiSpinCost : -1;
+    }
+
+    /// <summary>
+    /// Checks a spin against the bag and takes its tickets out of <paramref name="bag"/> (none in Creative Mode). A spin
+    /// needs one free slot per roll, counted after the tickets left, so a slot the last ticket frees counts.
+    /// </summary>
+    /// <param name="bag">A draft of the bag slots; the tickets leave it unless they are missing.</param>
+    /// <param name="ticketCost">Tickets the spin costs.</param>
+    /// <param name="spins">Rolls of the spin.</param>
+    /// <param name="creative">Whether the player plays in Creative Mode.</param>
+    public LuckyWheelSpinCheck CheckSpin(in InventoryDraft bag, int ticketCost, int spins, bool creative)
+    {
+        if (!creative)
+        {
+            if (bag.Count(this.TicketItemId) < ticketCost)
+            {
+                return LuckyWheelSpinCheck.MissingTickets;
+            }
+
+            _ = bag.Remove(this.TicketItemId, ticketCost);
+        }
+
+        return bag.FreeSlots < spins ? LuckyWheelSpinCheck.BagFull : LuckyWheelSpinCheck.Ok;
     }
 
     /// <summary>Parses, validates, and compiles a <c>lucky_wheel.json</c> document against <paramref name="items"/>.</summary>

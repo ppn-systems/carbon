@@ -31,3 +31,7 @@
    - `EntityMoveInput` adds `[SerializeOrder(4)] bool Jump`.
    - `EntityDeltaBatch` adds `[SerializeOrder(10)] ReadOnlyMemory<float> JumpHeights` backed by `DeltaColumns` so observers render airborne arcs and ground-anchored shadows for jumping players and monsters.
    - Desktop binds `Key.Space` exclusively to `JumpPressed` (removing `Space` from primary attack, which uses left click `LMB`) and updates `resources/localization/en.ini` & `vi.ini` plus `SettingsModalWidget` (`Controls`).
+
+## Amendment (2026-12-24): the ramp rules are removed
+
+D1 removed the procedural stairs but kept the rules that read a ramp, and nothing has set one since. The ramp registry, `RampDirection`, `TileWalkability.WalkableRamp` and `CliffAutotiler.CanStepAcross` are deleted. A walker never moves between two height levels; a jumping collider crosses one level, as before.

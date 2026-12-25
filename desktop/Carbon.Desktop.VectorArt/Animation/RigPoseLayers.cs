@@ -26,6 +26,9 @@ public readonly struct RigPoseLayers
     /// <summary>Gets the additive hurt layer weight (recoil curve times amplitude; 0 for none).</summary>
     public float HurtWeight { get; init; }
 
+    /// <summary>Gets the seconds left of the hit the actor is showing; 0 when it was not just hit.</summary>
+    public float HitRemaining { get; init; }
+
     /// <summary>Gets the Cape bone's spring rotation offset in radians.</summary>
     public float CapeRadians { get; init; }
 

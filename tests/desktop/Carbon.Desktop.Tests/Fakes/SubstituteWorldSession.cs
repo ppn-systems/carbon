@@ -192,6 +192,10 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeResultSerial => this.Inner.ForgeResultSerial;
 
+    global::Carbon.Desktop.Abstractions.World.EnchantOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastEnchantResult => this.Inner.LastEnchantResult;
+
+    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.EnchantResultSerial => this.Inner.EnchantResultSerial;
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsLuckyWheelSpinPending => this.Inner.IsLuckyWheelSpinPending;
 
     global::Carbon.Desktop.Abstractions.World.LuckyWheelOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastLuckyWheelResult => this.Inner.LastLuckyWheelResult;
@@ -354,8 +358,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
-
-    global::Carbon.Maps.Generators.ProceduralWorldGenerator? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.TryCreateWorldGenerator(ulong seed) => this.Inner.TryCreateWorldGenerator(seed);
 
     global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.ServerModAssets => this.Inner.ServerModAssets;
 

@@ -13,7 +13,6 @@ namespace Carbon.Architecture.Tests;
 /// <summary>
 /// Naming conventions from the <c>csharp-style</c> skill and the .NET Framework Design Guidelines, written as positive
 /// rules that hold for every project. They have no allowlist: fix the name, never add an exception.
-/// See <c>docs/audit/2026-11-naming.md</c>.
 /// </summary>
 public sealed partial class NamingConventionTests
 {
