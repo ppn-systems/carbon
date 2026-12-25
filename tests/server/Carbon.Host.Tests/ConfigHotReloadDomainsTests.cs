@@ -55,7 +55,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         _world = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_db)),
-            CharacterStore = new SqliteCharacterStore(_db),
+            CharacterStore = new SqlCharacterStore(new SqliteDatabase(_db)),
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,

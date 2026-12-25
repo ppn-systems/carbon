@@ -12,6 +12,14 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// <summary>The world's gameplay secret in SQL (table <c>gameplay_secret</c>, ADR-026).</summary>
 public sealed class SqlGameplaySecretStore : IGameplaySecretStore
 {
+    private const string InsertIfAbsentSql = """
+        INSERT INTO gameplay_secret (id, secret, created_at_utc)
+        VALUES (1, @secret, @created)
+        ON CONFLICT (id) DO NOTHING;
+        """;
+
+    private const string SelectSql = "SELECT secret FROM gameplay_secret WHERE id = 1;";
+
     private readonly SqlDatabase _database;
 
     /// <summary>Initializes a new instance of the <see cref="SqlGameplaySecretStore"/> class.</summary>
@@ -34,12 +42,12 @@ public sealed class SqlGameplaySecretStore : IGameplaySecretStore
         await SqlStatements.ExecuteAsync(
             conn,
             tx,
-            PersistenceStoreSql.GameplaySecretInsertIfAbsentSql,
+            InsertIfAbsentSql,
             ct,
             ("@secret", candidate.ToArray()),
             ("@created", _database.TimeValue(DateTimeOffset.UtcNow))).ConfigureAwait(false);
 
-        DbCommand select = SqlStatements.Command(conn, tx, PersistenceStoreSql.GameplaySecretSelectSql);
+        DbCommand select = SqlStatements.Command(conn, tx, SelectSql);
         await using ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false);
         byte[] secret = await select.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[]
             ?? throw new InvalidOperationException("gameplay_secret has no row after insert.");

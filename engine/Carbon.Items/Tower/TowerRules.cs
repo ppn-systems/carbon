@@ -16,6 +16,9 @@ public static class TowerRules
     /// <summary>Number of milestones.</summary>
     public const int MilestoneCount = FloorCount / MilestoneFloors;
 
+    /// <summary>How long a climber stays on the top floor after it is cleared, before the run ends.</summary>
+    public const int FarewellSeconds = 4;
+
     /// <summary>Gets whether <paramref name="floor"/> has a boss.</summary>
     public static bool IsBossFloor(int floor) => floor % MilestoneFloors == 0;
 

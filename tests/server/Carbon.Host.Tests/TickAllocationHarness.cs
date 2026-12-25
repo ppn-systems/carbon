@@ -42,7 +42,7 @@ internal sealed class TickAllocationHarness : IDisposable
     private readonly ulong[] _connections;
     private uint _clientTick;
 
-    private TickAllocationHarness(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, TimeProvider time, SqliteCharacterStore characters, ulong[] connections)
+    private TickAllocationHarness(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, TimeProvider time, SqlCharacterStore characters, ulong[] connections)
     {
         this.Time = time;
         _dbPath = dbPath;
@@ -58,7 +58,7 @@ internal sealed class TickAllocationHarness : IDisposable
     public TimeProvider Time { get; }
 
     /// <summary>Gets the character store the world saves to.</summary>
-    public SqliteCharacterStore Characters { get; }
+    public SqlCharacterStore Characters { get; }
 
     /// <summary>Gets the connection ids of the entered characters, in entry order.</summary>
     public IReadOnlyList<ulong> Connections => _connections;
@@ -82,8 +82,8 @@ internal sealed class TickAllocationHarness : IDisposable
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
         new SqliteSchema(factory).EnsureAsync().GetAwaiter().GetResult();
-        SqliteCharacterStore characters = new(factory);
-        SqliteAccountStore accounts = new(factory);
+        SqlCharacterStore characters = new(new SqliteDatabase(factory));
+        SqlAccountStore accounts = new(new SqliteDatabase(factory));
         AuthoritativeWorld? built = null;
         TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
         AuthoritativeWorld world = TestWorld.Create(sink ?? new NullOutboundSink(), d => d with
