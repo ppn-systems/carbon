@@ -119,7 +119,7 @@ internal sealed class TradeInteraction(
     private void AskForRestock(ITraderSession trading, TraderView active)
     {
         ulong trader = active.TraderNetworkId;
-        if (!TradeModalWidget.BuysFromPlayers(active) || active.SecondsUntilRestock(_time.GetUtcNow()) != 0 ||
+        if (!TradeWindowRules.BuysFromPlayers(active) || active.SecondsUntilRestock(_time.GetUtcNow()) != 0 ||
             !this.IsNear(trader, StationReach.NpcPx))
         {
             return;
@@ -160,19 +160,13 @@ internal sealed class TradeInteraction(
         UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         mouse = ui.ToCanvas(mouse);
+        // The bars of the two lists keep the pointer while it pages or drags them.
+        if (_hud.TradeWindow.HandleScrollBars(mouse, input.LeftClickPressed, input.LeftMouseDown, ui.CanvasWidth, ui.CanvasHeight))
+        {
+            return;
+        }
+
         TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, ui.CanvasWidth, ui.CanvasHeight, _hud.State.TradeStockScrollOffset);
-        if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollUp)
-        {
-            _hud.TradeWindow.ScrollTradeStock(-1, trader.ItemIds.Length);
-            return;
-        }
-
-        if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollDown)
-        {
-            _hud.TradeWindow.ScrollTradeStock(1, trader.ItemIds.Length);
-            return;
-        }
-
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.Repair)
         {
             if (trader.Kind == Contracts.Items.TraderKind.ScrollMerchant)

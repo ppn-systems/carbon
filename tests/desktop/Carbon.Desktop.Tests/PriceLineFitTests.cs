@@ -228,9 +228,9 @@ public sealed class PriceLineFitTests
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);
         yield return (GameText.Format("lucky_wheel.spin_multi", new TextArg("count", 10), new TextArg("cost", 999)), spin, Body);
 
-        TradeModalLayout trade = TradeModalLayout.BuildLayout(1280, 720, 0, 0);
-        float total = TradeModalLayout.ClearRect(trade.CartCard).X - trade.CartCard.X - 16f;
-        yield return (Format("trade_basket.total", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), total, Body);
+        TradeModalLayout trade = TradeModalLayout.For(1280, 720, 0, 0);
+        float total = trade.BuyTotal.Width - 16f; // the coin takes the rest
+        yield return (MaxGold.ToString("N0", CultureInfo.InvariantCulture), total, Body);
 
         SocialGuildBrowserTab.ComputeCreateRects(new RectangleF(0f, 0f, SocialContentWidth(), 400f), 1f, out _, out _, out _, out _, out RectangleF submit);
         yield return (Format("social.guild.create_cost", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), submit.Width - UiMetrics.Space2, Body);

@@ -73,7 +73,7 @@ public sealed class ItemCardTests
         {
             world[2] = new ItemSlot(Sword, 1, Durability: 40f);
             TraderView trader = new(1UL, TraderKind.General, 1L, default, [3], [100], [1], [1], [], [], false);
-            TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 1, 0);
+            TradeModalLayout layout = TradeModalLayout.For(1280, 720, 1, 0);
 
             TradeModalWidget.TryGetHovered(Center(layout.StockRow(0)), trader, world, 1280, 720, 0, out ItemSlot stock, out _, out _).Should().BeTrue();
             TradeModalWidget.TryGetHovered(Center(layout.BagCell(2)), trader, world, 1280, 720, 0, out ItemSlot carried, out _, out int carriedSlot).Should().BeTrue();
@@ -179,7 +179,7 @@ public sealed class ItemCardTests
             case Window.Trader:
                 TraderView trader = new(1UL, TraderKind.General, 1L, default, [], [], [], [], [], [], false);
                 found = TradeModalWidget.TryGetHovered(
-                    Center(TradeModalLayout.BuildLayout(1280, 720, 0, 0).BagCell(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
+                    Center(TradeModalLayout.For(1280, 720, 0, 0).BagCell(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
                 break;
             case Window.Chest:
                 ChestView chest = new(0, 0, ChestLayout.SingleChestSlots, new ItemSlot[ChestLayout.SingleChestSlots]);
@@ -222,7 +222,7 @@ public sealed class ItemCardTests
             case Window.Trader:
                 TraderView trader = new(1UL, TraderKind.General, 1L, default, [(ushort)hovered.ItemId], [100], [1], [1], [], [], false);
                 found = TradeModalWidget.TryGetHovered(
-                    Center(TradeModalLayout.BuildLayout(1280, 720, 1, 0).StockRow(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
+                    Center(TradeModalLayout.For(1280, 720, 1, 0).StockRow(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
                 break;
             case Window.Chest:
                 ItemSlot[] chestSlots = new ItemSlot[ChestLayout.SingleChestSlots];

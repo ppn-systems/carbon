@@ -189,9 +189,12 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void TradeWindow_DrawsStringsWithAWidthAndPaletteColoursOnly()
     {
-        string source = File.ReadAllText(Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade", "TradeModalWidget.cs"));
+        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade");
 
-        source.Should().NotContain("DrawOutlinedString(").And.NotContain("new ColorRgba(").And.NotContain("ColorRgba s_");
+        foreach (string file in Directory.GetFiles(folder, "*.cs"))
+        {
+            File.ReadAllText(file).Should().NotContain("DrawOutlinedString(").And.NotContain("new ColorRgba(").And.NotContain("ColorRgba s_", Path.GetFileName(file));
+        }
     }
 
     private static Vector2 Center(RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));

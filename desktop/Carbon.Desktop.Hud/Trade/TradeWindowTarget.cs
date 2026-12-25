@@ -17,7 +17,7 @@ public enum TradeWindowTarget : byte
     /// <summary>The "To sell" card (a drop target for dragged bag items).</summary>
     SellArea,
 
-    /// <summary>The cart card.</summary>
+    /// <summary>The goods card.</summary>
     BuyArea,
 
     /// <summary>The − of a basket line (<see cref="TradeWindowHit.Index"/> = line).</summary>
@@ -26,10 +26,10 @@ public enum TradeWindowTarget : byte
     /// <summary>The + of a basket line.</summary>
     SellPlus,
 
-    /// <summary>The − of a cart line.</summary>
+    /// <summary>The − of a goods row (<see cref="TradeWindowHit.Index"/> = stock slot).</summary>
     BuyMinus,
 
-    /// <summary>The + of a cart line.</summary>
+    /// <summary>The + of a goods row.</summary>
     BuyPlus,
 
     /// <summary>The Sell button.</summary>
@@ -49,24 +49,6 @@ public enum TradeWindowTarget : byte
 
     /// <summary>The blacksmith's Enhance button (hands off to the forge window, ADR-024).</summary>
     Enhance,
-
-    /// <summary>The trader stock list scroll-up button.</summary>
-    StockScrollUp,
-
-    /// <summary>The trader stock list scroll-down button.</summary>
-    StockScrollDown,
-
-    /// <summary>Shows the basket lines above.</summary>
-    SellScrollUp,
-
-    /// <summary>Shows the basket lines below.</summary>
-    SellScrollDown,
-
-    /// <summary>Shows the cart lines above.</summary>
-    BuyScrollUp,
-
-    /// <summary>Shows the cart lines below.</summary>
-    BuyScrollDown,
 
     /// <summary>Stages every raw material outside the hotbar.</summary>
     SellMaterials,

@@ -214,7 +214,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private void TabToBagCell(int bagSlot)
     {
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 0, 0);
+        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 0, 0);
         RectangleF cell = layout.BagCell(bagSlot);
         Vector2 centre = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
         for (int i = 0; i < MaxControls; i++)
