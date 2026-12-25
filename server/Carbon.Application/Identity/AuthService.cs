@@ -446,10 +446,10 @@ public sealed class AuthService : IAuthService, IDisposable
         _ = Keccak256.TryHashData(buffer[..written], destination);
     }
 
-    /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     /// <summary>The longest name an account may have.</summary>
     internal const int MaxUsernameLength = 24;
 
+    /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     internal static bool IsValidIdentifier(string? value, int minLen, int maxLen)
     {
         if (string.IsNullOrWhiteSpace(value))

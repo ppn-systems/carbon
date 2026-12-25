@@ -40,9 +40,6 @@ public sealed class CommandCaller
     /// <summary>Gets whether the command was entered via the dedicated server console (<c>stdin</c>).</summary>
     public bool IsConsole { get; }
 
-    /// <summary>Gets the effective priority rank (<see cref="int.MaxValue"/> for dedicated console).</summary>
-    public int EffectivePriority => this.IsConsole ? int.MaxValue : this.Role.Priority;
-
     /// <summary>Creates a console caller holding unconditional Owner authority.</summary>
     public static CommandCaller CreateConsole(CompiledRole ownerRole) =>
         new(0UL, Guid.Empty, "CONSOLE", ownerRole, isConsole: true);

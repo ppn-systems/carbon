@@ -92,9 +92,15 @@ public sealed class CommandOrdersTests
     {
         TimerClock clock = new();
         ICommandOutboundSink sink = Substitute.For<ICommandOutboundSink>();
-        TaskCompletionSource saving = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        OrderDesk desk = new(time: clock, sink: sink, backup: saving.Task);
-        desk.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(saving.Task);
+        TaskCompletionSource written = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        OrderDesk desk = new(time: clock, sink: sink, backup: written.Task);
+        // A store that works synchronously, as Microsoft.Data.Sqlite does: the flush of /save blocks and comes back finished.
+        using ManualResetEventSlim flushed = new();
+        desk.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(call =>
+        {
+            flushed.Wait(s_patience);
+            return Task.CompletedTask;
+        });
         CommandCaller owner = await desk.JoinAsync(1UL, "Op", "owner").ConfigureAwait(true);
         sink.ClearReceivedCalls();
 
@@ -112,7 +118,8 @@ public sealed class CommandOrdersTests
         sink.Received(1).SendCommandFeedback(
             1UL, CommandFeedbackCode.CommandStarted, false, Arg.Is<string[]>(a => a.Single() == name), 100UL);
         order.IsCompleted.Should().BeFalse();
-        saving.SetResult();
+        written.SetResult();
+        flushed.Set();
         (await order.WaitAsync(s_patience).ConfigureAwait(true)).IsError.Should().BeFalse();
     }
 

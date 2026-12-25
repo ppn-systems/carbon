@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
@@ -80,6 +81,20 @@ public sealed class OwnerAccountProvisionerTests : IDisposable
 
         Directory.GetFiles(_directory).Should().BeEmpty();
         (await _accounts.FindByUsernameAsync("../BOSS").ConfigureAwait(true)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Boss", false)]
+    [InlineData("abcdefghij0123456789", false)]
+    [InlineData("abcdefghij0123456789x", true)]
+    [InlineData("the_boss", true)]
+    public async Task NameTheDesktopClientCannotHold_GetsItsAccountAndAWarning(string name, bool warned)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        await this.ProvisionAsync(name).ConfigureAwait(true);
+
+        (await _accounts.FindByUsernameAsync(name.ToUpperInvariant()).ConfigureAwait(true)).Should().NotBeNull();
+        _log.Lines.Any(line => line.Contains("the desktop client cannot sign in", StringComparison.Ordinal)).Should().Be(warned);
     }
 
     private sealed class LineLogger : ILogger

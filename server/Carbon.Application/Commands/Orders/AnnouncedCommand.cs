@@ -22,7 +22,8 @@ internal sealed class AnnouncedCommand(
 
     public async Task<CommandOutcome> ExecuteAsync(CommandInvocation invocation, CancellationToken ct)
     {
-        Task<CommandOutcome> running = command.ExecuteAsync(invocation, ct);
+        // Started on the pool: a store that works synchronously would otherwise be done before anybody waits for it.
+        Task<CommandOutcome> running = Task.Run(() => command.ExecuteAsync(invocation, ct), CancellationToken.None);
         if (!running.IsCompleted && !invocation.Caller.IsConsole)
         {
             using CancellationTokenSource answered = CancellationTokenSource.CreateLinkedTokenSource(ct);

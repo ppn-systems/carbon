@@ -36,13 +36,13 @@ public sealed class ModerationCommands
     private readonly KickedAccounts? _kicked;
 
     /// <summary>Initializes a new instance of the <see cref="ModerationCommands"/> class.</summary>
-    public ModerationCommands(
+    internal ModerationCommands(
         IOnlinePlayerRoster roster,
         IChatModerationService chatModeration,
         IWorldAdminService world,
         IConnectionRoleTracker roleTracker,
         IAccountStore accounts,
-        IRememberTokenStore rememberTokens,
+        AccountBan ban,
         IConnectionDisconnectPort? disconnectPort,
         CommandAuditLogger audit,
         KickedAccounts? kicked = null)
@@ -52,8 +52,7 @@ public sealed class ModerationCommands
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
-        ArgumentNullException.ThrowIfNull(rememberTokens);
-        _ban = new AccountBan(accounts, rememberTokens, world, disconnectPort);
+        _ban = ban ?? throw new ArgumentNullException(nameof(ban));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
         _disconnectPort = disconnectPort;
         _kicked = kicked;
@@ -217,7 +216,7 @@ public sealed class ModerationCommands
             ct).ConfigureAwait(false);
 
         // Without the flag nobody is banned, whatever else went through.
-        List<CommandOutcome> lines = [.. lost.Select(static step => CommandOutcome.Fail(CommandFeedbackCode.BanStepFailed, step))];
+        List<CommandOutcome> lines = [.. lost.Select(step => CommandOutcome.Fail(CommandFeedbackCode.BanStepFailed, account.Username, step))];
         CommandOutcome answer = CommandOutcome.Ok(CommandFeedbackCode.PlayerBanned, account.Username, reason);
         if (lost.Contains(CommandFeedbackTokens.BanFlag))
         {

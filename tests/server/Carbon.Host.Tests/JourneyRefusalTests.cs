@@ -1,12 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Contracts.Identity;
+using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -33,5 +39,23 @@ public sealed class JourneyRefusalTests
 
         outcome.Code.Should().Be(CommandFeedbackCode.JourneyRefused);
         outcome.Args.Should().Equal("Mover", reason);
+    }
+
+    [Theory]
+    [InlineData("tower", JourneyRefusal.Tower)]
+    [InlineData("rift", JourneyRefusal.Rift)]
+    [InlineData("warfield", JourneyRefusal.War)]
+    public async Task AdminJourney_IntoAWorldNoOrderLeadsTo_IsRefusedWithItsReason(string worldId, JourneyRefusal refusal)
+    {
+        WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()));
+        CharacterRecord traveler = new(
+            Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, new CharacterLook(1, 0, []), 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch,
+            WorldId: "skyhaven");
+        directory.TryEnterWorld(42UL, traveler).Status.Should().Be(OpStatus.Ok);
+
+        WorldTransferOutcome outcome = await directory.SubmitAdminWorldTransferAsync(42UL, worldId).ConfigureAwait(true);
+
+        outcome.Status.Should().Be(OpStatus.Invalid);
+        outcome.Refusal.Should().Be(refusal);
     }
 }

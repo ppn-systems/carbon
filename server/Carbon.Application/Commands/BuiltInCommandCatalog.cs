@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.Commands.BuiltIn;
+using Carbon.Application.Commands.Moderation;
 using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.Orders;
 
@@ -30,7 +31,7 @@ public static class BuiltInCommandCatalog
         CommandBinder binder = new(deps.Roster);
         CommandAuditLogger auditLogger = new(deps.Logger);
         commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World, deps.World.TickRate).CreateCommands(binder));
-        commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectPort, auditLogger, deps.Kicked).CreateCommands(binder));
+        commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, new AccountBan(deps.Accounts, deps.RememberTokens, deps.World, deps.DisconnectPort), deps.DisconnectPort, auditLogger, deps.Kicked).CreateCommands(binder));
         commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands(binder));
         commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync, deps.StopCountdown).CreateCommands(binder));
         commands.AddRange(new OperatorCommands(deps.ServerStatus, deps.ServerBackup).CreateCommands(binder));

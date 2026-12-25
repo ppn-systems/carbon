@@ -29,4 +29,19 @@ public static class OwnerAccountList
     /// <summary>Gets whether a player could register <paramref name="name"/>.</summary>
     public static bool IsRegistrable(string name) =>
         AuthService.IsValidIdentifier(name, CharacterNameRules.MinLength, AuthService.MaxUsernameLength);
+
+    /// <summary>Gets whether the desktop client's name field, which takes a character name, can hold <paramref name="name"/>.</summary>
+    public static bool DesktopCanSignIn(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        foreach (char typed in name)
+        {
+            if (!CharacterNameRules.IsAllowedChar(CharacterNameRules.NormalizeInputChar(typed)))
+            {
+                return false;
+            }
+        }
+
+        return name.Length is >= CharacterNameRules.MinLength and <= CharacterNameRules.MaxLength;
+    }
 }

@@ -73,7 +73,7 @@ public enum CommandFeedbackCode : byte
     /// <summary>The command could not be carried out; the server's log has the reason (ADR-137). Args: <c>[command]</c>.</summary>
     Failed = 20,
 
-    /// <summary>A step of <c>/ban</c> failed, the others ran (ADR-137). Args: <c>[stepToken]</c>.</summary>
+    /// <summary>A step of <c>/ban</c> failed, the others ran (ADR-137). Args: <c>[account, stepToken]</c>.</summary>
     BanStepFailed = 21,
 
     /// <summary>

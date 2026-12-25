@@ -48,7 +48,7 @@ internal static class CommandFeedbackFormatter
             CommandFeedbackCode.ConsoleRequiresPlayer => GameText.Format("cmd.error.console_requires_player", new TextArg("usage", a0)),
 
             CommandFeedbackCode.Failed => GameText.Format("cmd.error.failed", new TextArg("cmd", a0)),
-            CommandFeedbackCode.BanStepFailed => GameText.Format("cmd.error.ban_step_failed", new TextArg("step", LocalizeBanStep(a0))),
+            CommandFeedbackCode.BanStepFailed => GameText.Format("cmd.error.ban_step_failed", new TextArg("account", a0), new TextArg("step", LocalizeBanStep(a1))),
             CommandFeedbackCode.AccountAmbiguous => GameText.Format("cmd.error.account_ambiguous", new TextArg("name", a0), new TextArg("account", a1)),
             CommandFeedbackCode.JourneyRefused => GameText.Format("cmd.error.journey_refused", new TextArg("player", a0), new TextArg("reason", LocalizeJourney(a1))),
             CommandFeedbackCode.CommandStarted => GameText.Format("cmd.started", new TextArg("cmd", a0)),

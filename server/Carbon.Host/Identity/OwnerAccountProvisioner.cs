@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Permissions;
+using Carbon.Contracts.Identity;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Identity;
@@ -48,6 +49,15 @@ internal sealed class OwnerAccountProvisioner(
         {
             logger.LogWarning("Owner account {Account} is skipped: no player could register this name.", name);
             return;
+        }
+
+        if (!OwnerAccountList.DesktopCanSignIn(name))
+        {
+            logger.LogWarning(
+                "Owner account {Account}: the desktop client cannot sign in with this name; it takes {Min} to {Max} letters and digits.",
+                name,
+                CharacterNameRules.MinLength,
+                CharacterNameRules.MaxLength);
         }
 
         string normalized = name.ToUpperInvariant();

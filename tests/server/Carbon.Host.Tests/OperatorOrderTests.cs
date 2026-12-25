@@ -62,7 +62,7 @@ public sealed class OperatorOrderTests
         desk.Disconnect.Received(1).DisconnectAccount(target.AccountId, 0UL, "grief");
         outcome.Code.Should().Be(CommandFeedbackCode.PlayerBanned);
         outcome.AdditionalLines.Should().ContainSingle()
-            .Which.Should().BeEquivalentTo(CommandOutcome.Fail(CommandFeedbackCode.BanStepFailed, CommandFeedbackTokens.BanSignIns));
+            .Which.Should().BeEquivalentTo(CommandOutcome.Fail(CommandFeedbackCode.BanStepFailed, "Mallory", CommandFeedbackTokens.BanSignIns));
     }
 
     [Fact]
@@ -80,6 +80,6 @@ public sealed class OperatorOrderTests
         desk.Disconnect.Received(1).DisconnectAccount(mallory.Id, 0UL, string.Empty);
         await tokens.Received(1).RevokeAccountAsync(mallory.Id, Arg.Any<CancellationToken>()).ConfigureAwait(true);
         outcome.Code.Should().Be(CommandFeedbackCode.BanStepFailed);
-        outcome.Args.Should().Equal(CommandFeedbackTokens.BanFlag);
+        outcome.Args.Should().Equal("Mallory", CommandFeedbackTokens.BanFlag);
     }
 }
