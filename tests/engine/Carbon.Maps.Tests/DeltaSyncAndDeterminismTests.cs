@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -46,7 +45,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         MapTile edited = server.GetTileAtWorld(sx + 3, sy) with { Variant = 2, HeightLevel = 1 };
         server.SetTileAtWorld(sx + 3, sy, edited);
         (int px, int py) = FindDestructibleProp(server);
-        Assert.True(server.TryDamagePropAt(px, py, 9999f, out _));
+        Assert.True(server.TryDamagePropAt(px, py, 9999f, byte.MaxValue, respawnAtTick: 0UL, out _));
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(42UL));
         foreach (ChunkDelta delta in server.Deltas)
@@ -87,13 +86,9 @@ public sealed partial class DeltaSyncAndDeterminismTests
         ChunkWorld2D server = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
         (int sx, int sy) = server.SpawnTile;
 
-        Assert.Equal(
-            PlacementValidationOutcome.Success,
-            server.Buildings.TryPlaceStructure(sx, sy, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _));
-        Assert.Equal(
-            PlacementValidationOutcome.Success,
-            server.Buildings.TryPlaceStructure(sx + 1, sy, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _));
-        Assert.True(server.Buildings.ToggleDoor(sx + 1, sy, out _));
+        server.Buildings.ForcePlaceStructure(sx, sy, StructureKind.StoneWall);
+        server.Buildings.ForcePlaceStructure(sx + 1, sy, StructureKind.WoodDoor);
+        Assert.True(server.Buildings.SetDoorState(sx + 1, sy, DoorState.Open, out _));
         Assert.True(server.Buildings.ApplyDamage(sx, sy, 50f, out StructureTile damagedWall));
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
@@ -132,7 +127,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         ChunkDelta source = new(3, -2);
         MapTile tile = new(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 4, HeightLevel: 2);
         source.SetTile(5, 6, in tile);
-        source.SetPropState(7, 8, new PropDestructibility(true, 100f, 35f, 1, false));
+        source.SetPropState(7, 8, new PropDestructibility(true, 100f, 35f, 1, false), respawnAtTick: 0UL, growth: default);
         StructureTile door = StructureTile.CreateDoor(StructureKind.WoodDoor, StructureMaterial.Wood)
             .ApplyDamage(25f)
             .WithDoorState(DoorState.Open)

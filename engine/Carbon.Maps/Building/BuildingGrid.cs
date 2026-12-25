@@ -5,8 +5,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Physics.Separation;
@@ -491,66 +489,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public bool SupportsRoofAt(int worldTileX, int worldTileY) =>
         _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.SupportsRoof;
 
-    /// <inheritdoc/>
-    public PlacementValidationOutcome TryPlaceStructure(
-        int worldTileX,
-        int worldTileY,
-        StructureKind structureType,
-        BiomeKind biome,
-        bool hasNaturalSolidProp,
-        out StructureTile placedStructure)
-    {
-        // A kind the catalog does not know has no tile to place.
-        if (!_catalog.TryGet(structureType, out StructureDefinition definition))
-        {
-            placedStructure = StructureTile.Empty;
-            return PlacementValidationOutcome.InsufficientAffordance;
-        }
-
-        PlacementValidationOutcome result = BuildingFoundation.ValidatePlacement(
-            BuildingFoundation.GetAffordance(biome), definition.Affordance, hasNaturalSolidProp, _structures.ContainsKey((worldTileX, worldTileY)));
-        if (result != PlacementValidationOutcome.Success)
-        {
-            placedStructure = StructureTile.Empty;
-            return result;
-        }
-
-        StructureTile blueprint = definition.CreateTile();
-
-        if (WallAutotiler.CanConnectToWall(blueprint.Category))
-        {
-            WallConnectivityMask mask = WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate);
-            blueprint = blueprint.WithConnectivity(mask);
-        }
-
-        if (_structures.TryAdd((worldTileX, worldTileY), blueprint))
-        {
-            _ = Interlocked.Increment(ref _structureCount);
-        }
-        else
-        {
-            _structures[(worldTileX, worldTileY)] = blueprint;
-        }
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (blueprint.SupportsRoof || blueprint.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
-        placedStructure = blueprint;
-        _roofCache.Clear();
-        this.TouchLayout(worldTileX, worldTileY);
-        _ = Interlocked.Increment(ref _revision);
-
-        // Automatically update the 4 cardinal neighbors so they snap to the new structure
-        this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, blueprint);
-
-        return PlacementValidationOutcome.Success;
-    }
-
     /// <summary>
     /// Puts the catalog's full-health structure of a kind on the tile, without foundation validation. A kind the catalog
     /// does not know is ignored.
@@ -700,25 +638,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return true;
     }
 
-    /// <inheritdoc/>
-    public bool ToggleDoor(int worldTileX, int worldTileY, out StructureTile updatedStructure)
-    {
-        if (!_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current) || current.Category != StructureCategory.Door)
-        {
-            updatedStructure = StructureTile.Empty;
-            return false;
-        }
-
-        DoorState nextState = current.DoorState == DoorState.Closed ? DoorState.Open : DoorState.Closed;
-        updatedStructure = current.WithDoorState(nextState);
-        _structures[(worldTileX, worldTileY)] = updatedStructure;
-        _ = Interlocked.Increment(ref _revision);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
-        return true;
-    }
-
     /// <summary>
-    /// Explicitly sets a door's operational state (used by server auto-door open/close without toggling HoldOpen).
+    /// Explicitly sets a door's operational state (used by server auto-door open/close).
     /// </summary>
     public bool SetDoorState(int worldTileX, int worldTileY, DoorState nextState, out StructureTile updatedStructure)
     {

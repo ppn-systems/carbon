@@ -3,7 +3,6 @@
 using System;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -67,7 +66,7 @@ public sealed class PlantingTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, BiomeKind biome) = FindOpenGround(world);
-        Assert.Equal(PlacementValidationOutcome.Success, world.Buildings.TryPlaceStructure(x, y, StructureKind.WoodFloor, biome, false, out _));
+        world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodFloor);
         (int bx, int by) = FindTile(world, (_, prop) => prop is { Type: MapPropKind.Boulder });
 
         Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));

@@ -211,31 +211,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     }
 
     /// <summary>
-    /// Applies damage to the natural prop anchored on a world tile (chopping, mining) and records it in the
-    /// chunk delta so the result survives chunk eviction.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <param name="damage">Damage amount.</param>
-    /// <param name="updated">The prop after damage.</param>
-    /// <returns><c>true</c> when a prop exists on the tile.</returns>
-    internal bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, out MapProp updated) =>
-        this.TryDamagePropAt(worldTileX, worldTileY, damage, byte.MaxValue, out updated);
-
-    /// <summary>
-    /// Applies damage to the natural prop anchored on a world tile when <paramref name="toolHarvestTier"/> meets or
-    /// exceeds the prop's required harvest tier, recording edits into the chunk delta.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <param name="damage">Damage amount.</param>
-    /// <param name="toolHarvestTier">Harvest tier of the striking tool.</param>
-    /// <param name="updated">The prop after damage, or the unchanged prop if harvest tier is insufficient.</param>
-    /// <returns><c>true</c> when a prop exists and damage was applied; otherwise <c>false</c>.</returns>
-    public bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, byte toolHarvestTier, out MapProp updated) =>
-        this.TryDamagePropAt(worldTileX, worldTileY, damage, toolHarvestTier, respawnAtTick: 0, out updated);
-
-    /// <summary>
     /// Applies damage to the natural prop anchored on a world tile when <paramref name="toolHarvestTier"/> meets or
     /// exceeds the prop's required harvest tier, optionally scheduling a respawn tick when destroyed.
     /// </summary>
@@ -272,26 +247,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _props.TryPeekPropAt(worldTileX, worldTileY, out prop);
 
     /// <summary>
-    /// Synchronizes an authoritative prop durability and destruction state at a world tile on the client,
-    /// returning both previous and updated prop snapshots for fracture VFX and loot/combat feedback.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <param name="currentDurability">Authoritative remaining durability.</param>
-    /// <param name="isDestroyed">Whether the prop is destroyed.</param>
-    /// <param name="previous">Prop snapshot prior to applying this state update.</param>
-    /// <param name="updated">Updated prop snapshot.</param>
-    /// <returns><see langword="true"/> if a matching prop exists on the tile; otherwise <see langword="false"/>.</returns>
-    internal bool TrySetPropStateAt(
-        int worldTileX,
-        int worldTileY,
-        float currentDurability,
-        bool isDestroyed,
-        out MapProp previous,
-        out MapProp updated) =>
-        this.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, TreeGrowthStage.Mature, out previous, out updated);
-
-    /// <summary>
     /// Synchronizes an authoritative prop state at a world tile on the client, including its tree growth stage (ADR-040).
     /// A stage change resets the durability scale to the new stage's durability.
     /// </summary>
@@ -314,15 +269,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _props.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, stage, out previous, out updated);
 
     /// <summary>
-    /// Restores any destroyed props whose scheduled respawn tick has been reached, and grows due trees to their next stage
-    /// at once (no growth rules: a growing tree comes back mature).
-    /// </summary>
-    /// <param name="currentTick">Current simulation tick.</param>
-    /// <returns>The total number of props respawned or grown.</returns>
-    public int ProcessPropRespawns(ulong currentTick) =>
-        this.ProcessPropRespawns(currentTick, rules: null, tickRate: 1, isTileBlocked: null, isTileWatched: null, respawnedProps: null);
-
-    /// <summary>
     /// Restores destroyed props whose respawn tick has been reached and grows due trees one stage (ADR-040 D1: stump,
     /// sapling, young, mature), optionally collecting each changed prop for replication. A prop never comes back or grows
     /// inside a structure, on a construction site, or on a tile <paramref name="isTileBlocked"/> reports (e.g. a player
@@ -332,7 +278,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// delta when it next loads.
     /// </summary>
     /// <param name="currentTick">Current simulation tick.</param>
-    /// <param name="rules">Regrowth rules (stage durations and durabilities, retry delay); <see langword="null"/>: due trees come back mature and blocked props retry next tick.</param>
+    /// <param name="rules">Regrowth rules: stage durations and durabilities, retry delay.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="isTileBlocked">Optional check of a world tile (X, Y) the caller knows is occupied.</param>
     /// <param name="isTileWatched">Optional check of whether a player is close enough to a world tile to see a tree grow.</param>
@@ -340,7 +286,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <returns>The total number of props respawned or grown.</returns>
     public int ProcessPropRespawns(
         ulong currentTick,
-        PropRegrowthRules? rules,
+        PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
         Func<int, int, bool>? isTileWatched,
