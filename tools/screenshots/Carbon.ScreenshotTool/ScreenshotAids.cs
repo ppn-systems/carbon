@@ -483,7 +483,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (hud is not null && string.Equals(options.UiPreview, "death", StringComparison.Ordinal))
         {
             // ADR-031 death screen review: a sample slime kill (visual only, nothing is sent).
-            hud.State.DeathPreview = new DeathView(DeathCause.Monster, 0, "monster.wild_slime.name");
+            hud.State.DeathPreview = new DeathView(DeathCause.Monster, 0, "monster.wild_slime.name", ReviveDiamonds: 1);
             return null;
         }
 

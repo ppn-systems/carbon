@@ -226,11 +226,13 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
-    public void Death_WhileTheChatLineIsOpen_ClosesItAndEnterRespawnsAtOnce()
+    public void Death_WhileTheChatLineIsOpen_ClosesItAndTheNextEnterRespawns()
     {
         this.Hud.Chat.BeginTypingOnTab();
         _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
+        this.Press(Key.Enter);
+        this.Watch(0.6);
         this.Press(Key.Enter);
 
         this.Hud.Chat.IsTyping.Should().BeFalse();
