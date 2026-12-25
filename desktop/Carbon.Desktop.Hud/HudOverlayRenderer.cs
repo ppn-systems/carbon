@@ -381,6 +381,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="page">Settings page to show.</param>
     public void OpenSettings(SettingsPage page = SettingsPage.Menu)
     {
+        _state.IsVisible = true; // a menu that is not drawn would still block the keys
         _state.OpenSettings();
         _settingsModal.SelectTab(page);
     }
@@ -508,6 +509,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         if (world.IsReady)
         {
             _state.Marks.Bind(this.Settings, world.ActiveCharacterId);
+        }
+
+        // A lost link must be seen, so a HUD hidden with F1 comes back with its banner.
+        if ((_state.LinkPreview ?? world.LinkState) != SessionLinkState.Online)
+        {
+            _state.IsVisible = true;
         }
 
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
