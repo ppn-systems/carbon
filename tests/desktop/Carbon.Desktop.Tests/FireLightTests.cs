@@ -34,22 +34,57 @@ public sealed class FireLightTests
     private static readonly Vector3 s_paving = new(0.55f, 0.57f, 0.60f);
 
     [Theory]
-    [InlineData(19.7f, MoonPhase.FullMoon)]
-    [InlineData(23f, MoonPhase.FullMoon)]
-    [InlineData(23f, MoonPhase.NewMoon)]
-    public void Composite_PavingBesideACampfire_IsWarmAtDuskAndNight(float hour, MoonPhase moon)
+    [InlineData(19.7f, MoonPhase.FullMoon, 25f)]
+    [InlineData(23f, MoonPhase.FullMoon, 32f)]
+    [InlineData(23f, MoonPhase.NewMoon, 32f)]
+    public void Composite_PavingBesideACampfire_IsWarmAtDuskAndNight(float hour, MoonPhase moon, float lowest)
     {
         Atmosphere atmosphere = At(hour, moon);
         StationLights.TryGet(StructureKind.Campfire, out StationLight fire).Should().BeTrue();
         float k = fire.Intensity * MathF.Pow(atmosphere.Gloom, 1.1f);
         Vector3 colour = new(fire.Color.R / 255f, fire.Color.G / 255f, fire.Color.B / 255f);
         Vector3 ambient = atmosphere.SceneAmbient;
-        Vector3 light = ambient + (colour * (2f * LightMapShare * k * WorldLightingPass.LampFalloff(20f / fire.Radius)));
         ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, 0f, atmosphere.EffectiveMoonIllumination, 0f);
 
-        Vector3 pixel = Composite(s_paving, light, ambient, in grade, stepBack: true);
+        foreach (float distance in new[] { 25f, 30f })
+        {
+            Vector3 light = ambient + (colour * (2f * LightMapShare * k * WorldLightingPass.LampFalloff(distance / fire.Radius)));
 
-        HueOf(pixel).Should().BeInRange(25f, 45f, $"the pixel is {pixel * 255f}");
+            Vector3 pixel = Composite(s_paving, light, ambient, in grade, stepBack: true);
+
+            HueOf(pixel).Should().BeInRange(lowest, 40f, $"{distance} units away the pixel is {pixel * 255f}");
+        }
+    }
+
+    [Theory]
+    [InlineData(11f, true)]
+    [InlineData(19.7f, false)]
+    [InlineData(23f, false)]
+    public void Composite_AFlame_KeepsItsColoursAtEveryHourAndInRain(float hour, bool rain)
+    {
+        Atmosphere atmosphere = new(hour, 1440f, forcedRain: rain);
+        atmosphere.Update(10f);
+        Vector3 ambient = atmosphere.SceneAmbient;
+        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, atmosphere.Rain, atmosphere.EffectiveMoonIllumination, 0f);
+
+        foreach (ColorRgba colour in PixelFlame.Colors)
+        {
+            Vector3 drawn = new Vector3(colour.R, colour.G, colour.B) / 255f;
+
+            Vector3 pixel = Composite(drawn, ambient, ambient, in grade, stepBack: true);
+
+            Vector3 off = Vector3.Abs(pixel - drawn) * 255f;
+            MathF.Max(off.X, MathF.Max(off.Y, off.Z)).Should().BeLessThanOrEqualTo(12f, $"of {colour.R},{colour.G},{colour.B}");
+        }
+    }
+
+    [Fact]
+    public void Composite_TheShaderPassesTheFlameColoursThroughAsTheCopyDoes()
+    {
+        string shader = WorldPostPipeline.FragmentSource;
+
+        shader.Should().Contain("vec3(194.0, 66.0, 13.0) / 255.0").And.Contain("vec3(254.0, 249.0, 194.0) / 255.0");
+        shader.Should().Contain("if (all(lessThan(abs(scene - kFlame[i]), vec3(0.5 / 255.0))))").And.NotContain("FLAME_COLORS");
     }
 
     [Theory]
@@ -147,7 +182,7 @@ public sealed class FireLightTests
         IReadOnlyList<VertexColor> later = capture.Draw(b => PixelFlame.Draw(b, FlameShape.Campfire, new Vector2(16f, 22f), 1.5f, PixelFlame.PictureAt(7.31f, 0.4f, still: true), false, false));
 
         later.Should().Equal(first);
-        first.Count.Should().BeLessThanOrEqualTo(19 * 4, "a campfire costs at most 19 quads");
+        first.Count.Should().BeLessThanOrEqualTo(24 * 4, "a campfire costs at most 24 quads");
     }
 
     [Fact]
@@ -321,6 +356,15 @@ public sealed class FireLightTests
     // The composite shader of WorldPostPipeline without its bloom, vignette and dither.
     private static Vector3 Composite(Vector3 scene, Vector3 light, Vector3 ambient, in ColorGrade grade, bool stepBack)
     {
+        foreach (ColorRgba flame in PixelFlame.Colors)
+        {
+            Vector3 off = Vector3.Abs(scene - (new Vector3(flame.R, flame.G, flame.B) / 255f));
+            if (MathF.Max(off.X, MathF.Max(off.Y, off.Z)) < 0.5f / 255f)
+            {
+                return scene;
+            }
+        }
+
         Vector3 luma = new(0.2126f, 0.7152f, 0.0722f);
         Vector3 c = scene * light;
         float lit = Math.Clamp((Vector3.Dot(light, luma) - Vector3.Dot(ambient, luma)) * 2.5f, 0f, 1f);

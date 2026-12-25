@@ -27,9 +27,10 @@ internal static class PixelFlame
     private const float EmberSeconds = 0.9f;
     private const float EmberRise = 20f;
 
+    // One step off the familiar ambers, so that no other art has them: the composite pass knows a flame by these colours.
     private static readonly ColorRgba[] s_layers =
     [
-        new(0xC2, 0x41, 0x0C), new(0xFF, 0x9A, 0x3C), new(0xFB, 0xBF, 0x24), new(0xFE, 0xF9, 0xC3),
+        new(0xC2, 0x42, 0x0D), new(0xFF, 0x9B, 0x3D), new(0xFB, 0xBE, 0x25), new(0xFE, 0xF9, 0xC2),
     ];
 
     private static readonly ColorRgba s_smoke = new(0x94, 0xA3, 0xB8, 60);
@@ -38,19 +39,22 @@ internal static class PixelFlame
     private static readonly FlameBlock[][] s_campfire =
     [
         [
-            new(1, 10, 6, 1, 0), new(0, 7, 8, 3, 0), new(1, 5, 6, 2, 0), new(2, 3, 3, 2, 0), new(3, 1, 1, 2, 0),
-            new(6, 2, 1, 2, 0), new(1, 8, 6, 2, 1), new(2, 6, 4, 2, 1), new(3, 4, 1, 2, 1), new(2, 8, 4, 3, 2),
-            new(3, 6, 2, 2, 2), new(3, 8, 2, 2, 3),
+            new(2, 15, 6, 1, 0), new(1, 14, 8, 1, 0), new(0, 10, 10, 4, 0), new(1, 8, 8, 2, 0), new(2, 6, 6, 2, 0),
+            new(3, 4, 4, 2, 0), new(4, 2, 2, 2, 0), new(4, 0, 1, 2, 0), new(7, 3, 1, 2, 0), new(2, 10, 6, 5, 1),
+            new(3, 8, 4, 2, 1), new(4, 5, 2, 3, 1), new(4, 3, 1, 2, 1), new(1, 11, 1, 3, 1), new(3, 11, 4, 4, 2),
+            new(4, 9, 2, 2, 2), new(4, 7, 1, 2, 2), new(4, 12, 2, 3, 3), new(3, 13, 1, 2, 3), new(6, 13, 1, 1, 3),
         ],
         [
-            new(1, 10, 6, 1, 0), new(0, 7, 8, 3, 0), new(1, 5, 6, 2, 0), new(3, 3, 3, 2, 0), new(4, 1, 1, 2, 0),
-            new(4, 0, 1, 1, 0), new(1, 3, 1, 2, 0), new(1, 8, 6, 2, 1), new(2, 6, 4, 2, 1), new(4, 4, 1, 2, 1),
-            new(2, 8, 4, 3, 2), new(3, 6, 2, 2, 2), new(3, 9, 2, 1, 3),
+            new(2, 15, 6, 1, 0), new(1, 14, 8, 1, 0), new(0, 10, 10, 4, 0), new(1, 8, 8, 2, 0), new(2, 6, 6, 2, 0),
+            new(3, 4, 4, 2, 0), new(5, 2, 2, 2, 0), new(6, 0, 1, 2, 0), new(2, 4, 1, 2, 0), new(2, 10, 6, 5, 1),
+            new(3, 8, 5, 2, 1), new(4, 6, 3, 2, 1), new(5, 3, 1, 3, 1), new(8, 11, 1, 3, 1), new(3, 11, 4, 4, 2),
+            new(4, 9, 3, 2, 2), new(5, 7, 1, 2, 2), new(4, 12, 2, 3, 3), new(6, 13, 1, 2, 3), new(3, 13, 1, 1, 3),
         ],
         [
-            new(1, 10, 6, 1, 0), new(0, 7, 8, 3, 0), new(1, 5, 6, 2, 0), new(2, 3, 3, 2, 0), new(2, 1, 1, 2, 0),
-            new(6, 4, 1, 1, 0), new(1, 8, 6, 2, 1), new(2, 5, 4, 3, 1), new(2, 3, 1, 2, 1), new(2, 8, 4, 3, 2),
-            new(3, 6, 1, 2, 2), new(3, 8, 2, 2, 3),
+            new(2, 15, 6, 1, 0), new(1, 14, 8, 1, 0), new(0, 10, 10, 4, 0), new(1, 8, 8, 2, 0), new(2, 6, 6, 2, 0),
+            new(3, 3, 4, 3, 0), new(3, 1, 2, 2, 0), new(3, 0, 1, 1, 0), new(7, 4, 1, 2, 0), new(2, 10, 6, 5, 1),
+            new(2, 8, 5, 2, 1), new(3, 5, 3, 3, 1), new(4, 3, 1, 2, 1), new(1, 11, 1, 3, 1), new(3, 11, 4, 4, 2),
+            new(3, 9, 3, 2, 2), new(4, 6, 1, 3, 2), new(4, 11, 2, 4, 3), new(3, 13, 1, 2, 3), new(6, 13, 1, 2, 3),
         ],
     ];
 
@@ -102,10 +106,13 @@ internal static class PixelFlame
         ],
     ];
 
+    /// <summary>Gets the four colours of every flame, outermost first. A pixel of one of them shows ungraded.</summary>
+    public static ReadOnlySpan<ColorRgba> Colors => s_layers;
+
     /// <summary>Gets the width and height of a fire in cells.</summary>
     public static (int Columns, int Rows) SizeOf(FlameShape shape) => shape switch
     {
-        FlameShape.Campfire => (8, 11),
+        FlameShape.Campfire => (10, 16),
         FlameShape.Torch => (5, 8),
         FlameShape.RiftTorch => (8, 12),
         FlameShape.Hearth or _ => (6, 4),

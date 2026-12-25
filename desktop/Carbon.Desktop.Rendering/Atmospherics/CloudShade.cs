@@ -8,15 +8,15 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// The shade of clouds that are never seen: flat patches on the ground with stepped ends, built from rows of eight cells,
+/// The shade of clouds that are never seen: flat patches on the ground with stepped ends, built from rows of four cells,
 /// drifting with the wind. Each patch is three overlapping lobes, so no two look alike. Allocation-free.
 /// </summary>
 internal static class CloudShade
 {
     /// <summary>The most rectangles of one frame.</summary>
-    public const int MaxRectangles = 240;
+    public const int MaxRectangles = 400;
 
-    private const int RowCells = 8;
+    private const int RowCells = 4;
     private const int Lobes = 3;
     private const float PatchWidth = 640f;
     private const float PatchHeight = 430f;
