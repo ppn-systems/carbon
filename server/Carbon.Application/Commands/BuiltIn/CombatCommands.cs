@@ -7,9 +7,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
+using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Commands.Parsing;
@@ -32,96 +34,120 @@ public sealed class CombatCommands
         _world = world ?? throw new ArgumentNullException(nameof(world));
     }
 
-    /// <summary>Creates the combat command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
+    private const string Monsters = "monsters";
+    private const string Clear = "clear";
+
+    /// <summary>Creates the combat commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("summon", [], "/summon <monster> [x y] [count]", CommandPermissions.Summon), this.ExecuteSummonAsync),
-        new DelegateSlashCommand(new CommandDescriptor("kill", [], "/kill [player|monsters]", CommandPermissions.Kill), this.ExecuteKillAsync),
-        new DelegateSlashCommand(new CommandDescriptor("heal", [], "/heal [player]", CommandPermissions.Heal), this.ExecuteHealAsync),
-        new DelegateSlashCommand(new CommandDescriptor("feed", [], "/feed [player]", CommandPermissions.Feed), this.ExecuteFeedAsync),
-        new DelegateSlashCommand(new CommandDescriptor("effect", [], "/effect [player] <clear|effect> [seconds] [level]", CommandPermissions.Effect), this.ExecuteEffectAsync),
-        new DelegateSlashCommand(new CommandDescriptor("god", [], "/god [player] [on|off]", CommandPermissions.God), this.ExecuteGodAsync),
-        new DelegateSlashCommand(new CommandDescriptor("gamemode", ["gm"], "/gamemode <survival|creative> [player]", CommandPermissions.GameMode), this.ExecuteGameModeAsync),
+        new BuiltInSlashCommand(binder, "summon", CommandPermissions.Summon, SummonGrammar(), this.ExecuteSummonAsync),
+        new BuiltInSlashCommand(binder, "kill", CommandPermissions.Kill, new CommandGrammar(
+            [CommandParameter.Self(CommandArgumentKind.Targets) with { Words = [Monsters] }]), this.ExecuteKillAsync),
+        new BuiltInSlashCommand(binder, "heal", CommandPermissions.Heal, new CommandGrammar([CommandParameter.Self()]), this.ExecuteHealAsync),
+        new BuiltInSlashCommand(binder, "feed", CommandPermissions.Feed, new CommandGrammar([CommandParameter.Self()]), this.ExecuteFeedAsync),
+        new BuiltInSlashCommand(binder, "effect", CommandPermissions.Effect, EffectGrammar(), this.ExecuteEffectAsync),
+        new BuiltInSlashCommand(binder, "god", CommandPermissions.God, new CommandGrammar(
+            [CommandParameter.Self(), CommandParameter.Optional("switch", CommandArgumentKind.None, ArgumentReaders.Toggle) with { Words = SwitchWords.Offered }]),
+            this.ExecuteGodAsync),
+        new BuiltInSlashCommand(binder, "gamemode", CommandPermissions.GameMode, new CommandGrammar(
+            [
+                CommandParameter.Required("mode", CommandArgumentKind.None, ArgumentReaders.GameMode) with { Words = GameModeWords.Offered },
+                CommandParameter.Self(),
+            ]), this.ExecuteGameModeAsync, aliases: ["gm"]),
     ];
 
-    private async Task<CommandOutcome> ExecuteSummonAsync(CommandInvocation invocation, CancellationToken ct)
+    private static CommandGrammar SummonGrammar()
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/summon <monster> [count]");
-        }
+        CommandParameter monster = CommandParameter.Required("monster", CommandArgumentKind.Monster);
+        CommandParameter count = CommandParameter.Optional("count", CommandArgumentKind.Number, ArgumentReaders.Whole(1L, "1..20"));
+        return new CommandGrammar(
+            [monster, count],
+            [
+                monster,
+                CommandParameter.Required("x", CommandArgumentKind.Coordinate, ArgumentReaders.Coordinate),
+                CommandParameter.Required("y", CommandArgumentKind.Coordinate, ArgumentReaders.Coordinate),
+                count,
+            ]);
+    }
 
-        long count = 1L;
+    private static CommandGrammar EffectGrammar()
+    {
+        CommandParameter clear = CommandParameter.Keyword("action", Clear);
+        return new CommandGrammar(
+            [clear, CommandParameter.Self()],
+            [CommandParameter.Required("player", CommandArgumentKind.Players) with { IsSelf = true }, clear],
+            [
+                CommandParameter.Self(),
+                CommandParameter.Required("effect", CommandArgumentKind.Effect),
+                CommandParameter.Optional("seconds", CommandArgumentKind.Number, ArgumentReaders.PositiveNumber),
+                CommandParameter.Optional("level", CommandArgumentKind.Number, ArgumentReaders.Whole(1L, "1..10")),
+            ])
+        {
+            TargetWhenOnline = true,
+        };
+    }
+
+    private async Task<CommandOutcome> ExecuteSummonAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
+    {
+        string monster = arguments.Word("monster")!;
+        long count = arguments.ValueOr("count", 1L);
         float posX = 0f;
         float posY = 0f;
         long posFlags = 0L;
-
-        if (invocation.Args.Length >= 3 &&
-            RelativeCoordinate.TryParse(invocation.Args[1], out RelativeCoordinate rx) &&
-            RelativeCoordinate.TryParse(invocation.Args[2], out RelativeCoordinate ry))
+        if (arguments.Has("x"))
         {
-            if ((rx.IsRelative || ry.IsRelative) && invocation.Caller.IsConsole)
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, "/summon <monster> <x> <y> [count]");
-            }
-
-            posX = rx.Value;
-            posY = ry.Value;
-            posFlags = 1L | (rx.IsRelative ? 2L : 0L) | (ry.IsRelative ? 4L : 0L);
-            if (invocation.Args.Length >= 4 && (!long.TryParse(invocation.Args[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count <= 0L))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[3], "1..20");
-            }
-        }
-        else if (invocation.Args.Length >= 2 && (!long.TryParse(invocation.Args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out count) || count <= 0L))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[1], "1..20");
+            RelativeCoordinate x = arguments.ValueOr("x", default(RelativeCoordinate));
+            RelativeCoordinate y = arguments.ValueOr("y", default(RelativeCoordinate));
+            posX = x.Value;
+            posY = y.Value;
+            posFlags = 1L | (x.IsRelative ? 2L : 0L) | (y.IsRelative ? 4L : 0L);
         }
 
         WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-            new WorldAdminRequest(WorldAdminActionKind.SummonCreature, invocation.Caller.ConnectionId, StringArg0: invocation.Args[0], FloatArg0: posX, FloatArg1: posY, IntArg0: count, IntArg1: posFlags),
+            new WorldAdminRequest(WorldAdminActionKind.SummonCreature, invocation.Caller.ConnectionId, StringArg0: monster, FloatArg0: posX, FloatArg1: posY, IntArg0: count, IntArg1: posFlags),
             ct: ct).ConfigureAwait(false);
 
         if (res.Status == OpStatus.Invalid)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.MonsterNotFound, invocation.Args[0]);
+            return CommandOutcome.Fail(CommandFeedbackCode.MonsterNotFound, monster);
         }
 
         return res.Status == OpStatus.Ok
             ? CommandOutcome.Ok(CommandFeedbackCode.MonsterSummoned, res.Arg1, res.Arg0, res.Arg2.Length > 0 ? res.Arg2 : "1")
-            : WorldFailureMapper.Map(res, invocation.Args[0]);
+            : WorldFailureMapper.Map(res, monster);
     }
 
-    private async Task<CommandOutcome> ExecuteKillAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteKillAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length >= 1 && string.Equals(invocation.Args[0], "monsters", StringComparison.OrdinalIgnoreCase))
+        string? token = arguments.Word("player");
+        if (string.Equals(token, Monsters, StringComparison.OrdinalIgnoreCase))
         {
             WorldAdminOutcome mobRes = await _world.SubmitAdminActionAsync(
-                new WorldAdminRequest(WorldAdminActionKind.KillTarget, invocation.Caller.ConnectionId, StringArg0: "monsters"),
+                new WorldAdminRequest(WorldAdminActionKind.KillTarget, invocation.Caller.ConnectionId, StringArg0: Monsters),
                 ct: ct).ConfigureAwait(false);
             return CommandOutcome.Ok(CommandFeedbackCode.MonstersCleared, mobRes.Arg0);
         }
 
-        if (invocation.Args.Length >= 1 && TargetSelector.LooksLikeSelector(invocation.Args[0]))
+        if (token is not null && TargetSelector.LooksLikeSelector(token))
         {
-            if (!TargetSelector.TryParse(invocation.Args[0], out TargetSelector? selector, out string? error) || selector is null)
+            if (!TargetSelector.TryParse(token, out TargetSelector? selector, out string? error) || selector is null)
             {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, error ?? invocation.Args[0], "@s|@p|@a|@r|@e");
+                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, error ?? token, "@s|@p|@a|@r|@e");
             }
 
             if (selector.Kind == TargetSelectorKind.Self && invocation.Caller.IsConsole)
             {
-                return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, "/kill <player|monsters>");
+                return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, arguments.ConsoleUsage);
             }
 
             if (selector.Kind == TargetSelectorKind.Entities)
             {
                 WorldAdminOutcome entityRes = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.KillTarget, invocation.Caller.ConnectionId, StringArg0: invocation.Args[0]),
+                    new WorldAdminRequest(WorldAdminActionKind.KillTarget, invocation.Caller.ConnectionId, StringArg0: token),
                     ct: ct).ConfigureAwait(false);
                 if (entityRes.Status == OpStatus.Invalid)
                 {
-                    return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, entityRes.Arg0.Length > 0 ? entityRes.Arg0 : invocation.Args[0], "@s|@p|@a|@r|@e");
+                    return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, entityRes.Arg0.Length > 0 ? entityRes.Arg0 : token, "@s|@p|@a|@r|@e");
                 }
 
                 if (entityRes.Status == OpStatus.Ok)
@@ -131,311 +157,99 @@ public sealed class CombatCommands
                         : CommandOutcome.Ok(CommandFeedbackCode.MonstersCleared, entityRes.Arg0);
                 }
 
-                return WorldFailureMapper.Map(entityRes, invocation.Args[0]);
+                return WorldFailureMapper.Map(entityRes, token);
             }
         }
 
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            invocation.Args.Length >= 1 ? invocation.Args[0] : null,
-            missingMeansSelf: true,
-            "/kill <player|monsters>",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
+        return await CommandTargetResolver.ForTargetsAsync(invocation.Caller, _roster, _world, arguments, async (target, cancel) =>
         {
-            return resolved.Error;
-        }
+            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                new WorldAdminRequest(WorldAdminActionKind.KillTarget, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
+                ct: cancel).ConfigureAwait(false);
 
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
-            {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.KillTarget, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
-                    ct: token).ConfigureAwait(false);
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.PlayerKilled, res.Arg0)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
+            return res.Status == OpStatus.Ok
+                ? CommandOutcome.Ok(CommandFeedbackCode.PlayerKilled, res.Arg0)
+                : WorldFailureMapper.Map(res, target.Name);
+        }, ct).ConfigureAwait(false);
     }
 
-    private async Task<CommandOutcome> ExecuteHealAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteHealAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        this.RunOnTargetsAsync(invocation, arguments, WorldAdminActionKind.HealPlayer, CommandFeedbackCode.Healed, ct);
+
+    private Task<CommandOutcome> ExecuteFeedAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        this.RunOnTargetsAsync(invocation, arguments, WorldAdminActionKind.FeedPlayer, CommandFeedbackCode.Fed, ct);
+
+    private Task<CommandOutcome> RunOnTargetsAsync(
+        CommandInvocation invocation,
+        CommandArguments arguments,
+        WorldAdminActionKind action,
+        CommandFeedbackCode done,
+        CancellationToken ct) =>
+        CommandTargetResolver.ForTargetsAsync(invocation.Caller, _roster, _world, arguments, async (target, token) =>
+        {
+            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                new WorldAdminRequest(action, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
+                ct: token).ConfigureAwait(false);
+
+            return res.Status == OpStatus.Ok ? CommandOutcome.Ok(done, res.Arg0) : WorldFailureMapper.Map(res, target.Name);
+        }, ct);
+
+    private Task<CommandOutcome> ExecuteEffectAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            invocation.Args.Length >= 1 ? invocation.Args[0] : null,
-            missingMeansSelf: true,
-            "/heal <player>",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
+        if (arguments.Has("action"))
         {
-            return resolved.Error;
+            return this.RunOnTargetsAsync(invocation, arguments, WorldAdminActionKind.ClearStatusEffects, CommandFeedbackCode.EffectCleared, ct);
         }
 
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
-            {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.HealPlayer, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
-                    ct: token).ConfigureAwait(false);
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.Healed, res.Arg0)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
-    }
-
-    private async Task<CommandOutcome> ExecuteFeedAsync(CommandInvocation invocation, CancellationToken ct)
-    {
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            invocation.Args.Length >= 1 ? invocation.Args[0] : null,
-            missingMeansSelf: true,
-            "/feed <player>",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
-        {
-            return resolved.Error;
-        }
-
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
-            {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.FeedPlayer, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
-                    ct: token).ConfigureAwait(false);
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.Fed, res.Arg0)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
-    }
-
-    private async Task<CommandOutcome> ExecuteEffectAsync(CommandInvocation invocation, CancellationToken ct)
-    {
-        if (invocation.Args.Length == 0)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/effect [player] <clear|effect> [seconds] [level]");
-        }
-
-        int argOffset = 0;
-        string? rawTarget = null;
-
-        if (!string.Equals(invocation.Args[0], "clear", StringComparison.OrdinalIgnoreCase) &&
-            invocation.Args.Length >= 2 &&
-            CommandTargetResolver.IsExplicitPlayerOrSelector(_roster, invocation.Args[0]))
-        {
-            rawTarget = invocation.Args[0];
-            argOffset = 1;
-        }
-
-        if (string.Equals(invocation.Args[argOffset], "clear", StringComparison.OrdinalIgnoreCase))
-        {
-            if (argOffset == 0 && invocation.Args.Length >= 2)
-            {
-                rawTarget = invocation.Args[1];
-            }
-
-            CommandTargetResolver.Outcome clearTargets = await CommandTargetResolver.ResolvePlayersAsync(
-                invocation.Caller,
-                _roster,
-                _world,
-                rawTarget,
-                missingMeansSelf: true,
-                "/effect <player> clear",
-                ct).ConfigureAwait(false);
-            if (!clearTargets.Succeeded)
-            {
-                return clearTargets.Error;
-            }
-
-            return await CommandTargetResolver.ForEachAsync(
-                clearTargets.Targets,
-                async (target, token) =>
-                {
-                    WorldAdminOutcome clearRes = await _world.SubmitAdminActionAsync(
-                        new WorldAdminRequest(WorldAdminActionKind.ClearStatusEffects, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
-                        ct: token).ConfigureAwait(false);
-
-                    return clearRes.Status == OpStatus.Ok
-                        ? CommandOutcome.Ok(CommandFeedbackCode.EffectCleared, clearRes.Arg0)
-                        : WorldFailureMapper.Map(clearRes, target.Name);
-                },
-                ct).ConfigureAwait(false);
-        }
-
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            rawTarget,
-            missingMeansSelf: true,
-            "/effect <player> <clear|effect> [seconds] [level]",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
-        {
-            return resolved.Error;
-        }
-
-        string effectKey = invocation.Args[argOffset];
-        float duration = 30f;
-        long level = 1L;
-        if (invocation.Args.Length > argOffset + 1 && (!float.TryParse(invocation.Args[argOffset + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out duration) || duration <= 0f))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[argOffset + 1], ">0");
-        }
-
-        if (invocation.Args.Length > argOffset + 2 && (!long.TryParse(invocation.Args[argOffset + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out level) || level <= 0L))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[argOffset + 2], "1..10");
-        }
-
+        string effect = arguments.Word("effect")!;
+        float duration = arguments.ValueOr("seconds", 30f);
+        long level = arguments.ValueOr("level", 1L);
         string levelText = level.ToString(CultureInfo.InvariantCulture);
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
+        return CommandTargetResolver.ForTargetsAsync(invocation.Caller, _roster, _world, arguments, async (target, token) =>
+        {
+            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                new WorldAdminRequest(WorldAdminActionKind.ApplyStatusEffect, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, StringArg0: effect, FloatArg0: duration, IntArg0: level),
+                ct: token).ConfigureAwait(false);
+
+            if (res.Status == OpStatus.Invalid)
             {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.ApplyStatusEffect, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, StringArg0: effectKey, FloatArg0: duration, IntArg0: level),
-                    ct: token).ConfigureAwait(false);
+                return CommandOutcome.Fail(CommandFeedbackCode.EffectNotFound, effect);
+            }
 
-                if (res.Status == OpStatus.Invalid)
-                {
-                    return CommandOutcome.Fail(CommandFeedbackCode.EffectNotFound, effectKey);
-                }
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.EffectApplied, res.Arg0, res.Arg1, res.Arg2, res.Arg3.Length > 0 ? res.Arg3 : levelText)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
+            return res.Status == OpStatus.Ok
+                ? CommandOutcome.Ok(CommandFeedbackCode.EffectApplied, res.Arg0, res.Arg1, res.Arg2, res.Arg3.Length > 0 ? res.Arg3 : levelText)
+                : WorldFailureMapper.Map(res, target.Name);
+        }, ct);
     }
 
-    private async Task<CommandOutcome> ExecuteGodAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteGodAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        string? rawTarget = null;
-        long mode = -1L;
-        bool desired = true;
-
-        if (invocation.Args.Length == 1)
+        long mode = arguments.Has("switch") ? 1L : -1L;
+        bool desired = arguments.ValueOr("switch", true);
+        return CommandTargetResolver.ForTargetsAsync(invocation.Caller, _roster, _world, arguments, async (target, token) =>
         {
-            if (CommandArgumentParser.TryParseToggle(invocation.Args[0], out bool parsedToggle))
-            {
-                mode = 1L;
-                desired = parsedToggle;
-            }
-            else if (CommandTargetResolver.IsExplicitPlayerOrSelector(_roster, invocation.Args[0]))
-            {
-                rawTarget = invocation.Args[0];
-            }
-            else
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, invocation.Args[0]);
-            }
-        }
-        else if (invocation.Args.Length >= 2)
-        {
-            if (!CommandArgumentParser.TryParseToggle(invocation.Args[1], out desired))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[1], "on|off");
-            }
+            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                new WorldAdminRequest(WorldAdminActionKind.ToggleGodMode, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, IntArg0: mode, BoolArg: desired),
+                ct: token).ConfigureAwait(false);
 
-            rawTarget = invocation.Args[0];
-            mode = 1L;
-        }
-
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            rawTarget,
-            missingMeansSelf: true,
-            "/god <player> [on|off]",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
-        {
-            return resolved.Error;
-        }
-
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
-            {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.ToggleGodMode, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, IntArg0: mode, BoolArg: desired),
-                    ct: token).ConfigureAwait(false);
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.GodModeToggled, res.Arg0, res.Flag ? CommandFeedbackTokens.On : CommandFeedbackTokens.Off)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
+            return res.Status == OpStatus.Ok
+                ? CommandOutcome.Ok(CommandFeedbackCode.GodModeToggled, res.Arg0, res.Flag ? CommandFeedbackTokens.On : CommandFeedbackTokens.Off)
+                : WorldFailureMapper.Map(res, target.Name);
+        }, ct);
     }
 
-    private async Task<CommandOutcome> ExecuteGameModeAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteGameModeAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
+        bool creative = arguments.ValueOr("mode", false);
+        return CommandTargetResolver.ForTargetsAsync(invocation.Caller, _roster, _world, arguments, async (target, token) =>
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/gamemode <survival|creative> [player]");
-        }
+            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                new WorldAdminRequest(WorldAdminActionKind.SetGameMode, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, IntArg0: creative ? 1L : 0L, BoolArg: creative),
+                ct: token).ConfigureAwait(false);
 
-        bool creative;
-        string rawMode = invocation.Args[0];
-        if (string.Equals(rawMode, "creative", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(rawMode, "c", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(rawMode, "1", StringComparison.Ordinal))
-        {
-            creative = true;
-        }
-        else if (string.Equals(rawMode, "survival", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(rawMode, "s", StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(rawMode, "0", StringComparison.Ordinal))
-        {
-            creative = false;
-        }
-        else
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, rawMode, "survival|creative");
-        }
-
-        string? rawTarget = invocation.Args.Length >= 2 ? invocation.Args[1] : null;
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            rawTarget,
-            missingMeansSelf: true,
-            "/gamemode <survival|creative> [player]",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
-        {
-            return resolved.Error;
-        }
-
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
-            {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.SetGameMode, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId, IntArg0: creative ? 1L : 0L, BoolArg: creative),
-                    ct: token).ConfigureAwait(false);
-
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.GameModeUpdated, res.Arg0, res.Flag ? CommandFeedbackTokens.Creative : CommandFeedbackTokens.Survival)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
+            return res.Status == OpStatus.Ok
+                ? CommandOutcome.Ok(CommandFeedbackCode.GameModeUpdated, res.Arg0, res.Flag ? CommandFeedbackTokens.Creative : CommandFeedbackTokens.Survival)
+                : WorldFailureMapper.Map(res, target.Name);
+        }, ct);
     }
 }

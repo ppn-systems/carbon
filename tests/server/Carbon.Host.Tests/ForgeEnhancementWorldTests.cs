@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -232,7 +233,7 @@ public sealed class ForgeEnhancementWorldTests
             this.Characters = new SqliteCharacterStore(factory);
             this.World = TestWorld.Create(this.Sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(secret),

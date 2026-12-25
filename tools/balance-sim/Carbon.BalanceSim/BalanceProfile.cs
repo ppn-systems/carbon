@@ -105,9 +105,3 @@ internal sealed record BalanceProfile
     /// <summary>Gets the Monte Carlo trials per tier for the +10 and full-enchant cost tables.</summary>
     public int UpgradeTrials { get; init; } = 120;
 }
-
-/// <summary>Ore mined from veins.</summary>
-/// <param name="Ore">Ore item code.</param>
-/// <param name="MinLevel">Level from which the player mines it.</param>
-/// <param name="PerGatherHour">Ore units per hour of mining.</param>
-internal sealed record VeinRate(string Ore, int MinLevel, double PerGatherHour);

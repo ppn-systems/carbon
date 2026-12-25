@@ -306,8 +306,8 @@ public sealed class AttackSystemTests
         public bool Begin(ushort profileId, Entity target)
         {
             // Called before the tick runs: the start tick is the first windup tick.
-            Vector2 aim = this.World.Entities.GetTransform(target).Position;
-            return _attacks.TryBeginAttack(this.World, this.Attacker, profileId, target, aim, 10f, VictimLayer, _tick);
+            AttackOrder order = new(profileId, target, 10f, VictimLayer, Accuracy: 1f);
+            return _attacks.TryBeginAttack(this.World, this.Attacker, in order, new FixedTickArgs(_tick, Dt, _tick * Dt));
         }
 
         public void Run(int ticks)

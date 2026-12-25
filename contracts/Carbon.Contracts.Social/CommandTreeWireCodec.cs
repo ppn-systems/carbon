@@ -1,34 +1,46 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Contracts.Social;
 
 /// <summary>
-/// Single source of truth for encoding and decoding non-prose <see cref="S2C.CommandTreeSync"/> wire entries
-/// formatted as <c>"name|alias1,alias2|syntax"</c> (ADR-065).
+/// Single source of truth for the <see cref="S2C.CommandTreeSync"/> entries, <c>"name|alias1,alias2|third"</c>: the third
+/// part is a <see cref="CommandShape"/> (<c>=…</c>) or, for a mod's command, its description (<c>#…</c>) (ADR-132).
 /// </summary>
 public static class CommandTreeWireCodec
 {
-    /// <summary>Encodes one command descriptor into its wire entry string.</summary>
-    public static string Encode(string name, ReadOnlySpan<string> aliases, string syntax)
+    private const char NoteMarker = '#';
+
+    /// <summary>Encodes a command and its shape.</summary>
+    public static string Encode(string name, ReadOnlySpan<string> aliases, CommandShape shape)
     {
-        string aliasCsv = aliases.IsEmpty ? string.Empty : string.Join(',', aliases.ToArray());
-        return $"{name}|{aliasCsv}|{syntax}";
+        ArgumentNullException.ThrowIfNull(shape);
+        return Join(name, aliases, CommandShapeText.Write(shape));
     }
 
-    /// <summary>Decodes one wire entry into canonical name, aliases, and syntax usage hint.</summary>
+    /// <summary>Encodes a command that is described and takes no shape; <paramref name="note"/> is never read as one.</summary>
+    public static string EncodeNote(string name, ReadOnlySpan<string> aliases, string note) =>
+        Join(name, aliases, NoteMarker + note);
+
+    /// <summary>
+    /// Decodes one entry. <paramref name="shape"/> is <see langword="null"/> for a described command and for a third
+    /// part that cannot be read; an entry without a third part takes nothing.
+    /// </summary>
     public static bool TryDecode(
         string? wireEntry,
         out string name,
         out string[] aliases,
-        out string syntax)
+        out CommandShape? shape,
+        out string note)
     {
+        name = string.Empty;
+        aliases = [];
+        shape = null;
+        note = string.Empty;
         if (string.IsNullOrWhiteSpace(wireEntry))
         {
-            name = string.Empty;
-            aliases = [];
-            syntax = string.Empty;
             return false;
         }
 
@@ -36,8 +48,6 @@ public static class CommandTreeWireCodec
         name = parts[0].Trim().ToLowerInvariant();
         if (name.Length == 0)
         {
-            aliases = [];
-            syntax = string.Empty;
             return false;
         }
 
@@ -49,11 +59,28 @@ public static class CommandTreeWireCodec
                 aliases[i] = aliases[i].ToLowerInvariant();
             }
         }
+
+        if (parts.Length < 3)
+        {
+            shape = CommandShape.Bare;
+        }
+        else if (parts[2].Length > 0 && parts[2][0] == NoteMarker)
+        {
+            note = parts[2][1..].Trim();
+        }
         else
         {
-            aliases = [];
+            _ = CommandShapeText.TryRead(parts[2], out shape);
         }
-        syntax = parts.Length >= 3 ? parts[2].Trim() : "/" + name;
+
         return true;
+    }
+
+    private static string Join(string name, ReadOnlySpan<string> aliases, string third)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        string aliasCsv = aliases.IsEmpty ? string.Empty : string.Join(',', aliases.ToArray());
+        // A name is the only part another author writes freely; with a separator in it, the rest would be read as a shape.
+        return $"{name.Replace("|", string.Empty, StringComparison.Ordinal)}|{aliasCsv}|{third}";
     }
 }
