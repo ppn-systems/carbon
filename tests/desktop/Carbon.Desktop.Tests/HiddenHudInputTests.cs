@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Configuration.Modding;
 using System.Collections.Generic;
@@ -70,12 +71,12 @@ public sealed partial class WorldGameplaySceneInputTests
         _ = Directory.CreateDirectory(pack);
         File.WriteAllText(Path.Combine(pack, "mod.json"), """{"id":"off","name":"off","version":"1.0.0","enabled":false}""");
         this.Press(Key.Escape);
-        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+        this.Click(MouseButton.Left, Centre(SettingsRects.MenuMods(1280, 720)));
         (float x, float y, _, _) = SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720);
         this.Click(MouseButton.Left, Centre(SettingsModsPage.GetAvailableEmblemRect(x, y, 0)));
         _ = Directory.CreateDirectory(Path.Combine(_modsDirectory, "mods.json"));
 
-        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)));
+        this.Click(MouseButton.Left, Centre(SettingsRects.Done(1280, 720, SettingsPage.Mods)));
         this.Frame(); // the choices are written once the page is gone
 
         this.Hud.ShowSettingsModal.Should().BeTrue();
@@ -91,7 +92,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _ = Directory.CreateDirectory(pack);
         File.WriteAllText(Path.Combine(pack, "mod.json"), """{"id":"off","name":"off","version":"1.0.0","enabled":false}""");
         this.Press(Key.Escape);
-        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+        this.Click(MouseButton.Left, Centre(SettingsRects.MenuMods(1280, 720)));
         (float x, float y, _, _) = SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720);
         this.Click(MouseButton.Left, Centre(SettingsModsPage.GetAvailableEmblemRect(x, y, 0)));
 
@@ -122,7 +123,7 @@ public sealed partial class WorldGameplaySceneInputTests
         }
 
         this.Press(Key.Escape);
-        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+        this.Click(MouseButton.Left, Centre(SettingsRects.MenuMods(1280, 720)));
 
         this.Press(Key.Tab); // Available, on aaa
         this.Press(Key.Down); // bbb
@@ -149,9 +150,9 @@ public sealed partial class WorldGameplaySceneInputTests
         SettingsWindow window = ((HudOverlayRenderer)hud).SettingsWindow;
         ((SettingsModalWidget)typeof(SettingsWindow).GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!)
             .SelectTab(SettingsPage.Options);
-        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetLocalCheatsButtonRectForTesting(1280, 720)));
+        this.Click(MouseButton.Left, Centre(SettingsRects.LocalCheats(1280, 720)));
 
-        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetCheatsConfirmAcceptRectForTesting(1280, 720)));
+        this.Click(MouseButton.Left, Centre(SettingsRects.CheatsAccept(1280, 720)));
 
         this.Toasts().Should().Contain(GameText.Get("singleplayer.status.save_failed"));
     }

@@ -78,7 +78,7 @@ public sealed class DeathMomentTests
         using GeometryCapture capture = new();
         using UiScaleState scale = new(() => null);
         using HudResourceSet resources = new(Substitute.For<IGraphicsDevice>(), scale, ownsUi: false);
-        HudSurface surface = new(new HudUiState(), new UiSettings(), resources);
+        HudSurface surface = new(new HudUiState(), PlayerFiles.InMemory(), resources);
         surface.Death.Step(0f, down: true);
         surface.Death.Step(DeathMotion.FallSeconds, down: true);
         DeathVeilElement veil = new(surface);
@@ -97,7 +97,7 @@ public sealed class DeathMomentTests
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         StillWorld world = new() { Rift = new RiftView { Phase = RiftPhase.Run } };
         hud.State.ShowPlayerModal = true;
 

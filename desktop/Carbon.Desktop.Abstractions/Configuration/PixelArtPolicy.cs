@@ -17,6 +17,15 @@ public static class PixelArtPolicy
     /// <summary>The smallest scale Auto picks. Below 2 the mode would not look pixelated.</summary>
     public const int MinimumAutoScale = 2;
 
+    /// <summary>The smallest scale a player can choose.</summary>
+    public const int SmallestChoice = 2;
+
+    /// <summary>The largest scale a player can choose.</summary>
+    public const int LargestChoice = 4;
+
+    /// <summary>Gets whether a player can choose <paramref name="scale"/>.</summary>
+    public static bool IsOffered(int scale) => scale is >= SmallestChoice and <= LargestChoice;
+
     /// <summary>Gets the Auto scale for a window of <paramref name="windowHeight"/> pixels: <c>max(2, round(h / 360))</c>.</summary>
     /// <param name="windowHeight">Window height in pixels.</param>
     /// <returns>An integer scale of at least 2 (720p → 2, 1080p → 3, 2160p → 6).</returns>
@@ -51,7 +60,7 @@ public static class PixelArtPolicy
             return true;
         }
 
-        if (text is "2" or "3" or "4")
+        if (text.Length == 1 && IsOffered(text[0] - '0'))
         {
             choice = text[0] - '0';
             return true;

@@ -223,8 +223,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [InlineData(SettingsPage.Menu)]
     public void Settings_WithAHoveredRow_AllocatesNothing(SettingsPage page)
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_settingsPath);
-        SettingsModalWidget widget = new();
+        SettingsModalWidget widget = new(new UiSettingsStore(_settingsPath));
         widget.SelectTab(page);
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(page, Width, Height);
         Vector2 mouse = new(ox + 60f, oy + 100f);
@@ -233,8 +232,8 @@ public sealed class BooksWindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawSkin(_sprites, _skin, settings, Width, Height, mouse, context);
-            widget.DrawText(_sprites, _font, settings, Width, Height, context);
+            widget.DrawSkin(_sprites, _skin, Width, Height, mouse, context);
+            widget.DrawText(_sprites, _font, Width, Height, context);
             _sprites.End();
         }).Should().Be(0L);
     }

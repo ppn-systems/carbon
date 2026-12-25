@@ -175,7 +175,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(context.Device, _options.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui)
+        _hudRenderer = new HudOverlayRenderer(context.Device, _options.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files)
         {
             PlayPlace = _flow.Target.PlayPlace,
             Window = _flow.Window,
@@ -234,7 +234,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
-            this.ApplyZoomPreset(_hudRenderer.Settings.CameraZoomPreset);
+            this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
         }
 
         _worldRenderer.EnsureWorldBound(_session);
@@ -280,6 +280,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput = null;
         ArgumentNullException.ThrowIfNull(context);
         _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
+        _hudRenderer?.SettingsWindow.ReleaseSlider();
         _telemetry.Release(context.Window);
 
         base.Leave(context);
@@ -312,7 +313,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.Keys);
+        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.Keys.Bindings);
         _hudState.PointerDown = input.LeftMouseDown;
         if (_worldCapture is not null)
         {
@@ -349,6 +350,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             {
                 _hudState.CloseAllModals();
                 _inventoryInput.ResetDragState();
+                _hudRenderer.SettingsWindow.ReleaseSlider();
 
                 // The frame ends here, so tell the server now rather than after the respawn.
                 _furnace?.Sync(_frameCount);
@@ -371,6 +373,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool wasSettingsOpen = _hudState.ShowSettingsModal;
         _hotkeys!.RouteEscape(in input);
         _modalRouter!.SaveModChoicesOnLeave();
+        // A held slider follows the pointer, and is written once its window is gone, whichever way it went.
+        _hudRenderer.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
         if (!wasSettingsOpen && _hudState.ShowSettingsModal)
         {
             _hudRenderer.ModSettings.Load(
@@ -416,7 +420,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
-            _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);
             this.PlaySounds(Vector2.Zero, sprint: false, dt);
             return;
@@ -518,7 +521,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     /// <summary>Gets what the world renderer honours of the player's settings.</summary>
     internal static ImpactFeelOptions FeelOf(UiSettings settings) =>
-        new(settings.ScreenShake, settings.ReduceFlashes, settings.ReduceMotion);
+        new(settings.Display.ScreenShake, settings.Display.ReduceFlashes, settings.Display.ReduceMotion);
 
     /// <inheritdoc/>
     public override void Render(SceneContext context, SpriteBatch spriteBatch, double dt)
@@ -540,9 +543,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _worldRenderer.EnsureWorldBound(_session);
         _worldRenderer.Feel = FeelOf(_hudRenderer.Settings);
-        _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
-        _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
-        _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
+        _worldRenderer.QualityChoice = _hudRenderer.Settings.Display.GraphicsQuality; // cosmetic only (ADR-041)
+        _worldRenderer.PixelArtMode = _hudRenderer.Settings.Display.PixelArtMode; // cosmetic only (ADR-051)
+        _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.Display.PixelScaleChoice;
         _arenaGround?.Show(_worldRenderer.DuelRing, _worldRenderer.WarFlags);
         _worldRenderer.Render(
             _session,
@@ -554,11 +557,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             spriteBatch,
             _hudRenderer.Font,
             _mouseWorldPosition,
-            _hudRenderer.Settings.ShowCombatNumbers,
+            _hudRenderer.Settings.Display.ShowCombatNumbers,
             _hudState.BuildPalette,
             _hudRenderer.WorldFontSet,
-            _hudRenderer.Settings.ShowRealmTitles);
-        _hudRenderer.Settings.EffectiveGraphicsQuality = _worldRenderer.Quality;
+            _hudRenderer.Settings.Display.ShowRealmTitles);
+        _hudRenderer.QualityInUse = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen) : null;

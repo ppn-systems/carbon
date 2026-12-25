@@ -34,7 +34,7 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
     {
         if (!this.Waits)
         {
-            _widget.ReduceMotion = surface.Settings.ReduceMotion;
+            _widget.ReduceMotion = surface.Settings.Display.ReduceMotion;
             _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered || this.IsHeld);
             if (surface.TopStack.IsEvicted(TopBanner.Achievement))
             {

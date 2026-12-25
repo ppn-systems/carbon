@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using System.Linq;
@@ -23,6 +26,8 @@ namespace Carbon.Desktop.Tests;
 [Collection(GameTextGroup.Name)]
 public sealed class KeyBindingTests : IDisposable
 {
+    private readonly UiScaleState _ui = new(static () => null);
+    private SettingsEffects? _effects;
     private const int Width = 1280;
     private const int Height = 720;
 
@@ -34,6 +39,8 @@ public sealed class KeyBindingTests : IDisposable
 
     public void Dispose()
     {
+        _effects?.Dispose();
+        _ui.Dispose();
         GameText.Current = _previous;
         File.Delete(_path);
     }
@@ -87,15 +94,16 @@ public sealed class KeyBindingTests : IDisposable
     [Fact]
     public void Save_OnlyChangedBindingsAreStoredAndReadBack()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        _ = settings.Keys.Assign(GameAction.Jump, InputBinding.Of(InputButton.Button4));
-        _ = settings.Keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.I, ctrl: true));
-        _ = settings.Keys.Assign(GameAction.Drop, InputBinding.None);
-        settings.Save();
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        _ = settings.Keys.Bindings.Assign(GameAction.Jump, InputBinding.Of(InputButton.Button4));
+        _ = settings.Keys.Bindings.Assign(GameAction.Skill1, InputBinding.Of(InputKey.I, ctrl: true));
+        _ = settings.Keys.Bindings.Assign(GameAction.Drop, InputBinding.None);
+        store.SaveAll();
 
-        string[] section = [.. File.ReadAllLines(_path).SkipWhile(l => l != "[keybinds]").Skip(1).TakeWhile(l => l.Length > 0)];
-        section.Should().BeEquivalentTo("jump = mouse_button4", "skill_slot_1 = ctrl_i", "drop = none");
-        UiSettings.LoadOrDefault(_path).Keys.SameAs(settings.Keys).Should().BeTrue();
+        string[] section = [.. File.ReadAllLines(_path).Where(static l => l.StartsWith("keys.", StringComparison.Ordinal))];
+        section.Should().BeEquivalentTo("keys.jump = mouse_button4", "keys.skill_slot_1 = ctrl_i", "keys.drop = none");
+        SettingsFiles.Load(_path).Keys.Bindings.SameAs(settings.Keys.Bindings).Should().BeTrue();
     }
 
     [Theory]
@@ -107,9 +115,9 @@ public sealed class KeyBindingTests : IDisposable
     [InlineData("jump = tab")]
     public void Load_ValueThatCannotBeBound_LeavesTheDefaults(string line)
     {
-        File.WriteAllText(_path, "[keybinds]\n" + line + "\n");
+        File.WriteAllText(_path, "keys." + line + "\n");
 
-        UiSettings.LoadOrDefault(_path).Keys.SameAs(new KeyBindings()).Should().BeTrue();
+        SettingsFiles.Load(_path).Keys.Bindings.SameAs(new KeyBindings()).Should().BeTrue();
     }
 
     [Fact]
@@ -131,63 +139,67 @@ public sealed class KeyBindingTests : IDisposable
     [Fact]
     public void ControlsPage_ClickARowThenPressAKey_BindsAndSaves()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
 
-        this.ClickRow(widget, settings, GameAction.Inventory);
-        widget.CapturingAction.Should().Be(GameAction.Inventory);
-        Poll(widget, settings, Key.C).Should().BeTrue("the frame belongs to the row");
+        this.ClickRow(widget, GameAction.Inventory);
+        widget.Controls.Capturing.Should().Be(GameAction.Inventory);
+        Poll(widget, Key.C).Should().BeTrue("the frame belongs to the row");
 
-        widget.IsCapturingKey.Should().BeFalse();
-        settings.Keys[GameAction.Inventory].Should().Be(InputBinding.Of(InputKey.C));
-        settings.Keys[GameAction.Craft].Should().Be(InputBinding.Of(InputKey.E), "a key in use swaps");
-        UiSettings.LoadOrDefault(_path).Keys.SameAs(settings.Keys).Should().BeTrue();
+        widget.Controls.Capturing.Should().BeNull();
+        settings.Keys.Bindings[GameAction.Inventory].Should().Be(InputBinding.Of(InputKey.C));
+        settings.Keys.Bindings[GameAction.Craft].Should().Be(InputBinding.Of(InputKey.E), "a key in use swaps");
+        SettingsFiles.Load(_path).Keys.Bindings.SameAs(settings.Keys.Bindings).Should().BeTrue();
         GameText.KeyName(GameAction.Inventory).Should().Be("C");
     }
 
     [Fact]
     public void ControlsPage_Escape_CancelsAndStaysOnThePage()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
-        this.ClickRow(widget, settings, GameAction.Jump);
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
+        this.ClickRow(widget, GameAction.Jump);
 
-        Poll(widget, settings, Key.Escape).Should().BeTrue("Escape is the row's, not the menu's");
+        Poll(widget, Key.Escape).Should().BeTrue("Escape is the row's, not the menu's");
 
-        widget.IsCapturingKey.Should().BeFalse();
+        widget.Controls.Capturing.Should().BeNull();
         widget.CurrentPage.Should().Be(SettingsPage.Controls);
-        settings.Keys.SameAs(new KeyBindings()).Should().BeTrue();
+        settings.Keys.Bindings.SameAs(new KeyBindings()).Should().BeTrue();
     }
 
     [Fact]
     public void ControlsPage_Delete_Clears()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
-        this.ClickRow(widget, settings, GameAction.Jump);
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
+        this.ClickRow(widget, GameAction.Jump);
 
-        _ = Poll(widget, settings, Key.Delete);
+        _ = Poll(widget, Key.Delete);
 
-        settings.Keys[GameAction.Jump].Should().Be(InputBinding.None);
+        settings.Keys.Bindings[GameAction.Jump].Should().Be(InputBinding.None);
         GameText.KeyName(GameAction.Jump).Should().Be("—");
     }
 
     [Fact]
     public void ControlsPage_CtrlWithAKey_BindsBothAndAModifierAloneBindsOnRelease()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
 
-        this.ClickRow(widget, settings, GameAction.Jump);
-        _ = Poll(widget, settings, Key.ControlLeft);
-        widget.IsCapturingKey.Should().BeTrue("a held Ctrl waits for the key");
-        _ = Poll(widget, settings, Key.ControlLeft, Key.I);
-        settings.Keys[GameAction.Jump].Should().Be(InputBinding.Of(InputKey.I, ctrl: true));
+        this.ClickRow(widget, GameAction.Jump);
+        _ = Poll(widget, Key.ControlLeft);
+        widget.Controls.Capturing.Should().NotBeNull("a held Ctrl waits for the key");
+        _ = Poll(widget, Key.ControlLeft, Key.I);
+        settings.Keys.Bindings[GameAction.Jump].Should().Be(InputBinding.Of(InputKey.I, ctrl: true));
 
-        this.ClickRow(widget, settings, GameAction.Jump);
-        _ = Poll(widget, settings, Key.ControlRight);
-        _ = Poll(widget, settings);
-        settings.Keys[GameAction.Jump].Should().Be(InputBinding.Of(InputKey.ControlLeft));
+        this.ClickRow(widget, GameAction.Jump);
+        _ = Poll(widget, Key.ControlRight);
+        _ = Poll(widget);
+        settings.Keys.Bindings[GameAction.Jump].Should().Be(InputBinding.Of(InputKey.ControlLeft));
     }
 
     [Theory]
@@ -198,44 +210,46 @@ public sealed class KeyBindingTests : IDisposable
     [InlineData(MouseButton.Button5)]
     public void ControlsPage_MouseButton_Binds(MouseButton button)
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
-        this.ClickRow(widget, settings, GameAction.Jump);
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
+        this.ClickRow(widget, GameAction.Jump);
         bool[] down = new bool[16];
         down[(int)button] = true;
 
-        _ = widget.PollKeyCapture(
+        _ = widget.Controls.Poll(
             new KeyboardSnapshot(new bool[512], new bool[512]),
             new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, down, new bool[16]),
-            settings, Vector2.Zero, Width, Height, inWorld: true);
+            Vector2.Zero, Width, Height, inWorld: true);
 
-        settings.Keys[GameAction.Jump].Should().Be(InputBinding.Of((InputButton)button));
+        settings.Keys.Bindings[GameAction.Jump].Should().Be(InputBinding.Of((InputButton)button));
     }
 
     [Fact]
     public void ControlsPage_FixedKey_KeepsWaiting()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
-        this.ClickRow(widget, settings, GameAction.Jump);
+        UiSettingsStore store = new(_path);
+        SettingsModalWidget widget = this.OpenControls(store);
+        this.ClickRow(widget, GameAction.Jump);
 
-        _ = Poll(widget, settings, Key.Up);
+        _ = Poll(widget, Key.Up);
 
-        widget.CapturingAction.Should().Be(GameAction.Jump);
+        widget.Controls.Capturing.Should().Be(GameAction.Jump);
     }
 
     [Fact]
     public void ControlsPage_ResetToDefaults_RestoresEveryBindingAndSaves()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        _ = settings.Keys.Assign(GameAction.Jump, InputBinding.Of(InputKey.I));
-        SettingsModalWidget widget = OpenControls();
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        _ = settings.Keys.Bindings.Assign(GameAction.Jump, InputBinding.Of(InputKey.I));
+        SettingsModalWidget widget = this.OpenControls(store);
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Controls, Width, Height);
 
-        _ = widget.HandleClick(Center(SettingsModalLayout.GetControlsResetRect(ox, oy)), settings, Width, Height);
+        _ = widget.HandleClick(Center(SettingsModalLayout.GetControlsResetRect(ox, oy)), Width, Height, default);
 
-        settings.Keys.SameAs(new KeyBindings()).Should().BeTrue();
-        UiSettings.LoadOrDefault(_path).Keys.SameAs(new KeyBindings()).Should().BeTrue();
+        settings.Keys.Bindings.SameAs(new KeyBindings()).Should().BeTrue();
+        SettingsFiles.Load(_path).Keys.Bindings.SameAs(new KeyBindings()).Should().BeTrue();
     }
 
     [Theory]
@@ -244,9 +258,10 @@ public sealed class KeyBindingTests : IDisposable
     [InlineData("close")]
     public void ControlsPage_LeftClickOnAButtonWhileARowWaits_CancelsAndIsAClick(string button)
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
-        this.ClickRow(widget, settings, GameAction.Jump);
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
+        this.ClickRow(widget, GameAction.Jump);
         (float ox, float oy, float width, _) = SettingsModalLayout.Frame(SettingsPage.Controls, Width, Height);
         RectangleF target = button == "reset"
             ? SettingsModalLayout.GetControlsResetRect(ox, oy)
@@ -254,30 +269,31 @@ public sealed class KeyBindingTests : IDisposable
         bool[] down = new bool[16];
         down[(int)MouseButton.Left] = true;
 
-        bool taken = widget.PollKeyCapture(
+        bool taken = widget.Controls.Poll(
             new KeyboardSnapshot(new bool[512], new bool[512]),
             new MouseSnapshot(Center(target), Center(target), Vector2.Zero, down, new bool[16]),
-            settings, Center(target), Width, Height, inWorld: true);
+            Center(target), Width, Height, inWorld: true);
 
         taken.Should().BeFalse("the click goes on to the button");
-        widget.IsCapturingKey.Should().BeFalse();
-        settings.Keys.SameAs(new KeyBindings()).Should().BeTrue();
+        widget.Controls.Capturing.Should().BeNull();
+        settings.Keys.Bindings.SameAs(new KeyBindings()).Should().BeTrue();
     }
 
     [Fact]
     public void ControlsPage_Tab_BindsTheTargetLockOnly()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        _ = settings.Keys.Assign(GameAction.LockTarget, InputBinding.Of(InputKey.H));
-        SettingsModalWidget widget = OpenControls();
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        _ = settings.Keys.Bindings.Assign(GameAction.LockTarget, InputBinding.Of(InputKey.H));
+        SettingsModalWidget widget = this.OpenControls(store);
 
-        this.ClickRow(widget, settings, GameAction.Jump);
-        _ = Poll(widget, settings, Key.Tab);
-        widget.CapturingAction.Should().Be(GameAction.Jump, "Tab walks a window's controls");
+        this.ClickRow(widget, GameAction.Jump);
+        _ = Poll(widget, Key.Tab);
+        widget.Controls.Capturing.Should().Be(GameAction.Jump, "Tab walks a window's controls");
 
-        this.ClickRow(widget, settings, GameAction.LockTarget);
-        _ = Poll(widget, settings, Key.Tab);
-        settings.Keys[GameAction.LockTarget].Should().Be(InputBinding.Of(InputKey.Tab));
+        this.ClickRow(widget, GameAction.LockTarget);
+        _ = Poll(widget, Key.Tab);
+        settings.Keys.Bindings[GameAction.LockTarget].Should().Be(InputBinding.Of(InputKey.Tab));
     }
 
     [Fact]
@@ -315,19 +331,20 @@ public sealed class KeyBindingTests : IDisposable
     [Fact]
     public void Fullscreen_TakesOnlyAKeyThatTypesNothing()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(_path);
-        SettingsModalWidget widget = OpenControls();
-        this.ClickRow(widget, settings, GameAction.Fullscreen);
+        UiSettingsStore store = new(_path);
+        UiSettings settings = store.Settings;
+        SettingsModalWidget widget = this.OpenControls(store);
+        this.ClickRow(widget, GameAction.Fullscreen);
 
-        _ = Poll(widget, settings, Key.P);
-        widget.CapturingAction.Should().Be(GameAction.Fullscreen, "a letter would switch the window while typing");
-        _ = Poll(widget, settings, Key.F12);
+        _ = Poll(widget, Key.P);
+        widget.Controls.Capturing.Should().Be(GameAction.Fullscreen, "a letter would switch the window while typing");
+        _ = Poll(widget, Key.F12);
 
-        settings.Keys[GameAction.Fullscreen].Should().Be(InputBinding.Of(InputKey.F12));
-        settings.Keys[GameAction.Screenshot].Should().Be(InputBinding.Of(InputKey.F11), "a key in use swaps");
+        settings.Keys.Bindings[GameAction.Fullscreen].Should().Be(InputBinding.Of(InputKey.F12));
+        settings.Keys.Bindings[GameAction.Screenshot].Should().Be(InputBinding.Of(InputKey.F11), "a key in use swaps");
 
-        _ = settings.Keys.Assign(GameAction.Jump, InputBinding.Of(InputKey.F12));
-        settings.Keys[GameAction.Fullscreen].Should().Be(InputBinding.None, "a letter would switch the window while typing, so the swap clears it");
+        _ = settings.Keys.Bindings.Assign(GameAction.Jump, InputBinding.Of(InputKey.F12));
+        settings.Keys.Bindings[GameAction.Fullscreen].Should().Be(InputBinding.None, "a letter would switch the window while typing, so the swap clears it");
     }
 
     private static IGameWindow Press(Key key, KeyBindings keys, bool capturing)
@@ -347,22 +364,25 @@ public sealed class KeyBindingTests : IDisposable
 
     private sealed record Scene(bool IsCapturingKey) : IKeyCaptureHost;
 
-    private static SettingsModalWidget OpenControls()
+    // What the program does with a changed setting is done here too.
+    private SettingsModalWidget OpenControls(UiSettingsStore store)
     {
-        SettingsModalWidget widget = new();
+        _effects?.Dispose();
+        _effects = new SettingsEffects(store, _ui, audio: null, static () => { });
+        SettingsModalWidget widget = new(store);
         widget.SelectTab(SettingsPage.Controls);
         return widget;
     }
 
-    private void ClickRow(SettingsModalWidget widget, UiSettings settings, GameAction action)
+    private void ClickRow(SettingsModalWidget widget, GameAction action)
     {
         (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Controls, Width, Height);
-        _ = widget.HandleClick(Center(SettingsModalLayout.GetControlRowRect(ox, oy, action)), settings, Width, Height);
+        _ = widget.HandleClick(Center(SettingsModalLayout.GetControlRowRect(ox, oy, action)), Width, Height, default);
     }
 
     private static Vector2 Center(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
-    private static bool Poll(SettingsModalWidget widget, UiSettings settings, params Key[] pressed)
+    private static bool Poll(SettingsModalWidget widget, params Key[] pressed)
     {
         bool[] down = new bool[512];
         foreach (Key key in pressed)
@@ -370,9 +390,9 @@ public sealed class KeyBindingTests : IDisposable
             down[(int)key] = true;
         }
 
-        return widget.PollKeyCapture(
+        return widget.Controls.Poll(
             new KeyboardSnapshot(down, new bool[512]),
             new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[16], new bool[16]),
-            settings, Vector2.Zero, Width, Height, inWorld: true);
+            Vector2.Zero, Width, Height, inWorld: true);
     }
 }

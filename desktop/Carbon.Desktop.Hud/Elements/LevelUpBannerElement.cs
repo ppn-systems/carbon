@@ -41,8 +41,8 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
             _lastSeenRealmTier = realm.Tier;
         }
 
-        _widget.ReduceMotion = surface.Settings.ReduceMotion;
-        _widget.ShowMotes = surface.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        _widget.ReduceMotion = surface.Settings.Display.ReduceMotion;
+        _widget.ShowMotes = surface.QualityInUse != GraphicsQuality.Low;
         _widget.Step(step.FrameDt, step.Covered || surface.TopStack.IsHeld(TopBanner.LevelUp));
         if (surface.TopStack.IsEvicted(TopBanner.LevelUp))
         {
