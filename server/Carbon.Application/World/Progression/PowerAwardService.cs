@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Simulation.World;
@@ -11,7 +10,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Progression;
 
 /// <summary>Raises power and potential, and keeps the level changes of a tick until they can be told.</summary>
-internal sealed class PowerAwardService : IPowerRewards
+internal sealed class PowerAwardService
 {
     private readonly WorldSimulation _simulation;
     private readonly CharacterProgressionService _progression;
@@ -27,7 +26,7 @@ internal sealed class PowerAwardService : IPowerRewards
         _updates = updates;
     }
 
-    /// <inheritdoc/>
+    /// <summary>Grants a player the power and potential a feat pays. Call under the world lock.</summary>
     public void Grant(PlayerState state, ulong amount)
     {
         if (amount == 0UL)

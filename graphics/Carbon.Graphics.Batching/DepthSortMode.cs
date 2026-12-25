@@ -3,7 +3,7 @@
 namespace Carbon.Graphics.Batching;
 
 /// <summary>
-/// Specifies the depth sorting mode for 2D and 2.5D rendering.
+/// Specifies the order a <see cref="Sprites.SpriteBatch"/> draws its sprites in.
 /// </summary>
 public enum DepthSortMode
 {
@@ -11,11 +11,6 @@ public enum DepthSortMode
     /// Objects are drawn in the order they were submitted.
     /// </summary>
     Immediate = 0,
-
-    /// <summary>
-    /// Objects are sorted back-to-front based on their explicit layer or Z depth.
-    /// </summary>
-    BackToFront = 1,
 
     /// <summary>
     /// Objects are sorted using their Y-axis position for top-down and 2.5D perspective layering.

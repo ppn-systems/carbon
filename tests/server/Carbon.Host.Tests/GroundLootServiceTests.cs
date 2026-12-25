@@ -1,9 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Nodes;
+using System.Text.Json;
+using System.IO;
+using System;
+using Carbon.Economy;
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Loot;
-using Carbon.Economy.Config;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
@@ -128,7 +133,7 @@ public sealed class GroundLootServiceTests
     [InlineData(20, 45, 900UL)]
     public void Spawn_UnclaimedStack_LivesTheConfiguredLifetimeAtTheWorldsTickRate(int tickRate, int lifetimeSeconds, ulong expectedTicks)
     {
-        Harness h = new(tickRate, new GroundLootConfig { KillLootLifetimeSeconds = lifetimeSeconds });
+        Harness h = new(tickRate, EconomyWithLootLifetime(lifetimeSeconds));
 
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
@@ -140,7 +145,7 @@ public sealed class GroundLootServiceTests
     [Fact]
     public void Spawn_NoEconomyLoaded_FallsBackToTheDefaultLifetimeAtTheWorldsTickRate()
     {
-        Harness h = new(tickRate: 10, rules: null);
+        Harness h = new(tickRate: 10, economy: null);
 
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
@@ -150,7 +155,7 @@ public sealed class GroundLootServiceTests
     [Fact]
     public void Spawn_MergeIntoAStack_RefreshesItsExpiryToTheConfiguredLifetime()
     {
-        Harness h = new(tickRate: 10, new GroundLootConfig { KillLootLifetimeSeconds = 90 });
+        Harness h = new(tickRate: 10, EconomyWithLootLifetime(90));
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
         h.Tick += 400UL;
 
@@ -162,48 +167,61 @@ public sealed class GroundLootServiceTests
     [Fact]
     public void Spawn_RulesChangeAfterAReload_NewStacksUseTheNewLifetime()
     {
-        GroundLootConfig rules = new() { KillLootLifetimeSeconds = 90 };
-        Harness h = new(tickRate: 10, rulesSource: () => rules);
+        Harness h = new(tickRate: 10, EconomyWithLootLifetime(90));
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 1));
-        rules = new GroundLootConfig { KillLootLifetimeSeconds = 30 };
+        h.Tables.SwapEconomy(EconomyWithLootLifetime(30));
 
         h.Loot.Spawn(new Vector2(400f, 100f), new ItemSlot(StackableItemId, 1));
 
         h.DespawnAtTick(h.FirstNetworkId + 1UL).Should().Be(h.Tick + 300UL, "the lifetime is read when the stack spawns");
     }
 
+    // The shipped economy with another lifetime for kill loot.
+    private static GameEconomy EconomyWithLootLifetime(int seconds)
+    {
+        string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        string Read(string name) => File.ReadAllText(Path.Combine(directory, name));
+        JsonNode economy = JsonNode.Parse(Read("economy.json"), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
+        economy["groundLoot"]!["killLootLifetimeSeconds"] = seconds;
+        economy["groundLoot"]!["ownerProtectionSeconds"] = 0;
+        return GameEconomy.Load(Read("items.json"), Read("recipes.json"), economy.ToJsonString(), Read("crafting_fees.json"), Read("loot.json"));
+    }
+
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 5000UL;
+        private readonly NetworkIds _ids = new(5000UL);
 
         public Harness()
-            : this(tickRate: 30, rulesSource: null)
+            : this(tickRate: 30, economy: null)
         {
         }
 
-        public Harness(int tickRate, GroundLootConfig? rules)
-            : this(tickRate, () => rules)
-        {
-        }
-
-        public Harness(int tickRate, System.Func<GroundLootConfig?>? rulesSource)
+        public Harness(int tickRate, GameEconomy? economy)
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
             this.Simulation = new WorldSimulation(tickRate);
+            this.Tables = TestTables.Of(rules, economy);
             this.Loot = new GroundLootService(
                 this.Simulation,
-                () => rules,
-                () => ++_nextNetworkId,
-                () => this.Tick,
-                this.ChangedStacks.Add,
-                groundLootRules: rulesSource);
+                this.Tables,
+                _ids,
+                this.Clock,
+                this.ChangedStacks.Add);
         }
+
+        public WorldTables Tables { get; }
 
         public WorldSimulation Simulation { get; }
 
         public GroundLootService Loot { get; }
 
-        public ulong Tick { get; set; } = 100UL;
+        public WorldTickClock Clock { get; } = TestClock.At(100UL);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public ulong FirstNetworkId => 5001UL;
 

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
 using Carbon.Graphics.OpenGL.Textures;
@@ -9,6 +10,7 @@ using Silk.NET.OpenGL;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.Atmospherics;
 
 namespace Carbon.Desktop.Rendering.PostProcessing;
 
@@ -30,7 +32,7 @@ internal sealed class WorldPostPipeline : IDisposable
         }
         """;
 
-    private const string FragmentSource = """
+    private const string FragmentTemplate = """
         #version 330 core
         uniform sampler2D uScene;
         uniform sampler2D uLight;
@@ -47,6 +49,8 @@ internal sealed class WorldPostPipeline : IDisposable
         uniform float uPixelSize;
         uniform int uHasLightMap;
         out vec4 FragColor;
+
+        const vec3 kFlame[4] = vec3[](FLAME_COLORS);
 
         const vec2 kBloomDirs[6] = vec2[](
             vec2(1.0, 0.0),
@@ -66,6 +70,16 @@ internal sealed class WorldPostPipeline : IDisposable
         {
             vec2 uv = gl_FragCoord.xy / uViewport;
             vec3 scene = texture(uScene, uv).rgb;
+            // A flame is its own light: its colours reach the screen as drawn, at every hour and in every weather.
+            for (int i = 0; i < 4; i++)
+            {
+                if (all(lessThan(abs(scene - kFlame[i]), vec3(0.5 / 255.0))))
+                {
+                    FragColor = vec4(scene, 1.0);
+                    return;
+                }
+            }
+
             vec3 light = uHasLightMap != 0 ? texture(uLight, uv).rgb * 2.0 : uAmbient;
             vec3 c = scene * light;
             // How much a point light (not the ambient) lights this pixel: lit pools keep their colour at night.
@@ -94,7 +108,10 @@ internal sealed class WorldPostPipeline : IDisposable
                 c *= rolled / lum;
             }
 
-            c = uLift + (c * (uGain - uLift));
+            // Where a lamp lights a pixel the grade of the hour steps back, so that firelight stays warm at dusk and night.
+            vec3 lift = uLift * (1.0 - (0.6 * lit));
+            vec3 gain = mix(uGain, vec3(1.0), 0.6 * lit);
+            c = lift + (c * (gain - lift));
             c = ((c - 0.5) * uContrast) + 0.5;
             float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
             c = mix(vec3(luma), c, mix(uSaturation, max(uSaturation, 1.04), lit));
@@ -110,6 +127,10 @@ internal sealed class WorldPostPipeline : IDisposable
             FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }
         """;
+    /// <summary>Gets the fragment shader, with the colours of <see cref="FlamePalette"/> written into it.</summary>
+    internal static string FragmentSource { get; } =
+        FragmentTemplate.Replace("FLAME_COLORS", FlameConstants(), StringComparison.Ordinal);
+
 
     // Share of the light map's averaged overbright halo added on High (LearnOpenGL suggests 0.03–0.15 for HDR bloom;
     // this source is already only the overbright light, so it can be stronger).
@@ -338,7 +359,6 @@ internal sealed class WorldPostPipeline : IDisposable
         }
 
         cache.SetBlendState(BlendState.Opaque);
-        cache.SetDepthStencilState(DepthStencilState.None);
         _emptyVao.Bind();
         _device.DrawArrays(PrimitiveType.Triangles, 0, 3);
 
@@ -375,6 +395,18 @@ internal sealed class WorldPostPipeline : IDisposable
             _emptyVao.Dispose();
             _shader.Dispose();
         }
+    }
+
+    private static string FlameConstants()
+    {
+        ReadOnlySpan<ColorRgba> colors = FlamePalette.Colors;
+        string[] vectors = new string[colors.Length];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            vectors[i] = $"vec3({colors[i].R}.0, {colors[i].G}.0, {colors[i].B}.0) / 255.0";
+        }
+
+        return string.Join(", ", vectors);
     }
 
     private void Ensure(ref RenderTarget2D? target, uint width, uint height, TextureFilter filter)

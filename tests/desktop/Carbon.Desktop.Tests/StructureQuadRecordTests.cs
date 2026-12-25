@@ -583,9 +583,25 @@ public sealed class StructureQuadRecordTests
         private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         private int _vertices;
 
-        public void Add(ChunkMeshBuilder builder) => this.Append(builder.Vertices);
+        public void Add(ChunkMeshBuilder builder)
+        {
+            foreach (GroundVertex v in builder.Vertices)
+            {
+                this.Append(v.Position, v.Color);
+            }
 
-        public void Add(IReadOnlyList<VertexColor> vertices) => this.Append([.. vertices]);
+            this.EndCase(builder.Vertices.Length);
+        }
+
+        public void Add(IReadOnlyList<VertexColor> vertices)
+        {
+            foreach (VertexColor v in vertices)
+            {
+                this.Append(v.Position, v.Color);
+            }
+
+            this.EndCase(vertices.Count);
+        }
 
         public string Finish()
         {
@@ -595,20 +611,20 @@ public sealed class StructureQuadRecordTests
 
         public void Dispose() => _hash.Dispose();
 
-        private void Append(ReadOnlySpan<VertexColor> vertices)
+        private void Append(Vector2 position, uint color)
         {
             Span<byte> bytes = stackalloc byte[12];
-            foreach (VertexColor v in vertices)
-            {
-                _ = BitConverter.TryWriteBytes(bytes, v.Position.X);
-                _ = BitConverter.TryWriteBytes(bytes[4..], v.Position.Y);
-                _ = BitConverter.TryWriteBytes(bytes[8..], v.Color);
-                _hash.AppendData(bytes);
-            }
+            _ = BitConverter.TryWriteBytes(bytes, position.X);
+            _ = BitConverter.TryWriteBytes(bytes[4..], position.Y);
+            _ = BitConverter.TryWriteBytes(bytes[8..], color);
+            _hash.AppendData(bytes);
+        }
 
-            // Ends a case, so quads cannot move from one case to the next unseen.
+        // Ends a case, so quads cannot move from one case to the next unseen.
+        private void EndCase(int vertices)
+        {
             _hash.AppendData([0xFF]);
-            _vertices += vertices.Length;
+            _vertices += vertices;
         }
     }
 }
