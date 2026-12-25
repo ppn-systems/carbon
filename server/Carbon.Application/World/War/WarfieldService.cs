@@ -102,9 +102,9 @@ internal sealed class WarfieldService
     {
         ArgumentNullException.ThrowIfNull(store);
         GuildWarResults results = new(store, roster, _time, _logger);
+        WarGround ground = new(_players, _simulation, _statusEffects, _protection, _outbound, new WarTicks(_clock, _tickRate), _tileSize);
         GuildWarService war = new(
-            _players, _simulation, _statusEffects, _tileSize, _tickRate, _clock, _outbound, roster, results, _time, _protection,
-            state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon), recruits, this.Doors);
+            ground, roster, results, _time, recruits, state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon), this.Doors);
         await results.LoadTodayAsync().ConfigureAwait(false);
         lock (_gate)
         {

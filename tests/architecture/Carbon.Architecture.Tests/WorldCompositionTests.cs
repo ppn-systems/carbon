@@ -54,7 +54,6 @@ public sealed class WorldCompositionTests
     /// </summary>
     private static readonly SortedDictionary<string, int> s_splitTypes = new(StringComparer.Ordinal)
     {
-        ["GuildWarService"] = 2,
         ["HeldCharacterSettlement"] = 2,
         ["MailService"] = 2,
         ["SocialService"] = 2,

@@ -247,7 +247,7 @@ internal sealed class GuildWarFixture : IDisposable
         }
     }
 
-    public int Wars => this.War.Count;
+    public int Wars => this.War.Matches.Count;
 
     public void Dispose()
     {
