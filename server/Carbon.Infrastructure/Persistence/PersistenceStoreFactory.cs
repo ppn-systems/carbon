@@ -57,7 +57,7 @@ public static class PersistenceStoreFactory
                     new CachedFarmPlotStore(new SqlFarmPlotStore(database), characters),
                     new CachedMailStore(new SqlMailStore(database), characters),
                     new SqlAchievementStore(database),
-                    new PostgresRiftStore(postgresSource),
+                    new SqlRiftStore(database),
                     new SqlWorldSettingsStore(database));
             }
 
@@ -90,7 +90,7 @@ public static class PersistenceStoreFactory
                     new CachedFarmPlotStore(new SqlFarmPlotStore(database), characters),
                     new CachedMailStore(new SqlMailStore(database), characters),
                     new SqlAchievementStore(database),
-                    new SqliteRiftStore(sqliteFactory),
+                    new SqlRiftStore(database),
                     new SqlWorldSettingsStore(database));
             }
 
