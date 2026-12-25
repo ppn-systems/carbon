@@ -43,8 +43,8 @@ public sealed class WorldDirectoryFaultTests
             .Returns(Task.FromException(new InvalidOperationException("characters down")));
         WorldDirectory directory = Create(characters);
         AchievementProbe achievements = new();
-        directory.Achievements = achievements.Ledger;
-        directory.AchievementStorage = achievements.Storage;
+        directory.Shared.Achievements.Set(achievements.Ledger);
+        directory.Shared.AchievementStorage.Set(achievements.Storage);
         CharacterRecord hero = Record("Hero", "skyhaven");
         directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
         achievements.Ledger.Add(hero.Id, AchievementCounter.Crafted);

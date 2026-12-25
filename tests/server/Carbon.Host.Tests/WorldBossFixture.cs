@@ -55,7 +55,7 @@ internal sealed class WorldBossFixture
             Entropy = TestGameplayEntropy.Create(secret),
             Time = this.Clock,
         });
-        this.World.Notices = this.Notices;
+        this.World.Shared.Notices.Set(this.Notices);
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         uint wood = this.Economy.ItemRules.ItemCatalog.ResolveId("wood_log");

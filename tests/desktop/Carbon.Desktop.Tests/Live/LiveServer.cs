@@ -15,6 +15,9 @@ using Carbon.Application.Mail;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Bounties;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host;
@@ -155,6 +158,8 @@ internal sealed class LiveServer : IAsyncDisposable
         WorldTemplateCatalog templates = WorldTemplateCatalogLoader.Load(config.Catalog);
         ChatRules chatRules = ChatRulesLoader.Load(config.Catalog);
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
+        SharedWorldState shared = new(new SharedBounties(
+            _stores.Bounties, GameplayEntropy.CreateEphemeral(FixedTickClock.WorldTickRate), creatures, data.Economy.Items));
         this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
         {
             TileSize = TileSize,
@@ -171,7 +176,7 @@ internal sealed class LiveServer : IAsyncDisposable
             BuildPermissions = _stores.BuildPermissions,
             StatusEffects = data.StatusEffects,
             Stamina = data.Stamina,
-            BountyStore = _stores.Bounties,
+            Shared = shared,
             RiftStore = _stores.Rift,
             CodexStore = _stores.Codex,
             Skills = data.Skills,
@@ -200,7 +205,7 @@ internal sealed class LiveServer : IAsyncDisposable
             vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
         PartyParts party = new(
             new PartyRules(), sink, chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
-        this.Worlds.AttachParties(party.Roster, party.Heartbeat);
+        this.Worlds.Shared.JoinParties(party.Roster, party.Heartbeat);
         AuctionService auction = new(_stores.Auction, this.Worlds, sink, () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,
@@ -211,11 +216,11 @@ internal sealed class LiveServer : IAsyncDisposable
             () => this.Worlds.DefaultWorld.MailTerms,
             name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             NullLogger.Instance);
-        this.Worlds.AttachSystemMail(mail);
-        this.Worlds.Notices = chat.Notices;
-        this.Worlds.BlockList = chat.BlockLists;
+        this.Worlds.Shared.SystemMail.Set(mail);
+        this.Worlds.Shared.Notices.Set(chat.Notices);
+        this.Worlds.Shared.BlockList.Set(chat.BlockLists);
         ChatRouter chatRouter = chat.Router(this.Worlds, _social.GuildChannel, party.Roster);
-        this.Worlds.Presence = new PlayerPresenceFanout(chat.Presence, _social.Presence, party.Presence);
+        this.Worlds.Shared.Presence.Set(new PlayerPresenceFanout(chat.Presence, _social.Presence, party.Presence));
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
         Pbkdf2PasswordHasher hasher = new();

@@ -120,7 +120,7 @@ public sealed class AchievementWorldTests
             world.BountyCoordinator.SetBountyService(bounties);
         }
 
-        world.Achievements = achievements.Ledger;
+        world.Shared.Achievements.Set(achievements.Ledger);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodLog, 20));
         Vector2 spawn = world.DefaultSpawnWorldPosition;
