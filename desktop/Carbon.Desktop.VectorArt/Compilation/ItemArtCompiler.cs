@@ -16,7 +16,7 @@ internal static class ItemArtCompiler
 {
     public static CompiledItemVectorArt Compile(string filePath)
     {
-        CvgItemBlueprintDto dto = ArtDocument.Read(filePath, "Item", CvgJsonContext.Default.CvgItemBlueprintDto);
+        CvgItemBlueprintDto dto = ArtDocument.Read(filePath, ArtKind.Item, CvgJsonContext.Default.CvgItemBlueprintDto);
         if (dto.Shapes.Count == 0)
         {
             throw new InvalidDataException($"Item '{dto.Id}' has no shapes in {filePath}");
@@ -61,10 +61,10 @@ internal static class ItemArtCompiler
             InHand = inHand,
             HeldRest = dto.HeldRest is null
                 ? HeldRestStyle.Free
-                : ArtWord<HeldRestStyle>.Read(dto.HeldRest, $"Item '{dto.Id}' heldRest", filePath, HeldRestStyle.Free),
+                : ArtWord<HeldRestStyle>.Read(dto.HeldRest, ArtKind.Item, dto.Id, "heldRest", filePath, HeldRestStyle.Free),
             ArmorStyle = worn is null
                 ? ArmourStyle.None
-                : ArtWord<ArmourStyle>.Read(worn.Style, $"Item '{dto.Id}' armorVisual style", filePath, ArmourStyle.None),
+                : ArtWord<ArmourStyle>.Read(worn.Style, ArtKind.Item, dto.Id, "armorVisual.style", filePath, ArmourStyle.None),
             ArmorCapeColor = worn?.CapeColor is { } cape ? Colour(cape, dto) : default,
         };
     }

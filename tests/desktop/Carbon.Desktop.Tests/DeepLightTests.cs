@@ -185,7 +185,7 @@ public sealed class DeepLightTests
         {
             File.WriteAllText(file, broken);
 
-            Action compile = () => CvgBlueprintCompiler.CompileRig(file, "Jelly", 1, "#FFFFFF");
+            Action compile = () => RigCompiler.Compile(file, "Jelly", 1, "#FFFFFF");
 
             compile.Should().Throw<InvalidDataException>().WithMessage("*light 0*");
         }

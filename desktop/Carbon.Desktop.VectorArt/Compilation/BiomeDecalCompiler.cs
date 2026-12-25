@@ -30,20 +30,19 @@ internal static class BiomeDecalCompiler
 
     private static BiomeDecalLayer Layer(CvgBiomeBlueprintDto dto, CvgBiomeDecalLayerDto layer, string filePath)
     {
-        string subject = $"Biome '{dto.Id}' decal layer '{layer.Id}'";
         if (layer.Variants.Count == 0)
         {
-            throw new InvalidDataException($"{subject} has no variants in {filePath}");
+            throw Refused(dto, layer, "has no variants", filePath);
         }
 
         if (!Enum.TryParse(layer.Placement, ignoreCase: true, out BiomeDecalPlacement placement) || !Enum.IsDefined(placement))
         {
-            throw new InvalidDataException($"{subject} has unknown placement '{layer.Placement}' in {filePath}");
+            throw Refused(dto, layer, $"has unknown placement '{layer.Placement}'", filePath);
         }
 
         if (!Enum.TryParse(layer.Field, ignoreCase: true, out BiomeDecalField field) || !Enum.IsDefined(field))
         {
-            throw new InvalidDataException($"{subject} has unknown field '{layer.Field}' in {filePath}");
+            throw Refused(dto, layer, $"has unknown field '{layer.Field}'", filePath);
         }
 
         BiomeDecalVariant[] variants = new BiomeDecalVariant[layer.Variants.Count];
@@ -51,7 +50,7 @@ internal static class BiomeDecalCompiler
         {
             if (layer.Variants[v].Shapes.Count == 0)
             {
-                throw new InvalidDataException($"{subject} variant {v} has no shapes in {filePath}");
+                throw Refused(dto, layer, $"variant {v} has no shapes", filePath);
             }
 
             variants[v] = BiomeDecalLayer.Measure(CvgGeometryParser.CompileShapes(layer.Variants[v].Shapes, dto.Palette, filePath));
@@ -66,4 +65,7 @@ internal static class BiomeDecalCompiler
             variants,
             field);
     }
+
+    private static Exception Refused(CvgBiomeBlueprintDto dto, CvgBiomeDecalLayerDto layer, string fault, string filePath) =>
+        new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' {fault} in {filePath}");
 }

@@ -26,7 +26,7 @@ internal static class VectorArtCatalogLoader
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 
         string catalogPath = Path.Combine(artRoot, CatalogFileName);
-        CvgCatalogDto catalog = ArtDocument.Read(catalogPath, "Vector catalog", CvgJsonContext.Default.CvgCatalogDto);
+        CvgCatalogDto catalog = ArtDocument.Read(catalogPath, ArtKind.Catalog, CvgJsonContext.Default.CvgCatalogDto);
 
         VectorArtLibrary lib = new();
         ApplyCatalog(lib, artRoot, catalog);
@@ -88,7 +88,7 @@ internal static class VectorArtCatalogLoader
             string fullPath = Path.GetFullPath(Path.Combine(artDirectory, entry.File));
             if (!compiledCache.TryGetValue(fullPath, out CompiledVectorRig? compiled))
             {
-                compiled = CvgBlueprintCompiler.CompileRig(fullPath, entry.Title, 1, entry.AccentColor);
+                compiled = RigCompiler.Compile(fullPath, entry.Title, 1, entry.AccentColor);
                 compiledCache[fullPath] = compiled;
             }
 
@@ -98,7 +98,7 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Monsters.Count; i++)
         {
             CvgArchetypeCatalogDto entry = catalog.Monsters[i];
-            CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
+            CompiledVectorRig compiled = RigCompiler.Compile(
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
                 entry.Level,
@@ -110,7 +110,7 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Npcs.Count; i++)
         {
             CvgArchetypeCatalogDto entry = catalog.Npcs[i];
-            CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
+            CompiledVectorRig compiled = RigCompiler.Compile(
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
                 1,

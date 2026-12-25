@@ -18,11 +18,13 @@ internal static class ArtWord<TEnum>
 
     /// <summary>Returns the member <paramref name="word"/> names.</summary>
     /// <param name="word">The document's word.</param>
-    /// <param name="subject">What holds the word, for the refusal.</param>
+    /// <param name="kind">The kind of the document, for the refusal.</param>
+    /// <param name="id">The document's id, for the refusal.</param>
+    /// <param name="field">The field that holds the word, for the refusal.</param>
     /// <param name="filePath">The document, for the refusal.</param>
     /// <param name="unwritten">A member a document says by leaving the word out, so it has no word.</param>
     /// <exception cref="InvalidDataException">No member has that word.</exception>
-    public static TEnum Read(string word, string subject, string filePath, TEnum? unwritten = null)
+    public static TEnum Read(string word, ArtKind kind, string id, string field, string filePath, TEnum? unwritten = null)
     {
         foreach ((string known, TEnum value) in s_words)
         {
@@ -41,7 +43,7 @@ internal static class ArtWord<TEnum>
             }
         }
 
-        throw new InvalidDataException($"{subject} '{word}' is none of {string.Join(", ", allowed)} in {filePath}");
+        throw new InvalidDataException($"{kind} '{id}' {field} '{word}' is none of {string.Join(", ", allowed)} in {filePath}");
     }
 
     private static bool IsSame(TEnum value, TEnum? other) =>

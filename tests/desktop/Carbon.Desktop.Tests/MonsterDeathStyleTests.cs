@@ -90,7 +90,7 @@ public sealed class MonsterDeathStyleTests
         {
             File.WriteAllText(file, "{\"id\":\"t\",\"shapes\":[{\"kind\":\"rect\"}],\"animations\":{\"idle\":{}}" + style + "}");
 
-            Func<CompiledVectorRig> compile = () => CvgBlueprintCompiler.CompileRig(file, "t", 1, "#FFFFFF");
+            Func<CompiledVectorRig> compile = () => RigCompiler.Compile(file, "t", 1, "#FFFFFF");
 
             if (ok)
             {

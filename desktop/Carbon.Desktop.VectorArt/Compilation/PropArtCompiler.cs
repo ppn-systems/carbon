@@ -13,7 +13,7 @@ internal static class PropArtCompiler
 {
     public static CompiledPropArt Compile(string filePath)
     {
-        CvgPropBlueprintDto dto = ArtDocument.Read(filePath, "Prop", CvgJsonContext.Default.CvgPropBlueprintDto);
+        CvgPropBlueprintDto dto = ArtDocument.Read(filePath, ArtKind.Prop, CvgJsonContext.Default.CvgPropBlueprintDto);
         if (dto.GroundShapes.Count == 0)
         {
             throw new InvalidDataException($"Prop '{dto.Id}' must define non-empty groundShapes in {filePath}");

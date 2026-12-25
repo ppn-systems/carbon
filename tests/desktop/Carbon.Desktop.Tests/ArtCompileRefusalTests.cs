@@ -152,7 +152,7 @@ public sealed class ArtCompileRefusalTests : IDisposable
 
     private static object Compile(string kind, string path) => kind switch
     {
-        "rig" => CvgBlueprintCompiler.CompileRig(path, "t", 1, "#FFFFFF"),
+        "rig" => RigCompiler.Compile(path, "t", 1, "#FFFFFF"),
         "item" => ItemArtCompiler.Compile(path),
         "prop" => PropArtCompiler.Compile(path),
         "biome" => BiomeArtCompiler.Compile(path),

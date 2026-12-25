@@ -12,7 +12,7 @@ internal static class ArtDocument
     /// <summary>Reads a document that has to be there; <paramref name="kind"/> names it in a refusal.</summary>
     /// <exception cref="FileNotFoundException">No file is at <paramref name="filePath"/>.</exception>
     /// <exception cref="InvalidDataException">The file holds no document.</exception>
-    public static T Read<T>(string filePath, string kind, JsonTypeInfo<T> type)
+    public static T Read<T>(string filePath, ArtKind kind, JsonTypeInfo<T> type)
         where T : class
     {
         if (!File.Exists(filePath))

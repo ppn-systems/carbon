@@ -13,7 +13,7 @@ internal static class StructureArtCompiler
 
     public static CompiledStructureArt Compile(string filePath)
     {
-        CvgStructureBlueprintDto dto = ArtDocument.Read(filePath, "Structure", CvgJsonContext.Default.CvgStructureBlueprintDto);
+        CvgStructureBlueprintDto dto = ArtDocument.Read(filePath, ArtKind.Structure, CvgJsonContext.Default.CvgStructureBlueprintDto);
         if (dto.Shapes.Count == 0)
         {
             throw new InvalidDataException($"Structure '{dto.Id}' must define non-empty shapes in {filePath}");

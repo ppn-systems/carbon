@@ -13,7 +13,7 @@ internal static class BiomeArtCompiler
 {
     public static CompiledBiomeArt Compile(string filePath)
     {
-        CvgBiomeBlueprintDto dto = ArtDocument.Read(filePath, "Biome", CvgJsonContext.Default.CvgBiomeBlueprintDto);
+        CvgBiomeBlueprintDto dto = ArtDocument.Read(filePath, ArtKind.Biome, CvgJsonContext.Default.CvgBiomeBlueprintDto);
         if (string.IsNullOrWhiteSpace(dto.DisplayName))
         {
             throw new InvalidDataException($"Biome '{dto.Id}' must define a non-empty displayName in {filePath}");

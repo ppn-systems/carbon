@@ -58,8 +58,8 @@ internal static class RideArtCompiler
 
         string behindPath = Path.GetFullPath(Path.Combine(artDirectory, entry.File));
         string frontPath = Path.GetFullPath(Path.Combine(artDirectory, entry.FrontFile));
-        CompiledVectorRig behind = CvgBlueprintCompiler.CompileRig(behindPath, entry.Title, 1, entry.AccentColor);
-        CompiledVectorRig front = CvgBlueprintCompiler.CompileRig(frontPath, entry.Title, 1, entry.AccentColor);
+        CompiledVectorRig behind = RigCompiler.Compile(behindPath, entry.Title, 1, entry.AccentColor);
+        CompiledVectorRig front = RigCompiler.Compile(frontPath, entry.Title, 1, entry.AccentColor);
         foreach (string clip in clips)
         {
             if (!behind.TryGetAnimation(clip, out _))
@@ -113,10 +113,8 @@ internal static class RideArtCompiler
     // Both rigs are posed once, so the front one has to play the clips of the one behind.
     private static void RequireSharedClips(CvgRideEntryDto entry, string behindPath, string frontPath)
     {
-        CvgEntityRigDto front = ArtDocument.Read(frontPath, "Rig", CvgJsonContext.Default.CvgEntityRigDto);
-        string? source = string.IsNullOrWhiteSpace(front.AnimationsFrom)
-            ? null
-            : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(frontPath) ?? string.Empty, front.AnimationsFrom));
+        CvgEntityRigDto front = ArtDocument.Read(frontPath, ArtKind.Rig, CvgJsonContext.Default.CvgEntityRigDto);
+        string? source = RigClipCompiler.SourcePath(front, frontPath);
         if (!string.Equals(source, behindPath, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException($"Ride '{entry.Id}' frontFile must take its animationsFrom '{entry.File}'");
