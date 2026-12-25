@@ -14,7 +14,6 @@ namespace Carbon.Desktop.Hud.Targeting;
 internal sealed class TargetKindText
 {
     private readonly DerivedTextCache _monsters = new("monster.", ".kind");
-    private readonly DerivedTextCache _artNpcs = new("npc.", ".kind");
     private readonly Dictionary<ushort, string> _npcKeys = [];
 
     /// <summary>Returns the kind of a target, or the generic NPC or hostile label when no locale has one.</summary>
@@ -37,7 +36,7 @@ internal sealed class TargetKindText
         {
             if (!NpcCatalog.Embedded.TryGetSpec(archetypeId, out NpcArchetypeSpec spec))
             {
-                return artId is null ? fallback : _artNpcs.Text(artId, fallback);
+                return fallback;
             }
 
             key = string.Concat(EntityNameKeys.NpcKey(spec.Name)[..^".name".Length], ".kind");

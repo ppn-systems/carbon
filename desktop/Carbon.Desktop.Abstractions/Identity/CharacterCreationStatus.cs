@@ -22,4 +22,7 @@ public enum CharacterCreationStatus
 
     /// <summary>Too many requests; try again later.</summary>
     TooFast,
+
+    /// <summary>The server did not answer; try again.</summary>
+    NoAnswer,
 }
