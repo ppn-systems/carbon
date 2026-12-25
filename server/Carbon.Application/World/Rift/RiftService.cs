@@ -611,7 +611,7 @@ internal sealed class RiftService
             member.LastHealth = -1f;
             if (state.IsDead)
             {
-                _fates.Respawn(state, teleportToSanctuary: false);
+                _revival.Revive(state, teleportToSanctuary: false);
             }
         }
         else if (member.RespawnTick != 0UL)
