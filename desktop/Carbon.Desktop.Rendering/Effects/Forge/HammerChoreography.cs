@@ -4,15 +4,6 @@ using Carbon.Contracts.Common;
 
 namespace Carbon.Desktop.Rendering.Effects.Forge;
 
-/// <summary>The hammer at one moment, and what a blow does to the item and the stage, in cells.</summary>
-internal readonly record struct HammerBeat(HammerPose Pose, int Dip, int Shake)
-{
-    public static HammerBeat Rest => new(HammerPose.Rest, 0, 0);
-
-    /// <summary>Gets the hammer lifted clear, with nothing pushed.</summary>
-    public static HammerBeat Held(HammerPose pose) => new(pose, 0, 0);
-}
-
 /// <summary>Which pose the hammer is in, when: it hangs a moment before it falls, and on the hit the item gives.</summary>
 internal static class HammerChoreography
 {

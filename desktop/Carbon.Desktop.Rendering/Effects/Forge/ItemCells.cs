@@ -5,17 +5,6 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Effects.Forge;
 
-/// <summary>What a cell of an item's picture is.</summary>
-internal enum CellKind : byte
-{
-    Empty = 0,
-    Outline = 1,
-    Body = 2,
-
-    /// <summary>The ring outside the outline that carries the forge rim or the enchant aura.</summary>
-    Rim = 3,
-}
-
 /// <summary>
 /// One item's picture as art pixels (<see cref="ItemRasterizer"/> fills it): a colour and a kind per cell, how deep each
 /// cell of the body lies inside the shape, and the box the picture takes. Its arrays are made once and reused.

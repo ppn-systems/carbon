@@ -4,23 +4,6 @@ using System;
 
 namespace Carbon.Desktop.Rendering.Effects.Forge;
 
-/// <summary>Where the smithy's work stands.</summary>
-internal enum SmithPhase : byte
-{
-    Idle = 0,
-    Working = 1,
-    Resolved = 2,
-}
-
-/// <summary>What one step of the timeline passed: the blows that fell and whether the answer started to play.</summary>
-[Flags]
-internal enum SmithBeats : byte
-{
-    None = 0,
-    Blow = 1,
-    Resolved = 2,
-}
-
 /// <summary>
 /// The phases and the time of a piece of smithing, and nothing of its picture (ADR-024, ADR-028): the hammer works while
 /// the server decides, the answer plays once the blows are done, and a lost answer lets go after a while. It only holds

@@ -14,7 +14,7 @@ internal static class SmithHand
         HammerArt.Paint(
             in canvas,
             pose,
-            rest ? SmithAnchors.ImpactColumn + HammerArt.Reach + 4 : SmithAnchors.ImpactColumn + HammerArt.Reach,
-            rest ? SmithAnchors.Floor - 4 - (HammerArt.Reach - 2) : contactRow - HammerArt.HalfHead);
+            rest ? SmithAnchors.ImpactColumn + HammerArt.HaftLength + 4 : SmithAnchors.ImpactColumn + HammerArt.HaftLength,
+            rest ? SmithAnchors.Floor - 4 - (HammerArt.HaftLength - 2) : contactRow - HammerArt.HalfHead);
     }
 }

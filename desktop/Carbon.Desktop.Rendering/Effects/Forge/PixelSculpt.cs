@@ -7,31 +7,6 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Effects.Forge;
 
-/// <summary>The three values of one material.</summary>
-internal readonly record struct Material(ColorRgba Light, ColorRgba Mid, ColorRgba Dark);
-
-/// <summary>One part of a prop: a convex outline in cells and its material. Later parts cover earlier ones.</summary>
-internal readonly record struct SculptPart(Material Material, Vector2[] Points);
-
-/// <summary>A prop as runs of cells, made once.</summary>
-internal sealed class PixelSprite
-{
-    private readonly Run[] _runs;
-
-    public PixelSprite(Run[] runs) => _runs = runs;
-
-    public void Paint(in StageCanvas canvas, int column, int row)
-    {
-        for (int i = 0; i < _runs.Length; i++)
-        {
-            ref readonly Run run = ref _runs[i];
-            canvas.Fill(column + run.Column, row + run.Row, run.Length, 1, run.Color);
-        }
-    }
-
-    internal readonly record struct Run(int Column, int Row, int Length, ColorRgba Color);
-}
-
 /// <summary>
 /// Cuts a prop's art from convex parts: each cell takes its part's light value where the part ends above or to the left
 /// of it, the dark one where it ends below or to the right, and a near-black cell surrounds the whole (docs/art/look.md

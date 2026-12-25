@@ -12,9 +12,3 @@ internal interface ICellShade
 {
     ColorRgba Shade(ItemCells cells, int column, int row, CellKind kind, ColorRgba color);
 }
-
-/// <summary>The item as it is.</summary>
-internal readonly struct PlainShade : ICellShade
-{
-    public ColorRgba Shade(ItemCells cells, int column, int row, CellKind kind, ColorRgba color) => color;
-}
