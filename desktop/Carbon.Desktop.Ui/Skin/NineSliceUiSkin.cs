@@ -335,33 +335,6 @@ public sealed class NineSliceUiSkin : IDisposable
     }
 
     /// <summary>
-    /// Parses a <c>#RRGGBB</c> hex color string with a safe fallback when malformed.
-    /// </summary>
-    public static ColorRgba ParseHexColor(string? hex, ColorRgba fallback)
-    {
-        if (string.IsNullOrWhiteSpace(hex))
-        {
-            return fallback;
-        }
-
-        ReadOnlySpan<char> span = hex.AsSpan().Trim();
-        if (span.Length > 0 && span[0] == '#')
-        {
-            span = span[1..];
-        }
-
-        if (span.Length == 6 &&
-            byte.TryParse(span[..2], System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out byte r) &&
-            byte.TryParse(span.Slice(2, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out byte g) &&
-            byte.TryParse(span.Slice(4, 2), System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out byte b))
-        {
-            return new ColorRgba(r, g, b, 255);
-        }
-
-        return fallback;
-    }
-
-    /// <summary>
     /// Gets or sets the screen pixels per layout unit the panels are drawn at (the UI scale; 1 by default). Above 1, each
     /// panel snaps to whole screen pixels and its corners draw <c>floor(scale)</c> pixels per texel, so a fractional scale
     /// never makes corner texels uneven.
