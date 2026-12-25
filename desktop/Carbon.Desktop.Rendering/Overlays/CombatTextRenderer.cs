@@ -74,7 +74,8 @@ internal static class CombatTextRenderer
     private static Vector2 CentreOf(in FloatingCombatText text, CameraRig2D cameraRig, bool reduceMotion)
     {
         Vector2 world = text.Position;
-        Vector2 screen = cameraRig.Camera.WorldToScreen(in world) + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion);
+        Vector2 screen = cameraRig.Camera.WorldToScreen(in world) + CombatTextFeed.SlotOffset(text.Slot) +
+            CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion);
         return new Vector2(MathF.Floor(screen.X), MathF.Floor(screen.Y));
     }
 
