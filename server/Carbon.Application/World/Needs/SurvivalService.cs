@@ -65,6 +65,7 @@ internal sealed class SurvivalService
     private readonly CombatService _hits;
     private readonly FishingLines _casts;
     private readonly PlayerVehicles _vehicles;
+    private readonly HomeClaim _home;
 
     public SurvivalService(
         Lock gate,
@@ -86,7 +87,8 @@ internal sealed class SurvivalService
         PlayerDeeds deeds,
         CombatService hits,
         FishingLines casts,
-        PlayerVehicles vehicles)
+        PlayerVehicles vehicles,
+        HomeClaim home)
     {
         _gate = gate;
         _players = players;
@@ -108,6 +110,7 @@ internal sealed class SurvivalService
         _hits = hits;
         _casts = casts;
         _vehicles = vehicles;
+        _home = home;
     }
 
     /// <summary>Gets whether the player's body moved last tick (drives needs activity and stamina regen).</summary>
@@ -371,6 +374,7 @@ internal sealed class SurvivalService
                 state.RestMode = _needs.IsRoofed(bedX, bedY) ? RestMode.SleepingComfortable : RestMode.Sleeping;
                 state.RestBedTileX = bedX;
                 state.RestBedTileY = bedY;
+                _home.ClaimLocked(state, bedX, bedY);
                 _deeds.RecordQuestDeed(state, PlayerDeed.Sleep, 0U);
             }
             else
