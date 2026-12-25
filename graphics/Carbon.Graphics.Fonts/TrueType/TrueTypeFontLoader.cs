@@ -19,35 +19,6 @@ namespace Carbon.Graphics.Fonts.TrueType;
 /// </summary>
 public static class TrueTypeFontLoader
 {
-    /// <summary>
-    /// Parses a TrueType font payload and rasterizes printable ASCII (<c>32..126</c>) glyphs at <paramref name="pixelSize"/>.
-    /// </summary>
-    /// <param name="name">Friendly font identifier.</param>
-    /// <param name="ttfData">Raw bytes of the <c>.ttf</c> file.</param>
-    /// <param name="pixelSize">Target pixel height.</param>
-    /// <returns>CPU-side packed atlas pixels and glyph metrics.</returns>
-    internal static TrueTypeRasterizedFont RasterizeAscii(string name, ReadOnlySpan<byte> ttfData, float pixelSize = 16f)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(name, nameof(name));
-        return Rasterize(name, [new FontFaceSource(name, ttfData.ToArray(), pixelSize)], UnicodeGlyphRanges.Ascii);
-    }
-
-    /// <summary>
-    /// Rasterizes every code point of <paramref name="ranges"/> found in the ordered <paramref name="faces"/> stack.
-    /// The first face defines line metrics and the baseline; a later face only supplies code points that every earlier face lacks.
-    /// Code points no face maps are skipped (they render as the atlas fallback glyph).
-    /// </summary>
-    /// <param name="name">Friendly font identifier.</param>
-    /// <param name="faces">Ordered face stack; must contain at least one face.</param>
-    /// <param name="ranges">Code-point ranges to bake.</param>
-    /// <returns>CPU-side packed atlas pixels and glyph metrics.</returns>
-    public static TrueTypeRasterizedFont Rasterize(string name, IReadOnlyList<FontFaceSource> faces, IReadOnlyList<CodePointRange> ranges)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(name, nameof(name));
-        List<TrueTypeGlyphBitmap> renderedGlyphs = RasterizeGlyphs(faces, ranges, out FontMetrics metrics);
-        return TrueTypeAtlasPacker.Pack(name, renderedGlyphs, in metrics);
-    }
-
     private static List<TrueTypeGlyphBitmap> RasterizeGlyphs(
         IReadOnlyList<FontFaceSource> faces,
         IReadOnlyList<CodePointRange> ranges,
@@ -179,7 +150,7 @@ public static class TrueTypeFontLoader
                 TextureFilter.Linear,
                 TextureWrap.ClampToEdge);
             texture.SetData(rentedBuffer.AsSpan(0, byteCount));
-            font = CreateFontCore(name, in metrics, glyphInfos, texture, texelsPerUnit);
+            font = CreateFont(name, in metrics, glyphInfos, texture, texelsPerUnit);
             texture = null;
             BitmapFont result = font;
             font = null;
@@ -191,22 +162,6 @@ public static class TrueTypeFontLoader
             font?.Dispose();
             texture?.Dispose();
         }
-    }
-
-    /// <summary>
-    /// Rasterizes an ordered face stack <paramref name="texelsPerUnit"/> times larger than each face's pixel size
-    /// (CPU only; <see cref="CreateFont"/> turns the result into a font).
-    /// </summary>
-    /// <param name="name">Friendly font name.</param>
-    /// <param name="faces">Ordered face stack (primary first) at their unscaled pixel sizes.</param>
-    /// <param name="ranges">Code-point ranges to bake.</param>
-    /// <param name="texelsPerUnit">The UI scale the font is baked for (1 = the faces' own size).</param>
-    /// <returns>The packed atlas and metrics, in texels.</returns>
-    internal static TrueTypeRasterizedFont RasterizeAtScale(string name, IReadOnlyList<FontFaceSource> faces, IReadOnlyList<CodePointRange> ranges, float texelsPerUnit)
-    {
-        ArgumentNullException.ThrowIfNull(faces);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(texelsPerUnit, nameof(texelsPerUnit));
-        return Rasterize(name, ScaleFaces(faces, texelsPerUnit), ranges);
     }
 
     private static IReadOnlyList<FontFaceSource> ScaleFaces(IReadOnlyList<FontFaceSource> faces, float texelsPerUnit)
@@ -225,21 +180,7 @@ public static class TrueTypeFontLoader
         return scaled;
     }
 
-    /// <summary>
-    /// Builds a <see cref="BitmapFont"/> over <paramref name="texture"/> (which holds <paramref name="rasterized"/>'s pixels)
-    /// whose offsets, advances and metrics are divided by <paramref name="texelsPerUnit"/> into layout units.
-    /// </summary>
-    /// <param name="rasterized">The rasterized atlas and metrics, in texels.</param>
-    /// <param name="texture">The texture holding the atlas pixels; the font owns it from here.</param>
-    /// <param name="texelsPerUnit">The UI scale the atlas was baked for.</param>
-    /// <returns>The font.</returns>
-    internal static BitmapFont CreateFont(TrueTypeRasterizedFont rasterized, ITexture texture, float texelsPerUnit = 1f)
-    {
-        ArgumentNullException.ThrowIfNull(rasterized);
-        return CreateFontCore(rasterized.Name, rasterized.Metrics, rasterized.Glyphs, texture, texelsPerUnit);
-    }
-
-    private static BitmapFont CreateFontCore(
+    private static BitmapFont CreateFont(
         string name,
         in FontMetrics metrics,
         IReadOnlyList<RasterizedGlyphInfo> glyphs,

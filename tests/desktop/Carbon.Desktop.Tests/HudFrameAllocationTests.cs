@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Testing;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
 using FluentAssertions;

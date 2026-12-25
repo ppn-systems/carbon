@@ -24,6 +24,7 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

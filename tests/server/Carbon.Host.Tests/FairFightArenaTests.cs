@@ -11,8 +11,8 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -22,17 +22,10 @@ public sealed class FairFightArenaTests
     [Fact]
     public void CavernTrap_DoesNotSpringOnAProtectedPlayer()
     {
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
             WorldKind = WorldKind.Dungeon,
             GeneratorKind = "cavern",
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1UL),
         });
         world.TryEnterWorld(1UL, new CharacterRecord(Guid.NewGuid(), Guid.NewGuid(), "Delver", 1, default, 0f, 0f, 100_000f, 100_000f, 0, [], DateTimeOffset.UnixEpoch))

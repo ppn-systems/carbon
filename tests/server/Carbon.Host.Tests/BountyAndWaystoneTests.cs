@@ -24,9 +24,9 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -358,21 +358,11 @@ public sealed class BountyAndWaystoneTests
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
                 BountyStore = bountyStore,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             await directory.InitializeAllFromStoreAsync();

@@ -1,6 +1,6 @@
 # Existing hardcoded player-facing literals (ADR-023 D7). This list may only shrink.
 # Format: <repo path><TAB><literal>. When you replace a literal with a GameText key, delete its line.
 desktop/Carbon.Desktop.Networking/Configuration/SessionConfigSync.cs	Config download failed: {}
-desktop/Carbon.Desktop.Ui/Fonts/GameFontLoader.cs	CarbonPixelFallback
+desktop/Carbon.Desktop.Ui/Fonts/EmbeddedPixelFont.cs	CarbonPixelFallback
 desktop/Carbon.Desktop.VectorArt/Dtos/CvgItemBlueprintDto.cs	Item
 desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs	WorldGameplay

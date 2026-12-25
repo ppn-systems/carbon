@@ -15,7 +15,6 @@ using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
 

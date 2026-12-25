@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -20,8 +19,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -222,7 +221,7 @@ public sealed class MountWorldTests
     [Fact]
     public void SelectingAMount_TellsOtherClientsThroughTheHeldItem()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         (AuthoritativeWorld world, PlayerState state) = Enter(Sword, bagged: Wolf, sink: sink);
         Vector2 at = Position(world, state);
         _ = world.TryEnterWorld(2UL, Character(at, new InventoryContainer(PlayerInventoryLayout.TotalCapacity)));
@@ -239,9 +238,7 @@ public sealed class MountWorldTests
     public void JudgingTheSaddle_AllocatesNothing()
     {
         (AuthoritativeWorld world, PlayerState state) = Enter(Stag);
-        Func<PlayerState, float> speed = typeof(AuthoritativeWorld)
-            .GetMethod("MountSpeedLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<PlayerState, float>>(world);
+        Func<PlayerState, float> speed = WorldProbe.MountSpeed(world);
         _ = speed(state);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -312,17 +309,16 @@ public sealed class MountWorldTests
         uint bagged = 0,
         float durability = 0f,
         Ground ground = Ground.Grass,
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink? sink = null)
+        RecordingOutboundSink? sink = null)
     {
-        AuthoritativeWorld world = new(
-            42UL,
-            Tile,
-            Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency,
-            TickRate,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink ?? new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(7UL));
+        AuthoritativeWorld world = TestWorld.Create(sink ?? new RecordingOutboundSink(), d => d with
+        {
+            WorldSeed = 42UL,
+            TileSize = Tile,
+            Frequency = Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency,
+            TickRate = TickRate,
+            Entropy = TestGameplayEntropy.Create(7UL),
+        });
         BiomeKind biome = ground == Ground.Swamp ? BiomeKind.MistySwamp : BiomeKind.LushPlains;
         for (int y = FieldY - 6; y <= FieldY + 6; y++)
         {

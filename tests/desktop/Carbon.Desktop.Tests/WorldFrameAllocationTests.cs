@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Testing;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.OpenGL.Device;
 using FluentAssertions;

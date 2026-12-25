@@ -11,7 +11,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
@@ -19,9 +18,9 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -69,20 +68,10 @@ public sealed class WorldDirectoryTransferTests
             _ = await characters.TryCreateAsync(starter);
 
             WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-            WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -137,20 +126,11 @@ public sealed class WorldDirectoryTransferTests
             await new SqliteSchema(factory).EnsureAsync();
 
             // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
                 CharacterStore = new SqliteCharacterStore(factory),
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
@@ -208,20 +188,10 @@ public sealed class WorldDirectoryTransferTests
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -369,20 +339,10 @@ public sealed class WorldDirectoryTransferTests
             _ = await characters.TryCreateAsync(starter);
 
             WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-            WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             await directory.InitializeAllFromStoreAsync();

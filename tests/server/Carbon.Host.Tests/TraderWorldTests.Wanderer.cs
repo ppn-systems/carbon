@@ -23,7 +23,6 @@ using Carbon.Primitives.Random;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using static Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests;
 
 namespace Carbon.Host.Tests;
 
