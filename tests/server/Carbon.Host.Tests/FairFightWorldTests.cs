@@ -111,7 +111,7 @@ public sealed class FairFightWorldTests
         arena.SeedAnEmptyCryptChest();
         Entity warden = arena.SpawnWarden();
         ulong power = arena.State(Hero).Power;
-        int onTheGround = arena.World.GroundLoot.Count;
+        int onTheGround = arena.World.LyingLoot.Count;
 
         switch (death)
         {
@@ -136,7 +136,7 @@ public sealed class FairFightWorldTests
         arena.Chest.IsEmpty.Should().BeFalse("the death counts");
         arena.State(Hero).Codex.GetKillCount(arena.ArchetypeOf("crypt_warden")).Should().Be(0);
         arena.State(Hero).Power.Should().Be(power);
-        arena.World.GroundLoot.Count.Should().Be(onTheGround);
+        arena.World.LyingLoot.Count.Should().Be(onTheGround);
     }
 
     [Fact]

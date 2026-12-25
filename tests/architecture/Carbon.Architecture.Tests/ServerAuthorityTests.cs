@@ -27,6 +27,7 @@ public sealed partial class ServerAuthorityTests
         "SkillCatalog",
         "WorldActorCatalog",
         "PropHarvestDropResolver",
+        "PropYield",
         "ItemEnhancementPolicy",
         "WorldProgression",
         "ToolUsagePolicy",

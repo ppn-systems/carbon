@@ -3,17 +3,20 @@
 using System;
 using Carbon.Economy.Config;
 
-namespace Carbon.Application.World.Loot;
+namespace Carbon.Economy.Loot;
 
 /// <summary>Who may pick up a kill's loot, and for how long it stays on the ground.</summary>
 /// <param name="OwnerCharacterId">Character that alone may pick it up while protected (<see cref="Guid.Empty"/> = anyone).</param>
 /// <param name="OwnerNetworkId">The owner's player network id at the kill; replicated while the owner is offline.</param>
 /// <param name="ProtectedUntilTick">First tick at which anyone may pick it up.</param>
 /// <param name="LifetimeTicks">Ticks the loot lies on the ground (renewed after a partial pickup).</param>
-internal readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetworkId, ulong ProtectedUntilTick, ulong LifetimeTicks)
+public readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetworkId, ulong ProtectedUntilTick, ulong LifetimeTicks)
 {
     /// <summary>Gets a value indicating whether a kill left this (a fetching pet takes nothing else); set by <see cref="ForKill"/> alone.</summary>
     public bool IsKillLoot { get; private init; }
+
+    /// <summary>No claim: anyone may take it, for <paramref name="lifetimeTicks"/> ticks.</summary>
+    public static LootClaim ForAnyone(ulong lifetimeTicks) => new(Guid.Empty, 0UL, 0UL, lifetimeTicks);
 
     /// <summary>The claim on what a kill leaves (ADR-019 D3): every drop of a kill is made with it.</summary>
     public static LootClaim ForKill(GroundLootConfig rules, Guid ownerCharacterId, ulong ownerNetworkId, ulong currentTick, ushort tickRate) =>

@@ -7,7 +7,6 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -20,6 +19,7 @@ using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -37,7 +37,7 @@ public sealed class KillDropOwnershipTests
 
         f.World.Rewards.Pay(f.Hero, monster, in meta, at);
 
-        GroundLootEntry drop = f.World.GroundLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == sword).Subject;
+        GroundDrop drop = f.World.LyingLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == sword).Subject;
         drop.OwnerCharacterId.Should().Be(f.Hero.SourceCharacter.Id);
         drop.IsKillLoot.Should().BeTrue();
     }
@@ -87,7 +87,7 @@ public sealed class KillDropOwnershipTests
         }
 
         Guid member = game.Game.CharacterId(party[1]);
-        GroundLootEntry[] shares = [.. game.Game.WorldOf(party[0]).GroundLoot.Entries.Where(e => e.OwnerCharacterId == member)];
+        GroundDrop[] shares = [.. game.Game.WorldOf(party[0]).LyingLoot.Entries.Where(e => e.OwnerCharacterId == member)];
         shares.Should().NotBeEmpty().And.OnlyContain(e => e.IsKillLoot);
     }
 
@@ -113,14 +113,14 @@ public sealed class KillDropOwnershipTests
 
         settlement.Settle(owner, new ItemSlot(sword, 1), -1, 0L, CurrencyReason.MonsterLoot);
 
-        GroundLootEntry rest = f.World.GroundLoot.Entries.Should().ContainSingle().Subject;
+        GroundDrop rest = f.World.LyingLoot.Entries.Should().ContainSingle().Subject;
         rest.OwnerCharacterId.Should().Be(owner);
         rest.IsProtectedAt(f.World.CurrentTick).Should().BeTrue();
         rest.IsKillLoot.Should().BeFalse("goods are not kill loot");
     }
 
     private static bool Lies(PetWorldFixture f, uint item) =>
-        f.World.GroundLoot.Entries.Any(e => e.Item.ItemId == item) || f.Hero.Inventory.CountItem(item) > 0;
+        f.World.LyingLoot.Entries.Any(e => e.Item.ItemId == item) || f.Hero.Inventory.CountItem(item) > 0;
 
     private static NpcActorProfile Monster(Vector2 at, MonsterRank rank) =>
         new(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", 1, at, 100f, 1f, 8f, 1f, 10UL) { Rank = rank };

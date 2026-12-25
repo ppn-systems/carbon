@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Items.Harvesting;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -377,7 +378,7 @@ internal sealed class BuildingService
         StructureKind structureType = (StructureKind)archetype.PlaceableStructureType;
         int aimTx = (int)MathF.Floor(state.PendingAttackAim.X / _tileSize);
         int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / _tileSize);
-        if (string.Equals(archetype.Code, PropHarvestService.SaplingCode, StringComparison.Ordinal))
+        if (string.Equals(archetype.Code, PropYield.SaplingCode, StringComparison.Ordinal))
         {
             return _saplings.PlantSapling(state, aimTx, aimTy) == OpStatus.Ok;
         }

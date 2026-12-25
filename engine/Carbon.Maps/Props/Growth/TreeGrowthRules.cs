@@ -127,4 +127,19 @@ public sealed class TreeGrowthRules
             _ => mature,
         };
     }
+
+    /// <summary>
+    /// Gets what a tree is once the strikes on it have broken it (ADR-040 D1). Only a felled mature tree leaves a stump,
+    /// which grows back; anything else stays gone at the stage it was, with no timer, so the tile can be built on or planted.
+    /// </summary>
+    /// <param name="type">The tree.</param>
+    /// <param name="stage">The stage it stood at.</param>
+    /// <param name="broken">Its state as the last strike left it.</param>
+    /// <param name="tick">The tick of that strike.</param>
+    /// <param name="tickRate">World ticks per second.</param>
+    public (TreeGrowthStage Stage, PropDestructibility State, ulong GrowsAtTick) AfterBreaking(
+        MapPropKind type, TreeGrowthStage stage, PropDestructibility broken, ulong tick, int tickRate) =>
+        stage == TreeGrowthStage.Mature
+            ? (TreeGrowthStage.Stump, this.StateOf(type, TreeGrowthStage.Stump), tick + this.StageTicks(TreeGrowthStage.Stump, tickRate))
+            : (stage, broken, 0UL);
 }
