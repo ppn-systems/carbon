@@ -661,9 +661,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
-        _luckyWheel = new LuckyWheel.LuckyWheelService(
-            _gate, _players, _simulation, _actorsByNetworkId, _npcs, _tables, _entropy, _outbound,
-            _clock, _changes, _bagLocks);
+        _luckyWheel = new LuckyWheel.LuckyWheelQueue(new LuckyWheel.LuckyWheelSpin(
+            _players, _simulation, _bagLocks, _tables,
+            new LuckyWheel.FortuneTellerReach(_simulation, _actorsByNetworkId, _npcs),
+            new LuckyWheel.LuckyWheelDraws(_entropy, _clock),
+            new LuckyWheel.LuckyWheelAward(_outbound, _changes, _clock)));
         _worldBoss = new WorldBoss.WorldBossService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
@@ -2292,7 +2294,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _linger.CloseLocked();
         }
 
-        _luckyWheel.FailPendingSpins();
+        _luckyWheel.FailPending();
         _tower.FailPendingTowerPayments();
         _chat.FailNearbyLookups();
         _admin.FailPending();
