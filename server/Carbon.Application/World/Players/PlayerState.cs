@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Acts;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Pets;
@@ -63,7 +64,14 @@ internal sealed class PlayerState
         this.OxygenSyncedWater = -1;
         this.StaminaStatusSent = default;
         this.ToldSeason = -1;
+        this.KnowsWorld = false;
     }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the client has said that it draws this world (ADR-138): from then on it is
+    /// told what belongs to the visit.
+    /// </summary>
+    public bool KnowsWorld { get; set; }
 
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
@@ -200,6 +208,9 @@ internal sealed class PlayerState
     public int StatusSyncedDerived { get; set; }
     public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
+
+    /// <summary>Gets or sets the last act the others were told (ADR-135).</summary>
+    public PlayerActMemory LastAct { get; set; }
 
     /// <summary>The season this player was last told in this world (ADR-109); -1 before the first update.</summary>
     public int ToldSeason { get; set; }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
@@ -41,6 +42,9 @@ internal sealed class TranscriptSink : IWorldOutboundSink
 
     public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) =>
         this.Record(nameof(SendSkillCastBroadcast), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY, skillRank);
+
+    public void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY) =>
+        this.Record(nameof(SendPlayerActed), recipientConnectionIds.ToArray(), networkId, act, itemId, aimX, aimY);
 
     public void SendEntityDespawn(ulong connectionId, ulong networkId) =>
         this.Record(nameof(SendEntityDespawn), connectionId, networkId);

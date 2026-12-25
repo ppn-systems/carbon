@@ -511,20 +511,12 @@ internal sealed class RiftOfferService
                 {
                     (int x, int y) = RiftArenaLayout.GetEntryTile(zone, 0, i);
                     Vector2 entry = new((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize);
-                    try
+                    WorldTransferOutcome transfer = await _journeys
+                        .TravelAsync(new WorldJourney(connections[i], _riftWorldId, WorldTransferPurpose.Rift) { Destination = entry })
+                        .ConfigureAwait(false);
+                    if (transfer.Status == OpStatus.Ok)
                     {
-                        WorldTransferOutcome transfer = await _journeys
-                            .TravelAsync(new WorldJourney(connections[i], _riftWorldId, WorldTransferPurpose.Rift) { Destination = entry })
-                            .ConfigureAwait(false);
-                        if (transfer.Status == OpStatus.Ok)
-                        {
-                            arrived.Add(going[i].Id);
-                        }
-                    }
-                    catch (Exception ex) when (ex is not OutOfMemoryException)
-                    {
-                        _logger?.LogWarning(ex, "Saving a player brought into a rift failed.");
-                        arrived.Add(going[i].Id); // They have arrived; only the save failed.
+                        arrived.Add(going[i].Id);
                     }
                 }
             }

@@ -303,7 +303,7 @@ public sealed class MountRideTests
         {
             for (int x = FieldX - 40; x <= FieldX + 60; x++)
             {
-                world.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                world.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
     }

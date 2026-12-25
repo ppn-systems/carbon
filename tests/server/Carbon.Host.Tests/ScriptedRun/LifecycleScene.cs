@@ -16,7 +16,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -70,7 +69,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         {
             for (int tx = x - 8; tx <= x + 8; tx++)
             {
-                wild.Chunks.SetTileAtWorld(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                wild.Chunks.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
 

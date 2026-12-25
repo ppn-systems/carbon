@@ -755,7 +755,7 @@ public sealed partial class FarmingWorldTests
         }
 
         public void SetTile(int x, int y, BiomeKind biome) =>
-            this.World.Chunks.SetTileAtWorld(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
+            this.World.Chunks.LayTile(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
 
         public void MoveTo(ulong connection, int tileX, int tileY)
         {
@@ -786,7 +786,7 @@ public sealed partial class FarmingWorldTests
                 InventoryBlob: InventoryBinaryCodec.Serialize(bag),
                 UpdatedAtUtc: this.Clock.Now,
                 Flags: CharacterTraits.StarterLoadoutGranted | (creative ? CharacterTraits.CreativeMode : default));
-            this.World.TryEnterWorld(connection, hero).Status.Should().Be(OpStatus.Ok);
+            this.World.TryEnterWorld(connection, this.World.Newest(hero)).Status.Should().Be(OpStatus.Ok);
         }
 
         public ItemSlot Stack(string code, int quantity) => new(s_economy.ItemRules.ItemCatalog.ResolveId(code), quantity);

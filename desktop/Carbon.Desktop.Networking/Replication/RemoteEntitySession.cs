@@ -199,11 +199,6 @@ internal sealed class RemoteEntitySession
                 }
             }
 
-            if (rs.CastLandingTimer > 0f)
-            {
-                rs.CastLandingTimer = MathF.Max(0f, rs.CastLandingTimer - fdt);
-            }
-
             if (rs.HitFlashTimer > 0f)
             {
                 rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
@@ -226,7 +221,7 @@ internal sealed class RemoteEntitySession
             }
         }
 
-        if (!_world.RemoteEntities.IsEmpty || _cachedRemoteViews.Count > 0)
+        if (_world.RemoteEntities.Count > 0 || _cachedRemoteViews.Count > 0)
         {
             _remoteViewsDirty = true;
         }
@@ -328,7 +323,7 @@ internal sealed class RemoteEntitySession
     {
         lock (_world.Gate)
         {
-            if (_world.RemoteEntities.TryRemove(pkt.NetworkId, out RemoteEntityState? removed))
+            if (_world.RemoteEntities.Remove(pkt.NetworkId, out RemoteEntityState? removed))
             {
                 double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                 RemoteEntityView view = this.BuildRemoteView(removed, GameText.Current, renderTime);
@@ -395,11 +390,9 @@ internal sealed class RemoteEntitySession
                 }
 
                 float impactDistance = 0f;
-                bool shoots = false;
                 if (AbilityInputEncoding.TryDecodePlayerProjectileCast(pkt.AbilitySlot, out byte projArch))
                 {
                     caster.ActiveActionKind = projArch is 2 or 6 ? ActionAnimationKind.StaffCast : ActionAnimationKind.BowShot;
-                    shoots = true;
                 }
                 else if (AbilityInputEncoding.TryDecodeMonsterProjectileCast(pkt.AbilitySlot, out byte mProjArch))
                 {
@@ -417,7 +410,6 @@ internal sealed class RemoteEntitySession
                 {
                     caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
-                    shoots = skillDef.EffectKind == SkillEffectKind.ProjectileVolley;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
                     impactDistance = SkillVfx.ImpactDistance(caster.Position, new Vector2(pkt.AimX, pkt.AimY), skillDef, in remoteSpec);
                     SkillVfx.Emit(
@@ -435,11 +427,39 @@ internal sealed class RemoteEntitySession
                     caster.ActiveActionKind = ActionAnimationKind.SwordSlash;
                 }
 
-                caster.StartSwing(caster.ActiveActionKind, ActionDurations.Seconds(caster.ActiveActionKind), _action.Clock);
+                caster.StartSwing(caster.ActiveActionKind, _action.Clock);
                 caster.ImpactDistance = impactDistance;
-                caster.CastLandingTimer = shoots ? SwingRules.ShotFlightSeconds : caster.AttackAnimDuration;
                 _remoteViewsDirty = true;
             }
+        }
+    }
+
+    /// <summary>Takes what another player does with their hands (ADR-135).</summary>
+    public void OnPlayerActed(PlayerActed pkt)
+    {
+        lock (_world.Gate)
+        {
+            if (pkt.NetworkId == _avatar.NetworkId ||
+                !_world.RemoteEntities.TryGetValue(pkt.NetworkId, out RemoteEntityState? actor))
+            {
+                return;
+            }
+
+            _ = _items.Rules.Items.TryGet(pkt.ItemId, out ItemArchetype? held);
+            ActionAnimationKind kind = ActionAnimationRules.KindOf(pkt.Act, held);
+            if (kind == ActionAnimationKind.None)
+            {
+                return;
+            }
+
+            Vector2 delta = new(pkt.AimX - actor.Position.X, pkt.AimY - actor.Position.Y);
+            if (float.IsFinite(delta.X) && float.IsFinite(delta.Y) && delta.LengthSquared() > 1e-4f)
+            {
+                actor.FacingDir = Vector2.Normalize(delta);
+            }
+
+            actor.StartSwing(kind, _action.Clock);
+            _remoteViewsDirty = true;
         }
     }
 
@@ -559,7 +579,7 @@ internal sealed class RemoteEntitySession
                     {
                         double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                         RemoteEntityView dyingView = this.BuildRemoteView(defenderState, GameText.Current, renderTime);
-                        _ = _world.RemoteEntities.TryRemove(pkt.DefenderNetworkId, out _);
+                        _ = _world.RemoteEntities.Remove(pkt.DefenderNetworkId);
                         _world.MonsterDeaths.RecordKilled(in dyingView);
                     }
                 }
@@ -579,9 +599,9 @@ internal sealed class RemoteEntitySession
                 defenderMax = peeked.MaxHealth;
             }
 
-            if (pkt.AttackerNetworkId != _avatar.NetworkId &&
-                _world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
-                SwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind, attackerState.CastLandingTimer))
+            // A player's swing starts with their act (ADR-135); only a pet's starts with its hit.
+            if (_world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
+                PetSwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind))
             {
                 Vector2 aimDelta = worldPos - attackerState.Position;
                 if (aimDelta.LengthSquared() > 1e-4f)
@@ -589,10 +609,7 @@ internal sealed class RemoteEntitySession
                     attackerState.FacingDir = Vector2.Normalize(aimDelta);
                 }
 
-                ActionAnimationKind attackerKind = attackerState.Kind is EntityKind.Pet
-                    ? ActionAnimationKind.MonsterStrike
-                    : ActionAnimationRules.ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
-                attackerState.StartSwing(attackerKind, ActionDurations.Seconds(attackerKind), _action.Clock);
+                attackerState.StartSwing(ActionAnimationKind.MonsterStrike, _action.Clock);
             }
 
             if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)

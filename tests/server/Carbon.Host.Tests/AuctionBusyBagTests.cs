@@ -42,7 +42,7 @@ public sealed class AuctionBusyBagTests
 
         // Skyhaven allows no duel, so the fighter is placed on the player directly: the check reads only that.
         PlayerState seller = Player(f, Seller);
-        seller.Bout = new DuelFighter(new ActiveDuel(1U, Seller, Partner, 0UL), seller, Player(f, Partner));
+        seller.Bout = new DuelFighter(new ActiveDuel(1U, Seller, Partner, 0UL, 30), seller, Player(f, Partner));
 
         await AssertRefusedAsync(f).ConfigureAwait(true);
     }

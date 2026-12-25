@@ -120,6 +120,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly EnvironmentSession _sky;
     private readonly LocalStatsSession _stats;
     private readonly LocalActionState _action = new();
+    private readonly OwnActs _ownActs;
     private readonly PendingCorrection _correction = new();
     private readonly RemoteEntitySession _remotes;
     private readonly ZoneWorldSession _zone;
@@ -248,29 +249,32 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             id => _gameData.Items.Rules.GetMaxStackSize(id));
         void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
         _treasure = new TreasureSession(Answer);
-        _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer);
+        _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer, ActHere);
         _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
         _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
-        _farming = new FarmingSession(ReadyTcp, _feedback);
+        void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);
+        void ActHere(PlayerAct act) => _ownActs!.Begin(act);
+        _farming = new FarmingSession(ReadyTcp, _feedback, ActAtTile);
         _quests = new QuestSession(ReadyTcp, _gameData.Quests, _gameData.Npcs, _feedback);
         _season = new SeasonSession(Tcp, _gameData.Items);
-        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
+        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); }, ActHere);
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
         _worldBoss = new Bosses.WorldBossSession(this.ResolveMonsterNameKey);
         _party = new PartySession(() => this.IsReady ? _connection.Tcp : null);
         _pets = new PetSession(() => this.IsReady ? _connection.Tcp : null);
-        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null);
+        _furnace = new FurnaceSession(() => this.IsReady ? _connection.Tcp : null, ActAtTile);
         _auction = new AuctionSession(() => this.IsReady ? _connection.Tcp : null);
         _mail = new MailSession(() => this.IsReady ? _connection.Tcp : null);
-        _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
+        _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null, ActAtTile);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
-        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
+        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
+        _ownActs = new OwnActs(_world, _avatar, _action, _inventory, _gameData.Items, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
             () => this.LocalDeath is not null,
@@ -294,19 +298,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
             _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
-            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
+            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _ownActs, _feedback,
             () => _remotes.Views, () => _worldBoss.View);
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
+            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _ownActs, _fishing,
             _connection, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
-        _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
+        _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback, ActHere);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
-        _travel = new TravelSession(() => _connection.Tcp, () => _world.Id, _feedback.Notify);
+        _travel = new TravelSession(() => _connection.Tcp, () => _world.Id, _feedback.Notify, ActAtTile);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
             _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
@@ -638,7 +642,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public SessionLinkState LinkState =>
-        Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
+        _connection.IsDismissed ? SessionLinkState.PlayedElsewhere
+        : Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
         : this.IsConnected ? SessionLinkState.Online
         : _connection.IsTcpReconnectInFlight ? SessionLinkState.Reconnecting
         : SessionLinkState.Offline;

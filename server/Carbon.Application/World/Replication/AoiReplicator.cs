@@ -56,6 +56,9 @@ internal sealed class AoiReplicator
     /// <summary>Starts (or resets) visibility tracking for a connection; everything in view spawns again.</summary>
     public void Track(ulong connectionId) => _tracker.TrackConnection(connectionId);
 
+    /// <summary>Fills <paramref name="output"/> with the connections that know the entity: those it was spawned for.</summary>
+    public void CollectKnowers(ulong networkId, List<ulong> output) => _tracker.CollectKnowers(networkId, output);
+
     /// <summary>Stops visibility tracking for a connection.</summary>
     public void Untrack(ulong connectionId) => _tracker.UntrackConnection(connectionId);
 

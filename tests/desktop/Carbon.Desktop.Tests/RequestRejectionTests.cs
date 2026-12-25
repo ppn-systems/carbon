@@ -115,7 +115,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "repair_tester").ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text);
+        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
         Stopwatch clock = new();
 
         for (int i = 0; i < Attempts && repair.LastResult.Status != OpStatus.RateLimited; i++)
@@ -142,7 +142,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
         OpStatus? last = null;
-        ForgeSession forge = new(() => tcp, new Lock(), (status, _, _, _, _) => last = status, (_, _) => { });
+        ForgeSession forge = new(() => tcp, new Lock(), (status, _, _, _, _) => last = status, (_, _) => { }, static _ => { });
         Stopwatch clock = new();
 
         for (int i = 0; i < Attempts && last != OpStatus.RateLimited; i++)
@@ -163,7 +163,7 @@ public sealed class RequestRejectionTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text);
+        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
         Stopwatch clock = Stopwatch.StartNew();
 
         repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue();
@@ -181,7 +181,7 @@ public sealed class RequestRejectionTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         int replies = 0;
-        ForgeSession forge = new(() => tcp, new Lock(), (_, _, _, _, _) => replies++, (_, _) => { });
+        ForgeSession forge = new(() => tcp, new Lock(), (_, _, _, _, _) => replies++, (_, _) => { }, static _ => { });
 
         forge.SendUpgrade(0, 0, 1);
 
