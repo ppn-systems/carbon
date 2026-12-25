@@ -15,6 +15,11 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
         RoofPalette p = RoofPalette.For(style).Faded(alpha);
         IrregularRoof roof = layout.RoofOf(room);
         ReadOnlySpan<RoofRun> runs = layout.RunsOf(room);
+        if (runs.IsEmpty)
+        {
+            return; // every tile of the room is marked "no roof"
+        }
+
         bool ridgeX = roof.RidgeX;
         float mid = roof.Mid;
 
