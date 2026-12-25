@@ -23,11 +23,13 @@ namespace Carbon.Desktop.Networking.Social;
 /// and <see cref="GuildVaultLog"/> pushes (network thread) while the player wants the window.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSession
+/// <param name="reached">Told that the player reaches for the guild chest (ADR-135).</param>
+public sealed class GuildVaultSession(Func<TcpSession?> tcp, Action reached) : IGuildVaultSession
 {
     private const ushort AnyBagSlot = ushort.MaxValue;
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Action _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private readonly Lock _gate = new();
     private GuildVaultContents? _active;
     private GuildVaultResult _refusal;
@@ -45,7 +47,13 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
             _refusal = GuildVaultResult.Ok;
         }
 
-        return this.Send(GuildVaultAction.Open, byte.MaxValue, AnyBagSlot, 0, 0L);
+        bool sent = this.Send(GuildVaultAction.Open, byte.MaxValue, AnyBagSlot, 0, 0L);
+        if (sent)
+        {
+            _reached();
+        }
+
+        return sent;
     }
 
     /// <summary>Forgets the vault and a refusal not shown yet (the world session ended).</summary>

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
@@ -132,6 +133,51 @@ internal sealed partial class WorldOutboundSink
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
             _ = DispatchSkillCastAsync(targets!, casterNetworkId, abilitySlot, aimX, aimY, skillRank, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendPlayerActed(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        ulong networkId,
+        PlayerAct act,
+        ushort itemId,
+        float aimX,
+        float aimY)
+    {
+        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        {
+            _ = DispatchPlayerActedAsync(targets!, networkId, act, itemId, aimX, aimY, _logger);
+        }
+    }
+
+    private static async Task DispatchPlayerActedAsync(
+        List<IConnection> targets,
+        ulong networkId,
+        PlayerAct act,
+        ushort itemId,
+        float aimX,
+        float aimY,
+        ILogger logger)
+    {
+        try
+        {
+            using PacketScope<PlayerActed> lease = PacketFactory<PlayerActed>.Acquire();
+            PlayerActed pkt = lease.Value;
+            pkt.NetworkId = networkId;
+            pkt.Act = act;
+            pkt.ItemId = itemId;
+            pkt.AimX = aimX;
+            pkt.AimY = aimY;
+            await BroadcastToTargetsAsync(targets, pkt, nameof(PlayerActed), logger).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(PlayerActed), ex);
+        }
+        finally
+        {
+            ListPool<IConnection>.Instance.Return(targets);
         }
     }
 

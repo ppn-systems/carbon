@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Acts;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Pets;
@@ -207,6 +208,9 @@ internal sealed class PlayerState
     public int StatusSyncedDerived { get; set; }
     public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
+
+    /// <summary>Gets or sets the last act the others were told (ADR-135).</summary>
+    public PlayerActMemory LastAct { get; set; }
 
     /// <summary>The season this player was last told in this world (ADR-109); -1 before the first update.</summary>
     public int ToldSeason { get; set; }

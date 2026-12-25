@@ -387,8 +387,9 @@ internal sealed class BuildingService
     /// <summary>
     /// A placeable kit in the active hotbar slot selects a blueprint: the primary action places it on the aimed tile.
     /// The kit is not consumed; the blueprint's materials are (see <c>docs/building.md</c>).
+    /// Returns whether anything was put down.
     /// </summary>
-    public void PlaceFromHand(
+    public bool PlaceFromHand(
         PlayerState state,
         Vector2 attackerPos,
         ItemSlot activeSlot,
@@ -398,7 +399,7 @@ internal sealed class BuildingService
         _ = activeSlot;
         if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
         {
-            return;
+            return false;
         }
 
         StructureKind structureType = (StructureKind)archetype.PlaceableStructureType;
@@ -406,19 +407,12 @@ internal sealed class BuildingService
         int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / _tileSize);
         if (string.Equals(archetype.Code, PropHarvestService.SaplingCode, StringComparison.Ordinal))
         {
-            _ = _saplings.PlantSapling(state, aimTx, aimTy);
-            return;
+            return _saplings.PlantSapling(state, aimTx, aimTy) == OpStatus.Ok;
         }
 
-        if (structureType == StructureKind.None)
-        {
-            return;
-        }
-
-        if (_reach.IsWithinRange(state.Entity, aimTx, aimTy))
-        {
-            _ = this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North);
-        }
+        return structureType != StructureKind.None &&
+            _reach.IsWithinRange(state.Entity, aimTx, aimTy) &&
+            this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North).IsSuccess;
     }
 
     /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>

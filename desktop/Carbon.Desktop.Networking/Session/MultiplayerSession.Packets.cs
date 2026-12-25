@@ -101,6 +101,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_locomotion.Oxygen.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(_stats.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(_remotes.OnSkillCastBroadcast));
+        tcpSubs.Add(tcp.On<PlayerActed>(_remotes.OnPlayerActed));
         tcpSubs.Add(tcp.On<EntityAttackPhase>(_remotes.OnEntityAttackPhase));
         tcpSubs.Add(tcp.On<MapPropChanged>(_zone.OnMapPropChanged));
         tcpSubs.Add(tcp.On<MapStructureChanged>(_zone.OnMapStructureChanged));
