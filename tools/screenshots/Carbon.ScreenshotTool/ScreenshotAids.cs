@@ -161,7 +161,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
                 chat.BeginTyping();
                 foreach (char c in "Bán quặng sắt, ai mua không?")
                 {
-                    _ = chat.InputLine.Append(c);
+                    _ = chat.InputLine.Insert(c);
                 }
             }
         }

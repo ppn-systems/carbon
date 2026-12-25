@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -117,12 +117,11 @@ public sealed class ConfinementTests
     public void JudgeBlow_InSteadyState_AllocatesNothing()
     {
         this.WallIn(size: 17);
-        _ = _engine.JudgeBlow(Inside, 2, 0);
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        BuildOutcomeCode code = default;
 
-        BuildOutcomeCode code = _engine.JudgeBlow(Inside, 2, 0);
+        AllocationResult window = AllocationProbe.Measure(1, warmupIterations: 100, _ => code = _engine.JudgeBlow(Inside, 2, 0));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
         code.Should().Be(BuildOutcomeCode.Ok);
     }
 

@@ -76,5 +76,5 @@ internal static class CaptureCodexSample
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codex")]
-    private static extern ref CodexSession CodexOf(MultiplayerSession session);
+    internal static extern ref CodexSession CodexOf(MultiplayerSession session);
 }

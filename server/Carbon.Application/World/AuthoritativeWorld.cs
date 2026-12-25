@@ -612,7 +612,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _changes.MarkDirty,
             _power.Grant,
-            (pos, drop, owner) => _groundLoot.SpawnOwned(pos, in drop, owner),
+            (pos, drop, owner) => _groundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),
             _logger,
             _commands,
             _chat,
@@ -631,8 +631,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
-        _fastTravel = new FastTravel.FastTravelService(
-            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _logger);
         _luckyWheel = new LuckyWheel.LuckyWheelService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _tables, _entropy, _outbound,
             _clock, _changes, _bagLocks);
@@ -663,6 +661,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             s => _changes.MarkDirty(s, inventoryChanged: true), _clock,
             _farming.SaveHarvestBeforeHoldLockedAsync,
             saves);
+        _travel = new FastTravel.TravelRules(_persistence, _clock, this.TickRate, _traits.IsWar);
+        _fastTravel = new FastTravel.FastTravelService(
+            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel,
+            recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _outbound, _logger);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,
             _needs, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);
@@ -781,7 +783,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         duelBouts.Set(_bouts);
 
         _claims = new Combat.KillClaims(_worldBoss, _treasure);
-        _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons);
+        _spoils = new Combat.KillSpoils(_treasure, _seasons);
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
@@ -819,7 +821,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, _clock));
 
         _enchanting = new Enchanting.EnchantingService(
-            _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes);
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes, _bagLocks);
         _sockets = new Sockets.SocketService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _progressionService, _changes, _playerDeeds, _chat);
         _wallets = new Commerce.PlayerWalletService(
@@ -2022,7 +2024,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known. So does
             // a world that still has to save them with their plots.
-            if (_persistence.IsHeld(state.SourceCharacter.Id) || _persistence.IsOwedElsewhere(state.SourceCharacter.Id))
+            if (_travel.IsRecordHeld(state))
             {
                 snapshot = null;
                 leaveX = 0f;

@@ -79,7 +79,7 @@ internal sealed class CharacterSheetModalWidget
         f.SpriteBatch.End();
 
         // Refreshed once a frame, before the text reads it.
-        _ = _preview.Update(f.World, f.World, f.World.Progression?.Current, hovered);
+        _ = _preview.Update(f.World, f.World.Progression?.Current, hovered);
 
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in frame, window.Scale);

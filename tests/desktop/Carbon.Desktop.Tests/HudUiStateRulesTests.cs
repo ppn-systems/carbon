@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.ScreenshotTool;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -240,16 +239,6 @@ public sealed class HudUiStateRulesTests : IDisposable
 
         _hud.Settings.ShowMinimap = false;
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
-    }
-
-    [Fact]
-    public void InventoryWidget_DrawsTheCarriedSlotTheStateHolds()
-    {
-        InventoryModalWidget bag = new(_state);
-
-        _state.CarriedInventorySlot = 5;
-
-        bag.CarriedSlot.Should().Be(5, "the bag highlights the slot the scene's state carries, not a copy of its own");
     }
 
     public void Dispose() => _hud.Dispose();

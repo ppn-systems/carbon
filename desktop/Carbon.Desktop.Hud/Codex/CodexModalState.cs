@@ -33,6 +33,12 @@ public sealed class CodexModalState
 
     internal ScrollRange AtlasScroll { get; } = new();
 
+    /// <summary>Gets the scroll of the chosen monster's drops, in rows.</summary>
+    internal ScrollRange DropScroll { get; } = new();
+
+    /// <summary>Gets the scroll of the chosen item's materials, in rows.</summary>
+    internal ScrollRange RecipeScroll { get; } = new();
+
     /// <summary>Gets the scroll of the compendium grid, in rows.</summary>
     internal ScrollRange CompendiumScroll { get; } = new();
 
@@ -45,6 +51,8 @@ public sealed class CodexModalState
     {
         _ = this.BestiaryScroll.MoveTo(0);
         _ = this.AtlasScroll.MoveTo(0);
+        _ = this.DropScroll.MoveTo(0);
+        _ = this.RecipeScroll.MoveTo(0);
         _ = this.CompendiumScroll.MoveTo(0);
         _ = this.AchievementScroll.MoveTo(0);
     }

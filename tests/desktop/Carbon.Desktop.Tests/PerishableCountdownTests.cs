@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -29,15 +30,10 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
     public void Frames_WithAPerishableInTheBag_AllocateNothing()
     {
         this.Push(slot: 0, freshness: 100f);
-        _inventory.AgePerishableSlotsLocked(0.1f);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 20; i++)
-        {
-            _inventory.AgePerishableSlotsLocked(0.1f);
-        }
+        AllocationResult window = AllocationProbe.Measure(20, warmupIterations: 60, _ => _inventory.AgePerishableSlotsLocked(0.1f));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Fact]

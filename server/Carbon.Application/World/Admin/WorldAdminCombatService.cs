@@ -160,16 +160,13 @@ internal sealed class WorldAdminCombatService
         {
             float angle = MathF.Tau * i / Math.Max(1, count);
             Vector2 pos = count == 1 ? center + new Vector2(_tileSize, 0f) : center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * spread);
-            _ = MonsterFactory.Spawn(
-                _simulation,
-                _creatureCatalog,
-                monsterIdx,
-                pos,
-                in stats,
-                _monsterLayer,
-                _playerLayer,
-                rank,
-                traits: MonsterTraits.Summoned);
+            MonsterBirth birth = new(monsterIdx, pos, stats, _monsterLayer, _playerLayer)
+            {
+                Rank = rank,
+                Traits = MonsterTraits.Summoned,
+                IsSeen = true,
+            };
+            _ = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
         }
 
         return new WorldAdminOutcome(

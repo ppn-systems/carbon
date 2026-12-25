@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
@@ -177,5 +178,31 @@ public sealed class InputStateTests
         input.Update();
 
         input.Mouse.Position.Should().Be(new Vector2(40f, 60f));
+    }
+
+    [Theory]
+    [InlineData(Key.Backspace, EditingKey.Backspace)]
+    [InlineData(Key.Delete, EditingKey.Delete)]
+    [InlineData(Key.Left, EditingKey.Left)]
+    [InlineData(Key.Right, EditingKey.Right)]
+    [InlineData(Key.Home, EditingKey.Home)]
+    [InlineData(Key.End, EditingKey.End)]
+    public void EditingKeyTyped_OncePerPress_InOrderWithTheLetters(Key key, EditingKey expected)
+    {
+        (IInputContext context, IKeyboard keyboard, _) = CreateFakeInputContext();
+        using InputState input = new(context);
+        List<object> typed = [];
+        input.CharacterReceived += ch => typed.Add(ch);
+        input.EditingKeyTyped += press => typed.Add(press);
+
+        keyboard.KeyChar += Raise.Event<Action<IKeyboard, char>>(keyboard, 'a');
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, key, 0);
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, key, 0);
+        keyboard.KeyChar += Raise.Event<Action<IKeyboard, char>>(keyboard, 'b');
+        keyboard.KeyUp += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, key, 0);
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.ControlRight, 0);
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, key, 0);
+
+        typed.Should().Equal('a', new EditingKeyPress(expected), 'b', new EditingKeyPress(expected, Control: true));
     }
 }

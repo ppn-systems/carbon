@@ -592,7 +592,8 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
         if (moved <= 0)
         {
-            return OpStatus.Conflict;
+            // Only "wherever it fits" can find no room at all; a chosen slot that takes none is in the way.
+            return bagSlot == ushort.MaxValue ? OpStatus.InventoryFull : OpStatus.Conflict;
         }
 
         int left = source.Quantity - moved;
@@ -671,11 +672,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private ulong OwnerOf(int tileX, int tileY) =>
         _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0UL;
 
+    // A crypt chest stays shut while its warden lives (ADR-126).
+    private bool IsSealed(int tileX, int tileY, StructureKind type) => type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY);
+
     // Whether the player may have the contents of the chest at all, wherever they stand. The guild chest holds the guild
     // vault (ADR-085), never a shared world chest.
     private bool MayOpenLocked(ulong actorId, int tileX, int tileY, StructureKind type) =>
         !GuildVaultWorldService.IsGuildChest(_worldId, tileX, tileY) &&
-        !(type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY)) &&
+        !this.IsSealed(tileX, tileY, type) &&
         StructureAccess.MayUse(_chunkWorld.Construction, _permissions, actorId, tileX, tileY);
 
     private OpStatus Resolve(
@@ -710,6 +714,12 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
         {
             return OpStatus.OutOfRange;
+        }
+
+        // A closed chest says why: the warden still lives, or it is not this player's.
+        if (this.IsSealed(tileX, tileY, structure.Type))
+        {
+            return OpStatus.Conflict;
         }
 
         if (!this.MayOpenLocked(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type))

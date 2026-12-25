@@ -597,8 +597,8 @@ internal sealed class WorldBossService
         ScaledMonsterStats stats = _creatures.Spawner.Scaling.ComputeAtLevel(_bossLevel, 0, isNight: false, def);
         _bossLairHealth = stats.MaxHealth;
         stats = stats with { MaxHealth = WorldBossRules.MaxHealth(settings, _bossLairHealth, 1) };
-        _bossEntity = MonsterFactory.Spawn(
-            _simulation, _creatureCatalog, index, _bossSpot, in stats, _monsterLayer, _playerLayer, rankOverride: MonsterRank.Boss);
+        MonsterBirth birth = new(index, _bossSpot, stats, _monsterLayer, _playerLayer) { Rank = MonsterRank.Boss, IsSeen = true };
+        _bossEntity = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
 
         // ADR-102 D7: it never walks home healing, and the leash is checked every tick.
         AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(_bossEntity);

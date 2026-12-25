@@ -40,6 +40,7 @@ internal sealed class EnchantingService
     private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
+    private readonly BagLocks _bags;
 
     /// <summary>Initializes a new instance of the <see cref="EnchantingService"/> class.</summary>
     public EnchantingService(
@@ -51,7 +52,8 @@ internal sealed class EnchantingService
         OutboundTickBuffer outbound,
         WorldTables tables,
         CharacterProgressionService progression,
-        ICharacterChanges changes)
+        ICharacterChanges changes,
+        BagLocks bags)
     {
         _gate = gate;
         _players = players;
@@ -62,6 +64,7 @@ internal sealed class EnchantingService
         _tables = tables;
         _progression = progression;
         _changes = changes;
+        _bags = bags;
     }
 
     /// <summary>
@@ -116,7 +119,7 @@ internal sealed class EnchantingService
     /// <summary>
     /// Once a minute, each worn or held item with a Renewal Weave line (ADR-052) restores its per-minute durability, up to
     /// its maximum. A broken item (0 durability) is gone (ADR-035) and an item above the player's level gives nothing, so
-    /// the line slows wear down without replacing material repair (ADR-028). Allocation-free; tick only.
+    /// the line slows wear down without replacing material repair (ADR-028). A locked bag (<see cref="BagLocks.IsBagLocked"/>) misses that minute. Allocation-free; tick only.
     /// </summary>
     public void MendEnchantedGearLocked(PlayerState state, float deltaSeconds)
     {
@@ -132,6 +135,12 @@ internal sealed class EnchantingService
         }
 
         state.MendSeconds -= MendIntervalSeconds;
+        // A bag spoken for by a trade, a duel or a commit stays as it is; the next minute mends it.
+        if (_bags.IsBagLocked(state.Session.ConnectionId))
+        {
+            return;
+        }
+
         InventoryContainer inventory = state.Inventory;
         for (int slot = PlayerInventoryLayout.HeadSlot; slot <= PlayerInventoryLayout.Accessory2Slot && slot < inventory.Capacity; slot++)
         {

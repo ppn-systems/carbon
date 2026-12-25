@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -74,6 +75,14 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
         this.Render(
             frame.SpriteBatch, frame.Geometry, frame.Skin, frame.Fonts, frame.Art, frame.ScreenProj, frame.World, in item, in anchor,
             frame.ViewportWidth, frame.ViewportHeight, frame.AnimTime, frame.Quality, slot, in keepClear, actions, favorite);
+
+    /// <summary>Draws the card of an item that sits in no slot: whole, at full durability.</summary>
+    public void RenderUnowned(in HudWindowFrame frame, uint itemId, int quantity, in RectangleF anchor)
+    {
+        float durability = frame.World.Items.Rules.Items.TryGet(itemId, out ItemArchetype? definition) ? definition.MaxDurability : 0f;
+        ItemSlot item = new(itemId, quantity, Durability: durability);
+        this.Render(in frame, in item, in anchor);
+    }
 
     /// <summary>Fills and draws the card of <paramref name="item"/> beside <paramref name="anchor"/>, in passes of its own.</summary>
     public void Render(

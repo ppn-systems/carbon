@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 
 namespace Carbon.Desktop.Abstractions.World.Storage;
@@ -26,8 +25,8 @@ public interface IChestSession
     /// <summary>Closes the chest window and tells the server to stop pushing updates.</summary>
     void Close();
 
-    /// <summary>Takes and clears any pending chest-open failure status (e.g. <see cref="OpStatus.Forbidden"/>).</summary>
-    OpStatus TryTakeOpenFailure() => OpStatus.Ok;
+    /// <summary>Gets once whether the right to the open chest was taken away while it was open.</summary>
+    bool TryTakeAccessLost() => false;
 
     /// <summary>
     /// Asks the server for the totals of the chests in reach while a crafting or build window is open (ADR-123). Safe to

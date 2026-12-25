@@ -25,13 +25,13 @@ public sealed class TowerRunElement : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        TowerView run = f.World.Tower;
+        TowerView run = RunCardFold.IsFolded(f.World) ? default : f.World.Tower;
         TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        TowerView run = f.World.Tower;
+        TowerView run = RunCardFold.IsFolded(f.World) ? default : f.World.Tower;
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
@@ -41,7 +41,7 @@ public sealed class TowerRunElement : HudElementView
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.IsRunning || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.IsRunning || RunCardFold.IsFolded(world) || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }

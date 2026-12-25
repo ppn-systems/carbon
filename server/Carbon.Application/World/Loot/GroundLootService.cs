@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Players;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -201,14 +200,6 @@ internal sealed class GroundLootService
         }
     }
 
-    /// <summary>Puts a reward on the ground that only <paramref name="owner"/> may pick up while the claim lasts.</summary>
-    public void SpawnOwned(Vector2 worldPos, in ItemSlot item, PlayerState owner)
-    {
-        ulong lifetime = this.UnclaimedLifetimeTicks();
-        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
-        this.SpawnClaimed(worldPos, in item, in claim);
-    }
-
     /// <summary>
     /// Drops a kill's item stack at <paramref name="worldPos"/> as its own entity (never merged), reserved for the claim's
     /// owner while protected and living the claim's lifetime.
@@ -219,6 +210,16 @@ internal sealed class GroundLootService
         {
             _ = this.SpawnEntity(worldPos, in item, in claim, 0, 0L);
         }
+    }
+
+    /// <summary>
+    /// Drops a reward that did not fit its owner's bag: theirs alone for the whole life of the stack (<see cref="LootClaim.ForReward"/>).
+    /// </summary>
+    public void SpawnReward(Vector2 worldPos, in ItemSlot item, Guid ownerCharacterId, ulong ownerNetworkId)
+    {
+        LootClaim claim = LootClaim.ForReward(
+            _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig(), ownerCharacterId, ownerNetworkId, _clock.CurrentTick, (ushort)_simulation.Clock.TickRate);
+        this.SpawnClaimed(worldPos, in item, in claim);
     }
 
     /// <summary>

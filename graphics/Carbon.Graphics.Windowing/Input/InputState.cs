@@ -49,7 +49,7 @@ public sealed class InputState : IInputState, IDisposable
     public event Action<char>? CharacterReceived;
 
     /// <inheritdoc/>
-    public event Action? BackspaceTyped;
+    public event Action<EditingKeyPress>? EditingKeyTyped;
 
     /// <summary>
     /// Occurs once per Alt+Enter press; any other full screen key is the game's to read. The Enter of Alt+Enter never reaches <see cref="Keyboard"/>, so it does
@@ -165,9 +165,11 @@ public sealed class InputState : IInputState, IDisposable
 
             _liveKeys[idx] = true;
             _pressedKeyLatch[idx] = true;
-            if (pressed && key == Key.Backspace)
+            EditingKey editing = (EditingKey)key;
+            if (pressed && Enum.IsDefined(editing))
             {
-                this.BackspaceTyped?.Invoke();
+                bool control = _liveKeys[(int)Key.ControlLeft] || _liveKeys[(int)Key.ControlRight];
+                this.EditingKeyTyped?.Invoke(new EditingKeyPress(editing, control));
             }
         }
     }

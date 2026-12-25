@@ -56,6 +56,10 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         {
             ("shrine", OpStatus.RateLimited) => "refusal.shrine.limit",
             ("shrine", OpStatus.Conflict) => "refusal.shrine.used",
+            ("chest", OpStatus.Conflict) => "chest.locked_by_boss",
+            ("chest", OpStatus.Forbidden) => "chest.error.not_yours",
+            ("chest_transfer", OpStatus.Conflict) => "chest.error.not_moved",
+            ("chest_transfer", OpStatus.Forbidden) => "chest.error.transfer_forbidden",
             (_, OpStatus.RateLimited) => RequestRejections.TooFastKey,
             (_, OpStatus.InventoryFull) => "refusal.bag_full",
             ("craft", OpStatus.OutOfRange) => "refusal.craft.out_of_range",
@@ -169,6 +173,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.DropInventoryItem => "drop",
         EntityOpCode.PickupLoot => "pickup",
         ItemOpCode.ChestOpen => "chest",
+        ItemOpCode.ChestTransfer => "chest_transfer",
         ItemOpCode.QuickStack => "quick_stack",
         ItemOpCode.TraderOpen => "trader",
         ItemOpCode.FurnaceOpen or ItemOpCode.FurnaceTransfer => "furnace",

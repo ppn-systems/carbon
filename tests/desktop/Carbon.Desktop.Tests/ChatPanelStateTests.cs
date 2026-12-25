@@ -3,6 +3,7 @@
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Xunit;
 
@@ -15,14 +16,14 @@ public sealed class ChatPanelStateTests
     public void Typing_EditsTheLineOnlyWhileItIsOpen()
     {
         ChatPanelState state = new();
-        state.InputLine.Append('a').Should().BeFalse("nothing is typed until the input line is open");
-        state.InputLine.Backspace().Should().BeFalse();
+        state.InputLine.Insert('a').Should().BeFalse("nothing is typed until the input line is open");
+        state.InputLine.Press(new EditingKeyPress(EditingKey.Backspace)).Should().BeFalse();
         state.InputLine.Replace("a");
         state.Draft.Text.Should().BeEmpty();
 
         state.BeginTyping();
 
-        state.InputLine.Append('a').Should().BeTrue();
+        state.InputLine.Insert('a').Should().BeTrue();
         state.Draft.Text.Should().Be("a");
     }
 

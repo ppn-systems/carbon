@@ -78,6 +78,7 @@ public sealed partial class AuthoritativeWorld :
     ILingerHost
 {
     private readonly FastTravelService _fastTravel;
+    private readonly TravelRules _travel;
 
     private readonly LuckyWheelService _luckyWheel;
 
@@ -379,7 +380,7 @@ public sealed partial class AuthoritativeWorld :
         (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.Y / this.TileSize));
 
-    internal void SetHomeRecallCallback(Func<ulong, Task> callback) => _fastTravel.SetHomeRecallCallback(callback);
+    internal void SetHomeRecallCallback(Func<ulong, Task<WorldTransferOutcome>> callback) => _fastTravel.SetHomeRecallCallback(callback);
 
     /// <inheritdoc/>
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
@@ -419,13 +420,14 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets whether a fight holds the player where they are: no waystone journey then (ADR-126 D7).</summary>
-    internal bool IsTravelBarred(ulong connectionId)
+    /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
+    internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
     {
         lock (_gate)
         {
-            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                (state.Bout is not null || state.IsInCombat(_clock.CurrentTick, this.TickRate));
+            return _players.TryGetByConnection(connectionId, out PlayerState? state)
+                ? _travel.Check(state, purpose)
+                : OpStatus.NotFound;
         }
     }
 
@@ -558,7 +560,6 @@ public sealed partial class AuthoritativeWorld :
         _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
     // A reward the bag had no room for stays its owner's while it lies there.
-
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>

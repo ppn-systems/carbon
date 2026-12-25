@@ -645,7 +645,7 @@ internal sealed class PlayerActionService
         {
             if (!_host.TryRequestHomeRecall(state))
             {
-                return false;
+                return true;
             }
         }
         else

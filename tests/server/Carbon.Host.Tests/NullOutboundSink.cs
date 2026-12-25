@@ -185,6 +185,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status)
+    {
+    }
+
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
     {
     }
