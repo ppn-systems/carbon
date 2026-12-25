@@ -19,14 +19,19 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private const int FirstFrame = 30;
     private const int WaitFrames = 30;
     private const int BiteFrames = 3;
-    private const int GiveUpFrame = 2500;
+    private const int GiveUpFrame = 20000;
     private const float ReachTiles = 3f;
+
+    // A step on the way there would call the cast off: the player has to have stood still this long.
+    private const int SettleFrames = 45;
 
     private readonly string _plan = plan ?? string.Empty;
     private int _frame;
     private Vector2 _stand;
     private bool _found;
     private bool _arrived;
+    private Vector2 _last;
+    private int _still;
     private int _cast = -1;
     private int _bit = -1;
     private int _reeled = -1;
@@ -47,6 +52,13 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         }
 
         FishingPhase phase = session.LocalFishing.Phase;
+        _still = Vector2.DistanceSquared(_last, session.LocalPlayerInterpolatedPosition) < 0.01f ? _still + 1 : 0;
+        _last = session.LocalPlayerInterpolatedPosition;
+        if (_cast < 0 && _still < SettleFrames)
+        {
+            return;
+        }
+
         if (_cast < 0)
         {
             session.SelectHotbarSlot(0);

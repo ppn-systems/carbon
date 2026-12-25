@@ -4229,6 +4229,230 @@
         }
       ]
     },
+    "fish": {
+      "duration": 2.4,
+      "loop": true,
+      "blendIn": 0.12,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "legLeft": {
+              "dx": -0.8,
+              "rotDeg": 4.0
+            },
+            "legRight": {
+              "dx": 0.8,
+              "rotDeg": -4.0
+            },
+            "body": {
+              "dy": 0.0
+            },
+            "head": {
+              "dy": 0.0
+            },
+            "headgear": {
+              "dy": 0.0
+            },
+            "armBack": {
+              "rotDeg": -38.0,
+              "dx": 1.0,
+              "dy": 0.3
+            },
+            "armFront": {
+              "rotDeg": 38.0,
+              "dx": -1.0,
+              "dy": 0.3
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "legLeft": {
+              "dx": -0.8,
+              "rotDeg": 4.0
+            },
+            "legRight": {
+              "dx": 0.8,
+              "rotDeg": -4.0
+            },
+            "body": {
+              "dy": 0.3
+            },
+            "head": {
+              "dy": 0.3
+            },
+            "headgear": {
+              "dy": 0.3
+            },
+            "armBack": {
+              "rotDeg": -38.0,
+              "dx": 1.0,
+              "dy": 0.3
+            },
+            "armFront": {
+              "rotDeg": 38.0,
+              "dx": -1.0,
+              "dy": 0.3
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "legLeft": {
+              "dx": -0.8,
+              "rotDeg": 4.0
+            },
+            "legRight": {
+              "dx": 0.8,
+              "rotDeg": -4.0
+            },
+            "body": {
+              "dy": 0.0
+            },
+            "head": {
+              "dy": 0.0
+            },
+            "headgear": {
+              "dy": 0.0
+            },
+            "armBack": {
+              "rotDeg": -38.0,
+              "dx": 1.0,
+              "dy": 0.3
+            },
+            "armFront": {
+              "rotDeg": 38.0,
+              "dx": -1.0,
+              "dy": 0.3
+            }
+          }
+        }
+      ]
+    },
+    "fish_side": {
+      "duration": 2.4,
+      "loop": true,
+      "blendIn": 0.12,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "legLeft": {
+              "dx": 1.8,
+              "rotDeg": -10.0
+            },
+            "legRight": {
+              "dx": -1.8,
+              "rotDeg": 10.0
+            },
+            "body": {
+              "rotDeg": -4.0,
+              "dy": 0.0
+            },
+            "head": {
+              "dx": 0.4,
+              "dy": 0.0
+            },
+            "headgear": {
+              "dx": 0.4,
+              "dy": 0.0
+            },
+            "cape": {
+              "dx": 0.4,
+              "rotDeg": 4.0
+            },
+            "armBack": {
+              "rotDeg": -62.0,
+              "dx": 0.8,
+              "dy": 0.4
+            },
+            "armFront": {
+              "rotDeg": -52.0,
+              "dy": 0.2
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "legLeft": {
+              "dx": 1.8,
+              "rotDeg": -10.0
+            },
+            "legRight": {
+              "dx": -1.8,
+              "rotDeg": 10.0
+            },
+            "body": {
+              "rotDeg": -4.0,
+              "dy": 0.2
+            },
+            "head": {
+              "dx": 0.4,
+              "dy": 0.2
+            },
+            "headgear": {
+              "dx": 0.4,
+              "dy": 0.2
+            },
+            "cape": {
+              "dx": 0.4,
+              "rotDeg": 6.0
+            },
+            "armBack": {
+              "rotDeg": -63.0,
+              "dx": 0.8,
+              "dy": 0.4
+            },
+            "armFront": {
+              "rotDeg": -53.0,
+              "dy": 0.2
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "legLeft": {
+              "dx": 1.8,
+              "rotDeg": -10.0
+            },
+            "legRight": {
+              "dx": -1.8,
+              "rotDeg": 10.0
+            },
+            "body": {
+              "rotDeg": -4.0,
+              "dy": 0.0
+            },
+            "head": {
+              "dx": 0.4,
+              "dy": 0.0
+            },
+            "headgear": {
+              "dx": 0.4,
+              "dy": 0.0
+            },
+            "cape": {
+              "dx": 0.4,
+              "rotDeg": 4.0
+            },
+            "armBack": {
+              "rotDeg": -62.0,
+              "dx": 0.8,
+              "dy": 0.4
+            },
+            "armFront": {
+              "rotDeg": -52.0,
+              "dy": 0.2
+            }
+          }
+        }
+      ]
+    },
     "sit": {
       "duration": 2.0,
       "loop": true,

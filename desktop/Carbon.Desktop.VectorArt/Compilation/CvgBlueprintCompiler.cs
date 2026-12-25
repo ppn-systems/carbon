@@ -205,7 +205,7 @@ internal static class CvgBlueprintCompiler
         ColorRgba secondaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.SecondaryColor, dto.Palette) : default;
         ColorRgba trimArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.TrimColor, dto.Palette) : default;
 
-        return new CompiledItemVectorArt(
+        CompiledItemVectorArt Item(CompiledVectorShape[] drawn, CompiledItemVectorArt? inHand = null) => new(
             dto.ItemId,
             dto.Id,
             dto.DisplayName,
@@ -215,16 +215,27 @@ internal static class CvgBlueprintCompiler
             new Vector2(dto.GripX, dto.GripY),
             dto.RestAngleDeg * (MathF.PI / 180f),
             dto.WorldScale > 0f ? dto.WorldScale : 1f,
-            shapes,
+            drawn,
             dto.HeldVisible,
             primaryArmor,
             secondaryArmor,
             trimArmor)
         {
+            InHand = inHand,
             HeldRest = ParseHeldRest(dto.HeldRest, dto.Id, filePath),
             ArmorStyle = dto.ArmorVisual is null ? ArmourStyle.None : ParseArmourStyle(dto.ArmorVisual.Style, dto.Id, filePath),
             ArmorCapeColor = dto.ArmorVisual?.CapeColor is { } cape ? CvgGeometryParser.ParseColor(cape, dto.Palette) : default,
         };
+
+        if (dto.IconShapes.Count == 0)
+        {
+            return Item(shapes);
+        }
+
+        CompiledVectorShape[] extra = CvgGeometryParser.CompileShapes(dto.IconShapes, dto.Palette, filePath);
+        CelBandSelection.FlattenSmallShapes(extra);
+        CompiledItemVectorArt held = Item(shapes);
+        return Item([.. shapes, .. extra], held);
     }
 
     private static HeldRestStyle ParseHeldRest(string? name, string id, string filePath) => name switch
@@ -234,8 +245,10 @@ internal static class CvgBlueprintCompiler
         "shoulder" => HeldRestStyle.Shoulder,
         "staff" => HeldRestStyle.Staff,
         "bow" => HeldRestStyle.Bow,
-        _ => throw new InvalidDataException($"Item '{id}' heldRest '{name}' is none of sword, shoulder, staff, bow in {filePath}"),
+        "rod" => HeldRestStyle.Rod,
+        _ => throw new InvalidDataException($"Item '{id}' heldRest '{name}' is none of sword, shoulder, staff, bow, rod in {filePath}"),
     };
+
 
     private static ArmourStyle ParseArmourStyle(string name, string id, string filePath)
     {
