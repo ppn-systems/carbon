@@ -64,16 +64,16 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         earlier.TrySave(force: true);
 
         Vector2 far = new(40f * Tile * 10f, 0f);
-        ExploredMap archive = new(_directory);
-        lock (archive.FileWriteGate)
+        ExploredMap map = new(_directory);
+        lock (map.FileWriteGate)
         {
-            archive.BindWorld(Seed, "Aria");
-            this.Record(archive, far);
-            _ = archive.Pins.Add(3f, 4f, MapPinIconKind.Star, "Seen");
-            archive.BindWorld(Seed, "Aria", "other");
+            map.BindWorld(Seed, "Aria");
+            this.Record(map, far);
+            _ = map.Pins.Add(3f, 4f, MapPinIconKind.Star, "Seen");
+            map.BindWorld(Seed, "Aria", "other");
         }
 
-        archive.TrySave(force: true);
+        map.TrySave(force: true);
 
         ExploredMap saved = this.Bound(_directory);
         saved.Chunks.Count.Should().Be(18);
@@ -83,22 +83,22 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public async Task TrySave_WhileASaveRuns_WaitsForItAndSavesOnTheNextTurn()
     {
-        ExploredMap archive = this.Bound(_directory);
-        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "First");
+        ExploredMap map = this.Bound(_directory);
+        _ = map.Pins.Add(1f, 2f, MapPinIconKind.Home, "First");
         Task first;
-        lock (archive.FileWriteGate)
+        lock (map.FileWriteGate)
         {
-            archive.TrySave();
-            first = archive.PendingSave!;
-            _ = archive.Pins.Add(3f, 4f, MapPinIconKind.Home, "Second");
-            archive.TrySave();
-            archive.PendingSave.Should().BeSameAs(first, "one save runs at a time");
+            map.TrySave();
+            first = map.PendingSave!;
+            _ = map.Pins.Add(3f, 4f, MapPinIconKind.Home, "Second");
+            map.TrySave();
+            map.PendingSave.Should().BeSameAs(first, "one save runs at a time");
         }
 
         await first.WaitAsync(TimeSpan.FromSeconds(10));
-        archive.TrySave();
-        archive.PendingSave.Should().NotBeSameAs(first);
-        await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+        map.TrySave();
+        map.PendingSave.Should().NotBeSameAs(first);
+        await map.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
 
         this.Bound(_directory).Pins.All.Select(p => p.Name).Should().Equal("First", "Second");
     }
@@ -106,40 +106,40 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void RecordAroundPlayer_ExploredChunks_AreSavedOnlyAfterEightSeconds()
     {
-        ExploredMap archive = this.Bound(_directory);
-        this.Record(archive, Vector2.Zero);
+        ExploredMap map = this.Bound(_directory);
+        this.Record(map, Vector2.Zero);
 
-        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 7.9f, exploreRadiusChunks: 1);
-        archive.PendingSave.Should().BeNull();
-        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0.2f, exploreRadiusChunks: 1);
-        archive.PendingSave.Should().NotBeNull();
+        map.RecordAroundPlayer(_world, null, Vector2.Zero, 7.9f, exploreRadiusChunks: 1);
+        map.PendingSave.Should().BeNull();
+        map.RecordAroundPlayer(_world, null, Vector2.Zero, 0.2f, exploreRadiusChunks: 1);
+        map.PendingSave.Should().NotBeNull();
     }
 
     [Fact]
     public void RecordAroundPlayer_AChangedPin_IsSavedAtOnce()
     {
-        ExploredMap archive = this.Bound(_directory);
-        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Now");
+        ExploredMap map = this.Bound(_directory);
+        _ = map.Pins.Add(1f, 2f, MapPinIconKind.Home, "Now");
 
-        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+        map.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
 
-        archive.PendingSave.Should().NotBeNull();
+        map.PendingSave.Should().NotBeNull();
     }
 
     [Fact]
     public void CheckArrival_AtTheTrackedDeathMark_ClearsIt()
     {
-        ExploredMap archive = this.Bound(string.Empty);
-        archive.Way.RecordDeath(new Vector2(10f, 20f) * Tile, Tile);
-        archive.Way.TrackDeath(true);
+        ExploredMap map = this.Bound(string.Empty);
+        map.Way.RecordDeath(new Vector2(10f, 20f) * Tile, Tile);
+        map.Way.TrackDeath(true);
 
-        archive.Way.CheckArrival(new Vector2(16f, 20f) * Tile, Tile, 5f, out string label).Should().BeFalse();
+        map.Way.CheckArrival(new Vector2(16f, 20f) * Tile, Tile, 5f, out string label).Should().BeFalse();
         label.Should().BeEmpty();
-        archive.Way.CheckArrival(new Vector2(14f, 20f) * Tile, Tile, 5f, out label).Should().BeTrue();
+        map.Way.CheckArrival(new Vector2(14f, 20f) * Tile, Tile, 5f, out label).Should().BeTrue();
 
         label.Should().NotBeEmpty();
-        archive.Way.LastDeathTile.Should().BeNull();
-        archive.Way.TryGetTarget(out _).Should().BeFalse();
+        map.Way.LastDeathTile.Should().BeNull();
+        map.Way.TryGetTarget(out _).Should().BeFalse();
     }
 
     [Fact]
@@ -157,80 +157,80 @@ public sealed class ExploredMapBehaviourTests : IDisposable
             }
         }
 
-        ExploredMap archive = new(_directory);
-        lock (archive.FileWriteGate)
+        ExploredMap map = new(_directory);
+        lock (map.FileWriteGate)
         {
-            archive.BindWorld(Seed, "Aria");
-            archive.Chunks.Invalidate(0, 0);
+            map.BindWorld(Seed, "Aria");
+            map.Chunks.Invalidate(0, 0);
         }
 
-        archive.TakeLoadedMap(wait: true);
-        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+        map.TakeLoadedMap(wait: true);
+        map.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
 
-        Pixels(archive).Should().NotEqual(before);
+        Pixels(map).Should().NotEqual(before);
     }
 
     [Fact]
     public void Revision_StepsOnEveryChangeThatIsRedrawn()
     {
-        ExploredMap archive = this.Bound(string.Empty);
-        int start = archive.Revision;
+        ExploredMap map = this.Bound(string.Empty);
+        int start = map.Revision;
 
-        MapPinEntry pin = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Camp")!;
-        _ = archive.Pins.Rename(pin.Id, "Camp");
-        _ = archive.Pins.SetIcon(pin.Id, MapPinIconKind.Home);
-        archive.Revision.Should().Be(start + 1, "nothing changed after the pin was added");
+        MapPinEntry pin = map.Pins.Add(1f, 2f, MapPinIconKind.Home, "Camp")!;
+        _ = map.Pins.Rename(pin.Id, "Camp");
+        _ = map.Pins.SetIcon(pin.Id, MapPinIconKind.Home);
+        map.Revision.Should().Be(start + 1, "nothing changed after the pin was added");
 
-        archive.Way.Stop();
-        archive.Way.Stop();
-        archive.Revision.Should().Be(start + 2);
+        map.Way.Stop();
+        map.Way.Stop();
+        map.Revision.Should().Be(start + 2);
 
-        archive.Way.TrackLoot(new DeathLootTrail("elsewhere", 0f, 0f, new LootCountdown(new ManualClock(), 0L, 60)));
-        archive.Way.Stop();
-        archive.Revision.Should().Be(start + 4);
+        map.Way.TrackLoot(new DeathLootTrail("elsewhere", 0f, 0f, new LootCountdown(new ManualClock(), 0L, 60)));
+        map.Way.Stop();
+        map.Revision.Should().Be(start + 4);
     }
 
     [Fact]
     public void StandingStill_BindingTheSameWorldAndRecording_AllocatesNothing()
     {
-        ExploredMap archive = this.Bound(string.Empty);
-        this.Record(archive, Vector2.Zero);
+        ExploredMap map = this.Bound(string.Empty);
+        this.Record(map, Vector2.Zero);
 
         AllocationResult result = AllocationProbe.Measure(100, 100, _ =>
         {
-            archive.BindWorld(Seed, "Aria");
-            archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+            map.BindWorld(Seed, "Aria");
+            map.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
         });
 
         result.Bytes.Should().Be(0, result.ToString());
     }
 
-    private static byte[] Pixels(ExploredMap archive)
+    private static byte[] Pixels(ExploredMap map)
     {
-        archive.Chunks.TryGetSnapshot(0, 0, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
+        map.Chunks.TryGetSnapshot(0, 0, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
         return [.. snapshot!.RgbaPixels];
     }
 
     private ExploredMap Bound(string directory)
     {
-        ExploredMap archive = new(directory);
-        archive.BindWorld(Seed, "Aria");
-        archive.TakeLoadedMap(wait: true);
-        return archive;
+        ExploredMap map = new(directory);
+        map.BindWorld(Seed, "Aria");
+        map.TakeLoadedMap(wait: true);
+        return map;
     }
 
-    private void Record(ExploredMap archive, Vector2 at)
+    private void Record(ExploredMap map, Vector2 at)
     {
         _world.UpdateAroundPosition(at, chunkRadius: 2, evictionRadius: 4);
-        archive.RecordAroundPlayer(_world, null, at, 0f, exploreRadiusChunks: 1);
+        map.RecordAroundPlayer(_world, null, at, 0f, exploreRadiusChunks: 1);
     }
 
     private void SavePin(string? worldId, string? character, string place)
     {
-        ExploredMap archive = new(_directory) { Place = place };
-        archive.BindWorld(Seed, character, worldId);
-        archive.TakeLoadedMap(wait: true);
-        _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Base");
-        archive.TrySave(force: true);
+        ExploredMap map = new(_directory) { Place = place };
+        map.BindWorld(Seed, character, worldId);
+        map.TakeLoadedMap(wait: true);
+        _ = map.Pins.Add(1f, 2f, MapPinIconKind.Home, "Base");
+        map.TrySave(force: true);
     }
 }
