@@ -80,7 +80,7 @@ internal readonly record struct ActorFooting(
             : DefaultHeight;
         bool fallen = WorldActorRenderer.IsLocalFallen(world);
         uint held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;
-        bool aboard = !flying && !fallen && BoatAboard.Is(world.ChunkWorld, ActorMotion.HeldDefinition(world, held), position);
+        bool aboard = BoatAboard.IsLocal(world);
         WadingRenderer.Wade wade = flying || aboard
             ? default
             : WadingRenderer.Resolve(world.ChunkWorld, position, height, radius);

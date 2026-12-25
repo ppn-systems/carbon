@@ -19,36 +19,47 @@ internal static class BoatWakePainter
     // The ground is seen at a tilt: depth on screen is foreshortened.
     private const float Depth = 0.65f;
 
-    public static void Draw(GeometryBatch batch, BoatWake wake, in BoatScene scene)
+    /// <summary>Draws every wake on the water, whoever is aboard by now.</summary>
+    /// <param name="batch">The world batch.</param>
+    /// <param name="wake">The marks.</param>
+    /// <param name="time">Render clock in seconds.</param>
+    /// <param name="still">Whether motion is reduced: a mark then fades where it is.</param>
+    public static void Draw(GeometryBatch batch, BoatWake wake, float time, bool still)
     {
         ArgumentNullException.ThrowIfNull(wake);
         float px = PixelGround.Pixel(batch);
-        float beam = scene.Boat!.Beam;
-        int count = wake.CountOf(scene.Key, scene.Time);
-        for (int i = 0; i < count; i++)
+        for (int slot = 0; slot < BoatWake.Boats; slot++)
         {
-            WakeMark mark = wake.Mark(scene.Key, i);
-            float age = (scene.Time - mark.Born) / BoatWake.Seconds;
-            float spread = scene.Still ? 0.5f : 0.5f + (0.5f * age);
-            Vector2 side = new(-mark.Heading.Y * beam * spread, mark.Heading.X * beam * spread * Depth);
-            ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * (1f - age)));
-
-            // Chance by place, so a mark keeps its gaps for as long as it lives.
-            int chance = Hash((int)(mark.Position.X / px), (int)(mark.Position.Y / px));
-            if ((chance & 3) != 0)
+            int count = wake.CountAt(slot, time);
+            for (int i = 0; i < count; i++)
             {
-                Run(batch, px, mark.Position + side, mark.Heading, 2 + ((chance >> 2) & 1), colour);
+                Paint(batch, px, wake.MarkAt(slot, i), i, time, still);
             }
+        }
+    }
 
-            if (((chance >> 3) & 3) != 0)
-            {
-                Run(batch, px, mark.Position - side, mark.Heading, 2 + ((chance >> 5) & 1), colour);
-            }
+    private static void Paint(GeometryBatch batch, float px, in WakeMark mark, int index, float time, bool still)
+    {
+        float age = (time - mark.Born) / BoatWake.Seconds;
+        float spread = still ? 0.5f : 0.5f + (0.5f * age);
+        Vector2 side = new(-mark.Heading.Y * mark.Beam * spread, mark.Heading.X * mark.Beam * spread * Depth);
+        ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * (1f - age)));
 
-            if (i < 4 && (chance & 16) != 0)
-            {
-                Run(batch, px, mark.Position, mark.Heading, 1, colour);
-            }
+        // Chance by place, so a mark keeps its gaps for as long as it lives.
+        int chance = Hash((int)(mark.Position.X / px), (int)(mark.Position.Y / px));
+        if ((chance & 3) != 0)
+        {
+            Run(batch, px, mark.Position + side, mark.Heading, 2 + ((chance >> 2) & 1), colour);
+        }
+
+        if (((chance >> 3) & 3) != 0)
+        {
+            Run(batch, px, mark.Position - side, mark.Heading, 2 + ((chance >> 5) & 1), colour);
+        }
+
+        if (index < 4 && (chance & 16) != 0)
+        {
+            Run(batch, px, mark.Position, mark.Heading, 1, colour);
         }
     }
 

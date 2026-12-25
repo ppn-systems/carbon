@@ -70,10 +70,11 @@ internal static class FishingPresenter
         float every = scene.Bite ? BiteRingEvery : RingEvery;
         float lasts = scene.Bite ? BiteRingEvery : RingEvery * 0.6f;
         float age = scene.Age % every;
-        if (!scene.Bite && scene.Age < LandingSeconds)
+        float landed = scene.Still ? scene.Age : scene.Age - FishingFloat.FlightSeconds;
+        if (!scene.Bite && landed < LandingSeconds)
         {
             lasts = LandingSeconds;
-            age = scene.Age;
+            age = landed;
         }
 
         if (age >= lasts)

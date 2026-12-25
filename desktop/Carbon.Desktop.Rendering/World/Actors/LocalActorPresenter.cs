@@ -82,9 +82,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
             ? world.GetInventorySlot(world.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        CompiledItemVectorArt? held = null;
-        _ = art is not null && art.TryGetItem(activeItem.ItemId, out held);
-        bool hasRod = FishingChoreography.HoldsRod(held, downed, riding, footing.Aboard);
+        bool hasRod = FishingChoreography.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
         FishingView line = world.LocalFishing;
         FishingScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
         float swingTimer = world.AttackSwingTimer;
@@ -97,7 +95,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         bool isNorm = downed || action.IsActive || swingTimer > 0f;
-        RestMode restMode = footing.Rest;
+        RestMode restMode = fishing.Shows ? RestMode.None : footing.Rest; // nobody rests with a line out
         string? restClip = ActorClipResolver.RestClip(restMode);
         if (!isNorm && ActorClipResolver.SwimClip(wade.State) is string swimClip)
         {
@@ -147,9 +145,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
         else if (boat.Boat is not null)
         {
-            BoatPresenter.DrawBehind(batch, boats.Wake, in boat);
+            BoatPresenter.DrawBehind(batch, in boat);
         }
-        else if (wade.IsWading && !suppressWade)
+
+        if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, 1u);
         }
@@ -249,7 +248,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 rig,
                 mounted.Mount is not null
                     ? mounted.RiderFoot + lean
-                    : stand + jumpOffset + new Vector2(0f, boat.Boat is not null || suppressWade ? 0f : wade.Sink) + lean,
+                    : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink) + lean,
                 dir8,
                 clip,
                 rowing ? boat.Stroke : eval,
@@ -284,7 +283,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
             if (!downed && restClip is null && !fishing.Shows)
             {
-                WeaponTrailRenderer.Draw(batch, rig, equipped, stand + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
+                WeaponTrailRenderer.Draw(batch, rig, equipped, stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink), dir8, in action, loadout.WeaponUpgradeLevel);
             }
         }
         else
@@ -302,7 +301,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
         }
 
-        if (!suppressWade)
+        if (!suppressWade && !boat.ShowsHull)
         {
             WadingRenderer.DrawFront(batch, art, tileSize, footPos, in wade, velocity, animTime, 1u);
         }

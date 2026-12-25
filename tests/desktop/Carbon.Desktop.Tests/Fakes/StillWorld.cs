@@ -80,7 +80,7 @@ internal sealed class StillWorld : IWorldReadModel
 
     public ChunkWorld2D ChunkWorld { get; }
     public WorldSimulation Simulation { get; }
-    public Vector2 LocalPlayerInterpolatedPosition { get; }
+    public Vector2 LocalPlayerInterpolatedPosition { get; set; }
     public Vector2 LocalFacingDirection => Vector2.UnitX;
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _entities;
     public bool IsReady => true;
@@ -98,7 +98,7 @@ internal sealed class StillWorld : IWorldReadModel
     public SyncedProgressionConfig Progression { get; }
     public SyncedSkillCatalog Skills { get; }
     public SyncedMonsterCatalog Monsters { get; }
-    public Entity LocalPlayer => default;
+    public Entity LocalPlayer { get; set; }
     public float LocalPlayerHealth => 60f;
     public float LocalPlayerMaxHealth => 100f;
     public ulong LocalPlayerPower => 12_000UL;
@@ -113,11 +113,13 @@ internal sealed class StillWorld : IWorldReadModel
     public float LocalPlayerMaxFood => 100f;
     public byte LocalPlayerHungerState => 0;
     public bool LocalPlayerFoodPoisoned => false;
-    public float LocalPlayerEatProgress => 0f;
+    public float LocalPlayerEatProgress { get; set; }
     public float LocalPlayerRest => 50f;
     public float LocalPlayerMaxRest => 100f;
     public byte LocalPlayerRestState => 0;
-    public RestMode LocalPlayerRestMode => RestMode.None;
+    public RestMode LocalPlayerRestMode { get; set; }
+    public FishingView LocalFishing { get; set; }
+    public bool IsLocalPlayerCreativeFlying { get; set; }
     public float GetSkillCooldown(ushort skillId) => 0f;
     public HeroArchetypeClass LocalPlayerClass => default;
     public CharacterTraits LocalCharacterTraits => default;
@@ -125,10 +127,24 @@ internal sealed class StillWorld : IWorldReadModel
     public uint GetAttributePoints(PrimaryAttributeId attribute) => 5U;
     public byte GetSkillRank(ushort skillId) => 1;
     public Vector2 LastAttackDirection => Vector2.UnitX;
-    public float AttackSwingTimer => 0.15f;
+    public float AttackSwingTimer { get; set; } = 0.15f;
     public float LocalHitFlashTimer => 0f;
     public ActionState CurrentAction => default;
     public ulong LockedTargetNetworkId => 4UL;
+
+    /// <summary>Puts an item into the selected hotbar slot, or empties it with 0.</summary>
+    public void Hold(uint itemId) => _slots[this.SelectedHotbarSlot] = itemId == 0U ? ItemSlot.Empty : new ItemSlot(itemId, 1);
+
+    /// <summary>
+    /// Gives the hero a body that stands still: no swing, no meal, on the given point, so the local presenter draws them.
+    /// </summary>
+    public void StandHero(Vector2 position)
+    {
+        this.LocalPlayerInterpolatedPosition = position;
+        this.AttackSwingTimer = 0f;
+        this.LocalPlayerEatProgress = -1f;
+        this.LocalPlayer = this.Simulation.SpawnEntity(position, 7f);
+    }
 
     /// <summary>Puts one hit on the monster in front of the hero into the next drain.</summary>
     public void Strike() => _hit = new CombatFeedbackEvent(

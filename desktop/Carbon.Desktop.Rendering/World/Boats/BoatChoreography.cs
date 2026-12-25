@@ -40,7 +40,7 @@ internal sealed class BoatChoreography
         CompiledRideArt? boat = sailor.Boat ?? (changing && record.Leaving ? record.Boat : null);
         if (boat is null)
         {
-            return new BoatScene(sailor.Key, null, _bones, RigView.Front, false, sailor.Foot, sailor.Foot, Vector2.UnitY, sailor.Foot, false, 0f, 0f, BoatBoarding.Aboard, animTime, still);
+            return new BoatScene(sailor.Key, null, _bones, RigView.Front, false, sailor.Foot, Vector2.UnitY, sailor.Foot, false, 0f, 0f, BoatBoarding.Aboard, animTime, still);
         }
 
         BoatBoarding boarding = changing ? BoatBoarding.Of(record.ChangeAge, record.Leaving, still) : BoatBoarding.Aboard;
@@ -80,10 +80,10 @@ internal sealed class BoatChoreography
         Vector2 foot = Vector2.Lerp(sailor.Foot, aboard, carries ? onBoard : 1f - onBoard) - new Vector2(0f, boarding.Hop);
 
         Vector2 heading = sailor.Velocity.LengthSquared() > 100f ? Vector2.Normalize(sailor.Velocity) : sailor.Direction.ToVector();
-        BoatScene scene = new(sailor.Key, boat, _bones, view, mirrored, sailor.Foot, hull, heading, foot, carries, stroke, record.Underway, boarding, animTime, still);
-        if (moves && carries && record.Underway > 0.5f)
+        BoatScene scene = new(sailor.Key, boat, _bones, view, mirrored, hull, heading, foot, carries, stroke, record.Underway, boarding, animTime, still);
+        if (detailed && carries && record.Underway > 0.5f)
         {
-            this.Wake.Leave(sailor.Key, BoatShape.Stern(in scene), heading, animTime);
+            this.Wake.Leave(sailor.Key, BoatShape.Stern(in scene), heading, boat.Beam, animTime);
         }
 
         return scene;

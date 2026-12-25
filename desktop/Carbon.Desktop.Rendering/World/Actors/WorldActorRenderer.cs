@@ -52,6 +52,19 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         _animStates.Prune(animTime);
     }
 
+    /// <summary>
+    /// Draws the wakes on the water, under every actor. The boats prepared after this call count as near or far from
+    /// <paramref name="viewer"/>.
+    /// </summary>
+    public void DrawWakes(GeometryBatch batch, Vector2 viewer, ImpactFeelOptions feel, float animTime)
+    {
+        _boats.Wake.Viewer = viewer;
+        if (batch.MinLineThickness > 0f)
+        {
+            BoatWakePainter.Draw(batch, _boats.Wake, animTime, feel.ReduceMotion);
+        }
+    }
+
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
 

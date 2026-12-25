@@ -13,8 +13,8 @@ namespace Carbon.Desktop.Rendering.World.Boats;
 /// </summary>
 internal static class BoatPresenter
 {
-    /// <summary>Draws the wake, the water under the hull and the rig behind the sailor; call before the figure.</summary>
-    public static void DrawBehind(GeometryBatch batch, BoatWake wake, in BoatScene scene)
+    /// <summary>Draws the water under the hull and the rig behind the sailor; call before the figure.</summary>
+    public static void DrawBehind(GeometryBatch batch, in BoatScene scene)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (scene.Boat is not { } boat)
@@ -23,11 +23,6 @@ internal static class BoatPresenter
         }
 
         bool detailed = batch.MinLineThickness > 0f;
-        if (detailed)
-        {
-            BoatWakePainter.Draw(batch, wake, in scene);
-        }
-
         BoatWaterPainter.DrawUnder(batch, in scene, detailed);
         if (detailed && scene.View == RigView.Back)
         {

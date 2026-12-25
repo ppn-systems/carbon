@@ -4,10 +4,10 @@ using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
@@ -16,9 +16,12 @@ internal sealed class FishingChoreography
 {
     private readonly FishingLog _log = new();
 
-    /// <summary>Gets whether a rod is in a fisher's hand: one stands, on their own feet, holding it.</summary>
-    public static bool HoldsRod(CompiledItemVectorArt? held, bool downed, bool riding, bool aboard) =>
-        !downed && !riding && !aboard && held is { HeldRest: HeldRestStyle.Rod };
+    /// <summary>
+    /// Gets whether a rod is in a fisher's hand: one stands, on their own feet, holding an item that can fish. How the art
+    /// carries it is the art's matter.
+    /// </summary>
+    public static bool HoldsRod(ItemArchetype? held, bool downed, bool riding, bool aboard) =>
+        !downed && !riding && !aboard && held is not null && (held.Capabilities & ToolCapabilities.Fishing) != 0;
 
     /// <summary>Resolves the cast for this frame.</summary>
     /// <param name="view">What the server says.</param>

@@ -4,7 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
+using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Streaming;
 
@@ -24,6 +26,20 @@ public static class BoatAboard
     {
         ArgumentNullException.ThrowIfNull(world);
         return heldItem is { BoatSpeed: > 0f } && world.FloatsHull(position);
+    }
+
+    /// <summary>Gets whether the own character is on board: one who flies or has fallen is not.</summary>
+    /// <param name="world">The hero, the hand and the terrain.</param>
+    public static bool IsLocal(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (world.IsLocalPlayerCreativeFlying || WorldActorRenderer.IsLocalFallen(world))
+        {
+            return false;
+        }
+
+        uint held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;
+        return Is(world.ChunkWorld, ActorMotion.HeldDefinition(world, held), world.LocalPlayerInterpolatedPosition);
     }
 
     /// <summary>Gets whether another entity is on board: only a living player sails.</summary>

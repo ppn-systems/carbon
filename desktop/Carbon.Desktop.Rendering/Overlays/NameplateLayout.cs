@@ -320,7 +320,7 @@ internal sealed class NameplateLayout
             : ItemSlot.Empty;
         float saddle = SaddleLift(art, world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
         Vector2 crown = new(playerPos.X, playerPos.Y + 7f - height - saddle - 4f);
-        if (BoatAboard.Is(world.ChunkWorld, ActorMotion.HeldDefinition(world, held.ItemId), playerPos))
+        if (BoatAboard.IsLocal(world))
         {
             crown += Sailing(art, held.ItemId, world.LocalFacingDirection);
         }

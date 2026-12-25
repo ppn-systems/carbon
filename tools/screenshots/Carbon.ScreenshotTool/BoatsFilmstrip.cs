@@ -170,7 +170,8 @@ internal static class BoatsFilmstrip
         }
 
         ActorFeedbackRenderer.DrawContactShadow(geom, foot, boat.ShadowRadius);
-        BoatPresenter.DrawBehind(geom, choreography.Wake, in scene);
+        BoatWakePainter.Draw(geom, choreography.Wake, scene.Time, scene.Still);
+        BoatPresenter.DrawBehind(geom, in scene);
         if (hero is not null)
         {
             string clip = scene.SailorClip ?? "idle";

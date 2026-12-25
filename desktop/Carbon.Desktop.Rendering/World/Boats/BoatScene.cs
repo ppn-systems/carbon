@@ -13,7 +13,6 @@ namespace Carbon.Desktop.Rendering.World.Boats;
 /// <param name="Bones">The pose both rigs take, valid until the next frame is prepared.</param>
 /// <param name="View">The side both show.</param>
 /// <param name="Mirrored">Whether they face west.</param>
-/// <param name="Origin">The point of the water the hull floats over, without its bob.</param>
 /// <param name="Hull">Where the hull is drawn.</param>
 /// <param name="Heading">The way the boat points, of length 1.</param>
 /// <param name="SailorFoot">The foot point to draw the sailor at.</param>
@@ -29,7 +28,6 @@ internal readonly record struct BoatScene(
     BonePose[] Bones,
     RigView View,
     bool Mirrored,
-    Vector2 Origin,
     Vector2 Hull,
     Vector2 Heading,
     Vector2 SailorFoot,
@@ -49,6 +47,12 @@ internal readonly record struct BoatScene(
     public const string SteerClip = "steer";
 
     public const string SteerSideClip = "steer_side";
+
+    /// <summary>
+    /// Gets whether the hull is seen. It is gone before the ring of stepping off has spread, and from then on whoever
+    /// left it is in the water.
+    /// </summary>
+    public bool ShowsHull => this.Boat is not null && this.Boarding.Rise > 0f;
 
     /// <summary>Gets the clip the sailor holds, or <see langword="null"/> for their own.</summary>
     public string? SailorClip => !this.Carries || this.Boat is not { } boat

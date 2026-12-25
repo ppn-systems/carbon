@@ -11,6 +11,9 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Items.Definitions;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Testing;
@@ -63,12 +66,14 @@ public sealed class FishingTests
     [Fact]
     public void NoRodInHand_DownRidingOrAboard_DrawsNothing()
     {
-        CompiledItemVectorArt rod = Item(372U);
+        SyncedItemCatalog items = new StillWorld().Items;
+        items.Rules.Items.TryGet(372U, out ItemArchetype? rod).Should().BeTrue();
+        items.Rules.Items.TryGet(3U, out ItemArchetype? other).Should().BeTrue();
         FishingChoreography.HoldsRod(rod, downed: false, riding: false, aboard: false).Should().BeTrue();
         FishingChoreography.HoldsRod(rod, downed: true, riding: false, aboard: false).Should().BeFalse();
         FishingChoreography.HoldsRod(rod, downed: false, riding: true, aboard: false).Should().BeFalse();
         FishingChoreography.HoldsRod(rod, downed: false, riding: false, aboard: true).Should().BeFalse();
-        FishingChoreography.HoldsRod(Item(3U), downed: false, riding: false, aboard: false).Should().BeFalse();
+        FishingChoreography.HoldsRod(other, downed: false, riding: false, aboard: false).Should().BeFalse();
 
         FishingView view = new(FishingPhase.Waiting, 9, 6);
         FishingScene scene = new FishingChoreography().Prepare(in view, s_fisher, Tile, false, ImpactFeelOptions.Default, 1f);
@@ -159,7 +164,8 @@ public sealed class FishingTests
             for (int i = 0; i < boats.Length; i++)
             {
                 BoatScene boat = boats[i].Frame((i & 1) == 0 ? wood : sail, time, velocity: new Vector2(90f, 0f), foot: new Vector2(200f + (frame % 200), 40f * i));
-                BoatPresenter.DrawBehind(geometry.Batch, boats[i].Choreography.Wake, in boat);
+                BoatWakePainter.Draw(geometry.Batch, boats[i].Choreography.Wake, time, false);
+                BoatPresenter.DrawBehind(geometry.Batch, in boat);
                 BoatPresenter.DrawFront(geometry.Batch, in boat);
             }
 

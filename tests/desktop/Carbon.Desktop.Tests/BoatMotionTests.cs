@@ -72,7 +72,7 @@ public sealed class BoatMotionTests
         later.Hull.Should().Be(first.Hull);
         later.SailorFoot.Should().Be(first.SailorFoot);
         later.Stroke.Should().Be(first.Stroke);
-        stage.Choreography.Wake.CountOf(BoatStage.Sailor, 11.7f).Should().Be(0);
+        stage.Choreography.Wake.CountAt(stage.Choreography.Wake.SlotOf(BoatStage.Sailor), 10.5f).Should().BeGreaterThan(0, "a wake is left, and fades in place");
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class BoatMotionTests
             scene = stage.Frame(BoatStage.Boat(BoatStage.Sailing), time, velocity: new Vector2(150f, 0f), detailed: false, foot: BoatStage.Foot + new Vector2(150f * Step * i, 0f));
         }
 
-        stage.Choreography.Wake.CountOf(BoatStage.Sailor, time).Should().Be(0);
+        stage.Choreography.Wake.CountAt(stage.Choreography.Wake.SlotOf(BoatStage.Sailor), time).Should().Be(0);
         scene.Stroke.Should().Be(0f);
     }
 
@@ -97,16 +97,16 @@ public sealed class BoatMotionTests
         BoatWake wake = new();
         for (int i = 0; i < 4; i++)
         {
-            wake.Leave(1UL, new Vector2(i * 10f, 0f), Vector2.UnitX, 1f);
+            wake.Leave(1UL, new Vector2(i * 10f, 0f), Vector2.UnitX, 12f, 1f);
         }
 
-        Vector2 oldest = wake.Mark(1UL, wake.CountOf(1UL, 1f) - 1).Position;
-        wake.Leave(1UL, new Vector2(30f, 10f), Vector2.UnitY, 1.1f);
+        Vector2 oldest = wake.MarkAt(wake.SlotOf(1UL), wake.CountAt(wake.SlotOf(1UL), 1f) - 1).Position;
+        wake.Leave(1UL, new Vector2(30f, 10f), Vector2.UnitY, 12f, 1.1f);
 
-        wake.Mark(1UL, wake.CountOf(1UL, 1.1f) - 1).Position.Should().Be(oldest);
-        wake.Mark(1UL, 0).Heading.Should().Be(Vector2.UnitY);
-        wake.CountOf(1UL, 1f + BoatWake.Seconds).Should().Be(1, "only the mark of the turn is young enough");
-        wake.CountOf(1UL, 1.1f + BoatWake.Seconds).Should().Be(0);
+        wake.MarkAt(wake.SlotOf(1UL), wake.CountAt(wake.SlotOf(1UL), 1.1f) - 1).Position.Should().Be(oldest);
+        wake.MarkAt(wake.SlotOf(1UL), 0).Heading.Should().Be(Vector2.UnitY);
+        wake.CountAt(wake.SlotOf(1UL), 1f + BoatWake.Seconds).Should().Be(1, "only the mark of the turn is young enough");
+        wake.CountAt(wake.SlotOf(1UL), 1.1f + BoatWake.Seconds).Should().Be(0);
     }
 
     [Fact]
@@ -115,17 +115,60 @@ public sealed class BoatMotionTests
         BoatWake wake = new();
         for (int i = 0; i < BoatWake.Marks * 3; i++)
         {
-            wake.Leave(1UL, new Vector2(i * 10f, 0f), Vector2.UnitX, 1f);
+            wake.Leave(1UL, new Vector2(i * 10f, 0f), Vector2.UnitX, 12f, 1f);
         }
 
-        wake.CountOf(1UL, 1f).Should().Be(BoatWake.Marks);
+        wake.CountAt(wake.SlotOf(1UL), 1f).Should().Be(BoatWake.Marks);
         for (ulong boat = 2UL; boat <= BoatWake.Boats + 1; boat++)
         {
-            wake.Leave(boat, new Vector2(10f, boat * 40f), Vector2.UnitX, 1f + (boat * 0.01f));
+            wake.Leave(boat, new Vector2(10f, boat * 40f), Vector2.UnitX, 12f, 1f + (boat * 0.01f));
         }
 
-        wake.CountOf(1UL, 1.1f).Should().Be(0);
-        wake.CountOf(BoatWake.Boats + 1, 1.1f).Should().Be(1);
+        wake.CountAt(wake.SlotOf(1UL), 1.1f).Should().Be(0);
+        wake.CountAt(wake.SlotOf(BoatWake.Boats + 1), 1.1f).Should().Be(1);
+    }
+
+    [Fact]
+    public void TheWake_OutlivesTheBoarding_ItBelongsToTheWater()
+    {
+        BoatStage stage = new();
+        float time = 10f;
+        for (int i = 0; i < 40; i++)
+        {
+            time += Step;
+            _ = stage.Frame(BoatStage.Boat(BoatStage.Sailing), time, velocity: new Vector2(150f, 0f), foot: BoatStage.Foot + new Vector2(150f * Step * i, 0f));
+        }
+
+        // Stepped off, past the whole boarding, with the youngest marks not half gone.
+        _ = stage.Frame(null, time + Step);
+        _ = stage.Frame(null, time + 0.1f);
+        _ = stage.Frame(null, time + 0.45f);
+
+        using HeadlessGeometry water = new(1.5f);
+        BoatWakePainter.Draw(water.Batch, stage.Choreography.Wake, time + 0.45f, false);
+
+        water.VertexCount.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void AFullWakeTable_TurnsAwayAFartherBoat_AndGivesANearerOneTheFarthestPlace()
+    {
+        BoatWake wake = new();
+        for (ulong boat = 1UL; boat <= BoatWake.Boats; boat++)
+        {
+            wake.Leave(boat, new Vector2(boat * 40f, 0f), Vector2.UnitX, 12f, 1f);
+        }
+
+        wake.Leave(100UL, new Vector2(4000f, 0f), Vector2.UnitX, 12f, 1.1f);
+
+        wake.CountAt(wake.SlotOf(100UL), 1.1f).Should().Be(0, "it is farther than every boat in the table");
+        wake.CountAt(wake.SlotOf(1UL), 1.1f).Should().Be(1);
+
+        wake.Leave(101UL, new Vector2(10f, 0f), Vector2.UnitX, 12f, 1.2f);
+
+        wake.CountAt(wake.SlotOf(101UL), 1.2f).Should().Be(1);
+        wake.CountAt(wake.SlotOf(BoatWake.Boats), 1.2f).Should().Be(0, "the farthest boat made room");
+        wake.CountAt(wake.SlotOf(1UL), 1.2f).Should().Be(1);
     }
 
     [Fact]
@@ -160,7 +203,7 @@ public sealed class BoatMotionTests
         using GeometryCapture capture = new();
         BoatScene scene = new BoatStage().Frame(boat, 10f, direction);
 
-        float behind = Top(capture, batch => BoatPresenter.DrawBehind(batch, new BoatWake(), in scene));
+        float behind = Top(capture, batch => BoatPresenter.DrawBehind(batch, in scene));
         float front = Top(capture, batch => BoatPresenter.DrawFront(batch, in scene));
 
         float mastHeight = 55f;
@@ -206,7 +249,8 @@ public sealed class BoatMotionTests
                 Vector2 foot = new((boat * 80f) + (time * 90f), 200f);
                 BoatSailor sailor = new((ulong)boat + 1UL, boats[boat % 2], foot, Direction8.East, new Vector2(90f, 0f));
                 BoatScene scene = stage.Choreography.Prepare(in sailor, BoatStage.Full, true, time);
-                BoatPresenter.DrawBehind(capture.Batch, stage.Choreography.Wake, in scene);
+                BoatWakePainter.Draw(capture.Batch, stage.Choreography.Wake, time, false);
+                BoatPresenter.DrawBehind(capture.Batch, in scene);
                 BoatPresenter.DrawFront(capture.Batch, in scene);
             }
 

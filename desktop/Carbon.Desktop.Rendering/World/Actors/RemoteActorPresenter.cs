@@ -91,9 +91,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         }
         else if (boat.Boat is not null)
         {
-            BoatPresenter.DrawBehind(batch, boats.Wake, in boat);
+            BoatPresenter.DrawBehind(batch, in boat);
         }
-        else if (wade.IsWading && !suppressWade)
+
+        if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, wadeSeed);
         }
@@ -284,7 +285,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    (mounted.Mount is not null ? mounted.RiderFoot : stand + jumpOffset + new Vector2(0f, boat.Boat is not null || suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
+                    (mounted.Mount is not null ? mounted.RiderFoot : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,
@@ -313,10 +314,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     reduceFlashes: feel.ReduceFlashes);
                 if (remoteAction.IsActive)
                 {
-                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
+                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
                 }
 
-                if (!suppressWade)
+                if (!suppressWade && !boat.ShowsHull)
                 {
                     WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed);
                 }
