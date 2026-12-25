@@ -30,6 +30,7 @@ public sealed class CaveEntranceResolver
     /// <summary>Minimum clearance in tiles outside any Overworld village or shrine footprint.</summary>
     public const int VillageClearanceTiles = 48;
 
+    private const int EntranceSpan = CellSize - (2 * CellMargin);
     private const int Candidates = 24;
     private const uint SpawnChancePercent = 58;
     private const int MaxCachedCells = 2048;
@@ -100,7 +101,8 @@ public sealed class CaveEntranceResolver
 
     /// <summary>
     /// Searches cell rings <c>0..maxCellRadius</c> around <paramref name="fromTileX"/>, <paramref name="fromTileY"/>
-    /// for the nearest active <see cref="CaveEntranceSite"/> by Euclidean tile distance.
+    /// for the nearest active <see cref="CaveEntranceSite"/> by Euclidean tile distance. A cell that cannot hold an
+    /// entrance nearer than the best found is not resolved, and the answer is that of a search of every cell.
     /// </summary>
     public bool TryFindNearest(int fromTileX, int fromTileY, int maxCellRadius, out CaveEntranceSite nearest)
     {
@@ -108,10 +110,12 @@ public sealed class CaveEntranceResolver
         int limit = Math.Max(0, maxCellRadius);
         long bestDistSq = long.MaxValue;
         CaveEntranceSite best = default;
-        int stopRing = limit;
 
-        for (int ring = 0; ring <= stopRing; ring++)
+        // The nearest a cell of the next ring can be only grows, so a ring without a cell to read ends the search.
+        bool ringCouldMatter = true;
+        for (int ring = 0; ring <= limit && ringCouldMatter; ring++)
         {
+            ringCouldMatter = false;
             for (int dy = -ring; dy <= ring; dy++)
             {
                 for (int dx = -ring; dx <= ring; dx++)
@@ -121,6 +125,13 @@ public sealed class CaveEntranceResolver
                         continue;
                     }
 
+                    // An equally near entrance does not replace the one found first.
+                    if (NearestPossibleDistanceSq(cx0 + dx, cy0 + dy, fromTileX, fromTileY) >= bestDistSq)
+                    {
+                        continue;
+                    }
+
+                    ringCouldMatter = true;
                     CaveEntranceSite candidate = this.GetCell(cx0 + dx, cy0 + dy);
                     if (!candidate.Exists)
                     {
@@ -134,7 +145,6 @@ public sealed class CaveEntranceResolver
                     {
                         bestDistSq = distSq;
                         best = candidate;
-                        stopRing = Math.Min(limit, Math.Max(stopRing, ring + 1));
                     }
                 }
             }
@@ -142,6 +152,16 @@ public sealed class CaveEntranceResolver
 
         nearest = best;
         return best.Exists;
+    }
+
+    // The distance to the closest tile of the cell's inner square, where ResolveCell puts an entrance.
+    private static long NearestPossibleDistanceSq(int cellX, int cellY, int fromTileX, int fromTileY)
+    {
+        long lowX = ((long)cellX * CellSize) + CellMargin;
+        long lowY = ((long)cellY * CellSize) + CellMargin;
+        long distX = Math.Clamp(fromTileX, lowX, lowX + EntranceSpan - 1) - fromTileX;
+        long distY = Math.Clamp(fromTileY, lowY, lowY + EntranceSpan - 1) - fromTileY;
+        return (distX * distX) + (distY * distY);
     }
 
     private CaveEntranceSite ResolveCell(int cellX, int cellY)
@@ -152,12 +172,11 @@ public sealed class CaveEntranceResolver
             return default;
         }
 
-        int span = CellSize - (2 * CellMargin);
         for (int i = 0; i < Candidates; i++)
         {
             ulong h = SpatialHash.Hash(_seed ^ 0x51C4A7E9B3D12F07UL, (cellX * Candidates) + i, cellY);
-            int tx = (cellX * CellSize) + CellMargin + (int)(h % (ulong)span);
-            int ty = (cellY * CellSize) + CellMargin + (int)((h >> 24) % (ulong)span);
+            int tx = (cellX * CellSize) + CellMargin + (int)(h % EntranceSpan);
+            int ty = (cellY * CellSize) + CellMargin + (int)((h >> 24) % EntranceSpan);
 
             if (((long)tx * tx) + ((long)ty * ty) < (long)MinOriginDistanceTiles * MinOriginDistanceTiles)
             {
