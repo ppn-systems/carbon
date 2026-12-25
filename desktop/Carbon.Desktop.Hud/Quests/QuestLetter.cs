@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -45,12 +44,12 @@ internal sealed class QuestLetter
     {
         long progress = Progress(f.World, quest, current);
         RectangleF gauge = QuestWindowLayout.Gauge(in panel);
-        int count = Needed(quest);
-        UiGauge.Draw(f.SpriteBatch, f.Skin, in gauge, (float)progress / count, progress >= count ? UiPalette.SuccessText : UiPalette.Ember);
+        UiGauge.Draw(
+            f.SpriteBatch, f.Skin, in gauge, (float)progress / QuestGoalRules.Needed(quest), QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.Ember);
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
         _reward.Fill(in f, quest, in line);
         _reward.DrawSkin(in f, quest, in line);
-        if (SpeakerOf(f.World, npcNetworkId) != 0)
+        if (QuestOffer.SpeakerOf(f.World, npcNetworkId) != 0)
         {
             RectangleF portrait = QuestWindowLayout.Portrait(in panel);
             f.Skin.DrawFill(f.SpriteBatch, in portrait, UiPalette.GlassCell);
@@ -78,7 +77,7 @@ internal sealed class QuestLetter
     public void DrawGeometry(in HudWindowFrame f, ulong npcNetworkId, in RectangleF panel)
     {
         _reward.Cells.DrawGeometry(in f);
-        int speaker = SpeakerOf(f.World, npcNetworkId);
+        int speaker = QuestOffer.SpeakerOf(f.World, npcNetworkId);
         if (speaker == 0 || f.Art is not { } art || !art.TryGetNpc((ushort)speaker, out CompiledVectorRig? rig))
         {
             return;
@@ -94,7 +93,7 @@ internal sealed class QuestLetter
         BitmapFont font = f.Font;
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        RectangleF words = QuestWindowLayout.Words(in panel, SpeakerOf(f.World, npcNetworkId) != 0);
+        RectangleF words = QuestWindowLayout.Words(in panel, QuestOffer.SpeakerOf(f.World, npcNetworkId) != 0);
         string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
@@ -132,34 +131,9 @@ internal sealed class QuestLetter
         }
     }
 
-    /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>
-    public static int SpeakerOf(IWorldReadModel world, ulong npcNetworkId)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        if (npcNetworkId == 0UL)
-        {
-            return 0;
-        }
-
-        // Indexed: enumerating the interface would allocate an enumerator on every frame.
-        IReadOnlyList<RemoteEntityView> entities = world.RemoteEntities;
-        for (int i = 0; i < entities.Count; i++)
-        {
-            RemoteEntityView entity = entities[i];
-            if (entity.NetworkId == npcNetworkId)
-            {
-                return entity.ArchetypeId;
-            }
-        }
-
-        return 0;
-    }
-
-    private static int Needed(QuestDefinition quest) => quest.Kind == QuestGoalKind.Talk ? 1 : quest.Count;
-
     // A finished quest is full; a talk quest counts only when it is handed in.
     private static long Progress(IWorldReadModel world, QuestDefinition quest, bool current) =>
-        !current ? Needed(quest)
+        !current ? QuestGoalRules.Needed(quest)
         : quest.Kind == QuestGoalKind.Talk || !world.Quests.View.Accepted ? 0L
         : Math.Min(world.Quests.View.Progress, quest.Count);
 
@@ -167,11 +141,11 @@ internal sealed class QuestLetter
     {
         long progress = Progress(f.World, quest, current);
         string count = _count.Get(
-            (quest.Id, progress, Needed(quest), GameText.Current.Version),
+            (quest.Id, progress, QuestGoalRules.Needed(quest), GameText.Current.Version),
             static k => GameText.Format("quest.progress", new TextArg("progress", k.Progress.ToString(CultureInfo.InvariantCulture)), new TextArg("count", k.Count)));
         RectangleF goal = QuestWindowLayout.Goal(in panel);
         float width = f.Font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-        ColorRgba color = progress >= Needed(quest) ? UiPalette.SuccessText : UiPalette.TextPrimary;
+        ColorRgba color = QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.TextPrimary;
         f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(quest.Id, static id => "quest." + id + ".goal")), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,

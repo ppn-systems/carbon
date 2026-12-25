@@ -14,9 +14,9 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using Carbon.Economy.Enhancement;
-using Carbon.Application.World.Quests;
 
 namespace Carbon.Application.World.Inventory;
 

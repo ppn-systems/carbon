@@ -47,4 +47,7 @@ public enum RigOverlay : ushort
 
     /// <summary>A corpse: it keeps its palette and shapes, and nothing burns.</summary>
     Fallen = 1024,
+
+    /// <summary>After dark: a person's rig wears its night dress (a lantern taken in the hand).</summary>
+    AfterDark = 2048,
 }

@@ -246,7 +246,7 @@ public sealed class InventoryServiceTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++, static (_, _) => true);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

@@ -8,13 +8,13 @@ using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
@@ -64,7 +64,7 @@ public sealed partial class AuthoritativeWorld
 
             _luckyWheel.DrainSpinsLocked();
             _furnaces.DrainLocked();
-            _furnaces.TickLocked(_clock.CurrentTick);
+            _furnaceRound.TickLocked(_clock.CurrentTick);
             _chests.DrainLocked();
             _chests.TickLocked(_clock.CurrentTick);
             _guildVault.Commits.DrainLocked();
@@ -178,7 +178,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastCodexTileY = obsTileY;
                     BiomeKind biome = _chunkWorld.GetTileAtWorld(obsTileX, obsTileY).Biome;
                     _codex.RecordBiomeLocked(observer, biome);
-                    _questService.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
+                    _questGoals.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
                 }
 
                 int obsChunkX = Chunk2D.ToChunkCoord(obsTileX);

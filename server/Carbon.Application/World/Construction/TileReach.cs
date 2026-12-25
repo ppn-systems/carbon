@@ -3,6 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
+using Carbon.AI.Navigation;
+using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Navigation;
+using Carbon.Physics.Obstacles;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
@@ -93,16 +98,59 @@ internal sealed class TileReach
         _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
         reach.Covers(_simulation.Entities.GetTransform(entity).Position, _tileSize, tileX, tileY);
 
-    // The line of sight a melee hit needs (CombatService.HasLineOfSight, one definition), to the nearest point of the
-    // tile: a prop on a solid tile cannot block the ray to itself.
-    private bool HasLineOfSight(Entity entity, int tileX, int tileY)
+    /// <summary>
+    /// Gets whether nothing hides what lies at <paramref name="point"/> from <paramref name="from"/>. What shares a tile with
+    /// something solid (rock, a wall, a station, a stump) is seen when that tile is, as a chest or a door on it would be.
+    /// Deep water is solid to the sight ray, so with either end on it the line is read from the grids, as a water creature
+    /// reads it: water hides nothing, rock, buildings and props still do.
+    /// </summary>
+    public bool HasClearLine(Vector2 from, Vector2 point)
     {
-        if (!_simulation.Entities.IsAlive(entity) || !_simulation.Entities.HasTransform(entity))
+        int tileX = (int)MathF.Floor(point.X / _tileSize);
+        int tileY = (int)MathF.Floor(point.Y / _tileSize);
+        ITileWalkabilityGrid land = _chunkWorld.NavGrid;
+        ITileWalkabilityGrid swim = land.ForTerrainMask(~(TerrainMask.DeepWater | TerrainMask.Grounded));
+        if (!this.IsDeepWater(land, swim, from) && !this.IsDeepWater(land, swim, point))
         {
-            return false;
+            return _combat.HasLineOfSight(from, point) || (this.IsSolid(tileX, tileY) && this.HasClearLine(from, tileX, tileY));
         }
 
-        Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
+        if (this.IsSolid(tileX, tileY))
+        {
+            // Just short of the solid tile, on the side that looks.
+            Vector2 face = new(
+                Math.Clamp(from.X, tileX * _tileSize, (tileX + 1) * _tileSize),
+                Math.Clamp(from.Y, tileY * _tileSize, (tileY + 1) * _tileSize));
+            point = face == from ? from : face + Vector2.Normalize(from - face);
+        }
+
+        return WaterSight.IsClear(swim, land, from, point, _tileSize);
+    }
+
+    // Rock and the sky's void, a wall or a station, a prop one walks into. Deep water is told apart: it hides nothing.
+    private bool IsSolid(int tileX, int tileY)
+    {
+        MapTile tile = _chunkWorld.PeekTileAtWorld(tileX, tileY);
+        return (tile.IsSolid && !WaterWading.IsWater(tile.Biome)) ||
+            _chunkWorld.Buildings.IsSolidAt(tileX, tileY) ||
+            (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);
+    }
+
+    private bool IsDeepWater(ITileWalkabilityGrid land, ITileWalkabilityGrid swim, Vector2 at)
+    {
+        int tileX = (int)MathF.Floor(at.X / _tileSize);
+        int tileY = (int)MathF.Floor(at.Y / _tileSize);
+        return !land.IsWalkable(tileX, tileY) && swim.IsWalkable(tileX, tileY);
+    }
+
+    private bool HasLineOfSight(Entity entity, int tileX, int tileY) =>
+        _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
+        this.HasClearLine(_simulation.Entities.GetTransform(entity).Position, tileX, tileY);
+
+    // The line of sight a melee hit needs (CombatService.HasLineOfSight, one definition), to the nearest point of the
+    // tile: a prop on a solid tile cannot block the ray to itself.
+    private bool HasClearLine(Vector2 pos, int tileX, int tileY)
+    {
         Vector2 nearest = new(
             Math.Clamp(pos.X, tileX * _tileSize, (tileX + 1) * _tileSize),
             Math.Clamp(pos.Y, tileY * _tileSize, (tileY + 1) * _tileSize));

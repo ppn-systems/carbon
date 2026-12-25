@@ -81,7 +81,7 @@ internal sealed class QuestModalWidget
     }
 
     private string Heading(in HudWindowFrame f, ulong npcNetworkId) => _heading.Get(
-        (QuestLetter.SpeakerOf(f.World, npcNetworkId), GameText.Current.Version),
+        (QuestOffer.SpeakerOf(f.World, npcNetworkId), GameText.Current.Version),
         static k => k.Archetype == 0
             ? GameText.Get("quest.book_title")
             : GameText.Get(EntityNameKeys.NpcKey(NpcCatalog.Embedded.GetSpec((ushort)k.Archetype).Name)));

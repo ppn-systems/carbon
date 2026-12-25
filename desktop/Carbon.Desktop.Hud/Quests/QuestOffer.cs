@@ -1,51 +1,90 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Quests;
 
-/// <summary>What the player can do about the current quest where they stand.</summary>
+/// <summary>What the player can do about the current quest where they stand, by the rules the server holds them to.</summary>
 internal static class QuestOffer
 {
     public static bool CanTurnIn(IWorldReadModel world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        QuestView view = world.Quests.View;
-        if (!view.Accepted || view.Completed >= world.Quests.Catalog.Count)
-        {
-            return false;
-        }
+        return TurnIn(world, npcNetworkId) == QuestVerdict.Allowed;
+    }
 
-        QuestDefinition quest = world.Quests.Catalog[view.Completed];
-        return quest.Kind == QuestGoalKind.Talk ? npcNetworkId != 0UL : view.Progress >= quest.Count;
+    /// <summary>Whether the current quest can be handed in wherever the player stands, so never one that is told to its character.</summary>
+    public static bool IsReady(IQuestSession quests)
+    {
+        ArgumentNullException.ThrowIfNull(quests);
+        CharacterQuest quest = Place(quests.View);
+        return QuestChainRules.MayTurnIn(quests.Catalog, in quest, besideNpc: false) == QuestVerdict.Allowed;
     }
 
     public static bool CanAccept(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
         QuestView view = world.Quests.View;
-        return view.Received && !view.Accepted && view.Completed < world.Quests.Catalog.Count;
+        CharacterQuest quest = Place(view);
+        return view.Received && QuestChainRules.MayAccept(world.Quests.Catalog, in quest) == QuestVerdict.Allowed;
     }
 
     public static bool CanSkip(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
         QuestView view = world.Quests.View;
-        return view.Received && view.Completed < world.Quests.Catalog.Count && world.Quests.Catalog[view.Completed].CanSkip;
+        CharacterQuest quest = Place(view);
+        return view.Received && QuestChainRules.MaySkip(world.Quests.Catalog, in quest) == QuestVerdict.Allowed;
     }
 
     /// <summary>The key of the reason the accepted quest cannot be turned in yet, or <see langword="null"/>.</summary>
     public static string? BlockedKey(IWorldReadModel world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (!world.Quests.View.Accepted || CanTurnIn(world, npcNetworkId))
+        if (!world.Quests.View.Accepted)
         {
             return null;
         }
 
-        return world.Quests.Catalog[world.Quests.View.Completed].Kind == QuestGoalKind.Talk ? "quest.talk_hint" : "quest.need_goal";
+        QuestVerdict verdict = TurnIn(world, npcNetworkId);
+        return verdict == QuestVerdict.NotBesideNpc ? "quest.talk_hint" : verdict == QuestVerdict.GoalNotMet ? "quest.need_goal" : null;
     }
+
+    /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>
+    public static int SpeakerOf(IWorldReadModel world, ulong npcNetworkId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (npcNetworkId == 0UL)
+        {
+            return 0;
+        }
+
+        // Indexed: enumerating the interface would allocate an enumerator on every frame.
+        IReadOnlyList<RemoteEntityView> entities = world.RemoteEntities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            RemoteEntityView entity = entities[i];
+            if (entity.NetworkId == npcNetworkId)
+            {
+                return entity.ArchetypeId;
+            }
+        }
+
+        return 0;
+    }
+
+    private static QuestVerdict TurnIn(IWorldReadModel world, ulong npcNetworkId)
+    {
+        CharacterQuest quest = Place(world.Quests.View);
+        int speaker = SpeakerOf(world, npcNetworkId);
+        bool besideNpc = speaker != 0 && world.Quests.IsGoalNpc((ushort)speaker);
+        return QuestChainRules.MayTurnIn(world.Quests.Catalog, in quest, besideNpc);
+    }
+
+    // The server's last status as the place in the chain it describes.
+    private static CharacterQuest Place(QuestView view) => new(view.Completed, view.Accepted, view.Progress, !view.Tracked);
 }
