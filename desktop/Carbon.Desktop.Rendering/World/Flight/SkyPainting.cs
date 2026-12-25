@@ -62,8 +62,8 @@ internal sealed class SkyPainting : IFlightPainting
     // The nearer the horizon, the deeper its gold and the wider its glow.
     private static void Sun(ICellCanvas canvas, int cx, int cy, float low)
     {
-        ColorRgba rim = Blend(s_sunRim, s_sunLow, low);
-        ColorRgba core = Blend(s_sunCore, s_sunWarm, low);
+        ColorRgba rim = CellColors.Mix(s_sunRim, s_sunLow, low);
+        ColorRgba core = CellColors.Mix(s_sunCore, s_sunWarm, low);
         float reach = 19.5f + (8f * low);
         int spread = (int)reach;
         for (int dy = -spread; dy <= spread; dy++)
@@ -83,19 +83,13 @@ internal sealed class SkyPainting : IFlightPainting
         canvas.Fill(cx - 5, cy - 6, 3, 2, ColorRgba.White);
     }
 
-    private static ColorRgba Blend(ColorRgba from, ColorRgba to, float share) => new(
-        (byte)(from.R + ((to.R - from.R) * share)),
-        (byte)(from.G + ((to.G - from.G) * share)),
-        (byte)(from.B + ((to.B - from.B) * share)),
-        from.A);
-
     private static void Stars(ICellCanvas canvas, in FlightView view)
     {
         for (int i = 0; i < FlightStarField.Count; i++)
         {
             if (FlightStarField.TryPlace(in view, i, out FlightStar star) && !star.Twinkles)
             {
-                StarCells.Draw(canvas, star.X, star.Y, star.Size, i % 4 == 0, 1f);
+                StarCells.Draw(canvas, star.X, star.Y, i, 1f);
             }
         }
     }

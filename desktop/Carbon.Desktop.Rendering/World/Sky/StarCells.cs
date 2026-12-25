@@ -9,17 +9,17 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 /// <summary>One star of the title and of the flight, in one of three sizes.</summary>
 internal static class StarCells
 {
-    /// <summary>Returns the size of a star from a scatter value of 0 to 1: most are faint, few are large.</summary>
-    public static StarSize SizeAt(float scatter) =>
-        scatter > 0.9f ? StarSize.Large : scatter > 0.62f ? StarSize.Middle : StarSize.Faint;
-
     /// <summary>
-    /// Draws a star on cell (x, y) at a brightness of 0 to 1; <paramref name="warm"/> gives a middle one a warm tone.
+    /// Draws star number <paramref name="star"/> on cell (x, y) at a brightness of 0 to 1. Its number alone says how large it
+    /// is and whether a middle one is warm.
     /// </summary>
-    public static void Draw(ICellCanvas canvas, int x, int y, StarSize size, bool warm, float brightness)
+    public static void Draw(ICellCanvas canvas, int x, int y, int star, float brightness)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         byte a = (byte)(255f * brightness);
+        float scatter = CellHash.Value(star, 6);
+        StarSize size = scatter > 0.9f ? StarSize.Large : scatter > 0.62f ? StarSize.Middle : StarSize.Faint;
+        bool warm = star % 4 == 0;
         switch (size)
         {
             case StarSize.Large:

@@ -36,7 +36,7 @@ internal sealed class StarSky : IScenePainting
                 continue;
             }
 
-            Draw(canvas, x, y, i, 1f);
+            StarCells.Draw(canvas, x, y, i, 1f);
         }
     }
 
@@ -63,10 +63,6 @@ internal sealed class StarSky : IScenePainting
         bool calm = x >= layout.CalmLeft - 1 && x <= layout.CalmRight && y >= layout.CalmTop - 1 && y < layout.CalmBottom;
         return y >= 1 && !behindMoon && !calm;
     }
-
-    /// <summary>Draws star <paramref name="i"/> at a brightness of 0 to 1.</summary>
-    public static void Draw(ICellCanvas canvas, int x, int y, int i, float brightness) =>
-        StarCells.Draw(canvas, x, y, StarCells.SizeAt(CellHash.Value(i, 6)), i % 4 == 0, brightness);
 
     // A slanting river of single cells from the lower left up to the right, thickest in its middle line.
     private static void PaintDust(ICellCanvas canvas, SceneLayout layout)

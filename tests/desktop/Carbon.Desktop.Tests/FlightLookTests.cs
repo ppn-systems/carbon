@@ -23,6 +23,7 @@ public sealed class FlightLookTests
 
     private static readonly FlightSettings s_usual = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
     private static readonly FlightSettings s_still = new(ReduceMotion: true, ReduceFlashes: false, Low: false);
+    private static readonly FlightSettings s_low = new(ReduceMotion: false, ReduceFlashes: false, Low: true);
 
     [Theory]
     [InlineData(true)]
@@ -145,6 +146,78 @@ public sealed class FlightLookTests
         }
 
         longest.Should().BeLessThanOrEqualTo(0.3f);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_film_on_low_has_no_wind_and_no_birds_and_leaves_the_land_its_size(bool ascending)
+    {
+        FlightView view = View(SkyPalette.Day, 1280, 720);
+        CellPicture film = Frame(view, 1f, ascending, in s_low);
+        LandMoment land = FlightTimeline.At(FlightTimeline.Duration - 1f, ascending, in s_low).Land;
+
+        Count(film, WindPainter.Head.PackedValue).Should().Be(0);
+        Count(film, FlockPainter.Belly.PackedValue).Should().Be(0);
+        Enum.GetValues<LandDepth>().Should().OnlyContain(depth => LandPlacement.Place(in view, in land, depth, true).Width == view.Grid.LayerColumns);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_film_on_low_moves_the_near_banks_at_the_middle_layers_pace(bool ascending)
+    {
+        FlightView view = View(SkyPalette.Day, 1280, 720);
+        FlightBankPainter painter = new();
+        int seen = 0;
+
+        // Between the two banks of clouds nothing is painted over the near banks of a dry film.
+        for (float elapsed = 0.3f; elapsed < FlightTimeline.SweepStart; elapsed += 0.1f)
+        {
+            CellPicture film = Frame(view, elapsed, ascending, in s_low);
+            CellPicture banks = new(view.Columns, view.Rows);
+            FlightMoment moment = FlightTimeline.At(FlightTimeline.Duration - elapsed, ascending, in s_low);
+            painter.Paint(banks, in view, FlightBankLayer.Near, FlightBankLayer.Middle, moment.Travel, ascending);
+            seen += (view.Columns * view.Rows) - Count(banks, 0u);
+            Enumerable.Range(0, view.Rows).Should().OnlyContain(y =>
+                Enumerable.Range(0, view.Columns).All(x => banks.Color(x, y) == 0u || film.Color(x, y) == banks.Color(x, y)));
+        }
+
+        seen.Should().BePositive("some near bank shows in the film");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_flock_flies_with_its_leader_ahead(bool ascending)
+    {
+        FlightView view = View(SkyPalette.Day, 1280, 720);
+        float leader = FlockPath.Place(in view, 0, 1f, ascending).X;
+
+        Enumerable.Range(1, FlockPath.Count - 1).Should().OnlyContain(bird =>
+            Math.Sign(leader - FlockPath.Place(in view, bird, 1f, ascending).X) == FlightHeading.Stream(ascending));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void The_stars_that_twinkle_stand_still_where_nothing_may(bool still, bool low)
+    {
+        FlightView view = View(SkyPalette.Night, 1280, 720);
+        FlightSettings settings = new(ReduceMotion: still, ReduceFlashes: false, Low: low);
+        CellPicture film = Frame(view, 1f, true, in settings);
+        List<bool> shown = [];
+        for (int i = 0; i < FlightStarField.Count; i++)
+        {
+            if (FlightStarField.TryPlace(in view, i, out FlightStar star) && star.Twinkles && star.X >= 0 && star.X < view.Columns)
+            {
+                CellPicture alone = new(view.Columns, view.Rows);
+                StarCells.Draw(alone, star.X, star.Y, i, 1f);
+                shown.Add(film.Color(star.X, star.Y) == alone.Color(star.X, star.Y));
+            }
+        }
+
+        shown.Count(s => s).Should().BeGreaterThan(shown.Count / 2, "only the banks and the balloon hide a few");
     }
 
     [Fact]

@@ -20,7 +20,7 @@ internal static class BalloonPainter
     public static void PaintBack(ICellCanvas canvas, int x, int y, in BalloonPose pose)
     {
         Paint(canvas, BalloonShape.Back, x, y, in pose);
-        PaintPennant(canvas, x + pose.Lean, y + BalloonShape.CrownRow - 8, pose.Flutter);
+        PaintPennant(canvas, x + pose.Lean, y + BalloonShape.CrownRow - 8, pose.Flutter, pose.Downwind);
     }
 
     /// <summary>Paints the basket and what hangs on it.</summary>
@@ -73,17 +73,17 @@ internal static class BalloonPainter
     }
 
     // A long triangle that flies downwind from the top of the mast, in three pictures.
-    private static void PaintPennant(ICellCanvas canvas, int x, int y, int flutter)
+    private static void PaintPennant(ICellCanvas canvas, int x, int y, int flutter, int downwind)
     {
         for (int column = 1; column <= 9; column++)
         {
             int wave = column < 3 ? 0 : ((column + (flutter * 2)) / 3 % 3) - 1;
             int height = column <= 3 ? 4 : column <= 6 ? 3 : column <= 8 ? 2 : 1;
             int top = y + wave + ((4 - height) / 2);
-            canvas.Fill(x + column, top - 1, 1, 1, s_outline);
-            canvas.Fill(x + column, top, 1, height, s_pennant);
-            canvas.Fill(x + column, top + height - 1, 1, 1, s_pennantShade);
-            canvas.Fill(x + column, top + height, 1, 1, s_outline);
+            canvas.Fill(x + (downwind * column), top - 1, 1, 1, s_outline);
+            canvas.Fill(x + (downwind * column), top, 1, height, s_pennant);
+            canvas.Fill(x + (downwind * column), top + height - 1, 1, 1, s_pennantShade);
+            canvas.Fill(x + (downwind * column), top + height, 1, 1, s_outline);
         }
     }
 }

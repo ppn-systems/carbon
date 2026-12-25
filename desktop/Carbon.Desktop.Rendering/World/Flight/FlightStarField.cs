@@ -28,7 +28,7 @@ internal static class FlightStarField
         Vector2 moon = CelestialPath.Moon(view.Hour);
         float dx = x - (moon.X * view.Columns);
         float dy = y - (moon.Y * view.Rows);
-        star = new FlightStar(x, y, StarCells.SizeAt(CellHash.Value(i, 6)), i % 7 == 0);
+        star = new FlightStar(x, y, i % 7 == 0);
         return y >= 1 && (dx * dx) + (dy * dy) > MoonClearance * MoonClearance;
     }
 }

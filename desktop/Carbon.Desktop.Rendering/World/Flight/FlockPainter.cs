@@ -15,12 +15,12 @@ internal static class FlockPainter
     /// <summary>The pale underside of a bird.</summary>
     internal static readonly ColorRgba Belly = new(0xC8, 0xD4, 0xEE);
 
-    public static void Paint(ICellCanvas canvas, in FlightView view, float travel, bool ascending)
+    public static void Paint(ICellCanvas canvas, in FlightView view, float travel, float time, bool ascending)
     {
         for (int i = 0; i < FlockPath.Count; i++)
         {
             Vector2 at = FlockPath.Place(in view, i, travel, ascending);
-            BirdPainter.Figure(canvas, (int)at.X, (int)at.Y, FlockPath.Wing(i, travel), s_bird, Belly);
+            BirdPainter.Figure(canvas, (int)at.X, (int)at.Y, FlockPath.Wing(i, time), s_bird, Belly);
         }
     }
 }

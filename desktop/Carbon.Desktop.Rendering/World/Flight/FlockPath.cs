@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Sky;
 
@@ -33,9 +32,9 @@ internal static class FlockPath
 
         // The leader is at the head of the way it flies, the others behind.
         Vector2 place = BirdFlight.Place(Flock, bird, travel) * Spread;
-        return middle + new Vector2(-stream * place.X, place.Y);
+        return middle + new Vector2(stream * place.X, place.Y);
     }
 
-    /// <summary>Returns the wing picture of bird <paramref name="bird"/>.</summary>
-    public static int Wing(int bird, float travel) => BirdFlight.Wing(Flock, bird, MathF.Max(0f, travel));
+    /// <summary>Returns the wing picture of bird <paramref name="bird"/>; wings keep the plain time, however slow the air.</summary>
+    public static int Wing(int bird, float time) => BirdFlight.Wing(Flock, bird, time);
 }

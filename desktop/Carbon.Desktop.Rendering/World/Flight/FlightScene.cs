@@ -27,9 +27,9 @@ internal sealed class FlightScene
         float travel = moment.Travel;
 
         stage.Still(_sky, StillBox.At(in view, 0));
-        if (view.Palette == SkyPalette.Night && !settings.ReduceMotion && !settings.Low)
+        if (view.Palette == SkyPalette.Night)
         {
-            FlightTwinkles.Paint(stage.Cells, in view, time);
+            FlightTwinkles.Paint(stage.Cells, in view, time, beating: !settings.ReduceMotion && !settings.Low);
         }
 
         if (!settings.Low)
@@ -48,7 +48,7 @@ internal sealed class FlightScene
         this.Island(stage, in view, in moment, ascending);
         if (birds)
         {
-            FlockPainter.Paint(stage.Cells, in view, travel, ascending);
+            FlockPainter.Paint(stage.Cells, in view, travel, time, ascending);
         }
 
         if (view.Palette != SkyPalette.Rain && !settings.Low && !settings.ReduceMotion)
@@ -60,7 +60,7 @@ internal sealed class FlightScene
         _banks.Paint(stage.Cells, in view, FlightBankLayer.Near, nearPace, travel, ascending);
         if (view.Palette == SkyPalette.Rain)
         {
-            RainSteps.Paint(stage.Cells, in view, travel);
+            RainSteps.Paint(stage.Cells, in view, settings.ReduceMotion ? 0f : time);
         }
 
         this.Bank(stage, in view, in moment);
@@ -107,7 +107,7 @@ internal sealed class FlightScene
         int foot = (int)MathF.Round(moment.Vessel.Height * view.Rows) + MiddleToFoot + moment.Vessel.Dip;
         bool burning = BurnerRhythm.Burns(time, ascending, settings.ReduceFlashes);
         BalloonPose pose = new(
-            moment.Vessel.Lean, burning, settings.ReduceMotion ? 0 : (int)(time * 9f) % 3, view.LampsLit, moment.Vessel.Trail);
+            moment.Vessel.Lean, burning, settings.ReduceMotion ? 0 : (int)(time * 9f) % 3, view.LampsLit, moment.Vessel.Trail, FlightHeading.Stream(ascending));
 
         BalloonPainter.PaintBack(stage.Cells, x, foot, in pose);
         stage.Flame(x, foot + BalloonShape.BurnerRow, time, burning, settings.ReduceMotion);
