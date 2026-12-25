@@ -1,0 +1,248 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Silk.NET.Input;
+
+namespace Carbon.Desktop.Scenes.Browsing;
+
+/// <summary>The list page of the world screen: the search box, the world rows and the two footer rows of buttons.</summary>
+internal sealed class WorldListPage : IMenuPage
+{
+    private const int VisibleRows = 5;
+    private const float RowPitch = 84f;
+    private const float RowHeight = 74f;
+    private const float ListWidth = 720f;
+
+    private readonly MenuFlow _flow;
+    private readonly LocalWorldList _worlds;
+    private readonly WorldDraft _draft;
+    private readonly Action<MenuStatus> _status;
+    private readonly MenuTextField _search = new(
+        string.Empty,
+        GameText.Get("singleplayer.search_hint"),
+        string.Empty,
+        isPassword: false,
+        maxLength: 48)
+    {
+        Icon = MenuFieldIcon.Globe,
+    };
+    private readonly MenuListView _view;
+    private readonly WorldRows _rows;
+    private readonly WorldFooter _footer;
+    private readonly WorldListFocus _focus;
+    private readonly WorldDeletion _deletion;
+
+    public WorldListPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, Action<MenuStatus> status)
+    {
+        _flow = flow;
+        _worlds = worlds;
+        _draft = draft;
+        _status = status;
+        _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Audio);
+        _rows = new WorldRows(worlds, _view, flow.Ui);
+        _footer = new WorldFooter(flow.Audio, () => _worlds.Selected is not null, focused => _search.IsFocused = focused);
+        _focus = new WorldListFocus(worlds, _view, _footer.Ring, _search);
+        _deletion = new WorldDeletion(worlds, _view.Question, status);
+    }
+
+    public string Title => GameText.Get("singleplayer.header");
+
+    public float BandTop => 104f;
+
+    /// <summary>Gets the focused stop.</summary>
+    internal WorldStop Focus => _footer.Ring.Current;
+
+    /// <summary>Gets the listed worlds and the selected one.</summary>
+    internal LocalWorldList Worlds => _worlds;
+
+    internal MenuListView View => _view;
+
+    internal MenuTextField SearchField => _search;
+
+    internal WorldFooter Footer => _footer;
+
+    /// <summary>Reads the worlds again, selecting <paramref name="selectId"/> when it is there.</summary>
+    public void Reload(string? selectId = null)
+    {
+        if (!_worlds.Reload(selectId))
+        {
+            _status(MenuStatus.Failed("singleplayer.status.read_failed"));
+        }
+    }
+
+    /// <summary>Takes the focus back after the form was cancelled.</summary>
+    public void Return() => _focus.Return();
+
+    /// <summary>Lists what the form saved and, when it is a new world, opens it.</summary>
+    public MenuStep Saved(LocalWorldEntry world, bool created)
+    {
+        if (created)
+        {
+            _search.Text = string.Empty;
+            _worlds.Filter(string.Empty);
+        }
+
+        // Cleared before the list is read, so a folder that cannot be read stays reported.
+        _status(MenuStatus.None);
+        this.Reload(world.Id);
+        return created ? this.Launch(world) with { Page = MenuPageChange.List } : MenuStep.List;
+    }
+
+    public RectangleF Layout(int width, float bandTop, float bandBottom)
+    {
+        _focus.Sync();
+        float searchW = 480f;
+        _search.Bounds = new RectangleF(MathF.Floor((width - searchW) * 0.5f), 54f, searchW, 38f);
+
+        float listX = MathF.Floor((width - ListWidth) * 0.5f);
+        float startY = bandTop + 14f;
+        _view.Layout(listX, startY, ListWidth);
+        _rows.Layout(new RectangleF(listX, startY, ListWidth, RowHeight));
+        _footer.Layout(width, bandBottom);
+        return new RectangleF(listX, bandTop, ListWidth, _footer.Bottom - bandTop);
+    }
+
+    public MenuStep Update(in MenuFrame frame)
+    {
+        _focus.Sync();
+        bool reducedMotion = _flow.Files.Settings.Settings.Display.ReduceMotion;
+        if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, reducedMotion, out MenuFormAction answer))
+        {
+            if (answer != MenuFormAction.None)
+            {
+                _focus.Return();
+                _deletion.Answer(answer);
+            }
+
+            return default;
+        }
+
+        if (frame.Keys.IsKeyPressed(Key.Escape))
+        {
+            return MenuStep.To(this.Start);
+        }
+
+        bool tab = frame.Keys.IsKeyPressed(Key.Tab);
+        _focus.FollowSearch(in frame);
+        if (tab)
+        {
+            _focus.Tab(reverse: frame.Shift);
+        }
+
+        bool enter = frame.Enter && !tab;
+        bool activate = frame.Activate && !tab;
+        _search.Update(frame.Dt, frame.Pointer, leftPressed: false);
+        _worlds.Filter(_search.Text);
+        _focus.Sync();
+        _view.Wheel(frame.Wheel);
+        _focus.FollowArrows(in frame);
+
+        if (_view.Click(in frame) is { } click)
+        {
+            // The play mark sits at the right end of the chosen row.
+            bool clickedPlay = _worlds.SelectedIndex == click.Index && frame.Pointer.X >= click.Row.Right - 48f;
+            _focus.Choose(click.Index);
+            if (click.IsDouble || clickedPlay)
+            {
+                return this.Launch(_worlds.Items[click.Index]);
+            }
+        }
+
+        return this.UpdateButtons(in frame, activate, enter);
+    }
+
+    public void AppendChar(char ch) => _ = _search.AppendChar(ch);
+
+    public void Backspace() => _search.Backspace();
+
+    public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
+    {
+        _search.DrawSkin(spriteBatch, skin);
+        _rows.DrawSkins(spriteBatch, skin);
+        _footer.Ring.DrawSkins(spriteBatch, skin);
+    }
+
+    public void DrawGeometry(GeometryBatch geometry, BitmapFont font, in MenuCanvas canvas)
+    {
+        _search.DrawCursorGeometry(geometry, font);
+        _rows.DrawGeometry(geometry, font, _focus.IsOnList, canvas.Time);
+        _footer.Ring.DrawOverlays(geometry);
+    }
+
+    public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, in MenuCanvas canvas)
+    {
+        _search.DrawText(spriteBatch, font);
+        _rows.DrawTexts(spriteBatch, font);
+        _footer.Ring.DrawTexts(spriteBatch, font);
+        _view.DrawQuestion(spriteBatch, font, in canvas);
+    }
+
+    private MenuStep UpdateButtons(in MenuFrame frame, bool activate, bool enter)
+    {
+        LocalWorldEntry? selected = _worlds.Selected;
+        bool hasSelection = selected is not null;
+        MenuButtonRing<WorldStop> ring = _footer.Ring;
+        _footer.Allow(hasSelection);
+        ring.Show();
+        WorldStop? pressed = ring.Update(in frame, activate);
+        switch (pressed)
+        {
+            case WorldStop.Back:
+                return MenuStep.To(this.Start);
+            case WorldStop.Create:
+                _draft.OpenCreate();
+                return this.OpenForm();
+            case WorldStop.Edit:
+                _draft.OpenEdit(selected!);
+                return this.OpenForm();
+            case WorldStop.Recreate:
+                _draft.OpenRecreate(selected!);
+                return this.OpenForm();
+            case WorldStop.Delete:
+                _search.IsFocused = false;
+                _deletion.Ask(selected!.Name);
+                return default;
+            case WorldStop.Play:
+                return this.Launch(selected!);
+            case WorldStop.Search:
+            case WorldStop.List:
+            case null:
+            default:
+                break;
+        }
+
+        return enter && _focus.IsOnList ? this.Enter(selected) : default;
+    }
+
+    // Enter on the empty list makes a world.
+    private MenuStep Enter(LocalWorldEntry? selected)
+    {
+        if (selected is not null)
+        {
+            return this.Launch(selected);
+        }
+
+        _draft.OpenCreate();
+        return this.OpenForm();
+    }
+
+    private MenuStep OpenForm()
+    {
+        _status(MenuStatus.None);
+        return MenuStep.Form;
+    }
+
+    private StartScene Start() => new(_flow);
+
+    private MenuStep Launch(LocalWorldEntry world) => MenuStep.To(() => new WorldLoadingScene(_flow, world));
+}
