@@ -173,6 +173,19 @@ public sealed class HomeStructureTests
             .Status.Should().Be(OpStatus.OutOfRange, "the palette still does");
     }
 
+    [Fact]
+    public async Task PlaceStructureBatch_KitInTheHand_NeedsNoHammer()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint kit = f.Economy.Items.ResolveId("kumquat_tree");
+        f.Economy.Items.TryGet(kit, out ItemCatalogEntry? entry).Should().BeTrue();
+        StructureKind type = (StructureKind)entry!.PlaceableStructureType;
+        f.Enter(OwnerConn, s_owner, "Owner", new ItemSlot(kit, 1));
+
+        f.World.TryPlaceStructureBatch(OwnerConn, [(f.X + 2, f.Y)], type, StructureRotation.North, requireBuildTool: true)
+            .Status.Should().Be(OpStatus.Ok);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
