@@ -8,11 +8,11 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Farming;
 

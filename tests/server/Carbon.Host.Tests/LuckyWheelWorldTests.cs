@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,12 +11,16 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
+using Carbon.Economy.Currency;
+using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Infrastructure.Config;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -204,6 +209,220 @@ public sealed class LuckyWheelWorldTests
         freeSpin.SpinCount.Should().Be(10);
     }
 
+    // What two things wrong at once answer, and that a refused spin changes nothing: the order is player, bag lock, wheel,
+    // number of spins, fortune teller, tickets, bag, purse.
+    [Fact]
+    public async Task Spin_ByAnUnknownOrDeadPlayer_IsForbiddenBeforeEverythingElse()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5, includeTradePartner: true);
+
+        LuckyWheelSpinReceipt unknown = await SpinAsync(f.World, 777UL, f.FortuneTellerNetworkId, spinCount: 3).ConfigureAwait(true);
+        AssertRefused(unknown, OpStatus.Forbidden, LuckyWheelError.InvalidRequest);
+
+        await OpenTradeAsync(f).ConfigureAwait(true);
+        f.Hero().IsDead = true;
+        LuckyWheelSpinReceipt dead = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 1).ConfigureAwait(true);
+        AssertRefused(dead, OpStatus.Forbidden, LuckyWheelError.InvalidRequest);
+    }
+
+    [Fact]
+    public async Task Spin_WithAFrozenBag_IsRefusedBeforeTheWheelIsAsked()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5, includeTradePartner: true, economy: false);
+        await OpenTradeAsync(f).ConfigureAwait(true);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(f.World, HeroConn, 0UL, spinCount: 3).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.Forbidden, LuckyWheelError.BagFrozen);
+    }
+
+    [Fact]
+    public async Task Spin_InAWorldWithoutOdds_IsNotConfiguredBeforeTheRequestIsRead()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5, economy: false);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(f.World, HeroConn, 0UL, spinCount: 3).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.NotFound, LuckyWheelError.NotConfigured);
+        f.HeroTicketCount().Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Spin_OfAnUnsupportedCount_IsInvalidBeforeTheFortuneTellerIsLookedFor()
+    {
+        SkyhavenWheelFixture far = new(initialTickets: 5, spawnTileY: 12);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(far.World, HeroConn, far.FortuneTellerNetworkId, spinCount: 3).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.Invalid, LuckyWheelError.InvalidRequest);
+    }
+
+    [Fact]
+    public async Task Spin_AtSomebodyWhoHasNoWheel_IsInvalid()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5);
+        ulong other = WorldProbe.Actors(f.World)
+            .First(a => a.Value.Kind == EntityKind.Npc && a.Value.ArchetypeId != WorldActorCatalog.FortuneTeller).Key;
+
+        AssertRefused(await SpinAsync(f.World, HeroConn, 0UL, spinCount: 1).ConfigureAwait(true), OpStatus.Invalid, LuckyWheelError.InvalidRequest);
+        AssertRefused(await SpinAsync(f.World, HeroConn, other, spinCount: 1).ConfigureAwait(true), OpStatus.Invalid, LuckyWheelError.InvalidRequest);
+        f.HeroTicketCount().Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Spin_AtAFortuneTellerWithNobodyStanding_IsNotFound()
+    {
+        const ulong Ghost = 987_654UL;
+        SkyhavenWheelFixture f = new(initialTickets: 5);
+        Dictionary<ulong, NpcActorProfile> actors = WorldProbe.Actors(f.World);
+        actors[Ghost] = actors[f.FortuneTellerNetworkId];
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(f.World, HeroConn, Ghost, spinCount: 1).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.NotFound, LuckyWheelError.OutOfRange);
+    }
+
+    [Fact]
+    public async Task Spin_TooFarAndWithoutTickets_IsOutOfRange()
+    {
+        SkyhavenWheelFixture far = new(initialTickets: 0, spawnTileY: 12);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(far.World, HeroConn, far.FortuneTellerNetworkId, spinCount: 1).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.OutOfRange, LuckyWheelError.OutOfRange);
+    }
+
+    [Fact]
+    public async Task Spin_WithoutTicketsAndWithAFullBag_MissesTheTickets()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 0, occupiedWoodSlots: PlayerInventoryLayout.BagLimit);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 1).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.Conflict, LuckyWheelError.InsufficientTickets);
+    }
+
+    [Fact]
+    public async Task Spin_WithAFullBagAndAFullPurse_AnswersTheBag()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 11, occupiedWoodSlots: PlayerInventoryLayout.BagLimit - 1);
+        f.FillPurse(CurrencyKind.Gold, roomLeft: 0L);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.InventoryFull, LuckyWheelError.InventoryFull);
+        f.HeroTicketCount().Should().Be(11);
+    }
+
+    [Theory]
+    [InlineData(CurrencyKind.Gold)]
+    [InlineData(CurrencyKind.Diamond)]
+    public async Task Spin_WithoutRoomForTheLargestPrize_ReachesTheWalletCap(CurrencyKind currency)
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5);
+        LuckyWheelTable table = f.Rules.LuckyWheel;
+        long largest = currency == CurrencyKind.Gold ? table.MaxGoldPerSpin : table.MaxDiamondsPerSpin;
+        f.FillPurse(currency, roomLeft: largest - 1L);
+        long before = f.Hero().Wallet.GetBalance(currency);
+
+        LuckyWheelSpinReceipt receipt = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 1).ConfigureAwait(true);
+
+        AssertRefused(receipt, OpStatus.Conflict, LuckyWheelError.WalletCapReached);
+        f.HeroTicketCount().Should().Be(5);
+        f.Hero().Wallet.GetBalance(currency).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task Spin_BeyondTheWaitingLimit_IsRateLimitedAtOnce_AndTheOthersAreServed()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 40);
+        List<Task<LuckyWheelSpinReceipt>> waiting = [];
+        for (int i = 0; i < 16; i++)
+        {
+            waiting.Add(f.World.SubmitLuckyWheelSpinAsync(HeroConn, f.FortuneTellerNetworkId, spinCount: 1).AsTask());
+        }
+
+        ValueTask<LuckyWheelSpinReceipt> tooMany = f.World.SubmitLuckyWheelSpinAsync(HeroConn, f.FortuneTellerNetworkId, spinCount: 1);
+        tooMany.IsCompleted.Should().BeTrue();
+        AssertRefused(await tooMany.ConfigureAwait(true), OpStatus.RateLimited, LuckyWheelError.InvalidRequest);
+
+        f.World.StepFixedTick();
+        foreach (Task<LuckyWheelSpinReceipt> spin in waiting)
+        {
+            (await spin.ConfigureAwait(true)).IsOk.Should().BeTrue();
+        }
+
+        ValueTask<LuckyWheelSpinReceipt> after = f.World.SubmitLuckyWheelSpinAsync(HeroConn, f.FortuneTellerNetworkId, spinCount: 1);
+        after.IsCompleted.Should().BeFalse("a served spin gives its place back");
+        f.World.StepFixedTick();
+        (await after.ConfigureAwait(true)).IsOk.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Spin_StillWaitingAtShutdown_IsAnsweredWithAConflict()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 5);
+        ValueTask<LuckyWheelSpinReceipt> waiting = f.World.SubmitLuckyWheelSpinAsync(HeroConn, f.FortuneTellerNetworkId, spinCount: 1);
+
+        f.World.FailPendingCommands();
+
+        AssertRefused(await waiting.ConfigureAwait(true), OpStatus.Conflict, LuckyWheelError.InvalidRequest);
+    }
+
+    [Fact]
+    public async Task Spins_WithAFixedKeyAndNonce_DrawFixedWedges_AndTellBagAndPurse()
+    {
+        SkyhavenWheelFixture f = new(initialTickets: 30);
+        List<byte> drawn = [];
+        f.Sink.SlotChanges.Clear();
+
+        for (int i = 0; i < 3; i++)
+        {
+            LuckyWheelSpinReceipt spin = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
+            drawn.AddRange(spin.WedgeIndices.ToArray());
+        }
+
+        drawn.Should().Equal(9, 7, 0, 10, 8, 10, 1, 2, 9, 0, 3, 10, 7, 7, 15, 14, 1, 1, 0, 0, 0, 1, 12, 8, 6, 1, 1, 6, 2, 3);
+        f.Sink.SlotChanges.Select(c => $"{c.SlotIndex}:{c.ItemId}x{c.Quantity}").Should().Equal(
+            "0:369x20", "1:206x4", "2:263x2", "3:161x8", "4:261x2", "5:264x2", "6:359x2",
+            "0:369x10", "2:263x6", "3:161x16", "4:261x3", "7:205x2", "8:262x1", "9:253x3",
+            "0:109x6", "3:161x20", "5:264x4", "6:359x4", "7:205x4");
+        f.Sink.WalletSyncs.Select(w => (w.Gold, w.Diamonds, w.Sequence)).Should().Equal(
+            (0L, 0L, 0UL), (1000L, 0L, 1UL), (3000L, 0L, 2UL), (6000L, 30L, 4UL));
+        f.HeroTicketCount().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Spin_ThatIsRefused_DoesNotStepTheNonce()
+    {
+        SkyhavenWheelFixture plain = new(initialTickets: 30);
+        SkyhavenWheelFixture refusedFirst = new(initialTickets: 30);
+
+        LuckyWheelSpinReceipt expected = await SpinAsync(plain.World, HeroConn, plain.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
+        ValueTask<LuckyWheelSpinReceipt> refused = refusedFirst.World.SubmitLuckyWheelSpinAsync(HeroConn, 0UL, spinCount: 1);
+        LuckyWheelSpinReceipt actual = await SpinAsync(refusedFirst.World, HeroConn, refusedFirst.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
+
+        (await refused.ConfigureAwait(true)).IsOk.Should().BeFalse();
+        actual.WedgeIndices.ToArray().Should().Equal(expected.WedgeIndices.ToArray());
+    }
+
+    private static void AssertRefused(LuckyWheelSpinReceipt receipt, OpStatus status, LuckyWheelError error)
+    {
+        (receipt.Status, receipt.Error).Should().Be((status, error));
+        receipt.WedgeIndices.IsEmpty.Should().BeTrue();
+    }
+
+    private static async Task OpenTradeAsync(SkyhavenWheelFixture f)
+    {
+        ValueTask<WorldMutationOutcome> request = f.World.PlayerTrade.SubmitTradeRequestAsync(HeroConn, f.PartnerNetworkId);
+        f.World.StepFixedTick();
+        _ = await request.ConfigureAwait(true);
+        ValueTask<WorldMutationOutcome> response = f.World.PlayerTrade.SubmitTradeRespondAsync(PartnerConn, f.HeroNetworkId, accept: true);
+        f.World.StepFixedTick();
+        _ = await response.ConfigureAwait(true);
+        f.World.IsBagFrozen(HeroConn).Should().BeTrue();
+    }
+
     // A spin runs on the tick, like every request of a player (ADR-017).
     private static async Task<LuckyWheelSpinReceipt> SpinAsync(AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
@@ -223,7 +442,8 @@ public sealed class LuckyWheelWorldTests
             bool includeTradePartner = false,
             int spawnTileX = 0,
             int spawnTileY = 2,
-            bool creative = false)
+            bool creative = false,
+            bool economy = true)
         {
             this.Rules = s_economy.ItemRules;
             _ticketId = this.Rules.LuckyWheel.TicketItemId;
@@ -243,7 +463,7 @@ public sealed class LuckyWheelWorldTests
                 WorldId = "skyhaven",
                 WorldKind = WorldKind.TownHub,
                 GeneratorKind = "skyhaven",
-                Economy = s_economy,
+                Economy = economy ? s_economy : null,
                 Entropy = TestGameplayEntropy.Create(2026082UL),
                 SingleplayerMode = creative,
                 SingleplayerDefaultGameMode = creative ? GameMode.Creative : GameMode.Survival,
@@ -320,6 +540,16 @@ public sealed class LuckyWheelWorldTests
         }
 
         public ulong HeroConnectionId => HeroConn;
+
+        public PlayerState Hero() => ScriptStage.State(this.World, HeroConn);
+
+        public void FillPurse(CurrencyKind currency, long roomLeft)
+        {
+            Wallet purse = this.Hero().Wallet;
+            long cap = currency == CurrencyKind.Gold ? s_economy.Config.Currencies.GoldCap : s_economy.Config.Currencies.DiamondCap;
+            long amount = cap - purse.GetBalance(currency) - roomLeft;
+            purse.TryCredit(currency, amount, CurrencyReason.LuckyWheel).IsOk.Should().BeTrue();
+        }
 
         public ItemRules Rules { get; }
 

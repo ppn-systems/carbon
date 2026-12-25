@@ -46,9 +46,10 @@ public sealed class WorldCompositionTests
 
     /// <summary>
     /// Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2). Part 3 of
-    /// prompt 164 raised it once, from 2: five cycles that closures over unbuilt fields had hidden are now counted.
+    /// prompt 164 raised it once, from 2: five cycles that closures over unbuilt fields had hidden are now counted. Prompt 288 took
+    /// the quest one away.
     /// </summary>
-    private const int WorldLateCycles = 7;
+    private const int WorldLateCycles = 6;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'

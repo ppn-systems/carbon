@@ -224,6 +224,13 @@ public sealed class ItemRules
     public bool CanPlaceStructure(ReadOnlySpan<ItemSlot> slots, int selectedSlot, StructureKind kind, byte structureToolTier, bool isCreative) =>
         isCreative || this.IsKitInHand(slots, selectedSlot, kind) || this.HasBuildToolForTier(slots, structureToolTier);
 
+    /// <summary>Returns a new stack of <paramref name="quantity"/> units of an item, at full durability where it wears.</summary>
+    /// <param name="itemId">Item id.</param>
+    /// <param name="quantity">Units in the stack.</param>
+    /// <returns>The stack.</returns>
+    public ItemSlot FreshStack(uint itemId, int quantity) =>
+        new(itemId, quantity, Durability: this.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f);
+
     /// <summary>Returns an item's max stack size (99 when unknown).</summary>
     /// <param name="itemId">Item id.</param>
     /// <returns>Max stack size.</returns>
