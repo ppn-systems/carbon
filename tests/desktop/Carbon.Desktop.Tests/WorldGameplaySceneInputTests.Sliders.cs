@@ -3,13 +3,16 @@
 using System;
 using System.IO;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
+using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 
@@ -23,6 +26,7 @@ public sealed partial class WorldGameplaySceneInputTests
         Escape,
         AnotherWindowsKey,
         LeavingTheWorld,
+        Death,
     }
 
     [Theory]
@@ -30,6 +34,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [InlineData(DragEnd.Escape)]
     [InlineData(DragEnd.AnotherWindowsKey)]
     [InlineData(DragEnd.LeavingTheWorld)]
+    [InlineData(DragEnd.Death)]
     public void VolumeSlider_HeldOverAWorld_FollowsThePointerAndIsWrittenOnceWhenTheDragEnds(DragEnd end)
     {
         string path = Path.Combine(Path.GetTempPath(), $"carbon-drag-{Guid.NewGuid():N}.ini");
@@ -63,6 +68,10 @@ public sealed partial class WorldGameplaySceneInputTests
                     break;
                 case DragEnd.AnotherWindowsKey:
                     this.KeyWhileHeld(scene, Key.E, left);
+                    break;
+                case DragEnd.Death:
+                    _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+                    this.Pointer(scene, left, down: true, wasDown: true);
                     break;
                 case DragEnd.LeavingTheWorld:
                 default:

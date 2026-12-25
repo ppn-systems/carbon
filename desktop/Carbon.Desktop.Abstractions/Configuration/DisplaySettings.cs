@@ -61,7 +61,7 @@ public sealed class DisplaySettings : IPlayerFileGroup
     public int? PixelScaleChoice
     {
         get => _pixelScale;
-        set => _pixelScale = value is >= 2 and <= 4 ? value : null;
+        set => _pixelScale = value is { } scale && PixelArtPolicy.IsOffered(scale) ? value : null;
     }
 
     /// <summary>
@@ -96,13 +96,10 @@ public sealed class DisplaySettings : IPlayerFileGroup
     }
 
     /// <summary>Returns the next pixel scale choice in Auto -&gt; 2 -&gt; 3 -&gt; 4 order.</summary>
-    public static int? NextPixelScaleChoice(int? current) => current switch
-    {
-        null => 2,
-        2 => 3,
-        3 => 4,
-        _ => null,
-    };
+    public static int? NextPixelScaleChoice(int? current) =>
+        current is not { } scale ? PixelArtPolicy.SmallestChoice
+        : PixelArtPolicy.IsOffered(scale) && PixelArtPolicy.IsOffered(scale + 1) ? scale + 1
+        : null;
 
     /// <summary>Takes the next camera zoom.</summary>
     public void CycleCameraZoom() => this.CameraZoomPreset = NextCameraZoomPreset(this.CameraZoomPreset);

@@ -65,7 +65,13 @@ public sealed class CharacterMarks
             _ = _favorites.Remove(itemId);
         }
 
-        this.Save(_heroes?.Favorites);
+        this.Version++;
+        if (_heroes is not null)
+        {
+            _heroes.Favorites.Set(_characterId, _favorites);
+            _heroes.Save(_heroes.Favorites, _characterId);
+        }
+
         return added;
     }
 
@@ -88,20 +94,13 @@ public sealed class CharacterMarks
             _pins.Add(recipeId);
         }
 
-        this.Save(_heroes?.Pins);
-        return true;
-    }
-
-    private void Save(IPlayerFileGroup? changed)
-    {
         this.Version++;
-        if (_heroes is null || changed is null)
+        if (_heroes is not null)
         {
-            return;
+            _heroes.Pins.Set(_characterId, _pins);
+            _heroes.Save(_heroes.Pins, _characterId);
         }
 
-        _heroes.Favorites.Set(_characterId, _favorites);
-        _heroes.Pins.Set(_characterId, _pins);
-        _heroes.Save(changed);
+        return true;
     }
 }

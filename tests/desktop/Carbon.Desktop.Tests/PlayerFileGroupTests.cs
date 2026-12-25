@@ -96,8 +96,8 @@ public sealed class PlayerFileGroupTests
             Guid character = Guid.NewGuid();
             written.Favorites.Set(character, [1U, 2U]);
             written.Trainings.Set(character, new PendingTraining(3, 2));
-            written.Save(written.Favorites);
-            written.Save(written.Trainings);
+            written.Save(written.Favorites, character);
+            written.Save(written.Trainings, character);
 
             HeroStore read = new(path);
 

@@ -74,7 +74,7 @@ public sealed class HeroProfile : IPlayerFileGroup
 
     private static bool TryReadBytes(string csv, out byte[] result)
     {
-        string[] parts = csv.Split(',', StringSplitOptions.TrimEntries);
+        string[] parts = string.IsNullOrWhiteSpace(csv) ? [] : csv.Split(',', StringSplitOptions.TrimEntries);
         result = new byte[parts.Length];
         bool read = parts.Length <= CharacterLook.MaxOptions;
         for (int i = 0; i < parts.Length; i++)

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.IO;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
@@ -40,6 +41,13 @@ public sealed class HeroStore
     /// <summary>Gets the pending trainings.</summary>
     public TrainingMarks Trainings { get; } = new();
 
-    /// <summary>Writes one of the groups above.</summary>
-    public void Save(IPlayerFileGroup group) => _file.Save(group);
+    /// <summary>Writes the name and look.</summary>
+    public void Save(HeroProfile profile) => _file.Save(profile);
+
+    /// <summary>
+    /// Writes what one of the marks above keeps of <paramref name="characterId"/>. The lines of other characters stay as
+    /// they stand in the file, so another client on this computer does not lose its own.
+    /// </summary>
+    public void Save<T>(CharacterFacts<T> facts, Guid characterId)
+        where T : notnull => _file.Save(facts, characterId.ToString("n"));
 }

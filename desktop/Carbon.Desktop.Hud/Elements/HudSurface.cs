@@ -20,7 +20,7 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
     public HeroStore Heroes { get; } = files.Heroes;
 
     /// <summary>Gets or sets the graphics quality the renderer draws with; the chosen one until it has drawn.</summary>
-    public GraphicsQuality QualityInUse { get; set; } = files.Settings.Settings.Display.GraphicsQuality ?? GraphicsQuality.High;
+    public GraphicsQuality QualityInUse { get; set; } = files.Settings.Settings.Display.GraphicsQuality ?? GraphicsQualityPolicy.BeforeFirstFrame;
 
     public HudResourceSet Resources { get; } = resources;
 

@@ -50,7 +50,15 @@ internal sealed class PlayerGroupFile(string? path, TextWriter? diagnostics, Fun
     /// Writes the lines of <paramref name="group"/>. Unusable lines go with the save and stand in the <c>.bak</c> copy; a
     /// file that cannot be opened is left as it is.
     /// </summary>
-    public void Save(IPlayerFileGroup group)
+    public void Save(IPlayerFileGroup group) => this.Replace(group, name: null);
+
+    /// <summary>
+    /// Writes the line <paramref name="name"/> of <paramref name="group"/> as <see cref="Save(IPlayerFileGroup)"/> writes all
+    /// of them, or removes it when the group has none; the group's other lines stay as they stand in the file.
+    /// </summary>
+    public void Save(IPlayerFileGroup group, string name) => this.Replace(group, name);
+
+    private void Replace(IPlayerFileGroup group, string? name)
     {
         ArgumentNullException.ThrowIfNull(group);
         if (_file is null)
@@ -67,7 +75,9 @@ internal sealed class PlayerGroupFile(string? path, TextWriter? diagnostics, Fun
             foreach ((PlayerLine line, string? prefix, bool usable) in Judge(old ?? [], schema()))
             {
                 unusable |= !usable;
-                if (usable && prefix == group.Prefix)
+                bool replaced = prefix == group.Prefix &&
+                    (name is null || line.Key.AsSpan(prefix.Length + 1).Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (usable && replaced)
                 {
                     at = at < 0 ? lines.Count : at;
                 }
@@ -78,9 +88,12 @@ internal sealed class PlayerGroupFile(string? path, TextWriter? diagnostics, Fun
             }
 
             List<string> own = [];
-            foreach ((string name, string value) in group.Entries())
+            foreach ((string entry, string value) in group.Entries())
             {
-                own.Add($"{group.Prefix}.{name} = {IniDocument.Escape(value)}");
+                if (name is null || string.Equals(entry, name, StringComparison.Ordinal))
+                {
+                    own.Add($"{group.Prefix}.{entry} = {IniDocument.Escape(value)}");
+                }
             }
 
             lines.InsertRange(at < 0 ? lines.Count : at, own);

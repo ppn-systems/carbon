@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Hud.Windows;
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -30,9 +29,6 @@ internal sealed class SettingsDisplayPage : SettingsPageView
         _rows = new SettingsDisplayRows(store, () => this.Context);
         _world = new SettingsWorldRows(() => this.Context);
     }
-
-    /// <summary>Gets the rows, in grid order.</summary>
-    public IReadOnlyList<SettingRow> Rows => _rows.All;
 
     /// <summary>Gets the camera zoom row.</summary>
     public SettingRow Zoom => _rows.Zoom;

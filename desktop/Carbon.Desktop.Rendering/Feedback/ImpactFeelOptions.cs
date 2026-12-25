@@ -3,7 +3,7 @@
 namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>
-/// Player settings for impact feedback and motion in the world (<c>[display] screen_shake</c>, <c>reduce_flashes</c>,
+/// Player settings for impact feedback and motion in the world (<c>display.screen_shake</c>, <c>reduce_flashes</c>,
 /// <c>reduce_motion</c>; docs/art/combat-animation.md §3.4, docs/art/look.md rule 8).
 /// </summary>
 /// <param name="ScreenShake">Whether hits shake the camera. Off means no camera offset at all.</param>

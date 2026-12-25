@@ -342,6 +342,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             {
                 _hudState.CloseAllModals();
                 _inventoryInput.ResetDragState();
+                _hudRenderer.SettingsWindow.ReleaseSlider();
 
                 // The frame ends here, so tell the server now rather than after the respawn.
                 _furnace?.Sync(_frameCount);

@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Scenes;
 
 /// <summary>
 /// Direct multiplayer join &amp; in-world profile authentication gate (ADR-075):
-/// probes the selected server with the player's local <c>[profile]</c> name over encrypted TCP,
+/// probes the selected server with the name of the player's hero over encrypted TCP,
 /// enters automatically on a matching Remember-Me token, or shows a compact floating Register / Login /
 /// Change Name dialog directly over the title scene.
 /// </summary>

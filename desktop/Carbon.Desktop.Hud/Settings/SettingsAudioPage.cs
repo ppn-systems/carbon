@@ -107,7 +107,7 @@ internal sealed class SettingsAudioPage : SettingsPageView
         if (_unsaved)
         {
             _unsaved = false;
-            _store.Save(_store.Settings.Audio);
+            _store.Take(_store.Settings.Audio);
         }
     }
 

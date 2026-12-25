@@ -54,6 +54,6 @@ internal sealed class TrainingWatch(HeroStore heroes, ToastFeedWidget feed)
             heroes.Trainings.Set(characterId, new PendingTraining(training, target));
         }
 
-        heroes.Save(heroes.Trainings);
+        heroes.Save(heroes.Trainings, characterId);
     }
 }

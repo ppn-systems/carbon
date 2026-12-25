@@ -245,7 +245,6 @@ internal sealed class LanguageScene : MenuScene
         {
             _settings.Settings.General.Language = GameText.Current.Language;
             _settings.Take(_settings.Settings.General);
-            this.Flow.Ui.ResetFonts();
             _doneButton.Text = GameText.Get("settings.done");
             _searchField.Placeholder = GameText.Get("menu.language.search_hint");
         }

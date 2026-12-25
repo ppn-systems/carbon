@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using FluentAssertions;
 using Xunit;
@@ -123,5 +124,58 @@ public sealed class PlayerFileLineTests : IDisposable
         string path = Path.Combine(_directory, file);
         File.WriteAllText(path, string.Join('\n', lines) + "\n", new UTF8Encoding(false));
         return path;
+    }
+
+    [Fact]
+    public void Save_MarksOfTwoClientsOnOneFile_KeepsBothCharactersLines()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-heroes-{Guid.NewGuid():N}.ini");
+        try
+        {
+            HeroStore first = new(path);
+            HeroStore second = new(path);
+            Guid mine = Guid.NewGuid();
+            Guid theirs = Guid.NewGuid();
+
+            CharacterMarks marks = new();
+            marks.Bind(first, mine);
+            marks.ToggleFavorite(7).Should().BeTrue();
+            CharacterMarks others = new();
+            others.Bind(second, theirs);
+            others.ToggleFavorite(9).Should().BeTrue();
+            marks.ToggleFavorite(8).Should().BeTrue();
+
+            File.ReadAllLines(path).Should().Contain(
+                [$"favorites.{mine:n} = 7,8", $"favorites.{theirs:n} = 9"]);
+            marks.ToggleFavorite(7).Should().BeFalse();
+            marks.ToggleFavorite(8).Should().BeFalse();
+            File.ReadAllText(path).Should().NotContain($"favorites.{mine:n}").And.Contain($"favorites.{theirs:n} = 9");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Save_HeroWithoutAppearanceOptions_IsReadBackWithoutAComplaint()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-heroes-{Guid.NewGuid():N}.ini");
+        try
+        {
+            HeroStore heroes = new(path);
+            heroes.Profile.Look = new CharacterLook(1, 0, []);
+            heroes.Save(heroes.Profile);
+            using StringWriter diagnostics = new();
+
+            HeroStore read = new(path, diagnostics);
+
+            diagnostics.ToString().Should().BeEmpty();
+            read.Profile.Look.ToOptionArray().Should().BeEmpty();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

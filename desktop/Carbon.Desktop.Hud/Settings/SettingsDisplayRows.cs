@@ -67,7 +67,7 @@ internal sealed class SettingsDisplayRows
 
     public SettingRow PixelArt { get; }
 
-    private GraphicsQuality QualityInUse => _context().QualityInUse ?? GraphicsQuality.High;
+    private GraphicsQuality QualityInUse => _context().QualityInUse ?? GraphicsQualityPolicy.BeforeFirstFrame;
 
     /// <summary>Takes the language after the one shown.</summary>
     internal static void TakeNextLanguage(UiSettingsStore store)
