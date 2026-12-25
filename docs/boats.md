@@ -18,6 +18,19 @@ Speeds are `boatSpeed` in `resources/config/items.json`; wear is `boatWear` in `
 - Choosing another hotbar slot puts the player in the water where they are. A boat in the bag does nothing.
 - Cliffs and walls block a boat as they block a swimmer.
 
+## What one sees
+
+A boat is art like a mount ([ADR-094](adr/ADR-094-boats.md)): `resources/art/boats/catalog.cvg.json` lists, by item id, a rig behind the sailor and a rig before them, three views, the sailor's place, the length and beam, the shadow, and `drive` = `oars` or `sail`. What is a boat is asked from the item (`boatSpeed`), what it looks like from the catalogue. Every item with `boatSpeed` needs an entry and every file in the folder needs one (`tools/audit/art_entries.py`).
+
+- The sailor stands aft, hidden to the knee by the near side, with both hands on the oars (`row`) or one on the tiller (`steer`). The held item is not drawn on board. The nameplate follows the sailor's place in the hull.
+- The mast's depth decides whether the sail is drawn before or after the sailor.
+- Oars stroke once every 46 units travelled, blades wet for the first 55 %. The sail has three pictures, chosen by speed and gust.
+- At rest the hull bobs and throws a broken ring; under way the bow lifts; starting dips the stern; a turn heels away from it. Boarding takes 0.22 s.
+- The wake stays on the water where the boat was, widens to twice the beam and is gone after 0.9 s.
+- Reduce Motion stops bob, heel, hop and stroke. Low draws the hull and one picture of sail and oars, without foam or wake.
+
+The code is in `desktop/Carbon.Desktop.Rendering/World/Boats/`; other players' boats take the same path as one's own. `tools/screenshots/filmstrip.sh` draws `boats_wood.png` and `boats_sail.png`.
+
 ## Wear
 
 A hit that lands takes 5 durability, and every full minute under way takes 1. At 0 the boat breaks ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)) and its sailor is left swimming. Boats are repaired like other tools.

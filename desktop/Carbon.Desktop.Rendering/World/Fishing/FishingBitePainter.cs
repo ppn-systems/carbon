@@ -30,10 +30,10 @@ internal static class FishingBitePainter
     {
         float cell = PixelGround.Pixel(batch) * (still ? 1f : Scale(age));
         Vector2 foot = point + new Vector2(0f, -Rise);
-        Cells(batch, foot, cell, -2.5f, -11f, 5f, 8f, s_outline);
+        Cells(batch, foot, cell, -2.5f, -9f, 5f, 6f, s_outline);
         Cells(batch, foot, cell, -2.5f, -2.5f, 5f, 4f, s_outline);
-        Cells(batch, foot, cell, -1.5f, -10f, 3f, 4f, s_brass);
-        Cells(batch, foot, cell, -1.5f, -6f, 3f, 2f, s_deep);
+        Cells(batch, foot, cell, -1.5f, -8f, 3f, 3f, s_brass);
+        Cells(batch, foot, cell, -1.5f, -5f, 3f, 1f, s_deep);
         Cells(batch, foot, cell, -1.5f, -1.5f, 3f, 2f, s_brass);
     }
 

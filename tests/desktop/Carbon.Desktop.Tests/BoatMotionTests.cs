@@ -141,6 +141,14 @@ public sealed class BoatMotionTests
         off.Rise.Should().Be(1f);
         reduced.Hop.Should().Be(0f);
         reduced.Rise.Should().BeApproximately(0.5f, 0.001f);
+
+        BoatStage stage = new();
+        _ = stage.Frame(null, 10f);
+        _ = stage.Frame(BoatStage.Boat(BoatStage.Sailing), 10.01f);
+        BoatScene hopping = stage.Frame(BoatStage.Boat(BoatStage.Sailing), 10.01f + (BoatBoarding.Seconds * 0.5f));
+        BoatScene settled = stage.Frame(BoatStage.Boat(BoatStage.Sailing), 12f);
+
+        hopping.SailorFoot.Y.Should().BeLessThan(MathF.Min(BoatStage.Foot.Y, settled.SailorFoot.Y) - 4f, "the sailor hops in");
     }
 
     [Theory]

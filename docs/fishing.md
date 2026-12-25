@@ -15,6 +15,15 @@ The client says when a line comes back empty: the fish got away, or the cast was
 
 A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed by them like monster loot. Each catch wears the rod by one; rods are repaired like other tools.
 
+## What one sees
+
+- A rod rests on the shoulder, tip up and behind (`heldRest` = `rod`). With a line out both hands hold it before the body, pointing at the float.
+- The line starts at the tip of the rod as it is drawn. It hangs in a curve while waiting and is straight when a fish pulls.
+- A cast whips the rod and throws the float in an arc of 0.3 s. A waiting float bobs; a bite takes it under, bends the tip and raises a mark; a catch sends the fish, drawn from its item art, into the angler's hands; a missed or cancelled cast is wound in.
+- Only one's own line is known to the client and drawn. Nothing on screen says more than the server has.
+
+A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only the icon shows (the coiled line and float). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing/`; `tools/screenshots/filmstrip.sh` draws `fishing.png`.
+
 ## Server authority
 
 - Waits and species are rolled on the tick with the secret gameplay key (domain `Fishing`, [ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).

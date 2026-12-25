@@ -42,6 +42,8 @@ mods/
         items/*.cvg.json
         mounts/catalog.cvg.json
         mounts/*.cvg.json
+        boats/catalog.cvg.json
+        boats/*.cvg.json
       audio/
         audio.json
         sfx/*.ogg
@@ -132,6 +134,21 @@ A mount is an item and a picture of an animal; no code changes.
    - Keep every polygon convex. The shipped animals use at most 26 shapes from the side for both rigs together.
 
 `resources/art/mounts/` holds the shipped horse, wolf and stag to copy from.
+
+### Adding a boat
+
+A boat is an item and a picture of a hull; no code changes.
+
+1. In `config/items.json`, add an item with a `boatSpeed` above `0` (walking is `1`; the shipped boats are `1.2` and `1.6`).
+2. Write `assets/art/boats/catalog.cvg.json` with one entry under `boats`. An entry has the fields of a mount (`itemId`, `id`, `title`, `accentColor`, `file`, `frontFile`, `seat`, `shadowRadius`) and:
+   - `drive`: `oars` or `sail`;
+   - `length` and `beam` in world units, which size the wake and the light on the water;
+   - for `oars`, `blades`: the points where the blades leave the water, per view (`side`, `south`, `north`).
+3. Draw the two rigs as for a mount. With `oars`, `file` has the clips `row_side`, `row_front` and `row_back`; with `sail` it has `fill`, from a slack sail to a full one.
+
+An item with `boatSpeed` and no entry still floats, but is drawn without a boat. An entry whose file is missing or lacks a clip is refused, and the pack with it. `resources/art/boats/` holds the shipped boats to copy from.
+
+An item's art may add `iconShapes`, drawn only in its icon; `heldRest: "rod"` carries it as a fishing rod.
 
 ## 5. Tier 3 — Sandboxed Declarative Scripts (`scripts/*.script.json`)
 
