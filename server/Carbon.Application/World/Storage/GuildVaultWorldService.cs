@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,10 +37,10 @@ internal sealed class GuildVaultWorldService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CharacterPersistenceService _persistence;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly float _tileSize;
     private readonly bool _hasChest;
 
@@ -51,10 +52,10 @@ internal sealed class GuildVaultWorldService
         float tileSize,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
-        Func<ulong> currentTick)
+        IWorldClock clock)
     {
         _hasChest = string.Equals(worldId, GuildVaultSite.WorldId, StringComparison.OrdinalIgnoreCase);
         _players = players;
@@ -62,10 +63,10 @@ internal sealed class GuildVaultWorldService
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
         _persistence = persistence;
-        _itemRules = itemRules;
+        _tables = tables;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
-        _currentTick = currentTick;
+        _clock = clock;
         _settlement = settlement;
         _queue = new HeldCommitQueue<GuildVaultTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
@@ -164,7 +165,7 @@ internal sealed class GuildVaultWorldService
         }
 
         InventoryContainer bag = state.Inventory;
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         Span<ItemSlot> vaultBefore = stackalloc ItemSlot[ticket.Vault.Length];
         ticket.Vault.CopyTo(vaultBefore);
         ItemSlot[] bagBefore = bag.Slots.ToArray();
@@ -224,7 +225,7 @@ internal sealed class GuildVaultWorldService
                     return GuildVaultResult.Invalid;
                 }
 
-                if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Gold, CurrencyReason.GuildDonation, _currentTick()).IsOk)
+                if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Gold, CurrencyReason.GuildDonation, _clock.CurrentTick).IsOk)
                 {
                     return GuildVaultResult.NotEnoughGold;
                 }

@@ -37,7 +37,7 @@ internal static class BiomeParticles
     /// <returns>The kinds, in the order they share the biome's budget.</returns>
     public static ReadOnlySpan<AmbientParticleKind> KindsFor(BiomeKind biome)
     {
-        if (biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks)
+        if (Precipitation.IsSnowBiome(biome))
         {
             return s_snow;
         }

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Replication;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -37,7 +37,7 @@ internal sealed class ConstructionService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldSimulation _simulation;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly HashSet<long> _dirtyChunks;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
@@ -53,7 +53,7 @@ internal sealed class ConstructionService
         Func<int, int, bool> isPlayerOnTile,
         WorldSimulation simulation,
         float tileSize,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         HashSet<long> dirtyChunks,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
@@ -65,7 +65,7 @@ internal sealed class ConstructionService
         _building = ConstructionEngine.ForWorld(chunkWorld, catalog, _permissions, isPlayerOnTile);
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tileSize = tileSize;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
         _appendTileRecipients = appendTileRecipients ?? throw new ArgumentNullException(nameof(appendTileRecipients));
@@ -108,7 +108,7 @@ internal sealed class ConstructionService
     /// <summary>Resolves a material code from <c>structures.json</c> against the world's current <c>items.json</c> rules.</summary>
     public bool TryResolveItemId(string code, out uint itemId, out int maxStack)
     {
-        if (_itemRules().ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? entry))
+        if (_tables.ItemRules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? entry))
         {
             itemId = entry.Id;
             maxStack = entry.MaxStack;
@@ -137,7 +137,7 @@ internal sealed class ConstructionService
         }
 
         Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-        byte toolTier = isCreative ? byte.MaxValue : _itemRules().GetBestBuildToolTier(inventory);
+        byte toolTier = isCreative ? byte.MaxValue : _tables.ItemRules.GetBestBuildToolTier(inventory);
 
         actor = new BuildActor(
             OwnerIdOf(characterId),

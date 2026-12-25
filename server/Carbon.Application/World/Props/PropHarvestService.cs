@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -47,11 +48,10 @@ internal sealed class PropHarvestService
     private readonly float _tileSize;
     private readonly Func<MapPropKind, int, int, ulong> _regrowDelayTicks;
     private readonly Func<TreeGrowthRules> _treeRules;
-    private readonly Func<PropHarvestTable> _harvest;
+    private readonly WorldTables _tables;
     private readonly int _tickRate;
     private readonly GameplayEntropy _entropy;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
     private readonly ConstructionService _construction;
     private readonly OutboundTickBuffer _outbound;
@@ -74,11 +74,10 @@ internal sealed class PropHarvestService
         float tileSize,
         Func<MapPropKind, int, int, ulong> regrowDelayTicks,
         Func<TreeGrowthRules> treeRules,
-        Func<PropHarvestTable> harvest,
+        WorldTables tables,
         int tickRate,
         GameplayEntropy entropy,
-        Func<ItemRules> itemRules,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         GroundLootService groundLoot,
         ConstructionService construction,
         OutboundTickBuffer outbound,
@@ -93,11 +92,10 @@ internal sealed class PropHarvestService
         _tileSize = tileSize;
         _regrowDelayTicks = regrowDelayTicks ?? throw new ArgumentNullException(nameof(regrowDelayTicks));
         _treeRules = treeRules ?? throw new ArgumentNullException(nameof(treeRules));
-        _harvest = harvest ?? throw new ArgumentNullException(nameof(harvest));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _tickRate = tickRate;
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
@@ -157,7 +155,7 @@ internal sealed class PropHarvestService
                 new PropStrikeEvaluation(999999f, byte.MaxValue, 0f, ToolStrikeOutcome.Optimal));
         }
 
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
 
         TreeGrowthRules trees = _treeRules();
         ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
@@ -183,7 +181,7 @@ internal sealed class PropHarvestService
 
         // Trees do not respawn whole: a felled one becomes a stump below (ADR-040 D1).
         ulong regrowDelay = isTree ? 0UL : _regrowDelayTicks(existing.Type, tileX, tileY);
-        ulong respawnAt = regrowDelay > 0UL ? _currentTick() + regrowDelay : 0UL;
+        ulong respawnAt = regrowDelay > 0UL ? _clock.CurrentTick + regrowDelay : 0UL;
         if (!_chunkWorld.TryDamagePropAt(tileX, tileY, harvestDmg, eval.EffectiveTier, respawnAt, out MapProp updated))
         {
             return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), eval);
@@ -203,7 +201,7 @@ internal sealed class PropHarvestService
         }
         else if (updated.Destructibility.IsDestroyed)
         {
-            PropHarvestTable harvest = _harvest();
+            PropHarvestTable harvest = _tables.PropHarvest;
             ItemSlot drop = PropHarvestDropResolver.ResolveDrop(rules, harvest, updated.Type, out uint propXp);
             if (!drop.IsEmpty)
             {
@@ -211,7 +209,7 @@ internal sealed class PropHarvestService
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
                 _groundLoot.Spawn(propDropPos, in drop, fromProp: true);
                 this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
-                ulong tick = _currentTick();
+                ulong tick = _clock.CurrentTick;
                 DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
                 ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, updated.Type, bonusRandom.NextFloat());
                 if (!bonus.IsEmpty)
@@ -364,7 +362,7 @@ internal sealed class PropHarvestService
         }
 
         float damage = SkillMasteryPolicy.EvaluateStructureDamage(
-            _itemRules(),
+            _tables.ItemRules,
             in heldSlot,
             state.Progression,
             target.Material == StructureMaterial.Wood,
@@ -393,7 +391,7 @@ internal sealed class PropHarvestService
     /// </summary>
     private MapProp FellOrDigUp(PlayerState state, int tileX, int tileY, in MapProp existing, in MapProp broken, ItemRules rules, TreeGrowthRules trees)
     {
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         TreeGrowthStage stage = existing.GrowthStage;
         bool leavesStump = stage == TreeGrowthStage.Mature;
         PropDestructibility next = leavesStump ? trees.StateOf(existing.Type, TreeGrowthStage.Stump) : broken.Destructibility;
@@ -413,7 +411,7 @@ internal sealed class PropHarvestService
             _ => 0,
         };
         Vector2 dropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        PropHarvestTable harvest = _harvest();
+        PropHarvestTable harvest = _tables.PropHarvest;
         _ = harvest.TryGet(existing.Type, out PropHarvestRule rule);
         this.SpawnDrop(rules, dropPos, rule.ItemCode, this.BlessedQuantity(state, trees.YieldOf(stage), tileX, tileY));
         this.SpawnDrop(rules, dropPos + new Vector2(6f, 4f), SaplingCode, saplings);
@@ -451,7 +449,7 @@ internal sealed class PropHarvestService
             return;
         }
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(
             GameplayDomain.EnchantYield, tick, state.Session.PlayerNetworkId, ((ulong)(uint)tileX << 32) | (uint)tileY);
         if (bonusItemId != 0U && random.NextFloat() < bonus)
@@ -477,7 +475,7 @@ internal sealed class PropHarvestService
 
         float extra = quantity * (multiplier - 1f);
         int whole = (int)extra;
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(
             GameplayDomain.ShrineYield, tick, state.Session.PlayerNetworkId, ((ulong)(uint)tileX << 32) | (uint)tileY);
         return quantity + whole + (random.NextFloat() < extra - whole ? 1 : 0);

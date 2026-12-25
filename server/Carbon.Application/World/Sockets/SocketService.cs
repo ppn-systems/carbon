@@ -18,6 +18,7 @@ using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using Carbon.Economy.Gems;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Sockets;
 
@@ -37,7 +38,7 @@ internal sealed class SocketService
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
     private readonly IPlayerDeeds _deeds;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     /// <summary>Initializes a new instance of the <see cref="SocketService"/> class.</summary>
     public SocketService(
@@ -52,7 +53,7 @@ internal sealed class SocketService
         ICharacterChanges changes,
         IWorldClock clock,
         IPlayerDeeds deeds,
-        ISystemNotices notices)
+        WorldChatService notices)
     {
         _gate = gate;
         _players = players;
@@ -117,7 +118,7 @@ internal sealed class SocketService
                 // The cut is the only random result, so the player is told which gem came out.
                 if (action == SocketAction.Cut)
                 {
-                    _notices.Queue(connectionId, SystemNoticeKind.GemCut, [attempt.ResultItemId.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+                    _notices.QueueSystemNoticeLocked(connectionId, SystemNoticeKind.GemCut, [attempt.ResultItemId.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
                 }
 
                 if (_clock.IsDrainingCommands)

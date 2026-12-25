@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -7,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -37,8 +37,7 @@ internal sealed class NeedsService
     private readonly WorldSimulation _simulation;
     private readonly BuildingGrid _buildings;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly EatActionSystem _eatAction;
     private readonly NeedsSystem _needsSystem;
     private uint[] _spoiledItemIdByFood;
@@ -48,8 +47,7 @@ internal sealed class NeedsService
         WorldSimulation simulation,
         BuildingGrid buildings,
         float tileSize,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         NeedsConfig? config,
         FoodCatalog? foodCatalog,
         IGameplayEntropy entropy)
@@ -57,8 +55,7 @@ internal sealed class NeedsService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _buildings = buildings ?? throw new ArgumentNullException(nameof(buildings));
         _tileSize = tileSize;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _economy = economy ?? throw new ArgumentNullException(nameof(economy));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         this.Config = config ?? new NeedsConfig();
         this.Food = foodCatalog ?? new FoodCatalog([], this.Config.FoodMax);
         _eatAction = new EatActionSystem(this.Food, this.Config, entropy);
@@ -302,8 +299,8 @@ internal sealed class NeedsService
     /// <summary>Resolves an item id to its code from the built-in catalog, then the data-driven economy catalog.</summary>
     private string? ResolveItemCode(uint itemId)
     {
-        GameEconomy? economy = _economy();
-        return _itemRules().Items.TryGet(itemId, out ItemArchetype? builtIn)
+        GameEconomy? economy = _tables.Economy;
+        return _tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? builtIn)
             ? builtIn.Code
             : economy is not null && economy.Items.TryGet(itemId, out ItemCatalogEntry? entry) ? entry.Code : null;
     }
@@ -311,8 +308,8 @@ internal sealed class NeedsService
     /// <summary>Maps every food index to the item id it spoils into (0 = removed).</summary>
     private uint[] ResolveSpoiledItemIds()
     {
-        GameEconomy? economy = _economy();
-        ReadOnlySpan<ItemArchetype> builtIn = _itemRules().Items.All;
+        GameEconomy? economy = _tables.Economy;
+        ReadOnlySpan<ItemArchetype> builtIn = _tables.ItemRules.Items.All;
         uint[] ids = new uint[this.Food.Count];
         for (int i = 0; i < ids.Length; i++)
         {

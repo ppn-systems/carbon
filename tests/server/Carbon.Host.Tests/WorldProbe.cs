@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World;
@@ -15,6 +14,7 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Monsters;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Pets;
@@ -91,8 +91,8 @@ internal static class WorldProbe
         return stacks;
     }
 
-    /// <summary>The last network id the world gave out, to take the next one.</summary>
-    public static ref ulong NextNetworkId(AuthoritativeWorld world) => ref LastNetworkId(world);
+    /// <summary>The world's network ids, to take the next one.</summary>
+    public static NetworkIds Ids(AuthoritativeWorld world) => Field<NetworkIds>(world, "_ids");
 
     /// <summary>A death by the world's own path, under the world lock as in a tick.</summary>
     public static void Kill(AuthoritativeWorld world, PlayerState victim)
@@ -131,9 +131,6 @@ internal static class WorldProbe
         object queue = feature.GetType().GetProperty("Commits")!.GetValue(feature)!;
         return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
     }
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_nextNetworkId")]
-    private static extern ref ulong LastNetworkId(AuthoritativeWorld world);
 
     private static T Method<T>(AuthoritativeWorld world, string name)
         where T : Delegate =>
