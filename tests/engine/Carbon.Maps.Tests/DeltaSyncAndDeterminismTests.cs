@@ -66,7 +66,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ImportDelta_OfAnotherGeneratorVersion_IsIgnored()
     {
         ChunkDelta delta = new(1, 2);
-        delta.SetNoRoof(4, 5, noRoof: true);
+        delta.Buildings.SetNoRoof(4, 5, noRoof: true);
         byte[] bytes = delta.Serialize(currentTick: 0);
         bytes[1] = ProceduralWorldGenerator.GeneratorVersion - 1; // recorded by the previous generator
         bytes[2] = 0;
@@ -124,25 +124,25 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ChunkDeltaPacketMapper_ToAndFromPacket_PreservesPropsAndStructures()
     {
         ChunkDelta source = new(3, -2);
-        source.SetPropState(7, 8, new PropDestructibility(true, 100f, 35f, 1, false), respawnAtTick: 0UL, growth: default);
+        source.Props.SetPropState(7, 8, new PropDestructibility(true, 100f, 35f, 1, false), respawnAtTick: 0UL, growth: default);
         StructureTile door = StructureTile.CreateDoor(StructureKind.WoodDoor, StructureMaterial.Wood)
             .ApplyDamage(25f)
             .WithDoorState(DoorState.Open)
             .WithConnectivity(WallConnectivityMask.East | WallConnectivityMask.West);
-        source.SetStructure(9, 10, in door);
+        source.Buildings.SetStructure(9, 10, in door);
         source.RestoreRevision(42);
 
-        Carbon.Contracts.Maps.S2C.MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(source);
+        Carbon.Contracts.Maps.S2C.MapChunkDelta packet = SentChunk.Of(source);
         Assert.Equal(source.ChunkX, packet.ChunkX);
         Assert.Equal(source.ChunkY, packet.ChunkY);
         Assert.Equal(42U, packet.Revision);
 
         ChunkDelta roundTripped = ChunkDeltaPacketMapper.FromPacket(packet, TestStructures.Shipped);
         Assert.Equal(42U, roundTripped.Revision);
-        Assert.True(roundTripped.PropStates.TryGetValue(ChunkDelta.ToLocalIndex(7, 8), out PropDestructibility rtProp));
+        Assert.True(roundTripped.Props.PropStates.TryGetValue(ChunkDelta.ToLocalIndex(7, 8), out PropDestructibility rtProp));
         Assert.Equal(35f, rtProp.CurrentDurability);
 
-        Assert.True(roundTripped.Structures.TryGetValue(ChunkDelta.ToLocalIndex(9, 10), out StructureTile rtStruct));
+        Assert.True(roundTripped.Buildings.Structures.TryGetValue(ChunkDelta.ToLocalIndex(9, 10), out StructureTile rtStruct));
         Assert.Equal(StructureKind.WoodDoor, rtStruct.Type);
         Assert.Equal(75f, rtStruct.CurrentDurability);
         Assert.Equal(DoorState.Open, rtStruct.DoorState);
@@ -153,7 +153,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ChunkDelta_Deserialize_RejectsCorruptData()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetNoRoof(1, 1, noRoof: true);
+        delta.Buildings.SetNoRoof(1, 1, noRoof: true);
         byte[] bytes = delta.Serialize(currentTick: 0);
 
         _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes.AsSpan(0, bytes.Length - 3), currentTick: 0, TestStructures.Shipped));

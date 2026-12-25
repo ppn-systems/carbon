@@ -5,7 +5,7 @@ namespace Carbon.Maps.Building.Structures;
 
 /// <summary>
 /// Ownership and footprint metadata of one tile of a completed structure, persisted next to the
-/// <see cref="StructureTile"/> in <see cref="Streaming.ChunkDelta.StructureRecords"/>.
+/// <see cref="StructureTile"/> in <see cref="Streaming.Changes.BuildingChanges.StructureRecords"/>.
 /// </summary>
 /// <param name="OwnerId">Player id that built the structure (0 = unowned / world-generated).</param>
 /// <param name="AnchorOffsetX">Tile X offset from the anchor to this tile (0..14).</param>

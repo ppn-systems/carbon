@@ -29,13 +29,13 @@ public sealed class ChunkRequestReachTests
     private const ulong Visitor = 2_000UL;
 
     [Fact]
-    public void TryCreateChunkDeltaPacket_AVillageBeyondTheRequestersReach_IsRefusedAndNotBuilt()
+    public void ChunkRequest_AVillageBeyondTheRequestersReach_IsRefusedAndNotBuilt()
     {
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1);
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
 
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out MapChunkDelta? packet).Should().BeFalse();
+        ChunkAsk.Try(world, harness.Connections[0], cx, cy, out MapChunkDelta? packet).Should().BeFalse();
         using (packet)
         {
             packet.Should().BeNull();
@@ -45,14 +45,14 @@ public sealed class ChunkRequestReachTests
     }
 
     [Fact]
-    public void TryCreateChunkDeltaPacket_AVillageWithinTheRequestersReach_IsBuiltAndServed()
+    public void ChunkRequest_AVillageWithinTheRequestersReach_IsBuiltAndServed()
     {
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1);
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
         EnterAtChunk(world, Visitor, cx, cy);
 
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().BeTrue();
+        ChunkAsk.Try(world, Visitor, cx, cy, out MapChunkDelta? packet).Should().BeTrue();
         using (packet)
         {
             packet!.StructureIndices.IsEmpty.Should().BeFalse("the village was built before its chunk was served");
@@ -65,7 +65,7 @@ public sealed class ChunkRequestReachTests
     [InlineData(3, 3, true)]
     [InlineData(4, 0, false)]
     [InlineData(0, 4, false)]
-    public void TryCreateChunkDeltaPacket_AtTheEdgeOfTheReach_ServesInsideAndRefusesOutside(int chunksWest, int chunksNorth, bool served)
+    public void ChunkRequest_AtTheEdgeOfTheReach_ServesInsideAndRefusesOutside(int chunksWest, int chunksNorth, bool served)
     {
         // The client requests the ring of 2 chunks it streams; the server allows one chunk of slack, on each axis.
         AuthoritativeWorld.ChunkRequestReach.Should().Be(3);
@@ -75,19 +75,19 @@ public sealed class ChunkRequestReachTests
         EnterAtChunk(world, Visitor, cx - chunksWest, cy - chunksNorth);
 
         // Entering near the village streams chunks of its site, which builds it either way; only the reply differs.
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().Be(served);
+        ChunkAsk.Try(world, Visitor, cx, cy, out MapChunkDelta? packet).Should().Be(served);
         packet?.Dispose();
     }
 
     [Fact]
-    public void TryCreateChunkDeltaPacket_AConnectionWithNoPlayerInTheWorld_IsRefused()
+    public void ChunkRequest_AConnectionWithNoPlayerInTheWorld_IsRefused()
     {
         // Not even a chunk with a delta to serve: the far village.
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1);
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
 
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(9_999UL, cx, cy, 0U, out MapChunkDelta? packet).Should().BeFalse();
+        ChunkAsk.Try(world, 9_999UL, cx, cy, out MapChunkDelta? packet).Should().BeFalse();
         using (packet)
         {
             packet.Should().BeNull();
@@ -97,7 +97,7 @@ public sealed class ChunkRequestReachTests
     }
 
     [Fact]
-    public void TryCreateChunkDeltaPacket_ManyRefusals_WarnAtMostOnceAMinuteWithTheCount()
+    public void ChunkRequest_ManyRefusals_WarnAtMostOnceAMinuteWithTheCount()
     {
         // The refusals are rate-limited in the log: a flood of bad requests cannot flood it.
         CapturingLogger logger = new();
@@ -106,7 +106,7 @@ public sealed class ChunkRequestReachTests
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
         for (int i = 0; i < 100; i++)
         {
-            _ = world.ChunkDeltas.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out _);
+            _ = ChunkAsk.Try(world, harness.Connections[0], cx, cy, out _);
         }
 
         logger.Warnings.Should().ContainSingle(w => w.StartsWith("Refused 1 chunk requests", StringComparison.Ordinal));
@@ -116,13 +116,13 @@ public sealed class ChunkRequestReachTests
             world.StepFixedTick();
         }
 
-        _ = world.ChunkDeltas.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out _);
+        _ = ChunkAsk.Try(world, harness.Connections[0], cx, cy, out _);
         logger.Warnings.Should().HaveCount(2).And.Contain(w => w.StartsWith("Refused 100 chunk requests", StringComparison.Ordinal),
             "the next warning, a minute later, counts the refusals since the last one");
     }
 
     [Fact]
-    public void TryCreateChunkDeltaPacket_ASprintRequestedFromThePredictedPosition_IsNeverRefused()
+    public void ChunkRequest_ASprintRequestedFromThePredictedPosition_IsNeverRefused()
     {
         // The client requests the ring of 2 around its predicted position, which leads the server's. With a lead of half
         // a second at twice the sprint speed (450 px, under half a chunk), no request crosses the reach of 3.
@@ -156,7 +156,7 @@ public sealed class ChunkRequestReachTests
             {
                 for (int dx = -2; dx <= 2; dx++)
                 {
-                    _ = world.ChunkDeltas.TryCreateChunkDeltaPacket(connection, cx + dx, cy + dy, 0U, out MapChunkDelta? packet);
+                    _ = ChunkAsk.Try(world, connection, cx + dx, cy + dy, out MapChunkDelta? packet);
                     packet?.Dispose();
                 }
             }

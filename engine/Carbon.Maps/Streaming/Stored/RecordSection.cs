@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.Stored;
 
@@ -9,15 +10,15 @@ internal static class RecordSection
 {
     private const int EntrySize = 2 + 8 + 1 + 1 + 1 + 1 + 8;
 
-    public static int SizeOf(ChunkDelta delta) => 2 + (delta.RawRecords.Count * EntrySize);
+    public static int SizeOf(BuildingChanges buildings) => 2 + (buildings.RecordEntries.Count * EntrySize);
 
-    public static void Write(ref ChunkWriter writer, ChunkDelta delta)
+    public static void Write(ref ChunkWriter writer, BuildingChanges buildings)
     {
-        using RentedKeys<int> keys = SortedKeys.Of(delta.RawRecords);
+        using RentedKeys<int> keys = SortedKeys.Of(buildings.RecordEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach (int key in keys.Span)
         {
-            StructureRecord record = delta.RawRecords[key];
+            StructureRecord record = buildings.RecordEntries[key];
             writer.UInt16((ushort)key);
             writer.UInt64(record.OwnerId);
             writer.Byte(record.AnchorOffsetX);
@@ -28,19 +29,19 @@ internal static class RecordSection
         }
     }
 
-    public static void Read(ref ChunkReader reader, ChunkDelta delta)
+    public static void Read(ref ChunkReader reader, BuildingChanges buildings)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
         {
             int key = reader.TileIndex();
-            delta.RawRecords[key] = new StructureRecord(
+            buildings.RestoreRecord(key, new StructureRecord(
                 reader.UInt64(),
                 reader.Byte(),
                 reader.Byte(),
                 (StructureRotation)reader.Byte(),
                 (StructureKind)reader.Byte(),
-                reader.UInt64());
+                reader.UInt64()));
         }
     }
 }

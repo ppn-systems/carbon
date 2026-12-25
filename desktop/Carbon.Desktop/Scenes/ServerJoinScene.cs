@@ -76,7 +76,7 @@ internal sealed class ServerJoinScene : MenuScene
     public ServerJoinScene(MenuFlow flow)
         : base(nameof(ServerJoinScene), flow, "server_join")
     {
-        _server = flow.SelectedServer;
+        _server = flow.Target.SelectedServer;
         _remembered = flow.Accounts.LoadForServer(_server.Host, _server.Port);
         _view = new ServerJoinView(_form, _remembered);
     }
@@ -131,11 +131,11 @@ internal sealed class ServerJoinScene : MenuScene
     public override void Enter(SceneContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        _fileWarning = this.Flow.TakeNotice();
+        _fileWarning = this.Flow.Notice.Take();
         base.Enter(context);
         this.AttachSounds(_view.ContinueButton, _view.ForgetButton, _view.ChangeNameButton, _view.PrimaryButton, _view.BackButton);
 
-        _server = this.Flow.SelectedServer;
+        _server = this.Flow.Target.SelectedServer;
         UiSettings profile = this.Flow.LoadProfileSettings();
         _profileName = CharacterNameRules.IsValid(profile.CharacterName)
             ? profile.CharacterName
@@ -343,8 +343,8 @@ internal sealed class ServerJoinScene : MenuScene
                 if (!busy && (_view.ForgetButton.Update(mousePos, leftDown, leftPressed, dt) || (activate && _form.Focus == ServerJoinFocus.Forget)))
                 {
                     _form.Focus = ServerJoinFocus.Password;
-                    _pendingRevoke = this.Flow.ForgetAsync(rememberedAccount);
-                    if (this.Flow.TakeNotice() is { } notRemoved)
+                    _pendingRevoke = this.Flow.SignIns.ForgetAsync(rememberedAccount);
+                    if (this.Flow.Notice.Take() is { } notRemoved)
                     {
                         // Still in the file, so still offered.
                         this.SetStatus(notRemoved, isError: true);
@@ -719,8 +719,8 @@ internal sealed class ServerJoinScene : MenuScene
                 if ((wasAutoToken || wasManualToken) && _remembered is { } badToken && result.CredentialsRejected)
                 {
                     // Not tried again on this visit, whether or not the file could be written.
-                    _ = this.Flow.TryClearRemembered(badToken);
-                    _fileWarning = this.Flow.TakeNotice();
+                    _ = this.Flow.SignIns.TryClearRemembered(badToken);
+                    _fileWarning = this.Flow.Notice.Take();
                     _remembered = null;
                     if (wasAutoToken)
                     {
@@ -759,7 +759,7 @@ internal sealed class ServerJoinScene : MenuScene
             // A password sign-in without "Remember me" ends the stored one, now that the password has proven right.
             if (!wasAutoToken && !wasManualToken && _form.Mode == ServerJoinMode.Login && !_form.RememberMe)
             {
-                _pendingRevoke = this.Flow.ForgetSignInAsync(_server);
+                _pendingRevoke = this.Flow.SignIns.ForgetSignInAsync(_server);
                 _remembered = null;
             }
 
@@ -776,7 +776,7 @@ internal sealed class ServerJoinScene : MenuScene
                 return false;
             }
 
-            _pendingRemember = this.Flow.RememberAsync(_profileName, _server);
+            _pendingRemember = this.Flow.SignIns.RememberAsync(_profileName, _server);
             return false;
         }
 
@@ -872,6 +872,6 @@ internal sealed class ServerJoinScene : MenuScene
         _form.ResetForMode(ServerJoinMode.EnteringWorld);
         _busy = true;
         this.SetStatus(string.Empty, isError: false);
-        _pendingEnterWorld = this.Flow.EnterWorldFromProfileAsync(_cts.Token);
+        _pendingEnterWorld = this.Flow.Hero.EnterAsync(_cts.Token);
     }
 }

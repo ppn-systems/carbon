@@ -205,7 +205,7 @@ public sealed class CryptChestRefillTests
 
         public ChestState? Chest =>
             this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(this.ChestX), Chunk2D.ToChunkCoord(this.ChestY), out ChunkDelta? delta) &&
-            delta!.TryGetChest(Chunk2D.ToLocalCoord(this.ChestX), Chunk2D.ToLocalCoord(this.ChestY), out ChestState? chest)
+            delta!.Contents.TryGetChest(Chunk2D.ToLocalCoord(this.ChestX), Chunk2D.ToLocalCoord(this.ChestY), out ChestState? chest)
                 ? chest
                 : null;
 
@@ -223,7 +223,7 @@ public sealed class CryptChestRefillTests
         public void Empty()
         {
             this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(this.ChestX), Chunk2D.ToChunkCoord(this.ChestY), out ChunkDelta? delta).Should().BeTrue();
-            delta!.SetChest(
+            delta!.Contents.SetChest(
                 Chunk2D.ToLocalCoord(this.ChestX),
                 Chunk2D.ToLocalCoord(this.ChestY),
                 new ChestState { FilledAtUnixMs = this.Chest!.FilledAtUnixMs });

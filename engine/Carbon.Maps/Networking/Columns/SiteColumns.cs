@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
 
@@ -21,9 +21,9 @@ internal sealed class SiteColumns
     private float[] _workDone = [];
     private ulong[] _ownerIds = [];
 
-    public void Fill(ChunkDelta delta)
+    public void Fill(BuildingChanges buildings)
     {
-        _count = delta.RawSites.Count;
+        _count = buildings.SiteEntries.Count;
         if (_indices.Length < _count)
         {
             int capacity = ColumnCapacity.For(_count);
@@ -37,7 +37,7 @@ internal sealed class SiteColumns
         }
 
         int i = 0;
-        foreach (KeyValuePair<int, ConstructionSite> entry in delta.RawSites)
+        foreach (KeyValuePair<int, ConstructionSite> entry in buildings.SiteEntries)
         {
             ConstructionSite site = entry.Value;
             _indices[i] = (ushort)entry.Key;
@@ -88,7 +88,7 @@ internal sealed class SiteColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, ChunkDelta delta)
+    public static void ReadFrom(MapChunkDelta packet, BuildingChanges buildings)
     {
         ReadOnlySpan<ushort> indices = packet.SiteIndices.Span;
         ReadOnlySpan<byte> types = packet.SiteTypes.Span;
@@ -120,7 +120,7 @@ internal sealed class SiteColumns
                 Stage = stage,
                 WorkDone = MathF.Max(0f, workDone[i])
             };
-            delta.SetSite(x, y, site);
+            buildings.SetSite(x, y, site);
         }
     }
 }

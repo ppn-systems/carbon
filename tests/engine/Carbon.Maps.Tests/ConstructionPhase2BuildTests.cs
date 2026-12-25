@@ -167,7 +167,7 @@ public sealed class ConstructionPhase2BuildTests
         ChunkDelta original = new(1, -2);
         ConstructionFixtures.Catalog.TryGet(StructureKind.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
         StructureTile holdOpenDoor = doorDef.CreateTile().WithDoorState(DoorState.HoldOpen);
-        original.SetStructure(2, 3, in holdOpenDoor);
+        original.Buildings.SetStructure(2, 3, in holdOpenDoor);
 
         ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, 1, 1, 1)
         {
@@ -176,18 +176,18 @@ public sealed class ConstructionPhase2BuildTests
             WorkDone = 12.5f,
         };
         site.SetDelivered(0, 4);
-        original.SetSite(5, 6, site);
-        original.SetNoRoof(4, 7, noRoof: true);
+        original.Buildings.SetSite(5, 6, site);
+        original.Buildings.SetNoRoof(4, 7, noRoof: true);
 
         byte[] encoded = original.Serialize(currentTick: 100UL);
         ChunkDelta restored = ChunkDelta.Deserialize(encoded, currentTick: 100UL, TestStructures.Shipped);
 
-        restored.Structures[ChunkDelta.ToLocalIndex(2, 3)].DoorState.Should().Be(DoorState.HoldOpen);
-        ConstructionSite restoredSite = restored.Sites[ChunkDelta.ToLocalIndex(5, 6)];
+        restored.Buildings.Structures[ChunkDelta.ToLocalIndex(2, 3)].DoorState.Should().Be(DoorState.HoldOpen);
+        ConstructionSite restoredSite = restored.Buildings.Sites[ChunkDelta.ToLocalIndex(5, 6)];
         restoredSite.Stage.Should().Be(ConstructionStage.Frame);
         restoredSite.IsReplacement.Should().BeTrue();
         restoredSite.WorkDone.Should().BeApproximately(12.5f, 0.001f);
-        restored.NoRoofTiles.Should().Contain(ChunkDelta.ToLocalIndex(4, 7));
+        restored.Buildings.NoRoofTiles.Should().Contain(ChunkDelta.ToLocalIndex(4, 7));
     }
 
     private void BuildComplete(int x, int y, StructureKind type, FakeInventory materials)
