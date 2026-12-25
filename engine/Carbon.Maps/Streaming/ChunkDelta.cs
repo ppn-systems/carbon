@@ -206,7 +206,7 @@ public sealed class ChunkDelta
     public void SetChest(int localX, int localY, ChestState? state)
     {
         int key = ToLocalIndex(localX, localY);
-        if (state is null || (state.IsEmpty && state.FilledAtUnixMs == 0L))
+        if (state is null || state.IsBlank)
         {
             _ = _chests.Remove(key);
         }
@@ -584,7 +584,11 @@ public sealed class ChunkDelta
             int index = chunk.FindPropIndexAt(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
             if (index >= 0)
             {
-                chunk.SetProp(index, chunk.Props[index] with { Destructibility = kvp.Value, GrowthStage = this.GrowthStageAt(kvp.Key) });
+                MapProp prop = chunk.Props[index];
+                TreeGrowthStage stage = this.GrowthStageAt(kvp.Key);
+                chunk.SetProp(index, kvp.Value.IsRemainderOnly
+                    ? prop.WithRemaining(kvp.Value.CurrentDurability, kvp.Value.IsDestroyed, stage)
+                    : prop with { Destructibility = kvp.Value, GrowthStage = stage });
             }
         }
 
