@@ -22,7 +22,7 @@ public sealed class InventorySlotRulesTests
         bag.SetSlot(3, new ItemSlot(TestItemIds.StoneChunk, 2));
         List<(ushort SlotIndex, ItemSlot Slot)> modified = [];
 
-        InventorySlotRules.Move(s_rules, bag, 14, 3, 1, modified).Should().Be(OpStatus.Ok);
+        InventorySlotRules.Move(s_rules, bag, 14, 3, modified).Should().Be(OpStatus.Ok);
 
         modified.Should().Equal([(3, new ItemSlot(StarterGameCatalog.WoodLog, 5)), (14, new ItemSlot(TestItemIds.StoneChunk, 2))]);
     }
@@ -33,7 +33,7 @@ public sealed class InventorySlotRulesTests
         InventoryContainer bag = NewBag();
         List<(ushort SlotIndex, ItemSlot Slot)> modified = [];
 
-        InventorySlotRules.Move(s_rules, bag, 0, ushort.MaxValue, 1, modified).Should().Be(OpStatus.Invalid);
+        InventorySlotRules.Move(s_rules, bag, 0, ushort.MaxValue, modified).Should().Be(OpStatus.Invalid);
         modified.Should().BeEmpty();
     }
 

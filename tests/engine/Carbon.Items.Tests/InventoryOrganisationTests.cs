@@ -163,9 +163,9 @@ public sealed class InventoryOrganisationTests
         inv.SetSlot(10, new ItemSlot(s_bloodAmulet, 1));
         inv.SetSlot(11, new ItemSlot(StarterGameCatalog.LeatherCap, 1, 0, 120f));
 
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.Accessory2Slot, new ItemSlot(s_slimeRing, 1), 99).Should().BeTrue();
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 11, PlayerInventoryLayout.Accessory1Slot, 99).Should().BeFalse("a helmet is not an accessory");
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 99).Should().BeFalse("a ring is not a helmet");
+        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.Accessory2Slot, new ItemSlot(s_slimeRing, 1)).Should().BeTrue();
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 11, PlayerInventoryLayout.Accessory1Slot).Should().BeFalse("a helmet is not an accessory");
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeFalse("a ring is not a helmet");
 
     }
 

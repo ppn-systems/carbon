@@ -120,7 +120,6 @@ internal sealed class CharacterProgressionService
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
             _itemRules(),
             this.Config,
-            effectiveLevel,
             state.Inventory,
             state.Session.SelectedHotbarSlot,
             state.Progression,
@@ -128,7 +127,7 @@ internal sealed class CharacterProgressionService
         state.Stats = stats;
         state.StatsGear = GearSignature.Of(state);
         ItemRules itemRules = _itemRules();
-        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot, effectiveLevel));
+        state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
             state.Session.SelectedHotbarSlot,

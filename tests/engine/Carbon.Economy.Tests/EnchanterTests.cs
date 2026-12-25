@@ -320,11 +320,11 @@ public sealed class EnchanterTests
         InventoryContainer enchanted = new(PlayerInventoryLayout.TotalCapacity);
         enchanted.SetSlot(PlayerInventoryLayout.HeadSlot, new ItemSlot(helmet, 1, 1UL, 100f, Enchantments: lines));
 
-        GearStatBonus low = CharacterStatCalculator.SumGear(Rules, enchanted, byte.MaxValue, level: 1);
-        GearStatBonus lowPlain = CharacterStatCalculator.SumGear(Rules, plain, byte.MaxValue, level: 1);
+        GearStatBonus low = CharacterStatCalculator.SumGear(Rules, enchanted, byte.MaxValue);
+        GearStatBonus lowPlain = CharacterStatCalculator.SumGear(Rules, plain, byte.MaxValue);
         low.MaxHealth.Should().BeGreaterThan(lowPlain.MaxHealth, "equip level gates are retired (ADR-080)");
         low.Defense.Should().BeGreaterThan(lowPlain.Defense);
-        EnchantProfile.Sum(Rules, enchanted, byte.MaxValue, level: 1).IsEmpty.Should().BeFalse();
+        EnchantProfile.Sum(Rules, enchanted, byte.MaxValue).IsEmpty.Should().BeFalse();
 
         // A held weapon is wieldable at any level.
         uint cleaver = s_economy.Items.ResolveId("demon_cleaver");
@@ -333,8 +333,8 @@ public sealed class EnchanterTests
         ToolUsagePolicy.GetWieldable(Rules, in weapon, playerLevel: 1).IsEmpty.Should().BeFalse();
         InventoryContainer held = new(PlayerInventoryLayout.TotalCapacity);
         held.SetSlot(0, weapon);
-        EnchantProfile.Sum(Rules, held, 0, level: 1).IsEmpty.Should().BeFalse();
-        EnchantProfile.Sum(Rules, held, 0, level: 35)[EnchantEffect.WeaponDamagePercent].Should().BeGreaterThan(0f);
+        EnchantProfile.Sum(Rules, held, 0).IsEmpty.Should().BeFalse();
+        EnchantProfile.Sum(Rules, held, 0)[EnchantEffect.WeaponDamagePercent].Should().BeGreaterThan(0f);
     }
 
     [Fact]
@@ -396,8 +396,8 @@ public sealed class EnchanterTests
         fast.SetSlot(PlayerInventoryLayout.FeetSlot, new ItemSlot(bootsId, 1, InstanceId: 1UL, Durability: boots.MaxDurability, Enchantments: enchanted));
 
         ProgressionConfig progression = ProgressionConfig.LoadShippedDefaults();
-        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(Rules, progression, 35, bare, 0, null);
-        DerivedCharacterStats boostedStats = CharacterStatCalculator.Compute(Rules, progression, 35, fast, 0, null);
+        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(Rules, progression, bare, 0, null);
+        DerivedCharacterStats boostedStats = CharacterStatCalculator.Compute(Rules, progression, fast, 0, null);
         boostedStats.MoveSpeedMultiplier.Should().BeApproximately(baseStats.MoveSpeedMultiplier + 0.18f, 1e-4f);
     }
 

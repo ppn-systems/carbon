@@ -84,7 +84,7 @@ internal sealed class CombatModel
     /// <param name="loadout">Character.</param>
     /// <returns>Stats.</returns>
     public DerivedCharacterStats Stats(CharacterLoadout loadout) =>
-        CharacterStatCalculator.Compute(_content.Economy.ItemRules, _content.Progression, ushort.MaxValue, loadout.Equipment, 0, loadout.Progression);
+        CharacterStatCalculator.Compute(_content.Economy.ItemRules, _content.Progression, loadout.Equipment, 0, loadout.Progression);
 
     /// <summary>Gets the expected damage per second against a target of <paramref name="armor"/>.</summary>
     /// <param name="loadout">Character.</param>

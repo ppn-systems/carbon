@@ -60,17 +60,15 @@ public static class SkillCatalog
     }
 
     /// <summary>
-    /// Returns <see langword="true"/> when a character of <paramref name="raceId"/> at <paramref name="level"/>
+    /// Returns <see langword="true"/> when a character of <paramref name="raceId"/>
     /// (or who has already unlocked it) may learn and cast <paramref name="skill"/> (ADR-048).
     /// </summary>
     public static bool CanRaceAccessSkill(
         SkillDefinition skill,
         ushort raceId,
-        ushort level,
         CharacterSkillMask unlockedMask)
     {
         ArgumentNullException.ThrowIfNull(skill);
-        _ = level;
         return CharacterSkillMasks.HasSkill(unlockedMask, skill.Id) || skill.IsAllowedForRace(raceId);
     }
 
