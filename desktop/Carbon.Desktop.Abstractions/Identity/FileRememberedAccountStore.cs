@@ -22,15 +22,15 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
     private readonly PlayerIniFile _file;
-    private readonly Action<string> _report;
+    private readonly TextWriter _diagnostics;
 
     /// <summary>Initializes a new instance of the <see cref="FileRememberedAccountStore"/> class.</summary>
     /// <param name="path">File path (see <see cref="DesktopOptions.AccountFile"/>).</param>
-    /// <param name="report">Told what could not be read; the error console when <see langword="null"/>.</param>
-    public FileRememberedAccountStore(string path, Action<string>? report = null)
+    /// <param name="diagnostics">Told what could not be read; the error console when <see langword="null"/>.</param>
+    public FileRememberedAccountStore(string path, TextWriter? diagnostics = null)
     {
-        _report = report ?? (static message => Console.Error.WriteLine($"[Account] {message}"));
-        _file = new PlayerIniFile(path, _report, OwnerOnly, UnusableAccountLines);
+        _diagnostics = diagnostics ?? Console.Error;
+        _file = new PlayerIniFile(path, _diagnostics, OwnerOnly, UnusableAccountLines);
     }
 
     /// <inheritdoc/>
@@ -152,7 +152,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _report($"Remembered accounts cannot be read: {ex.Message}");
+            _diagnostics.WriteLine($"[Account] Remembered accounts cannot be read: {ex.Message}");
             return [];
         }
     }

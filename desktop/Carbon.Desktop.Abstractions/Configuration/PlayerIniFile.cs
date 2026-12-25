@@ -19,23 +19,23 @@ public sealed class PlayerIniFile
 
     private readonly string _path;
     private readonly UnixFileMode? _mode;
-    private readonly Action<string> _report;
+    private readonly TextWriter _diagnostics;
     private readonly Func<IniDocument, IEnumerable<int>>? _unusableLines;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerIniFile"/> class.</summary>
     /// <param name="path">The file.</param>
-    /// <param name="report">Told about every skipped line; the error console when <see langword="null"/>.</param>
+    /// <param name="diagnostics">Told about every skipped line; the error console when <see langword="null"/>.</param>
     /// <param name="mode">Permissions of the file and its copy on Linux and macOS; the default ones when <see langword="null"/>.</param>
     /// <param name="unusableLines">The lines of entries that were read but that the owner of the file cannot use.</param>
     public PlayerIniFile(
         string path,
-        Action<string>? report = null,
+        TextWriter? diagnostics = null,
         UnixFileMode? mode = null,
         Func<IniDocument, IEnumerable<int>>? unusableLines = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _path = path;
-        _report = report ?? (static message => Console.Error.WriteLine($"[Files] {message}"));
+        _diagnostics = diagnostics ?? Console.Error;
         _mode = mode;
         _unusableLines = unusableLines;
     }
@@ -53,12 +53,12 @@ public sealed class PlayerIniFile
         string name = Path.GetFileName(_path);
         foreach (int line in skipped)
         {
-            _report($"{name}:{line}: line skipped");
+            _diagnostics.WriteLine($"[Files] {name}:{line}: line skipped");
         }
 
         foreach (int line in _unusableLines?.Invoke(document) ?? [])
         {
-            _report($"{name}:{line}: entry skipped");
+            _diagnostics.WriteLine($"[Files] {name}:{line}: entry skipped");
         }
 
         return document;

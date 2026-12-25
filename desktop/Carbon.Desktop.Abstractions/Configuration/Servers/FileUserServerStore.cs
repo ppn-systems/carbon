@@ -16,18 +16,18 @@ namespace Carbon.Desktop.Abstractions.Configuration.Servers;
 public sealed class FileUserServerStore : IUserServerStore
 {
     private readonly PlayerIniFile _file;
-    private readonly Action<string> _report;
+    private readonly TextWriter _diagnostics;
 
     // The list was never seen, so the file is copied aside before it is first written over.
     private bool _unseen;
 
     /// <summary>Initializes a new instance of the <see cref="FileUserServerStore"/> class.</summary>
     /// <param name="path">Target INI file path.</param>
-    /// <param name="report">Told what could not be read; the error console when <see langword="null"/>.</param>
-    public FileUserServerStore(string path, Action<string>? report = null)
+    /// <param name="diagnostics">Told what could not be read; the error console when <see langword="null"/>.</param>
+    public FileUserServerStore(string path, TextWriter? diagnostics = null)
     {
-        _report = report ?? (static message => Console.Error.WriteLine($"[Servers] {message}"));
-        _file = new PlayerIniFile(path, _report, unusableLines: UnusableServerLines);
+        _diagnostics = diagnostics ?? Console.Error;
+        _file = new PlayerIniFile(path, _diagnostics, unusableLines: UnusableServerLines);
     }
 
     /// <inheritdoc/>
@@ -53,7 +53,7 @@ public sealed class FileUserServerStore : IUserServerStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _report($"The user server list cannot be read: {ex.Message}");
+            _diagnostics.WriteLine($"[Servers] The user server list cannot be read: {ex.Message}");
             this.LoadFailed = true;
             _unseen = true;
             return [];

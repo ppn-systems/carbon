@@ -18,11 +18,15 @@ namespace Carbon.Desktop.Tests;
 public sealed class PlayerFileTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-player-files-{Guid.NewGuid():N}");
-    private readonly List<string> _reports = [];
+    private readonly StringWriter _reports = new();
 
     public PlayerFileTests() => _ = Directory.CreateDirectory(_dir);
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose()
+    {
+        _reports.Dispose();
+        Directory.Delete(_dir, recursive: true);
+    }
 
     [Fact]
     public void Accounts_OneBadLineAndOneImpossibleDate_CostOnlyThose()
@@ -37,7 +41,7 @@ public sealed class PlayerFileTests : IDisposable
             Section("dated", "two.example", RandomToken(), "999999999999999") +
             Section("last", "three.example", last));
         byte[] old = File.ReadAllBytes(path);
-        FileRememberedAccountStore store = new(path, _reports.Add);
+        FileRememberedAccountStore store = new(path, _reports);
 
         store.Save(new RememberedAccount("new", "four.example", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(1)));
 
@@ -46,8 +50,8 @@ public sealed class PlayerFileTests : IDisposable
         store.LoadForServer("four.example", 57207).Should().NotBeNull();
         store.LoadForServer("two.example", 57207).Should().BeNull();
         File.ReadAllBytes(path + ".bak").Should().Equal(old);
-        _reports.Should().Contain("account.ini:7: line skipped").And.Contain("account.ini:9: entry skipped");
-        string.Join('\n', _reports).Should().NotContain(broken.ToString()).And.NotContain(first.ToString());
+        _reports.ToString().Should().Contain("account.ini:7: line skipped").And.Contain("account.ini:9: entry skipped");
+        _reports.ToString().Should().NotContain(broken.ToString()).And.NotContain(first.ToString());
     }
 
     [Fact]
@@ -55,7 +59,7 @@ public sealed class PlayerFileTests : IDisposable
     {
         string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()));
         byte[] old = File.ReadAllBytes(path);
-        FileRememberedAccountStore store = new(path, _reports.Add);
+        FileRememberedAccountStore store = new(path, _reports);
         using (Lock(path))
         {
             store.Load().Should().BeNull();
@@ -73,7 +77,7 @@ public sealed class PlayerFileTests : IDisposable
         Bytes32 gone = RandomToken();
         string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()) + Section("gone", "two.example", gone) + "junk\n");
         File.Copy(path, path + ".bak");
-        FileRememberedAccountStore store = new(path, _reports.Add);
+        FileRememberedAccountStore store = new(path, _reports);
 
         store.Clear("two.example", 57207);
 
@@ -90,7 +94,7 @@ public sealed class PlayerFileTests : IDisposable
     {
         Bytes32 gone = RandomToken();
         string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()) + Section("gone", "two.example", gone).Replace("username", "usernam e", StringComparison.Ordinal));
-        FileRememberedAccountStore store = new(path, _reports.Add);
+        FileRememberedAccountStore store = new(path, _reports);
 
         store.Clear("two.example", 57207);
 
@@ -103,7 +107,7 @@ public sealed class PlayerFileTests : IDisposable
     {
         string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()) + "junk\n");
         byte[] old = File.ReadAllBytes(path);
-        FileRememberedAccountStore store = new(path, _reports.Add);
+        FileRememberedAccountStore store = new(path, _reports);
 
         store.Clear("two.example", 57207);
 
@@ -120,7 +124,7 @@ public sealed class PlayerFileTests : IDisposable
 
         string path = this.Write("account.ini", Section("kept", "one.example", RandomToken()) + "junk\n");
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
-        FileRememberedAccountStore store = new(path, _reports.Add);
+        FileRememberedAccountStore store = new(path, _reports);
 
         store.Save(new RememberedAccount("new", "two.example", 57207, RandomToken(), DateTimeOffset.UtcNow));
 
@@ -170,7 +174,7 @@ public sealed class PlayerFileTests : IDisposable
             "user_servers.ini",
             "[server.a]\nname = A\nhost = a.example\nport = 1\nbroken\n[server.b]\nname = B\nhost = b.example\nport = x\n[server.c]\nname = C\nhost = c.example\nport = 3\n");
         byte[] old = File.ReadAllBytes(path);
-        FileUserServerStore store = new(path, _reports.Add);
+        FileUserServerStore store = new(path, _reports);
 
         IReadOnlyList<GameServer> servers = store.Load();
         store.Save(servers);
@@ -179,7 +183,7 @@ public sealed class PlayerFileTests : IDisposable
         store.Load().Should().BeEquivalentTo(servers);
         store.LoadFailed.Should().BeFalse();
         File.ReadAllBytes(path + ".bak").Should().Equal(old);
-        _reports.Should().Contain("user_servers.ini:5: line skipped").And.Contain("user_servers.ini:7: entry skipped");
+        _reports.ToString().Should().Contain("user_servers.ini:5: line skipped").And.Contain("user_servers.ini:7: entry skipped");
     }
 
     private static FileStream Lock(string path) => new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
