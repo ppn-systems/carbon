@@ -106,6 +106,9 @@ public sealed class CachedRememberTokenStore : IRememberTokenStore
     }
 
     /// <inheritdoc />
+    public Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) => _inner.IsStoredAsync(tokenHash, ct);
+
+    /// <inheritdoc />
     public async Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
     {
         bool deleted = await _inner.DeleteAsync(tokenHash, ct).ConfigureAwait(false);
