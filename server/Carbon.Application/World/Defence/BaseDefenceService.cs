@@ -423,14 +423,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
             // ADR-096 D2: they walk on the post, fight who stands in the way, and never give up or run.
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-            _simulation.Entities.SetComponent(monster, brain with
-            {
-                State = AiState.Idle,
-                HomePosition = post,
-                LeashRadius = rules.SpawnMaxTiles * 2 * _tileSize,
-                PatrolRadius = 0f,
-                Marches = true,
-            });
+            _simulation.Entities.SetComponent(monster, brain.MarchingTo(post, rules.SpawnMaxTiles * 2 * _tileSize));
             AiTacticsComponent tactics = _simulation.Entities.GetComponent<AiTacticsComponent>(monster);
             _simulation.Entities.SetComponent(monster, tactics with { FleeHealthFraction = 0f, GiveUpTicks = 0 });
             battle.Monsters.Add(monster);

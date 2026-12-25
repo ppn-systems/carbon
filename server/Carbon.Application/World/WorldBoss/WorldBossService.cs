@@ -658,13 +658,9 @@ internal sealed class WorldBossService
         {
             transform.Position = _bossSpot;
             _simulation.Entities.SetTransform(_bossEntity, transform);
-            if (_simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(_bossEntity, out ThreatTable? threat) && threat is not null)
-            {
-                threat.Clear();
-            }
-
+            EnemyLoss.ForgetAll(_simulation.Entities, _bossEntity);
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(_bossEntity);
-            _simulation.Entities.SetComponent(_bossEntity, brain with { State = AiState.Idle, TargetEntity = default });
+            _simulation.Entities.SetComponent(_bossEntity, brain.GoingHome());
             _simulation.MarkDirty(_bossEntity, EntityDirtyMask.Transform);
         }
     }

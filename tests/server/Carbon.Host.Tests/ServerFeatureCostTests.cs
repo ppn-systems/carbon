@@ -37,7 +37,7 @@ public sealed class ServerFeatureCostTests
         CountingGenerator generator = new(new ProceduralWorldGenerator(1337UL));
         ChunkWorld2D chunks = new(generator, 32f, 0.0008f);
         WorldSimulation simulation = new(30) { WorldPhysics = chunks };
-        simulation.RegisterSystem(new AiBehaviorSystem());
+        simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody()));
         Dictionary<ulong, NpcActorProfile> actors = [];
         SettlementNpcSpawner spawner = new(simulation, chunks, actors, new NetworkIds(100UL), 32f, 7f, 4U);
         Vector2 home = chunks.SpawnWorldPosition;
@@ -145,5 +145,19 @@ public sealed class ServerFeatureCostTests
         }
 
         public MapTile SampleTile(int worldX, int worldY) => this.SampleTile(worldX, worldY, null);
+    }
+
+    // A villager has no statuses and no attacks: nothing holds it.
+    private sealed class UnhinderedBody : IAiBody
+    {
+        public bool IsHeld(EntityRegistry entities, Entity actor) => false;
+
+        public bool IsWindingUp(EntityRegistry entities, Entity actor) => false;
+
+        public float MoveSpeedScale(EntityRegistry entities, Entity actor) => 1f;
+
+        public void StartFleeing(WorldSimulation world, Entity actor)
+        {
+        }
     }
 }

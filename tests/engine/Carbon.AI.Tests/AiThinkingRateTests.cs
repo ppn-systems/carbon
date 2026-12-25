@@ -22,7 +22,7 @@ public sealed class AiThinkingRateTests
 {
     private const float WatchRadius = 1024f;
     private const int Ticks = 40;
-    private const int SlowRuns = Ticks / AiBehaviorSystem.UnwatchedThinkIntervalTicks;
+    private const int SlowRuns = Ticks / AiThinkingRate.UnwatchedIntervalTicks;
     private static readonly Vector2 s_far = new(5000f, 5000f);
 
     [Theory]
@@ -89,7 +89,7 @@ public sealed class AiThinkingRateTests
         Arena arena = new();
         Entity[] actors = [.. Enumerable.Range(0, 8).Select(i => arena.Spawn(s_far + new Vector2(i * 64f, 0f)))];
 
-        for (int tick = 0; tick < AiBehaviorSystem.UnwatchedThinkIntervalTicks; tick++)
+        for (int tick = 0; tick < AiThinkingRate.UnwatchedIntervalTicks; tick++)
         {
             int before = arena.TotalRuns;
             arena.Step(1);
@@ -209,17 +209,16 @@ public sealed class AiThinkingRateTests
 
         public Arena()
         {
-            this.Ai = new AiBehaviorSystem
+            TestAiBody body = new()
             {
-                WatchRadius = WatchRadius,
-
-                // Called once for every actor that thinks.
-                GetMoveSpeedScale = (_, entity) =>
+                // Asked once for every actor that thinks.
+                SpeedScale = entity =>
                 {
                     _runs[entity] = this.RunsOf(entity) + 1;
                     return 1f;
                 },
             };
+            this.Ai = new AiBehaviorSystem(body) { WatchRadius = WatchRadius };
             this.World.RegisterSystem(this.Ai);
         }
 
