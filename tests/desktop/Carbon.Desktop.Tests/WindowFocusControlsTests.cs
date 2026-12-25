@@ -97,8 +97,8 @@ public sealed class WindowFocusControlsTests : IDisposable
         [
             .. Tabs(ox, oy),
             ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
-            ForgeAnvilLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
-            ForgeAnvilLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
+            EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
+            EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
         ];
 
@@ -106,7 +106,7 @@ public sealed class WindowFocusControlsTests : IDisposable
     }
 
     [Fact]
-    public void GearList_OffersItsFilledRowsAndItsArrowsOnlyWhenItScrolls()
+    public void GearList_OffersItsFilledRowsOnly()
     {
         this.OpenForge(tab: 0);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
@@ -118,7 +118,8 @@ public sealed class WindowFocusControlsTests : IDisposable
             _world.Inventory[i] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         }
 
-        this.ForgeControls().Should().Contain([ForgeAnvilLayout.GetScrollUpRect(ox, oy), ForgeAnvilLayout.GetScrollDownRect(ox, oy)]);
+        this.ForgeControls().Should().Contain(ForgeAnvilLayout.GetGearRowRect(ox, oy, ForgeAnvilLayout.MaxVisibleGearRows - 1))
+            .And.NotContain(ForgeAnvilLayout.GetGearRowRect(ox, oy, ForgeAnvilLayout.MaxVisibleGearRows), "a hidden row cannot take the focus");
     }
 
     [Fact]

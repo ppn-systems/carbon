@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -47,7 +46,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
         _world.Inventory[ScrollSlot] = ItemSlot.Empty;
 
         _forge.TryResolveProtection(_world, out _).Should().BeFalse("an unprotected attempt was never chosen");
-        _forge.IsScrollMissing(table, step, _world.Inventory).Should().BeTrue();
+        _forge.Enhance.IsScrollMissing(table, step, _world.Inventory).Should().BeTrue();
         this.PickScroll(-1);
         _forge.TryResolveProtection(_world, out scroll).Should().BeTrue();
         scroll.Should().Be(0);
@@ -57,14 +56,14 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     public void Odds_AreThoseOfThePickedScrollOnlyWhileOneIsCarried()
     {
         (EnhancementTable table, EnhancementStep step, int choice) = this.RiskySword();
-        _forge.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step));
+        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step));
 
         this.PickScroll(choice);
-        _forge.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step, table.Protections[choice]))
+        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step, table.Protections[choice]))
             .And.NotBe(EnhancementTable.GetOdds(step));
 
         _world.Inventory[ScrollSlot] = ItemSlot.Empty;
-        _forge.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step));
+        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step));
     }
 
     [Fact]
@@ -141,7 +140,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     }
 
     private bool ShowsAResult() =>
-        (float)typeof(EnchantingPanel).GetField("_resultTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_forge.Enchanting)! > 0f;
+        _forge.Enchanting.Effects.IsShowingResult;
 
     // An iron sword at the first level that can break, one scroll that guards it in the bag.
     private (EnhancementTable Table, EnhancementStep Step, int Choice) RiskySword()
@@ -158,7 +157,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     private void PickScroll(int choice)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        this.Click(ForgeAnvilLayout.GetProtectionRect(ox, oy, choice, _items.Rules.Enhancement.Protections.Length));
+        this.Click(EnhanceLayout.GetProtectionRect(ox, oy, choice, _items.Rules.Enhancement.Protections.Length));
     }
 
     // Clicks gear rows until the one of the slot is chosen.

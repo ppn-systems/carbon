@@ -3,15 +3,17 @@
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Common;
@@ -24,14 +26,14 @@ using Carbon.Items.Sockets;
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// The forge window's socket tab (ADR-093): the sockets of the selected piece with the gems of the bag, or the cut and
+/// The forge window's gem tab (ADR-093): the sockets of the selected piece with the gems of the bag, or the cut and
 /// combine of a selected rough gem or gem. The fee is on the button before the player confirms; a disabled button says
-/// why. Texts are rebuilt only when what they show changes.
+/// why beside it. Texts are rebuilt only when what they show changes.
 /// </summary>
 internal sealed class SocketPanel
 {
     private readonly string[] _socketText = [string.Empty, string.Empty];
-    private readonly string[] _countText = new string[Gem.MaxCode + 1];
+    private readonly int[] _owned = new int[Gem.MaxCode + 1];
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private int _socket;
     private Gem _gem;
@@ -39,9 +41,31 @@ internal sealed class SocketPanel
     private State _state;
     private string _name = string.Empty;
     private string _info = string.Empty;
-    private string _hint = string.Empty;
+    private string _effect = string.Empty;
+    private string _reason = string.Empty;
     private string _button = string.Empty;
-    private string _wallet = string.Empty;
+    private long _price;
+
+    /// <summary>Adds the socket and gem cells, and the button when it can act.</summary>
+    public void CollectFocus(HudFocusTargets targets, IWorldReadModel world, int targetSlot, float ox, float oy)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        bool acts = this.CanAct(world, world, targetSlot);
+        for (int i = 0; i < _state.Sockets; i++)
+        {
+            targets.Add(SocketLayout.SocketRect(ox, oy, i));
+        }
+
+        for (byte code = 1; _state.Sockets > 0 && code <= Gem.MaxCode; code++)
+        {
+            targets.Add(SocketLayout.GemRect(ox, oy, new Gem(code)));
+        }
+
+        if (acts)
+        {
+            targets.Add(ForgeAnvilLayout.GetForgeButtonRect(ox, oy));
+        }
+    }
 
     /// <summary>Gets how many sockets the piece shown has.</summary>
     public int SocketCount => _state.Sockets;
@@ -96,15 +120,16 @@ internal sealed class SocketPanel
         return true;
     }
 
-    /// <summary>Draws the socket rows, gem cells and action button.</summary>
+    /// <summary>Draws the stage, the socket and gem cells and the action button.</summary>
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot, float ox, float oy, Vector2? mouse, bool pointerDown)
     {
+        ArgumentNullException.ThrowIfNull(inventory);
         this.Refresh(inventory, economy, targetSlot);
         UiSurface.DrawCard(spriteBatch, skin, ForgeAnvilLayout.GetStageRect(ox, oy));
         for (int i = 0; i < _state.Sockets; i++)
         {
-            RectangleF row = SocketLayout.SocketRect(ox, oy, i);
-            UiRow.Draw(spriteBatch, skin, in row, mouse is Vector2 m && row.Contains(m), i == _socket);
+            RectangleF cell = SocketLayout.SocketRect(ox, oy, i);
+            ItemCell.Draw(spriteBatch, skin, in cell, this.SocketState(inventory.Items.Rules, i) with { Hover = mouse is { } m && cell.Contains(m), Chosen = i == _socket });
         }
 
         if (_state.Sockets > 0)
@@ -112,9 +137,7 @@ internal sealed class SocketPanel
             for (byte code = 1; code <= Gem.MaxCode; code++)
             {
                 RectangleF cell = SocketLayout.GemRect(ox, oy, new Gem(code));
-                bool owned = _countText[code].Length > 0;
-                ItemCellState gemCell = owned ? ItemCellState.OfStack(inventory.Items.Rules, new Gem(code).ItemId) : new ItemCellState { Empty = true };
-                ItemCell.Draw(spriteBatch, skin, in cell, gemCell with { Hover = mouse is Vector2 m && cell.Contains(m), Chosen = _gem.Code == code });
+                ItemCell.Draw(spriteBatch, skin, in cell, this.GemState(inventory.Items.Rules, code) with { Hover = mouse is { } m && cell.Contains(m), Chosen = _gem.Code == code });
             }
         }
 
@@ -125,82 +148,129 @@ internal sealed class SocketPanel
         }
     }
 
-    /// <summary>Draws the selected item and the gem icons.</summary>
-    public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int targetSlot, float ox, float oy)
+    /// <summary>Draws the piece on the stage and the gem icons.</summary>
+    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView inventory, IVectorArtLibrary? art, int targetSlot, float ox, float oy, float time, GraphicsQuality quality)
     {
-        if (art is null || targetSlot < 0)
-        {
-            return;
-        }
-
-        RectangleF stage = ForgeAnvilLayout.GetStageRect(ox, oy);
-        if (art.TryGetItem(_state.Target.ItemId, out CompiledItemVectorArt? item))
-        {
-            VectorRigRenderer.DrawItemIcon(batch, item, new Vector2(stage.X + (stage.Width * 0.5f), stage.Y + (stage.Height * 0.5f)), 56f);
-        }
-
-        for (int i = 0; i < _state.Sockets; i++)
-        {
-            Gem set = _state.Target.Sockets[i];
-            if (set.IsValid && art.TryGetItem(set.ItemId, out CompiledItemVectorArt? socketed))
-            {
-                RectangleF row = SocketLayout.SocketRect(ox, oy, i);
-                VectorRigRenderer.DrawItemIcon(batch, socketed, new Vector2(row.X + 15f, row.Y + 13f), 20f);
-            }
-        }
-
-        if (_state.Sockets == 0)
-        {
-            return;
-        }
-
-        for (byte code = 1; code <= Gem.MaxCode; code++)
-        {
-            Gem gem = new(code);
-            if (art.TryGetItem(gem.ItemId, out CompiledItemVectorArt? icon))
-            {
-                RectangleF cell = SocketLayout.GemRect(ox, oy, gem);
-                VectorRigRenderer.DrawItemIcon(batch, icon, new Vector2(cell.X + 18f, cell.Y + 15f), 22f, alpha: _countText[code].Length > 0 ? (byte)255 : (byte)60);
-            }
-        }
-    }
-
-    /// <summary>Draws the name, socket rows, gem counts, fee and the reason a button is off.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot, float ox, float oy, Vector2? mouse, bool pointerDown)
-    {
-        this.Refresh(inventory, economy, targetSlot);
-        ColorRgba black = UiPalette.TextOutline;
+        ArgumentNullException.ThrowIfNull(inventory);
         if (targetSlot < 0)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _hint, new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 106f), ForgeAnvilLayout.InfoWidth, UiPalette.TextMuted, black, UiMetrics.BodyScale);
             return;
         }
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _name, new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 80f), ForgeAnvilLayout.InfoWidth, UiPalette.TextPrimary, black, UiMetrics.TitleScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _info, new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 112f), ForgeAnvilLayout.InfoWidth, UiPalette.TextMuted, black, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _wallet, new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 140f), ForgeAnvilLayout.InfoWidth, UiPalette.GoldText, black, UiMetrics.BodyScale);
-        for (int i = 0; i < _state.Sockets; i++)
+        ItemRules rules = inventory.Items.Rules;
+        RectangleF stage = ForgeAnvilLayout.GetStageRect(ox, oy);
+        if (art is not null && art.TryGetItem(_state.Target.ItemId, out CompiledItemVectorArt? item))
         {
-            RectangleF row = SocketLayout.SocketRect(ox, oy, i);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _socketText[i], new Vector2(row.X + 30f, row.Y + 5f), row.Width - 36f, _state.Target.Sockets[i].IsValid ? UiPalette.TextPrimary : UiPalette.TextMuted, black, UiMetrics.BodyScale);
+            GearIcon.Draw(batch, item, ForgeAnvilLayout.Center(in stage), 56f, _state.Target.UpgradeLevel, rules.Enchantments.GetGlow(_state.Target.Enchantments), time, quality);
         }
 
-        if (_state.Sockets > 0)
+        for (int i = 0; i < _state.Sockets; i++)
         {
-            for (byte code = 1; code <= Gem.MaxCode; code++)
+            ItemCell.DrawIcon(batch, art, SocketLayout.SocketRect(ox, oy, i), this.SocketState(inventory.Items.Rules, i), time, quality);
+        }
+
+        for (byte code = 1; _state.Sockets > 0 && code <= Gem.MaxCode; code++)
+        {
+            ItemCell.DrawIcon(batch, art, SocketLayout.GemRect(ox, oy, new Gem(code)), this.GemState(inventory.Items.Rules, code), time, quality);
+        }
+    }
+
+    /// <summary>Draws the name, what each socket holds, the gem counts, what the choice does and why the button is off.</summary>
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
+        int targetSlot,
+        float ox,
+        float oy,
+        Vector2? mouse,
+        bool pointerDown)
+    {
+        ArgumentNullException.ThrowIfNull(fonts);
+        ArgumentNullException.ThrowIfNull(inventory);
+        this.Refresh(inventory, economy, targetSlot);
+        BitmapFont font = fonts.Ui;
+        float top = ForgeAnvilLayout.GetStageRect(ox, oy).Y;
+        RectangleF name = new(ox + ForgeAnvilLayout.InfoX, top, ForgeAnvilLayout.InfoWidth, 40f);
+        if (targetSlot < 0)
+        {
+            _ = TwoLineText.Draw(spriteBatch, font, _reason, name, UiPalette.TextMuted, scale: UiMetrics.BodyScale);
+            return;
+        }
+
+        _ = TwoLineText.Draw(spriteBatch, font, _name, name, UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
+        _ = TwoLineText.Draw(spriteBatch, font, _info, name with { Y = top + 46f }, UiPalette.TextWarm, scale: UiMetrics.BodyScale);
+        for (int i = 0; i < _state.Sockets; i++)
+        {
+            _ = TwoLineText.Draw(
+                spriteBatch,
+                font,
+                _socketText[i],
+                SocketLayout.SocketWordRect(ox, oy, i),
+                _state.Target.Sockets[i].IsValid ? UiPalette.TextPrimary : UiPalette.TextMuted);
+        }
+
+        for (byte code = 1; _state.Sockets > 0 && code <= Gem.MaxCode; code++)
+        {
+            ItemCell.DrawText(spriteBatch, skin, fonts, SocketLayout.GemRect(ox, oy, new Gem(code)), this.GemState(inventory.Items.Rules, code));
+        }
+
+        _ = TwoLineText.Draw(spriteBatch, font, _effect, SocketLayout.EffectRect(ox, oy), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
+        if (!_state.Enabled)
+        {
+            _ = TwoLineText.Draw(spriteBatch, font, _reason, ForgeAnvilLayout.GetReasonRect(ox, oy), UiPalette.DangerText, centered: true);
+        }
+
+        RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
+        PriceLabel.Draw(
+            spriteBatch,
+            skin,
+            font,
+            _button,
+            _price,
+            economy.LocalPlayerGold >= _price,
+            in action,
+            UiButton.Resolve(in action, mouse, pointerDown, _state.Enabled));
+    }
+
+    /// <summary>Gets the gem under <paramref name="mouse"/>, in a socket or in the bag, for its card.</summary>
+    public bool TryGetHovered(Vector2 mouse, float ox, float oy, out uint itemId, out RectangleF anchor)
+    {
+        for (int i = 0; i < _state.Sockets; i++)
+        {
+            anchor = SocketLayout.SocketRect(ox, oy, i);
+            if (anchor.Contains(mouse) && _state.Target.Sockets[i].IsValid)
             {
-                RectangleF cell = SocketLayout.GemRect(ox, oy, new Gem(code));
-                if (_countText[code].Length > 0)
-                {
-                    spriteBatch.DrawOutlinedString(font, _countText[code], new Vector2(cell.X + 34f, cell.Y + 8f), UiPalette.TextPrimary, black, 1, UiMetrics.CaptionScale);
-                }
+                itemId = _state.Target.Sockets[i].ItemId;
+                return true;
             }
         }
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _hint, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + 382f), ForgeAnvilLayout.ColumnW, _state.Enabled ? UiPalette.TextMuted : UiPalette.DangerText, black, UiMetrics.CaptionScale);
-        RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
-        UiButton.DrawLabel(spriteBatch, font, _button, in action, UiButton.Resolve(in action, mouse, pointerDown, _state.Enabled));
+        for (byte code = 1; _state.Sockets > 0 && code <= Gem.MaxCode; code++)
+        {
+            anchor = SocketLayout.GemRect(ox, oy, new Gem(code));
+            if (anchor.Contains(mouse))
+            {
+                itemId = new Gem(code).ItemId;
+                return true;
+            }
+        }
+
+        itemId = 0U;
+        anchor = default;
+        return false;
     }
+
+    private ItemCellState SocketState(ItemRules rules, int index)
+    {
+        Gem set = _state.Target.Sockets[index];
+        return set.IsValid ? ItemCellState.OfStack(rules, set.ItemId) : new ItemCellState { Empty = true };
+    }
+
+    private ItemCellState GemState(ItemRules rules, byte code) =>
+        ItemCellState.OfStack(rules, new Gem(code).ItemId, _owned[code]) with { SetAside = _owned[code] == 0 };
 
     // Rebuilds what the tab shows and can do when the item, the pick, the bag, the gold or the language changed.
     private void Refresh(IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot)
@@ -231,17 +301,17 @@ internal sealed class SocketPanel
         _socket = Math.Clamp(_socket, 0, Math.Max(0, sockets - 1));
         for (byte code = 1; code <= Gem.MaxCode; code++)
         {
-            int owned = InventoryContainer.CountItem(_slots.AsSpan(0, PlayerInventoryLayout.BagLimit), new Gem(code).ItemId);
-            _countText[code] = owned > 0 ? owned.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            _owned[code] = InventoryContainer.CountItem(_slots.AsSpan(0, PlayerInventoryLayout.BagLimit), new Gem(code).ItemId);
         }
 
-        _wallet = GameText.Format("enchanting.wallet", new TextArg("gold", gold.ToString("N0", CultureInfo.InvariantCulture)));
+        _price = 0;
+        _effect = string.Empty;
         _name = target.IsEmpty ? string.Empty : inventory.Items.GetDisplayName(target.ItemId);
         if (target.IsEmpty)
         {
             _info = string.Empty;
             _button = string.Empty;
-            _hint = GameText.Get("forge.socket.none");
+            _reason = GameText.Get("forge.socket.none");
             _state = default;
             return;
         }
@@ -249,7 +319,7 @@ internal sealed class SocketPanel
         SocketAction action;
         bool enabled;
         int gemSlot = -1;
-        string hint;
+        string reason = string.Empty;
         if (sockets > 0)
         {
             bool inWeapon = rules.Items.TryGet(target.ItemId, out ItemArchetype? def) && def.Category == ItemCategory.Weapon;
@@ -266,20 +336,26 @@ internal sealed class SocketPanel
             if (target.Sockets[_socket].IsValid)
             {
                 action = SocketAction.Remove;
-                long fee = rules.Gems.GetRemoveGold(tier);
-                _button = GameText.Format("forge.socket.remove", new TextArg("gold", fee));
-                enabled = gold >= fee;
-                hint = enabled ? GameText.Get("forge.socket.remove_hint") : GameText.Get("forge.not_enough_gold");
+                _price = rules.Gems.GetRemoveGold(tier);
+                _button = GameText.Get("forge.socket.remove");
+                _effect = GameText.Get("forge.socket.remove_hint");
+                enabled = gold >= _price;
+                reason = enabled ? string.Empty : GameText.Get("forge.not_enough_gold");
             }
             else
             {
                 action = SocketAction.Insert;
-                long fee = rules.Gems.GetInsertGold(tier);
-                _button = GameText.Format("forge.socket.insert", new TextArg("gold", fee));
+                _price = rules.Gems.GetInsertGold(tier);
+                _button = GameText.Get("forge.socket.insert");
                 gemSlot = _gem.IsValid ? this.FindInBag(_gem.ItemId) : -1;
-                enabled = gemSlot >= 0 && gold >= fee;
-                hint = gold < fee ? GameText.Get("forge.not_enough_gold")
+                enabled = gemSlot >= 0 && gold >= _price;
+                reason = gold < _price ? GameText.Get("forge.not_enough_gold")
                     : gemSlot < 0 ? GameText.Get("forge.socket.pick_gem")
+                    : string.Empty;
+
+                // What the chosen gem will do in this very piece stands in full before anything is paid.
+                _effect = gemSlot < 0
+                    ? string.Empty
                     : GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(_gem)), new TextArg("effect", GemText.Effect(rules, _gem, inWeapon)));
             }
         }
@@ -292,27 +368,28 @@ internal sealed class SocketPanel
                 action = SocketAction.Combine;
                 Gem next = Gem.Of(loose.Kind, loose.Level + 1);
                 _info = GameText.Format("forge.socket.have", new TextArg("have", held), new TextArg("need", rules.Gems.CombineCount));
-                _button = GameText.Format("forge.socket.combine", new TextArg("gem", GemText.Name(next)));
+                _button = GameText.Get("forge.socket.combine");
+                _effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(next)));
                 enabled = held >= rules.Gems.CombineCount;
-                hint = GameText.Get(enabled ? "forge.socket.free" : "forge.socket.need_gems");
+                reason = enabled ? string.Empty : GameText.Get("forge.socket.need_gems");
             }
             else
             {
                 action = SocketAction.Cut;
                 _info = GameText.Format("forge.socket.rough", new TextArg("count", held));
                 _button = GameText.Get("forge.socket.cut");
+                _effect = GameText.Get("forge.socket.cut_hint");
                 enabled = true;
-                hint = GameText.Get("forge.socket.cut_hint");
             }
         }
 
         if (!nearForge)
         {
             enabled = false;
-            hint = GameText.Get("forge.station_missing");
+            reason = GameText.Get("forge.station_missing");
         }
 
-        _hint = hint;
+        _reason = reason;
         _state = new State(target, sockets, action, enabled, gemSlot);
     }
 

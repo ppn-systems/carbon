@@ -39,9 +39,6 @@ public sealed class DesktopArchitectureTests
     [
         "Codex/CodexBestiaryPage.cs",
         "Codex/CodexCompendiumPage.cs",
-        "Crafting/EnchantingPanel.cs",
-        "Crafting/ForgeAnvilModalWidget.cs",
-        "Crafting/SocketPanel.cs",
         "Festivals/FestivalShopWidget.cs",
         "LuckyWheel/LuckyWheelModalWidget.cs",
         "Repair/RepairModalWidget.cs",

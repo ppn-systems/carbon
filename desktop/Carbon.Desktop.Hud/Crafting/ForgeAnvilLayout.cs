@@ -2,91 +2,106 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// Fixed layout of the forge window (<see cref="ForgeAnvilModalWidget"/>): panel size, gear-list and material rows,
-/// and the rectangles shared by drawing and hit testing. Extracted from the widget (audit round 2, SRP); values are
-/// unchanged.
+/// The rectangles of the forge window that its tabs share: the tabs under the header, the gear list on the left and the
+/// work card on the right with its stage, its notes beside the stage and the one action button.
 /// </summary>
 internal static class ForgeAnvilLayout
 {
-    internal const float PanelW = 684f;
-    internal const float PanelH = 480f;
+    internal const float PanelW = 720f;
+    internal const float PanelH = 520f;
     internal const int MaxVisibleGearRows = 7;
-    internal const float RowH = 48f;
+    internal const int TabCount = 3;
+
+    /// <summary>Upgrade materials the enhance tab has rows for.</summary>
     internal const int MaxMaterialRows = 3;
-    internal const float MaterialRowY = 216f;
-    internal const float MaterialRowH = 22f;
-    internal const float OutcomeBarY = 302f;
 
-    /// <summary>Left edge of the detail column (stage, materials, outcome bar, buttons).</summary>
-    internal const float ColumnX = 310f;
+    /// <summary>Left edge and width of what the work card holds.</summary>
+    internal const float ColumnX = WorkCardX + UiMetrics.CardInset;
+    internal const float ColumnW = WorkCardW - (UiMetrics.CardInset * 2f);
 
-    /// <summary>Width of the detail column.</summary>
-    internal const float ColumnW = 336f;
+    /// <summary>Left edge and width of the notes beside the stage.</summary>
+    internal const float InfoX = ColumnX + StageW + UiMetrics.Space3;
+    internal const float InfoWidth = ColumnX + ColumnW - InfoX;
 
-    /// <summary>Left edge of the target info beside the stage (name, step, risk).</summary>
-    internal const float InfoX = 440f;
-
-    /// <summary>Width of the target info, from <see cref="InfoX"/> to the detail card's inner right edge.</summary>
-    internal const float InfoWidth = DetailCardX + DetailCardW - InfoX - 12f;
-
-    private const float DetailCardX = 290f;
-    private const float DetailCardW = 378f;
-
-    /// <summary>Left edge of the second chance column under the outcome bar.</summary>
-    internal const float ChanceColumnX = 480f;
-
-    /// <summary>Baseline of the section headings under the title bar.</summary>
-    internal const float HeadingY = 52f;
+    private const float ContentTop = UiMetrics.WindowContentTop + UiTabStrip.Height + UiMetrics.Space2;
+    private const float ContentHeight = PanelH - UiMetrics.WindowInset - ContentTop;
+    private const float ListCardW = 300f;
+    private const float WorkCardX = UiMetrics.WindowInset + ListCardW + UiMetrics.WindowCardGap;
+    private const float WorkCardW = PanelW - UiMetrics.WindowInset - WorkCardX;
+    private const float StageW = 160f;
+    private const float StageH = 140f;
+    private const float ButtonW = 200f;
+    private const float ButtonH = 32f;
 
     internal static (float Ox, float Oy) ComputeOrigin(int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
 
-    internal static RectangleF GetCloseButtonRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
+    internal static RectangleF GetWindowRect(float ox, float oy) => new(ox, oy, PanelW, PanelH);
 
-    internal static RectangleF GetScrollUpRect(float ox, float oy) => new(ox + 232f, oy + 50f, 18f, 18f);
+    internal static RectangleF GetCloseButtonRect(float ox, float oy) => UiWindowFrame.CloseRect(GetWindowRect(ox, oy));
 
-    internal static RectangleF GetScrollDownRect(float ox, float oy) => new(ox + 254f, oy + 50f, 18f, 18f);
+    internal static RectangleF GetTabsRect(float ox, float oy) =>
+        new(ox + UiMetrics.WindowInset, oy + UiMetrics.WindowContentTop, PanelW - (UiMetrics.WindowInset * 2f), UiTabStrip.Height);
 
-    /// <summary>Visible gear list row <paramref name="visibleIndex"/>.</summary>
-    internal static RectangleF GetGearRowRect(float ox, float oy, int visibleIndex) =>
-        new(ox + 26f, oy + 76f + (visibleIndex * (RowH + 4f)), 244f, RowH);
+    internal static RectangleF GetTabRect(float ox, float oy, int index) => UiTabStrip.TabRect(GetTabsRect(ox, oy), index, TabCount);
 
-    /// <summary>Gear list icon centre of visible row <paramref name="visibleIndex"/>.</summary>
-    internal static Vector2 GetGearIconCenter(float ox, float oy, int visibleIndex)
+    internal static RectangleF GetListCardRect(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + ContentTop, ListCardW, ContentHeight);
+
+    internal static RectangleF GetListBounds(float ox, float oy)
     {
-        RectangleF row = GetGearRowRect(ox, oy, visibleIndex);
-        return new Vector2(row.X + 22f, row.Y + 24f);
+        RectangleF card = GetListCardRect(ox, oy);
+        return new RectangleF(
+            card.X + UiMetrics.Space1,
+            card.Y + UiMetrics.Space2,
+            card.Width - UiScrollBar.Width - (UiMetrics.Space1 * 3f),
+            ((MaxVisibleGearRows - 1) * ItemRow.Pitch) + ItemRow.Height);
     }
 
-    /// <summary>Card behind the gear list.</summary>
-    internal static RectangleF GetListCardRect(float ox, float oy) => new(ox + 16f, oy + 44f, 264f, 420f);
-
-    /// <summary>Card behind the detail column.</summary>
-    internal static RectangleF GetDetailCardRect(float ox, float oy) => new(ox + DetailCardX, oy + 44f, DetailCardW, 420f);
-
-    /// <summary>The success / no change / downgrade / destroy odds bar.</summary>
-    internal static RectangleF GetOutcomeBarRect(float ox, float oy) => new(ox + ColumnX, oy + OutcomeBarY, ColumnW, 12f);
-
-    internal static RectangleF GetStageRect(float ox, float oy) => new(ox + 306f, oy + 74f, 120f, 112f);
-
-    /// <summary>Protection picker button <paramref name="index"/> (<c>-1</c> = no scroll) of <paramref name="count"/> scrolls.</summary>
-    internal static RectangleF GetProtectionRect(float ox, float oy, int index, int count)
+    internal static RectangleF GetScrollTrackRect(float ox, float oy)
     {
-        float w = (ColumnW - (count * 6f)) / (count + 1);
-        return new RectangleF(ox + ColumnX + ((index + 1) * (w + 6f)), oy + 362f, w, 26f);
+        RectangleF bounds = GetListBounds(ox, oy);
+        return new RectangleF(bounds.Right + UiMetrics.Space1, bounds.Y, UiScrollBar.Width, bounds.Height);
     }
 
-    internal static RectangleF GetForgeButtonRect(float ox, float oy) => new(ox + ColumnX, oy + 404f, ColumnW, 40f);
+    internal static RectangleF GetGearRowRect(float ox, float oy, int shownIndex)
+    {
+        RectangleF bounds = GetListBounds(ox, oy);
+        return new RectangleF(bounds.X, bounds.Y + (shownIndex * ItemRow.Pitch), bounds.Width, ItemRow.Height);
+    }
 
-    /// <summary>Number of header tabs.</summary>
-    internal const int TabCount = 3;
+    /// <summary>The line under the list that says how many items it holds.</summary>
+    internal static RectangleF GetListCountRect(float ox, float oy)
+    {
+        RectangleF card = GetListCardRect(ox, oy);
+        float top = GetListBounds(ox, oy).Bottom;
+        return new RectangleF(card.X, top, card.Width, card.Bottom - top);
+    }
 
-    /// <summary>Header tab <paramref name="index"/> (<c>0</c> = Enhance, <c>1</c> = Enchant, ADR-052; <c>2</c> = Sockets, ADR-093).</summary>
-    internal static RectangleF GetTabRect(float ox, float oy, int index) => new(ox + 236f + (index * 92f), oy + 10f, 88f, 24f);
+    internal static RectangleF GetDetailCardRect(float ox, float oy) => new(ox + WorkCardX, oy + ContentTop, WorkCardW, ContentHeight);
+
+    internal static RectangleF GetStageRect(float ox, float oy) => new(ox + ColumnX, oy + ContentTop + UiMetrics.Space2, StageW, StageH);
+
+    /// <summary>The one action button of whichever tab is shown.</summary>
+    internal static RectangleF GetForgeButtonRect(float ox, float oy)
+    {
+        RectangleF card = GetDetailCardRect(ox, oy);
+        return new RectangleF(card.Right - UiMetrics.CardInset - ButtonW, card.Bottom - UiMetrics.Space2 - ButtonH, ButtonW, ButtonH);
+    }
+
+    /// <summary>Where a disabled button says why, beside it.</summary>
+    internal static RectangleF GetReasonRect(float ox, float oy)
+    {
+        RectangleF button = GetForgeButtonRect(ox, oy);
+        return new RectangleF(ox + ColumnX, button.Y, button.X - UiMetrics.Space2 - (ox + ColumnX), button.Height);
+    }
+
+    internal static Vector2 Center(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 }

@@ -450,7 +450,7 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.DrawGeometry(_geometry, _world, null, Width, Height);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawText(_sprites, _font, _world, _world, Width, Height, null);
+        _forge.DrawText(_sprites, _skin, _fonts ??= new GameFontSet(_font), _world, _world, Width, Height, null);
         _sprites.End();
     }
 

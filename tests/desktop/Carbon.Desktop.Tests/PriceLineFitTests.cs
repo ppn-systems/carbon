@@ -211,11 +211,11 @@ public sealed class PriceLineFitTests
 
         string repair = GameText.Format("repair.fee", new TextArg("gold", MaxGold), new TextArg("have", MaxGold));
         yield return (repair, RepairLayout.RequirementTextW, Body);
-        yield return (Format("forge.fee", "gold", MaxGold), ForgeAnvilLayout.ColumnW, Body);
 
+        // The button says the price itself; the two spaces stand for the coin sign.
         float socket = ForgeAnvilLayout.GetForgeButtonRect(0f, 0f).Width - UiMetrics.Space2;
-        yield return (Format("forge.socket.insert", "gold", gold), socket, Body);
-        yield return (Format("forge.socket.remove", "gold", gold), socket, Body);
+        yield return ($"{GameText.Get("forge.socket.insert")}   {gold}", socket, Body);
+        yield return ($"{GameText.Get("forge.socket.remove")}   {gold}", socket, Body);
 
         // The last vault level of economy.json.
         string vault = AuctionText.Gold(150_000L);

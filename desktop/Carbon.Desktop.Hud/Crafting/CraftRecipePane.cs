@@ -17,7 +17,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -33,11 +32,6 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class CraftRecipePane
 {
-    /// <summary>The colour of an ingredient that is short.</summary>
-    internal static readonly ColorRgba Missing = new(240, 82, 82, 255);
-
-    private const float SourceLead = 8f;
-
     private readonly CraftingText _text = new();
     private readonly CachedLabel<int> _quantityLabel = new();
     private (uint Item, ItemRules? Rules, FoodCatalog? Foods, int Language) _summaryKey;
@@ -345,34 +339,19 @@ internal sealed class CraftRecipePane
         in RecipeIngredient ingredient,
         int index)
     {
-        BitmapFont font = fonts.Ui;
         int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
         int stored = world.CountInStorage(ingredient.ItemId);
         int need = this.BatchNeed(in ingredient);
         bool enough = have + stored >= need;
-        string count = _text.IngredientCount(index, have, stored, need);
-        float countWidth = font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-        float countLeft = row.Right - UiMetrics.Space1 - countWidth;
-        float textY = MathF.Floor(row.Y + ((row.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : Missing, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
-        float nameRight = countLeft - UiMetrics.Space2;
-        if (!enough)
-        {
-            float side = UiPixelGlyphs.Side(skin.PixelScale);
-            UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Cross, new Vector2(MathF.Floor(countLeft - UiMetrics.Space1 - (side * 0.5f)), MathF.Floor(row.Y + (row.Height * 0.5f))), Missing);
-            nameRight = countLeft - side - (UiMetrics.Space1 * 2f);
-        }
-
-        string name = world.Items.GetDisplayName(ingredient.ItemId);
-        float left = row.X + 32f;
-        float nameWidth = MathF.Min(nameRight - left, font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.BodyScale).Width + 1f);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-        float sourceLeft = left + nameWidth + SourceLead;
-        if (!enough && nameRight - sourceLeft > 40f && this.MissingSource(world.Items, index, ingredient.ItemId) is { Length: > 0 } source)
-        {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
-                spriteBatch, font, source, new Vector2(sourceLeft, textY + 1f), nameRight - sourceLeft, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
-        }
+        MaterialRow.DrawText(
+            spriteBatch,
+            skin,
+            fonts.Ui,
+            in row,
+            world.Items.GetDisplayName(ingredient.ItemId),
+            _text.IngredientCount(index, have, stored, need),
+            enough,
+            enough ? string.Empty : this.MissingSource(world.Items, index, ingredient.ItemId));
     }
 
     private void DrawFoot(

@@ -57,7 +57,8 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/World/MapMutationApplier.cs|ToolUsagePolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Crafting/EnhancePanel.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Crafting/ForgeEligibility.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
 
