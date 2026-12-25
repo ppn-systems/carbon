@@ -91,14 +91,17 @@ internal sealed class ForgeAnvilModalWidget
         set => this.Show(ForgeTab.Gems, value);
     }
 
-    /// <summary>Advances the forge animation and picks up new server results.</summary>
-    public void Update(float dt, IWorldReadModel world)
+    /// <summary>
+    /// Advances the forge animation and picks up new server results. The sockets are looked at only while the window is
+    /// <paramref name="open"/>.
+    /// </summary>
+    public void Update(float dt, IWorldReadModel world, bool open = true)
     {
         ArgumentNullException.ThrowIfNull(world);
         _time += dt;
         this.Vfx.Update(dt, world.ForgeResultSerial, world.LastForgeOutcome);
         this.Enchanting.Update(dt, world);
-        if (_tab == ForgeTab.Gems)
+        if (open && _tab == ForgeTab.Gems)
         {
             this.Sockets.Observe(world, world, this.ResolveTargetSlot(world), _time);
         }

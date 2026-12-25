@@ -264,7 +264,7 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalState compendium = Compendium(_world.Items.Rules.Recipes.All[0].Output.ItemId);
         CodexModalState bestiary = new() { ActiveTab = CodexModalTab.Bestiary };
 
-        this.Allocated(() => this.Draw(compendium, Centre(new CodexCompendiumLayout(layout).IngredientRect(0)))).Should().Be(0L);
+        this.Allocated(() => this.Draw(compendium, Centre(new CodexCompendiumLayout(layout).IngredientBounds(0, scrolls: false) with { Height = ItemRow.Height }))).Should().Be(0L);
         // Worked out before the frames: the helper itself allocates.
         Vector2 drop = Centre(this.FirstDrop(layout));
         this.Allocated(() => this.Draw(bestiary, drop)).Should().Be(0L);

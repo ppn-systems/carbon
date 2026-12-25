@@ -1,19 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -122,6 +127,37 @@ public sealed class MerchantWindowTests
         TradeBatchReply refused = new(trader.TraderNetworkId, TradeBatchKind.Buy, OpStatus.Invalid, TradeBatchError.NotEnoughGold, 0);
         TradeBasket.DescribeFailure(refused, trader.UsesDiamonds).Should().Be(diamonds).And.NotBe(GameText.Get("trade_basket.not_enough_gold"));
     }
+
+    [Fact]
+    public void Buy_FromAMerchantThatTakesDiamonds_WithoutThem_SaysDiamonds()
+    {
+        TradeBasket basket = new();
+        TraderView trader = Goods(1, price: 50) with { UsesDiamonds = true };
+        basket.AddFromStock(0, trader, 1).Should().BeTrue();
+
+        string? said = new TradeWindowController(basket).Handle(
+            new TradeWindowHit(TradeWindowTarget.BuyButton), pressed: true, down: true, shift: false, Vector2.Zero, [], trader, 0L,
+            Substitute.For<ITraderSession>());
+
+        said.Should().Be(GameText.Get("trade_basket.not_enough_diamonds"));
+    }
+
+    [Fact]
+    public void ARefusedBatch_OfAMerchantThatTakesDiamonds_NamesDiamonds_ThoughTheShopClosedFirst()
+    {
+        List<string> notices = [];
+        TraderSession session = new(static () => null, notices.Add);
+        ActiveTraderOf(session) = Goods(1, price: 50) with { UsesDiamonds = true };
+        Action<TradeBatchReply> conclude = session.Answering();
+        session.Close();
+
+        conclude(new TradeBatchReply(1UL, TradeBatchKind.Buy, OpStatus.Invalid, TradeBatchError.NotEnoughGold, 0));
+
+        notices.Should().Equal(GameText.Get("trade_basket.not_enough_diamonds"));
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_activeTrader")]
+    private static extern ref TraderView? ActiveTraderOf(TraderSession session);
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 }

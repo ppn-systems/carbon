@@ -36,7 +36,7 @@ internal sealed class CodexItemUses
     private readonly UiScrollBar _bar = new();
     private ScrollRange _range = new();
     private uint _scrolled;
-    private (uint Item, int Language) _namesKey;
+    private (ItemRules? Rules, uint Item, int Language) _namesKey;
     private ItemSource[] _sources = [];
     private CraftingStation? _station;
     private uint _itemId;
@@ -61,7 +61,7 @@ internal sealed class CodexItemUses
             _ = _range.MoveTo(0);
         }
 
-        (uint, int) key = (_itemId, GameText.Current.Version);
+        (ItemRules?, uint, int) key = (world.Items.Rules, _itemId, GameText.Current.Version);
         if (key != _namesKey)
         {
             this.ListRecipes(world.Items.Rules, _itemId);
@@ -101,7 +101,7 @@ internal sealed class CodexItemUses
         }
     }
 
-    private void ListSources(IWorldReadModel world, bool known, uint itemId, (uint, int) key)
+    private void ListSources(IWorldReadModel world, bool known, uint itemId, (ItemRules?, uint, int) key)
     {
         _namesKey = key;
         _sourceNames.Clear();

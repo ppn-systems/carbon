@@ -6,14 +6,18 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;
 using FluentAssertions;
@@ -136,6 +140,27 @@ public sealed class ChangedControlTests : IDisposable
 
         _ = _social.Received(1).TryGuild(GuildAction.AcceptApplication, "Lan");
         _ = _social.DidNotReceive().TryGuild(GuildAction.AcceptApplication, "Minh");
+    }
+
+    [Fact]
+    public void ForgeWindow_LooksAtTheSocketsOnlyWhileItIsOpen()
+    {
+        SyncedItemCatalog items = new();
+        _world.Inner.Items.Returns(items);
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => items.Rules.Gems.GetSocketCount((uint)i) > 0);
+        _world.Inventory[0] = new ItemSlot(piece, 1);
+        _world.Inventory[1] = new ItemSlot(new Gem(1).ItemId, 1);
+        HudUiState state = new();
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        hud.ForgeSocketMode = true;
+
+        hud.ForgeWindow.Step(LaterSeconds, _world);
+        _world.Inner.ReceivedCalls().Should().BeEmpty("a closed forge copies no bag and looks for no gear");
+
+        state.ShowForgeModal = true;
+        hud.ForgeWindow.Step(LaterSeconds, _world);
+        _world.Inner.ReceivedCalls().Should().NotBeEmpty();
     }
 
     private static ChatLine Invite(uint id, string from) =>

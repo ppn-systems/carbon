@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
@@ -100,7 +99,7 @@ internal static class CaptureCompletenessSamples
             DropOwnerArchetypeIds = [.. owners],
             DropItemIds = [.. drops],
         };
-        CodexOf(session).OnStatus(status);
+        CaptureCodexSample.CodexOf(session).OnStatus(status);
     }
 
     // The shop of the person in view, as the scroll merchant would push it. Nothing is asked of the server.
@@ -135,9 +134,6 @@ internal static class CaptureCompletenessSamples
         ActiveTraderOf(trading) = new TraderView(
             keeper, TraderKind.ScrollMerchant, 1L, DateTimeOffset.UtcNow.AddMinutes(25), items, prices, units, units, [], [], false, true);
     }
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codex")]
-    private static extern ref CodexSession CodexOf(MultiplayerSession session);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_activeTrader")]
     private static extern ref TraderView? ActiveTraderOf(TraderSession session);

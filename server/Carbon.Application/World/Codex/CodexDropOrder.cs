@@ -25,21 +25,6 @@ internal sealed class CodexDropOrder(ItemCatalog items, uint ownPiece, bool boss
         : boss && this.IsTrophy(itemId) ? 1
         : 2;
 
-    private bool IsTrophy(ushort itemId)
-    {
-        if (!items.TryGet(itemId, out ItemCatalogEntry? entry) || entry is null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < entry.Tags.Count; i++)
-        {
-            if (string.Equals(entry.Tags[i], TrophyTag, System.StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool IsTrophy(ushort itemId) =>
+        items.TryGet(itemId, out ItemCatalogEntry? entry) && entry is not null && ConsumableRules.HasTag(entry, TrophyTag);
 }

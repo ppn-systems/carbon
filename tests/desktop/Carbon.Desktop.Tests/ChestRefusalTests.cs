@@ -91,6 +91,17 @@ public sealed class ChestRefusalTests : IDisposable
         _hud.Toasts.DisplayText(0).Should().Be(GameText.Get("chest.error.bag_full"));
     }
 
+    [Fact]
+    public void ARightLostWhileTheChestIsOpen_IsSaid()
+    {
+        _ = _storage.TryTakeAccessLost().Returns(true);
+
+        new ChestInteraction(_world, _hud).Sync();
+
+        _hud.Toasts.Count.Should().Be(1);
+        _hud.Toasts.DisplayText(0).Should().Be(GameText.Get("chest.access_lost"));
+    }
+
     private static DesktopInputFrame Press(Vector2 mouse, bool down) => new(
         MoveDirection: Vector2.Zero,
         Sprint: false,

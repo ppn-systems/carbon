@@ -91,18 +91,13 @@ internal readonly record struct CodexCompendiumLayout(CodexModalLayout Modal)
         return new RectangleF(bounds.Right + UiMetrics.Space1, bounds.Y, UiScrollBar.Width, (range.Visible * ItemRow.Pitch) - (ItemRow.Pitch - ItemRow.Height));
     }
 
-    /// <summary>Gets the row of the material shown <paramref name="visible"/> places under the first one shown.</summary>
-    public RectangleF IngredientRect(int visible)
-    {
-        RectangleF column = this.UsesColumn;
-        return new RectangleF(column.X, column.Y + (CaptionHeight * 2f) + (visible * ItemRow.Pitch), column.Width, ItemRow.Height);
-    }
-
     /// <summary>Gets the row of source <paramref name="index"/> under <paramref name="rows"/> visible materials.</summary>
     public RectangleF SourceRect(int rows, int index)
     {
         RectangleF column = this.UsesColumn;
-        float top = rows > 0 ? this.IngredientRect(rows - 1).Bottom + UiMetrics.CardInset : column.Y;
+        float top = rows > 0
+            ? this.IngredientBounds(sources: 0, scrolls: false).Y + ((rows - 1) * ItemRow.Pitch) + ItemRow.Height + UiMetrics.CardInset
+            : column.Y;
         return new RectangleF(column.X, top + CaptionHeight + (index * ItemRow.CompactPitch), column.Width, ItemRow.CompactHeight);
     }
 }
