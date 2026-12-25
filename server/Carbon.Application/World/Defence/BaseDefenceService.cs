@@ -14,7 +14,6 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
@@ -25,9 +24,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -48,8 +44,6 @@ namespace Carbon.Application.World.Defence;
 /// </summary>
 internal sealed class BaseDefenceService
 {
-    private const string WarHornCode = "war_horn";
-
     /// <summary>Gets the doors a stopping server closes; while closed, no battle starts.</summary>
     public ShutdownDoors Doors { get; init; } = new();
 
@@ -57,6 +51,7 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly OwedHorns _horns;
     private readonly RaidMarks _marks;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
@@ -67,9 +62,7 @@ internal sealed class BaseDefenceService
     private readonly FurnaceRebuild _furnaces;
     private readonly BuiltPlots? _plots;
     private readonly CharacterProgressionService _progressionService;
-    private readonly WorldPersistenceFlusher _flusher;
     private readonly EconomyService _commerce;
-    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly WorldKind _worldKind;
@@ -83,15 +76,12 @@ internal sealed class BaseDefenceService
     private readonly BagLocks _bags;
     private readonly PlayerDeeds _deeds;
 
-    private readonly List<(int X, int Y, ulong OwnerId)> _owedHorns = new(4);
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _hornSlots = new(4);
-    private ItemSlot[] _hornBefore = [];
-
     public BaseDefenceService(
         PlayerRegistry players,
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        OwedHorns horns,
         RaidMarks marks,
         ChunkWorld2D chunkWorld,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
@@ -102,9 +92,7 @@ internal sealed class BaseDefenceService
         FurnaceRebuild furnaces,
         BuiltPlots? plots,
         CharacterProgressionService progressionService,
-        WorldPersistenceFlusher flusher,
         EconomyService commerce,
-        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         WorldKind worldKind,
@@ -122,6 +110,7 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _horns = horns;
         _marks = marks;
         _chunkWorld = chunkWorld;
         _actorsByNetworkId = actorsByNetworkId;
@@ -132,9 +121,7 @@ internal sealed class BaseDefenceService
         _furnaces = furnaces;
         _plots = plots;
         _progressionService = progressionService;
-        _flusher = flusher;
         _commerce = commerce;
-        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _worldKind = worldKind;
@@ -210,12 +197,9 @@ internal sealed class BaseDefenceService
             return this.RefuseDefenceLocked(connectionId, DefencePhase.BagLocked, postX, postY);
         }
 
-        foreach ((int x, int y, ulong _) in _owedHorns)
+        if (_horns.IsOwedAt(postX, postY))
         {
-            if (x == postX && y == postY)
-            {
-                return this.RefuseDefenceLocked(connectionId, DefencePhase.HornOwed, postX, postY);
-            }
+            return this.RefuseDefenceLocked(connectionId, DefencePhase.HornOwed, postX, postY);
         }
 
         foreach (DefenceBattle running in _defence.Battles)
@@ -267,9 +251,9 @@ internal sealed class BaseDefenceService
 
     public void StepDefenceLocked()
     {
-        if (_owedHorns.Count > 0 && _clock.CurrentTick % _tickRate == 0UL)
+        if (_clock.CurrentTick % _tickRate == 0UL)
         {
-            this.ReturnOwedHornsLocked();
+            _horns.ReturnLocked();
         }
 
         for (int i = _defence.Battles.Count - 1; i >= 0; i--)
@@ -582,73 +566,10 @@ internal sealed class BaseDefenceService
             _marks.Set(x, y, in mark);
             if (mark.IsHornOwed)
             {
-                _owedHorns.Add((x, y, mark.OwnerId));
+                _horns.Add(x, y, mark.OwnerId);
             }
         }
 
         return plots;
-    }
-
-    /// <summary>Gives each owed war horn back once its blower is in the world with room in a bag that is not locked.</summary>
-    private void ReturnOwedHornsLocked()
-    {
-        if (!_tables.ItemRules.ItemCatalog.TryGetByCode(WarHornCode, out ItemCatalogEntry? horn))
-        {
-            return;
-        }
-
-        for (int i = _owedHorns.Count - 1; i >= 0; i--)
-        {
-            (int x, int y, ulong ownerId) = _owedHorns[i];
-            DefenceMark mark = _marks.Of(x, y, ownerId);
-            if (!mark.IsHornOwed)
-            {
-                _owedHorns.RemoveAt(i);
-                continue;
-            }
-
-            foreach (KeyValuePair<ulong, PlayerState> entry in _players)
-            {
-                PlayerState state = entry.Value;
-                if (state.SourceCharacter.Id != mark.CharacterId || _bags.IsBagLocked(state.Session.ConnectionId))
-                {
-                    continue;
-                }
-
-                if (_hornBefore.Length < state.Inventory.Capacity)
-                {
-                    _hornBefore = new ItemSlot[state.Inventory.Capacity];
-                }
-
-                state.Inventory.Slots.CopyTo(_hornBefore);
-
-                // Bag slots only: TryAdd would fill the helmet, armour and accessory slots too.
-                int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-                Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
-                InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
-                if (draft.Add(new ItemSlot(horn.Id, 1), horn.MaxStack) != 0)
-                {
-                    break;
-                }
-
-                draft.CommitTo(state.Inventory);
-
-                _hornSlots.Clear();
-                InventorySlotRules.CollectModifiedSlots(_hornBefore.AsSpan(0, state.Inventory.Capacity), state.Inventory.Slots, _hornSlots);
-                foreach ((ushort slot, ItemSlot item) in _hornSlots)
-                {
-                    _outbound.Pending.SlotChanges.Add(new(state.Session.ConnectionId, slot, item));
-                }
-
-                _changes.MarkDirty(state, inventoryChanged: true);
-                _changes.MarkExchanged(state);
-                _marks.Set(x, y, mark.HornReturned());
-                _owedHorns.RemoveAt(i);
-                _outbound.Pending.DefenceStatuses.Add(new(
-                    state.Session.ConnectionId,
-                    new DefenceSnapshot(DefencePhase.Cancelled, x, y, 0, 0, 0, 0f, 0)));
-                break;
-            }
-        }
     }
 }
