@@ -345,6 +345,7 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | ADR-085 | Guild vault and five guild levels paid with donated gold, migration `0034` |
 | ADR-086 | Buyout auction house with offline sales and a claim box, NPC `211`, migration `0035` |
 | ADR-140 | `engine/Carbon.Social`: guild and friend rules shared by server and client |
+| ADR-142 | An item may wear and not be repaired: `notRepairable` in `repair.json` |
 
 ---
 

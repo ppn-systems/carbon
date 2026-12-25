@@ -6,7 +6,10 @@ using Carbon.Desktop.VectorArt.Dtos.Catalogs;
 
 namespace Carbon.Desktop.VectorArt.Dtos;
 
-[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
+/// <summary>
+/// The shapes of the art documents. A key none of them has is refused, so a misspelt one never costs a shape in silence.
+/// </summary>
+[JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(CvgCatalogDto))]
 [JsonSerializable(typeof(CvgRideCatalogDto))]
 [JsonSerializable(typeof(CvgEntityRigDto))]

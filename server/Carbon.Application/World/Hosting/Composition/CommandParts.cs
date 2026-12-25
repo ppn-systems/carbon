@@ -3,7 +3,6 @@
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Props;
-using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -52,8 +51,6 @@ internal sealed class CommandParts
             built.Character.Power, built.Character.PlayerDeeds);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
-        built.Hand.Props.YieldMultiplier = state =>
-            built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog) : 1f;
         if (built.Dependencies.ClosedArrivalGround)
         {
             this.ArrivalGround = new Hosting.ArrivalGround(
@@ -69,7 +66,7 @@ internal sealed class CommandParts
             built.Ground.Traits.IsBuildingForbidden, built.Ground.ChunkWorld.Buildings);
         this.StructureCompletion = new Construction.StructureCompletion(built.Station.Chests, this.Building, built.Creature.Construction, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
         this.Harvest = new Props.PropHarvestCommandService(
-            built.Gate, built.Ground.ChunkWorld, built.Hand.Props, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Ground.Area, built.Character.Updates, built.Ground.Outbound,
+            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Character.Updates,
             built.Ground.Tables, built.Hand.Vehicles, built.Dependencies.TickRate, built.Ground.Traits.IsBuildingForbidden);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.CavePortals, built.Ground.Flusher, built.Ground.Logger, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate,

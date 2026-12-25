@@ -3,16 +3,26 @@
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Props;
 
 /// <summary>What follows for a character who harvested a prop.</summary>
-internal sealed class HarvestAftermath(CharacterPersistenceService persistence, AchievementRecorder achievements)
+internal sealed class HarvestAftermath(
+    CharacterPersistenceService persistence, AchievementRecorder achievements, PowerAwardService power, CharacterChanges changes)
 {
-    public void OnHarvestedLocked(PlayerState state)
+    // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
+    public void OnBagFilledLocked(PlayerState state)
     {
         persistence.MarkDirty(state, inventoryChanged: false);
         persistence.MarkExchanged(state.SourceCharacter.Id);
-        achievements.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
+    }
+
+    public void OnHarvestedLocked(PlayerState state) => achievements.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
+
+    public void GrantLocked(PlayerState state, uint experience)
+    {
+        power.Grant(state, experience);
+        changes.MarkDirty(state, inventoryChanged: false);
     }
 }

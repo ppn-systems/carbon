@@ -513,6 +513,7 @@ public sealed class HudUiState
         bool open = this.HasActiveModal;
         if (open)
         {
+            this.Chat.Menu.Close(); // a window has the screen, however it opened: no menu stays behind it
             this.DisplayedModalKind = this.CurrentModalKind;
             if (this.Trader is not null)
             {

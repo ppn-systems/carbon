@@ -20,7 +20,7 @@ internal sealed class PetParts
             petBag, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Entropy, built.Ground.Clock, built.Character.PlayerDeeds, built.Character.Changes, built.Ground.Traits.IsArena);
         Pets.PetDistraction petDistraction = new(built.Ground.Simulation, built.Arena.LivingMonsters, built.Environment.WorldBoss, built.Ground.Clock, built.Dependencies.TickRate);
         Pets.PetTraits petTraits = new(
-            new Pets.PetFetch(built.Creature.GroundLoot, built.Arena.LootPickup, built.Dependencies.TileSize, AuthoritativeWorld.DefaultEntityRadius),
+            new Pets.PetFetch(built.Creature.LyingLoot, built.Arena.LootPickup, built.Ground.Clock, built.Dependencies.TileSize, AuthoritativeWorld.DefaultEntityRadius),
             new Pets.PetLookout(built.Ground.Simulation, built.Arena.LivingMonsters, built.Ground.ChunkWorld, built.Dependencies.TileSize, WorldLayers.Monster),
             petDistraction, built.Ground.Clock, built.Dependencies.TickRate);
         this.PetSpawner = new Pets.PetSpawner(built.Ground.Simulation, built.Ground.Ids, built.Settlement.PetIdentities, petDistraction, AuthoritativeWorld.DefaultEntityRadius);

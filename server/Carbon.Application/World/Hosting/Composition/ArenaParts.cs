@@ -35,16 +35,14 @@ internal sealed class ArenaParts
 
         this.LootPickup = new GroundLootPickupService(
             built.Ground.Simulation,
-            built.Creature.GroundLoot,
-            built.Ground.Tables,
+            built.Creature.LyingLoot,
+            built.Creature.Walkover,
             built.Ground.Clock,
-            built.Ground.Outbound,
-            state => built.Character.Changes.MarkDirty(state, inventoryChanged: true),
             built.Hand.Reach.HasClearLine,
-            built.Character.Codex.RecordItemDiscoveredLocked,
-            state => built.Character.BagLocks.IsBagLocked(state.Session.ConnectionId),
-            this.PartyRewards,
-            state => built.Character.BagExchanges.MarkLocked(state));
+            new BagPickup(
+                built.Ground.Tables, built.Creature.LyingLoot, built.Ground.Outbound, built.Character.Changes,
+                state => built.Character.BagLocks.IsBagLocked(state.Session.ConnectionId), built.Character.Codex.RecordItemDiscoveredLocked),
+            new WalletPickup(built.Creature.LyingLoot, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, this.PartyRewards.ShareGoldLocked));
         this.LivingMonsters = new(built.Ground.Simulation);
     }
 

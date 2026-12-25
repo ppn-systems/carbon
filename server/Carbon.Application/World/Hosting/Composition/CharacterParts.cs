@@ -108,7 +108,7 @@ internal sealed class CharacterParts
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
         this.TradeAftermath = new PlayerTrade.TradeAftermath(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
-        this.HarvestAftermath = new Props.HarvestAftermath(this.Persistence, this.AchievementRecorder);
+        this.HarvestAftermath = new Props.HarvestAftermath(this.Persistence, this.AchievementRecorder, this.Power, this.Changes);
         this.BagExchanges = new Players.BagExchanges(this.Changes, this.Persistence);
     }
 

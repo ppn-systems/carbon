@@ -11,6 +11,7 @@ using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -60,7 +61,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     private readonly InventorySession _inventory;
     private readonly LocomotionSession _locomotion;
     private readonly ConstructionSession _construction;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly SessionFeedback _feedback;
     private readonly FarmPlotStore _farmPlots;
     private readonly CancellationToken _disposed;
@@ -75,7 +76,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         InventorySession inventory,
         LocomotionSession locomotion,
         ConstructionSession construction,
-        SessionTransport connection,
+        ServerConnection connection,
         SessionFeedback feedback,
         FarmPlotStore farmPlots,
         CancellationToken disposed)

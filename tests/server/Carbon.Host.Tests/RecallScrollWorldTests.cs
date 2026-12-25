@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
@@ -17,6 +16,7 @@ using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -91,7 +91,7 @@ public sealed class RecallScrollWorldTests
 
         Read(directory, sink);
 
-        GroundLootEntry dropped = world.GroundLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == Scroll).Subject;
+        GroundDrop dropped = world.LyingLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == Scroll).Subject;
         dropped.OwnerCharacterId.Should().Be(hero.SourceCharacter.Id);
         sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
     }

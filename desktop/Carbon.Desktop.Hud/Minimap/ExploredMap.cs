@@ -135,7 +135,7 @@ public sealed class ExploredMap
         this.Adopt(loading.GetAwaiter().GetResult());
     }
 
-    // Its own method so the closure is made only when a map has arrived: BindWorld runs twice a frame.
+    // Its own method so the closure is made only when a map has arrived: BindWorld runs every frame.
     private void Adopt(ExploredMapData saved)
     {
         saved.Absorb(_map);

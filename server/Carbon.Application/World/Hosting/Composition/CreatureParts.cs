@@ -41,13 +41,9 @@ internal sealed class CreatureParts
         this.Aggro = new MonsterAggro(built.Ground.Simulation, WorldLayers.Monster);
         this.LateReplication = new();
         void StackChanged(ulong lootNetId) => this.LateReplication.Value.QueueSpawnRefresh(lootNetId);
-        this.GroundLoot = new GroundLootService(
-            built.Ground.Simulation,
-            built.Ground.Tables,
-            built.Ground.Ids,
-            built.Ground.Clock,
-            StackChanged,
-            built.Ground.Players.GetNetworkIdOfCharacter);
+        this.LyingLoot = new GroundLootBook(built.Ground.Simulation, built.Ground.Clock, StackChanged);
+        this.Walkover = new(this.LyingLoot, built.Ground.Clock);
+        this.GroundLoot = new GroundLootService(built.Ground.Simulation, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, this.LyingLoot, this.Walkover);
         this.Construction = new ConstructionService(
             built.Ground.ChunkWorld,
             built.Dependencies.StructureCatalog,
@@ -61,12 +57,16 @@ internal sealed class CreatureParts
             (pos, item) => this.GroundLoot.Spawn(pos, in item),
             built.Ground.BuildRights.Table);
         this.Permissions = new BuildPermissionBook(built.Ground.BuildRights);
-        this.Doors = new DoorService(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, this.Construction, this.GroundLoot, built.Ground.Flusher, built.Ground.Occupancy.IsFriendlyEntityOnTile, built.Ground.Occupancy.IsHostileNearDoor, built.Dependencies.TileSize);
+        this.Doors = new DoorService(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, this.Construction, this.LyingLoot, built.Ground.Flusher, built.Ground.Occupancy.IsFriendlyEntityOnTile, built.Ground.Occupancy.IsHostileNearDoor, built.Dependencies.TileSize);
     }
 
     internal MonsterAggro Aggro { get; }
 
     internal ConstructionService Construction { get; }
+
+    internal GroundLootBook LyingLoot { get; }
+
+    internal GroundLootWalkover Walkover { get; }
 
     internal MonsterCatalog CreatureCatalog { get; }
 

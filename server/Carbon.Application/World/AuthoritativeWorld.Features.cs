@@ -48,6 +48,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World;
 
@@ -97,6 +98,9 @@ public sealed partial class AuthoritativeWorld :
     }
 
     internal GroundLootService GroundLoot => _parts.GroundLoot;
+
+    /// <summary>Gets what lies on the ground.</summary>
+    internal GroundLootBook LyingLoot => _parts.LyingLoot;
 
     internal DefenceGrounds Defence => _parts.Defence;
 
@@ -171,7 +175,7 @@ public sealed partial class AuthoritativeWorld :
     {
         get
         {
-            foreach (GroundLootEntry entry in _parts.GroundLoot.Entries)
+            foreach (GroundDrop entry in _parts.LyingLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }

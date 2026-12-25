@@ -263,7 +263,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
 
         long first = f.Player(1UL).Wallet.Gold;
         first.Should().BePositive("a dead player is still paid");
-        f.World.GroundLoot.Count.Should().BePositive("the material that does not fit drops at the feet");
+        f.World.LyingLoot.Count.Should().BePositive("the material that does not fit drops at the feet");
 
         f.Enter(2UL);
         f.Step(5 * 30);
@@ -271,12 +271,12 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         long second = f.Player(2UL).Wallet.Gold;
         second.Should().BePositive("back within five minutes");
         f.Player(1UL).Wallet.Gold.Should().Be(first);
-        int stacks = f.World.GroundLoot.Count;
+        int stacks = f.World.LyingLoot.Count;
 
         f.World.LeaveWorld(2UL);
         f.Enter(2UL);
         f.Step(5 * 30);
-        f.World.GroundLoot.Count.Should().Be(stacks, "relogging does not pay again");
+        f.World.LyingLoot.Count.Should().Be(stacks, "relogging does not pay again");
         f.Player(2UL).Wallet.Gold.Should().Be(second);
     }
 
@@ -329,7 +329,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Escaped);
         f.World.Simulation.Entities.IsAlive(boss).Should().BeFalse();
         f.Player(1UL).Wallet.Gold.Should().Be(0L);
-        f.World.GroundLoot.Count.Should().Be(0);
+        f.World.LyingLoot.Count.Should().Be(0);
         f.Notices.Received(1).Notify(1UL, SystemNoticeKind.WorldBossEscaped, AnyArgs());
     }
 

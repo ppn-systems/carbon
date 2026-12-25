@@ -10,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
-using Carbon.Economy.Config;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Gems;
 using Carbon.Economy.Enhancement;
@@ -25,6 +24,7 @@ using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Carbon.Progression.Actors;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Inventory;
 
@@ -419,9 +419,8 @@ internal sealed class InventoryService
         modified.Clear();
         modified.Add((slotIndex, remainder));
         // Same ground rules as kill loot (economy.json → groundLoot): reserved for the dropper, then anyone's, then gone.
-        GroundLootConfig rules = _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig();
         LootClaim claim = LootClaim.FromRules(
-            rules,
+            _tables.GroundLoot,
             state.Session.CharacterId,
             state.Session.PlayerNetworkId,
             _clock.CurrentTick,

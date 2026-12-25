@@ -17,6 +17,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="Rich">The preset shows animals, shade and pools (Medium and up).</param>
 /// <param name="ReduceFlashes">Flashes are softened and nothing blinks.</param>
 /// <param name="ReduceMotion">Nothing darts or drifts, and rain and snow fall straight.</param>
+/// <param name="FlockShare">How much of the birds' lands is under the middle of the view, 0 to 1.</param>
 internal readonly record struct SkyFrame(
     float Time,
     float Night,
@@ -29,4 +30,5 @@ internal readonly record struct SkyFrame(
     byte FlashAlpha,
     bool Rich,
     bool ReduceFlashes,
-    bool ReduceMotion);
+    bool ReduceMotion,
+    float FlockShare = 0f);

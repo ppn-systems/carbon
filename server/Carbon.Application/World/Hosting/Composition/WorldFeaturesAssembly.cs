@@ -120,6 +120,7 @@ internal static class WorldFeaturesAssembly
         FurnaceWatchers = built.Station.FurnaceWatchers,
         Generator = built.Ground.Generator,
         GroundLoot = built.Creature.GroundLoot,
+        LyingLoot = built.Creature.LyingLoot,
         Harvest = built.Command.Harvest,
         HuntFlush = built.Treasure.HuntFlush,
         RunningHunts = built.Treasure.Hunts,

@@ -16,9 +16,9 @@ using Carbon.Items.Serialization;
 namespace Carbon.Items.Repair;
 
 /// <summary>
-/// The validated repair rules compiled from <c>repair.json</c> (ADR-028): the material family of every item with
-/// durability, the step size, the tier multiplier, the station tiers and the blacksmith fee. Immutable; the server and
-/// each synced client hold one per <see cref="ItemRules"/>, so the repair window shows exactly what the server spends.
+/// The validated repair rules compiled from <c>repair.json</c> (ADR-028): the material family of every repairable item,
+/// the step size, the tier multiplier, the station tiers and the blacksmith fee. Immutable; the server and each synced
+/// client hold one per <see cref="ItemRules"/>, so the repair window shows exactly what the server spends.
 /// </summary>
 public sealed class RepairTable
 {
@@ -288,21 +288,41 @@ public sealed class RepairTable
             }
         }
 
-        foreach (ItemCatalogEntry item in items.All)
+        CheckEveryWearingItemIsPlaced(items, byItem, document.NotRepairable ?? []);
+
+        return new RepairTable(byItem.ToFrozenDictionary(), enhancement, families, tierPercent, weaponStrikeWearByTier, document.ToolCombatStrikeWear, document.StepPercent, stations, fee, warning);
+    }
+
+    // An item that wears is in a family or in notRepairable, never both and never neither.
+    private static void CheckEveryWearingItemIsPlaced(ItemCatalog items, Dictionary<uint, Entry> byItem, IReadOnlyList<string> notRepairable)
+    {
+        HashSet<uint> unrepairable = [];
+        foreach (string code in notRepairable)
         {
-            if (item.MaxDurability > 0f && !byItem.ContainsKey(item.Id))
+            if (!items.TryGetByCode(code, out ItemCatalogEntry? item) || item.MaxDurability <= 0f)
             {
-                throw new InvalidDataException($"repair.json has no family for '{item.Code}', which has durability.");
+                throw new InvalidDataException($"repair.json notRepairable item '{code}' must be a known item with durability.");
+            }
+
+            if (byItem.ContainsKey(item.Id) || !unrepairable.Add(item.Id))
+            {
+                throw new InvalidDataException($"repair.json lists item '{code}' in notRepairable and elsewhere.");
             }
         }
 
-        return new RepairTable(byItem.ToFrozenDictionary(), enhancement, families, tierPercent, weaponStrikeWearByTier, document.ToolCombatStrikeWear, document.StepPercent, stations, fee, warning);
+        foreach (ItemCatalogEntry item in items.All)
+        {
+            if (item.MaxDurability > 0f && !byItem.ContainsKey(item.Id) && !unrepairable.Contains(item.Id))
+            {
+                throw new InvalidDataException($"repair.json has neither a family nor a notRepairable entry for '{item.Code}', which has durability.");
+            }
+        }
     }
 
     /// <summary>Gets the family of <paramref name="itemId"/>.</summary>
     /// <param name="itemId">Item id.</param>
     /// <param name="family">The family when the item is repairable.</param>
-    /// <returns><see langword="true"/> for an item with durability.</returns>
+    /// <returns><see langword="true"/> for a repairable item.</returns>
     internal bool TryGetFamily(uint itemId, out RepairFamily? family)
     {
         bool found = _items.TryGetValue(itemId, out Entry entry);

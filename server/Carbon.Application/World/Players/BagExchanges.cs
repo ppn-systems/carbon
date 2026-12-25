@@ -14,6 +14,5 @@ internal sealed class BagExchanges(CharacterChanges changes, CharacterPersistenc
         this.MarkLocked(state);
     }
 
-    /// <summary>The change itself is already marked.</summary>
-    public void MarkLocked(PlayerState state) => persistence.MarkExchanged(state.SourceCharacter.Id);
+    private void MarkLocked(PlayerState state) => persistence.MarkExchanged(state.SourceCharacter.Id);
 }

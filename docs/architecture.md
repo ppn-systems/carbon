@@ -17,4 +17,4 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IWornGear` | Recomputes stats and shows changed gear | `WornGear` |
 
-Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly.
+Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly. What lies on the ground is `GroundLootBook`'s to know.

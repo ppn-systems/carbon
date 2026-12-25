@@ -197,6 +197,8 @@ internal sealed class WorldFeatures
     public required FurnaceWatchers FurnaceWatchers { get; init; }
     public required IWorldGenerator Generator { get; init; }
     public required GroundLootService GroundLoot { get; init; }
+
+    public required GroundLootBook LyingLoot { get; init; }
     public required Props.PropHarvestCommandService Harvest { get; init; }
     public required HuntFlush HuntFlush { get; init; }
     public required ILogger Logger { get; init; }

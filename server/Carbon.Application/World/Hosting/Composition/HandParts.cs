@@ -12,6 +12,7 @@ using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.Water;
 using Carbon.Maps.Weather;
+using Carbon.Combat.Statuses;
 using System.Collections.Generic;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -22,9 +23,10 @@ internal sealed class HandParts
     public HandParts(WorldBlueprint built)
     {
         this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction, built.Character.Combat, built.Dependencies.TileSize);
+        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
         this.PropRegrowth = new PropRegrowthService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.PropRegrowth, built.Dependencies.TileSize, built.Dependencies.TickRate,
-            built.Ground.Tables, built.Ground.Outbound, built.Ground.Flusher.MarkTileDirty, built.Ground.Area.AppendTileRecipients, this.Reach.IsWithinRange, built.Ground.Clock, built.Character.Changes);
+            built.Ground.Tables, built.Ground.Outbound, built.Ground.Flusher.MarkTileDirty, this.PropNotice, this.Reach.IsWithinRange, built.Ground.Clock, built.Character.Changes);
         this.Gear = new WornGear(built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Character.Changes, this.Gear);
         this.Boats = new Boats.BoatService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.Tables, this.Wear);
@@ -32,31 +34,25 @@ internal sealed class HandParts
         this.Mounts = new Mounts.MountService(
             built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Tables, built.Dependencies.WorldKind, built.Dependencies.GeneratorKind, this.Wear, built.Character.Chat);
         this.Vehicles = new PlayerVehicles(this.Boats, this.Mounts);
-        this.Props = new PropHarvestService(
-            built.Ground.Simulation,
-            built.Ground.ChunkWorld,
-            built.Dependencies.TileSize,
-            this.PropRegrowth.PropRegrowDelayTicksLocked,
+        this.SwingTarget = new(built.Ground.ChunkWorld, built.Dependencies.TileSize, this.Reach.IsInSight);
+        this.PropStrikes = new(
+            new PropDamage(
+                built.Ground.ChunkWorld, () => this.PropRegrowth.Rules.Trees, this.PropRegrowth.PropRegrowDelayTicksLocked, built.Ground.Clock, built.Dependencies.TickRate,
+                built.Ground.Flusher.DirtyChunks),
             () => this.PropRegrowth.Rules.Trees,
             built.Ground.Tables,
-            built.Dependencies.TickRate,
-            built.Ground.Entropy,
-            built.Ground.Clock,
-            built.Creature.GroundLoot,
-            new StructureBlowService(built.Creature.Construction, built.Ground.Tables, built.Ground.Outbound),
-            built.Ground.Outbound,
-            built.Ground.Flusher.DirtyChunks,
-            built.Ground.Area.AppendTileRecipients,
-            this.Reach.IsInSight,
-            this.Wear.WearActiveTool,
-            (state, xp) =>
-            {
-                built.Character.Power.Grant(state, xp);
-                built.Character.Changes.MarkDirty(state, inventoryChanged: false);
-            })
-        {
-            Harvested = state => built.Character.HarvestAftermath.OnHarvestedLocked(state),
-        };
+            this.Wear,
+            new PropHarvestReward(
+                built.Character.HarvestAftermath.OnBagFilledLocked,
+                built.Character.HarvestAftermath.OnHarvestedLocked,
+                built.Character.HarvestAftermath.GrantLocked),
+            new PropYieldOnGround(
+                built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock, built.Creature.GroundLoot, built.Dependencies.TileSize,
+                state => built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
+                    ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
+                    : 1f));
+        this.PropSwing = new PropSwing(
+            built.Ground.Simulation, this.SwingTarget, this.PropStrikes, this.PropNotice, built.Ground.Outbound, new StructureBlowService(built.Creature.Construction, built.Ground.Tables, built.Ground.Outbound));
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld, WorldLayers.Monster, built.Ground.Ids);
 
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
@@ -95,7 +91,13 @@ internal sealed class HandParts
 
     internal PropRegrowthService PropRegrowth { get; }
 
-    internal PropHarvestService Props { get; }
+    internal PropChangeNotice PropNotice { get; }
+
+    internal PropStrikeService PropStrikes { get; }
+
+    internal PropSwing PropSwing { get; }
+
+    internal PropSwingTarget SwingTarget { get; }
 
     internal Players.PlayerProtection Protection { get; }
 

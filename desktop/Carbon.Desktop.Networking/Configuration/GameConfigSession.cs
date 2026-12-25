@@ -8,6 +8,7 @@ using Carbon.Contracts.Config.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Worlds;
 using Nalix.SDK.Transport;
@@ -28,7 +29,7 @@ internal sealed class GameConfigSession : SessionFeature
     /// <param name="options">Client runtime options, for the cache directories.</param>
     /// <param name="connection">The connection the downloads run over.</param>
     /// <param name="applyToFeatures">Applies the parts of a new catalog that a feature owns, before it is published.</param>
-    public GameConfigSession(DesktopOptions options, SessionTransport connection, Action<ConfigCatalog> applyToFeatures)
+    public GameConfigSession(DesktopOptions options, ServerConnection connection, Action<ConfigCatalog> applyToFeatures)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(connection);
