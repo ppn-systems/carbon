@@ -249,6 +249,7 @@ public sealed class WeatherPictureTests
             fires.Draw(batch, world, lights, in view, in scene);
             lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Gloom);
             atmosphere.DrawOverlay(batch, -100f, -100f, 540f, 260f, Vector2.Zero);
+            SnowField.Draw(batch, in view, atmosphere.Rain, i / 60f, false, SnowField.Flakes);
             batch.End();
         }
 
