@@ -335,13 +335,10 @@ internal sealed class NearbyChests
         return false;
     }
 
-    // No durability loss, enchant, gem or forge level: nothing a craft would destroy without saying so.
+    // Plain goods without durability loss: nothing a craft would destroy without saying so.
     private static bool IsPlain(in StoredItemSlot slot, ItemRules rules) =>
         !slot.IsEmpty &&
-        slot.UpgradeLevel == 0 &&
-        slot.EnchantCount == 0 &&
-        slot.EnchantLines == 0UL &&
-        slot.Sockets == 0 &&
+        slot.IsPlain &&
         (!rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f || slot.Durability >= def.MaxDurability);
 
     // Classifying floods the room, so it is kept until something is built or removed.

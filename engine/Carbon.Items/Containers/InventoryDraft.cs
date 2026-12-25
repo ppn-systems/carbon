@@ -75,33 +75,14 @@ public ref struct InventoryDraft
         }
     }
 
-    /// <summary>
-    /// Counts the staged quantity of <paramref name="itemId"/>, ignoring forge-upgraded slots.
-    /// </summary>
+    /// <summary>Counts the staged plain units (<see cref="ItemSlot.IsPlain"/>) of <paramref name="itemId"/>.</summary>
     /// <param name="itemId">Item definition identifier.</param>
     /// <returns>Total staged quantity.</returns>
-    public readonly int Count(uint itemId)
-    {
-        if (itemId == 0)
-        {
-            return 0;
-        }
-
-        int total = 0;
-        for (int i = 0; i < _slots.Length; i++)
-        {
-            if (_slots[i].ItemId == itemId && _slots[i].Quantity > 0 && _slots[i].UpgradeLevel == 0)
-            {
-                total += _slots[i].Quantity;
-            }
-        }
-
-        return total;
-    }
+    public readonly int Count(uint itemId) => InventoryContainer.CountItem(_slots, itemId);
 
     /// <summary>
     /// Removes up to <paramref name="quantity"/> units of <paramref name="itemId"/> in slot order.
-    /// Forge-upgraded slots are never consumed.
+    /// Only plain goods (<see cref="ItemSlot.IsPlain"/>) are consumed.
     /// </summary>
     /// <param name="itemId">Item definition identifier.</param>
     /// <param name="quantity">Quantity to remove.</param>
@@ -117,7 +98,7 @@ public ref struct InventoryDraft
         for (int i = 0; i < _slots.Length && needed > 0; i++)
         {
             ItemSlot slot = _slots[i];
-            if (slot.ItemId != itemId || slot.Quantity <= 0 || slot.UpgradeLevel != 0)
+            if (slot.ItemId != itemId || slot.Quantity <= 0 || !slot.IsPlain)
             {
                 continue;
             }
