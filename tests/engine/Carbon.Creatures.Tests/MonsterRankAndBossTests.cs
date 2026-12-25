@@ -206,7 +206,8 @@ public sealed class MonsterRankAndBossTests
         world.Entities.SetHealth(attacker, new HealthComponent(50f, 100f));
         world.Entities.SetComponent(attacker, default(AttackStateComponent));
 
-        system.TryBeginAttack(world, attacker, 0, Entity.Null, new Vector2(100f, 0f), 10f, 1U, currentTick: 0UL).Should().BeTrue();
+        AttackOrder order = new(0, Entity.Null, 10f, 1U, Accuracy: 1f) { Point = new Vector2(100f, 0f) };
+        system.TryBeginAttack(world, attacker, in order, new FixedTickArgs(0, 1f / 30f, 0f)).Should().BeTrue();
         world.Tick(new FixedTickArgs(1, 1f / 30f, 1f / 30f));
         world.Tick(new FixedTickArgs(2, 1f / 30f, 2f / 30f));
 

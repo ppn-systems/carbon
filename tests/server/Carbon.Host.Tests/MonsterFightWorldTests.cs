@@ -25,6 +25,7 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
@@ -247,8 +248,7 @@ public sealed class MonsterFightWorldTests
                 profile++;
             }
 
-            this.World.Creatures.Attacks.TryBeginAttack(
-                this.World.Simulation, attacker, profile, this.Hero.Entity, aim, damage, _content.Spawning.TargetLayerMask, 1_000_000UL).Should().BeTrue();
+            this.Order(attacker, profile, aim, damage);
         }
 
         /// <summary>Runs one attack of <paramref name="species"/> from the attacker alone, and says whether it hurt.</summary>
@@ -269,8 +269,7 @@ public sealed class MonsterFightWorldTests
                 }
             }
 
-            this.World.Creatures.Attacks.TryBeginAttack(
-                this.World.Simulation, attacker, profile, this.Hero.Entity, aim, 10f, _content.Spawning.TargetLayerMask, 1_000_000UL).Should().BeTrue();
+            this.Order(attacker, profile, aim, 10f);
             for (int i = 0; i < 80; i++)
             {
                 this.World.StepFixedTick();
@@ -281,6 +280,14 @@ public sealed class MonsterFightWorldTests
             }
 
             return false;
+        }
+
+        // Aimed at a point, not at the player, so that the test says where the blow goes.
+        private void Order(Entity attacker, ushort profile, Vector2 aim, float damage)
+        {
+            AttackOrder order = new(profile, Entity.Null, damage, _content.Spawning.TargetLayerMask, Accuracy: 1f) { Point = aim };
+            this.World.Creatures.Attacks.TryBeginAttack(
+                this.World.Simulation, attacker, in order, new FixedTickArgs(1_000_000UL, 1f / 30f, 0f)).Should().BeTrue();
         }
 
         public ushort SummonProfile(string species)
