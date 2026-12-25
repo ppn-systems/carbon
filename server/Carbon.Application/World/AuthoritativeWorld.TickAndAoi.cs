@@ -422,7 +422,6 @@ public sealed partial class AuthoritativeWorld
                 state.Entity,
                 state.PendingDirection,
                 speed,
-                state.LastClientTick,
                 pendingJump,
                 hullSpeed));
             state.HasPendingInput = false;

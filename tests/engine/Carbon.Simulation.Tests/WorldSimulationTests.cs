@@ -63,12 +63,12 @@ public sealed class WorldSimulationTests
         WorldSimulation world = new();
         Entity entity = world.SpawnEntity(new Vector2(50f, 50f));
 
-        world.Entities.EntityCount.Should().Be(1);
+        world.Entities.ActiveEntitiesSpan.Length.Should().Be(1);
         world.SpatialGrid.EntityCount.Should().Be(1);
 
         world.DespawnEntity(entity);
 
-        world.Entities.EntityCount.Should().Be(0);
+        world.Entities.ActiveEntitiesSpan.Length.Should().Be(0);
         world.SpatialGrid.EntityCount.Should().Be(0);
         world.Entities.IsAlive(entity).Should().BeFalse();
     }
@@ -254,29 +254,22 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void NetworkIdentityAndDirtyFlags_TracksSpawnMoveDespawnAndAoiDiff()
+    public void NetworkIdentityAndDirtyFlags_TracksSpawnMoveAndDespawn()
     {
         WorldSimulation world = new(tickRate: 20, cellSize: 32f);
         Entity e1 = world.SpawnNetworkEntity(9001UL, new Vector2(16f, 16f), radius: 5f);
         world.Entities.SetVelocity(e1, new Velocity2D(0f, 0f));
-        Entity e2 = world.SpawnNetworkEntity(9002UL, new Vector2(80f, 16f), radius: 5f);
+        _ = world.SpawnNetworkEntity(9002UL, new Vector2(80f, 16f), radius: 5f);
 
         world.TryGetEntityByNetworkId(9001UL, out Entity resolved).Should().BeTrue();
         resolved.Should().Be(e1);
         world.GetDirtyFlags(e1).HasFlag(EntityDirtyMask.Spawned).Should().BeTrue();
-        world.ClearDirtyFlags(e1);
+        world.ClearAllDirtyFlags();
         world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.None);
 
         world.EnqueueCommand(SimulationCommand.MoveInput(e1, new Vector2(1f, 0f), baseSpeed: 200f));
         _ = world.Update(0.05);
         world.GetDirtyFlags(e1).HasFlag(EntityDirtyMask.Velocity | EntityDirtyMask.Transform).Should().BeTrue();
-
-        // AoI diff when observer moves from cell (0,0) to (1,0) with radius 1: cell (2,0) enters (contains e2)
-        Span<int> entered = stackalloc int[16];
-        Span<int> exited = stackalloc int[16];
-        world.SpatialGrid.QueryAoiDiff(new CellCoord(0, 0), new CellCoord(1, 0), cellRadius: 1, entered, out int enteredCount, exited, out int exitedCount);
-        entered[..enteredCount].ToArray().Should().Contain(e2.Id);
-        exitedCount.Should().Be(0);
 
         world.DespawnEntity(e1);
         world.TryGetEntityByNetworkId(9001UL, out _).Should().BeFalse();
@@ -293,10 +286,9 @@ public sealed class WorldSimulationTests
         Entity e2 = world.SpawnNetworkEntity(9102UL, new Vector2(48f, 16f), radius: 5f);
         Entity e3 = world.SpawnNetworkEntity(9103UL, new Vector2(80f, 16f), radius: 5f);
 
-        world.ClearDirtyFlags(e3);
         _ = world.GetDirtyFlags(e1).Should().Be(EntityDirtyMask.Spawned);
         _ = world.GetDirtyFlags(e2).Should().Be(EntityDirtyMask.Spawned);
-        _ = world.GetDirtyFlags(e3).Should().Be(EntityDirtyMask.None);
+        _ = world.GetDirtyFlags(e3).Should().Be(EntityDirtyMask.Spawned);
 
         world.ClearAllDirtyFlags();
 
@@ -387,7 +379,7 @@ public sealed class WorldSimulationTests
     {
         SpatialHashGrid2D grid = new(cellSize: 32f);
         Aabb2D giantBounds = new(new Vector2(10f, 10f), new Vector2(80f, 80f)); // Spans (0,0)..(2,2) = 9 cells
-        grid.Insert(1, in giantBounds);
+        _ = grid.Update(1, in giantBounds);
 
         Span<int> buffer = stackalloc int[16];
         grid.QueryRegion(new CellCoord(0, 0), new CellCoord(2, 2), buffer, out int count);
@@ -396,13 +388,6 @@ public sealed class WorldSimulationTests
 
         // Moving slightly while still occupying all 9 cells returns false (no cell set change)
         grid.Update(1, new Aabb2D(new Vector2(12f, 12f), new Vector2(78f, 78f))).Should().BeFalse();
-
-        // QueryAoiDiff should not mark an already-visible multi-cell entity as newly entered
-        Span<int> entered = stackalloc int[16];
-        Span<int> exited = stackalloc int[16];
-        grid.QueryAoiDiff(new CellCoord(0, 0), new CellCoord(1, 0), cellRadius: 1, entered, out int enteredCount, exited, out int exitedCount);
-        enteredCount.Should().Be(0);
-        exitedCount.Should().Be(0);
     }
 
     [Fact]

@@ -30,7 +30,7 @@ public sealed class JumpSystemTests
 
         TerrainMask.IsJumping(world.Entities.GetCollider(player).Mask).Should().BeFalse();
 
-        world.EnqueueCommand(SimulationCommand.MoveInput(player, Vector2.UnitX, MovementSystem.BaseWalkSpeed, clientTick: 1, jump: true));
+        world.EnqueueCommand(SimulationCommand.MoveInput(player, Vector2.UnitX, MovementSystem.BaseWalkSpeed, jump: true));
         _ = world.Update(1.0 / 30.0);
 
         TerrainMask.IsJumping(world.Entities.GetCollider(player).Mask).Should().BeTrue();

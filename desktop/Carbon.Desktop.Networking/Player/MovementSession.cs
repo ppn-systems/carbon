@@ -221,7 +221,7 @@ internal sealed class MovementSession
 
             if (isMoving || jumpThisTick)
             {
-                _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_avatar.Entity, moveDir, commandSpeed, _clientTick, jumpThisTick, hullSpeed));
+                _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_avatar.Entity, moveDir, commandSpeed, jumpThisTick, hullSpeed));
             }
 
             int ticks = _world.Simulation.Update(dt);

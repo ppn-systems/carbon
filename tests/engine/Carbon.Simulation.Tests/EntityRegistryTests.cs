@@ -25,7 +25,7 @@ public sealed class EntityRegistryTests
 
         manager.IsAlive(e1).Should().BeTrue();
         manager.IsAlive(e2).Should().BeTrue();
-        manager.EntityCount.Should().Be(2);
+        manager.ActiveEntitiesSpan.Length.Should().Be(2);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class EntityRegistryTests
         bool destroyed = manager.DestroyEntity(e1);
         destroyed.Should().BeTrue();
         manager.IsAlive(e1).Should().BeFalse();
-        manager.EntityCount.Should().Be(0);
+        manager.ActiveEntitiesSpan.Length.Should().Be(0);
 
         Entity e2 = manager.CreateEntity();
         e2.Id.Should().Be(slotId);
@@ -78,24 +78,20 @@ public sealed class EntityRegistryTests
         Entity e2 = manager.CreateEntity();
         Entity e3 = manager.CreateEntity();
 
-        manager.EntityCount.Should().Be(3);
-        manager.ActiveEntities.Should().Equal(e1, e2, e3);
+        manager.ActiveEntitiesSpan.Length.Should().Be(3);
+        manager.ActiveEntitiesSpan.ToArray().Should().Equal(e1, e2, e3);
 
         // Destroy middle entity: e3 will be swapped to index 1
         bool destroyed = manager.DestroyEntity(e2);
         destroyed.Should().BeTrue();
 
-        manager.EntityCount.Should().Be(2);
-        manager.ActiveEntities.Count.Should().Be(2);
+        manager.ActiveEntitiesSpan.Length.Should().Be(2);
+        manager.ActiveEntitiesSpan.ToArray().Should().Equal(e1, e3);
         manager.IsAlive(e2).Should().BeFalse();
         manager.IsAlive(e1).Should().BeTrue();
         manager.IsAlive(e3).Should().BeTrue();
 
-        // GetEntity and IsSlotAlive tests
-        manager.IsSlotAlive(e1.Id).Should().BeTrue();
-        manager.IsSlotAlive(e2.Id).Should().BeFalse();
-        manager.IsSlotAlive(e3.Id).Should().BeTrue();
-
+        // A slot gives back its entity only while it is alive.
         manager.GetEntity(e1.Id).Should().Be(e1);
         manager.GetEntity(e2.Id).Should().Be(Entity.Null);
         manager.GetEntity(e3.Id).Should().Be(e3);
@@ -122,17 +118,17 @@ public sealed class EntityRegistryTests
         read1.Current.Should().Be(75f);
 
         ComponentPool<CustomMana> pool = manager.GetPool<CustomMana>();
-        pool.Count.Should().Be(2);
+        pool.EntitySlots.Length.Should().Be(2);
         pool.AsSpan().Length.Should().Be(2);
 
         // Removing a component leaves entity alive
         manager.RemoveComponent<CustomMana>(e1).Should().BeTrue();
         manager.HasComponent<CustomMana>(e1).Should().BeFalse();
-        pool.Count.Should().Be(1);
+        pool.EntitySlots.Length.Should().Be(1);
 
         // Destroying an entity cleans up all custom component pools automatically
         manager.DestroyEntity(e3).Should().BeTrue();
-        pool.Count.Should().Be(0);
+        pool.EntitySlots.Length.Should().Be(0);
     }
 
     private readonly record struct CustomMana(float Current, float Max);

@@ -16,8 +16,7 @@ public class SpatialHashGridBenchmarks
     private const float CellSize = 32f;
     private const int AoiCellRadius = 3;
 
-    private readonly int[] _entered = new int[EntityCount];
-    private readonly int[] _exited = new int[EntityCount];
+    private readonly int[] _found = new int[EntityCount];
     private SpatialHashGrid2D _grid = null!;
     private CellCoord _center;
 
@@ -30,7 +29,7 @@ public class SpatialHashGridBenchmarks
         for (int id = 0; id < EntityCount; id++)
         {
             Vector2 position = new(random.NextSingle() * 100f * CellSize, random.NextSingle() * 100f * CellSize);
-            _grid.Insert(id, new Aabb2D(position, position));
+            _ = _grid.Update(id, new Aabb2D(position, position));
         }
 
         _center = new CellCoord(50, 50);
@@ -40,17 +39,8 @@ public class SpatialHashGridBenchmarks
     [Benchmark]
     public int QueryCellRadius()
     {
-        _grid.QueryCellRadius(in _center, AoiCellRadius, _entered, out int count);
+        _grid.QueryCellRadius(in _center, AoiCellRadius, _found, out int count);
         return count;
-    }
-
-    /// <summary>Computes entered/exited entities when the observer moves one cell.</summary>
-    [Benchmark]
-    public int QueryAoiDiff()
-    {
-        CellCoord next = new(_center.X + 1, _center.Y);
-        _grid.QueryAoiDiff(in _center, in next, AoiCellRadius, _entered, out int entered, _exited, out int exited);
-        return entered + exited;
     }
 
     /// <summary>Moves one entity to another cell and back.</summary>

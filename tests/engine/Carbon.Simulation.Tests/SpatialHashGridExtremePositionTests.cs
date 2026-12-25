@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Physics.Shapes;
 using Carbon.Simulation.Spatial;
 using FluentAssertions;
 using Xunit;
@@ -29,11 +30,11 @@ public sealed class SpatialHashGridExtremePositionTests
             SpatialHashGrid2D grid = new(32f);
             Span<int> found = stackalloc int[4];
             Vector2 far = new(coordinate, coordinate);
-            grid.Insert(1, Vector2.Zero);
-            _ = grid.Update(1, far);
-            grid.Insert(2, far);
+            _ = grid.Update(1, new Aabb2D(Vector2.Zero, Vector2.Zero));
+            _ = grid.Update(1, new Aabb2D(far, far));
+            _ = grid.Update(2, new Aabb2D(far, far));
             grid.QueryRadius(far, 64f, found, out int count);
-            _ = grid.Update(1, Vector2.Zero);
+            _ = grid.Update(1, new Aabb2D(Vector2.Zero, Vector2.Zero));
             _ = grid.Remove(2);
             _ = grid.Remove(1);
             return (count, grid.EntityCount);

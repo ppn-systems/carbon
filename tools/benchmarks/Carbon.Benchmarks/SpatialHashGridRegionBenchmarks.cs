@@ -39,7 +39,7 @@ public class SpatialHashGridRegionBenchmarks
             for (int i = 0; i < EntitiesPerGroup; i++)
             {
                 Vector2 offset = new((random.NextSingle() - 0.5f) * 1200f, (random.NextSingle() - 0.5f) * 1200f);
-                _grid.Insert(id++, new Aabb2D(center + offset, center + offset));
+                _ = _grid.Update(id++, new Aabb2D(center + offset, center + offset));
             }
         }
     }
