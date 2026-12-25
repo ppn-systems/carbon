@@ -1,10 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Networking.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -40,6 +45,7 @@ internal static class CaptureWindowSamples
                 return true;
             case "bounty":
                 state.CloseAllModals();
+                Board(world, state);
                 state.ShowBountyBoardModal = true;
                 return true;
             case "tower":
@@ -60,6 +66,32 @@ internal static class CaptureWindowSamples
             default:
                 return false;
         }
+    }
+
+    // Eight contracts with the third ready to hand in, read at the player's own tile so that the board stays open.
+    private static void Board(IWorldReadModel world, HudUiState state)
+    {
+        if (world is not IWorldSession { Bounties: BountySession bounties } session)
+        {
+            return;
+        }
+
+        float tile = session.ChunkWorld.TileSize;
+        state.BountyBoardTile = ((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
+        using BountyStatusSync status = new()
+        {
+            DayNumber = 12,
+            SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],
+            ObjectiveKinds = [1, 1, 1, 1, 1, 1, 1, 1],
+            SlotStates = [0, 0, (byte)BountySlotState.Completed, 0, 0, 0, 0, 0],
+            TargetIds = [0, 0, world.MonsterIds.FirstOrDefault(), 0, 0, 0, 0, 0],
+            RequiredCounts = [0, 0, 8, 0, 0, 0, 0, 0],
+            CurrentCounts = [0, 0, 8, 0, 0, 0, 0, 0],
+            RewardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000],
+            DailyTurnsUsed = 3,
+            MaxDailyTurns = 10,
+        };
+        bounties.OnStatus(status);
     }
 
     // A level 2 guild's vault with a few stacks and a few lines of its log.
