@@ -42,7 +42,7 @@ internal sealed class InventoryCommandService
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly IPowerRewards _power;
     private readonly IPlayerDeeds _deeds;
     private readonly ICasts _fishing;
@@ -65,7 +65,7 @@ internal sealed class InventoryCommandService
         ICharacterChanges changes,
         IWorldClock clock,
         ChunkWorld2D chunkWorld,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         IPowerRewards power,
         IPlayerDeeds deeds,
         ICasts fishing,

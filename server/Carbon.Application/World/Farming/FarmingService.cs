@@ -64,7 +64,7 @@ internal sealed class FarmingService
     private readonly FarmPlotBook _book;
     private readonly WorldCommandQueue _commands;
     private readonly Func<ItemRules> _itemRules;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -110,7 +110,7 @@ internal sealed class FarmingService
         FarmPlotBook book,
         WorldCommandQueue commands,
         Func<ItemRules> itemRules,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,

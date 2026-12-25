@@ -141,7 +141,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly WorldBountyCoordinator _worldBounties;
 
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexCatalogMetadata _codexMetadata = new();
+    private readonly CodexSender _codexSender;
+    private readonly CodexDiscoveries _codex;
+    private readonly CodexLoader _codexLoader;
+    private readonly CodexSaver _codexSaver;
 
     private readonly PlayerTradeService _playerTrade;
 
@@ -365,20 +369,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             this.TickRate);
-        _codex = new WorldCodexCoordinator(
-            _gate,
-            _players,
-            dependencies.CodexStore,
-            _outboundSink,
-            _outbound,
-            _creatureCatalog,
-            dependencies.Economy,
-            _logger,
-            _time,
-            dependencies.SharedCodexCache)
-        {
-            Discovered = (state, deed, subject) => this.OnAchievementDeedLocked(state, deed, subject),
-        };
+        _codexMetadata.Rebuild(_creatureCatalog, dependencies.Economy);
+        CodexTransferCache codexCache = dependencies.SharedCodexCache ?? new CodexTransferCache();
+        _codexSender = new CodexSender(_gate, _outboundSink, _outbound, _codexMetadata);
+        _codex = new CodexDiscoveries(_codexSender, _codexMetadata, (state, deed, subject) => this.OnAchievementDeedLocked(state, deed, subject));
+        _codexLoader = new CodexLoader(_gate, _players, dependencies.CodexStore, codexCache, _codex, _codexSender, _logger);
+        _codexSaver = new CodexSaver(_gate, _players, dependencies.CodexStore, codexCache, _codexLoader, _logger, _time);
         _lootPickup = new GroundLootPickupService(
             _simulation,
             _groundLoot,
@@ -690,7 +686,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, this, this, this, this, this);
 
         _creative = new Creative.CreativeModeService(
-            _gate, _players, _simulation, () => _itemRules, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codex, _progressionService,
+            _gate, _players, _simulation, () => _itemRules, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
             DefaultEntityRadius, WorldLayers.Player, this, this, _achievementRecorder, this, this, this);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
@@ -765,7 +761,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, this, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 
         _saves = new Persistence.WorldSaveService(
-            _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codex, _tower, _rift, _farming, this, _time,
+            _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _tower, _rift, _farming, this, _time,
             () => this.War?.Saves,
             _logger);
 
@@ -897,7 +893,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _propHarvest = propHarvest;
             }
 
-            _codex.RebuildMetadata(_creatureCatalog, _economy);
+            _codexMetadata.Rebuild(_creatureCatalog, _economy);
         }
     }
 
@@ -943,7 +939,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _worldBounties;
 
-    internal Task WaitForCodexHydrationAsync() => _codex.WaitForPendingHydrationsAsync();
+    internal Task WaitForCodexHydrationAsync() => _codexLoader.WaitForPendingHydrationsAsync();
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     internal StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
@@ -1317,7 +1313,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in environment);
-        _codex.ResendStatus(player);
+        _codexSender.Resend(player);
         return outcome;
     }
 
@@ -1505,6 +1501,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _worldBounties.OnPlayerEntered(
                 character.Id,
                 Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
+            _codexSaver.OnPlayerEnteredLocked(playerState.SourceCharacter.Id);
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
             this.EnterQuestLocked(playerState);
             _shrines.SendSnapshotLocked(playerState);
@@ -1522,7 +1519,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _outboundSink.SendWorldEnvironment(connectionId, in initialEnvironment);
-        _codex.StartHydration(enteredPlayer);
+        _codexLoader.StartHydration(enteredPlayer);
         this.StartTreasureLoad(connectionId, enteredPlayer);
         if (outcome.Status == OpStatus.Ok && this.LifecycleObserver is { } observer)
         {
@@ -1984,7 +1981,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.War?.RemoveLocked(state);
         this.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
-        _codex.OnPlayerRemovedLocked(state);
+        _codexSaver.OnPlayerRemovedLocked(state);
         this.RemovePetLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
@@ -2101,7 +2098,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
         await _farming.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
-        await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
+        await _codexSaver.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }
 
     /// <summary>Checks whether <paramref name="tileX"/>, <paramref name="tileY"/> is a valid cave portal in this world.</summary>

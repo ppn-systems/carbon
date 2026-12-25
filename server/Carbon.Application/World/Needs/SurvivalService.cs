@@ -48,7 +48,7 @@ internal sealed class SurvivalService
     private readonly Func<ItemRules> _itemRules;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly PlayerActionService _actions;
     private readonly RoomComfort _comfort;
     private readonly float _tileSize;
@@ -72,7 +72,7 @@ internal sealed class SurvivalService
         Func<ItemRules> itemRules,
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         PlayerActionService actions,
         RoomComfort comfort,
         float tileSize,
