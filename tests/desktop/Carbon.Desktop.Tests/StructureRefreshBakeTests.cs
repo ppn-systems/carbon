@@ -130,10 +130,15 @@ public sealed class StructureRefreshBakeTests
                 // A refused blow answers with what already stands: no chunk is asked for again.
                 world.Chunks.Buildings.ForcePlaceStructure(silentX - 1, toldY + 2, StructureKind.WoodWall);
                 client.ReplicatedWorld.Post(WorldInboxEvent.ForStructureChanged(toldX, toldY, (byte)StructureKind.WoodWall, 0));
-                for (int frame = 0; frame < 60; frame++)
-                {
-                    await FrameAsync().ConfigureAwait(true);
-                }
+                int later = 0;
+                await Eventually.UntilAsync(
+                    () => later >= 60,
+                    "sixty frames pass, time enough for an answer that was asked for",
+                    () =>
+                    {
+                        Frame();
+                        later++;
+                    }).ConfigureAwait(true);
 
                 client.ChunkWorld!.Buildings.TryGetStructure(silentX - 1, toldY + 2, out _).Should().BeFalse();
 
