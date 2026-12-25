@@ -135,22 +135,22 @@ SendInventorySlotChanged 81 3 412 6 0 0 0 0 0 0
 SendInventorySlotChanged 81 1 406 1 19 0 0 0 0 0
 SendInventorySlotChanged 81 1 406 1 18 0 0 0 0 0
 SendInventorySlotChanged 81 1 406 1 20 0 0 0 0 0
-SendStructureChanged [81,82,] -26 26 49 0 False
-SendStructureChanged [81,82,] -25 26 49 0 False
-SendStructureChanged [81,82,] -24 26 49 0 False
-SendStructureChanged [81,82,] -23 26 49 0 False
-SendStructureChanged [81,82,] -22 26 49 0 False
-SendStructureChanged [81,82,] -24 28 49 0 False
-SendStructureChanged [81,82,] -25 27 1 0 False
-SendStructureChanged [81,82,] -24 27 1 0 False
-SendStructureChanged [81,82,] -23 27 1 0 False
-SendStructureChanged [81,82,] -25 28 1 0 False
-SendStructureChanged [81,82,] -23 28 1 0 False
-SendStructureChanged [81,82,] -25 29 1 0 False
-SendStructureChanged [81,82,] -24 29 1 0 False
-SendStructureChanged [81,82,] -23 29 1 0 False
-SendStructureChanged [81,82,] -24 27 0 0 True
-SendStructureChanged [81,82,] -24 29 0 0 True
+SendStructureChanged [81,82,] -26 26 49 0 False False
+SendStructureChanged [81,82,] -25 26 49 0 False False
+SendStructureChanged [81,82,] -24 26 49 0 False False
+SendStructureChanged [81,82,] -23 26 49 0 False False
+SendStructureChanged [81,82,] -22 26 49 0 False False
+SendStructureChanged [81,82,] -24 28 49 0 False False
+SendStructureChanged [81,82,] -25 27 1 0 False False
+SendStructureChanged [81,82,] -24 27 1 0 False False
+SendStructureChanged [81,82,] -23 27 1 0 False False
+SendStructureChanged [81,82,] -25 28 1 0 False False
+SendStructureChanged [81,82,] -23 28 1 0 False False
+SendStructureChanged [81,82,] -25 29 1 0 False False
+SendStructureChanged [81,82,] -24 29 1 0 False False
+SendStructureChanged [81,82,] -23 29 1 0 False False
+SendStructureChanged [81,82,] -24 27 0 0 True False
+SendStructureChanged [81,82,] -24 29 0 0 True False
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
@@ -211,8 +211,8 @@ sync -24,28 crop=5 flags=4 grown=300 watered=0
 bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
 bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
 == two hours later the sprinkler breaks
-SendStructureChanged [81,82,] -24 27 59 0 False
-SendStructureChanged [81,82,] -24 27 0 0 True
+SendStructureChanged [81,82,] -24 27 59 0 False False
+SendStructureChanged [81,82,] -24 27 0 0 True False
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=4;GrownSeconds=500;WateredSeconds=1300;}
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=4;GrownSeconds=500;WateredSeconds=0;}
 SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=4;GrownSeconds=500;WateredSeconds=0;}
@@ -348,15 +348,15 @@ bag owner 0:408x64:0 1:406x1:19 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0
 == a sprinkled plot
 SendQuestStatus 961 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
 SendQuestStatus 962 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
-SendStructureChanged [961,] -22 24 48 0 False
+SendStructureChanged [961,] -22 24 48 0 False False
 SendConstructionChanged [961,] -22 24 48 0 4 17 1 False
 plant -> Ok
 sync crop=1 flags=4 grown=0
 row -24,26 owner crop=1 planted=1767323045 grown=0 settled=1767323045 watered=0
 == plot and sprinkler in ruins
 SendInventorySlotChanged 961 1 0 0 0 0 0 0 0 0
-SendStructureChanged [961,962,] -24 26 49 0 False
-SendStructureChanged [961,962,] -25 26 59 0 False
+SendStructureChanged [961,962,] -24 26 49 0 False False
+SendStructureChanged [961,962,] -25 26 59 0 False False
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=0;WateredSeconds=0;}
@@ -370,14 +370,14 @@ harvest -> NotFound
 sync crop=1 flags=2 grown=100
 row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323145 watered=0
 == both built again
-SendStructureChanged [961,962,] -24 26 0 0 True
-SendStructureChanged [961,962,] -25 26 0 0 True
+SendStructureChanged [961,962,] -24 26 0 0 True False
+SendStructureChanged [961,962,] -25 26 0 0 True False
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=6;GrownSeconds=100;WateredSeconds=0;}
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=2;GrownSeconds=100;WateredSeconds=0;}
 SendConstructionChanged [961,962,] -24 26 0 0 4 17 0 True
 SendConstructionChanged [961,962,] -25 26 0 0 4 17 0 True
-SendStructureChanged [961,962,] -24 26 49 0 False
-SendStructureChanged [961,962,] -25 26 59 0 False
+SendStructureChanged [961,962,] -24 26 49 0 False False
+SendStructureChanged [961,962,] -25 26 59 0 False False
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;GrownSeconds=100;WateredSeconds=0;}
 SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=100;WateredSeconds=0;}
 sync crop=1 flags=4 grown=100
