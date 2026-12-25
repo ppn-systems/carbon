@@ -11,6 +11,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
@@ -38,7 +39,7 @@ public sealed class WorldDirectoryTransferTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -129,7 +130,7 @@ public sealed class WorldDirectoryTransferTests
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
             });
 
@@ -159,7 +160,7 @@ public sealed class WorldDirectoryTransferTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -309,7 +310,7 @@ public sealed class WorldDirectoryTransferTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(

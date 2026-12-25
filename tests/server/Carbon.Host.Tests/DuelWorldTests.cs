@@ -18,6 +18,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
@@ -582,7 +583,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 WorldKind = kind,
                 GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
                 TickRate = TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),

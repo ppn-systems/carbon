@@ -207,28 +207,3 @@ internal sealed class BuildSearch(BalanceContent content, BalanceProfile profile
         return best;
     }
 }
-
-/// <summary>A character's strength against same-level content.</summary>
-/// <param name="MaxHealth">Max health.</param>
-/// <param name="NormalTimeToKill">Mean seconds to kill a same-level normal monster.</param>
-/// <param name="NormalTimeToDie">Mean seconds a same-level normal monster needs to kill the character.</param>
-/// <param name="Boss">Fastest-killed land boss.</param>
-/// <param name="BossTimeToKill">Seconds to kill it.</param>
-/// <param name="BossTimeToDie">Seconds it needs to kill the character.</param>
-/// <param name="Index">√(kills per second × seconds survived): offense and defense in one number.</param>
-internal sealed record Power(double MaxHealth, double NormalTimeToKill, double NormalTimeToDie, string Boss, double BossTimeToKill, double BossTimeToDie, double Index);
-
-/// <summary>One legal build.</summary>
-/// <param name="Tier">Gear tier.</param>
-/// <param name="Level">Character level.</param>
-/// <param name="Forge">Forge level of every piece.</param>
-/// <param name="Enchanted">Whether every piece carries its best legal enchant set.</param>
-/// <param name="Power">Strength.</param>
-internal sealed record BuildRow(int Tier, int Level, byte Forge, bool Enchanted, Power Power)
-{
-    /// <summary>Gets the power index.</summary>
-    public double PowerIndex => this.Power.Index;
-
-    /// <summary>Gets a short label.</summary>
-    public string Name => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"tier {this.Tier} +{this.Forge}{(this.Enchanted ? " enchanted" : string.Empty)} @ L{this.Level}");
-}

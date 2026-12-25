@@ -13,7 +13,7 @@ namespace WireAudit;
 /// <summary>Records on the declarations which sides write, read, build, send and handle them.</summary>
 internal sealed class UseCollector(ContractDeclarations declarations, CallGraph graph)
 {
-    private static readonly string[] s_receiveMethods = ["On", "RequestAsync", "StreamAsync"];
+    private static readonly string[] s_receiveMethods = ["On", "RequestAsync", "StreamAsync", "StreamAnsweredAsync"];
     private static readonly string[] s_resetMembers = ["ResetForPool", "Reset", "Clear", "Dispose"];
 
     public void Collect(SemanticModel model, SyntaxTree tree)

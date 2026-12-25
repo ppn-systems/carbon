@@ -174,6 +174,37 @@ public sealed class CombatServiceTests
     }
 
     [Fact]
+    public void ApplyMonsterHits_LeavingOneHealth_CapsTheBlowAtAllButThatPoint()
+    {
+        Harness h = new();
+        Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 20.3f);
+
+        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, false, 0f, leavesOneHealth: true);
+
+        h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
+        h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.IsKilled.Should().BeFalse();
+        h.Kills.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyMonsterHits_LeavingOneHealthOnAMonsterThatHasOnlyThat_IsNoHitAtAll()
+    {
+        Harness h = new() { Tick = 4321UL };
+        Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 1f);
+        Entity ally = h.SpawnMonster(501UL, new Vector2(60f, 0f), health: 50f);
+
+        bool damaged = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 0f, leavesOneHealth: true);
+
+        damaged.Should().BeFalse();
+        h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
+        h.Outbound.Pending.CombatHits.Should().BeEmpty("a hit of no damage is shown as a miss");
+        h.Damages.Should().BeEmpty();
+        h.Player.LastCombatDamageTick.Should().Be(0UL);
+        h.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(mob, out _).Should().BeFalse();
+        h.Simulation.Entities.GetComponent<AiBrainComponent>(ally).State.Should().Be(AiState.Idle);
+    }
+
+    [Fact]
     public void ApplyMonsterHits_WallInTheWay_DoesNotHit()
     {
         Harness h = new();
