@@ -35,7 +35,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Items.Containers;
@@ -158,23 +157,25 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
             _ = GameText.Current.SetLanguage(language);
             using BitmapFont font = Bake(language);
             QuestCatalog quests = QuestCatalog.Embedded;
-            int longest = Enumerable.Range(0, quests.Count)
-                .MaxBy(i => font.MeasureString(Title(quests[i]), TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
             QuestTrackerWidget tracker = new();
-            QuestViewOf world = new(new QuestView(true, longest, true, 0L, true));
-            tracker.Prepare(world, font);
+            for (int i = 0; i < quests.Count; i++)
+            {
+                // Met, so that a quest that is handed in also shows the word for it, which must not take the title's room.
+                QuestDefinition quest = quests[i];
+                QuestViewOf world = new(new QuestView(true, i, true, 1_000_000L, true));
+                tracker.Prepare(world, font);
 
-            _sprites.Begin();
-            tracker.DrawText(_sprites, font, world, Width, 100f);
-            List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(_sprites);
-            _sprites.End();
+                _sprites.Begin();
+                tracker.DrawText(_sprites, font, world, Width, 100f);
+                List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(_sprites);
+                _sprites.End();
 
-            string title = Title(quests[longest]);
-            drawn.Count(static q => q.Color == HudCardColors.Brass.PackedValue)
-                .Should().Be(title.Count(static c => c != ' '), "every letter of \"{0}\" is drawn and none is replaced by dots", title);
+                string title = GameText.Get("quest." + quest.Id + ".title");
+                string word = quest.Kind == QuestGoalKind.Talk ? string.Empty : GameText.Get("quest.turn_in");
+                drawn.Count(static q => q.Color == HudCardColors.Brass.PackedValue)
+                    .Should().Be((title + word).Count(static c => c != ' '), "every letter of \"{0}\" is drawn and none is replaced by dots", title);
+            }
         }
-
-        static string Title(QuestDefinition quest) => GameText.Get("quest." + quest.Id + ".title");
     }
 
     [Fact]
@@ -269,10 +270,15 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         slots[0] = new ItemSlot(chest.Id, 1, Durability: chest.MaxDurability);
         slots[PlayerInventoryLayout.ChestSlot] = slots[0];
         ItemCard card = new();
+        ItemSlot[] bare = [.. slots];
+        bare[PlayerInventoryLayout.ChestSlot] = default;
+        ItemCard alone = new();
+        alone.Fill(items, null, in bare[0], 0, bare, -1);
+        string[] lines = [.. alone.Content.Rows.ToArray().Select(static r => r.Text)];
 
         card.Fill(items, null, in slots[PlayerInventoryLayout.ChestSlot], PlayerInventoryLayout.ChestSlot, slots, -1);
         card.Content.Compares.Should().BeFalse();
-        card.Content.Rows.Should().NotContain(r => r.Sign != 0);
+        card.Content.Rows.ToArray().Select(static r => r.Text).Should().Equal(lines, "the worn piece is not set against itself");
 
         card.Fill(items, null, in slots[0], 0, slots, -1);
         card.Content.Compares.Should().BeFalse("a piece the same as the worn one has no column of differences");
