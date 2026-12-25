@@ -7,13 +7,11 @@ using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
-internal static partial class SmartStructureBaker
+/// <summary>Draws the shadow at the edge of a floor and hands the tile to the baker of its kind.</summary>
+internal static class FloorBaker
 {
-    /// <summary>
-    /// Bakes smart seamless floor tiles covering the full <c>32x32</c> tile area with zero grass gaps,
-    /// deterministic plank/flagstone variation, exposed-edge trim, and directional bridge railings.
-    /// </summary>
-    public static void BakeFloor(
+    /// <summary>Bakes the floor of one tile, over its full area, and the shadow where the floor ends.</summary>
+    public static void Bake(
         ChunkMeshBuilder builder,
         int wtx,
         int wty,

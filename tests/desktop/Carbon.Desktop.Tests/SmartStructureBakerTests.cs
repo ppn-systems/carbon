@@ -141,7 +141,7 @@ public sealed class SmartStructureBakerTests
 
         foreach (StructureKind floor in s_floorTypes)
         {
-            SmartStructureBaker.BakeFloor(builder, 6, 6, 192f, 192f, floor, world, 32f);
+            FloorBaker.Bake(builder, 6, 6, 192f, 192f, floor, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }
@@ -161,15 +161,15 @@ public sealed class SmartStructureBakerTests
 
         // West and East tiles of an interior row of a 2x4 N-S bridge must emit the same vertex count (vertical run)
         ChunkMeshBuilder westTile = new();
-        SmartStructureBaker.BakeFloor(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(westTile, 4, 5, 4 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
         ChunkMeshBuilder eastTile = new();
-        SmartStructureBaker.BakeFloor(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(eastTile, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, world, 32f);
 
         // North/South end tiles flanked by a StoneFloor approach must also match orientation with interior tiles
         world.Buildings.ForcePlaceStructure(4, 3, StructureKind.StoneFloor);
         world.Buildings.ForcePlaceStructure(5, 3, StructureKind.StoneFloor);
         ChunkMeshBuilder northEndWest = new();
-        SmartStructureBaker.BakeFloor(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(northEndWest, 4, 4, 4 * 32f, 4 * 32f, StructureKind.WoodBridge, world, 32f);
 
         westTile.VertexCount.Should().BeGreaterThan(0);
         eastTile.VertexCount.Should().BeGreaterThan(0);
@@ -188,8 +188,8 @@ public sealed class SmartStructureBakerTests
         // Its end tiles and center tile must all orient East-West so railings sit on the N/S water edges, never blocking the road.
         ChunkMeshBuilder northCenter = new();
         ChunkMeshBuilder midCenter = new();
-        SmartStructureBaker.BakeFloor(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureKind.WoodBridge, world, 32f);
-        SmartStructureBaker.BakeFloor(midCenter, -12, 0, -12 * 32f, 0f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(northCenter, -12, -1, -12 * 32f, -1 * 32f, StructureKind.WoodBridge, world, 32f);
+        FloorBaker.Bake(midCenter, -12, 0, -12 * 32f, 0f, StructureKind.WoodBridge, world, 32f);
         midCenter.VertexCount.Should().BeLessThan(northCenter.VertexCount,
             "E-W road bridge emits railings only on N/S water edges while middle row omits N/S railings");
 
@@ -206,8 +206,8 @@ public sealed class SmartStructureBakerTests
 
         ChunkMeshBuilder plainBridge = new();
         ChunkMeshBuilder underPillar = new();
-        SmartStructureBaker.BakeFloor(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
-        SmartStructureBaker.BakeFloor(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
+        FloorBaker.Bake(plainBridge, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
+        FloorBaker.Bake(underPillar, 5, 5, 5 * 32f, 5 * 32f, StructureKind.WoodBridge, pillarWorld, 32f);
         underPillar.VertexCount.Should().Be(plainBridge.VertexCount);
     }
 
@@ -253,7 +253,7 @@ public sealed class SmartStructureBakerTests
         BuildViaService(world, 5, 8, StructureKind.WoodBed, StructureRotation.North);
 
         ChunkMeshBuilder floorProbe = new();
-        SmartStructureBaker.BakeFloor(floorProbe, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodFloor, world, 32f);
+        FloorBaker.Bake(floorProbe, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodFloor, world, 32f);
         HashSet<uint> woodFloorColors = [];
         foreach (VertexColor v in floorProbe.Vertices)
         {

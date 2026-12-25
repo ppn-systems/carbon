@@ -12,6 +12,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using static Carbon.Desktop.Rendering.World.Terrain.ChunkTerrainRenderer;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
@@ -92,7 +93,7 @@ internal sealed partial class ChunkGeometryBaker
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-                BakeTileFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
+                StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
             }
         }
 
@@ -104,7 +105,7 @@ internal sealed partial class ChunkGeometryBaker
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-                BakeTileStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+                StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }
     }

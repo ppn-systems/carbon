@@ -4,10 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using System.Reflection;
 using System.Security.Cryptography;
 using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -452,7 +450,7 @@ public sealed class StructureQuadRecordTests
         DoorBaker.DrawDoorPreview(batch, world, type, x, y, rotation, s, isOpen, alpha);
 
     private static void BakeFloor(ChunkMeshBuilder builder, int wtx, int wty, float x, float y, StructureKind type, ChunkWorld2D world, float s) =>
-        SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, type, world, s);
+        FloorBaker.Bake(builder, wtx, wty, x, y, type, world, s);
 
     private static void BakeDoubleChestHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half) =>
         DoubleChestBaker.BakeHalf(builder, x, y, s, half);
@@ -463,14 +461,10 @@ public sealed class StructureQuadRecordTests
     private static ChunkMeshBuilder Bake(ChunkWorld2D world, IVectorArtLibrary art, int x, int y)
     {
         ChunkMeshBuilder builder = new();
-        object[] floors = [builder, x, y, x * Tile, y * Tile, world, Tile];
-        _ = Pass("BakeTileFloors").Invoke(null, floors);
-        _ = Pass("BakeTileStructures").Invoke(null, [.. floors, art]);
+        StructureTileBaker.BakeFloors(builder, x, y, x * Tile, y * Tile, world, Tile);
+        StructureTileBaker.BakeStructures(builder, x, y, x * Tile, y * Tile, world, Tile, art);
         return builder;
     }
-
-    private static MethodInfo Pass(string name) =>
-        typeof(ChunkGeometryBaker).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!;
 
     // ---- The world around a tile ----
     private static ChunkWorld2D Ground(BiomeKind biome)
