@@ -69,7 +69,7 @@ internal sealed class ProgressionSimulator
         _reagents = new ReagentBench(economy, _ladder, planner, _state, _purse, workshop, _farmPlan, _wardrobe);
         _supplies = new Supplies(economy, _ladder, _state, _purse, workshop, _wardrobe);
         _gathering = new Gathering(profile, economy, _ladder, _state);
-        Spoils spoils = new(content, _state, _training, key);
+        Spoils spoils = new(content, _state, _training, new KillPower(content.Creatures.Spawning.Ranks, content.Progression), key);
         _hunting = new Hunting(content, profile, _combat, _ladder, _state, _record, _farmPlan, _gathering, spoils);
     }
 

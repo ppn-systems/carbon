@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -23,10 +24,10 @@ public sealed class PersistenceStoreFactoryTests
         {
             using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={dbPath}");
             stores.Schema.Should().BeOfType<SqliteSchema>();
-            stores.ChunkDeltas.Should().BeOfType<SqliteChunkDeltaStore>();
-            stores.TraderStocks.Should().BeOfType<SqliteTraderStockStore>();
-            stores.BuildPermissions.Should().BeOfType<SqliteBuildPermissionStore>();
-            stores.GameplaySecrets.Should().BeOfType<SqliteGameplaySecretStore>();
+            stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
+            stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
+            stores.BuildPermissions.Should().BeOfType<SqlBuildPermissionStore>();
+            stores.GameplaySecrets.Should().BeOfType<SqlGameplaySecretStore>();
 
             await stores.Schema.EnsureAsync().ConfigureAwait(true);
 
@@ -58,10 +59,10 @@ public sealed class PersistenceStoreFactoryTests
             "Host=127.0.0.1;Port=5432;Database=carbon;Username=carbon;Password=carbon");
 
         stores.Schema.Should().BeOfType<PostgresSchema>();
-        stores.ChunkDeltas.Should().BeOfType<PostgresChunkDeltaStore>();
-        stores.TraderStocks.Should().BeOfType<PostgresTraderStockStore>();
-        stores.BuildPermissions.Should().BeOfType<PostgresBuildPermissionStore>();
-        stores.GameplaySecrets.Should().BeOfType<PostgresGameplaySecretStore>();
+        stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
+        stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
+        stores.BuildPermissions.Should().BeOfType<SqlBuildPermissionStore>();
+        stores.GameplaySecrets.Should().BeOfType<SqlGameplaySecretStore>();
     }
 
     [Theory]
