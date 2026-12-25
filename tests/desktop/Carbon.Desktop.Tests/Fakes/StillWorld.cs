@@ -74,7 +74,8 @@ internal sealed class StillWorld : IWorldReadModel
     public SessionLinkState LinkState => SessionLinkState.Online;
     public string ActiveCharacterName => "Hero";
     public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
-    public CharacterLook LocalPlayerLook => default;
+    // A look of a shipped race, as every character has one: resolving its rig is part of a frame.
+    public CharacterLook LocalPlayerLook => new(1, 0, [1, 1]);
     public SyncedRaceCatalog Races { get; }
 
     public ChunkWorld2D ChunkWorld { get; }
@@ -223,5 +224,6 @@ internal sealed class StillWorld : IWorldReadModel
         ulong id, EntityKind kind, string name, Vector2 position, ushort archetype, ushort weapon = 0, float flash = 0f, int loot = 0) =>
         _entities.Add(new RemoteEntityView(
             id, kind, name, position, Vector2.Zero, 12f, 40f, 80f, archetype, Vector2.UnitX,
-            HitFlashRemaining: flash, EquippedWeaponId: weapon, LootCount: loot));
+            HitFlashRemaining: flash, EquippedWeaponId: weapon, LootCount: loot,
+            Look: kind == EntityKind.Player ? this.LocalPlayerLook : default));
 }
