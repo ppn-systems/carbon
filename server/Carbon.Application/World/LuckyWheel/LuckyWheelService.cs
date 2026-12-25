@@ -57,7 +57,7 @@ internal sealed class LuckyWheelService
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly IBagLocks _bags;
-    private readonly ISlotSender _slots;
+    private readonly PlayerUpdateReplicator _slots;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
 
     public LuckyWheelService(
@@ -73,7 +73,7 @@ internal sealed class LuckyWheelService
         IWorldClock clock,
         ICharacterChanges characters,
         IBagLocks bags,
-        ISlotSender slots)
+        PlayerUpdateReplicator slots)
     {
         _gate = gate;
         _players = players;

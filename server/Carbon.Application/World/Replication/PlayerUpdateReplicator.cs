@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Replication;
 /// Replicates what a player changed: the slots and stats to the player and the look to those nearby, either staged in
 /// the tick's buffers or copied out of the lock and sent at once.
 /// </summary>
-internal sealed class PlayerUpdateReplicator : ISlotSender
+internal sealed class PlayerUpdateReplicator
 {
     /// <summary>Changed slots a caller holds on the stack while they cross the lock.</summary>
     public const int StackSlotCap = 16;

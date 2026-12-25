@@ -90,7 +90,7 @@ namespace Carbon.Application.World;
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
 public sealed partial class AuthoritativeWorld :
-    IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks, ISlotSender,
+    IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices, IPlayerVehicles, IGatedSaves,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
@@ -246,8 +246,6 @@ public sealed partial class AuthoritativeWorld :
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
     void ICharacterChanges.MarkExchanged(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
-
-    void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) => _updates.SendSlots(connectionId, slots);
 
     void INearbyViewers.CollectViewers(Vector2 target, List<ulong> output) => this.CollectNearbyConnectionsAroundWorldLocked(target, output);
 
