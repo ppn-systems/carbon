@@ -17,12 +17,13 @@
     "minimum": 1,
     "rarityPercent": { "common": 50, "uncommon": 100, "rare": 175, "epic": 300, "legendary": 400 }
   },
+  "notRepairable": [ "watering_can" ],
   "families": [
     {
       "id": "wood",
       "stationTier": 1,
       "materials": [ { "item": "wood_log", "qty": 2 }, { "item": "plant_fiber", "qty": 2 } ],
-      "items": [ "wood_axe", "wood_rod", "wood_boat", "watering_can", "wood_pickaxe", "wood_sword", "wood_hammer", "hunting_bow", "shaman_staff" ]
+      "items": [ "wood_axe", "wood_rod", "wood_boat", "wood_pickaxe", "wood_sword", "wood_hammer", "hunting_bow", "shaman_staff" ]
     },
     {
       "id": "stone",

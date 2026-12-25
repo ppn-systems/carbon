@@ -2,7 +2,7 @@
 
 - **Date**: 2026-11-27
 - **Status**: Accepted
-- **Amended by**: [ADR-035](ADR-035-items-break-at-zero-durability.md) (items at 0 durability are destroyed and unrepairable)
+- **Amended by**: [ADR-035](ADR-035-items-break-at-zero-durability.md) (items at 0 durability are destroyed and unrepairable), [ADR-142](ADR-142-an-item-may-wear-and-not-be-repaired.md) (D1: `notRepairable`)
 - **Scope**: `contracts/`, `engine/Carbon.Items`, `engine/Carbon.Economy`, `server/`, `desktop/`, `resources/config/repair.json`, `resources/config/economy.json`, `tests/`, `docs/`
 
 ## Context

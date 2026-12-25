@@ -49,6 +49,16 @@ public sealed class DurabilityWearTests
     public void Apply_CriticalShare_IsReportedOnlyOnTheStepThatCrossesIt(float durability, bool expected) =>
         DurabilityWear.Apply(s_rules, Sword(durability), 1f).ReachedCritical.Should().Be(expected);
 
+    // ADR-142: "repair it" is not said of an item nobody can repair; the break is still told.
+    [Fact]
+    public void Apply_ItemThatCannotBeRepaired_IsNotWarnedButStillBreaks()
+    {
+        uint can = s_rules.ItemCatalog.ResolveId("watering_can");
+
+        DurabilityWear.Apply(s_rules, new ItemSlot(can, 1, Durability: 3f), 1f).ReachedCritical.Should().BeFalse("3 → 2 crosses 10 % of 20");
+        DurabilityWear.Apply(s_rules, new ItemSlot(can, 1, Durability: 1f), 1f).Broke.Should().BeTrue();
+    }
+
     [Fact]
     public void Apply_ItemWithoutDurabilityOrNoLoss_ChangesNothing()
     {

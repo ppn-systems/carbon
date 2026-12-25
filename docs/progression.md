@@ -108,7 +108,7 @@ A set percent adds to the enchant percent of the same kind before it applies, an
 
 ## 5. Seven-Rank Timed Skill Mastery & Diamond Tome Shop
 
-All 15 skills (9 active + 6 passive) advance from **Rank 1 to Rank 7 (`Cấp 1..7`)**. Direct skill point allocation inside `[E]` is disabled (`OpStatus.Forbidden`); skills are learned and upgraded through two server-authoritative paths:
+All 15 skills (9 active + 6 passive) advance from **Rank 1 to Rank 7 (`Cấp 1..7`)**. Direct skill point allocation inside `[E]` is disabled (`OpStatus.Forbidden`); skills are learned and upgraded through two server-authoritative paths. A character who is rooted or stunned cannot use a dash skill, and the refused press spends nothing; other skills work while rooted.
 
 1. **Timed NPC Training (`SkillTrainingService`)**: At any `SkillMaster` NPC (`scroll_merchant`, ID `209` in Skyhaven and Overworld villages), a character may train one skill rank at a time by meeting `RequiredPower` and spending `PotentialCost` (scaled by the skill's `tierMultipliers`: `1.0×`, `2.5×`, or `5.0×`). Wall-clock `TrainingFinishUtcMs` continues advancing offline and can be completed early with Diamonds (`SkillTrainingOp.SkipWithDiamonds`).
 2. **Instant Multi-Scroll Mastery (`Diamond Tome Shop`)**: `scroll_merchant` operates a Diamond-only (`CurrencyKind.Diamond`) Tome Shop stocking all 15 skill scrolls (`maxStack: 999`). Consuming `1 / 3 / 7 / 15 / 30 / 60 / 100` matching scrolls while meeting `RequiredPower` upgrades the skill by `+1` rank immediately.

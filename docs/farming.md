@@ -23,6 +23,8 @@ All use the interact key on a plot within builder reach, and depend on the held 
 | watering can | a water tile | fill to 20 uses |
 | hoe | has a crop | clear |
 
+The durability of a can is its water, so it is filled at water and never repaired (`notRepairable` in `repair.json`).
+
 Holding the key repeats a plant, water or harvest on the next plot in reach, at most four a second, each after the server answered the last. It never clears, and a refusal ends it.
 
 The plot under the cursor, else the nearest one, shows the minutes to harvest and of water left, or that it has stopped and why.
