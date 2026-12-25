@@ -49,7 +49,7 @@ internal sealed class NameplateLayout
     private const float TargetHeadHalfWidth = 11f;
 
     // Screen pixels a plate keeps from the sail beside its owner.
-    private const float SailGap = 3f;
+    private const float SailGap = 6f;
 
     private readonly NameplatePlacement _placement = new();
     private readonly NameplateFades _fades = new();

@@ -12,8 +12,8 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>
-/// The box of a boat's mast and sail as they are drawn in one view, read from the boat's own art: the shapes on its head
-/// and headgear bones, which the sail boat hangs its rig on.
+/// The box of a boat's mast and sail as they are drawn in one view, read from the boat's own art: the shapes on its head,
+/// headgear and aura bones, which the sail boat hangs its rig on.
 /// </summary>
 internal static class SailOutline
 {
@@ -52,7 +52,7 @@ internal static class SailOutline
     {
         foreach (ref readonly CompiledVectorShape shape in rig.Shapes.AsSpan())
         {
-            if (shape.Bone is not (VectorBoneId.Head or VectorBoneId.Headgear) || !IsSeen(shape.Facing, view))
+            if (shape.Bone is not (VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.Aura) || !IsSeen(shape.Facing, view))
             {
                 continue;
             }
