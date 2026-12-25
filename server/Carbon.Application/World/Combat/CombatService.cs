@@ -161,17 +161,21 @@ internal sealed class CombatService
                 continue;
             }
 
-            anyDamaged = true;
-            // Dealing damage is combat too: it pauses out-of-combat regeneration like taking a hit does.
-            attacker.LastCombatDamageTick = _currentTick();
             HealthComponent hp = _simulation.Entities.GetHealth(target);
             if (leavesOneHealth)
             {
-                dealt = MathF.Min(dealt, MathF.Max(0f, hp.Current - 1f));
+                dealt = MathF.Min(dealt, hp.Current - 1f);
+                if (dealt <= 0f)
+                {
+                    continue; // a hit that can take nothing is no hit: nobody is told of it and nobody wakes
+                }
             }
 
+            anyDamaged = true;
+            // Dealing damage is combat too: it pauses out-of-combat regeneration like taking a hit does.
+            attacker.LastCombatDamageTick = _currentTick();
             float effectiveDamage = MathF.Max(0f, hp.Current - MathF.Max(0f, hp.Current - dealt));
-            float remaining = MathF.Max(0f, hp.Current - dealt);
+            float remaining = MathF.Max(leavesOneHealth ? 1f : 0f, hp.Current - dealt); // exactly one, whatever the rounding
             bool killed = remaining <= 0f;
 
             _simulation.Entities.SetHealth(target, new HealthComponent(remaining, hp.Max));
