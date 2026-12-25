@@ -8,18 +8,13 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>Guild war results and renown in SQL (ADR-097 D9, table <c>guild_war_results</c>).</summary>
-public abstract class SqlGuildWarStore : IGuildWarStore
+public sealed class SqlGuildWarStore : IGuildWarStore
 {
     private readonly SqlDatabase _database;
-
-    /// <summary>Initializes a new instance of the <see cref="SqlGuildWarStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlGuildWarStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     private const string LoadSql = """
         SELECT war_id, first_guild_id, second_guild_id, ended_at_ms, first_score, second_score, first_renown, second_renown
@@ -34,6 +29,10 @@ public abstract class SqlGuildWarStore : IGuildWarStore
         """;
 
     private const string RenownSql = "UPDATE guilds SET renown = renown + @renown WHERE guild_id = @guild;";
+
+    /// <summary>Initializes a new instance of the <see cref="SqlGuildWarStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlGuildWarStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<GuildWarResultRecord>> LoadResultsSinceAsync(long sinceUnixMs, CancellationToken ct = default)
