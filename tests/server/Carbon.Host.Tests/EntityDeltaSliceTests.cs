@@ -81,7 +81,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
     {
         DeltaColumns columns = Columns(200);
         CapturingTransport transport = new() { Capture = false };
-        DatagramSender sender = new(NullLogger.Instance, TimeProvider.System);
+        DatagramSender sender = new(NullLogger.Instance, new ManualClock());
 
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, _ =>
         {
@@ -102,7 +102,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
     [InlineData(true)]
     public async Task DatagramSender_OversizeSend_WarnsOncePerPacketTypeAndMinute(bool failsLater)
     {
-        ManualTime time = new();
+        ManualClock time = new();
         WarningLogger logger = new();
         DatagramSender sender = new(logger, time);
         CapturingTransport transport = new() { Failure = new NetworkException("too large"), FailsLater = failsLater };
@@ -129,7 +129,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
     public async Task DatagramSender_FailureThatIsNotForSize_DoesNotWarn(DeliveryMethod method, int overLimit)
     {
         WarningLogger logger = new();
-        DatagramSender sender = new(logger, new ManualTime());
+        DatagramSender sender = new(logger, new ManualClock());
         CapturingTransport transport = new() { Failure = new NetworkException("queue full") };
         byte[] payload = new byte[DatagramEngine.MaxUnfragmentedMessageSize + overLimit];
 
@@ -166,7 +166,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
 
     private static void Send(CapturingTransport transport, DeltaColumns columns) =>
         Completed(WorldOutboundSink.SendEntityDeltaSlicesAsync(
-            new DatagramSender(NullLogger.Instance, TimeProvider.System), transport, 9UL, 4U, 1f, 2f, columns, null));
+            new DatagramSender(NullLogger.Instance, new ManualClock()), transport, 9UL, 4U, 1f, 2f, columns, null));
 
     // The capturing transport completes every send at once, so there is never anything to wait for.
     private static void Completed(ValueTask send) => send.IsCompletedSuccessfully.Should().BeTrue();
@@ -225,17 +225,6 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
         public uint NextReceiveSequence() => throw Unused();
 
         private static NotSupportedException Unused() => new("A delta send does not use this member.");
-    }
-
-    private sealed class ManualTime : TimeProvider
-    {
-        private long _ticks;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => _ticks;
-
-        public void Advance(TimeSpan by) => _ticks += by.Ticks;
     }
 
     private sealed class WarningLogger : ILogger

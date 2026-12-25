@@ -118,10 +118,11 @@ public sealed class FileReplacementTests : IDisposable
         foreach (string name in others.Append(old).Append(young))
         {
             File.WriteAllText(Path.Combine(_dir, name), "x");
-            File.SetLastWriteTimeUtc(Path.Combine(_dir, name), DateTime.UtcNow.AddDays(-2));
+            this.Age(name, TimeSpan.FromDays(2));
         }
 
-        File.SetLastWriteTimeUtc(Path.Combine(_dir, young), DateTime.UtcNow.AddHours(-23));
+        // Back to an hour short of a day.
+        this.Age(young, TimeSpan.FromHours(-25));
 
         using (FileReplacement.Open(Path.Combine(_dir, "file.ini")))
         {
@@ -144,6 +145,13 @@ public sealed class FileReplacementTests : IDisposable
         FileReplacement.RemoveLeftovers(Path.Combine(_dir, "never-made", "file.ini"));
 
         Directory.GetFiles(_dir).Select(Path.GetFileName).Should().BeEquivalentTo(kept);
+    }
+
+    // Counted from the file's own time, which the file system gave it.
+    private void Age(string name, TimeSpan by)
+    {
+        string file = Path.Combine(_dir, name);
+        File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file) - by);
     }
 
     private void Replace(byte[] content)

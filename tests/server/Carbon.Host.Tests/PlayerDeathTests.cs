@@ -14,10 +14,10 @@ using Carbon.AI.Components;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -39,7 +39,7 @@ public sealed class PlayerDeathTests
         // plays out identically on every run.
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            Time = new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
             Entropy = TestGameplayEntropy.Create(EntropyLabel),
         });
         EntitySpawnSnapshot mob = FindMonster(world, sink);
@@ -229,9 +229,4 @@ public sealed class PlayerDeathTests
 
     private static CharacterRecord Character(string name) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

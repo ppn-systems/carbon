@@ -22,9 +22,9 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -55,7 +55,7 @@ internal sealed class AuctionFixture : IDisposable
 
     public AuctionSink Sink { get; } = new();
 
-    public GuildVaultFixture.Clock Time { get; private set; } = null!;
+    public ManualClock Time { get; private set; } = null!;
 
     public GuildVaultFixture.GateCharacterStore Characters { get; private set; } = null!;
 
@@ -66,11 +66,11 @@ internal sealed class AuctionFixture : IDisposable
     public uint Log => this.Economy.Items.ResolveId("wood_log");
 
     public static async Task<AuctionFixture> CreateAsync(
-        DatabaseProvider provider, TestDatabase? database = null, GuildVaultFixture.Clock? time = null)
+        DatabaseProvider provider, TestDatabase? database = null, ManualClock? time = null)
     {
         AuctionFixture f = new(database ?? TestDatabase.Create(provider), database is null)
         {
-            Time = time ?? new GuildVaultFixture.Clock(),
+            Time = time ?? new ManualClock(GuildVaultFixture.ClockStart),
         };
         f.Stores = await f.Database.OpenWithSchemaAsync().ConfigureAwait(true);
         f.Characters = new GuildVaultFixture.GateCharacterStore(f.Stores.Characters);
@@ -81,6 +81,7 @@ internal sealed class AuctionFixture : IDisposable
             FarmPlots = f.Stores.FarmPlots,
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
+            Time = f.Time,
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = new GateAuctionStore(f.Stores.Auction, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
@@ -115,7 +116,7 @@ internal sealed class AuctionFixture : IDisposable
         float tile = this.World.DefaultWorld.TileSize;
         CharacterRecord record = new(
             Guid.NewGuid(), accountId, name, 100UL, default, (AuctionSite.TileX + 0.5f + tilesAway) * tile, (AuctionSite.TileY + 1.5f) * tile, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(container), DateTimeOffset.UtcNow, Gold: gold, WorldId: "skyhaven");
+            InventoryBinaryCodec.Serialize(container), ManualClock.DefaultStart, Gold: gold, WorldId: "skyhaven");
         (await this.Stores.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
         return record;
     }
@@ -165,26 +166,12 @@ internal sealed class AuctionFixture : IDisposable
 
     public async Task PumpAsync(Task task)
     {
-        for (int i = 0; i < 4000 && !task.IsCompleted; i++)
-        {
-            this.Step(1);
-            _ = await Task.WhenAny(task, Task.Delay(2)).ConfigureAwait(true);
-        }
-
-        task.IsCompleted.Should().BeTrue("the auction request must be answered");
+        await Eventually.UntilAsync(() => task.IsCompleted, "the auction request must be answered", () => this.Step(1), pauseMilliseconds: 2).ConfigureAwait(true);
         await task.ConfigureAwait(true);
     }
 
-    public async Task UntilAsync(Task signal)
-    {
-        for (int i = 0; i < 4000 && !signal.IsCompleted; i++)
-        {
-            this.Step(1);
-            _ = await Task.WhenAny(signal, Task.Delay(2)).ConfigureAwait(true);
-        }
-
-        signal.IsCompleted.Should().BeTrue();
-    }
+    public async Task UntilAsync(Task signal) =>
+        await Eventually.UntilAsync(() => signal.IsCompleted, "the commit or save reaches its gate", () => this.Step(1), pauseMilliseconds: 2).ConfigureAwait(true);
 
     public void Step(int ticks)
     {

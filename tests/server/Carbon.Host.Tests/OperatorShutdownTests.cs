@@ -18,6 +18,7 @@ using Carbon.Contracts.Social;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
