@@ -109,7 +109,8 @@ internal static class ItemCell
         if (state.Wear is { } wear)
         {
             RectangleF bar = WearRect(in cell);
-            skin.DrawFill(spriteBatch, in bar, UiPalette.BarRim);
+            // A dark rim round the track, so a nearly broken piece shows its short bar on any icon.
+            skin.DrawFill(spriteBatch, new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
             UiGauge.Draw(spriteBatch, skin, in bar, wear.Share, wear.Color);
         }
 
