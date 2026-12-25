@@ -38,7 +38,7 @@ internal sealed class PlayerDamageService
     private readonly CharacterProgressionService _progression;
     private readonly CombatService _combat;
     private readonly DuelService _duels;
-    private readonly PlayerActionService _actions;
+    private readonly EquipmentWearService _wear;
     private readonly StatusEffectService _statusEffects;
     private readonly MonsterHitStatuses _monsterHits;
     private readonly CreatureSystems _creatures;
@@ -60,7 +60,7 @@ internal sealed class PlayerDamageService
         CharacterProgressionService progression,
         CombatService combat,
         DuelService duels,
-        PlayerActionService actions,
+        EquipmentWearService wear,
         StatusEffectService statusEffects,
         MonsterHitStatuses monsterHits,
         CreatureSystems creatures,
@@ -78,7 +78,7 @@ internal sealed class PlayerDamageService
         _progression = progression;
         _combat = combat;
         _duels = duels;
-        _actions = actions;
+        _wear = wear;
         _statusEffects = statusEffects;
         _monsterHits = monsterHits;
         _creatures = creatures;
@@ -197,7 +197,7 @@ internal sealed class PlayerDamageService
             _duels.CancelLocked(victim);
             victim.LastCombatDamageTick = _clock.CurrentTick;
             victim.IsStatsDirty = true;
-            _actions.WearArmor(victim, 0.5f);
+            _wear.WearArmor(victim, 0.5f);
             _reactions.Lands(victim);
         }
 

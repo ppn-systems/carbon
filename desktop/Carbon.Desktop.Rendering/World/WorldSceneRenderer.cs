@@ -461,13 +461,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
 
-        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
-
-        // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them.
+        // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them. The haze goes
+        // under the flames, which have to reach the composite pass in their own colours.
         if (this.Quality != GraphicsQuality.Low)
         {
             BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), _mood.HazeColor, _mood.HazeDensity);
         }
+
+        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
 
         _impact.Stains.Draw(_geometryBatch);
 

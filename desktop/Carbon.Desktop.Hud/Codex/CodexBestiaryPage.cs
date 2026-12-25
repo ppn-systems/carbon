@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -66,7 +67,7 @@ internal sealed class CodexBestiaryPage
             RectangleF row = layout.GetBestiaryRowRect(i);
             bool selected = def.ArchetypeId == selectedMon?.ArchetypeId;
             bool hover = mouse.HasValue && row.Contains(mouse.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover, selected ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in row, hover, selected);
         }
     }
 

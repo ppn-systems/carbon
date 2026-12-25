@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Tooltips;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -31,7 +31,7 @@ public static class GuildVaultModalWidget
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
+        GameFontSet fonts,
         IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
@@ -41,12 +41,15 @@ public static class GuildVaultModalWidget
         int viewportHeight,
         Vector2? mouse,
         float backdropFade = 1f,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        float time = 0f,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(fonts);
+        BitmapFont font = fonts.Ui;
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(view);
@@ -61,21 +64,22 @@ public static class GuildVaultModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, vault, view, bag, ox, oy, mouse, pointerDown);
+        DrawSkin(spriteBatch, skin, inventory, vault, view, bag, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, art, vault, view, bag, ox, oy, mouse);
+        DrawGeometry(geometryBatch, art, inventory, vault, view, bag, ox, oy, mouse, time, quality);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, skin, font, vault, view, bag, ox, oy, mouse, pointerDown, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, skin, fonts, inventory, vault, view, bag, ox, oy, mouse, pointerDown, viewportWidth, viewportHeight);
         spriteBatch.End();
     }
 
     private static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
+        IWorldInventoryView inventory,
         GuildVaultContents vault,
         GuildVaultViewState view,
         ReadOnlySpan<ItemSlot> bag,
@@ -116,28 +120,42 @@ public static class GuildVaultModalWidget
         for (int i = 0; i < vault.SlotCount && i < vault.Slots.Length; i++)
         {
             RectangleF rect = GuildVaultLayout.VaultRect(ox, oy, i);
-            DrawSlot(spriteBatch, skin, rect, vault.Slots[i].IsEmpty, i == view.DragVaultSlot, Hovered(rect, mouse));
+            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, vault.Slots[i], Hovered(rect, mouse), i == view.DragVaultSlot));
+        }
+
+        // Locked rooms stay visible, so the next level's room can be seen.
+        for (int i = vault.SlotCount; i < SocialLimits.MaxGuildVaultSlots; i++)
+        {
+            ItemCell.Draw(spriteBatch, skin, GuildVaultLayout.VaultRect(ox, oy, i), new ItemCellState { Locked = true });
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF rect = GuildVaultLayout.BagRect(ox, oy, i);
-            DrawSlot(spriteBatch, skin, rect, bag[i].IsEmpty, i == view.DragBagSlot, Hovered(rect, mouse) && !bag[i].IsEmpty);
+            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, bag[i], Hovered(rect, mouse) && !bag[i].IsEmpty, i == view.DragBagSlot));
         }
     }
 
-    private static void DrawSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, bool empty, bool dragged, bool hover) =>
-        UiSurface.DrawSlot(spriteBatch, skin, in rect, empty || dragged, hover, dragged ? UiPalette.Ember : default);
+    private static ItemCellState Cell(IWorldInventoryView inventory, in ItemSlot slot, bool hover = false, bool carried = false) =>
+        (carried ? ItemCellState.Carried : ItemCellState.Of(inventory.Items.Rules, in slot)) with { Hover = hover };
+
+    private static ItemSlot Held(GuildVaultContents vault, GuildVaultViewState view, ReadOnlySpan<ItemSlot> bag) =>
+        view.DragBagSlot >= 0 && view.DragBagSlot < bag.Length ? bag[view.DragBagSlot]
+        : view.DragVaultSlot >= 0 && view.DragVaultSlot < vault.Slots.Length ? vault.Slots[view.DragVaultSlot]
+        : ItemSlot.Empty;
 
     private static void DrawGeometry(
         GeometryBatch batch,
         IVectorArtLibrary? art,
+        IWorldInventoryView inventory,
         GuildVaultContents vault,
         GuildVaultViewState view,
         ReadOnlySpan<ItemSlot> bag,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        float time,
+        GraphicsQuality quality)
     {
         UiWindowFrame.DrawCloseGlyph(batch, new RectangleF(ox, oy, GuildVaultLayout.PanelW, GuildVaultLayout.PanelH));
 
@@ -152,53 +170,30 @@ public static class GuildVaultModalWidget
             return;
         }
 
-        // Locked slots stay visible as empty outlines, so the next level's room can be seen.
-        for (int i = vault.SlotCount; i < SocialLimits.MaxGuildVaultSlots; i++)
+        for (int i = 0; i < SocialLimits.MaxGuildVaultSlots; i++)
         {
-            batch.FillRectangle(GuildVaultLayout.VaultRect(ox, oy, i), UiPalette.CellVeil);
-        }
-
-        for (int i = 0; i < vault.SlotCount && i < vault.Slots.Length; i++)
-        {
-            if (i != view.DragVaultSlot && !vault.Slots[i].IsEmpty)
-            {
-                DrawItem(batch, art, GuildVaultLayout.VaultRect(ox, oy, i), vault.Slots[i].ItemId);
-            }
+            ItemCellState state = i >= vault.SlotCount ? new ItemCellState { Locked = true }
+                : i < vault.Slots.Length ? Cell(inventory, vault.Slots[i], carried: i == view.DragVaultSlot)
+                : ItemCellState.Of(inventory.Items.Rules, ItemSlot.Empty);
+            ItemCell.DrawIcon(batch, art, GuildVaultLayout.VaultRect(ox, oy, i), in state, time, quality);
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (i != view.DragBagSlot && !bag[i].IsEmpty)
-            {
-                DrawItem(batch, art, GuildVaultLayout.BagRect(ox, oy, i), bag[i].ItemId);
-            }
+            ItemCell.DrawIcon(batch, art, GuildVaultLayout.BagRect(ox, oy, i), Cell(inventory, bag[i], carried: i == view.DragBagSlot), time, quality);
         }
 
-        uint dragged = view.DragBagSlot >= 0 && view.DragBagSlot < bag.Length ? bag[view.DragBagSlot].ItemId
-            : view.DragVaultSlot >= 0 && view.DragVaultSlot < vault.Slots.Length ? vault.Slots[view.DragVaultSlot].ItemId
-            : 0u;
-        if (dragged != 0u && mouse.HasValue && art is not null && art.TryGetItem(dragged, out CompiledItemVectorArt? icon))
+        if (mouse.HasValue)
         {
-            VectorRigRenderer.DrawItemIcon(batch, icon, mouse.Value, 30f, alpha: 220);
+            DragGhost.DrawIcon(batch, art, Cell(inventory, Held(vault, view, bag)), mouse.Value, time, quality);
         }
-    }
-
-    private static void DrawItem(GeometryBatch batch, IVectorArtLibrary? art, RectangleF slot, uint itemId)
-    {
-        if (art is null || !art.TryGetItem(itemId, out CompiledItemVectorArt? icon))
-        {
-            return;
-        }
-
-        Vector2 center = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
-        ItemTierBackdrop.Draw(batch, icon, center, slot.Width);
-        VectorRigRenderer.DrawItemIcon(batch, icon, center, 26f);
     }
 
     private static void DrawText(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
+        GameFontSet fonts,
+        IWorldInventoryView inventory,
         GuildVaultContents vault,
         GuildVaultViewState view,
         ReadOnlySpan<ItemSlot> bag,
@@ -209,6 +204,7 @@ public static class GuildVaultModalWidget
         int viewportWidth,
         int viewportHeight)
     {
+        BitmapFont font = fonts.Ui;
         ColorRgba black = UiPalette.TextOutline;
         GuildVaultLabels labels = view.Labels;
         RectangleF title = GuildVaultLayout.TitleRect(ox, oy);
@@ -238,7 +234,7 @@ public static class GuildVaultModalWidget
             DrawLog(spriteBatch, font, view, ox, oy);
             if (CutLogLine(view.Labels, view.LogScroll, ox, oy, mouse, out RectangleF row) is { } full)
             {
-                DrawTooltip(spriteBatch, skin, font, full, row, ox, oy, viewportWidth, viewportHeight);
+                TextTip.Draw(spriteBatch, skin, font, full, in row, viewportWidth, viewportHeight);
             }
 
             return;
@@ -246,18 +242,18 @@ public static class GuildVaultModalWidget
 
         for (int i = 0; i < vault.SlotCount && i < vault.Slots.Length; i++)
         {
-            if (!vault.Slots[i].IsEmpty && i != view.DragVaultSlot)
-            {
-                DrawCount(spriteBatch, font, vault.Slots[i].Quantity, GuildVaultLayout.VaultRect(ox, oy, i));
-            }
+            ItemCell.DrawText(spriteBatch, skin, fonts, GuildVaultLayout.VaultRect(ox, oy, i), Cell(inventory, vault.Slots[i], carried: i == view.DragVaultSlot));
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (!bag[i].IsEmpty && i != view.DragBagSlot)
-            {
-                DrawCount(spriteBatch, font, bag[i].Quantity, GuildVaultLayout.BagRect(ox, oy, i));
-            }
+            ItemCell.DrawText(spriteBatch, skin, fonts, GuildVaultLayout.BagRect(ox, oy, i), Cell(inventory, bag[i], carried: i == view.DragBagSlot));
+        }
+
+        ItemSlot held = Held(vault, view, bag);
+        if (mouse.HasValue && !held.IsEmpty)
+        {
+            DragGhost.DrawText(spriteBatch, fonts.NumericCaption, held.Quantity, mouse.Value);
         }
     }
 
@@ -305,27 +301,6 @@ public static class GuildVaultModalWidget
         return null;
     }
 
-    private static void DrawTooltip(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        string text,
-        RectangleF anchor,
-        float ox,
-        float oy,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        TextLayoutOptions wrap = new(320f, wordWrap: true);
-        TextMeasureOutcome measured = font.MeasureString(text.AsSpan(), wrap, UiMetrics.BodyScale);
-        Vector2 size = new(MathF.Ceiling(measured.Width) + 16f, MathF.Ceiling(measured.Height) + 10f);
-        RectangleF window = new(ox, oy, GuildVaultLayout.PanelW, GuildVaultLayout.PanelH);
-        RectangleF card = TooltipPlacement.Place(size, in anchor, in window, viewportWidth, viewportHeight);
-        skin.DrawFill(spriteBatch, in card, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in card, UiPalette.Hairline);
-        spriteBatch.DrawOutlinedString(font, text.AsSpan(), new Vector2(card.X + 8f, card.Y + 5f), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
-    }
-
     private static void DrawLog(SpriteBatch spriteBatch, BitmapFont font, GuildVaultViewState view, float ox, float oy)
     {
         ReadOnlySpan<string> lines = view.Labels.Log;
@@ -343,24 +318,6 @@ public static class GuildVaultModalWidget
         }
     }
 
-    private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot)
-    {
-        if (count <= 1)
-        {
-            return;
-        }
-
-        Span<char> buffer = stackalloc char[16];
-        if (!count.TryFormat(buffer, out int length, provider: CultureInfo.InvariantCulture))
-        {
-            return;
-        }
-
-        ReadOnlySpan<char> text = buffer[..length];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
-        spriteBatch.DrawOutlinedString(
-            font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
-    }
 
     private static bool Hovered(RectangleF rect, Vector2? mouse) => mouse.HasValue && rect.Contains(mouse.Value);
 }

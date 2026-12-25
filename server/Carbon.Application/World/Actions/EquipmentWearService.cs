@@ -18,12 +18,12 @@ namespace Carbon.Application.World.Actions;
 /// critical/break alerts, and derived-stat recomputation when gear shatters.
 /// </summary>
 internal sealed class EquipmentWearService(
-    Func<ItemRules> itemRules,
+    WorldTables tables,
     OutboundTickBuffer outbound,
     ICharacterChanges characters,
     IWornGear gear)
 {
-    private readonly Func<ItemRules> _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+    private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
     private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
     private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
@@ -44,7 +44,7 @@ internal sealed class EquipmentWearService(
             return false;
         }
 
-        DurabilityWearOutcome wear = DurabilityWear.Apply(_itemRules(), in activeSlot, loss);
+        DurabilityWearOutcome wear = DurabilityWear.Apply(_tables.ItemRules, in activeSlot, loss);
         updatedSlot = wear.Slot;
         if (!wear.Changed)
         {
@@ -77,7 +77,7 @@ internal sealed class EquipmentWearService(
 
         bool anyBroke = false;
         bool anyChanged = false;
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         for (int sIdx = PlayerInventoryLayout.HeadSlot; sIdx <= PlayerInventoryLayout.FeetSlot; sIdx++)
         {
             if (sIdx >= victim.Inventory.Capacity)

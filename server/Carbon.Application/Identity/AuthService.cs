@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +17,7 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Hashing;
 using Nalix.Codec.Security.Primitives;
 using Carbon.Progression.Config;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Identity;
 
@@ -36,7 +36,8 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
     private readonly Func<RaceCatalog> _races;
-    private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
+    private readonly Lazy<PasswordVerifier> _unknownNameVerifier;
+    private readonly PasswordRenewal _renewal;
     private readonly SingleplayerAuthOptions _singleplayer;
     private readonly PasswordHashGate _hashGate;
     private readonly bool _ownsHashGate;
@@ -77,6 +78,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <param name="attempts">The sign-in throttle, shared with <see cref="PasswordChangeService"/>; its own when omitted.
     /// A shared one brings its own registration limit.</param>
     /// <param name="hashGate">The gate password hashing runs behind, shared likewise; its own when omitted.</param>
+    /// <param name="logger">Log of a password that could not be hashed again (ADR-131).</param>
     public AuthService(
         IAccountStore accounts,
         ICharacterStore characters,
@@ -89,7 +91,8 @@ public sealed class AuthService : IAuthService, IDisposable
         SingleplayerAuthOptions? singleplayer = null,
         int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
         LoginAttemptGate? attempts = null,
-        PasswordHashGate? hashGate = null)
+        PasswordHashGate? hashGate = null,
+        ILogger? logger = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
@@ -103,7 +106,8 @@ public sealed class AuthService : IAuthService, IDisposable
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Kicked = new KickedAccounts(_time);
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
-        _dummyCredentials = new Lazy<(Bytes32, byte[])>(this.CreateDummyCredentials);
+        _renewal = new PasswordRenewal(_accounts, _hasher, _hashGate, logger);
+        _unknownNameVerifier = new Lazy<PasswordVerifier>(() => _hasher.Hash(Guid.NewGuid().ToString("N")));
         if (itemRules is null)
         {
             ItemRules defaults = ItemRules.LoadShippedDefaults();
@@ -214,20 +218,13 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        (Bytes32 hash, byte[] salt) = await _hashGate.RunAsync(
-            () =>
-            {
-                _hasher.HashPassword(password, out Bytes32 h, out byte[] s);
-                return (h, s);
-            },
-            ct).ConfigureAwait(false);
+        PasswordVerifier verifier = await _hashGate.RunAsync(() => _hasher.Hash(password), ct).ConfigureAwait(false);
 
         AccountRecord account = new(
             Guid.NewGuid(),
             trimmed,
             normalized,
-            hash,
-            salt,
+            verifier,
             _time.GetUtcNow(),
             IsBanned: false);
 
@@ -278,14 +275,8 @@ public sealed class AuthService : IAuthService, IDisposable
                 return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
             }
 
-            // Verify against a dummy hash so an unknown username takes as long as a wrong password (audit SEC-2).
-            _ = await _hashGate.RunAsync(
-                () =>
-                {
-                    (Bytes32 dummyHash, byte[] dummySalt) = _dummyCredentials.Value;
-                    return _hasher.Verify(password, dummyHash, dummySalt);
-                },
-                ct).ConfigureAwait(false);
+            // Checked against a verifier nobody can open, so an unknown username takes as long as a wrong password (audit SEC-2).
+            _ = await _hashGate.RunAsync(() => _hasher.Verify(password, _unknownNameVerifier.Value), ct).ConfigureAwait(false);
             _throttle.RecordAddressFailure(address, now);
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
@@ -302,26 +293,44 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        Bytes32 expectedHash = existing.PasswordHash;
-        byte[] salt = existing.PasswordSalt;
-        bool verified = await _hashGate.RunAsync(() => _hasher.Verify(password, expectedHash, salt), ct).ConfigureAwait(false);
-        if (!verified)
+        PasswordVerifier checkedVerifier = existing.PasswordVerifier;
+        PasswordCheck check = await this.CheckPasswordAsync(password, checkedVerifier, ct).ConfigureAwait(false);
+
+        // The password may have been changed while this one was being hashed (ADR-127 D5), and the value may only have
+        // been renewed by another sign-in (ADR-131): a value that changed is checked again.
+        AccountRecord? current = check == PasswordCheck.Wrong
+            ? null
+            : await _accounts.FindStoredByIdAsync(existing.Id, ct).ConfigureAwait(false);
+        if (current is not null && !current.PasswordVerifier.Equals(checkedVerifier))
+        {
+            checkedVerifier = current.PasswordVerifier;
+            check = await this.CheckPasswordAsync(password, checkedVerifier, ct).ConfigureAwait(false);
+        }
+
+        if (check == PasswordCheck.Wrong)
         {
             _throttle.RecordAccountFailure(existing.Id, address, now);
             _throttle.RecordAddressFailure(address, now);
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        // The password may have been changed while this one was being hashed (ADR-127 D5).
-        AccountRecord? current = await _accounts.FindByIdAsync(existing.Id, ct).ConfigureAwait(false);
-        if (current is not null && !CryptographicOperations.FixedTimeEquals(current.PasswordSalt, salt))
+        if (current is null)
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
         _throttle.ClearAccount(existing.Id, address);
-        return this.RefuseKicked(new AuthOutcome(AuthStatus.Ok, existing.Id, existing.RoleId, existing.Username));
+        AuthOutcome outcome = this.RefuseKicked(SignInOutcome.For(current));
+        if (check == PasswordCheck.RightButCheap && outcome.Status == AuthStatus.Ok)
+        {
+            _renewal.Start(current.Id, password, checkedVerifier);
+        }
+
+        return outcome;
     }
+
+    private Task<PasswordCheck> CheckPasswordAsync(string password, PasswordVerifier verifier, CancellationToken ct) =>
+        _hashGate.RunAsync(() => _hasher.Verify(password, verifier), ct);
 
     /// <inheritdoc/>
     public Task<RememberTokenIssue> IssueRememberTokenAsync(Guid accountId, CancellationToken ct = default) =>
@@ -408,13 +417,11 @@ public sealed class AuthService : IAuthService, IDisposable
         AccountRecord? account = await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false);
         if (account is null)
         {
-            (Bytes32 dummyHash, byte[] dummySalt) = _dummyCredentials.Value;
             AccountRecord createdRecord = new(
                 Guid.NewGuid(),
                 localUsername,
                 normalized,
-                dummyHash,
-                dummySalt,
+                _unknownNameVerifier.Value,
                 _time.GetUtcNow(),
                 IsBanned: false);
             _ = await _accounts.TryCreateAsync(createdRecord, ct).ConfigureAwait(false);
@@ -425,9 +432,10 @@ public sealed class AuthService : IAuthService, IDisposable
             }
         }
 
-        return account.IsBanned
-            ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
-            : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
+        AccountRecord? stored = await _accounts.FindStoredByIdAsync(account.Id, ct).ConfigureAwait(false);
+        return stored is null
+            ? new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty)
+            : SignInOutcome.For(stored);
     }
 
     private static void HashUtf8Keccak256(ReadOnlySpan<char> value, Span<byte> destination)
@@ -436,12 +444,6 @@ public sealed class AuthService : IAuthService, IDisposable
         Span<byte> buffer = maxBytes <= 256 ? stackalloc byte[256] : new byte[maxBytes];
         int written = Encoding.UTF8.GetBytes(value, buffer);
         _ = Keccak256.TryHashData(buffer[..written], destination);
-    }
-
-    private (Bytes32 Hash, byte[] Salt) CreateDummyCredentials()
-    {
-        _hasher.HashPassword(Guid.NewGuid().ToString("N"), out Bytes32 hash, out byte[] salt);
-        return (hash, salt);
     }
 
     /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>

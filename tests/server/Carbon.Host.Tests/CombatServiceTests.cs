@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
@@ -258,7 +259,7 @@ public sealed class CombatServiceTests
                     }
                 },
                 (_, netId, pos) => this.Kills.Add((netId, pos)),
-                () => this.Tick,
+                this.Clock,
                 onMonsterDamaged: (_, netId, dmg, killed) => this.Damages.Add((netId, dmg, killed)));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
@@ -269,7 +270,13 @@ public sealed class CombatServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public ulong Tick { get; set; } = 1UL;
+        public WorldTickClock Clock { get; } = TestClock.At(1UL);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public FakePhysics Physics { get; } = new();
 

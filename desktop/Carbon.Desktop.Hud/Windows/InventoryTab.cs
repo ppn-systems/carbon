@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
@@ -20,11 +21,14 @@ public sealed class InventoryTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly InventoryModalWidget _widget;
 
-    internal InventoryTab(HudSurface surface, InventoryModalWidget widget)
+    internal InventoryTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new InventoryModalWidget(surface.State);
     }
+
+    /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
+    internal InventoryModalWidget Widget => _widget;
 
     internal override int FocusPage => _widget.Dialog.IsOpen ? 4 : 0;
 
@@ -39,16 +43,19 @@ public sealed class InventoryTab : HudPlayerTab
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawTopOverlayGeometry(f.Geometry, f.Fonts, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, hoveredSlot, f.Skin.SoftShadows);
+        _widget.DrawTopOverlayGeometry(f.Geometry, f.Fonts, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.Skin.SoftShadows, f.AnimTime, f.Quality);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawTopOverlayText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, hoveredSlot);
+        _widget.DrawTopOverlayText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
+
+        _widget.DrawCard(in f, hoveredSlot);
+        _widget.Question.Render(in f, _surface.State.PointerDown);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => _widget.TryHitTestCloseButton(mouse, width, height);
@@ -103,94 +110,16 @@ public sealed class InventoryTab : HudPlayerTab
             _widget.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
     }
 
-    /// <summary>Appends a typed character to the Creative Catalog search box (ADR-078).</summary>
-    public bool AppendCreativeSearchChar(char ch)
-    {
-        if (!_surface.State.IsCreativeSearchCapturingText)
-        {
-            return false;
-        }
-
-        if (_surface.State.CreativeCatalog.SearchInput.AppendChar(ch))
-        {
-            _surface.State.CreativeCatalog.ScrollRow = 0;
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>Deletes the trailing character from the Creative Catalog search box (ADR-078).</summary>
-    public bool BackspaceCreativeSearch()
-    {
-        if (!_surface.State.IsCreativeSearchCapturingText)
-        {
-            return false;
-        }
-
-        if (_surface.State.CreativeCatalog.SearchInput.Backspace())
-        {
-            _surface.State.CreativeCatalog.ScrollRow = 0;
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>Scrolls the Creative Catalog grid when the wheel turns over it (ADR-078).</summary>
-    public bool ScrollCreativeCatalog(int deltaRows, Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        if (!_surface.State.IsVisible || !_surface.State.ShowPlayerModal || _surface.State.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_surface.State.IsCreativeMode || _surface.State.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
-        if (!Inventory.CreativeCatalogLayout.GetCatalogAreaRect(in layout).Contains(mousePos))
-        {
-            return false;
-        }
-
-        _surface.State.CreativeCatalog.ScrollBy(deltaRows);
-        return true;
-    }
-
     /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
     public bool TryScrubCreativeScrollbar(Vector2 mousePos, int viewportWidth, int viewportHeight, bool mousePressed, bool mouseDown)
     {
-        if (!_surface.State.IsVisible || !_surface.State.ShowPlayerModal || _surface.State.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_surface.State.IsCreativeMode || _surface.State.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0 ||
-            _surface.State.CreativeCatalog.MaxScrollRow <= 0)
-        {
-            _surface.State.CreativeCatalog.IsDraggingScrollbar = false;
-            return false;
-        }
-
-        if (!mouseDown)
-        {
-            _surface.State.CreativeCatalog.IsDraggingScrollbar = false;
-            return false;
-        }
-
+        CreativeCatalogState catalog = _surface.State.CreativeCatalog;
+        bool shown = _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _surface.State.IsCreativeMode && !catalog.IsSurvivalTab && viewportWidth > 0 && viewportHeight > 0;
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
         RectangleF track = Inventory.CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-
-        if (mousePressed && track.Contains(mousePos))
-        {
-            _surface.State.CreativeCatalog.IsDraggingScrollbar = true;
-        }
-
-        if (!_surface.State.CreativeCatalog.IsDraggingScrollbar)
-        {
-            return false;
-        }
-
-        float t = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
-        _surface.State.CreativeCatalog.ScrollRow = (int)MathF.Round(t * _surface.State.CreativeCatalog.MaxScrollRow);
-        return true;
+        return catalog.ScrollBar.HandlePointer(in track, catalog.Rows, mousePos, mousePressed, shown && mouseDown);
     }
 
     /// <summary>Hit-tests the Creative Catalog search box and optional clear button (ADR-078).</summary>
@@ -203,7 +132,7 @@ public sealed class InventoryTab : HudPlayerTab
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
         return _widget.CreativePanel.TryHitTestSearchBox(mousePos, in layout, out clearClicked);
     }
 
@@ -216,7 +145,7 @@ public sealed class InventoryTab : HudPlayerTab
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
         return _widget.CreativePanel.TryHitTestTrashButton(mousePos, in layout);
     }
 
@@ -230,7 +159,7 @@ public sealed class InventoryTab : HudPlayerTab
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
         if (_widget.CreativePanel.TryHitTestCategoryTab(mousePos, in layout, out Inventory.CreativeCatalogCategory cat))
         {
             tabIndex = (int)cat;
@@ -259,7 +188,7 @@ public sealed class InventoryTab : HudPlayerTab
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = Character.PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, showCreativeCatalog: true);
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
         if (_widget.CreativePanel.TryHitTestCatalogItem(mousePos, in layout, world.Items.Rules.ItemCatalog, out Items.Definitions.ItemCatalogEntry? entry) &&
             entry is not null)
         {
@@ -271,15 +200,35 @@ public sealed class InventoryTab : HudPlayerTab
         return false;
     }
 
+    internal override TextFieldBuffer? TextField =>
+        _surface.State.IsCreativeSearchCapturingText ? _surface.State.CreativeCatalog.SearchInput : null;
+
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        if (!_surface.State.IsCreativeMode || _surface.State.CreativeCatalog.IsSurvivalTab)
+        {
+            return false;
+        }
+
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(p.ViewportWidth, p.ViewportHeight, showCreativeCatalog: true);
+        if (!Inventory.CreativeCatalogLayout.GetCatalogAreaRect(in layout).Contains(p.Mouse))
+        {
+            return false;
+        }
+
+        _surface.State.CreativeCatalog.ScrollBy(notches);
+        return true;
+    }
+
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeInventoryLayout(width, height, world.IsLocalPlayerCreative);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, world.IsLocalPlayerCreative);
         if (_widget.Dialog.IsOpen)
         {
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Cancel));
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Minus));
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Plus));
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Confirm));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Cancel, width, height));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Minus, width, height));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Plus, width, height));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Confirm, width, height));
             return;
         }
 

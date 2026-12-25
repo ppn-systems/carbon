@@ -83,11 +83,11 @@ public sealed class CreativeModeDesktopTests : IDisposable
     [Fact]
     public void PlayerModalTabs_ComputesMinecraftTabbedCreativeInventoryLayout()
     {
-        // Standard 1280x720 desktop viewport: centered 644x504 Creative window with 9x5 grid aligned over 1x9 hotbar.
-        PlayerModalLayout full = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: true);
+        // Standard 1280x720 desktop viewport: centered 632x516 Creative window with 9x5 grid aligned over 1x9 hotbar.
+        PlayerModalLayout full = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: true);
         full.Scale.Should().Be(1.0f);
-        full.PanelW.Should().Be(644f);
-        full.PanelH.Should().Be(504f);
+        full.PanelW.Should().Be(632f);
+        full.PanelH.Should().Be(516f);
 
         // Every column 0..8 of the 9x5 catalog grid must align pixel-for-pixel with Hotbar slots 0..8.
         for (int col = 0; col < 9; col++)
@@ -102,13 +102,13 @@ public sealed class CreativeModeDesktopTests : IDisposable
         Carbon.Graphics.Batching.Common.RectangleF tab0 = CreativeCatalogLayout.GetTabRect(in full, 0, active: false);
         CreativeCatalogLayout.ContainsCreativeModal(in full, new Vector2(tab0.X + 4f, tab0.Y + 4f), activeTab: 6).Should().BeTrue();
 
-        // Narrow 800x600 viewport scales down cleanly while keeping Survival mode at 580px.
-        PlayerModalLayout narrow = PlayerModalTabs.ComputeInventoryLayout(800, 600, showCreativeCatalog: true);
+        // The window has one size: it fits a narrow 800x600 viewport, and Survival mode is 568 units wide.
+        PlayerModalLayout narrow = InventoryModalLayout.Compute(800, 600, showCreativeCatalog: true);
         narrow.Scale.Should().BeLessThanOrEqualTo(1.0f);
         narrow.PanelW.Should().BeLessThanOrEqualTo(800f - 24f);
 
-        PlayerModalLayout survival = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: false);
-        survival.PanelW.Should().Be(580f);
+        PlayerModalLayout survival = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
+        survival.PanelW.Should().Be(568f);
     }
 
     [Fact]

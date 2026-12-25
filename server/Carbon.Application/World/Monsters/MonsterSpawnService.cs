@@ -24,7 +24,6 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Economy;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
@@ -33,6 +32,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Monsters;
 
@@ -52,10 +52,10 @@ internal sealed class MonsterSpawnService
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;
-    private readonly Func<GameEconomy?> _economy;
-    private readonly Func<ulong> _nextNetworkId;
+    private readonly WorldTables _tables;
+    private readonly NetworkIds _ids;
     private readonly IWorldClock _clock;
-    private readonly IEventBoss _eventBoss;
+    private readonly WorldBossService _eventBoss;
     private readonly ISpawnedMonsterRules _rules;
     private readonly bool _isArenaWorld;
     private readonly float _tileSize;
@@ -76,10 +76,10 @@ internal sealed class MonsterSpawnService
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         AreaOfInterest area,
-        Func<GameEconomy?> economy,
-        Func<ulong> nextNetworkId,
+        WorldTables tables,
+        NetworkIds ids,
         IWorldClock clock,
-        IEventBoss eventBoss,
+        WorldBossService eventBoss,
         ISpawnedMonsterRules rules,
         bool isArenaWorld,
         float tileSize,
@@ -96,8 +96,8 @@ internal sealed class MonsterSpawnService
         _entropy = entropy;
         _outbound = outbound;
         _area = area;
-        _economy = economy;
-        _nextNetworkId = nextNetworkId;
+        _tables = tables;
+        _ids = ids;
         _clock = clock;
         _eventBoss = eventBoss;
         _rules = rules;
@@ -161,7 +161,7 @@ internal sealed class MonsterSpawnService
             }
 
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
-            ulong netId = _nextNetworkId();
+            ulong netId = _ids.Next();
             _simulation.BindNetworkIdentity(evt.Monster, netId);
             if (evt.Rank == MonsterRank.Boss && !_eventBoss.IsEventBoss(evt.Monster) && !_isArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
@@ -181,7 +181,7 @@ internal sealed class MonsterSpawnService
                 evt.Level,
                 evt.Rank,
                 evt.IsNight,
-                _isArenaWorld ? null : _economy()?.Items,
+                _isArenaWorld ? null : _tables.Economy?.Items,
                 ref gearRng);
             if (isBattleMonster)
             {

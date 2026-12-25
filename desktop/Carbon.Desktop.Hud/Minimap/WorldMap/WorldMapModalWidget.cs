@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -19,14 +20,12 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
-using Carbon.Desktop.Hud.Tooltips;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
@@ -711,26 +710,8 @@ internal sealed class WorldMapModalWidget : IDisposable
         string? cutName = WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout, _lastMouseCanvas, _pinListHeaderText, out RectangleF cutRow);
         if (cutName is not null && _skin is { } skin)
         {
-            DrawTooltip(spriteBatch, skin, font, cutName, in cutRow, in layout.Window, viewportWidth, viewportHeight);
+            TextTip.Draw(spriteBatch, skin, font, cutName, in cutRow, viewportWidth, viewportHeight);
         }
-    }
-
-    private static void DrawTooltip(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        string text,
-        in RectangleF anchor,
-        in RectangleF window,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        TextMeasureOutcome measured = font.MeasureString(text.AsSpan(), TextLayoutOptions.Default, UiMetrics.BodyScale);
-        Vector2 size = new(MathF.Ceiling(measured.Width) + 16f, MathF.Ceiling(measured.Height) + 10f);
-        RectangleF box = TooltipPlacement.Place(size, in anchor, in window, viewportWidth, viewportHeight);
-        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(box.X + 8f, box.Y + 5f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
     }
 
     /// <summary>Picks the scale-bar length in tiles: the power of two that draws between 60 and 140 pixels.</summary>

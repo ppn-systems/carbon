@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -24,7 +25,7 @@ internal sealed class StorageWatchers
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Dictionary<ulong, StorageWatcher> _watchers = new(8);
     private readonly Dictionary<ushort, long> _totals = new(64);
     private readonly List<(ushort ItemId, int Total)> _sorted = new(64);
@@ -38,7 +39,7 @@ internal sealed class StorageWatchers
         float tileSize,
         ushort tickRate,
         OutboundTickBuffer outbound,
-        Func<ulong> currentTick)
+        IWorldClock clock)
     {
         _nearby = nearby;
         _players = players;
@@ -46,7 +47,7 @@ internal sealed class StorageWatchers
         _tileSize = tileSize;
         _tickRate = tickRate;
         _outbound = outbound;
-        _currentTick = currentTick;
+        _clock = clock;
     }
 
     /// <summary>Forgets a leaving player.</summary>
@@ -102,7 +103,7 @@ internal sealed class StorageWatchers
     // Looks again, and sends at most, every half second.
     private void PushTotalsIfDue(PlayerState state, StorageWatcher watcher)
     {
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         if (tick < watcher.NextTick)
         {
             return;

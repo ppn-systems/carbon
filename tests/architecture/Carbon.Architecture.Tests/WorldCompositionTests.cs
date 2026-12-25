@@ -39,10 +39,13 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 56;
+    private const int WorldInterfaces = 37;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 168;
+    private const int WorldPassesItself = 62;
+
+    /// <summary>Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2).</summary>
+    private const int WorldLateCycles = 2;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'
@@ -69,6 +72,15 @@ public sealed class WorldCompositionTests
         CountWorldInterfaces(SourceFiles("server").Select(File.ReadAllText)).Should().Be(
             WorldInterfaces,
             "a feature takes the class that owns what it needs (ADR-130 D1); after removing an interface, lower the number");
+
+    [Fact]
+    public void WorldCycles_ClosedLate_ShouldOnlyShrink() =>
+        SourceFiles(WorldFolder)
+            .SelectMany(File.ReadAllLines)
+            .Count(line => line.Contains("Late<", StringComparison.Ordinal) && line.EndsWith("= new();", StringComparison.Ordinal))
+            .Should().Be(
+            WorldLateCycles,
+            "a feature takes what it needs when it is built, and only a cycle waits for it (ADR-130 D2)");
 
     [Fact]
     public void AuthoritativeWorld_Constructor_ShouldPassItselfOnLessAndLess() =>
