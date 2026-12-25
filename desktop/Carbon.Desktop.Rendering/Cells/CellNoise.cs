@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.Cells;
 
-namespace Carbon.Desktop.Rendering.World.Flight;
+namespace Carbon.Desktop.Rendering.Cells;
 
 /// <summary>A smooth line of chance for ridges, shores and edges, from the fixed hash.</summary>
 internal static class CellNoise
