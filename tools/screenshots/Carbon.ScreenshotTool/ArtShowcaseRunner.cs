@@ -317,6 +317,7 @@ internal static class ArtShowcaseRunner
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
+            ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
@@ -495,7 +496,9 @@ internal static class ArtShowcaseRunner
                 (AttackPhase phase, float progress, _) = s_phaseSamples[col];
                 Vector2 foot = new(FirstColX + (col * ColWidth), footY);
                 Vector2 target = kind == AttackKind.Projectile ? foot + new Vector2(62f, -4f) : foot + new Vector2(MathF.Min(46f, radius + 10f), 0f);
-                AttackPhaseView view = new(kind, phase, progress, target, Vector2.UnitX, radius, halfDeg * (MathF.PI / 180f), shape);
+                float seconds = phase == AttackPhase.Windup ? 0.6f : 0.3f; // typical phase lengths, so the strike flash and the warning rim show
+                AttackPhaseView view = new(kind, phase, progress, target, Vector2.UnitX, radius, halfDeg * (MathF.PI / 180f), shape, PhaseSeconds: seconds,
+                    StrikeSeconds: phase == AttackPhase.Active ? progress * seconds : null);
                 AttackTelegraphRenderer.Draw(geom, foot, view, 0.2f + (col * 0.37f));
                 geom.FillCircle(foot, 9f, new ColorRgba(0, 0, 0, 90), 14);
                 VectorRigRenderer.DrawEntityRig(

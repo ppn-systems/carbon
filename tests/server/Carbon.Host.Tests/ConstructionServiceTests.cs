@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Data;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
@@ -89,6 +90,32 @@ public sealed class ConstructionServiceTests
         h.Outbound.Pending.StructureChanges.Should().BeEmpty();
         h.DirtyChunks.Should().BeEmpty();
         h.ChunkWorld.Buildings.StructureCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void PlaceCreativeInstant_OverTheCornerOfFourChunks_MarksAllFourDirty()
+    {
+        Harness h = new();
+        BuildMutationOutcome placed = BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
+        for (int corner = 1; corner < 64 && !placed.IsSuccess; corner++)
+        {
+            int tile = (corner * Chunk2D.Size) - 1;
+            h.DirtyChunks.Clear();
+            placed = h.Construction.PlaceCreativeInstant(new BuildActor(1UL, tile, tile, 0), tile, tile, StructureKind.RugLarge, StructureRotation.North);
+            if (placed.IsSuccess)
+            {
+                h.DirtyChunks.Should().BeEquivalentTo(
+                [
+                    Chunk2D.PackKey(corner - 1, corner - 1),
+                    Chunk2D.PackKey(corner, corner - 1),
+                    Chunk2D.PackKey(corner - 1, corner),
+                    Chunk2D.PackKey(corner, corner),
+                ]);
+            }
+        }
+
+        placed.IsSuccess.Should().BeTrue("some chunk corner near the origin takes a rug");
+        (placed.Width, placed.Height).Should().Be((2, 2));
     }
 
     [Fact]
