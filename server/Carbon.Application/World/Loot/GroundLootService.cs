@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities;
-using Carbon.Economy.Config;
+using Carbon.Economy.Loot;
 using Carbon.Economy.Currency;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
@@ -26,21 +26,13 @@ namespace Carbon.Application.World.Loot;
 /// </summary>
 internal sealed class GroundLootService
 {
-    private const float MergeRadius = 24f;
-    /// <summary>How close a player walks to a stack to collect it without a key press.</summary>
-    public const float AutoCollectRadius = 32f;
-    private const ulong AutoCollectGraceTicks = 12UL;
-
-    /// <summary>How far the dropper must walk from a stack it threw away before walking over it collects it again.</summary>
-    private const float DropperRearmRadius = 48f;
-
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
     private readonly NetworkIds _ids;
     private readonly IWorldClock _clock;
     private readonly Action<ulong> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
-    private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
+    private readonly Dictionary<ulong, GroundDrop> _byNetworkId = new();
     private readonly List<ulong> _scratch = new(32);
     private readonly List<ulong> _unrearmedNetIds = new(16);
 
@@ -74,10 +66,10 @@ internal sealed class GroundLootService
     public int Count => _byNetworkId.Count;
 
     /// <summary>Gets the tracked stacks, for tests.</summary>
-    public IEnumerable<GroundLootEntry> Entries => _byNetworkId.Values;
+    public IEnumerable<GroundDrop> Entries => _byNetworkId.Values;
 
     /// <summary>Gets the tracked stack for <paramref name="networkId"/>.</summary>
-    public bool TryGet(ulong networkId, out GroundLootEntry entry) => _byNetworkId.TryGetValue(networkId, out entry);
+    public bool TryGet(ulong networkId, out GroundDrop entry) => _byNetworkId.TryGetValue(networkId, out entry);
 
     /// <summary>Gets whether any live ground loot stack currently rests on the given world tile.</summary>
     public bool HasLootAtTile(int tileX, int tileY, float tileSize)
@@ -105,7 +97,7 @@ internal sealed class GroundLootService
             return false;
         }
 
-        foreach (KeyValuePair<ulong, GroundLootEntry> kvp in _byNetworkId)
+        foreach (KeyValuePair<ulong, GroundDrop> kvp in _byNetworkId)
         {
             if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
                 !_simulation.Entities.IsAlive(ent) ||
@@ -139,19 +131,19 @@ internal sealed class GroundLootService
         if (maxStack > 1 && item.IsStackable && _byNetworkId.Count > 0)
         {
             Span<Entity> nearby = stackalloc Entity[32];
-            _simulation.Overlaps.Circle(worldPos, MergeRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+            _simulation.Overlaps.Circle(worldPos, GroundDrop.MergeRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
             if (overlapCount < nearby.Length)
             {
                 for (int i = 0; i < overlapCount; i++)
                 {
                     Entity existingEnt = nearby[i];
                     if (!_simulation.TryGetNetworkIdentity(existingEnt, out NetworkIdentity netIdentity) ||
-                        !_byNetworkId.TryGetValue(netIdentity.NetworkId, out GroundLootEntry existing))
+                        !_byNetworkId.TryGetValue(netIdentity.NetworkId, out GroundDrop existing))
                     {
                         continue;
                     }
 
-                    if (this.TryMergeIntoStack(existingEnt, netIdentity.NetworkId, existing with { IsFromProp = existing.IsFromProp || fromProp }, in item, worldPos, maxStack))
+                    if (this.TryMergeIntoStack(existingEnt, netIdentity.NetworkId, in existing, in item, fromProp, worldPos, maxStack))
                     {
                         return;
                     }
@@ -159,7 +151,7 @@ internal sealed class GroundLootService
             }
             else
             {
-                foreach (KeyValuePair<ulong, GroundLootEntry> kvp in _byNetworkId)
+                foreach (KeyValuePair<ulong, GroundDrop> kvp in _byNetworkId)
                 {
                     if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity existingEnt) ||
                         !_simulation.Entities.IsAlive(existingEnt) ||
@@ -168,7 +160,7 @@ internal sealed class GroundLootService
                         continue;
                     }
 
-                    if (this.TryMergeIntoStack(existingEnt, kvp.Key, kvp.Value with { IsFromProp = kvp.Value.IsFromProp || fromProp }, in item, worldPos, maxStack))
+                    if (this.TryMergeIntoStack(existingEnt, kvp.Key, kvp.Value, in item, fromProp, worldPos, maxStack))
                     {
                         return;
                     }
@@ -218,7 +210,7 @@ internal sealed class GroundLootService
     public void SpawnReward(Vector2 worldPos, in ItemSlot item, Guid ownerCharacterId, ulong ownerNetworkId)
     {
         LootClaim claim = LootClaim.ForReward(
-            _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig(), ownerCharacterId, ownerNetworkId, _clock.CurrentTick, (ushort)_simulation.Clock.TickRate);
+            _tables.GroundLoot, ownerCharacterId, ownerNetworkId, _clock.CurrentTick, (ushort)_simulation.Clock.TickRate);
         this.SpawnClaimed(worldPos, in item, in claim);
     }
 
@@ -240,7 +232,7 @@ internal sealed class GroundLootService
     /// </summary>
     public bool TryGetSpawnIdentity(ulong networkId, ushort tickRate, out SpawnIdentity identity)
     {
-        if (!_byNetworkId.TryGetValue(networkId, out GroundLootEntry entry))
+        if (!_byNetworkId.TryGetValue(networkId, out GroundDrop entry))
         {
             identity = default;
             return false;
@@ -248,9 +240,6 @@ internal sealed class GroundLootService
 
         ulong now = _clock.CurrentTick;
         bool isProtected = entry.IsProtectedAt(now);
-        uint protectionMs = isProtected
-            ? (uint)Math.Min(uint.MaxValue, (entry.ProtectedUntilTick - now) * 1000UL / Math.Max((ushort)1, tickRate))
-            : 0U;
         ItemSlot item = entry.Item;
         identity = SpawnIdentity.Unknown with
         {
@@ -267,7 +256,7 @@ internal sealed class GroundLootService
             WeaponEnchantLines = entry.IsCurrency ? (byte)0 : _tables.ItemRules.Enchantments.GetGlow(item.Enchantments).Pack(),
             LootCurrency = (LootCurrency)entry.Currency,
             LootOwnerNetworkId = isProtected ? this.ResolveOwnerNetworkId(in entry) : 0UL,
-            LootProtectionMs = protectionMs,
+            LootProtectionMs = entry.ProtectionMillisecondsAt(now, tickRate),
         };
         return true;
     }
@@ -275,7 +264,7 @@ internal sealed class GroundLootService
     /// <summary>
     /// Adds to <paramref name="output"/> the stacks within auto-collect range of <paramref name="position"/> that are past
     /// their drop grace period. Stacks <paramref name="collector"/> threw away are skipped until it has walked beyond
-    /// <see cref="DropperRearmRadius"/> of them once, so a dropped item is not sucked straight back into the bag.
+    /// <see cref="GroundDrop.DropperRearmRadius"/> of them once, so a dropped item is not sucked straight back into the bag.
     /// </summary>
     public void CollectAutoPickupCandidates(Vector2 position, Guid collector, List<ulong> output)
     {
@@ -286,11 +275,10 @@ internal sealed class GroundLootService
             return;
         }
 
-        const float rearmSq = DropperRearmRadius * DropperRearmRadius;
         for (int i = _unrearmedNetIds.Count - 1; i >= 0; i--)
         {
             ulong key = _unrearmedNetIds[i];
-            if (!_byNetworkId.TryGetValue(key, out GroundLootEntry droppedEntry) ||
+            if (!_byNetworkId.TryGetValue(key, out GroundDrop droppedEntry) ||
                 droppedEntry.DropperRearmed ||
                 !_simulation.TryGetEntityByNetworkId(key, out Entity droppedEnt) ||
                 !_simulation.Entities.IsAlive(droppedEnt) ||
@@ -302,31 +290,26 @@ internal sealed class GroundLootService
                 continue;
             }
 
-            if (collector != Guid.Empty && droppedEntry.DroppedBy == collector)
+            if (droppedEntry.TryRearm(collector, this.DistanceSq(position, droppedEnt), out GroundDrop rearmed))
             {
-                float dSq = Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(droppedEnt).Position);
-                if (dSq > rearmSq)
-                {
-                    _byNetworkId[key] = droppedEntry with { DropperRearmed = true };
-                    int last = _unrearmedNetIds.Count - 1;
-                    _unrearmedNetIds[i] = _unrearmedNetIds[last];
-                    _unrearmedNetIds.RemoveAt(last);
-                }
+                _byNetworkId[key] = rearmed;
+                int last = _unrearmedNetIds.Count - 1;
+                _unrearmedNetIds[i] = _unrearmedNetIds[last];
+                _unrearmedNetIds.RemoveAt(last);
             }
         }
 
         ulong now = _clock.CurrentTick;
-        const float collectSq = AutoCollectRadius * AutoCollectRadius;
         Span<Entity> nearby = stackalloc Entity[64];
-        _simulation.Overlaps.Circle(position, AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+        _simulation.Overlaps.Circle(position, GroundDrop.AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
         if (overlapCount < nearby.Length)
         {
             for (int i = 0; i < overlapCount; i++)
             {
                 Entity lootEnt = nearby[i];
                 if (_simulation.TryGetNetworkIdentity(lootEnt, out NetworkIdentity netId) &&
-                    _byNetworkId.TryGetValue(netId.NetworkId, out GroundLootEntry entry) &&
-                    IsAutoCollectCandidate(in entry, lootEnt, _simulation, position, collector, now, collectSq))
+                    _byNetworkId.TryGetValue(netId.NetworkId, out GroundDrop entry) &&
+                    entry.IsCollectedByWalking(collector, now, this.DistanceSq(position, lootEnt)))
                 {
                     output.Add(netId.NetworkId);
                 }
@@ -335,12 +318,12 @@ internal sealed class GroundLootService
             return;
         }
 
-        foreach (KeyValuePair<ulong, GroundLootEntry> kv in _byNetworkId)
+        foreach (KeyValuePair<ulong, GroundDrop> kv in _byNetworkId)
         {
             if (_simulation.TryGetEntityByNetworkId(kv.Key, out Entity lootEnt) &&
                 _simulation.Entities.IsAlive(lootEnt) &&
                 _simulation.Entities.HasTransform(lootEnt) &&
-                IsAutoCollectCandidate(kv.Value, lootEnt, _simulation, position, collector, now, collectSq))
+                kv.Value.IsCollectedByWalking(collector, now, this.DistanceSq(position, lootEnt)))
             {
                 output.Add(kv.Key);
             }
@@ -363,8 +346,8 @@ internal sealed class GroundLootService
         for (int i = 0; i < count; i++)
         {
             if (_simulation.TryGetNetworkIdentity(nearby[i], out NetworkIdentity identity) &&
-                _byNetworkId.TryGetValue(identity.NetworkId, out GroundLootEntry entry) &&
-                entry.IsKillLoot && entry.OwnerCharacterId == owner && entry.IsProtectedAt(now))
+                _byNetworkId.TryGetValue(identity.NetworkId, out GroundDrop entry) &&
+                entry.IsFetchableBy(owner, now))
             {
                 output.Add(identity.NetworkId);
             }
@@ -374,63 +357,38 @@ internal sealed class GroundLootService
     private bool TryMergeIntoStack(
         Entity existingEnt,
         ulong existingNetId,
-        in GroundLootEntry existing,
+        in GroundDrop existing,
         in ItemSlot item,
+        bool fromProp,
         Vector2 worldPos,
         int maxStack)
     {
-        if (existing.OwnerCharacterId != Guid.Empty || existing.IsCurrency ||
-            existing.Item.ItemId != item.ItemId || !existing.Item.IsStackable || existing.Item.Quantity >= maxStack)
+        float distanceSq = Vector2.DistanceSquared(_simulation.Entities.GetTransform(existingEnt).Position, worldPos);
+        if (!existing.TryTakeIn(in item, fromProp, distanceSq, maxStack, out GroundDrop merged, out int leftOver))
         {
             return false;
         }
 
-        Vector2 existingPos = _simulation.Entities.GetTransform(existingEnt).Position;
-        if (Vector2.DistanceSquared(existingPos, worldPos) > (MergeRadius * MergeRadius))
-        {
-            return false;
-        }
-
-        int room = maxStack - existing.Item.Quantity;
-        int added = Math.Min(room, item.Quantity);
-        ItemSlot merged = existing.Item with { Quantity = existing.Item.Quantity + added };
-        _byNetworkId[existingNetId] = existing with { Item = merged };
-        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _clock.CurrentTick + this.UnclaimedLifetimeTicks()));
+        _byNetworkId[existingNetId] = merged;
+        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged.Item, 0, _clock.CurrentTick + this.UnclaimedLifetimeTicks()));
         _onStackChanged(existingNetId);
 
-        int leftQty = item.Quantity - added;
-        if (leftQty > 0)
+        if (leftOver > 0)
         {
-            ItemSlot overflow = item with { Quantity = leftQty };
-            this.SpawnNewEntity(worldPos, in overflow, existing.IsFromProp);
+            ItemSlot overflow = item with { Quantity = leftOver };
+            this.SpawnNewEntity(worldPos, in overflow, merged.IsFromProp);
         }
 
         return true;
     }
 
-    private static bool IsAutoCollectCandidate(
-        in GroundLootEntry entry,
-        Entity lootEnt,
-        WorldSimulation simulation,
-        Vector2 collectorPos,
-        Guid collector,
-        ulong now,
-        float collectSq)
-    {
-        if (collector != Guid.Empty && entry.DroppedBy == collector && !entry.DropperRearmed)
-        {
-            return false;
-        }
-
-        float distanceSq = Vector2.DistanceSquared(collectorPos, simulation.Entities.GetTransform(lootEnt).Position);
-        return now >= entry.SpawnTick + AutoCollectGraceTicks && distanceSq <= collectSq;
-    }
+    private float DistanceSq(Vector2 from, Entity loot) => Vector2.DistanceSquared(from, _simulation.Entities.GetTransform(loot).Position);
 
     /// <summary>
     /// Records that a pickup left <paramref name="remainder"/> units of the stack: removes and despawns it at zero,
     /// otherwise shrinks it, renews its lifetime and refreshes observers.
     /// </summary>
-    public void ApplyPickup(ulong networkId, Entity lootEntity, in GroundLootEntry entry, int remainder)
+    public void ApplyPickup(ulong networkId, Entity lootEntity, in GroundDrop entry, int remainder)
     {
         if (remainder <= 0)
         {
@@ -457,7 +415,7 @@ internal sealed class GroundLootService
         }
 
         _scratch.Clear();
-        foreach (KeyValuePair<ulong, GroundLootEntry> kv in _byNetworkId)
+        foreach (KeyValuePair<ulong, GroundDrop> kv in _byNetworkId)
         {
             if (!_simulation.TryGetEntityByNetworkId(kv.Key, out Entity ent) || !_simulation.Entities.IsAlive(ent))
             {
@@ -473,15 +431,15 @@ internal sealed class GroundLootService
 
     private void SpawnNewEntity(Vector2 worldPos, in ItemSlot item, bool fromProp)
     {
-        ulong netId = this.SpawnEntity(worldPos, in item, new LootClaim(Guid.Empty, 0UL, 0UL, this.UnclaimedLifetimeTicks()), 0, 0L);
+        ulong netId = this.SpawnEntity(worldPos, in item, LootClaim.ForAnyone(this.UnclaimedLifetimeTicks()), 0, 0L);
         _byNetworkId[netId] = _byNetworkId[netId] with { IsFromProp = fromProp };
     }
 
     /// <summary>
     /// Lifetime of an unclaimed stack (harvest drops, top-ups): <c>economy.json → groundLoot.killLootLifetimeSeconds</c> at
-    /// the world's tick rate, or the <see cref="GroundLootConfig"/> default when no economy is loaded (audit MAGIC-1).
+    /// the world's tick rate, or the default of <see cref="WorldTables.GroundLoot"/> when no economy is loaded (audit MAGIC-1).
     /// </summary>
-    private ulong UnclaimedLifetimeTicks() => (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(_simulation.Clock.TickRate);
+    private ulong UnclaimedLifetimeTicks() => _tables.GroundLoot.LifetimeTicks(_simulation.Clock.TickRate);
 
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {
@@ -490,11 +448,11 @@ internal sealed class GroundLootService
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, 8f);
         _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, WorldLayers.Loot, 0U));
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(item, 0, now + claim.LifetimeTicks));
-        _byNetworkId[netId] = new GroundLootEntry(item, now, claim.OwnerCharacterId, claim.OwnerNetworkId, claim.ProtectedUntilTick, claim.LifetimeTicks, currency, amount, creditReason) { IsKillLoot = claim.IsKillLoot };
+        _byNetworkId[netId] = new GroundDrop(item, now, claim.OwnerCharacterId, claim.OwnerNetworkId, claim.ProtectedUntilTick, claim.LifetimeTicks, currency, amount, creditReason) { IsKillLoot = claim.IsKillLoot };
         return netId;
     }
 
-    private ulong ResolveOwnerNetworkId(in GroundLootEntry entry)
+    private ulong ResolveOwnerNetworkId(in GroundDrop entry)
     {
         ulong current = _ownerNetworkId(entry.OwnerCharacterId);
         return current != 0UL ? current : entry.OwnerNetworkId;

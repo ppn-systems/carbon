@@ -16,6 +16,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -32,7 +33,7 @@ public sealed class GroundLootServiceTests
         h.Loot.Spawn(new Vector2(110f, 100f), new ItemSlot(StackableItemId, 2));
 
         h.Loot.Count.Should().Be(1, "the second drop lands within the merge radius of the first stack");
-        h.Loot.TryGet(h.FirstNetworkId, out GroundLootEntry entry).Should().BeTrue();
+        h.Loot.TryGet(h.FirstNetworkId, out GroundDrop entry).Should().BeTrue();
         entry.Item.Quantity.Should().Be(5);
         h.ChangedStacks.Should().ContainSingle().Which.Should().Be(h.FirstNetworkId);
     }
@@ -108,7 +109,7 @@ public sealed class GroundLootServiceTests
         h.Loot.SpawnDropped(new Vector2(110f, 100f), new ItemSlot(StackableItemId, 2), new LootClaim(dropper, 900UL, h.Tick + (60UL * 30UL), 180UL * 30UL));
 
         h.Loot.Count.Should().Be(2, "a reserved drop must not slip its protection by merging into a public stack");
-        h.Loot.TryGet(h.FirstNetworkId + 1UL, out GroundLootEntry dropped).Should().BeTrue();
+        h.Loot.TryGet(h.FirstNetworkId + 1UL, out GroundDrop dropped).Should().BeTrue();
         dropped.CanBePickedUpBy(System.Guid.NewGuid(), h.Tick + (60UL * 30UL) - 1UL).Should().BeFalse();
         dropped.CanBePickedUpBy(System.Guid.NewGuid(), h.Tick + (60UL * 30UL)).Should().BeTrue();
         dropped.DroppedBy.Should().Be(dropper);
@@ -137,7 +138,7 @@ public sealed class GroundLootServiceTests
 
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
-        h.Loot.TryGet(h.FirstNetworkId, out GroundLootEntry entry).Should().BeTrue();
+        h.Loot.TryGet(h.FirstNetworkId, out GroundDrop entry).Should().BeTrue();
         entry.LifetimeTicks.Should().Be(expectedTicks, "groundLoot.killLootLifetimeSeconds × tick rate");
         h.DespawnAtTick(h.FirstNetworkId).Should().Be(h.Tick + expectedTicks, "the entity expires when its entry does");
     }

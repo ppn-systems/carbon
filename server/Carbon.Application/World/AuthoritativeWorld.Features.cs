@@ -65,6 +65,7 @@ using Carbon.Maps.Weather;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World;
 
@@ -348,7 +349,7 @@ public sealed partial class AuthoritativeWorld :
     {
         get
         {
-            foreach (GroundLootEntry entry in _groundLoot.Entries)
+            foreach (GroundDrop entry in _groundLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }

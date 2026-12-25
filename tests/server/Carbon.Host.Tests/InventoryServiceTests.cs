@@ -22,6 +22,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -64,7 +65,7 @@ public sealed class InventoryServiceTests
         h.Player.Inventory.GetSlot(2).Quantity.Should().Be(3);
         modified.Should().Equal((2, new ItemSlot(StackableItemId, 3)));
         h.GroundLoot.Count.Should().Be(1);
-        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundLootEntry dropped).Should().BeTrue();
+        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.Item.Quantity.Should().Be(2);
         dropped.DroppedBy.Should().Be(h.Player.Session.CharacterId, "the dropper's own auto-collect must ignore it");
     }
@@ -77,7 +78,7 @@ public sealed class InventoryServiceTests
 
         h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
-        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundLootEntry dropped).Should().BeTrue();
+        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.CanBePickedUpBy(Guid.NewGuid(), 100UL + (59UL * 30UL)).Should().BeFalse("another player waits out the drop protection");
         dropped.CanBePickedUpBy(Guid.NewGuid(), 100UL + (60UL * 30UL)).Should().BeTrue("after groundLoot.ownerProtectionSeconds (60 s) anyone may take it");
         dropped.CanBePickedUpBy(h.Player.Session.CharacterId, 100UL).Should().BeTrue("the dropper can always take it back by hand");
@@ -91,7 +92,7 @@ public sealed class InventoryServiceTests
 
         h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
-        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundLootEntry dropped).Should().BeTrue();
+        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.LifetimeTicks.Should().Be(180UL * 30UL, "the GroundLootConfig default (180 s) at 30 Hz, not a hard-coded 120 s (audit MAGIC-1)");
     }
 

@@ -48,6 +48,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
 using Carbon.Application.World.WorldChat;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.WorldBoss;
 

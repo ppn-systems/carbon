@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Inventory;
-using Carbon.Application.World.Loot;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -12,6 +11,7 @@ using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -280,7 +280,7 @@ public sealed class InventorySlotCommandTests
 
         for (ulong id = 7001UL; id <= h.LastLootNetworkId; id++)
         {
-            if (h.GroundLoot.TryGet(id, out GroundLootEntry loot))
+            if (h.GroundLoot.TryGet(id, out GroundDrop loot))
             {
                 totals[loot.Item.ItemId] = totals.GetValueOrDefault(loot.Item.ItemId) + loot.Item.Quantity;
             }

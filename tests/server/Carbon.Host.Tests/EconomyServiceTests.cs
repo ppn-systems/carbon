@@ -92,7 +92,7 @@ public sealed class EconomyServiceTests
             h.Commerce.TryRollLoot(h.Player, "leviathan", Level, 500UL + (ulong)kill, Vector2.Zero).Should().BeTrue();
             for (ulong id = 3001UL; id <= 3000UL + ((ulong)(kill + 1) * 16UL); id++)
             {
-                if (h.GroundLoot.TryGet(id, out GroundLootEntry entry) && entry.Currency == CurrencyKind.Gold && entry.SpawnTick == 50UL)
+                if (h.GroundLoot.TryGet(id, out GroundDrop entry) && entry.Currency == CurrencyKind.Gold && entry.SpawnTick == 50UL)
                 {
                     gold += entry.CurrencyAmount;
                     piles++;
@@ -147,7 +147,7 @@ public sealed class EconomyServiceTests
             List<(bool Currency, long Amount)> piles = [];
             for (ulong id = 3001UL; id <= _ids.Last; id++)
             {
-                if (this.GroundLoot.TryGet(id, out GroundLootEntry entry))
+                if (this.GroundLoot.TryGet(id, out GroundDrop entry))
                 {
                     piles.Add((entry.IsCurrency, entry.IsCurrency ? entry.CurrencyAmount : entry.Item.Quantity));
                 }

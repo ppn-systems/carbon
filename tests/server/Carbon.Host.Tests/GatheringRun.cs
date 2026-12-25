@@ -9,7 +9,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
@@ -27,6 +26,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Testing;
 using FluentAssertions;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -281,7 +281,7 @@ internal sealed partial class GatheringRun
 
     private string Describe(ulong id)
     {
-        this.World.GroundLoot.TryGet(id, out GroundLootEntry e).Should().BeTrue();
+        this.World.GroundLoot.TryGet(id, out GroundDrop e).Should().BeTrue();
         this.World.Simulation.TryGetEntityByNetworkId(id, out Entity entity).Should().BeTrue();
         Vector2 at = this.World.Simulation.Entities.GetTransform(entity).Position;
         ulong despawn = this.World.Simulation.Entities.GetComponent<LootDropComponent>(entity).DespawnAtTick;

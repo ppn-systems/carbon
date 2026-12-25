@@ -20,6 +20,7 @@ using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 using static Carbon.Host.Tests.GatheringRun;
 
 namespace Carbon.Host.Tests;

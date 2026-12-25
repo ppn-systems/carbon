@@ -8,6 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
@@ -74,7 +75,7 @@ internal sealed class GroundLootPickupService
         _groundLoot.CollectAutoPickupCandidates(playerPos, state.Session.CharacterId, _pickupScratch);
         for (int i = 0; i < _pickupScratch.Count; i++)
         {
-            _ = this.TryPickup(state, _pickupScratch[i], GroundLootService.AutoCollectRadius * GroundLootService.AutoCollectRadius);
+            _ = this.TryPickup(state, _pickupScratch[i], GroundDrop.AutoCollectRadius * GroundDrop.AutoCollectRadius);
         }
     }
 
@@ -87,7 +88,7 @@ internal sealed class GroundLootPickupService
     {
         ArgumentNullException.ThrowIfNull(state);
         if (_isBagLocked?.Invoke(state) == true ||
-            !_groundLoot.TryGet(lootNetId, out GroundLootEntry meta) ||
+            !_groundLoot.TryGet(lootNetId, out GroundDrop meta) ||
             !_simulation.TryGetEntityByNetworkId(lootNetId, out Entity lootEnt) ||
             !_simulation.Entities.IsAlive(lootEnt) ||
             !_simulation.Entities.HasTransform(lootEnt) ||
@@ -147,7 +148,7 @@ internal sealed class GroundLootPickupService
     /// Credits a gold or diamond pile to the wallet, persists it and syncs the balance. A pile the wallet cannot take whole
     /// (at its cap) stays on the ground.
     /// </summary>
-    private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundLootEntry meta)
+    private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundDrop meta)
     {
         // ADR-101 D5: a monster's gold pile is split with the party members near it; the picker keeps the rest.
         long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _partyRewards is not null
