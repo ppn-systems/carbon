@@ -4,15 +4,14 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
-/// Sends typed letters and Backspaces, in the order they arrive, to the field of the window on top, the map's pin name or
+/// Sends typed letters and Backspaces, in the order they arrive, to the field of the window on top or
 /// the chat line, or starts a chat command on <c>/</c>; a held Backspace repeats here for all of them.
 /// </summary>
-internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudInput hudInput, WorldMapWindow worldMapWindow, UiSettings settings)
+internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudInput hudInput, UiSettings settings)
 {
     private readonly KeyRepeat _backspace = new();
 
@@ -21,10 +20,6 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         if (hudInput.TextField is { } field)
         {
             _ = field.AppendChar(ch);
-        }
-        else if (hudState.IsWorldMapInputCapturingText)
-        {
-            _ = worldMapWindow.AppendWorldMapPinChar(ch);
         }
         else if (hudState.Chat.IsTyping)
         {
@@ -42,10 +37,6 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         if (hudInput.TextField is { } field)
         {
             _ = field.Backspace();
-        }
-        else if (hudState.IsWorldMapInputCapturingText)
-        {
-            _ = worldMapWindow.BackspaceWorldMapPinName();
         }
         else if (hudState.Chat.IsTyping)
         {

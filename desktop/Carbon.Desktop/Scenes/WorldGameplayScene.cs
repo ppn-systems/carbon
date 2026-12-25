@@ -210,7 +210,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudState, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.WorldMapWindow, _hudRenderer.Settings);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {

@@ -7,7 +7,8 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Graphics.Batching;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -23,34 +24,34 @@ public sealed class WorldMapWindow : HudWindow
         _surface = surface;
         _widget = widget;
         _exploration = exploration;
+        WorldMapUiState map = surface.State.WorldMap;
+        map.PinName.Typed += () => WorldMapInputController.SyncDraftNameLive(map, _exploration.Archive);
     }
 
     internal override HudModalKind Kind => HudModalKind.WorldMap;
 
     internal override void Render(in HudWindowFrame f)
     {
-        WorldMapUiState map = _surface.State.WorldMap;
-        Vector2 modalMouse = f.Mouse ?? new Vector2(-1f, -1f);
-        _widget.DrawSkin(f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.World, _exploration.Archive, map, f.ViewportWidth, f.ViewportHeight, modalMouse, f.TransitionAlpha, _surface.State.PointerDown);
-
-        f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, _exploration.Archive, map, f.ViewportWidth, f.ViewportHeight, f.AnimTime);
-        f.Geometry.End();
-
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Fonts, f.World, _exploration.Archive, map, f.ViewportWidth, f.ViewportHeight);
-        f.SpriteBatch.End();
+        _widget.Render(
+            f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, f.World, _exploration.Archive, _surface.State.WorldMap,
+            f.ViewportWidth, f.ViewportHeight, f.Mouse ?? new Vector2(-1f, -1f), _surface.State.PointerDown, f.TransitionAlpha);
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => WorldMapModalWidget.TryHitTestCloseButton(mouse, width, height);
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => WorldMapLayout.Compute(width, height).CloseButton.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => WorldMapModalWidget.ContainsPoint(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => WorldMapLayout.Compute(width, height).Window.Contains(mouse);
+
+    internal override TextFieldBuffer? TextField => _surface.State.WorldMap.PinName;
+
+    internal override bool HandleWheel(in HudPointer p, int notches) =>
+        WorldMapModalWidget.HandleWheel(notches, p.Mouse, _surface.State.WorldMap, _exploration.Archive, p.ViewportWidth, p.ViewportHeight);
 
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
     public void OpenWorldMapModal(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
         _surface.State.CloseAllModals();
+        _surface.State.WorldMap.ShowLegend = false;
         _exploration.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
         if (world.IsReady)
         {
@@ -100,57 +101,22 @@ public sealed class WorldMapWindow : HudWindow
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return WorldMapModalWidget.TryGetTile(mousePos, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
-    }
-
-    /// <summary>Handles scroll-wheel zooming or pin-list scrolling inside the World Map modal.</summary>
-    public bool HandleWorldMapScroll(int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        if (!_surface.State.IsVisible || !_surface.State.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return WorldMapModalWidget.HandleScrollWheel(delta, mousePos, _surface.State.WorldMap, _exploration.Archive, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Appends a typed character to the World Map pin-name editor.</summary>
-    public bool AppendWorldMapPinChar(char ch)
-    {
-        if (!_surface.State.IsWorldMapInputCapturingText || !_surface.State.WorldMap.AppendChar(ch))
-        {
-            return false;
-        }
-
-        WorldMapModalWidget.SyncDraftNameLive(_surface.State.WorldMap, _exploration.Archive);
-        return true;
-    }
-
-    /// <summary>Removes one character from the World Map pin-name editor.</summary>
-    public bool BackspaceWorldMapPinName()
-    {
-        if (!_surface.State.IsWorldMapInputCapturingText || !_surface.State.WorldMap.Backspace())
-        {
-            return false;
-        }
-
-        WorldMapModalWidget.SyncDraftNameLive(_surface.State.WorldMap, _exploration.Archive);
-        return true;
+        return WorldMapModalWidget.TryGetTile(mousePos, _exploration.Archive, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
     }
 
     /// <summary>Commits the active World Map pin name draft and leaves text focus.</summary>
     public void ConfirmWorldMapPinName()
     {
-        WorldMapModalWidget.CommitOrRevertDraftName(_surface.State.WorldMap, _exploration.Archive);
+        WorldMapInputController.CommitOrRevertDraftName(_surface.State.WorldMap, _exploration.Archive);
         _surface.State.WorldMap.IsEditingPinName = false;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(width, height);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, _exploration.Archive, _surface.State.WorldMap);
         targets.Add(layout.BrowseModeButton);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
         {
             targets.Add(layout.GetPinToolButton(i));
         }
@@ -162,8 +128,23 @@ public sealed class WorldMapWindow : HudWindow
         targets.Add(layout.FilterLandmarksButton);
         targets.Add(layout.FilterPinsButton);
         targets.Add(layout.LegendButton);
-        targets.Add(layout.TrackButton);
-        targets.Add(layout.DeleteButton);
+        targets.Add(panel.NameField);
+        for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
+        {
+            targets.Add(panel.IconButton(i));
+        }
+
+        targets.Add(panel.TrackButton);
+        targets.Add(panel.DeleteButton);
+        for (int i = panel.List.Range.First; i < panel.List.Range.First + panel.List.Drawn; i++)
+        {
+            if (panel.List.TryGetRect(i, out RectangleF row))
+            {
+                targets.Add(row with { Width = row.Width - 32f });
+                targets.Add(WorldMapSidePanel.RowDelete(in row));
+            }
+        }
+
         targets.Add(layout.CloseButton);
     }
 }

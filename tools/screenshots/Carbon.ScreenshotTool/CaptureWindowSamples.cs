@@ -1,24 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -53,7 +61,10 @@ internal static class CaptureWindowSamples
                 Tower(world);
                 return true;
             case "waystone":
-                state.OpenWaystone(0, 0);
+                ShowWaystones(hud, world);
+                return true;
+            case "map_pins":
+                ShowMapWithPins(hud, world);
                 return true;
             case "gems":
                 state.CloseAllModals();
@@ -129,6 +140,57 @@ internal static class CaptureWindowSamples
         }
 
         return 0;
+    }
+
+    // The stone the player is said to stand at, and more destinations than one page holds.
+    private static void ShowWaystones(HudOverlayRenderer hud, IWorldReadModel world)
+    {
+        const int tile = 12;
+        hud.WaystoneWindow.Show("overworld", tile, tile);
+        if (world is not MultiplayerSession session)
+        {
+            return;
+        }
+
+        using WaystoneList list = new()
+        {
+            Status = OpStatus.Ok,
+            TileX = tile,
+            TileY = tile,
+            Ids = [1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL],
+            Names = ["Cầu Đá", "North Gate", string.Empty, "Mỏ sắt phía đông", "Harbour", "Snow Pass", "Old Mill", string.Empty, "Deep Shaft", "Camp"],
+            Kinds =
+            [
+                (byte)WaystoneDestinationKind.HomeBed, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Skyhaven,
+                (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone,
+                (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone,
+                (byte)WaystoneDestinationKind.Waystone,
+            ],
+            WorldIds = ["overworld", "overworld", "skyhaven", "overworld", "overworld", "overworld", "overworld", "overworld", "caverns", "overworld"],
+            TileXs = [40, tile, 0, 310, -150, 60, 25, 90, 3, -40],
+            TileYs = [-20, tile, 0, 45, 210, -480, 30, 90, 5, 12],
+            Biomes =
+            [
+                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+            ],
+        };
+        session.Travel.OnWaystoneList(list);
+    }
+
+    // The map with a few pins, one of them chosen, so the side panel shows.
+    private static void ShowMapWithPins(HudOverlayRenderer hud, IWorldReadModel world)
+    {
+        hud.Input.OpenWorldMapModal(world);
+        float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
+        Vector2 at = world.LocalPlayerInterpolatedPosition / tile;
+        ExploredMapArchive archive = hud.Explored;
+        archive.RecordDeathMarker(new Vector2((at.X - 14f) * tile, (at.Y + 10f) * tile), tile);
+        _ = archive.AddPin(at.X + 18f, at.Y - 12f, MapPinIconKind.Home, "Trại chính");
+        _ = archive.AddPin(at.X - 22f, at.Y - 16f, MapPinIconKind.Treasure, "Old chest by the river bend");
+        MapPinEntry? chosen = archive.AddPin(at.X + 20f, at.Y + 18f, MapPinIconKind.Danger, "Hang sói");
+        hud.State.WorldMap.SelectPin(chosen);
     }
 
     // A level 2 guild's vault with a few stacks and a few lines of its log.
