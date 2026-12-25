@@ -140,7 +140,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         pulseCount = 0;
         for (int i = _count - 1; i >= 0; i--)
         {
-            ActiveStatusEffect effect = _effects[i];
+            ref ActiveStatusEffect effect = ref _effects[i];
             StatusTimer time = effect.Time.Advance(effect.Values.Pulse.IntervalTicks, out bool pulses);
             if (pulses && pulseCount < pulseBuffer.Length)
             {
@@ -153,7 +153,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             }
             else
             {
-                _effects[i] = effect with { Time = time };
+                effect.Time = time;
             }
         }
     }

@@ -4,7 +4,7 @@ namespace Carbon.Combat.Statuses;
 
 /// <summary>
 /// A running effect of a <see cref="StatusEffectBuffer"/>: what it does, with its identity, its origin, its time and its
-/// stacks. A struct without references.
+/// stacks. A struct without references; the set writes the time in place.
 /// </summary>
 /// <param name="EffectId">Status effect definition identifier.</param>
 /// <param name="Stacking">How a repeated application is merged.</param>
@@ -13,7 +13,7 @@ namespace Carbon.Combat.Statuses;
 /// <param name="Origin">Who applied it.</param>
 /// <param name="Time">Its time.</param>
 /// <param name="Stacks">Current stack count.</param>
-public readonly record struct ActiveStatusEffect(
+public record struct ActiveStatusEffect(
     uint EffectId,
     StatusStacking Stacking,
     byte MaxStacks,
@@ -26,7 +26,7 @@ public readonly record struct ActiveStatusEffect(
     /// Gets the one number shown to the owner: the headline of <see cref="StatusHeadlineRule"/>, the magnitude of all stacks
     /// together, 1 for an effect without one.
     /// </summary>
-    public float ShownMagnitude
+    public readonly float ShownMagnitude
     {
         get
         {
