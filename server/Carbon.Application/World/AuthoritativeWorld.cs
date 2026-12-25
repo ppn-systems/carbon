@@ -768,7 +768,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Doors = _shutdownDoors,
         };
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
+            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces.Rebuild,
             _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
@@ -1330,7 +1330,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _fields?.Import.Import(plots, rebuilt);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
-            _furnaces.RebuildLocked();
+            _furnaces.Rebuild.RebuildLocked();
             _chests.RebuildLocked();
             _doors.CloseAutoOpenedLocked();
 
@@ -2594,7 +2594,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             OutputCount = 2,
         };
         delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-        _furnaces.RebuildLocked();
+        _furnaces.Rebuild.RebuildLocked();
     }
 
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(

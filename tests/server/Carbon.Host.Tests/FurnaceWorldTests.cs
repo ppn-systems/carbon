@@ -166,13 +166,13 @@ public sealed class FurnaceWorldTests
 
         if (builtAgainAfterABattle)
         {
-            f.World.Furnaces.RestoreLocked(f.FurnaceX, f.FurnaceY, in midSmelt);
+            f.World.Furnaces.Rebuild.RestoreLocked(f.FurnaceX, f.FurnaceY, in midSmelt);
         }
         else
         {
             f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(f.FurnaceX), Chunk2D.ToChunkCoord(f.FurnaceY), out ChunkDelta? delta).Should().BeTrue();
             delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(f.FurnaceX), Chunk2D.ToLocalCoord(f.FurnaceY), in midSmelt);
-            f.World.Furnaces.RebuildLocked();
+            f.World.Furnaces.Rebuild.RebuildLocked();
         }
 
         f.Step(2);
@@ -195,7 +195,7 @@ public sealed class FurnaceWorldTests
             delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
         }
 
-        f.World.Furnaces.RebuildLocked();
+        f.World.Furnaces.Rebuild.RebuildLocked();
         f.World.Furnaces.ActiveCount.Should().Be(Furnaces);
         ulong tick = 1;
 

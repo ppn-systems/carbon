@@ -18,7 +18,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
@@ -58,7 +57,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly FurnaceWatchers _watchers;
     private readonly FurnaceChanges _changes;
     private readonly FurnaceSpill _spill;
-    private readonly List<long> _litScratch = new(8);
+    private readonly FurnaceRebuild _rebuild;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
 
     /// <summary>Initializes a new instance of the <see cref="FurnaceService"/> class.</summary>
@@ -102,10 +101,14 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _watchers = new FurnaceWatchers(_reach, _tiles, _players, _burning, _tables, _outbound, _tickRate);
         _changes = new FurnaceChanges(_watchers, markChunkDirty);
         _spill = new FurnaceSpill(_tiles, _chunkWorld, groundLoot, tileSize, markChunkDirty);
+        _rebuild = new FurnaceRebuild(_chunkWorld, _burning, _spill, _tables, markChunkDirty);
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
     }
+
+    /// <summary>Gets what rebuilds the furnaces after boot and after a raid.</summary>
+    internal FurnaceRebuild Rebuild => _rebuild;
 
     /// <summary>Gets the spill of demolished furnaces.</summary>
     internal FurnaceSpill Spill => _spill;
@@ -144,77 +147,6 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <summary>Stops sending furnace updates to a player leaving the world. Call under the world lock.</summary>
     /// <param name="connectionId">The leaving player's connection.</param>
     public void RemoveViewerLocked(ulong connectionId) => _watchers.Remove(connectionId);
-
-    /// <summary>
-    /// Rebuilds the active and stocked furnace sets from the loaded chunk deltas (after boot). Call under the world lock.
-    /// </summary>
-    public void RebuildLocked()
-    {
-        _burning.Clear();
-        _spill.Clear();
-        SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
-        ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
-        for (int d = 0; d < deltas.Length; d++)
-        {
-            ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, FurnaceState> kvp in delta.Contents.Furnaces)
-            {
-                int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
-                int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                long key = FurnaceTiles.Key(tileX, tileY);
-                _spill.Stock(key);
-                if (FurnaceSmelter.CanProgress(kvp.Value, table))
-                {
-                    _burning.Activate(key, kvp.Value);
-                }
-            }
-        }
-
-        // A furnace saved lit that can no longer smelt goes out (the tick only puts out active furnaces).
-        for (int d = 0; d < deltas.Length; d++)
-        {
-            ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, StructureTile> kvp in delta.Buildings.Structures)
-            {
-                int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
-                int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                if (kvp.Value.Type == StructureKind.Furnace && kvp.Value.DoorState == DoorState.Open && !_burning.Burns(FurnaceTiles.Key(tileX, tileY)))
-                {
-                    _litScratch.Add(FurnaceTiles.Key(tileX, tileY));
-                }
-            }
-        }
-
-        for (int i = 0; i < _litScratch.Count; i++)
-        {
-            (int tileX, int tileY) = FurnaceTiles.Tile(_litScratch[i]);
-            _burning.SetLit(tileX, tileY, lit: false);
-        }
-
-        _litScratch.Clear();
-    }
-
-    /// <summary>Puts back the contents of a furnace built again after a base defence battle (ADR-096 D4).</summary>
-    /// <param name="tileX">World tile X.</param>
-    /// <param name="tileY">World tile Y.</param>
-    /// <param name="state">What it held when it broke.</param>
-    public void RestoreLocked(int tileX, int tileY, in FurnaceState state)
-    {
-        if (state.IsEmpty || !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
-        {
-            return;
-        }
-
-        delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
-        long key = FurnaceTiles.Key(tileX, tileY);
-        _spill.Stock(key);
-        if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
-        {
-            _burning.Activate(key, in state);
-        }
-
-        _markChunkDirty(tileX, tileY);
-    }
 
     /// <summary>
     /// Advances every active furnace by one tick; furnaces that run out of input, fuel or room go out and leave the active

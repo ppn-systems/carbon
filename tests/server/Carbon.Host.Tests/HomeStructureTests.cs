@@ -276,7 +276,7 @@ public sealed class HomeStructureTests
                 FuelCount = 5,
             };
             this.Delta(x, y).Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-            this.World.Furnaces.RebuildLocked();
+            this.World.Furnaces.Rebuild.RebuildLocked();
         }
 
         public OpStatus Open(ulong connectionId, int x, int y) => this.World.Furnaces.OpenLocked(connectionId, x, y, open: true);
