@@ -109,7 +109,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             (int dx, int dy) = s_around[_tries++ % s_around.Length];
             _ = session.TryPlaceStructure((int)MathF.Floor(me.X / tile) + dx, (int)MathF.Floor(me.Y / tile) + dy, StructureKind.WoodChest);
         }
-        else if (hud.State.Chest is null)
+        else if (hud.ChestWindow.Chest is null)
         {
             Console.WriteLine($"[Subject] MISSING chest at {_tileX},{_tileY}");
             _done = 0;
@@ -143,7 +143,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
 
     private void StepSale()
     {
-        if (hud.State.Trader is not TraderView trader)
+        if (hud.TradeWindow.Trader is not TraderView trader)
         {
             return;
         }
@@ -154,14 +154,14 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             session.CopyInventorySlots(bag);
             for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
             {
-                _ = hud.State.TradeBasket.AddFromBag(i, bag[i], trader, wholeStack: true);
+                _ = hud.TradeWindow.Basket.AddFromBag(i, bag[i], trader, wholeStack: true);
             }
 
             _done = 1;
             return;
         }
 
-        Console.WriteLine($"[Subject] sale warning framed: {hud.State.TradeBasket.SellLines.Count} lines");
+        Console.WriteLine($"[Subject] sale warning framed: {hud.TradeWindow.Basket.SellLines.Count} lines");
         _ready = true;
     }
 
@@ -198,7 +198,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
 
     private void StepAuction(IReadOnlyList<RemoteEntityView> remotes)
     {
-        AuctionContents? contents = hud.State.Auction;
+        AuctionContents? contents = hud.AuctionWindow.Auction;
         if (contents is null)
         {
             for (int i = 0; i < remotes.Count; i++)
@@ -236,13 +236,13 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             return;
         }
 
-        hud.State.AuctionView.Tab = AuctionTab.Mine;
+        hud.AuctionWindow.View.Tab = AuctionTab.Mine;
         if (contents.Mine.Count > 0)
         {
-            hud.State.AuctionView.ConfirmCancel = contents.Mine[0].Id;
+            hud.AuctionWindow.View.ConfirmCancel = contents.Mine[0].Id;
         }
 
-        hud.State.AuctionView.Touch();
+        hud.AuctionWindow.View.Touch();
         if (_done == 2)
         {
             // One more step, so the captured frame has drawn the tab.

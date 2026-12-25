@@ -47,13 +47,13 @@ internal static class CaptureCompletenessSamples
             case "codex_boss":
                 hud.Input.OpenCodexModal();
                 Hunt(world);
-                hud.State.Codex.ShowMonster(CrimsonOverlord);
+                hud.CodexWindow.State.ShowMonster(CrimsonOverlord);
                 return true;
             case "codex_recipe":
                 hud.Input.OpenCodexModal();
-                hud.State.Codex.ActiveTab = CodexModalTab.Compendium;
+                hud.CodexWindow.State.ActiveTab = CodexModalTab.Compendium;
                 Hunt(world);
-                hud.State.Codex.SelectedCompendiumItemId = (ushort)world.Items.Rules.ItemCatalog.ResolveId("wildhide_hood");
+                hud.CodexWindow.State.SelectedCompendiumItemId = (ushort)world.Items.Rules.ItemCatalog.ResolveId("wildhide_hood");
                 return true;
             case "scroll_shop":
                 OpenScrollShop(world);
