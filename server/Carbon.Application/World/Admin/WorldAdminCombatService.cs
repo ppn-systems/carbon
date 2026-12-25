@@ -353,6 +353,28 @@ internal sealed class WorldAdminCombatService
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: target.IsGodMode);
     }
 
+    // Taking a privilege back is refused to nobody and ends no duel: it is what the player may no longer have (ADR-137).
+    public WorldAdminOutcome RevokePrivilegesLocked(WorldAdminRequest req)
+    {
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        if (target is null)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
+        }
+
+        if (req.IntArg0 != 0L)
+        {
+            target.IsGodMode = false;
+        }
+
+        if (req.IntArg1 != 0L && target.IsCreative)
+        {
+            _gameModes.SetCreative(target, false);
+        }
+
+        return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name);
+    }
+
     public WorldAdminOutcome SetGameModeLocked(WorldAdminRequest req)
     {
         PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);

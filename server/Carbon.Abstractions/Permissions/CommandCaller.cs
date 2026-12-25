@@ -51,17 +51,13 @@ public sealed class CommandCaller
     public bool HasPermission(string permissionNode) =>
         this.IsConsole || this.Role.HasPermission(permissionNode);
 
-    /// <summary>Returns whether this caller strictly outranks <paramref name="targetRole"/> for moderation actions.</summary>
-    public bool CanActOn(CompiledRole targetRole)
+    /// <summary>
+    /// The one rule of rank (ADR-137): whoever changes somebody's standing outranks the target's role, and the role
+    /// handed out, strictly. The console outranks all.
+    /// </summary>
+    public bool Outranks(CompiledRole role)
     {
-        ArgumentNullException.ThrowIfNull(targetRole);
-        return this.EffectivePriority > targetRole.Priority;
-    }
-
-    /// <summary>Returns whether this caller is authorized to assign or revoke <paramref name="targetRole"/>.</summary>
-    public bool CanAssign(CompiledRole targetRole)
-    {
-        ArgumentNullException.ThrowIfNull(targetRole);
-        return this.EffectivePriority >= targetRole.Priority;
+        ArgumentNullException.ThrowIfNull(role);
+        return this.IsConsole || this.Role.Priority > role.Priority;
     }
 }
