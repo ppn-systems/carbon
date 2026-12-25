@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.VectorArt.Characters;
@@ -246,15 +247,10 @@ public sealed class ActPictureTests
         ActCells cells = new();
         ActContactClock clock = new();
         ColorRgba colour = new(120, 90, 60, 255);
-        Frame(cells, clock, colour, 0);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int frame = 1; frame < 600; frame++)
-        {
-            Frame(cells, clock, colour, frame);
-        }
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 120, frame => Frame(cells, clock, colour, frame));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+        window.Bytes.Should().Be(0, $"the acts run every frame ({window})");
     }
 
     private static void Frame(ActCells cells, ActContactClock clock, ColorRgba colour, int frame)
