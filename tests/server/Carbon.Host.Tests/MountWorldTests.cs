@@ -258,7 +258,7 @@ public sealed class MountWorldTests
         for (int i = 0; i < 50 && world.Simulation.Entities.GetHealth(state.Entity).Current == before; i++)
         {
             // A dodged hit does not count, so swing until one lands.
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 2f, default, null, 0f, 1);
+            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 2f, null);
         }
     }
 

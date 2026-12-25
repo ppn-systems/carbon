@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Bouts;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
@@ -13,7 +12,6 @@ using Carbon.Contracts.Common;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Combat;
 
@@ -33,7 +31,6 @@ internal sealed class StatusPulseService
     private readonly OxygenService _oxygen;
     private readonly NeedsService _needs;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ICharacterChanges _characters;
     private readonly IPlayerFates _fates;
     private readonly CombatService _hits;
@@ -49,7 +46,6 @@ internal sealed class StatusPulseService
         OxygenService oxygen,
         NeedsService needs,
         OutboundTickBuffer outbound,
-        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ICharacterChanges characters,
         IPlayerFates fates,
         CombatService hits,
@@ -64,7 +60,6 @@ internal sealed class StatusPulseService
         _oxygen = oxygen;
         _needs = needs;
         _outbound = outbound;
-        _actorsByNetworkId = actorsByNetworkId;
         _characters = characters;
         _fates = fates;
         _hits = hits;
@@ -153,16 +148,7 @@ internal sealed class StatusPulseService
 
                 if (killed)
                 {
-                    if (dotCaster is not null)
-                    {
-                        _monsters.Killed(dotCaster, monsterNet.NetworkId, mPos);
-                    }
-                    else if (_actorsByNetworkId.Remove(monsterNet.NetworkId, out NpcActorProfile meta))
-                    {
-                        _monsters.Died(meta.ArchetypeId, meta.HomePos); // ADR-126 D2
-                    }
-
-                    _simulation.DespawnEntity(pulse.Target);
+                    _monsters.Die(pulse.Target);
                 }
             }
         }

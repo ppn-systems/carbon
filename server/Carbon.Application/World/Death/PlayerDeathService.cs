@@ -187,7 +187,7 @@ internal sealed class PlayerDeathService
     /// Kills a player: health stays at 0, movement and queued actions stop, monsters drop them as a target, the death
     /// penalty is dropped as gold piles at <paramref name="deathPos"/>, and the player is told who killed them.
     /// </summary>
-    public void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause)
+    public void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype = 0)
     {
         if (victim.IsDead)
         {
@@ -242,12 +242,12 @@ internal sealed class PlayerDeathService
         _fates.DropAggro(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
 
-        ushort killerArchetype = 0;
-        if (cause == DeathCause.Monster && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorProfile killer))
+        // A shot names its shooter's species itself: the shooter may be dead by now.
+        if (cause == DeathCause.Monster && killerArchetype == 0 && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorProfile killer))
         {
             killerArchetype = killer.ArchetypeId;
         }
-        else if (cause == DeathCause.Monster)
+        else if (cause == DeathCause.Monster && killerArchetype == 0)
         {
             cause = DeathCause.Unknown;
         }
