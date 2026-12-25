@@ -21,6 +21,7 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -46,7 +47,7 @@ public sealed class DeathGoldDropTests
         dropped.Should().Be(500L, "10% of 5,000 lies between the floor (40) and the cap (600) at level 20");
         h.Victim.Wallet.Gold.Should().Be(4_500L);
         h.Victim.Wallet.Diamonds.Should().Be(7L, "diamonds are never dropped");
-        List<GroundLootEntry> piles = h.GoldPiles();
+        List<GroundDrop> piles = h.GoldPiles();
         piles.Should().HaveCount(2, "500 gold at 250 per pile is two piles");
         piles.Sum(p => p.CurrencyAmount).Should().Be(dropped, "the debit equals the coins dropped: nothing is created or destroyed");
         piles.Should().OnlyContain(p => p.OwnerCharacterId == h.Victim.Session.CharacterId && p.ProtectedUntilTick == DeathTick + ProtectionTicks);
@@ -105,13 +106,9 @@ public sealed class DeathGoldDropTests
         {
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
             WorldTables tables = TestTables.Of(economy.ItemRules, economy);
-            this.GroundLoot = new GroundLootService(
-                this.Simulation,
-                tables,
-                _ids,
-                this.Clock,
-                _ => { },
-                _ => 0UL);
+            GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock);
+            this.GroundLoot = loot.Drops;
+            this.Book = loot.Book;
             this.Inventory = new InventoryService(
                 this.Simulation,
                 new BuildingGrid(TestStructures.Shipped),
@@ -123,7 +120,14 @@ public sealed class DeathGoldDropTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, _ => { }, static (_, _) => true);
+            this.Pickup = new GroundLootPickupService(
+                this.Simulation,
+                loot.Book,
+                loot.Walkover,
+                this.Clock,
+                static (_, _) => true,
+                new BagPickup(tables, loot.Book, this.Outbound, new RecordingCharacterChanges(), static _ => false, static (_, _) => { }),
+                new WalletPickup(loot.Book, this.Outbound, this.Clock, new RecordingCharacterChanges(), static (_, _, amount) => amount));
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -143,6 +147,8 @@ public sealed class DeathGoldDropTests
 
         public GroundLootService GroundLoot { get; }
 
+        public GroundLootBook Book { get; }
+
         public InventoryService Inventory { get; }
 
         public GroundLootPickupService Pickup { get; }
@@ -154,10 +160,10 @@ public sealed class DeathGoldDropTests
         public PlayerState Bystander { get; }
 
         public ulong[] GoldPileIds() =>
-            [.. this.LootIds().Where(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) && e.Currency == CurrencyKind.Gold)];
+            [.. this.LootIds().Where(id => this.Book.TryGet(id, out GroundDrop e) && e.Currency == CurrencyKind.Gold)];
 
-        public List<GroundLootEntry> GoldPiles() =>
-            [.. this.GoldPileIds().Select(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) ? e : default)];
+        public List<GroundDrop> GoldPiles() =>
+            [.. this.GoldPileIds().Select(id => this.Book.TryGet(id, out GroundDrop e) ? e : default)];
 
         // Every id the harness gives goes to loot.
         private IEnumerable<ulong> LootIds()

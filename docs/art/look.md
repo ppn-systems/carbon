@@ -13,7 +13,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 7. **Empty space is calm, detail comes in clusters.** No evenly scattered marks: groups with bare ground between them. One focal point per screen; the HUD never outshines it.
 8. **Motion has weight.** Anticipate, strike, settle. UI enters in 160 to 220 ms (ease-out-back, s = 1.4) and leaves in 110 to 150 ms (ease-in). Positions snap to whole pixels. `ReduceMotion` stops slides, scaling, bounce and kicks and leaves fades; nature's sway of up to 2 art pixels stays. `ReduceFlashes` scales white flashes to 35 % and turns pulses into a steady state.
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
-10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
+10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only, the air of a land aside: a third of it, without lights.
 
 ## Moments
 
@@ -58,6 +58,21 @@ A seam between two land biomes at one height goes up to 7 art pixels into either
 
 Captures, before above and after below: [sand](../screenshots/263-a-shore-worth-walking-along/sand.jpg), [grass](../screenshots/263-a-shore-worth-walking-along/grass.jpg), [swamp](../screenshots/263-a-shore-worth-walking-along/swamp.jpg), [snow](../screenshots/263-a-shore-worth-walking-along/snow.jpg), [rock](../screenshots/263-a-shore-worth-walking-along/rock.jpg), [volcanic](../screenshots/263-a-shore-worth-walking-along/volcanic.jpg), [diagonal coast](../screenshots/263-a-shore-worth-walking-along/diagonal.jpg), [islet](../screenshots/263-a-shore-worth-walking-along/islet.jpg), [river](../screenshots/263-a-shore-worth-walking-along/river.jpg), [grass seam](../screenshots/263-a-shore-worth-walking-along/seam_grass.jpg), [snow seam](../screenshots/263-a-shore-worth-walking-along/seam_snow.jpg), [night, rain and Low](../screenshots/263-a-shore-worth-walking-along/sand_conditions.jpg), [wading](../screenshots/263-a-shore-worth-walking-along/wading.jpg), [eight foam frames](../screenshots/263-a-shore-worth-walking-along/foam_frames.jpg), [grass, diagonal and rock at dusk](../screenshots/263-a-shore-worth-walking-along/dusk.jpg).
 
+## Water
+
+A body, a boat and the light stand on the water in whole art pixels. All of it is cosmetic. Code is in `desktop/Carbon.Desktop.Rendering/Water` and `World/Boats`.
+
+- **A body** keeps its own picture: what lies under the water line is cut there and tinted toward the water's colour, more the deeper it is (alpha 110 to 190). Nothing outside the body is tinted. The line itself is one art pixel high, two cells wider than the body on each side, with one gap that wanders.
+- **Rings** are broken 2:1 ellipses, one every 0.9 s moving and 2.4 s at rest, two at most.
+- **A diver** is tinted all over, never framed, and lets out a few small bubbles. Under a diver, faint clusters of light drift on the sea bed. Nothing is drawn over the screen for water.
+- **The sky** leaves short stepped glints on open water. A full night moon lays one broken lane toward the upper left.
+- **A boat** has a dark row and a broken foam row where its hull meets the water, following the hull in each facing, and a V of foam that opens 14 degrees to each side and leaves the middle calm. On ground that is not water neither is drawn.
+- **Moonlight pools** lie only on open dry ground: not on water, under a close stand of trees or in a cave.
+
+Under `ReduceMotion` rings, bubbles and glints stand still at half strength. Under `ReduceFlashes` there are no glints and no moon lane. `Low` keeps the water line and the tint only.
+
+Captures, before above and after below: [swimming and wading](../screenshots/279-a-body-in-the-water/body.jpg), [diving](../screenshots/279-a-body-in-the-water/dive.jpg), [boats](../screenshots/279-a-body-in-the-water/boats.jpg), [the moon on the sea](../screenshots/279-a-body-in-the-water/moon.jpg), [a bite](../screenshots/279-a-body-in-the-water/bite.jpg).
+
 ## The smithy's stage
 
 The forge and repair windows show one small place: a dark back wall, one warm light from the hearth on the left, an anvil on a stump and the item lying on it, all on one grid of 2 px cells. The hammer has a few fixed poses and hangs a moment before it falls; on the hit the item dips a cell and the stage shakes a cell. An outcome is read from what happens to the item itself: heat that fills its shape, a ring and a new sheen, one grey puff, a jagged crack, pieces cut from its own picture. `ReduceMotion` keeps the hammer's poses and takes away the shake, the rise, the sparks and the flight of pieces; `ReduceFlashes` halves the forge light and drops the burst; Low throws at most eight sparks a blow, with no burst, rain or flicker. Code is in `desktop/Carbon.Desktop.Rendering/Effects/Forge`. Captures, before above and after below: success ([English](../screenshots/243-the-anvil-is-worth-watching/en_forge_success.jpg), [Vietnamese](../screenshots/243-the-anvil-is-worth-watching/vi_forge_success.jpg)); the outcomes frame by frame: [charge and success](../screenshots/243-the-anvil-is-worth-watching/strip_charge_success.jpg), [the failures](../screenshots/243-the-anvil-is-worth-watching/strip_nochange_downgrade_broken.jpg), [repair](../screenshots/243-the-anvil-is-worth-watching/strip_repair.jpg).
@@ -77,6 +92,14 @@ The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is 
 - **Moored at night** the burner throws a soft warm pool that breathes and does not turn the grass lime.
 
 Before on the left, after on the right: [down by day](../screenshots/295-a-flight-among-clouds/down_day.png), [up by day](../screenshots/295-a-flight-among-clouds/up_day.png), [night, down](../screenshots/295-a-flight-among-clouds/down_night.png) and [up](../screenshots/295-a-flight-among-clouds/up_night.png), [dusk](../screenshots/295-a-flight-among-clouds/down_dusk.png), [rain](../screenshots/295-a-flight-among-clouds/up_rain.png), [moored at night](../screenshots/295-a-flight-among-clouds/moored_night.png) and [at the hub](../screenshots/295-a-flight-among-clouds/moored_hub_night.png), [the title, whose sky the flight shares](../screenshots/295-a-flight-among-clouds/title.png).
+
+## The air of a land
+
+What drifts over a land lives in the world, not on the lens: `BiomeParticles` places each mote from a hash of its 160-unit square and the time, so it keeps its path while the camera moves. A mote is one art pixel (four in ten), two (four in ten) or three, and never larger, and stands out against the ground of its land: snow is white, its far flakes one cell; a spore carries a faint darker cell under it. Snow falls with a shade cell under it, ash and embers rise from the ashland, spores hang over swamp and jungle, petals and leaves tumble, and over sand the wind runs low streaks (`SandStreaks`): runs of 3 to 9 cells in one row, broken once. Birds (`AmbientLife`, `LandBirdPainter`) cross plains, beach and savanna in groups of 3 to 5, one group a minute, with their shadows on the ground; there are none at night, under water or in a cave. `ReduceMotion` halves the count and the speed and removes the birds; `ReduceFlashes` holds the light of an ember still.
+
+Under a crown lie three steps of shade in `#121628` with an uneven edge and three small holes of light (`CanopyShade`, `CrownShadeShape`), never a star; Low draws one step. A rift torch lays a broad pale pool (`#DCE8DC`, radius 360 at 0.85), so a room keeps dark corners, not a dark middle.
+
+A prop may have more than one body: `groundVariants` beside `groundShapes`, picked by the hash of the prop (the boulder is flat, tall or split).
 
 ## The sky under a town
 

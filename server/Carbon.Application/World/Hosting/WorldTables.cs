@@ -7,6 +7,7 @@ using Carbon.Maps.Props;
 using Carbon.Progression.Races;
 using Carbon.Progression.Skills;
 using Carbon.Economy;
+using Carbon.Economy.Config;
 
 namespace Carbon.Application.World.Hosting;
 
@@ -16,6 +17,9 @@ namespace Carbon.Application.World.Hosting;
 /// </summary>
 internal sealed class WorldTables
 {
+    // A world without an economy still lays things on the ground.
+    private static readonly GroundLootConfig s_groundLootWithoutEconomy = new();
+
     public WorldTables(
         ItemRules itemRules,
         GameEconomy? economy,
@@ -38,6 +42,9 @@ internal sealed class WorldTables
 
     /// <summary><see langword="null"/> when the world runs without an economy.</summary>
     public GameEconomy? Economy { get; private set; }
+
+    /// <summary>How long what lies on the ground stays, and whose it is (<c>economy.json</c> <c>groundLoot</c>).</summary>
+    public GroundLootConfig GroundLoot => this.Economy?.Config.GroundLoot ?? s_groundLootWithoutEconomy;
 
     public DefinitionRegistry<ushort, SkillDefinition> Skills { get; private set; }
 

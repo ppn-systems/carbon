@@ -10,7 +10,7 @@ namespace Carbon.Application.World.Players;
 /// <summary>What went on while the character was away: training, the game mode and the cooldowns. Under the world lock.</summary>
 internal sealed class PlayerRestore(
     CharacterProgressionService progression,
-    CreativeModeService creative,
+    CreativeModes creative,
     AbilityCooldowns cooldowns,
     CooldownLedger cooldownLedger,
     TimeProvider time,
@@ -21,7 +21,7 @@ internal sealed class PlayerRestore(
     public bool RestoreLocked(ulong connectionId, PlayerState state)
     {
         bool completedTraining = progression.TickSkillTraining(state, time.GetUtcNow().ToUnixTimeMilliseconds());
-        creative.EnforceEntryGameModeLocked(connectionId, state);
+        creative.EnterLocked(connectionId, state);
         cooldowns.Restore(cooldownLedger, state.SourceCharacter.Id, state.Entity, tickRate, time.GetUtcNow());
         state.IsStatsDirty = true;
         return completedTraining;

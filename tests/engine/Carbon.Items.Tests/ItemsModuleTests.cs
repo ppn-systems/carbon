@@ -64,9 +64,9 @@ public sealed class ItemsModuleTests
     {
         EntityRegistry entities = new(16);
         Entity e = entities.CreateEntity();
-        entities.SetComponent(e, new LootDropComponent(new ItemSlot(1, 5), OwnerEntityId: e.Id, DespawnAtTick: 600));
+        entities.SetComponent(e, new LootDropComponent(DespawnAtTick: 600));
 
-        entities.GetComponent<LootDropComponent>(e).Item.Quantity.Should().Be(5);
+        entities.GetComponent<LootDropComponent>(e).DespawnAtTick.Should().Be(600UL);
     }
 
     [Fact]
@@ -76,10 +76,10 @@ public sealed class ItemsModuleTests
         world.RegisterSystem(new LootExpirationSystem());
 
         Entity expiring = world.SpawnEntity(Vector2.Zero, radius: 1f);
-        world.Entities.SetComponent(expiring, new LootDropComponent(new ItemSlot(1, 3), DespawnAtTick: 2));
+        world.Entities.SetComponent(expiring, new LootDropComponent(DespawnAtTick: 2));
 
         Entity permanent = world.SpawnEntity(new Vector2(10f, 0f), radius: 1f);
-        world.Entities.SetComponent(permanent, new LootDropComponent(new ItemSlot(2, 1), DespawnAtTick: 0));
+        world.Entities.SetComponent(permanent, new LootDropComponent(DespawnAtTick: 0));
 
         _ = world.Update(0.05); // Tick 1
         world.Entities.IsAlive(expiring).Should().BeTrue();

@@ -51,18 +51,21 @@ internal sealed class SettingsPageKeys(SettingsModalWidget widget)
             return false;
         }
 
-        if (widget.Open.IsSliderStop(this.Focus))
-        {
-            int notch = kb.IsKeyPressed(Key.Left) ? -1 : kb.IsKeyPressed(Key.Right) ? 1 : 0;
-            return notch != 0 && widget.Open.StepSlider(this.Focus, notch);
-        }
-
-        if (!IsActivate(kb))
+        if (widget.Open.IsSliderStop(this.Focus) || !IsActivate(kb))
         {
             return false;
         }
 
         activated = this.Focus;
         return true;
+    }
+
+    /// <summary>Gives an editing key to the focused row: Left and Right move a slider.</summary>
+    public void Press(EditingKey key)
+    {
+        if (this.Focus >= 0)
+        {
+            _ = widget.Open.TakeKey(this.Focus, key);
+        }
     }
 }

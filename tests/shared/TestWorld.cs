@@ -4,7 +4,8 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Application.Bounties;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
@@ -62,6 +63,10 @@ internal static class TestWorld
             NeedsConfig = needs,
             FoodCatalog = new FoodCatalog([], needs.FoodMax),
             Economy = null,
+            SingleplayerMode = false,
+            SingleplayerDefaultGameMode = GameMode.Survival,
+            SingleplayerCheatsOverride = null,
+            RoleTracker = null,
             StructureCatalog = StructureCatalog.LoadEmbedded(),
             Creatures = CreatureContent.LoadDefault(),
             Progression = ProgressionConfig.LoadShippedDefaults(),
@@ -79,7 +84,7 @@ internal static class TestWorld
             Logger = NullLogger.Instance,
             NameMask = null,
             BuildPermissions = null,
-            BountyStore = null,
+            Shared = new SharedWorldState(),
             CodexStore = null,
             TreasureStore = null,
             Farming = null,
@@ -105,26 +110,22 @@ internal static class TestWorld
             Frequency = template.Frequency,
         };
 
-    /// <summary>One world. With a bounty store and no shared service it has a bounty board of its own.</summary>
+    /// <summary>The same dependencies with a bounty board that keeps its contracts in <paramref name="store"/>.</summary>
+    public static AuthoritativeWorldDependencies WithBounties(this AuthoritativeWorldDependencies dependencies, IBountyStore store)
+    {
+        ItemRules rules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
+        return dependencies with
+        {
+            Shared = new SharedWorldState(new SharedBounties(store, dependencies.Entropy, dependencies.Creatures, rules.ItemCatalog)),
+        };
+    }
+
+    /// <summary>One world.</summary>
     public static AuthoritativeWorld Create(
         IWorldOutboundSink outbound, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
     {
         AuthoritativeWorldDependencies dependencies = Dependencies(outbound);
-        dependencies = configure?.Invoke(dependencies) ?? dependencies;
-        if (dependencies is { BountyStore: { } store, SharedBountyService: null })
-        {
-            ItemRules rules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
-            dependencies = dependencies with
-            {
-                SharedBountyService = new BountyService(
-                    dependencies.Entropy,
-                    dependencies.Entropy.BountyKey,
-                    store,
-                    BountyBoardPolicy.FromCatalogs(dependencies.Creatures.Catalog, rules.ItemCatalog, dependencies.Creatures.Spawning)),
-            };
-        }
-
-        return new AuthoritativeWorld(dependencies);
+        return new AuthoritativeWorld(configure?.Invoke(dependencies) ?? dependencies);
     }
 
     /// <summary>Every world of the shipped catalog.</summary>

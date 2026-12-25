@@ -22,8 +22,11 @@ public sealed record RepairDocument
     /// <summary>Gets or sets the blacksmith's gold fee.</summary>
     public RepairFeeDefinition BlacksmithFee { get; set; } = new();
 
-    /// <summary>Gets or sets the material families; every item with durability belongs to exactly one.</summary>
+    /// <summary>Gets or sets the material families. Every item with durability is in exactly one family or in <see cref="NotRepairable"/>.</summary>
     public IReadOnlyList<RepairFamilyDefinition> Families { get; set; } = [];
+
+    /// <summary>Gets or sets the items that wear but cannot be repaired, such as one whose durability is what it holds.</summary>
+    public IReadOnlyList<string> NotRepairable { get; set; } = [];
 
     /// <summary>Gets or sets when a durability bar warns before the item breaks (ADR-035).</summary>
     public DurabilityWarningDefinition DurabilityWarning { get; set; } = new();

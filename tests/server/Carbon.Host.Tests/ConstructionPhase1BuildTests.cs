@@ -41,7 +41,7 @@ public sealed class ConstructionPhase1BuildTests
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         AchievementProbe achievements = new();
-        world.Achievements = achievements.Ledger;
+        world.Shared.Achievements.Set(achievements.Ledger);
         Vector2 pos = world.DefaultSpawnWorldPosition;
         int tx = (int)MathF.Floor(pos.X / TileSize);
         int ty = (int)MathF.Floor(pos.Y / TileSize);

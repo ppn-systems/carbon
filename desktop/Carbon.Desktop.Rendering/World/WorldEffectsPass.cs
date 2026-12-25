@@ -19,6 +19,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -123,7 +124,7 @@ internal sealed class WorldEffectsPass
         bool suppressed = !WorldSceneRenderer.HasBiomeLook(world.WorldKind) ||
             water.SwimState == SwimState.Diving ||
             outdoorOpacity < 0.02f;
-        bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(animTime, sky.Rain));
+        bool sampleDue = _biomeParticles.Advance(frameDt);
         if (suppressed)
         {
             return;
@@ -138,6 +139,9 @@ internal sealed class WorldEffectsPass
             _biomeParticles.Fade.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
         }
 
-        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, sky.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, houses, sky.Rain);
+        ParticleScene scene = new(
+            animTime, new RectangleF(minX, minY, maxX - minX, maxY - minY), quality, sky.Night, sky.Rain, outdoorOpacity,
+            this.ReduceMotion, sky.ReduceFlashes);
+        _biomeParticles.Draw(batch, in scene, lights, chunkWorld.Buildings, tileSize, houses);
     }
 }

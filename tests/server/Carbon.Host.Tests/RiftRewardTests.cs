@@ -168,7 +168,7 @@ public sealed class RiftRewardTests
     {
         using RiftWorldFixture f = new();
         AchievementProbe probe = new();
-        f.Rift.Achievements = probe.Ledger;
+        f.Rift.Shared.Achievements.Set(probe.Ledger);
         Attach(f);
         Hero[] party = f.Party("An", "Binh");
         await OpenTiersAsync(f, party, best: 4);
@@ -217,7 +217,7 @@ public sealed class RiftRewardTests
     private static Post Attach(RiftWorldFixture f)
     {
         Post post = new();
-        f.Directory.AttachSystemMail(post);
+        f.Directory.Shared.SystemMail.Set(post);
         return post;
     }
 

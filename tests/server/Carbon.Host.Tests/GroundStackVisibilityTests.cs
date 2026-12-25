@@ -58,7 +58,7 @@ public sealed class GroundStackVisibilityTests
         f.World.GroundLoot.Spawn(f.Origin + new Vector2(8f, 0f), new ItemSlot(Logs, 4));
         f.World.StepFixedTick();
 
-        f.World.GroundLoot.Count.Should().Be(1, "the second drop merged");
+        f.World.LyingLoot.Count.Should().Be(1, "the second drop merged");
         f.Knows(Picker, stack).Should().BeTrue();
         f.Knows(Bystander, stack).Should().BeTrue();
         f.LastSeenCount(Picker, stack).Should().Be(7);

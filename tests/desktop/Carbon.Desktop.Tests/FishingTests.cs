@@ -17,6 +17,7 @@ using Carbon.Items.Definitions;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Testing;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
@@ -25,6 +26,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Prompt 217: the rod, the line and the float, from what the server says and nothing else.</summary>
 public sealed class FishingTests
 {
+    private static readonly ChunkWorld2D s_sea = FlatGround.Water(reach: 64);
+
     private const float ArtPixel = 1.5f;
     private const float Tile = 32f;
     private const uint Minnow = 374U;
@@ -164,9 +167,9 @@ public sealed class FishingTests
             for (int i = 0; i < boats.Length; i++)
             {
                 BoatScene boat = boats[i].Frame((i & 1) == 0 ? wood : sail, time, velocity: new Vector2(90f, 0f), foot: new Vector2(200f + (frame % 200), 40f * i));
-                BoatWakePainter.Draw(geometry.Batch, boats[i].Choreography.Wake, time, false);
-                BoatPresenter.DrawBehind(geometry.Batch, in boat);
-                BoatPresenter.DrawFront(geometry.Batch, in boat);
+                BoatWakePainter.Draw(geometry.Batch, boats[i].Choreography.Wake, s_sea, time, false);
+                BoatPresenter.DrawBehind(geometry.Batch, in boat, s_sea);
+                BoatPresenter.DrawFront(geometry.Batch, in boat, s_sea);
             }
 
             FishingScene line = fisher.At((frame / 100 % 2) == 0 ? FishingPhase.Waiting : FishingPhase.Bite, time);

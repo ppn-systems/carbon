@@ -7,7 +7,6 @@ using System.Threading;
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Admin;
@@ -15,7 +14,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
-using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
@@ -54,7 +52,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
@@ -65,6 +62,7 @@ using Carbon.Maps.Weather;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World;
 
@@ -189,7 +187,7 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly WorldChatService _chat;
 
-    private readonly PartyShare _partyShare = new();
+    private readonly PartyShare _partyShare;
 
     private readonly PartyRewards _partyRewards;
 
@@ -205,7 +203,11 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly BoutService _bouts;
 
-    private readonly CreativeModeService _creative;
+    private readonly CreativeModes _creativeModes;
+
+    private readonly CreativeHand _creativeHand;
+
+    private readonly CreativeFlight _creativeFlight;
 
     private readonly WorldAdminService _admin;
 
@@ -253,9 +255,12 @@ public sealed partial class AuthoritativeWorld :
 
     internal GroundLootService GroundLoot => _groundLoot;
 
+    /// <summary>Gets what lies on the ground.</summary>
+    internal GroundLootBook LyingLoot => _lyingLoot;
+
     internal DefenceGrounds Defence => _defence;
 
-    internal CreativeModeService Creative => _creative;
+    internal CreativeModes CreativeModes => _creativeModes;
 
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
@@ -326,7 +331,7 @@ public sealed partial class AuthoritativeWorld :
     {
         get
         {
-            foreach (GroundLootEntry entry in _groundLoot.Entries)
+            foreach (GroundDrop entry in _lyingLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }
@@ -795,9 +800,9 @@ public sealed partial class AuthoritativeWorld :
 
     internal GuildWarService? War => _warfield.War;
 
-    /// <inheritdoc cref="WarfieldService.AttachGuildWarAsync"/>
-    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
-        _warfield.AttachGuildWarAsync(roster, store, recruits, mover);
+    /// <inheritdoc cref="WarfieldService.OpenGuildWarsAsync"/>
+    internal Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
+        _warfield.OpenGuildWarsAsync(roster, store, recruits, mover);
 
     /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
     internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
@@ -810,18 +815,6 @@ public sealed partial class AuthoritativeWorld :
     internal bool IsFreeForWar(ulong connectionId) => _warReadiness.IsFreeForWar(connectionId);
 
     // World boss.
-
-    internal BossClaimBoard BossClaims
-    {
-        get => _worldBoss.BossClaims;
-        set => _worldBoss.BossClaims = value;
-    }
-
-    /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
-    internal Action<SystemNoticeKind, string[]>? WorldBossNotices
-    {
-        set => _worldBoss.Broadcast = value;
-    }
 
     /// <summary>Test seam: a blow on the boss through the same hooks a real hit calls.</summary>
     internal void LandBlowOnWorldBoss(ulong connectionId, float damage)
@@ -971,22 +964,6 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets or sets the post that carries what a rift could not put in a bag (ADR-120).</summary>
-    public Rift.ISystemMail? SystemMail
-    {
-        get => _rift.Mail;
-        set => _rift.Mail = value;
-    }
-
-    // Achievements.
-
-    /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
-    public AchievementLedger? Achievements
-    {
-        get => _achievementRecorder.Ledger;
-        set => _achievementRecorder.Ledger = value;
-    }
-
     // Quests.
 
     /// <inheritdoc/>
@@ -1075,14 +1052,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _chat.TryChargeGoldAsync(connectionId, gold);
 
-    // Parties.
-
-    internal IPartyRoster? Parties
-    {
-        get => _partyShare.Roster;
-        set => _partyShare.Roster = value;
-    }
-
     /// <inheritdoc cref="PartyRewards.TryReadPartyVitals"/>
     internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _partyRewards.TryReadPartyVitals(connectionId, out vitals);
 
@@ -1155,14 +1124,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Creative mode.
 
-    /// <inheritdoc cref="CreativeModeService.ConfigureAccessPolicy"/>
-    public void ConfigureAccessPolicy(
-        bool singleplayerMode,
-        GameMode singleplayerDefaultGameMode,
-        ISingleplayerCheatsOverride? cheatsOverride,
-        IConnectionRoleTracker? roleTracker) =>
-        _creative.ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
-
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
         ulong connectionId,
@@ -1190,19 +1151,19 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
-        _creative.EnforceSingleplayerGameModePolicy(allowCheats, defaultMode, requestedMode);
+        _creativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
 
-    /// <inheritdoc cref="CreativeModeService.TryCreativeSpawnItem"/>
+    /// <inheritdoc cref="CreativeHand.TryDo"/>
     public OpStatus TryCreativeSpawnItem(
         ulong connectionId,
         ushort itemId,
         ushort quantity,
         ushort targetSlot,
         CreativeInventoryOp operation) =>
-        _creative.TryCreativeSpawnItem(connectionId, itemId, quantity, targetSlot, operation);
+        _creativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
 
-    /// <inheritdoc cref="CreativeModeService.TrySetCreativeFlight"/>
-    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creative.TrySetCreativeFlight(connectionId, isFlying);
+    /// <inheritdoc cref="CreativeFlight.TrySet"/>
+    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creativeFlight.TrySet(connectionId, isFlying);
 
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {

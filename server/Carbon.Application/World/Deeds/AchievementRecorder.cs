@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Achievements;
 using Carbon.Application.World.Hosting;
+using Carbon.Application.Achievements;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Achievements;
 using System;
@@ -9,15 +9,21 @@ using System;
 namespace Carbon.Application.World.Deeds;
 
 /// <summary>Turns what players do into achievement progress (ADR-108 D2). Nothing done in a rift or in creative mode counts.</summary>
-internal sealed class AchievementRecorder : ICreativeMarks
+internal sealed class AchievementRecorder
 {
     private readonly bool _isRiftWorld;
+    private readonly Late<AchievementLedger> _ledger;
 
-    public AchievementRecorder(bool isRiftWorld) => _isRiftWorld = isRiftWorld;
+    public AchievementRecorder(bool isRiftWorld, Late<AchievementLedger> ledger)
+    {
+        _isRiftWorld = isRiftWorld;
+        _ledger = ledger;
+    }
 
     /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
-    public AchievementLedger? Ledger { get; set; }
+    public AchievementLedger? Ledger => _ledger.OrNull;
 
+    /// <summary>Remembers who plays in Creative Mode, so their deeds do not count. Call under the world lock.</summary>
     public void SetCreative(Guid characterId, bool creative) => this.Ledger?.SetCreative(characterId, creative);
 
     public void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U)

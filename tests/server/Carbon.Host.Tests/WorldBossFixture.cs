@@ -16,6 +16,8 @@ using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Survival.Config;
+using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -42,12 +44,7 @@ internal sealed class WorldBossFixture
     {
         this.Clock = new ManualClock(now ?? DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
         string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        string Read(string file) => File.ReadAllText(Path.Combine(directory, file));
-        JsonObject boss = JsonNode.Parse(Read("world_boss.json"))!.AsObject();
-        tune?.Invoke(boss);
-        this.Economy = GameEconomy.Load(
-            Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
-            worldBossJson: boss.ToJsonString());
+        this.Economy = LoadEconomy(tune);
 
         this.World = TestWorld.Create(this.Sink, d => d with
         {
@@ -58,7 +55,7 @@ internal sealed class WorldBossFixture
             Entropy = TestGameplayEntropy.Create(secret),
             Time = this.Clock,
         });
-        this.World.Notices = this.Notices;
+        this.World.Shared.Notices.Set(this.Notices);
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         uint wood = this.Economy.ItemRules.ItemCatalog.ResolveId("wood_log");
@@ -90,6 +87,26 @@ internal sealed class WorldBossFixture
     }
 
     public ManualClock Clock { get; }
+
+    /// <summary>Takes a changed <c>world_boss.json</c> while the world runs, as a hot reload does (ADR-069).</summary>
+    public void Reload(Action<JsonObject> tune)
+    {
+        string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        NeedsConfig needs = NeedsConfig.LoadFromJson(File.ReadAllText(Path.Combine(directory, "needs.json")));
+        FoodCatalog food = FoodCatalog.LoadFromJson(File.ReadAllText(Path.Combine(directory, "food.json")), needs.FoodMax);
+        this.World.ApplyGameData(new WorldCatalogSnapshot(LoadEconomy(tune), needs, food));
+    }
+
+    private static GameEconomy LoadEconomy(Action<JsonObject>? tune)
+    {
+        string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        string Read(string file) => File.ReadAllText(Path.Combine(directory, file));
+        JsonObject boss = JsonNode.Parse(Read("world_boss.json"))!.AsObject();
+        tune?.Invoke(boss);
+        return GameEconomy.Load(
+            Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
+            worldBossJson: boss.ToJsonString());
+    }
 
     public GameEconomy Economy { get; }
 

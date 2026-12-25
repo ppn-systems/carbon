@@ -71,9 +71,9 @@ public sealed partial class WorldMessageStreamTests
                 Entropy = TestGameplayEntropy.Create(909UL),
                 Time = _clock,
             });
-            world.Achievements = achievements.Ledger;
-            world.Parties = parties.Roster;
-            world.Notices = notices;
+            world.Shared.Achievements.Set(achievements.Ledger);
+            world.Shared.Parties.Set(parties.Roster);
+            world.Shared.Notices.Set(notices);
 
             void Step(int ticks)
             {
@@ -518,7 +518,6 @@ public sealed partial class WorldMessageStreamTests
             Walk(Cat, new Vector2(1f, 0f), 30, sprint: true);
             this.Sink.Note($"flight {world.TrySetCreativeFlight(Cat, false)}", world.TrySetCreativeFlight(Cat, true));
             Step(TickRate);
-            world.ConfigureAccessPolicy(singleplayerMode: true, GameMode.Survival, null, roleTracker: null);
             this.Sink.Note("policy", world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival, GameMode.Creative));
             this.Sink.Note("policy", world.EnforceSingleplayerGameModePolicy(allowCheats: true, GameMode.Survival, GameMode.Creative));
             Step(2);

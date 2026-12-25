@@ -183,8 +183,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Pass 2: markers, pins, navigation arrows, the player's facing arrow, the north badge and the map border.</summary>
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldTerrainView world,
-        INpcCapabilityLookup npcs,
+        IWorldReadModel world,
         ulong lockedTargetNetworkId,
         IVectorArtLibrary? art,
         int viewportWidth,
@@ -193,7 +192,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         MapLook look = default)
     {
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(npcs);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba wash = MinimapDaylight.Wash(world.AuthoritativeTimeHour);
         if (wash.A > 0)
@@ -201,7 +199,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
-        _overlay.Draw(batch, in _view, world, npcs, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
+        _overlay.Draw(batch, in _view, world, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
         MinimapBezelPainter.DrawGeometry(batch, in map);
     }
 

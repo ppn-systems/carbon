@@ -32,8 +32,7 @@ internal sealed class MinimapOverlayPainter
     public void Draw(
         GeometryBatch batch,
         in MinimapView view,
-        IWorldTerrainView world,
-        INpcCapabilityLookup npcs,
+        IWorldReadModel world,
         ulong lockedTargetNetworkId,
         IVectorArtLibrary? art,
         in RectangleF map,
@@ -60,7 +59,7 @@ internal sealed class MinimapOverlayPainter
         }
 
         // Lowest rank first, so a higher one lies on top (prompt 284 D6).
-        int iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld));
+        int iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, world, lockedTargetNetworkId, in view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld));
         ReadOnlySpan<MinimapIcon> icons = _icons.AsSpan(0, iconCount);
         _iconPainter.Draw(batch, icons, MapMarkRank.Monster, art, in map, animTime);
         _iconPainter.Draw(batch, icons, MapMarkRank.Folk, art, in map, animTime);
@@ -103,7 +102,7 @@ internal sealed class MinimapOverlayPainter
             PartyPingMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in view, at), 5f, ping.Kind);
         }
 
-        if (world is IWorldReadModel model && model.Quests.TryGetMarker(out QuestMarker quest))
+        if (world.Quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 goal = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
             if (quest.Kind == QuestMarkerKind.Area)

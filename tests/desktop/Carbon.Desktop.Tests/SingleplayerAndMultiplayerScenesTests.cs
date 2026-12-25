@@ -19,6 +19,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -317,7 +318,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         listScene.IsConfirmingDelete.Should().BeTrue();
         _worlds.List().Should().ContainSingle("first click only asks confirmation");
 
-        this.Click(CenterOf(listScene.ConfirmDeleteButtonBounds));
+        this.Click(CenterOf(listScene.List.View.Question.ConfirmBounds(_flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight)));
         listScene.Update(_context, 0.016);
         listScene.IsConfirmingDelete.Should().BeFalse();
         _worlds.List().Should().BeEmpty("confirm delete deletes the world");
@@ -423,7 +424,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         browser.Update(_context, 0.016);
 
         browser.EnterAddMode();
-        browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer);
+        browser.Page.Should().BeSameAs(browser.Form);
+        browser.Page.Title.Should().Be(GameText.Get("multiplayer.add"));
         this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
         _flow.Servers.Servers.Should().HaveCount(2);
         _flow.Target.SelectedServer.Name.Should().Be("Friends");
@@ -476,12 +478,16 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void WorldLoadingScene_MergesHorizontalChunkRunsToReduceGpuQuads()
     {
-        LocalWorldEntry world = _worlds.Create("ChunkPerf", 777UL);
-        using WorldLoadingScene loading = new(_flow, world);
+        ChunkMapPainter painter = new(777UL);
+        using GeometryCapture capture = new();
+        RectangleF area = new(0f, 0f, ChunkMapPainter.Size, ChunkMapPainter.Size);
 
-        loading.CountMergedQuads(0f).Should().Be(0);
-        loading.CountMergedQuads(0.58f).Should().BeLessThan(220);
-        loading.CountMergedQuads(1f).Should().Be(21, "completed 21x21 white grid merges into 1 quad per row instead of 441");
+        // The first quad is the square's empty ground.
+        int Cells(float progress) => (capture.Draw(batch => painter.Paint(batch, in area, progress)).Count / 4) - 1;
+
+        Cells(0f).Should().Be(0);
+        Cells(0.58f).Should().BeLessThan(220);
+        Cells(1f).Should().Be(21, "completed 21x21 white grid merges into 1 quad per row instead of 441");
     }
 
     [Fact]

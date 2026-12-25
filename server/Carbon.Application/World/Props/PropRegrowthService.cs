@@ -13,6 +13,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
+using Carbon.Items.Harvesting;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -34,7 +35,7 @@ internal sealed class PropRegrowthService
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<int, int> _markTileDirty;
-    private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
+    private readonly PropChangeNotice _notice;
     private readonly Func<Entity, int, int, bool> _isWithinInteractRange;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
@@ -53,7 +54,7 @@ internal sealed class PropRegrowthService
         WorldTables tables,
         OutboundTickBuffer outbound,
         Action<int, int> markTileDirty,
-        Func<int, int, (int Offset, int Count)> appendTileRecipients,
+        PropChangeNotice notice,
         Func<Entity, int, int, bool> isWithinInteractRange,
         IWorldClock clock,
         ICharacterChanges changes)
@@ -68,7 +69,7 @@ internal sealed class PropRegrowthService
         _tables = tables;
         _outbound = outbound;
         _markTileDirty = markTileDirty;
-        _appendTileRecipients = appendTileRecipients;
+        _notice = notice;
         _isWithinInteractRange = isWithinInteractRange;
         _clock = clock;
         _changes = changes;
@@ -91,18 +92,7 @@ internal sealed class PropRegrowthService
                 {
                     (int rtx, int rty, _, float durability, TreeGrowthStage stage) = _respawnedPropsScratch[i];
                     _markTileDirty(rtx, rty);
-                    (int offset, int count) = _appendTileRecipients(rtx, rty);
-                    if (count > 0)
-                    {
-                        _outbound.Pending.PropChanges.Add(new OutboundPropChange(
-                            offset,
-                            count,
-                            rtx,
-                            rty,
-                            durability,
-                            IsDestroyed: false,
-                            stage));
-                    }
+                    _notice.Tell(rtx, rty, durability, isDestroyed: false, stage);
                 }
             }
         }
@@ -112,11 +102,7 @@ internal sealed class PropRegrowthService
     /// Ticks until a destroyed prop of <paramref name="type"/> on a world tile comes back (ADR-040): starter forage in the
     /// spawn clearing after its short delay, flora after its <c>props.json</c> delay, stone and ore never (0).
     /// </summary>
-    public ulong PropRegrowDelayTicksLocked(MapPropKind type, int tileX, int tileY)
-    {
-        _ = (tileX, tileY);
-        return this.Rules.DelayTicks(type, _tickRate);
-    }
+    public ulong PropRegrowDelayTicksLocked(MapPropKind type) => this.Rules.DelayTicks(type, _tickRate);
 
     /// <summary>Whether a living player stands on the world tile, so a prop due there waits instead of growing into them.</summary>
     private bool IsPropTileBlockedLocked(int tileX, int tileY)
@@ -225,7 +211,7 @@ internal sealed class PropRegrowthService
 
         ushort slotIndex = state.Session.SelectedHotbarSlot;
         ItemSlot held = slotIndex < state.Inventory.Capacity ? state.Inventory.GetSlot(slotIndex) : ItemSlot.Empty;
-        if (held.IsEmpty || !_tables.ItemRules.ItemCatalog.TryGetByCode(PropHarvestService.SaplingCode, out ItemCatalogEntry? sapling) || held.ItemId != sapling.Id)
+        if (held.IsEmpty || !_tables.ItemRules.ItemCatalog.TryGetByCode(PropYield.SaplingCode, out ItemCatalogEntry? sapling) || held.ItemId != sapling.Id)
         {
             return OpStatus.NotFound;
         }
@@ -241,12 +227,7 @@ internal sealed class PropRegrowthService
         _changes.MarkDirty(state, inventoryChanged: true);
         _changes.MarkExchanged(state);
         _markTileDirty(tileX, tileY);
-        (int offset, int count) = _appendTileRecipients(tileX, tileY);
-        if (count > 0)
-        {
-            _outbound.Pending.PropChanges.Add(new OutboundPropChange(
-                offset, count, tileX, tileY, planted.Destructibility.CurrentDurability, IsDestroyed: false, TreeGrowthStage.Sapling));
-        }
+        _notice.Tell(tileX, tileY, planted.Destructibility.CurrentDurability, isDestroyed: false, TreeGrowthStage.Sapling);
 
         return OpStatus.Ok;
     }

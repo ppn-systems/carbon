@@ -304,7 +304,7 @@ public sealed class TreasureWorldTests
     {
         Fixture f = new();
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         await f.RaiseGuardsAsync().ConfigureAwait(true);
 
         await f.WinAsync().ConfigureAwait(true);
@@ -763,7 +763,7 @@ public sealed class TreasureWorldTests
 
         public Vector2 SpawnTile => this.World.DefaultSpawnWorldPosition / 32f;
 
-        public int GroundLootCount => this.World.GroundLoot.Count;
+        public int GroundLootCount => this.World.LyingLoot.Count;
 
         public void Step(int ticks)
         {

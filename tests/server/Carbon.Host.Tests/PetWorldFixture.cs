@@ -70,8 +70,9 @@ internal sealed class PetWorldFixture
             Creatures = _creatures,
             Entropy = TestGameplayEntropy.Create(104UL),
             Time = this.Time,
-            LifecycleObserver = _observer,
         });
+
+        this.World.Shared.LifecycleObserver.Set(_observer);
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(_creatures.Pets.Settings.TreatItem, 10));

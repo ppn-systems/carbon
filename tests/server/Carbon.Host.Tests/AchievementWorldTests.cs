@@ -49,7 +49,7 @@ public sealed class AchievementWorldTests
         AchievementProbe achievements = new();
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements);
         world.Players.TryGetByConnection(Conn, out PlayerState? player).Should().BeTrue();
-        world.Creative.SetPlayerCreativeModeLocked(player!, creative: true);
+        world.CreativeModes.SetCreativeLocked(player!, creative: true);
 
         world.TryCraftRecipe(Conn, PlankRecipe(world), 2).Should().Be(OpStatus.Ok);
         achievements.Ledger.Reach(hero.Id, AchievementCounter.TowerFloor, 30U);
@@ -120,7 +120,7 @@ public sealed class AchievementWorldTests
             world.BountyCoordinator.SetBountyService(bounties);
         }
 
-        world.Achievements = achievements.Ledger;
+        world.Shared.Achievements.Set(achievements.Ledger);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodLog, 20));
         Vector2 spawn = world.DefaultSpawnWorldPosition;

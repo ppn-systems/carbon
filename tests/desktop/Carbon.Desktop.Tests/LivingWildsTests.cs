@@ -67,6 +67,23 @@ public sealed class LivingWildsTests : IDisposable
         Enumerable.Range(0, 4000).Count(i => CanopyShade.HasFerns((uint)i * 2654435761u)).Should().BeInRange(1050, 1350, "three trees in ten");
     }
 
+    [Fact]
+    public void The_shade_of_a_crown_has_no_equal_points()
+    {
+        Span<ShadeStrip> strips = stackalloc ShadeStrip[16];
+        for (uint seed = 1; seed < 200; seed++)
+        {
+            CrownShadeShape.Write(seed * 2654435761u, 40, 1f, strips);
+
+            ShadeStrip[] edge = strips.ToArray();
+            edge.Should().NotBeEquivalentTo(edge.Select(s => new ShadeStrip(s.Right, s.Left)).ToArray(), o => o.WithStrictOrdering(), "west and east differ");
+            int[] west = [.. edge.Select(s => s.Left)];
+            Enumerable.Range(1, west.Length - 2)
+                .All(i => (west[i] - west[i - 1]) * (west[i + 1] - west[i]) < 0)
+                .Should().BeFalse($"an edge that goes in and out point by point is a star (seed {seed})");
+        }
+    }
+
     [Theory]
     [InlineData(MapPropKind.WillowTree, 3, 3)]
     [InlineData(MapPropKind.SnowPine, 3, 3)]
@@ -81,7 +98,7 @@ public sealed class LivingWildsTests : IDisposable
         VectorArtLibrary.LoadOrDefault()!.TryGetProp((byte)type, out CompiledPropArt? art).Should().BeTrue();
 
         art!.CanopyCrowns.Should().HaveCount(crowns);
-        art.GroundVariants.Should().HaveCount(palettes);
+        art.GroundBodies[0].Should().HaveCount(palettes);
         if (crowns > 1)
         {
             Enumerable.Range(0, 200).Select(i => art.SelectCrownIndex((uint)i * 2654435761u)).Distinct().Should().HaveCount(crowns);
@@ -145,14 +162,15 @@ public sealed class LivingWildsTests : IDisposable
     {
         MoonPools pools = new();
         List<PointLight> wide = [];
-        pools.Collect(wide, 0f, new Vector2(-2000f), new Vector2(2000f), 0.3f);
+        ChunkWorld2D ground = FlatGround.Plain(80);
+        pools.Collect(wide, 0f, new Vector2(-2000f), new Vector2(2000f), 0.3f, ground);
         PointLight pool = wide[0];
 
         // A view that stops short of the pool's place, but not of its light.
         Vector2 min = pool.Position + new Vector2(pool.Radius * 0.6f, -10f);
         MoonPools near = new();
         List<PointLight> lights = [];
-        near.Collect(lights, 0f, min, min + new Vector2(20f), 0.3f);
+        near.Collect(lights, 0f, min, min + new Vector2(20f), 0.3f, ground);
         lights.Should().Contain(l => l.Radius == pool.Radius);
     }
 
@@ -223,14 +241,15 @@ public sealed class LivingWildsTests : IDisposable
 
         MoonPools pools = new();
         List<PointLight> lights = [];
-        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0f);
+        ChunkWorld2D ground = FlatGround.Plain(140);
+        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0f, ground);
         lights.Should().BeEmpty();
 
-        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f);
+        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f, ground);
         lights.Should().HaveCount(MoonPools.Max);
         lights.Should().OnlyContain(l => l.Radius >= 90f && l.Radius <= 150f);
         List<PointLight> later = [];
-        pools.Collect(later, 3.5f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f);
+        pools.Collect(later, 3.5f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f, ground);
         for (int i = 0; i < lights.Count; i++)
         {
             Vector2.Distance(lights[i].Position, later[i].Position).Should().BeInRange(1f, 48f, "a pool drifts about its place");
@@ -332,7 +351,6 @@ public sealed class LivingWildsTests : IDisposable
         List<PointLight> lights = new(64);
         WildsFrame frame = Frame(centre, rich: true);
         _batch.Begin();
-
         wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, MoonPools.Intensity(1f, 0f), steadyLights: false, still: false);
         int ground = this.Quads();
         SkyFrame noon = Above(frame, night: 0f);
@@ -343,13 +361,15 @@ public sealed class LivingWildsTests : IDisposable
         int night = this.Quads() - day + ground;
         _batch.End();
 
-        day.Should().BeLessThan(600, "everything from the start of the frame stays under 600 quads by day");
-        night.Should().BeLessThan(600, "and by night");
+        // Issue #649: the shade under a crown is three steps (prompt 280 D7), and the swamp has 32 crowns in one view, so
+        // the limit of 600 set for a pass without steps is 900. All of them go out in one batch.
+        day.Should().BeLessThan(900, "everything from the start of the frame stays under 900 quads by day");
+        night.Should().BeLessThan(900, "and by night");
         lights.Should().HaveCountLessThanOrEqualTo(MoonPools.Max + GlowPlants.Max, "at most 20 more lights");
     }
 
     [Fact]
-    public void Wilds_OnLow_HoldNoAnimalsShadeOrPools()
+    public void Wilds_OnLow_HoldOnlyTheShadeUnderCrowns()
     {
         (ChunkWorld2D world, Vector2 centre) = Ground(-90, 84);
         Wilds wilds = new();
@@ -361,8 +381,24 @@ public sealed class LivingWildsTests : IDisposable
         SkyFrame noon = Above(frame, night: 0f);
         wilds.DrawAbove(_batch, in noon);
 
-        this.Quads().Should().Be(0);
+        // D10: Low keeps the shade and nothing else of the wilds.
+        int low = this.Quads();
         lights.Should().BeEmpty();
+        _batch.End();
+
+        _batch.Begin();
+        foreach (Carbon.Maps.Data.Chunk2D chunk in world.ActiveChunks)
+        {
+            foreach (MapProp prop in chunk.Props)
+            {
+                if (prop.HasCanopy && CanopyShade.Touches(in prop, frame.Min, frame.Max))
+                {
+                    CanopyShade.Draw(_batch, in prop, rich: false);
+                }
+            }
+        }
+
+        low.Should().BePositive().And.Be(this.Quads());
         _batch.End();
     }
 
