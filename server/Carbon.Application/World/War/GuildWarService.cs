@@ -29,6 +29,7 @@ internal sealed partial class GuildWarService
     private readonly GuildWarTelling _telling;
     private readonly GuildWarResults _results;
     private readonly GuildWarEnding _ending;
+    private readonly GuildWarMuster _muster;
     private readonly GuildWarOffers _offers;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
@@ -45,10 +46,8 @@ internal sealed partial class GuildWarService
     private readonly List<GuildWarMember> _online = new(64);
     private readonly GuildWarDepartures _departures = new();
     private readonly GuildWarWayHome _wayHome;
-    private readonly Queue<RollCall> _rollCalls = new();
 
     private readonly GuildWarPauses _pauses = new();
-    private readonly List<Guid> _surplus = new(GuildWarRules.MaxPerSide * 2);
 
     public GuildWarService(
         PlayerRegistry players,
@@ -83,6 +82,7 @@ internal sealed partial class GuildWarService
         _telling = new GuildWarTelling(outbound, roster, players, new WarTicks(clock, tickRate));
         _ending = new GuildWarEnding(_bodies, _telling, results, new WarTicks(clock, tickRate), won);
         _offers = new GuildWarOffers(roster);
+        _muster = new GuildWarMuster(roster, _departures, _telling, _ending, recruits, new WarTicks(clock, tickRate));
     }
 
     /// <summary>Gets the number of wars, ended ones with fighters still on the field included.</summary>
@@ -96,6 +96,9 @@ internal sealed partial class GuildWarService
 
     /// <summary>Gets the lines to raise after the tick.</summary>
     public GuildWarOffers Offers => _offers;
+
+    /// <summary>Gets the gathering of the fighters.</summary>
+    public GuildWarMuster Muster => _muster;
 
     /// <summary>Gets the results of fought wars.</summary>
     public GuildWarResults Results => _results;
@@ -324,9 +327,6 @@ internal sealed partial class GuildWarService
         _telling.Send(match);
         return GuildWarResult.None;
     }
-
-    /// <summary>Members to check off the world lock for whether they are free; <paramref name="Busy"/> gets those who are not.</summary>
-    internal sealed record RollCall(GuildWarMatch Match, List<GuildWarMember> Members, HashSet<Guid> Busy);
 
     private sealed record Request(GuildWarAction Action, string TargetTag, bool Unfit);
 }

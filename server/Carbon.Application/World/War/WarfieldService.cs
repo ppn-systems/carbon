@@ -172,12 +172,12 @@ internal sealed class WarfieldService
             this.RaiseWarOffer(war, offer);
         }
 
-        while (war.TryTakeRollCall(out GuildWarService.RollCall? call))
+        while (war.Muster.TryTakeRollCall(out GuildWarMuster.RollCall? call))
         {
-            war.Check(call);
+            war.Muster.Check(call);
             lock (_gate)
             {
-                war.AnswerLocked(call);
+                war.Muster.AnswerLocked(call);
             }
         }
 
