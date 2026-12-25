@@ -18,4 +18,24 @@ public readonly record struct DefenceMark(
     Guid CharacterId,
     bool IsActive,
     bool IsHornOwed,
-    ulong CooldownUntilTick);
+    ulong CooldownUntilTick)
+{
+    /// <summary>A raid that a war horn has just started.</summary>
+    public static DefenceMark Running(ulong ownerId, Guid characterId) => new(ownerId, characterId, true, false, 0UL);
+
+    /// <summary>A raid that has ended: the plot rests until <paramref name="untilTick"/>.</summary>
+    public static DefenceMark Cooling(ulong ownerId, Guid characterId, ulong untilTick) => new(ownerId, characterId, false, false, untilTick);
+
+    /// <summary>
+    /// What a restart leaves of the mark: a running raid is cancelled and its horn owed, with no cooldown. Any other
+    /// mark stays.
+    /// </summary>
+    public DefenceMark AfterRestart() =>
+        this.IsActive ? this with { IsActive = false, IsHornOwed = true, CooldownUntilTick = 0UL } : this;
+
+    /// <summary>The blower has the horn again.</summary>
+    public DefenceMark HornReturned() => this with { IsHornOwed = false };
+
+    /// <summary>Gets whether the plot still rests.</summary>
+    public bool IsCoolingAt(ulong tick) => this.CooldownUntilTick > tick;
+}

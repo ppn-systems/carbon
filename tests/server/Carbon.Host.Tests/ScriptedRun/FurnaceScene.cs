@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -148,21 +147,6 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         text.Note($"{label} furnace", stands, stands ? tile.DoorState : default, furnace);
     }
 
-    private void NoteBag(AuthoritativeWorld world, ulong who)
-    {
-        List<(ushort SlotIndex, ItemSlot Slot)> slots = [];
-        bool found = world.TryGetInventorySnapshot(who, slots);
-        text.Note("bag", who, found, slots.Where(s => !s.Slot.IsEmpty).ToArray());
-    }
-
-    private async Task NoteRowsAsync(PersistenceStores stores)
-    {
-        foreach (ChunkDeltaRecord row in (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(false)).OrderBy(r => r.ChunkY).ThenBy(r => r.ChunkX))
-        {
-            text.Note("chunk row", row.ChunkX, row.ChunkY, row.Revision, row.GeneratorVersion, Convert.ToHexString(row.Payload));
-        }
-    }
-
     // Two viewers, a stranger, and an input taken back in the middle of a smelt.
     private async Task ShareAsync(AuthoritativeWorld world, ScriptStage stage, int x, int y)
     {
@@ -176,7 +160,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         await this.MoveAsync(world, stage, "mid", Smith, x, y, FurnaceSlot.Input, true, 0, 0, "copper_ore").ConfigureAwait(false);
         stage.Step(TestWorld.TickRate);
         this.NoteFurnace(world, "after mid-smelt take", x, y);
-        this.NoteBag(world, Smith);
+        ScriptNotes.Bag(text, world, Smith);
     }
 
     // Two planks pay for two smelts and there are five ores.
@@ -187,7 +171,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         this.NoteFurnace(world, "out of fuel", x, y);
         await this.MoveAsync(world, stage, "out", Smith, x, y, FurnaceSlot.Output, true, 0, 0, "copper_ingot").ConfigureAwait(false);
         _ = await this.OpenAsync(world, stage, "mate", Mate, x, y, open: false).ConfigureAwait(false);
-        this.NoteBag(world, Smith);
+        ScriptNotes.Bag(text, world, Smith);
     }
 
     // The output has one place left: the smelt after it pauses until the stack is taken.
@@ -205,7 +189,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         await this.MoveAsync(world, stage, "full", Smith, x, y, FurnaceSlot.Output, true, 0, 0, "copper_ingot").ConfigureAwait(false);
         stage.Step(2 * TestWorld.TickRate);
         this.NoteFurnace(world, "resumed", x, y);
-        this.NoteBag(world, Smith);
+        ScriptNotes.Bag(text, world, Smith);
     }
 
     // A bag frozen by a trade moves nothing; the window of the furnace still opens.
@@ -254,7 +238,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         text.Note("leave", world.LeaveWorld(Smith), world.LeaveWorld(Mate), world.LeaveWorld(Stranger));
         stage.Step(2);
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(false);
-        await this.NoteRowsAsync(stores).ConfigureAwait(false);
+        await ScriptNotes.RowsAsync(text, stores).ConfigureAwait(false);
 
         clock.Advance(TimeSpan.FromHours(3));
         AuthoritativeWorld next = this.CreateWorld(stores);
@@ -270,8 +254,8 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         after.Step(10 * TestWorld.TickRate);
         this.NoteFurnace(next, "smelted on", x, y);
         await next.FlushDirtyPersistenceAsync().ConfigureAwait(false);
-        await this.NoteRowsAsync(stores).ConfigureAwait(false);
-        this.NoteBag(next, Smith);
+        await ScriptNotes.RowsAsync(text, stores).ConfigureAwait(false);
+        ScriptNotes.Bag(text, next, Smith);
         text.Note("leave", next.LeaveWorld(Smith));
     }
 }

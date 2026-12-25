@@ -101,7 +101,7 @@ internal sealed class MonsterSiegeService
             int mtx = (int)MathF.Floor(pos.X * invTile);
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
-            // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
+            // ADR-096: a battle monster only touches the plot under attack; RaidSiege drives its siege.
             if (hasTraps && kvp.Key != _worldBoss.NetworkId &&
                 (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
                 _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&

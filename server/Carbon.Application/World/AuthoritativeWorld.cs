@@ -65,6 +65,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Systems;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -608,10 +609,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Action<int, int> structureRemoved = _chests.OnStructureRemovedLocked;
         structureRemoved += furnaceSpill.OnStructureRemovedLocked;
         _construction.SetStructureLifecycleCallbacks(structureRemoved, this.OnStructureCompletedLocked);
-        _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
-        {
-            RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
-        };
+        _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty, _construction.Catalog.Rules.Defence);
         _construction.Grounds = _defence;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.LoadEmbedded(_construction.Catalog), _construction.Catalog);
         _villageSites = new VillageSiteBuilder(
@@ -778,14 +776,30 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Doors = _shutdownDoors,
         };
-        _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
-            _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
-            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
+        DefenceRules raidRules = _construction.Catalog.Rules.Defence;
+        Defence.RaidDefenders raidDefenders = new(_players, _simulation, _defence, _construction.Permissions, raidRules, this.TileSize);
+        Defence.GuardPosts posts = new(_chunkWorld);
+        Defence.RaidMarks raidMarks = new(_chunkWorld, _flusher, _defence, raidRules, _clock, this.TickRate);
+        Defence.RaidStatus raidStatus = new(_outbound, _players, raidDefenders, posts);
+        Defence.OwedHorns owedHorns = new(raidMarks, _players, _bagLocks, _changes, _outbound, _tables, raidStatus);
+        Defence.RaidWaves raidWaves = new(_simulation, _chunkWorld, _creatures, _creatureCatalog, _entropy, _clock, this.TileSize);
+        _raidMonsters = new Defence.RaidMonsters(_simulation, _actorsByNetworkId, _defence);
+        Defence.RaidSiege raidSiege = new(_simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, this.TileSize);
+        Defence.RaidRuins raidRuins = new(_defence, _construction, _furnaceRebuild, _fields?.Built);
+        Defence.RaidReward raidReward = new(_players, raidDefenders, _playerDeeds, _commerce, this.TileSize);
+        Defence.RaidEnd raidEnd = new(_raidMonsters, _defence, raidRuins, raidMarks, raidStatus, raidReward);
+        _raidRecovery = new Defence.RaidRecovery(_chunkWorld, _defence, raidRuins, raidMarks, owedHorns);
+        Defence.HornGround hornGround = new(
+            _simulation, _chunkWorld, posts, _construction, this.WorldKind, creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize);
+        Defence.PlotClaims plotClaims = new(_defence, raidMarks, raidRules);
+        Defence.RaidMuster raidMuster = new(_defence, raidMarks, _changes, raidDefenders, _progressionService, raidWaves, raidStatus);
+        _warHorn = new Defence.WarHorn(hornGround, plotClaims, _bagLocks, owedHorns, raidMuster, raidStatus)
         {
             Doors = _shutdownDoors,
         };
-        _spawnedRules = new Monsters.SpawnedMonsterRules(_baseDefence, _treasureGuards, _chat);
+        Defence.RaidStep raidStep = new(_raidMonsters, raidDefenders, raidWaves, raidSiege, raidEnd, raidStatus, posts);
+        _raidRound = new Defence.RaidRound(_defence, posts, owedHorns, raidStep, _clock, this.TickRate);
+        _spawnedRules = new Monsters.SpawnedMonsterRules(_raidMonsters, _treasureGuards, _chat);
         _monsterSpawns = new Monsters.MonsterSpawnService(
             _simulation, _actorsByNetworkId, _creatures, _creatureCatalog, _chunkWorld, _statusEffects, _progressionService, _entropy,
             _outbound, _area, _tables, _ids, _clock, _worldBoss, _spawnedRules, _traits.IsArena, this.TileSize, WorldLayers.Monster, WorldLayers.Player);
@@ -804,7 +818,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate,
             new War.WarGround(_players, _simulation, _statusEffects, _protection, _outbound, new War.WarTicks(_clock, this.TickRate), this.TileSize),
             _playerDeeds, _time, _logger, _notices, _shutdownDoors);
-        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, _baseDefence);
+        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, raidDefenders);
         _partyRewards = new Parties.PartyRewards(
             _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, _changes, _power);
 
@@ -945,7 +959,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, _blows, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
         PlayerActionContext actionContext = new(
-            _changes, _persistence, _survival, _protection, _boats, _mounts, _tables, _building, _fastTravel, _baseDefence,
+            _changes, _persistence, _survival, _protection, _boats, _mounts, _tables, _building, _fastTravel, _warHorn,
             _progressionService, _simulation, _updates, _combat, _petTaming, _mapUse, _codex, _bouts, _skillStatuses);
         _actions = new PlayerActionService(
             _simulation,
@@ -1291,7 +1305,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _population.PopulateAround(originSpawn);
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
-            List<(int X, int Y)> rebuilt = _baseDefence.CancelSavedDefenceLocked();
+            List<(int X, int Y)> rebuilt = _raidRecovery.CancelSavedLocked();
             _fields?.Import.Import(plots, rebuilt);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.

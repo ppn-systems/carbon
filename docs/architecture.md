@@ -15,7 +15,6 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `IWorldClock` | Reads the current tick and whether commands are draining | `WorldTickClock` |
 | `ICharacterChanges` | Marks a character changed | `CharacterChanges` |
 | `IRain` | Says whether it rains | `WeatherService` |
-| `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
 | `IWornGear` | Recomputes stats and shows changed gear | `WornGear` |
 
 Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly.

@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain.Seams;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -12,6 +14,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using static Carbon.Desktop.Rendering.World.Terrain.ChunkTerrainRenderer;
 
@@ -25,23 +28,27 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// </summary>
 internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
+    private const int CavernBorder = 2;
+
     private readonly ChunkGroundSampler _ground = new();
-    private readonly ShorelineBaker _shore;
-    private readonly BiomeBorderBaker _borders;
+    private readonly ShoreEdgeFinder _finder;
+    private readonly ShoreBaker _shore;
+    private readonly SeamBaker _seams;
     private readonly CliffBaker _cliffs;
 
     // Waterfall edges and ripple spots found while baking the current chunk.
     private readonly List<WaterfallEdge> _waterfalls = new();
     private readonly List<RippleSpot> _ripples = new();
 
-    /// <summary>Gets or sets whether biome borders scatter loose specks (not on the Low preset).</summary>
-    public bool DrawSpecks { get; set; } = true;
+    /// <summary>Gets or sets whether seams get patches and plants (not on the Low preset).</summary>
+    public bool DrawsSeamDetail { get; set; } = true;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
     public ChunkGeometryBaker()
     {
-        _shore = new ShorelineBaker(_ground);
-        _borders = new BiomeBorderBaker(_ground);
+        _finder = new ShoreEdgeFinder(_ground);
+        _shore = new ShoreBaker(_ground, _finder);
+        _seams = new SeamBaker(_ground);
         _cliffs = new CliffBaker(this, _waterfalls);
     }
 
@@ -78,17 +85,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY) &&
             !world.Buildings.HasStructuresInCell(baseCellX, baseCellY + 1) &&
             !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY + 1);
-        if (allSolidCavern)
-        {
-            foreach (MapTile t in _ground.Tiles)
-            {
-                if (t.Biome != BiomeKind.Cavern || !t.IsSolid)
-                {
-                    allSolidCavern = false;
-                    break;
-                }
-            }
-        }
+        allSolidCavern = allSolidCavern && this.IsAllRock();
 
         if (allSolidCavern)
         {
@@ -97,8 +94,12 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             return;
         }
 
+        int baseX = chunk.ChunkX * Chunk2D.Size;
+        int baseY = chunk.ChunkY * Chunk2D.Size;
+        _shore.Find(baseX, baseY, tileSize, art);
+        _seams.Find(baseX, baseY, tileSize, art);
         this.BakeGround(builder, chunk, world, art, cMinX, cMinY, tileSize);
-        this.BakeBordersAndShore(builder, chunk, art, cMinX, cMinY, tileSize);
+        this.BakeSeamsAndShore(builder, art, cMinX, cMinY, tileSize);
         this.BakeOnGround(builder, chunk, art, cMinX, cMinY, tileSize);
 
         // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
@@ -128,6 +129,24 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         }
     }
 
+    // Whether the chunk and two tiles around it are solid cavern rock: nothing further off shows in it.
+    private bool IsAllRock()
+    {
+        for (int ly = -CavernBorder; ly < Chunk2D.Size + CavernBorder; ly++)
+        {
+            for (int lx = -CavernBorder; lx < Chunk2D.Size + CavernBorder; lx++)
+            {
+                ref readonly MapTile tile = ref _ground.Tile(lx, ly);
+                if (tile.Biome != BiomeKind.Cavern || !tile.IsSolid)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
     // there, so no tile shows a diamond; per-tile variety comes from the decals.
     // The bake loops are compiled fully on first call: a screen of chunks is baked before tiered JIT would redo them.
@@ -154,10 +173,10 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                     TerrainSurface.ToColor(se),
                     TerrainSurface.ToColor(sw),
                     TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f),
-                    TerrainSurface.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
+                    WaterWading.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
 
                 this.CollectWaterSpots(
-                    chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize, TerrainSurface.IsWater(tile.Biome), tile.Biome == BiomeKind.DeepOcean);
+                    chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize, WaterWading.IsWater(tile.Biome), tile.Biome == BiomeKind.DeepOcean);
             }
         }
     }
@@ -174,15 +193,16 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         }
 
         int seed = (wtx * 92837111) ^ (wty * 689287499);
-        if (!_shore.CollectFoam(_ripples, lx, ly, x, y, tileSize, seed, deep) && water && ((uint)seed % 100u) < 11u)
+        Vector2 centre = new(x + (tileSize * 0.5f), y + (tileSize * 0.5f));
+        if (!ShoreFoamSpots.Collect(_ripples, _shore.Edges, lx, ly, centre, seed, deep) && water && ((uint)seed % 100u) < 11u)
         {
-            _ripples.Add(new RippleSpot(new Vector2(x + (tileSize * 0.5f), y + (tileSize * 0.5f)), seed, deep));
+            _ripples.Add(new RippleSpot(centre, seed, deep));
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void BakeBordersAndShore(
-        ChunkMeshBuilder builder, Chunk2D chunk, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+    private void BakeSeamsAndShore(
+        ChunkMeshBuilder builder, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
     {
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
@@ -190,10 +210,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 float x = cMinX + (lx * tileSize);
-                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
-                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-                _borders.Bake(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art, this.DrawSpecks);
+                _seams.Bake(builder, lx, ly, x, y, tileSize, art, this.DrawsSeamDetail, _shore.IsCut(lx, ly));
                 _shore.Bake(builder, lx, ly, x, y, tileSize, art);
             }
         }
@@ -215,7 +232,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
                 if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
                 {
-                    bool nearWater = _shore.IsNearWater(lx, ly, in tile);
+                    bool nearWater = _finder.IsNearWater(lx, ly, in tile);
                     BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);
                     TerrainSurface.BakeDecals(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize, nearWater);
                 }
