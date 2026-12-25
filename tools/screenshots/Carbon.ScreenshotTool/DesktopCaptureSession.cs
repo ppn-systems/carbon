@@ -91,6 +91,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly bool _reduceMotion = Environment.GetEnvironmentVariable("CARBON_CAPTURE_REDUCE_MOTION") == "1";
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
+        private Func<string?>? _missing;
         private readonly VoyageCaptureDriver _voyage = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_VOYAGE"));
         private readonly FishingCaptureDriver _fishing = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_FISHING"));
 
@@ -170,7 +171,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _fishing.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
-                this.Missing);
+                _missing ??= this.Missing);
         }
 
         private string? Missing() =>
