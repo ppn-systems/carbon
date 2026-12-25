@@ -8,6 +8,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -50,8 +51,8 @@ public sealed class StoredStructureTests
     public void Deserialize_KindTheCatalogDoesNotKnow_LeavesItOutWithItsRecordAndCountsIt()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetStructure(1, 1, BuildingGrid.CreateBlueprint(StructureKind.WoodWall));
-        delta.SetStructure(2, 1, BuildingGrid.CreateBlueprint(StructureKind.StoneWall));
+        delta.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
+        delta.SetStructure(2, 1, TestStructures.Blueprint(StructureKind.StoneWall));
         delta.SetStructureRecord(1, 1, new(7UL, 0, 0, StructureRotation.North, StructureKind.None));
         delta.SetStructureName(1, 1, "Gate");
         StructureCatalog without = Edit(StructureKind.WoodWall, (structures, wall) => structures.Remove(wall));
@@ -68,7 +69,7 @@ public sealed class StoredStructureTests
     public void Deserialize_DurabilityAboveTheMaximumOfTheCatalog_IsLoweredToIt()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetStructure(1, 1, BuildingGrid.CreateBlueprint(StructureKind.WoodWall));
+        delta.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
         StructureCatalog weaker = Edit(StructureKind.WoodWall, (_, wall) => wall["hitPoints"] = 5);
 
         ChunkDelta loaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 0UL), currentTick: 0UL, weaker);
@@ -86,7 +87,7 @@ public sealed class StoredStructureTests
             wall["hitPoints"] = 777;
         });
         ChunkDelta delta = new(0, 0);
-        delta.SetStructure(1, 1, BuildingGrid.CreateBlueprint(StructureKind.WoodWall));
+        delta.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
 
         using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta);
         StructureTile tile = ChunkDeltaPacketMapper.FromPacket(packet, edited).Structures[ChunkDelta.ToLocalIndex(1, 1)];

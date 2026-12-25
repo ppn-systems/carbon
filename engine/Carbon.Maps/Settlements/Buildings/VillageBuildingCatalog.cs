@@ -3,7 +3,6 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Settlements.Buildings;
@@ -20,37 +19,36 @@ public sealed class VillageBuildingCatalog
     /// <summary>Manifest resource name of the embedded document.</summary>
     public const string EmbeddedResourceName = "Carbon.Maps.Settlements.village_buildings.json";
 
-    private static readonly Lazy<VillageBuildingCatalog> s_default = new(LoadEmbedded);
-
     private readonly VillageStylePalette[] _palettes;
 
     private VillageBuildingCatalog(VillageStylePalette[] palettes) => _palettes = palettes;
-
-    /// <summary>Gets the catalog compiled into this assembly.</summary>
-    public static VillageBuildingCatalog Default => s_default.Value;
 
     /// <summary>Gets the palette of a style.</summary>
     /// <param name="style">The style.</param>
     /// <returns>The palette.</returns>
     public VillageStylePalette Palette(VillageStyle style) => _palettes[(int)style];
 
-    /// <summary>Loads the catalog compiled into this assembly.</summary>
+    /// <summary>Loads the palettes compiled into this assembly.</summary>
+    /// <param name="structures">The structures of the world the villages are built in.</param>
     /// <returns>The parsed catalog.</returns>
-    public static VillageBuildingCatalog LoadEmbedded()
+    public static VillageBuildingCatalog LoadEmbedded(StructureCatalog structures)
     {
         using Stream stream = typeof(VillageBuildingCatalog).Assembly.GetManifestResourceStream(EmbeddedResourceName)
             ?? throw new InvalidOperationException($"Embedded resource '{EmbeddedResourceName}' is missing.");
         using StreamReader reader = new(stream);
-        return Parse(reader.ReadToEnd());
+        return Parse(reader.ReadToEnd(), structures);
     }
 
     /// <summary>Parses a catalog.</summary>
     /// <param name="json">The document.</param>
+    /// <param name="structures">The structures of the world the villages are built in.</param>
     /// <returns>The catalog.</returns>
     /// <exception cref="FormatException">The document is malformed or inconsistent.</exception>
-    public static VillageBuildingCatalog Parse(string json)
+    /// <exception cref="InvalidDataException"><paramref name="structures"/> lacks a kind of a palette.</exception>
+    public static VillageBuildingCatalog Parse(string json, StructureCatalog structures)
     {
         ArgumentNullException.ThrowIfNull(json);
+        ArgumentNullException.ThrowIfNull(structures);
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
 
@@ -66,10 +64,10 @@ public sealed class VillageBuildingCatalog
             VillageStyle style = ParseStyle(styleProperty.Name);
             JsonElement p = styleProperty.Value;
             palettes[(int)style] = new VillageStylePalette(
-                ReadType(p, "wall", StructureCategory.Wall, required: true),
-                ReadType(p, "door", StructureCategory.Door, required: true),
-                ReadType(p, "floor", StructureCategory.Floor, required: true),
-                ReadType(p, "porch", StructureCategory.Floor, required: false));
+                ReadType(p, "wall", StructureCategory.Wall, required: true, structures),
+                ReadType(p, "door", StructureCategory.Door, required: true, structures),
+                ReadType(p, "floor", StructureCategory.Floor, required: true, structures),
+                ReadType(p, "porch", StructureCategory.Floor, required: false, structures));
             seen[(int)style] = true;
         }
 
@@ -94,7 +92,7 @@ public sealed class VillageBuildingCatalog
             ? type
             : throw new FormatException($"Village style palette '{id}' has unknown structure type '{raw}'.");
 
-    private static StructureKind ReadType(JsonElement palette, string name, StructureCategory category, bool required)
+    private static StructureKind ReadType(JsonElement palette, string name, StructureCategory category, bool required, StructureCatalog structures)
     {
         if (!palette.TryGetProperty(name, out JsonElement value) || value.ValueKind == JsonValueKind.Null)
         {
@@ -102,7 +100,12 @@ public sealed class VillageBuildingCatalog
         }
 
         StructureKind type = ParseStructureType(value.GetString() ?? string.Empty, name);
-        StructureCategory actual = BuildingGrid.CreateBlueprint(type).Category;
+        if (!structures.TryGet(type, out StructureDefinition definition))
+        {
+            throw new InvalidDataException($"structures.json is missing {type}, which villages build.");
+        }
+
+        StructureCategory actual = definition.CreateTile().Category;
         return actual == category
             ? type
             : throw new FormatException($"Village style '{name}' type {type} is a {actual}, expected {category}.");

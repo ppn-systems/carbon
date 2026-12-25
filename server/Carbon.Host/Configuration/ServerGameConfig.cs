@@ -176,7 +176,7 @@ internal sealed record ServerGameConfig(
     {
         ArgumentNullException.ThrowIfNull(catalog);
         StructureCatalog structures = StructureCatalog.Parse(Read(catalog, "structures.json"));
-        VillageMaterializer.RequireKinds(structures, VillageBuildingCatalog.Default);
+        VillageMaterializer.RequireKinds(structures, VillageBuildingCatalog.LoadEmbedded(structures));
         CavePortalMaterializer.RequireKinds(structures);
         return structures;
     }
