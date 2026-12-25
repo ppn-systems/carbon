@@ -1,55 +1,58 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using System;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.LuckyWheel;
-using Carbon.Desktop.Networking.Crafting;
-using Carbon.Items.Enchanting;
-using Carbon.Items.LuckyWheel;
-using System.Numerics;
-using Carbon.Items.Catalog;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Items.Containers;
 using System.Collections.Generic;
-using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
-using Carbon.Desktop.Networking.Codex;
-using Carbon.Creatures.Definitions;
-using Carbon.Contracts.Items.S2C;
+using System.Numerics;
 using System.Reflection;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
+using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Batching;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
+using Carbon.Items.LuckyWheel;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 
@@ -417,6 +420,33 @@ public sealed class WindowAllocationTests : IDisposable
             {
                 skills.Render(in frame, pointerDown: false);
             }
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(StructureCategory.Wall)]
+    [InlineData(StructureCategory.Furniture)]
+    public void BuildPalette_WithAHoveredPiece_AllocatesNothing(StructureCategory category)
+    {
+        _fonts ??= new GameFontSet(_font);
+        BuildPaletteWidget palette = new();
+        BuildPaletteState state = new() { IsOpen = true };
+        state.SelectCategory(category);
+        RectangleF panel = BuildPaletteWidget.ComputePanelBounds(Width, Height);
+        RectangleF card = BuildPaletteLayout.GetCardRect(in panel, 0);
+        Vector2 mouse = new(card.X + 8f, card.Y + 8f);
+
+        this.Allocated(() =>
+        {
+            _sprites.Begin(DepthSortMode.Immediate);
+            palette.DrawSkin(_sprites, _skin, _world, _world, state, Width, Height, mouse);
+            _sprites.End();
+            _geometry.Begin(Matrix4x4.Identity);
+            palette.DrawGeometry(_geometry, null, state, Width, Height);
+            _geometry.End();
+            _sprites.Begin(DepthSortMode.Immediate);
+            palette.DrawText(_sprites, _fonts.Ui, _world, state, Width, Height);
+            _sprites.End();
         }).Should().Be(0L);
     }
 
