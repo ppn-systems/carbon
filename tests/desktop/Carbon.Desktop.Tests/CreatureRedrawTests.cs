@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +8,6 @@ using System.Linq;
 using System.Text.Json;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
@@ -264,8 +264,8 @@ public sealed class CreatureRedrawTests
         string path = Path.GetTempFileName();
         try
         {
-            new UiSettings { ReduceMotion = reduceMotion }.Save(path);
-            ImpactFeelOptions feel = WorldGameplayScene.FeelOf(UiSettings.LoadOrDefault(path));
+            SettingsFiles.Write(path, s => s.Display.ReduceMotion = reduceMotion);
+            ImpactFeelOptions feel = WorldGameplayScene.FeelOf(SettingsFiles.Load(path));
             bool still = (WorldActorRenderer.StillOverlay(feel) & RigOverlay.Still) != 0;
 
             WorldActorRenderer.IdleTime(feel, "idle", 1.3f).Should().Be(reduceMotion ? 0f : 1.3f);

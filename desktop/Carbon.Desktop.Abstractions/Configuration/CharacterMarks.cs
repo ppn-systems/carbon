@@ -7,7 +7,7 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
 /// What the active character marked on this client: favourite items, by item id, and pinned recipes. Both are kept in
-/// the client settings per character id and never reach the server.
+/// the hero's file per character id and never reach the server.
 /// </summary>
 public sealed class CharacterMarks
 {
@@ -16,7 +16,7 @@ public sealed class CharacterMarks
 
     private readonly HashSet<uint> _unsavedFavorites = [];
     private readonly List<uint> _unsavedPins = [];
-    private UiSettings? _settings;
+    private HeroStore? _heroes;
     private Guid _characterId;
     private HashSet<uint> _favorites;
     private List<uint> _pins;
@@ -37,20 +37,19 @@ public sealed class CharacterMarks
     /// <summary>Gets a number that changes whenever a mark or the character does.</summary>
     public int Version { get; private set; }
 
-    /// <summary>Shows the marks of <paramref name="characterId"/> stored in <paramref name="settings"/>.</summary>
-    public void Bind(UiSettings settings, Guid characterId)
+    /// <summary>Shows the marks of <paramref name="characterId"/> kept in <paramref name="heroes"/>.</summary>
+    public void Bind(HeroStore heroes, Guid characterId)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        if (characterId == Guid.Empty || (ReferenceEquals(settings, _settings) && characterId == _characterId))
+        ArgumentNullException.ThrowIfNull(heroes);
+        if (characterId == Guid.Empty || (ReferenceEquals(heroes, _heroes) && characterId == _characterId))
         {
             return;
         }
 
-        _settings = settings;
+        _heroes = heroes;
         _characterId = characterId;
-        string key = characterId.ToString("n");
-        _favorites = settings.FavoriteItems.TryGetValue(key, out HashSet<uint>? favorites) ? favorites : [];
-        _pins = settings.PinnedRecipes.TryGetValue(key, out List<uint>? pins) ? pins : [];
+        _favorites = heroes.Favorites.TryGet(characterId, out HashSet<uint> favorites) ? favorites : [];
+        _pins = heroes.Pins.TryGet(characterId, out List<uint> pins) ? pins : [];
         this.Version++;
     }
 
@@ -66,7 +65,13 @@ public sealed class CharacterMarks
             _ = _favorites.Remove(itemId);
         }
 
-        this.Save();
+        this.Version++;
+        if (_heroes is not null)
+        {
+            _heroes.Favorites.Set(_characterId, _favorites);
+            _heroes.Save(_heroes.Favorites, _characterId);
+        }
+
         return added;
     }
 
@@ -89,21 +94,13 @@ public sealed class CharacterMarks
             _pins.Add(recipeId);
         }
 
-        this.Save();
-        return true;
-    }
-
-    private void Save()
-    {
         this.Version++;
-        if (_settings is null)
+        if (_heroes is not null)
         {
-            return;
+            _heroes.Pins.Set(_characterId, _pins);
+            _heroes.Save(_heroes.Pins, _characterId);
         }
 
-        string key = _characterId.ToString("n");
-        _settings.FavoriteItems[key] = _favorites;
-        _settings.PinnedRecipes[key] = _pins;
-        _settings.Save();
+        return true;
     }
 }
