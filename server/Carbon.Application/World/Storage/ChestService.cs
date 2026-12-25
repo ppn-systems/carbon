@@ -802,7 +802,11 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         {
             if (viewer.Key != connectionId && (viewer.Value == self || viewer.Value == first || viewer.Value == second))
             {
-                return true;
+                Unpack(viewer.Value, out int openX, out int openY);
+                if (this.HoldsRightLocked(viewer.Key, openX, openY))
+                {
+                    return true;
+                }
             }
         }
 
@@ -914,7 +918,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         {
             if (viewer.Value == key)
             {
-                this.Queue(viewer.Key, OpStatus.Ok, tileX, tileY, capacity, primaryChest, secondaryChest);
+                this.PushContentsLocked(viewer.Key, tileX, tileY, capacity, primaryChest, secondaryChest);
             }
         }
     }
@@ -965,14 +969,39 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         {
             if (viewer.Value == primaryKey)
             {
-                this.Queue(viewer.Key, OpStatus.Ok, pair.PrimaryX, pair.PrimaryY, capacity, primary, secondary);
+                this.PushContentsLocked(viewer.Key, pair.PrimaryX, pair.PrimaryY, capacity, primary, secondary);
             }
             else if (pair.IsDouble && viewer.Value == secondaryKey)
             {
-                this.Queue(viewer.Key, OpStatus.Ok, pair.SecondaryX, pair.SecondaryY, capacity, primary, secondary);
+                this.PushContentsLocked(viewer.Key, pair.SecondaryX, pair.SecondaryY, capacity, primary, secondary);
             }
         }
     }
+
+    // The right is asked again at every push: a viewer who has lost it is closed and no viewer any more. Removing the
+    // current entry does not disturb the callers' walk over the viewers.
+    private void PushContentsLocked(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        byte capacity,
+        ChestState? primary,
+        ChestState? secondary)
+    {
+        if (this.HoldsRightLocked(connectionId, tileX, tileY))
+        {
+            this.Queue(connectionId, OpStatus.Ok, tileX, tileY, capacity, primary, secondary);
+            return;
+        }
+
+        _ = _viewers.Remove(connectionId);
+        this.Queue(connectionId, OpStatus.Forbidden, tileX, tileY, capacity, null, null);
+    }
+
+    private bool HoldsRightLocked(ulong connectionId, int tileX, int tileY) =>
+        _players.TryGetByConnection(connectionId, out PlayerState? state) &&
+        _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
+        this.MayOpenLocked(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type);
 
     private void Queue(
         ulong connectionId,

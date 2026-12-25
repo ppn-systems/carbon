@@ -64,8 +64,7 @@ public static class Program
 
         HostRuntimeOptions options = ConfigurationManager.Instance.Get<HostRuntimeOptions>()
                                                                   .WithEnvironmentOverrides(Environment
-                                                                  .GetEnvironmentVariable);
-        options.ApplyCommandLineArgs(args);
+                                                                  .GetEnvironmentVariable, args);
 
         if (options.Singleplayer && (string.IsNullOrWhiteSpace(options.SingleplayerSecret) || options.SingleplayerSecret.Length < 16))
         {
@@ -226,7 +225,8 @@ public static class Program
             logger: logger,
             vault: stores.GuildVault,
             vaultWorld: world,
-            vaultConfig: () => world.DefaultWorld.GuildConfig);
+            vaultConfig: () => world.DefaultWorld.GuildConfig,
+            characters: stores.Characters);
 
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
