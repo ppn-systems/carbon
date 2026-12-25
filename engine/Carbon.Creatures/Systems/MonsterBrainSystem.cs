@@ -7,15 +7,14 @@ using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 using Carbon.AI.Tactics;
 using Carbon.Combat.Attacks;
-using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Fighting;
 using Carbon.Creatures.Scaling;
 using Carbon.Physics.Obstacles;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
 
@@ -43,6 +42,8 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
     private readonly MonsterCatalog _catalog;
     private readonly AttackSystem _attacks;
+    private readonly FightReadiness _readiness;
+    private readonly FighterReader _fighters;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MonsterBrainSystem"/> class.
@@ -62,6 +63,8 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
         _catalog = catalog;
         _attacks = attacks;
+        _readiness = new FightReadiness(attacks);
+        _fighters = new FighterReader(catalog);
     }
 
     /// <inheritdoc/>
@@ -78,7 +81,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         ReadOnlySpan<MonsterComponent> monsters = pool.AsSpan();
         IWorldPhysics2D? physics = world.WorldPhysics;
         Span<Entity> slotScratch = stackalloc Entity[MaxSlotNeighbors];
-        EntityAttachmentStore<StatusEffectBuffer> statusStore = entities.GetAttachmentStore<StatusEffectBuffer>();
 
         for (int i = 0; i < slots.Length; i++)
         {
@@ -92,61 +94,25 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             }
 
             AiBrainComponent brain = entities.GetComponent<AiBrainComponent>(entity);
-            bool hasHealth = entities.HasHealth(entity);
-            HealthComponent hp = hasHealth ? entities.GetHealth(entity) : default;
-            bool dead = hasHealth && hp.IsDead;
-            float hpFraction = hasHealth && hp.Max > 0f ? hp.Current / hp.Max : 1f;
-            float statusSpeedScale = 1f;
-            float statusDamageScale = 1f;
-            bool stunned = false;
-            if (statusStore.TryGet(entity, out StatusEffectBuffer? statusBuf) && statusBuf is not null)
-            {
-                stunned = (statusBuf.ActiveControlMask & CrowdControlMask.Stunned) != 0;
-                statusSpeedScale = statusBuf.MoveSpeedScale;
-                statusDamageScale = statusBuf.DamageDealtMultiplier;
-            }
-
-            if (stunned)
-            {
-                if (attack.IsBusy)
-                {
-                    _ = _attacks.Cancel(world, entity);
-                }
-
-                world.SetLinearVelocity(entity, Vector2.Zero);
-                continue;
-            }
-
-            if (attack.IsBusy)
-            {
-                if (dead || brain.State is AiState.ReturnHome or AiState.Idle or AiState.Patrol or AiState.Flee)
-                {
-                    _ = _attacks.Cancel(world, entity);
-                }
-
-                continue;
-            }
-
-            if (dead || brain.State != AiState.Attack || !IsTargetable(entities, brain.TargetEntity))
+            FighterCondition condition = FighterCondition.Of(entities, entity);
+            if (!_readiness.MayAct(world, entity, in brain, in attack, in condition))
             {
                 continue;
             }
 
-            MonsterComponent monster = monsters[i];
-            MonsterDefinition def = _catalog.GetDefinition(monster.MonsterIndex);
-            Vector2 pos = entities.GetTransform(entity).Position;
-            Vector2 targetPos = entities.GetTransform(brain.TargetEntity).Position;
-            Vector2 toTarget = targetPos - pos;
-            float dist = toTarget.Length();
-
-            uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
-            bool enraged = IsEnraged(def, hpFraction);
-            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? def.Enrage.SpeedMultiplier : 1f);
-            float damageMult = (enraged ? def.Enrage.DamageMultiplier : 1f) * statusDamageScale;
-            float speed = brain.MoveSpeed * speedMult;
-            Vector2 dir = dist > 1e-3f ? toTarget / dist : Vector2.Zero;
-            MonsterBehaviorDefinition behavior = def.Behavior;
-            float side = StrafeSign(entity, tick.TickIndex, behavior.StrafeSwitchTicks);
+            Fighter fighter = _fighters.Read(world, entity, in monsters[i], in brain, in condition, tick.TickIndex);
+            MonsterComponent monster = fighter.Monster;
+            MonsterDefinition def = fighter.Definition;
+            Vector2 pos = fighter.Position;
+            Vector2 targetPos = fighter.TargetPosition;
+            float dist = fighter.Distance;
+            uint terrainMask = fighter.TerrainMask;
+            float speed = fighter.Speed;
+            Vector2 dir = fighter.Direction;
+            MonsterBehaviorDefinition behavior = fighter.Behavior;
+            float side = fighter.Side;
+            float hpFraction = fighter.HealthFraction;
+            float damageMult = fighter.DamageScale;
             bool retreatProbed = false;
             bool canRetreat = false;
             Vector2 retreatVelocity = Vector2.Zero;
@@ -269,9 +235,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         }
     }
 
-    /// <summary>Whether a boss of <paramref name="def"/> is enraged: it moves faster and hits harder.</summary>
-    internal static bool IsEnraged(MonsterDefinition def, float hpFraction) => def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
-
     private static bool IsCrowded(
         WorldSimulation world,
         Entity entity,
@@ -324,9 +287,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
         return canRetreat;
     }
-
-    private static float StrafeSign(Entity entity, ulong tick, uint switchTicks) =>
-        (((tick / Math.Max(1U, switchTicks)) + (uint)entity.Id) & 1UL) == 0UL ? 1f : -1f;
 
     private static Vector2 HoldRange(
         WorldSimulation world,
@@ -424,10 +384,4 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
         return fallback == Vector2.Zero ? Vector2.Zero : fallback * speed;
     }
-
-    private static bool IsTargetable(EntityRegistry entities, Entity target) =>
-        target.IsValid &&
-        entities.IsAlive(target) &&
-        entities.HasTransform(target) &&
-        (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
 }
