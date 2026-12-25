@@ -15,6 +15,7 @@ using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Maps.Streaming;
 
@@ -35,7 +36,10 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly ChunkDeltaRecorder _deltaBridge;
     private readonly BuildingGrid _buildings;
     private readonly ConstructionLedger _construction;
-    private readonly ChunkWorldPropMutator _props;
+    private readonly PropLookup _propLookup;
+    private readonly PropStrikes _propStrikes;
+    private readonly TreeTending _trees;
+    private readonly PropRegrowth _regrowth;
     private readonly ChunkWorldWaterQueries _waterQueries;
     private readonly TileWalkabilityGrid _navGrid;
     private readonly WorldCollision _collision;
@@ -143,7 +147,10 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, _streamer);
         _buildings = new BuildingGrid(generator.Structures, _deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged);
         _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged);
-        _props = new ChunkWorldPropMutator(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
+        _propLookup = new PropLookup(_gate, _streamer);
+        _propStrikes = new PropStrikes(_gate, _deltas, _streamer, _tileSize);
+        _trees = new TreeTending(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
+        _regrowth = new PropRegrowth(_gate, _deltas, _streamer, _buildings, _construction);
         _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
 
         IWorldGenerator genRef = _generator;
@@ -222,7 +229,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="updated">The prop after damage, or the unchanged prop if indestructible or tool tier is insufficient.</param>
     /// <returns><c>true</c> when a prop exists and damage was applied; otherwise <c>false</c>.</returns>
     public bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, byte toolHarvestTier, ulong respawnAtTick, out MapProp updated) =>
-        _props.TryDamagePropAt(worldTileX, worldTileY, damage, toolHarvestTier, respawnAtTick, out updated);
+        _propStrikes.TryDamagePropAt(worldTileX, worldTileY, damage, toolHarvestTier, respawnAtTick, out updated);
 
     /// <summary>
     /// Reads the natural prop anchored on <paramref name="worldTileX"/>, <paramref name="worldTileY"/>, if present
@@ -233,7 +240,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="prop">Resolved prop snapshot.</param>
     /// <returns><see langword="true"/> when a prop exists at the coordinate; otherwise <see langword="false"/>.</returns>
     public bool TryGetPropAt(int worldTileX, int worldTileY, out MapProp prop) =>
-        _props.TryGetPropAt(worldTileX, worldTileY, out prop);
+        _propLookup.TryGetPropAt(worldTileX, worldTileY, out prop);
 
     /// <summary>
     /// Peeks at the active (non-destroyed) natural prop anchored on <paramref name="worldTileX"/>,
@@ -244,7 +251,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="prop">Resolved active prop snapshot when found.</param>
     /// <returns><see langword="true"/> when a resident, non-destroyed prop exists at the coordinate; otherwise <see langword="false"/>.</returns>
     public bool TryPeekPropAt(int worldTileX, int worldTileY, out Props.MapProp prop) =>
-        _props.TryPeekPropAt(worldTileX, worldTileY, out prop);
+        _propLookup.TryPeekPropAt(worldTileX, worldTileY, out prop);
 
     /// <summary>
     /// Synchronizes an authoritative prop state at a world tile on the client, including its tree growth stage (ADR-040).
@@ -266,7 +273,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         TreeGrowthStage stage,
         out MapProp previous,
         out MapProp updated) =>
-        _props.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, stage, out previous, out updated);
+        _propStrikes.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, stage, out previous, out updated);
 
     /// <summary>
     /// Restores destroyed props whose respawn tick has been reached and grows due trees one stage (ADR-040 D1: stump,
@@ -291,7 +298,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         Func<int, int, bool>? isTileBlocked,
         Func<int, int, bool>? isTileWatched,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps) =>
-        _props.ProcessPropRespawns(currentTick, rules, tickRate, isTileBlocked, isTileWatched, respawnedProps);
+        _regrowth.ProcessPropRespawns(currentTick, rules, tickRate, isTileBlocked, isTileWatched, respawnedProps);
 
     /// <summary>
     /// Sets the tree on a world tile to a growth stage (ADR-040 D1): a felled tree becomes a stump, and a dug-up stump is
@@ -305,7 +312,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="updated">The prop after the change.</param>
     /// <returns><see langword="true"/> when a tree stands on the tile.</returns>
     public bool TrySetTreeStageAt(int worldTileX, int worldTileY, TreeGrowthStage stage, PropDestructibility state, ulong nextStageTick, out MapProp updated) =>
-        _props.TrySetTreeStageAt(worldTileX, worldTileY, stage, state, nextStageTick, out updated);
+        _trees.TrySetTreeStageAt(worldTileX, worldTileY, stage, state, nextStageTick, out updated);
 
     /// <summary>
     /// Plants a sapling on a world tile (ADR-040 D1): natural ground (no water, rock, road or bridge) in a biome that grows
@@ -321,7 +328,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="planted">The sapling prop, when planted.</param>
     /// <returns>The outcome.</returns>
     public PlantOutcome TryPlantTree(int worldTileX, int worldTileY, PropRegrowthRules rules, ulong currentTick, int tickRate, out MapProp planted) =>
-        _props.TryPlantTree(worldTileX, worldTileY, rules, currentTick, tickRate, out planted);
+        _trees.TryPlantTree(worldTileX, worldTileY, rules, currentTick, tickRate, out planted);
 
     /// <summary>
     /// Gets whether a tree that is not full grown stands on the tile (a stump or a sapling). It does not block movement, but
@@ -331,7 +338,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><see langword="true"/> for a standing stump or sapling.</returns>
     public bool HasGrowingTreeAt(int worldTileX, int worldTileY) =>
-        _props.HasGrowingTreeAt(worldTileX, worldTileY);
+        _propLookup.HasGrowingTreeAt(worldTileX, worldTileY);
 
     /// <summary>
     /// Reads the terrain tile at a world tile coordinate WITHOUT loading or generating a chunk.
@@ -418,14 +425,14 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// Chopped trees or mined ores with destroyed status are automatically treated as non-solid.
     /// </summary>
     public bool HasSolidPropAt(int worldTileX, int worldTileY) =>
-        _props.HasSolidPropAt(worldTileX, worldTileY);
+        _propLookup.HasSolidPropAt(worldTileX, worldTileY);
 
     /// <summary>
     /// Evaluates whether any active (non-destroyed) natural prop—solid or non-solid—occupies the specified world tile
     /// without generating missing chunks.
     /// </summary>
     public bool HasActivePropAt(int worldTileX, int worldTileY) =>
-        _props.HasActivePropAt(worldTileX, worldTileY);
+        _propLookup.HasActivePropAt(worldTileX, worldTileY);
 
     /// <summary>
     /// Performs zero-allocation continuous spatial collision resolution for an entity against terrain,
