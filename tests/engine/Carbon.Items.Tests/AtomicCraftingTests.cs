@@ -121,7 +121,8 @@ public sealed class AtomicCraftingTests
 
         bag.SetSlot(1, new ItemSlot(Log, 2));
         TryCraftInBag(bag, recipe, 10).Should().BeFalse("the bag is full and the equipment slots are off-limits");
-        bag.CountItem(Log).Should().Be(3);
+        bag.CountItem(Log).Should().Be(2, "the upgraded one is not counted");
+        bag.GetSlot(0).Quantity.Should().Be(1);
         bag.GetSlot(Catalog.PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
     }
 
