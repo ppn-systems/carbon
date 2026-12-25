@@ -101,11 +101,11 @@ internal sealed class WarfieldService
     public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover)
     {
         ArgumentNullException.ThrowIfNull(store);
+        GuildWarResults results = new(store, roster, _time, _logger);
         GuildWarService war = new(
-            _players, _simulation, _statusEffects, _tileSize, _tickRate, _clock, _outbound, roster, store, _time, _logger, _protection,
+            _players, _simulation, _statusEffects, _tileSize, _tickRate, _clock, _outbound, roster, results, _time, _protection,
             state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon), recruits, this.Doors);
-        long dayStart = GuildWarDayBook.DayStartUnixMs(_time.GetUtcNow().ToUnixTimeMilliseconds());
-        war.LoadResults(await store.LoadResultsSinceAsync(dayStart).ConfigureAwait(false));
+        await results.LoadTodayAsync().ConfigureAwait(false);
         lock (_gate)
         {
             _mover = mover;

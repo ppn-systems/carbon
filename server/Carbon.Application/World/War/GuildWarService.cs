@@ -15,7 +15,6 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Simulation.World;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.War;
 
@@ -28,6 +27,8 @@ internal sealed partial class GuildWarService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly GuildWarTelling _telling;
+    private readonly GuildWarResults _results;
+    private readonly GuildWarEnding _ending;
     private readonly GuildWarOffers _offers;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
@@ -36,15 +37,11 @@ internal sealed partial class GuildWarService
     private readonly IWorldClock _clock;
     private readonly PlayerProtection _protection;
     private readonly IGuildWarRoster _roster;
-    private readonly IGuildWarStore _store;
-    private readonly Action<PlayerState> _won;
     private readonly WarRecruits _recruits;
     private readonly ShutdownDoors _doors;
     private readonly TimeProvider _time;
-    private readonly ILogger? _logger;
     private readonly GuildWarMatches _matches;
     private readonly WarBodies _bodies;
-    private readonly GuildWarDayBook _today = new();
     private readonly List<GuildWarMember> _online = new(64);
     private readonly GuildWarDepartures _departures = new();
     private readonly GuildWarWayHome _wayHome;
@@ -52,7 +49,6 @@ internal sealed partial class GuildWarService
 
     private readonly GuildWarPauses _pauses = new();
     private readonly List<Guid> _surplus = new(GuildWarRules.MaxPerSide * 2);
-    private Task _saves = Task.CompletedTask;
 
     public GuildWarService(
         PlayerRegistry players,
@@ -63,15 +59,13 @@ internal sealed partial class GuildWarService
         IWorldClock clock,
         OutboundTickBuffer outbound,
         IGuildWarRoster roster,
-        IGuildWarStore store,
+        GuildWarResults results,
         TimeProvider time,
-        ILogger? logger,
         PlayerProtection protection,
         Action<PlayerState> won,
         WarRecruits recruits,
         ShutdownDoors doors)
     {
-        _won = won ?? throw new ArgumentNullException(nameof(won));
         _recruits = recruits ?? throw new ArgumentNullException(nameof(recruits));
         _doors = doors ?? throw new ArgumentNullException(nameof(doors));
         _protection = protection ?? throw new ArgumentNullException(nameof(protection));
@@ -80,14 +74,14 @@ internal sealed partial class GuildWarService
         _tickRate = tickRate;
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
-        _store = store ?? throw new ArgumentNullException(nameof(store));
         _time = time ?? throw new ArgumentNullException(nameof(time));
-        _logger = logger;
         _execute = this.Execute;
         _matches = new GuildWarMatches(new WarTicks(clock, tickRate));
         _wayHome = new GuildWarWayHome(_matches, _departures, new WarTicks(clock, tickRate));
         _bodies = new WarBodies(simulation, statusEffects, protection, tileSize);
+        _results = results ?? throw new ArgumentNullException(nameof(results));
         _telling = new GuildWarTelling(outbound, roster, players, new WarTicks(clock, tickRate));
+        _ending = new GuildWarEnding(_bodies, _telling, results, new WarTicks(clock, tickRate), won);
         _offers = new GuildWarOffers(roster);
     }
 
@@ -103,8 +97,8 @@ internal sealed partial class GuildWarService
     /// <summary>Gets the lines to raise after the tick.</summary>
     public GuildWarOffers Offers => _offers;
 
-    /// <summary>Gets the task of the result saves.</summary>
-    public Task Saves => _saves;
+    /// <summary>Gets the results of fought wars.</summary>
+    public GuildWarResults Results => _results;
 
     public ValueTask<WorldMutationOutcome> SubmitAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.GuildWarCommand, connectionId, 0UL, new Request(action, targetTag ?? string.Empty, action == GuildWarAction.SignUp && _recruits.IsUnfit(connectionId)));
@@ -112,15 +106,6 @@ internal sealed partial class GuildWarService
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
     public void DrainLocked() => _commands.Drain(_execute);
-
-    /// <summary>Takes in today's results (boot), for the daily limits.</summary>
-    public void LoadResults(IReadOnlyList<GuildWarResultRecord> results)
-    {
-        foreach (GuildWarResultRecord r in results)
-        {
-            _today.Add(new GuildWarDayEntry(r.FirstGuildId, r.SecondGuildId, r.EndedUnixMs, r.FirstRenown, r.SecondRenown));
-        }
-    }
 
     /// <summary>Applies one request.</summary>
     /// <returns><see cref="GuildWarResult.None"/> when taken, else why not (also sent to the player).</returns>
@@ -302,7 +287,7 @@ internal sealed partial class GuildWarService
     {
         if (match.War.Decline(_clock.CurrentTick))
         {
-            this.Conclude(match);
+            _ending.Conclude(match);
             this.CoolDown(match);
         }
 
@@ -314,7 +299,7 @@ internal sealed partial class GuildWarService
     {
         if (match.War.Withdraw(_clock.CurrentTick))
         {
-            this.Conclude(match);
+            _ending.Conclude(match);
             this.CoolDown(match);
         }
 

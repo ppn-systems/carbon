@@ -5,12 +5,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
 using Carbon.Maps.War;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.War;
 
@@ -33,7 +31,7 @@ internal sealed partial class GuildWarService
             GuildWar war = match.War;
             if (second && (!_roster.TryGetGuild(war.GuildId(0), out _) || !_roster.TryGetGuild(war.GuildId(1), out _)) && war.Cancel(now))
             {
-                this.Conclude(match);
+                _ending.Conclude(match);
             }
 
             if (second && war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting)
@@ -46,7 +44,7 @@ internal sealed partial class GuildWarService
                 case GuildWarPhase.Challenged:
                     if (war.Expire(now))
                     {
-                        this.Conclude(match);
+                        _ending.Conclude(match);
                         this.CoolDown(match);
                     }
 
@@ -161,7 +159,7 @@ internal sealed partial class GuildWarService
 
         if (war.Phase == GuildWarPhase.Ended)
         {
-            this.Conclude(match);
+            _ending.Conclude(match);
             return;
         }
 
@@ -214,7 +212,7 @@ internal sealed partial class GuildWarService
 
         if (match.War.Phase == GuildWarPhase.Ended)
         {
-            this.Conclude(match);
+            _ending.Conclude(match);
             return;
         }
 
@@ -245,7 +243,7 @@ internal sealed partial class GuildWarService
         bool forfeited = war.CountForfeit(Present(match.Sides[0]), Present(match.Sides[1]), now, out int forfeitWinner);
         if (war.Phase == GuildWarPhase.Ended)
         {
-            this.Conclude(match);
+            _ending.Conclude(match);
             return;
         }
 
@@ -256,7 +254,7 @@ internal sealed partial class GuildWarService
 
         if (forfeited)
         {
-            this.Finish(match, forfeitWinner);
+            _ending.Finish(match, forfeitWinner);
             return;
         }
 
@@ -292,7 +290,7 @@ internal sealed partial class GuildWarService
         war.Board.StepPoints(_tickRate);
         if (war.IsDecided(now))
         {
-            this.Finish(match, forfeitWinner);
+            _ending.Finish(match, forfeitWinner);
         }
     }
 
@@ -363,62 +361,6 @@ internal sealed partial class GuildWarService
         }
 
         return count;
-    }
-
-    // forfeitWinner: the only side still there, or -1 to let the score decide.
-    private void Finish(GuildWarMatch match, int forfeitWinner)
-    {
-        GuildWar war = match.War;
-        long nowMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
-        Guid a = war.GuildId(0);
-        Guid b = war.GuildId(1);
-        if (!war.Finish(forfeitWinner, _today.Tally(a, b, nowMs), _clock.CurrentTick))
-        {
-            return;
-        }
-
-        GuildWarResultRecord result = new(Guid.NewGuid(), a, b, nowMs, war.Board.Score(0), war.Board.Score(1), war.Renown(0), war.Renown(1));
-        _today.Add(new GuildWarDayEntry(a, b, nowMs, war.Renown(0), war.Renown(1)));
-        _roster.AddRenown(a, war.Renown(0));
-        _roster.AddRenown(b, war.Renown(1));
-        this.Save(result);
-        this.Conclude(match);
-    }
-
-    private void Save(GuildWarResultRecord result) => _saves = SaveAfterAsync(_saves, _store, result, _logger);
-
-    private static async Task SaveAfterAsync(Task previous, IGuildWarStore store, GuildWarResultRecord result, ILogger? logger)
-    {
-        await previous.ConfigureAwait(false);
-        try
-        {
-            await store.SaveResultAsync(result).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            logger?.LogError(ex, "Saving guild war result {WarId} failed; its renown is lost on restart.", result.WarId);
-        }
-    }
-
-    // What the end of a war does to the field.
-    private void Conclude(GuildWarMatch match)
-    {
-        for (int side = 0; side < 2; side++)
-        {
-            for (int i = 0; i < match.Sides[side].Count; i++)
-            {
-                WarFighter fighter = match.Sides[side].Fighters[i]!;
-                fighter.DownUntilTick = 0UL;
-                _bodies.ClearEffects(fighter.State);
-                _bodies.Stop(fighter.State);
-                if (side == match.War.Winner)
-                {
-                    _won(fighter.State);
-                }
-            }
-        }
-
-        _telling.Send(match);
     }
 
     private void EjectFormerMembers(GuildWarMatch match)
