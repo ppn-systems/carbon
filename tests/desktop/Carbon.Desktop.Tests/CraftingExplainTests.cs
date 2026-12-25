@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Configuration;
@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -121,13 +120,10 @@ public sealed class CraftingExplainTests
     public void Summary_AccessoryAtForgeLevel_ShowsTheStatsTheCalculatorApplies()
     {
         ItemArchetype ring = Find(d => d.Category == ItemCategory.Accessory && d.BonusHealth > 0f);
-        List<ItemTooltipLine> lines = [];
-
-        ItemTooltipBuilder.Build(new SyncedItemCatalog(), new ItemSlot(ring.Id, 1), 0, 1, lines);
+        string summary = ItemSummary.Of(new SyncedItemCatalog(), ring.Id, null);
 
         string health = GameText.Format("tooltip.bonus_hp", new TextArg("value", (long)MathF.Round(ring.BonusHealth)));
-        lines.Select(l => l.Text).Should().Contain(t => t.Contains(health, StringComparison.Ordinal));
-        lines.Select(l => l.Text).Should().NotContain(GameText.Get("tooltip.accessory"));
+        summary.Should().Contain(health).And.NotContain(GameText.Get("tooltip.accessory"));
     }
 
     [Fact]
@@ -141,22 +137,26 @@ public sealed class CraftingExplainTests
         ItemSlot[] slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         slots[0] = new ItemSlot(strong.Id, 1, Durability: strong.MaxDurability);
         slots[PlayerInventoryLayout.ChestSlot] = new ItemSlot(weak.Id, 1, Durability: weak.MaxDurability);
-        ItemTooltipBuilder tooltip = new();
+        ItemCard card = new();
         long delta = (long)MathF.Round(strong.ArmorDefense) - (long)MathF.Round(weak.ArmorDefense);
-        string expected = GameText.Format("tooltip.compare.defense", new TextArg("delta", $"+{delta}"));
+        string defense = GameText.Get("tooltip.stat.defense");
 
-        tooltip.Update(items, 0, in slots[0], 1, inventory: slots);
-        tooltip.Lines.Select(l => l.Text).Should().Contain(expected);
+        card.Fill(items, null, in slots[0], 0, slots, -1);
+        ItemCardRow row = Rows(card).Single(r => r.Text == defense);
+        (row.Sign, row.Delta, row.Better).Should().Be((1, delta.ToString(System.Globalization.CultureInfo.InvariantCulture), true));
 
         slots[PlayerInventoryLayout.ChestSlot] = slots[PlayerInventoryLayout.ChestSlot] with { UpgradeLevel = 3 };
-        tooltip.Update(items, 0, in slots[0], 1, inventory: slots).Should().BeTrue("the compared piece is part of the cache key");
+        int before = card.Content.Version;
+        card.Fill(items, null, in slots[0], 0, slots, -1);
+        card.Content.Version.Should().NotBe(before, "the compared piece is part of the cache key");
 
         slots[PlayerInventoryLayout.ChestSlot] = slots[0];
-        tooltip.Update(items, 0, in slots[0], 1, inventory: slots);
-        tooltip.Lines.Select(l => l.Text).Should().Contain(GameText.Get("tooltip.compare.same"));
+        card.Fill(items, null, in slots[0], 0, slots, -1);
+        Rows(card).Should().NotContain(r => r.Sign != 0);
+        card.Content.Compares.Should().BeTrue();
 
-        tooltip.Update(items, PlayerInventoryLayout.ChestSlot, in slots[PlayerInventoryLayout.ChestSlot], 1, inventory: slots);
-        tooltip.Lines.Select(l => l.Text).Should().NotContain(GameText.Get("tooltip.compare.same"), "the worn piece is not compared with itself");
+        card.Fill(items, null, in slots[PlayerInventoryLayout.ChestSlot], PlayerInventoryLayout.ChestSlot, slots, -1);
+        card.Content.Compares.Should().BeFalse("the worn piece is not compared with itself");
     }
 
     [Fact]
@@ -187,4 +187,6 @@ public sealed class CraftingExplainTests
         byte[] json = File.ReadAllBytes(Path.Combine(RepositoryPaths.ConfigDirectory, name + ".json"));
         return new ConfigCatalogEntry(name, ConfigContentHash.Compute(json), 1, json);
     }
+
+    private static ItemCardRow[] Rows(ItemCard card) => [.. card.Content.Rows];
 }

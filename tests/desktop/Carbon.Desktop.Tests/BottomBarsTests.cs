@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,7 +20,6 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -306,15 +306,12 @@ public sealed class BottomBarsTests : IDisposable
         ItemArchetype tool = catalog.Rules.Items.All.ToArray().First(a => a.MaxDurability > 0f);
         world.Items.Returns(catalog);
         world.GetInventorySlot(0).Returns(new ItemSlot(tool.Id, 1, Durability: tool.MaxDurability * share));
-        HotbarWidget hotbar = new();
-        using GeometryCapture capture = new();
+        ItemSlot held = world.GetInventorySlot(0);
+        ItemCellState state = ItemCellState.Of(catalog.Rules, in held);
 
-        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => hotbar.DrawGeometry(batch, world, world, null, null, 1280, 720, null));
-
-        RectangleF slot = HotbarWidget.SlotRect(0, 0, 1280, 720);
-        RectangleF bar = HotbarWidget.DurabilityBarRect(slot.X, slot.Y);
         ColorRgba expected = band == 0 ? UiPalette.StaminaFill : band == 1 ? UiPalette.DurabilityLowFill : UiPalette.HpFill;
-        drawn.Should().Contain(v => v.Color == GeometryCapture.Packed(expected) && v.Position.Y >= bar.Y && v.Position.Y <= bar.Bottom && v.Position.X >= bar.X && v.Position.X <= bar.Right);
+        state.Wear.Should().NotBeNull();
+        state.Wear!.Value.Color.Should().Be(expected);
     }
 
     [Fact]

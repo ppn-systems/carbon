@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -12,7 +13,6 @@ using Carbon.Items.LuckyWheel;
 using System.Numerics;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Containers;
 using System.Collections.Generic;
 using Carbon.Items.Crafting;
@@ -264,7 +264,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         CodexCompendiumPage page = (CodexCompendiumPage)typeof(CodexModalWidget)
             .GetField("_compendiumPage", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_codex)!;
-        List<ItemTooltipLine> lines = (List<ItemTooltipLine>)typeof(CodexCompendiumPage)
+        List<UiTextLine> lines = (List<UiTextLine>)typeof(CodexCompendiumPage)
             .GetField("_detailLines", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page)!;
         return string.Join('\n', lines.ConvertAll(static line => line.Text));
     }
