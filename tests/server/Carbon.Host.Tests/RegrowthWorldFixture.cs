@@ -17,9 +17,11 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
+using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using Nalix.Codec.Pooling;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Maps.Props.Growth;
 using Carbon.Testing;
@@ -155,22 +157,15 @@ internal sealed class RegrowthWorldFixture : IDisposable
     public static (bool Destroyed, TreeGrowthStage Stage) Probe(AuthoritativeWorld world, int x, int y)
     {
         // No packet: the chunk has no recorded changes, so the prop stands as generated.
-        MapChunkDelta? packet = null;
-        try
+        using MapChunkDelta? packet = Recorded(world, x, y);
+        if (packet is null)
         {
-            if (!world.ChunkDeltas.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) || packet is null)
-            {
-                return (false, TreeGrowthStage.Mature);
-            }
+            return (false, TreeGrowthStage.Mature);
+        }
 
-            int local = (Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x);
-            int index = packet.PropIndices.Span.IndexOf((ushort)local);
-            return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed.Span[index], (TreeGrowthStage)packet.PropGrowthStages.Span[index]);
-        }
-        finally
-        {
-            packet?.Dispose();
-        }
+        int local = (Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x);
+        int index = packet.PropIndices.Span.IndexOf((ushort)local);
+        return index < 0 ? (false, TreeGrowthStage.Mature) : (packet.PropDestroyed.Span[index], (TreeGrowthStage)packet.PropGrowthStages.Span[index]);
     }
 
     public static bool IsDestroyed(AuthoritativeWorld world, int x, int y) => Probe(world, x, y).Destroyed;
@@ -178,16 +173,22 @@ internal sealed class RegrowthWorldFixture : IDisposable
     /// <summary>Gets whether the chunk delta records a tree a player planted on the tile (ADR-040).</summary>
     public static bool IsPlanted(AuthoritativeWorld world, int x, int y)
     {
-        MapChunkDelta? packet = null;
-        try
+        using MapChunkDelta? packet = Recorded(world, x, y);
+        return packet is not null &&
+            packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
+    }
+
+    // The chunk as the server sends it. A restarted world has no hero to ask for it, so no request is made here.
+    private static MapChunkDelta? Recorded(AuthoritativeWorld world, int x, int y)
+    {
+        if (!world.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null || delta.Revision == 0U)
         {
-            return world.ChunkDeltas.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) && packet is not null &&
-                packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
+            return null;
         }
-        finally
-        {
-            packet?.Dispose();
-        }
+
+        MapChunkDelta packet = PacketFactory<MapChunkDelta>.Acquire();
+        ChunkDeltaPacketMapper.PopulatePacket(delta, packet);
+        return packet;
     }
 
     public (bool Destroyed, TreeGrowthStage Stage) Probe(int x, int y) => Probe(this.World, x, y);

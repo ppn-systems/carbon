@@ -76,15 +76,15 @@ internal sealed class ChunkWorldPropMutator
             updated = current with { Destructibility = current.Destructibility.ApplyDamage(damage) };
             chunk.SetProp(index, updated);
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            TreeGrowth growth = delta.GrowthAt(ChunkDelta.ToLocalIndex(lx, ly));
+            TreeGrowth growth = delta.Props.GrowthAt(ChunkDelta.ToLocalIndex(lx, ly));
             ulong at = respawnAtTick;
-            if (growth.Stage != TreeGrowthStage.Mature && !updated.Destructibility.IsDestroyed && delta.TryGetRespawnTick(lx, ly, out ulong growsAt))
+            if (growth.Stage != TreeGrowthStage.Mature && !updated.Destructibility.IsDestroyed && delta.Props.TryGetRespawnTick(lx, ly, out ulong growsAt))
             {
                 // A damaged stump or young tree keeps growing on schedule (ADR-040 D1).
                 at = growsAt;
             }
 
-            delta.SetPropState(lx, ly, updated.Destructibility, at, growth);
+            delta.Props.SetPropState(lx, ly, updated.Destructibility, at, growth);
             return true;
         }
     }
@@ -204,15 +204,15 @@ internal sealed class ChunkWorldPropMutator
                 previous = default;
                 chunk.AddProp(updated);
                 ChunkDelta createdDelta = _deltas.GetOrAdd(cx, cy);
-                createdDelta.SetPlanted(lx, ly, tree.Type);
-                createdDelta.SetPropState(lx, ly, spawnState, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, tree.Type));
+                createdDelta.Props.SetPlanted(lx, ly, tree.Type);
+                createdDelta.Props.SetPropState(lx, ly, spawnState, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, tree.Type));
                 return true;
             }
 
             previous = chunk.Props[index];
             updated = previous.WithRemaining(currentDurability, isDestroyed, stage);
             chunk.SetProp(index, updated);
-            _deltas.GetOrAdd(cx, cy).SetPropState(
+            _deltas.GetOrAdd(cx, cy).Props.SetPropState(
                 lx, ly, updated.Destructibility, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, previous.Type));
             return true;
         }
@@ -235,7 +235,7 @@ internal sealed class ChunkWorldPropMutator
             for (int i = 0; i < all.Length; i++)
             {
                 ChunkDelta delta = all[i];
-                if (delta.PendingRespawnCount == 0)
+                if (delta.Props.PendingRespawnCount == 0)
                 {
                     continue;
                 }
@@ -268,7 +268,7 @@ internal sealed class ChunkWorldPropMutator
 
             updated = chunk.Props[index] with { Destructibility = state, GrowthStage = stage };
             chunk.SetProp(index, updated);
-            _deltas.GetOrAdd(cx, cy).SetPropState(lx, ly, state, nextStageTick, new TreeGrowth(stage, updated.Type));
+            _deltas.GetOrAdd(cx, cy).Props.SetPropState(lx, ly, state, nextStageTick, new TreeGrowth(stage, updated.Type));
             return true;
         }
     }
@@ -325,10 +325,10 @@ internal sealed class ChunkWorldPropMutator
                     GrowthStage = TreeGrowthStage.Sapling,
                 };
                 chunk.AddProp(planted);
-                delta.SetPlanted(lx, ly, tree.Type);
+                delta.Props.SetPlanted(lx, ly, tree.Type);
             }
 
-            delta.SetPropState(lx, ly, sapling, growsAt, new TreeGrowth(TreeGrowthStage.Sapling, planted.Type));
+            delta.Props.SetPropState(lx, ly, sapling, growsAt, new TreeGrowth(TreeGrowthStage.Sapling, planted.Type));
             return PlantOutcome.Planted;
         }
     }
@@ -373,7 +373,7 @@ internal sealed class ChunkWorldPropMutator
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         _respawnKeysScratch.Clear();
-        if (delta.CollectDueRespawns(currentTick, _respawnKeysScratch) == 0)
+        if (delta.Props.CollectDueRespawns(currentTick, _respawnKeysScratch) == 0)
         {
             return 0;
         }
@@ -424,13 +424,13 @@ internal sealed class ChunkWorldPropMutator
         int ly = key >> Chunk2D.SizeBits;
         int tx = baseTx + lx;
         int ty = baseTy + ly;
-        TreeGrowth growth = delta.GrowthAt(key);
+        TreeGrowth growth = delta.Props.GrowthAt(key);
         if ((_buildings.TryGetStructure(tx, ty, out StructureTile structure) && structure.IsOccupied) ||
             _construction.IsReserved(tx, ty) ||
             (isTileBlocked is not null && isTileBlocked(tx, ty)) ||
             (growth.Stage != TreeGrowthStage.Mature && isTileWatched is not null && isTileWatched(tx, ty)))
         {
-            delta.DeferRespawn(key, retryAt);
+            delta.Props.DeferRespawn(key, retryAt);
             return false;
         }
 
@@ -440,7 +440,7 @@ internal sealed class ChunkWorldPropMutator
         {
             // One stage further: the delta keeps the tree type, so this works while the chunk is not loaded.
             PropDestructibility grown = rules.Trees.StateOf(growth.Type, next);
-            delta.SetPropState(lx, ly, grown, currentTick + rules.Trees.StageTicks(next, tickRate), new TreeGrowth(next, growth.Type));
+            delta.Props.SetPropState(lx, ly, grown, currentTick + rules.Trees.StageTicks(next, tickRate), new TreeGrowth(next, growth.Type));
             if (pIdx >= 0)
             {
                 chunk!.SetProp(pIdx, chunk.Props[pIdx] with { Destructibility = grown, GrowthStage = next });
@@ -450,7 +450,7 @@ internal sealed class ChunkWorldPropMutator
             return true;
         }
 
-        if (!delta.CompleteRespawn(key))
+        if (!delta.Props.CompleteRespawn(key))
         {
             return false;
         }

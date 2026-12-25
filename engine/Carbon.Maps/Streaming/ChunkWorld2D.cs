@@ -201,9 +201,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         lock (_gate)
         {
             _deltas.Set(delta);
-            _buildings.ApplyChunkStructures(delta.ChunkX, delta.ChunkY, delta.Structures);
-            _buildings.ApplyChunkNoRoof(delta.ChunkX, delta.ChunkY, delta.NoRoofTiles);
-            _construction.ApplyChunk(delta.ChunkX, delta.ChunkY, delta.Sites, delta.StructureRecords);
+            _buildings.ApplyChunkStructures(delta.ChunkX, delta.ChunkY, delta.Buildings.Structures);
+            _buildings.ApplyChunkNoRoof(delta.ChunkX, delta.ChunkY, delta.Buildings.NoRoofTiles);
+            _construction.ApplyChunk(delta.ChunkX, delta.ChunkY, delta.Buildings.Sites, delta.Buildings.StructureRecords);
             _streamer.RebuildIfResident(delta.ChunkX, delta.ChunkY);
         }
 

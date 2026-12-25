@@ -28,12 +28,12 @@ public sealed class ChestDeltaCodecTests
             FreshnessSeconds: 0f,
             EnchantLines: 0x0503_0201UL,
             EnchantCount: 4));
-        delta.SetChest(4, 9, chest);
+        delta.Contents.SetChest(4, 9, chest);
 
         byte[] encoded = ChunkDeltaCodec.Serialize(delta, currentTick: 100UL);
         ChunkDelta decoded = ChunkDeltaCodec.Deserialize(encoded, currentTick: 100UL, TestStructures.Shipped);
 
-        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
+        decoded.Contents.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
         loaded.Should().NotBeNull();
         loaded!.OccupiedCount.Should().Be(2);
 
@@ -56,11 +56,11 @@ public sealed class ChestDeltaCodecTests
     public void ChunkDelta_EmptiedChest_KeepsItsFillTime()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetChest(4, 9, new ChestState { FilledAtUnixMs = 1_772_366_400_000L });
+        delta.Contents.SetChest(4, 9, new ChestState { FilledAtUnixMs = 1_772_366_400_000L });
 
         ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL, TestStructures.Shipped);
 
-        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue("a looted crypt chest waits its hours across a restart");
+        decoded.Contents.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue("a looted crypt chest waits its hours across a restart");
         loaded!.IsEmpty.Should().BeTrue();
         loaded.FilledAtUnixMs.Should().Be(1_772_366_400_000L);
     }
@@ -71,11 +71,11 @@ public sealed class ChestDeltaCodecTests
         ChunkDelta delta = new(0, 0);
         ChestState chest = new();
         chest.SetSlot(3, new StoredItemSlot(ItemId: 405, Quantity: 1, Sockets: 0x0501));
-        delta.SetChest(4, 9, chest);
+        delta.Contents.SetChest(4, 9, chest);
 
         ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL, TestStructures.Shipped);
 
-        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
+        decoded.Contents.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
         loaded!.GetSlot(3).Sockets.Should().Be(0x0501);
     }
 
@@ -97,7 +97,7 @@ public sealed class ChestDeltaCodecTests
     {
         ChunkDelta source = new(0, 0);
         FurnaceState furnace = new() { InputItemId = 10, InputCount = 4, FuelItemId = 11, FuelCount = 2 };
-        source.SetFurnace(1, 2, in furnace);
+        source.Contents.SetFurnace(1, 2, in furnace);
 
         byte[] payload = ChunkDeltaCodec.Serialize(source, currentTick: 50UL);
         payload[0] = version;

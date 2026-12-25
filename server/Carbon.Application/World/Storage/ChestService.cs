@@ -174,7 +174,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
         int localX = Chunk2D.ToLocalCoord(tileX);
         int localY = Chunk2D.ToLocalCoord(tileY);
-        if (delta.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
+        if (delta.Contents.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
         {
             return false;
         }
@@ -193,7 +193,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return false;
         }
 
-        delta.SetChest(localX, localY, rolled);
+        delta.Contents.SetChest(localX, localY, rolled);
         _ = _stocked.Add(Pack(tileX, tileY));
         _markChunkDirty(tileX, tileY);
         return true;
@@ -214,7 +214,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
         int localX = Chunk2D.ToLocalCoord(tileX);
         int localY = Chunk2D.ToLocalCoord(tileY);
-        if (delta.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
+        if (delta.Contents.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
         {
             return;
         }
@@ -234,7 +234,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return;
         }
 
-        delta.SetChest(localX, localY, chest);
+        delta.Contents.SetChest(localX, localY, chest);
         _ = _stocked.Add(Pack(tileX, tileY));
         _markChunkDirty(tileX, tileY);
         this.RefreshTileViewersLocked(tileX, tileY);
@@ -251,7 +251,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return false;
         }
 
-        return !delta.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out ChestState? chest) ||
+        return !delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out ChestState? chest) ||
             (chest.IsEmpty && chest.FilledAtUnixMs <= filledAtUnixMs);
     }
 
@@ -263,7 +263,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         for (int d = 0; d < deltas.Length; d++)
         {
             ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, ChestState> kvp in delta.Chests)
+            foreach (KeyValuePair<int, ChestState> kvp in delta.Contents.Chests)
             {
                 if (!kvp.Value.IsEmpty)
                 {
@@ -748,11 +748,11 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return false;
         }
 
-        _ = primaryDelta.TryGetChest(Chunk2D.ToLocalCoord(pair.PrimaryX), Chunk2D.ToLocalCoord(pair.PrimaryY), out ChestState? primary);
+        _ = primaryDelta.Contents.TryGetChest(Chunk2D.ToLocalCoord(pair.PrimaryX), Chunk2D.ToLocalCoord(pair.PrimaryY), out ChestState? primary);
         ChestState? secondary = null;
         if (pair.IsDouble && secondaryDelta is not null)
         {
-            _ = secondaryDelta.TryGetChest(Chunk2D.ToLocalCoord(pair.SecondaryX), Chunk2D.ToLocalCoord(pair.SecondaryY), out secondary);
+            _ = secondaryDelta.Contents.TryGetChest(Chunk2D.ToLocalCoord(pair.SecondaryX), Chunk2D.ToLocalCoord(pair.SecondaryY), out secondary);
         }
 
         halves = new ChestHalves(pair, primaryDelta, primary, secondaryDelta, secondary);
@@ -781,14 +781,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         ChestPair pair = halves.Pair;
         if (primary is not null)
         {
-            halves.PrimaryDelta.SetChest(Chunk2D.ToLocalCoord(pair.PrimaryX), Chunk2D.ToLocalCoord(pair.PrimaryY), primary);
+            halves.PrimaryDelta.Contents.SetChest(Chunk2D.ToLocalCoord(pair.PrimaryX), Chunk2D.ToLocalCoord(pair.PrimaryY), primary);
             this.UpdateStockedFlag(pair.PrimaryX, pair.PrimaryY, primary.IsEmpty);
             _markChunkDirty(pair.PrimaryX, pair.PrimaryY);
         }
 
         if (secondary is not null && halves.SecondaryDelta is { } delta)
         {
-            delta.SetChest(Chunk2D.ToLocalCoord(pair.SecondaryX), Chunk2D.ToLocalCoord(pair.SecondaryY), secondary);
+            delta.Contents.SetChest(Chunk2D.ToLocalCoord(pair.SecondaryX), Chunk2D.ToLocalCoord(pair.SecondaryY), secondary);
             this.UpdateStockedFlag(pair.SecondaryX, pair.SecondaryY, secondary.IsEmpty);
             _markChunkDirty(pair.SecondaryX, pair.SecondaryY);
         }
@@ -863,7 +863,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         {
             int localX = Chunk2D.ToLocalCoord(tileX);
             int localY = Chunk2D.ToLocalCoord(tileY);
-            if (delta.TryGetChest(localX, localY, out ChestState? chest) && chest is not null)
+            if (delta.Contents.TryGetChest(localX, localY, out ChestState? chest) && chest is not null)
             {
                 Vector2 center = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
                 ReadOnlySpan<StoredItemSlot> slots = chest.Slots;
@@ -880,7 +880,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
                     _groundLoot.Spawn(center + offset, in drop);
                 }
 
-                delta.SetChest(localX, localY, null);
+                delta.Contents.SetChest(localX, localY, null);
                 _markChunkDirty(tileX, tileY);
             }
         }
