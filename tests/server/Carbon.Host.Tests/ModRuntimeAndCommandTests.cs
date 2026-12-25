@@ -28,7 +28,6 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Carbon.Configuration.Modding.Scripting.Model;
-using Carbon.Configuration.Modding.Scripting.Ports;
 
 namespace Carbon.Host.Tests;
 
@@ -236,20 +235,6 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             PlayerName: "Bob",
             PlayerLevel: 5));
         ctx.Replies.Should().ContainSingle().Which.Should().Be((5UL, "Welcome Bob to skyhaven!"));
-    }
-
-    private sealed class RecordingScriptContext : IScriptContext
-    {
-        public System.Collections.Generic.List<(ulong ConnId, string Message)> Replies { get; } = [];
-        public void Announce(string worldId, string message) { }
-        public void Reply(ulong playerConnectionId, string message) => this.Replies.Add((playerConnectionId, message));
-        public void GrantItem(ulong playerConnectionId, string itemCode, int count) { }
-        public void GrantGold(ulong playerConnectionId, int amount) { }
-        public void GrantXp(ulong playerConnectionId, int amount) { }
-        public void ApplyEffect(ulong playerConnectionId, string effectKey, float durationSeconds, int level) { }
-        public void SummonMonster(string worldId, ulong nearConnectionId, string monsterId, int count) { }
-        public void SetWeather(string worldId, string weather) { }
-        public void SetNightEvent(string worldId, string eventName) { }
     }
 
     private static string FindRepoRoot()
