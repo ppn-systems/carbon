@@ -226,7 +226,7 @@ internal sealed partial class GuildWarService
                 WarFighter fighter = match.Sides[side].Fighters[i]!;
                 if (i < keep)
                 {
-                    this.Stand(fighter);
+                    _bodies.Stand(fighter);
                 }
                 else if (!fighter.Leaving)
                 {
@@ -272,7 +272,7 @@ internal sealed partial class GuildWarService
                 WarFighter fighter = match.Sides[side].Fighters[i]!;
                 if (fighter.DownUntilTick != 0UL && now >= fighter.DownUntilTick)
                 {
-                    this.Stand(fighter);
+                    _bodies.Stand(fighter);
                     _telling.Send(match);
                 }
             }
@@ -352,7 +352,7 @@ internal sealed partial class GuildWarService
         for (int i = 0; i < side.Count; i++)
         {
             WarFighter fighter = side.Fighters[i]!;
-            if (fighter.IsFighting && Vector2.DistanceSquared(_simulation.Entities.GetTransform(fighter.State.Entity).Position, centre) <= reach * reach)
+            if (fighter.IsFighting && _bodies.IsWithin(fighter.State, centre, reach))
             {
                 count++;
                 if (taking)
@@ -409,8 +409,8 @@ internal sealed partial class GuildWarService
             {
                 WarFighter fighter = match.Sides[side].Fighters[i]!;
                 fighter.DownUntilTick = 0UL;
-                this.ClearEffects(fighter.State);
-                this.Stop(fighter.State);
+                _bodies.ClearEffects(fighter.State);
+                _bodies.Stop(fighter.State);
                 if (side == match.War.Winner)
                 {
                     _won(fighter.State);
@@ -436,7 +436,7 @@ internal sealed partial class GuildWarService
             this.SendReturns(match, now);
             if (match.War.CanBeForgotten(match.Sides[0].Count + match.Sides[1].Count, now))
             {
-                _ = _matches.Remove(match);
+                _matches.Remove(match);
             }
         }
     }

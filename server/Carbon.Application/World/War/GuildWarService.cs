@@ -11,13 +11,9 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Combat;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
-using Carbon.Maps.War;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
 
@@ -35,8 +31,6 @@ internal sealed partial class GuildWarService
     private readonly GuildWarOffers _offers;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
-    private readonly StatusEffectService _statusEffects;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly IWorldClock _clock;
@@ -48,7 +42,8 @@ internal sealed partial class GuildWarService
     private readonly ShutdownDoors _doors;
     private readonly TimeProvider _time;
     private readonly ILogger? _logger;
-    private readonly List<GuildWarMatch> _matches = new(WarfieldLayout.ArenaCount);
+    private readonly GuildWarMatches _matches;
+    private readonly WarBodies _bodies;
     private readonly GuildWarDayBook _today = new();
     private readonly List<GuildWarMember> _online = new(64);
     private readonly List<GuildWarMove> _moves = new(32);
@@ -57,7 +52,6 @@ internal sealed partial class GuildWarService
     private readonly GuildWarPauses _pauses = new();
     private readonly List<Guid> _surplus = new(GuildWarRules.MaxPerSide * 2);
     private Task _saves = Task.CompletedTask;
-    private uint _nextId;
 
     public GuildWarService(
         PlayerRegistry players,
@@ -81,8 +75,6 @@ internal sealed partial class GuildWarService
         _doors = doors ?? throw new ArgumentNullException(nameof(doors));
         _protection = protection ?? throw new ArgumentNullException(nameof(protection));
         _players = players ?? throw new ArgumentNullException(nameof(players));
-        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _tileSize = tileSize;
         _tickRate = tickRate;
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -91,6 +83,8 @@ internal sealed partial class GuildWarService
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _logger = logger;
         _execute = this.Execute;
+        _matches = new GuildWarMatches(new WarTicks(clock, tickRate));
+        _bodies = new WarBodies(simulation, statusEffects, protection, tileSize);
         _telling = new GuildWarTelling(outbound, roster, players, new WarTicks(clock, tickRate));
         _offers = new GuildWarOffers(roster);
     }
@@ -143,7 +137,7 @@ internal sealed partial class GuildWarService
             return _telling.Refuse(connectionId, GuildWarResult.NoGuild);
         }
 
-        GuildWarMatch? match = this.OpenMatchOf(member.GuildId);
+        GuildWarMatch? match = _matches.OpenOf(member.GuildId);
         int side = match?.War.SideOf(member.GuildId) ?? -1;
         (GuildWarStep step, GuildWarResult refusal) = GuildWarRequestRules.Judge(
             action, member.Rank, _doors.IsClosed, match?.War.Phase ?? GuildWarPhase.None, side, targetTag.Length > 0, unfit);
@@ -183,43 +177,33 @@ internal sealed partial class GuildWarService
             return;
         }
 
-        for (int i = 0; i < _matches.Count; i++)
+        if (_matches.Find(matchId) is not { } match || !match.War.Travellers.Arrive(home.Id, out int side))
         {
-            GuildWarMatch match = _matches[i];
-            if (match.War.Id != matchId || !match.War.Travellers.Arrive(home.Id, out int side))
-            {
-                continue;
-            }
-
-            WarFighter fighter = new(match, side, state, home);
-            if (match.Sides[side].TryAdd(fighter))
-            {
-                state.Bout = fighter;
-                state.PendingPickupLootId = 0UL;
-                state.HasPendingAttack = false;
-                if (match.War.Travellers.Rejoin(home.Id, out GuildWarDrop dropped))
-                {
-                    this.Stand(fighter);
-
-                    // Reconnecting does not shorten the wait.
-                    fighter.DownUntilTick = dropped.DownUntilTick > _clock.CurrentTick ? dropped.DownUntilTick : 0UL;
-                }
-            }
-
             return;
+        }
+
+        WarFighter fighter = new(match, side, state, home);
+        if (match.Sides[side].TryAdd(fighter))
+        {
+            state.Bout = fighter;
+            state.PendingPickupLootId = 0UL;
+            state.HasPendingAttack = false;
+            if (match.War.Travellers.Rejoin(home.Id, out GuildWarDrop dropped))
+            {
+                _bodies.Stand(fighter);
+
+                // Reconnecting does not shorten the wait.
+                fighter.DownUntilTick = dropped.DownUntilTick > _clock.CurrentTick ? dropped.DownUntilTick : 0UL;
+            }
         }
     }
 
     /// <summary>A move into the war did not happen.</summary>
     public void ArrivalFailedLocked(uint matchId, Guid characterId, ulong connectionId)
     {
-        for (int i = 0; i < _matches.Count; i++)
+        if (_matches.Find(matchId)?.War.Travellers.GiveUp(characterId) == true)
         {
-            if (_matches[i].War.Id == matchId && _matches[i].War.Travellers.GiveUp(characterId))
-            {
-                _ = _telling.Refuse(connectionId, GuildWarResult.Busy);
-                return;
-            }
+            _ = _telling.Refuse(connectionId, GuildWarResult.Busy);
         }
     }
 
@@ -246,11 +230,7 @@ internal sealed partial class GuildWarService
         GuildWarSide others = match.Sides[1 - fighter.Side];
         for (int i = 0; i < others.Count; i++)
         {
-            PlayerState other = others.Fighters[i]!.State;
-            if (_statusEffects.RemoveByCaster(other.Entity, state.Entity))
-            {
-                other.IsStatsDirty = true;
-            }
+            _bodies.StripCast(others.Fighters[i]!.State, state);
         }
     }
 
@@ -266,15 +246,15 @@ internal sealed partial class GuildWarService
         }
 
         bool fighting = fighter.IsFighting;
-        this.SetHealth(state, 1f);
-        this.ClearEffects(state);
+        _bodies.SetHealth(state, 1f);
+        _bodies.ClearEffects(state);
         if (!fighting)
         {
             return;
         }
 
         fighter.DownUntilTick = _clock.CurrentTick + ((ulong)GuildWarRules.RespawnSeconds * _tickRate);
-        this.Stop(state);
+        _bodies.Stop(state);
         if (byEnemy)
         {
             fighter.Match.War.Board.AddDown(1 - fighter.Side);
@@ -289,33 +269,6 @@ internal sealed partial class GuildWarService
         return new WorldMutationOutcome(OpStatus.Ok, (uint)this.ApplyLocked(command.ConnectionId, request.Action, request.TargetTag, request.Unfit));
     }
 
-    private GuildWarMatch? OpenMatchOf(Guid guildId)
-    {
-        for (int i = 0; i < _matches.Count; i++)
-        {
-            if (_matches[i].War.IsOpenFor(guildId))
-            {
-                return _matches[i];
-            }
-        }
-
-        return null;
-    }
-
-    private int FreeArena()
-    {
-        ulong taken = 0UL;
-        for (int i = 0; i < _matches.Count; i++)
-        {
-            if (_matches[i].War.Arena >= 0)
-            {
-                taken |= 1UL << _matches[i].War.Arena;
-            }
-        }
-
-        return GuildWarRules.FreeArena(taken, WarfieldLayout.ArenaCount);
-    }
-
     private GuildWarResult Challenge(ulong connectionId, in GuildWarMember member, string targetTag)
     {
         if (!_roster.TryGetGuild(member.GuildId, out GuildWarGuild own) ||
@@ -324,7 +277,7 @@ internal sealed partial class GuildWarService
             return _telling.Refuse(connectionId, GuildWarResult.NotFound);
         }
 
-        if (this.OpenMatchOf(target.GuildId) is not null || _pauses.Holds(own.GuildId, target.GuildId, _time.GetUtcNow()))
+        if (_matches.OpenOf(target.GuildId) is not null || _pauses.Holds(own.GuildId, target.GuildId, _time.GetUtcNow()))
         {
             return _telling.Refuse(connectionId, GuildWarResult.Busy);
         }
@@ -336,8 +289,7 @@ internal sealed partial class GuildWarService
             return _telling.Refuse(connectionId, GuildWarResult.OpponentOffline);
         }
 
-        GuildWarMatch match = new(new GuildWar(++_nextId, own.GuildId, target.GuildId, _clock.CurrentTick, _tickRate), own, target);
-        _matches.Add(match);
+        GuildWarMatch match = _matches.Declare(own, target);
         _offers.Challenge(_online, own);
         _telling.Send(match);
         return GuildWarResult.None;
@@ -346,7 +298,7 @@ internal sealed partial class GuildWarService
     private GuildWarResult Accept(ulong connectionId, GuildWarMatch match)
     {
         // An open challenge holds no arena, or a few unanswered ones would block every war.
-        if (!match.War.Accept(this.FreeArena(), _clock.CurrentTick))
+        if (!match.War.Accept(_matches.FreeArena(), _clock.CurrentTick))
         {
             // The challenge stays open; the answer used up the chat line, so it is offered again.
             _offers.Challenge(connectionId, match.Sides[0].Guild);
@@ -398,50 +350,6 @@ internal sealed partial class GuildWarService
     {
         _telling.Send(match);
         return GuildWarResult.None;
-    }
-
-    private void SetHealth(PlayerState state, float health)
-    {
-        HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-        _simulation.Entities.SetHealth(state.Entity, new HealthComponent(MathF.Min(health, hp.Max), hp.Max));
-        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-        state.IsStatsDirty = true;
-    }
-
-    private void ClearEffects(PlayerState state)
-    {
-        if (_statusEffects.TryGetBuffer(state.Entity, out Carbon.Combat.Statuses.StatusEffectBuffer buffer))
-        {
-            buffer.Clear();
-        }
-    }
-
-    private void Stop(PlayerState state)
-    {
-        state.PendingDirection = default;
-        state.IsPendingJump = false;
-        state.HasPendingAttack = false;
-        if (_simulation.Entities.HasVelocity(state.Entity))
-        {
-            _simulation.Entities.GetVelocity(state.Entity).Linear = default;
-            _simulation.MarkDirty(state.Entity, EntityDirtyMask.Velocity);
-        }
-    }
-
-    // Full vitals in the camp: the start of the fight and every time a downed fighter stands up.
-    private void Stand(WarFighter fighter)
-    {
-        PlayerState state = fighter.State;
-        fighter.DownUntilTick = 0UL;
-        this.ClearEffects(state);
-        this.SetHealth(state, float.MaxValue);
-        state.CurrentMana = state.Stats.MaxMana;
-        state.Stamina.Sync(state.Stats.MaxStamina, false);
-        Transform2D transform = _simulation.Entities.GetTransform(state.Entity);
-        _simulation.Entities.SetTransform(state.Entity, transform with { Position = WarfieldLayout.GetCampCentre(fighter.Match.War.Arena, fighter.Side, _tileSize) });
-        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Transform);
-        this.Stop(state);
-        _protection.GrantLocked(state, FairFightRules.WarProtectionSeconds); // After the effects were cleared (ADR-124 D1).
     }
 
     /// <summary>Members to check off the world lock for whether they are free; <paramref name="Busy"/> gets those who are not.</summary>
