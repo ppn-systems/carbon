@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -306,6 +307,93 @@ public sealed class ModSettingsUiTests
         state.EnableLocalById("lib").Should().BeTrue();
 
         Row(state, addon.Id).Should().Match<ModPackRow>(row => row.Description == "Adds" && !row.IsWarning && row.WarnBadge == null);
+    }
+
+    [Fact]
+    public async Task ModsScene_AnswersTheKeyboardLikeTheOtherLists()
+    {
+        string mods = Path.Combine(Path.GetTempPath(), $"carbon-mods-keys-{Guid.NewGuid():N}");
+        foreach (string id in (string[])["aaa", "bbb"])
+        {
+            _ = Directory.CreateDirectory(Path.Combine(mods, id));
+            await File.WriteAllTextAsync(
+                Path.Combine(mods, id, "mod.json"), $$"""{"id":"{{id}}","name":"{{id}}","version":"1.0.0","enabled":false}""").ConfigureAwait(true);
+        }
+
+        _ = GameText.Initialize("en");
+        IWorldSession session = Substitute.For<IWorldSession>();
+        IInputState input = Substitute.For<IInputState>();
+        KeyboardSnapshot keyboard = new(new bool[512], new bool[512]);
+        input.Keyboard.Returns(_ => keyboard);
+        input.Mouse.Returns(new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]));
+        using IGameWindow window = Substitute.For<IGameWindow>();
+        window.Width.Returns(1280);
+        window.Height.Returns(720);
+        window.Input.Returns(input);
+        using ISceneDirector director = Substitute.For<ISceneDirector>();
+        SceneContext context = new(window, new Camera2D(1280f, 720f), director);
+        using MenuFlow flow = new(
+            session,
+            new DesktopOptions { ModsDirectory = mods },
+            new Camera2D(1280f, 720f),
+            Substitute.For<IRememberedAccountStore>(),
+            ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            new DummyProbe());
+        bool left = false;
+        using ModsScene scene = new(flow, () =>
+        {
+            left = true;
+            return new StartScene(flow);
+        });
+        scene.Enter(context);
+        scene.Update(context, 0.016);
+
+        void Press(Key key, bool shift = false)
+        {
+            bool[] down = new bool[512];
+            down[(int)key] = true;
+            down[(int)Key.ShiftLeft] = shift;
+            keyboard = new KeyboardSnapshot(down, new bool[512]);
+            scene.Update(context, 0.016);
+            keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
+        }
+
+        try
+        {
+            // The search box keeps its keys: nothing is chosen from it.
+            Press(Key.Down);
+            Press(Key.Enter);
+            scene.AvailableCount.Should().Be(2);
+            scene.Cursor.Column.Should().Be(ModPackColumn.None);
+
+            Press(Key.Tab);
+            scene.Cursor.Column.Should().Be(ModPackColumn.Available);
+            Press(Key.Down);
+            scene.Cursor.IsOn(scene.Packs.Available[1]).Should().BeTrue("Down moves to bbb");
+            Press(Key.Space);
+            scene.Cursor.IsOn(scene.Packs.Chosen[0]).Should().BeTrue("the cursor goes with the pack");
+
+            Press(Key.Left);
+            scene.Cursor.IsOn(scene.Packs.Available[0]).Should().BeTrue();
+            Press(Key.Enter);
+            scene.AvailableCount.Should().Be(0);
+
+            Press(Key.Tab);
+            Press(Key.Tab);
+            Press(Key.Tab, shift: true);
+            Press(Key.Tab);
+            Press(Key.Tab);
+            left.Should().BeFalse();
+            Press(Key.Enter); // Done: after the chosen column come the pack folder, Refresh and Done
+
+            left.Should().BeTrue();
+            ModToggleStore.Read(mods).LoadOrder.Should().Equal("aaa", "bbb");
+        }
+        finally
+        {
+            await session.DisposeAsync().ConfigureAwait(true);
+            Directory.Delete(mods, recursive: true);
+        }
     }
 
     // The row the mod lists show for one pack.

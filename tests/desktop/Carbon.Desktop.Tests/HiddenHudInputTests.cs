@@ -107,6 +107,33 @@ public sealed partial class WorldGameplaySceneInputTests
         ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("off");
     }
 
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    public void PauseMenu_ThePackPageAnswersTheKeyboard(Key activate)
+    {
+        foreach (string id in (string[])["aaa", "bbb"])
+        {
+            string pack = Path.Combine(_modsDirectory, id);
+            _ = Directory.CreateDirectory(pack);
+            File.WriteAllText(Path.Combine(pack, "mod.json"), $$"""{"id":"{{id}}","name":"{{id}}","version":"1.0.0","enabled":false}""");
+        }
+
+        this.Press(Key.Escape);
+        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+
+        this.Press(Key.Tab); // Available, on aaa
+        this.Press(Key.Down); // bbb
+        this.Press(activate); // bbb is chosen, the cursor goes with it
+        this.Press(Key.Left); // back to Available, on aaa
+        this.Press(activate); // aaa is chosen after bbb, so below it
+        this.Press(Key.Tab); // Done, the stop after the Selected column
+        this.Press(activate);
+
+        this.Hud.ShowSettingsModal.Should().BeTrue("Done goes back to the game menu");
+        ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("aaa", "bbb");
+    }
+
     [Fact]
     public void PauseMenu_CheatsChoiceThatCannotBeSaved_IsToldWhileItIsOpen()
     {
