@@ -83,7 +83,8 @@ public sealed class ItemCardFitTests : IDisposable
 
                 foreach (RectangleF cell in (RectangleF[])[new(20f, 20f, 56f, 56f), new(612f, 332f, 56f, 56f), new(1200f, 640f, 56f, 56f)])
                 {
-                    RectangleF named = new(cell.X, cell.Y > 360f ? cell.Y - 60f : cell.Bottom + 4f, cell.Width, 40f);
+                    // Beside the cell on the side a card takes by itself, so only the rectangle's name sends the card elsewhere.
+                    RectangleF named = new(cell.X > 640f ? cell.X - 48f : cell.Right + 4f, cell.Y, 44f, cell.Height);
                     RectangleF box = CardPlacement.Place(new Vector2(ItemCardLayout.Width, layout.Height), in cell, Width, Height, in named);
                     (box.Right <= named.X || box.X >= named.Right || box.Bottom <= named.Y || box.Y >= named.Bottom)
                         .Should().BeTrue($"{entry.Id} covers a rectangle the window named");
