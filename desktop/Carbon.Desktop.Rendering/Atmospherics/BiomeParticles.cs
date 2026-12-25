@@ -37,7 +37,7 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_none = [];
 
     private static readonly ColorRgba s_snowColor = new(0xFF, 0xFF, 0xFF, 255);
-    private static readonly ColorRgba s_snowFar = new(0xE0, 0xEA, 0xF8, 240);
+    private static readonly ColorRgba s_snowFar = new(0x8E, 0xA6, 0xD6, 245);
     private static readonly ColorRgba s_ashColor = new(0xB4, 0xBA, 0xC8, 240);
     private static readonly ColorRgba s_ashWarm = new(0xFF, 0x96, 0x46, 255);
     private static readonly ColorRgba s_ember = new(0xFF, 0x9A, 0x3C, 245);

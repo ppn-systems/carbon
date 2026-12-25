@@ -24,8 +24,11 @@ internal static class RiftTorchRenderer
 
     // A torch's own light barely lifts the dungeon dark across a room this wide; each one adds a broad, soft pool, so
     // floor, heroes and monsters read everywhere and only the corners stay dark.
-    private const float PoolRadius = 320f;
-    private const float PoolIntensity = 0.7f;
+    private const float PoolRadius = 360f;
+    private const float PoolIntensity = 0.85f;
+
+    // The flame keeps a small warm glow of its own; at a full torch's strength it washes the floor yellow.
+    private const float FlameShare = 0.3f;
     private const int Near = 4;
     private const int Far = RiftArenaLayout.RoomSize - 1 - Near;
     private const int Middle = RiftArenaLayout.RoomSize / 2;
@@ -82,7 +85,7 @@ internal static class RiftTorchRenderer
             if (scene.CollectLights)
             {
                 lights.Add(new PointLight(new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), PoolRadius, s_pool, PoolIntensity));
-                StationLights.Shine(lights, in flameLight, flame - new Vector2(0f, cell * 6f), scene.Time, seed, scene.SteadyLight, in view);
+                StationLights.Shine(lights, in flameLight, flame - new Vector2(0f, cell * 6f), scene.Time, seed, scene.SteadyLight, in view, FlameShare);
             }
         }
     }

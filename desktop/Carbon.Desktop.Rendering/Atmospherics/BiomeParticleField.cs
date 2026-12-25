@@ -30,7 +30,7 @@ internal sealed class BiomeParticleField
     // Of the lights a frame may hold, the share that is asked for, so the cap seldom cuts the far end of the view off.
     private const float LightShare = 0.75f;
 
-    private static readonly ColorRgba s_flakeShade = new(0x3E, 0x52, 0x8C);
+    private static readonly ColorRgba s_flakeShade = new(0x2C, 0x3C, 0x74);
 
     private int _quads;
     private int _lights;
@@ -182,7 +182,7 @@ internal sealed class BiomeParticleField
                     if (kind == AmbientParticleKind.Snow)
                     {
                         // A flake is white on white ground: a blue-violet cell under it, away from the light, sets it off.
-                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, s_flakeShade with { A = (byte)(alpha * 0.85f) }, pixel);
+                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, s_flakeShade with { A = alpha }, pixel);
                     }
 
                     this.Stamp(batch, particle.Position, particle.Shape, particle.Color with { A = alpha }, pixel);
