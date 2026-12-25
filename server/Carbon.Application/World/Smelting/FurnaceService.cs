@@ -43,6 +43,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
     public const int SweepIntervalTicks = 30;
 
     private readonly WorldCommandQueue _commands = new();
+
+    /// <summary>Gets what is told each command that succeeded on this queue.</summary>
+    public Action<WorldCommand>? Succeeded { get; init; }
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -481,6 +484,11 @@ internal sealed class FurnaceService : IWorldSmeltingService
                 command.Arg1,
                 (ushort)(command.Arg2 & 0xFFFF),
                 (ushort)((uint)command.Arg2 >> 16));
+        if (status == OpStatus.Ok)
+        {
+            this.Succeeded?.Invoke(command);
+        }
+
         return new WorldMutationOutcome(status, 0);
     }
 

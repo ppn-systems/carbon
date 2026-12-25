@@ -407,8 +407,9 @@ internal sealed class BuildingService
     /// <summary>
     /// A placeable kit in the active hotbar slot selects a blueprint: the primary action places it on the aimed tile.
     /// The kit is not consumed; the blueprint's materials are (see <c>docs/building.md</c>).
+    /// Returns whether anything was put down.
     /// </summary>
-    public void PlaceFromHand(
+    public bool PlaceFromHand(
         PlayerState state,
         Vector2 attackerPos,
         ItemSlot activeSlot,
@@ -418,7 +419,7 @@ internal sealed class BuildingService
         _ = activeSlot;
         if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
         {
-            return;
+            return false;
         }
 
         StructureKind structureType = (StructureKind)archetype.PlaceableStructureType;
@@ -426,23 +427,21 @@ internal sealed class BuildingService
         int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / _tileSize);
         if (string.Equals(archetype.Code, PropHarvestService.SaplingCode, StringComparison.Ordinal))
         {
-            _ = _saplings.PlantSapling(state, aimTx, aimTy);
-            return;
+            return _saplings.PlantSapling(state, aimTx, aimTy) == OpStatus.Ok;
         }
 
-        if (structureType == StructureKind.None)
+        if (structureType == StructureKind.None || !_reach.IsWithinRange(state.Entity, aimTx, aimTy))
         {
-            return;
+            return false;
         }
 
-        if (_reach.IsWithinRange(state.Entity, aimTx, aimTy))
+        BuildMutationOutcome placed = this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North, out bool heldBack);
+        if (heldBack)
         {
-            BuildMutationOutcome placed = this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North, out bool heldBack);
-            if (heldBack)
-            {
-                _construction.Refuse(state.Session.ConnectionId, placed.Code);
-            }
+            _construction.Refuse(state.Session.ConnectionId, placed.Code);
         }
+
+        return placed.IsSuccess;
     }
 
     /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>

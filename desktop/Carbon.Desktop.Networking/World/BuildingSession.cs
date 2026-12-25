@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
@@ -11,6 +12,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
@@ -49,6 +51,7 @@ internal sealed class BuildingSession
     private readonly ConstructionSession _construction;
     private readonly SessionTransport _connection;
     private readonly GameplayCommandSender _commands;
+    private readonly OwnActs _acts;
     private readonly SessionFeedback _feedback;
     private readonly Func<IReadOnlyList<RemoteEntityView>> _remotes;
     private readonly Func<WorldBossView> _worldBoss;
@@ -64,6 +67,7 @@ internal sealed class BuildingSession
         ConstructionSession construction,
         SessionTransport connection,
         GameplayCommandSender commands,
+        OwnActs acts,
         SessionFeedback feedback,
         Func<IReadOnlyList<RemoteEntityView>> remotes,
         Func<WorldBossView> worldBoss)
@@ -77,6 +81,7 @@ internal sealed class BuildingSession
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+        _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
         _worldBoss = worldBoss ?? throw new ArgumentNullException(nameof(worldBoss));
@@ -174,6 +179,7 @@ internal sealed class BuildingSession
         modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
         if (_connection.IsConnected)
         {
+            _acts.BeginAtTile(PlayerAct.Fell, tx, ty);
             _ = _commands.SendStructureDemolishAsync(tx, ty);
             return true;
         }
@@ -214,6 +220,7 @@ internal sealed class BuildingSession
             return false;
         }
 
+        _acts.BeginAtTile(ItemActRules.OfStructure(structureType), tileX, tileY);
         _ = _commands.SendStructurePlaceAsync(tileX, tileY, structureType, rotation);
         return true;
     }
@@ -251,6 +258,7 @@ internal sealed class BuildingSession
             ys[i] = tiles[i].Y;
         }
 
+        _acts.BeginAtTile(ItemActRules.OfStructure(structureType), xs[0], ys[0]);
         _ = _commands.SendStructurePlaceBatchAsync(xs, ys, structureType, rotation);
         return true;
     }
@@ -264,6 +272,7 @@ internal sealed class BuildingSession
             return false;
         }
 
+        _acts.BeginAtTile(PlayerAct.Reach, tileX, tileY);
         _ = _commands.SendDoorToggleAsync(tileX, tileY);
         return true;
     }
@@ -277,6 +286,7 @@ internal sealed class BuildingSession
             return false;
         }
 
+        _acts.BeginAtTile(PlayerAct.Hammer, tileX, tileY);
         _ = _commands.SendStructureRepairAsync(tileX, tileY);
         return true;
     }
@@ -290,6 +300,7 @@ internal sealed class BuildingSession
             return false;
         }
 
+        _acts.BeginAtTile(PlayerAct.Fell, tileX, tileY);
         _ = _commands.SendStructureUninstallAsync(tileX, tileY);
         return true;
     }

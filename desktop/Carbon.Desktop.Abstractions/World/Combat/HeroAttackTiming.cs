@@ -55,6 +55,10 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
         HeroAttackStyle.None or _ => default,
     };
 
+    /// <summary>Gets whether an action of <paramref name="kind"/> swings something: an act (ADR-135) and a cast do not.</summary>
+    public static bool IsSwing(ActionAnimationKind kind, byte comboStep) =>
+        kind == ActionAnimationKind.SpinSlash || StyleOf(kind, comboStep) != HeroAttackStyle.None;
+
     /// <summary>
     /// Gets the attack style for an action kind and combo step: bare hands alternate jab and hook, a one-handed weapon
     /// cycles forehand, backhand, thrust.
@@ -71,7 +75,7 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
             1 => HeroAttackStyle.SlashBackhand,
             _ => HeroAttackStyle.Thrust,
         },
-        ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine or ActionAnimationKind.PlaceStructure => HeroAttackStyle.Overhead,
+        ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine => HeroAttackStyle.Overhead,
         ActionAnimationKind.BowShot => HeroAttackStyle.BowShot,
         ActionAnimationKind.StaffCast => HeroAttackStyle.StaffCast,
         ActionAnimationKind.None
@@ -89,6 +93,16 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
             or ActionAnimationKind.FlameBurst
             or ActionAnimationKind.LightningStrike
             or ActionAnimationKind.GuardAegis
+            or ActionAnimationKind.Hammer
+            or ActionAnimationKind.Drink
+            or ActionAnimationKind.Reach
+            or ActionAnimationKind.Fell
+            or ActionAnimationKind.Till
+            or ActionAnimationKind.Sow
+            or ActionAnimationKind.Pour
+            or ActionAnimationKind.Pluck
+            or ActionAnimationKind.Dig
+            or ActionAnimationKind.Kneel
             or _ => HeroAttackStyle.None,
     };
 

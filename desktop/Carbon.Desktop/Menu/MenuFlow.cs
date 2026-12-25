@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding.Assets;
@@ -57,6 +58,7 @@ internal sealed class MenuFlow : IDisposable
 
     private readonly Func<UiSettings> _loadProfileSettings;
     private bool _disposed;
+    private StrongBox<LocalWorldStop>? _unsavedWorld;
     private ModAssetRoots _localModAssets;
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
@@ -442,12 +444,20 @@ internal sealed class MenuFlow : IDisposable
         {
             if (this.IsSingleplayer || this.LocalWorld.IsRunning)
             {
-                await this.LocalWorld.StopAsync().ConfigureAwait(false);
+                LocalWorldStop stop = await this.LocalWorld.StopAsync().ConfigureAwait(false);
+                if (stop.Save != LocalWorldSave.Saved)
+                {
+                    _unsavedWorld = new(stop);
+                }
+
                 this.IsSingleplayer = false;
                 this.ActiveLocalWorld = null;
             }
         }
     }
+
+    /// <summary>Hands over, once, how the last local world stopped when it was not saved.</summary>
+    public LocalWorldStop? TakeUnsavedWorld() => Interlocked.Exchange(ref _unsavedWorld, null)?.Value;
 
     /// <summary>Logs out of the session and forgets the remembered account for the active server.</summary>
     public async Task SignOutAsync()

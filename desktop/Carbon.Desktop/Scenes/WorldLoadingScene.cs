@@ -417,7 +417,7 @@ internal sealed class WorldLoadingScene : MenuScene
             AuthenticationOutcome auth = await this.Flow.Session.LoginAsync(endpoint.Host, endpoint.TcpPort, endpoint.Username, endpoint.Secret, ct).ConfigureAwait(false);
             if (!auth.Succeeded)
             {
-                await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+                _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
                 return new LaunchOutcome(false, null, SignInWording.Of(in auth), false);
             }
 
@@ -425,7 +425,7 @@ internal sealed class WorldLoadingScene : MenuScene
             (bool entered, string enterMsg) = await this.Flow.EnterWorldWithProfileAsync(ct).ConfigureAwait(false);
             if (!entered)
             {
-                await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+                _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
                 return new LaunchOutcome(false, null, enterMsg, false);
             }
 
@@ -433,28 +433,28 @@ internal sealed class WorldLoadingScene : MenuScene
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+            _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, string.Empty, true);
         }
         catch (LocalWorldInUseException)
         {
-            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+            _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, GameText.Get("singleplayer.error.world_open"), false);
         }
         catch (LocalWorldOutdatedException)
         {
-            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+            _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, GameText.Get("singleplayer.error.world_outdated"), false);
         }
         catch (FileNotFoundException)
         {
-            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+            _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, GameText.Get("singleplayer.error.host_missing"), false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
-            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+            _ = await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, this.DescribeStartFailure(), false);
         }
     }

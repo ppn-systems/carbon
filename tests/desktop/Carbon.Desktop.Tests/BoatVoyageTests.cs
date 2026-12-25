@@ -154,7 +154,7 @@ public sealed class BoatVoyageTests
                     _ => WaterDepth.AbyssFrom + 0.01f,
                 };
                 BiomeKind biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeKind.LushPlains;
-                world.SetTileAtWorld(x, y, new MapTile(biome, depth > 0f ? WaterDepth.ToElevation(depth) : 0.5f, 0.5f, 0.5f, false, 0));
+                world.LayTile(x, y, new MapTile(biome, depth > 0f ? WaterDepth.ToElevation(depth) : 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
     }

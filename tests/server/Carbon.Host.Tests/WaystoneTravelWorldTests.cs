@@ -14,7 +14,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;

@@ -25,81 +25,48 @@ public static class PersistenceStoreFactory
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
+        switch (provider)
+        {
+            case DatabaseProvider.Postgres:
+                NpgsqlDataSource source = PostgresDataSourceFactory.Create(connectionString);
+                return Build(new PostgresDatabase(source), new PostgresSchema(source), source, sqliteFiles: null);
+            case DatabaseProvider.Sqlite:
+                SqliteConnectionFactory files = new(connectionString);
+                return Build(new SqliteDatabase(files), new SqliteSchema(files), files, files);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
+        }
+    }
+
+    private static PersistenceStores Build(
+        SqlDatabase database, IDatabaseSchema schema, IDisposable connections, SqliteConnectionFactory? sqliteFiles)
+    {
         PersistenceMemoryCache cache = new();
-        try
+        CachedCharacterStore characters = new(new SqlCharacterStore(database), cache.Cache);
+        return new PersistenceStores(cache, connections, sqliteFiles)
         {
-            if (provider == DatabaseProvider.Postgres)
-            {
-                NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
-                PostgresDatabase database = new(postgresSource);
-                CachedCharacterStore characters = new(new SqlCharacterStore(database), cache.Cache);
-                return new PersistenceStores(
-                    cache,
-                    postgresSource,
-                    sqliteFactory: null,
-                    new PostgresSchema(postgresSource),
-                    new CachedAccountStore(new SqlAccountStore(database), cache.Cache),
-                    characters,
-                    new SqlChunkDeltaStore(database),
-                    new SqlTraderStockStore(database),
-                    new SqlBuildPermissionStore(database),
-                    new SqlGameplaySecretStore(database),
-                    new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
-                    new SqlChatModerationStore(database),
-                    new SqlSocialStore(database),
-                    new SqlBountyStore(database),
-                    new SqlCodexStore(database),
-                    new SqlTreasureHuntStore(database),
-                    new SqlGuildVaultStore(database, characters),
-                    new SqlTowerStore(database),
-                    new SqlAuctionStore(database, characters),
-                    new SqlGuildWarStore(database),
-                    new SqlFarmPlotStore(database, characters),
-                    new SqlMailStore(database, characters),
-                    new SqlAchievementStore(database),
-                    new SqlRiftStore(database),
-                    new SqlWorldSettingsStore(database));
-            }
-
-            if (provider == DatabaseProvider.Sqlite)
-            {
-                SqliteConnectionFactory sqliteFactory = new(connectionString);
-                SqliteDatabase database = new(sqliteFactory);
-                CachedCharacterStore characters = new(new SqlCharacterStore(database), cache.Cache);
-                return new PersistenceStores(
-                    cache,
-                    postgresSource: null,
-                    sqliteFactory,
-                    new SqliteSchema(sqliteFactory),
-                    new CachedAccountStore(new SqlAccountStore(database), cache.Cache),
-                    characters,
-                    new SqlChunkDeltaStore(database),
-                    new SqlTraderStockStore(database),
-                    new SqlBuildPermissionStore(database),
-                    new SqlGameplaySecretStore(database),
-                    new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
-                    new SqlChatModerationStore(database),
-                    new SqlSocialStore(database),
-                    new SqlBountyStore(database),
-                    new SqlCodexStore(database),
-                    new SqlTreasureHuntStore(database),
-                    new SqlGuildVaultStore(database, characters),
-                    new SqlTowerStore(database),
-                    new SqlAuctionStore(database, characters),
-                    new SqlGuildWarStore(database),
-                    new SqlFarmPlotStore(database, characters),
-                    new SqlMailStore(database, characters),
-                    new SqlAchievementStore(database),
-                    new SqlRiftStore(database),
-                    new SqlWorldSettingsStore(database));
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");
-        }
-        catch
-        {
-            cache.Dispose();
-            throw;
-        }
+            Schema = schema,
+            Accounts = new CachedAccountStore(new SqlAccountStore(database), cache.Cache),
+            Characters = characters,
+            ChunkDeltas = new SqlChunkDeltaStore(database),
+            TraderStocks = new SqlTraderStockStore(database),
+            BuildPermissions = new SqlBuildPermissionStore(database),
+            GameplaySecrets = new SqlGameplaySecretStore(database),
+            RememberTokens = new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
+            ChatModeration = new SqlChatModerationStore(database),
+            Social = new SqlSocialStore(database),
+            Bounties = new SqlBountyStore(database),
+            Codex = new SqlCodexStore(database),
+            TreasureHunts = new SqlTreasureHuntStore(database),
+            GuildVault = new SqlGuildVaultStore(database, characters),
+            Tower = new SqlTowerStore(database),
+            Auction = new SqlAuctionStore(database, characters),
+            GuildWar = new SqlGuildWarStore(database),
+            FarmPlots = new SqlFarmPlotStore(database, characters),
+            Mail = new SqlMailStore(database, characters),
+            Achievements = new SqlAchievementStore(database),
+            Rift = new SqlRiftStore(database),
+            WorldSettings = new SqlWorldSettingsStore(database),
+        };
     }
 }

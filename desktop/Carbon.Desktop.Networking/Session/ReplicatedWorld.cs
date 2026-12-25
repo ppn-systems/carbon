@@ -30,8 +30,11 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
 
-    /// <summary>Gets the remote entities in view, by network id.</summary>
-    public ConcurrentDictionary<ulong, RemoteEntityState> RemoteEntities { get; } = new();
+    /// <summary>
+    /// Gets the remote entities in view, by network id. A plain dictionary under <see cref="Gate"/>: a frame walks it
+    /// without allocating, which the enumerator of a concurrent one does not promise.
+    /// </summary>
+    public Dictionary<ulong, RemoteEntityState> RemoteEntities { get; } = new();
 
     /// <summary>Gets the active monster death-animation and despawn-race tracker.</summary>
     public MonsterDeathTracker MonsterDeaths { get; } = new();

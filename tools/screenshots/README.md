@@ -115,6 +115,8 @@ they are active.
 | `CARBON_DUEL=invite\|accept\|forfeit` | Drive a duel by itself (ADR-084): challenge the nearest player, accept, or accept and give up. The capture of `accept` waits for the fight. |
 | `CARBON_COMPANION_DUEL=<mode>` | Log a second client into the same world with `CARBON_DUEL=<mode>` (the `duel_ring` scenario). Read by `capture.sh`. |
 | `CARBON_CAPTURE_TRAVEL=<worldId>` | Board the airship balloon next to the player with the real request of the interact key and capture the flight to that world (`airship_flight`); set `CARBON_CAPTURE_FRAMES` so the flight runs at a fixed step. |
+| `CARBON_CAPTURE_FLIGHT_FRAME=<n>` | With `CARBON_CAPTURE_TRAVEL`: the first capture waits `n` frames after arrival (default 14, the middle). `0` with `CARBON_CAPTURE_FRAMES=32` films the whole flight (the `flight_*` scenarios). |
+| `CARBON_CAPTURE_REDUCE_MOTION=1` | Turn Reduce Motion on for the capture (`flight_down_still`). |
 | `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |
 | `CARBON_CAPTURE_STEPS=furnace-take\|craft:<recipeId>\|bag-full` | Send real requests before the capture so its notice shows: take ingots and ore out of the open furnace (with `CARBON_OPEN_FURNACE=1`), ask for a recipe, or drop the first bag stack and take the worn helmet off into its place. The `notice_*` scenarios use it. |
 | `CARBON_CAPTURE_CAST=<skillId>` | Use the skill scroll in the first hotbar slot (give it with `CARBON_DEBUG_STARTER_ITEMS`), cast that skill due east and capture from the cast on. The `cast_*` scenarios use it. |
@@ -163,6 +165,11 @@ world scale x2, with the same clip mapping, rig renderer and swing VFX as the wo
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare
 attack animation before and after (`docs/art/combat-animation.md`). `SKIP_BUILD=1` reuses the last Release build.
 
+The airship's pages: `balloon.png` shows the balloon moored and flying, with and without the burner and in solid black;
+`flight_bank_*.png` the closing clouds at 0, 60, 120 and 250 ms; `flight_<night_up|night_down|dusk_down|rain_up>_NN.png`
+film the flight at hours and in weather a scripted session cannot reach, every 200 ms, with nobody aboard. The hero in the
+basket, the plate and the world behind come from the `flight_*` scenarios of `capture.sh`.
+
 ## Smoke test
 
 `tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
@@ -178,7 +185,8 @@ kept, with the logs and the crash report of a failed scene, as the run's `smoke-
 `frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame. Bytes are those of
 the quietest of at least four full 120-frame `[FrameStats]` windows after the one that holds the loading, so an event that
 happens once does not count and an allocation of every frame does; draw calls and vertices are the last window's. A budget
-is the highest of the measured runs plus a fifth, rounded up, and a budget for bytes comes from ten runs and is at most 200.
+for draws or vertices is the highest of the measured runs plus a fifth, rounded up; the budget for bytes is 10 in every
+scene, since a quiet frame allocates nothing.
 When the check fails, spend less,
 or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the
 Christmas event, so the date does not change their figures.

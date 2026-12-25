@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
@@ -8,7 +7,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Social;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -22,7 +20,7 @@ using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Bouts;
 
-/// <summary>Bouts (ADR-084, ADR-097): the damage between two fighters, their defeat, and the duel invitations mirrored in chat.</summary>
+/// <summary>Bouts (ADR-084, ADR-097): the damage between two fighters and their defeat.</summary>
 internal sealed class BoutService
 {
     private readonly WorldSimulation _simulation;
@@ -31,7 +29,6 @@ internal sealed class BoutService
     private readonly EnchantStrikeHooks _enchantHooks;
     private readonly CharacterProgressionService _progression;
     private readonly DuelService _duels;
-    private readonly Func<ISystemNoticeService?> _notices;
     private readonly IWorldClock _clock;
     private readonly CombatService _hits;
     private readonly WarfieldService _war;
@@ -45,7 +42,6 @@ internal sealed class BoutService
         EnchantStrikeHooks enchantHooks,
         CharacterProgressionService progression,
         DuelService duels,
-        Func<ISystemNoticeService?> notices,
         IWorldClock clock,
         CombatService hits,
         WarfieldService war,
@@ -58,7 +54,6 @@ internal sealed class BoutService
         _enchantHooks = enchantHooks;
         _progression = progression;
         _duels = duels;
-        _notices = notices;
         _clock = clock;
         _hits = hits;
         _war = war;
@@ -68,7 +63,7 @@ internal sealed class BoutService
 
     /// <summary>
     /// A fighter's melee swing, skill or projectile reaching the opponent: the rules of a hit on a monster for the
-    /// attacker, the opponent's armour and evasion, times <see cref="DuelService.DamageFactor"/>. No wear, experience,
+    /// attacker, the opponent's armour and evasion, times <see cref="ActiveDuel.DamageFactor"/>. No wear, experience,
     /// threat or reward. The finishing hit leaves 1 HP and ends the duel.
     /// </summary>
     /// <returns><see langword="true"/> when damage was dealt.</returns>
@@ -122,7 +117,7 @@ internal sealed class BoutService
             return false;
         }
 
-        dealt *= DuelService.DamageFactor;
+        dealt *= ActiveDuel.DamageFactor;
         float remaining = hp.Current - dealt;
         bool finishing = remaining < 1f;
         remaining = finishing ? 1f : remaining;
@@ -166,7 +161,7 @@ internal sealed class BoutService
             float before = hp.Current + applied;
             float nominal = pulse.IsPercentMaxHealth ? pulse.TotalMagnitude * hp.Max : pulse.TotalMagnitude;
             float floor = pulse.Lethal ? 0f : MathF.Min(1f, before);
-            float after = MathF.Max(floor, before - (nominal * DuelService.DamageFactor));
+            float after = MathF.Max(floor, before - (nominal * ActiveDuel.DamageFactor));
             applied = before - after;
             hp = new HealthComponent(after, hp.Max);
             _simulation.Entities.SetHealth(state.Entity, hp);
@@ -216,30 +211,5 @@ internal sealed class BoutService
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
         _riders.UnsaddleForDuelLocked(state);
-    }
-
-    // ADR-084 D1: like a trade request, an invitation also lands in chat as an Accept/Decline line.
-    public void MirrorDuelInvitesInChat()
-    {
-        ISystemNoticeService? notices = _notices();
-        while (_duels.TakeChatOffer(out DuelService.ChatOffer offer))
-        {
-            if (notices is null)
-            {
-                continue;
-            }
-
-            ulong target = offer.TargetConnectionId;
-            ulong requester = offer.RequesterNetworkId;
-            _ = notices.Offer(
-                target,
-                SystemNoticeKind.DuelInvite,
-                TimeSpan.FromSeconds(DuelService.InviteSeconds),
-                accept => _ = _duels.SubmitDuelCommandAsync(
-                    target,
-                    accept ? Carbon.Contracts.Entities.DuelAction.Accept : Carbon.Contracts.Entities.DuelAction.Decline,
-                    requester).AsTask(),
-                offer.RequesterName);
-        }
     }
 }

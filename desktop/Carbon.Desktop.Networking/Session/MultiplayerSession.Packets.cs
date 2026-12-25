@@ -8,6 +8,7 @@ using Carbon.Contracts.Config.S2C;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -63,6 +64,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
         tcpSubs.Add(tcp.On<SystemNotice>(_achievements.OnNotice));
         tcpSubs.Add(tcp.On<SystemNotice>(_bounties.OnNotice));
+        tcpSubs.Add(tcp.On<SystemNotice>(this.OnEnteredElsewhere));
         tcpSubs.Add(tcp.On<AchievementStatus>(_achievements.OnStatus));
         tcpSubs.Add(tcp.On<PlayerTitleSync>(_achievements.OnTitles));
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
@@ -99,11 +101,24 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_locomotion.Oxygen.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(_stats.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(_remotes.OnSkillCastBroadcast));
+        tcpSubs.Add(tcp.On<PlayerActed>(_remotes.OnPlayerActed));
         tcpSubs.Add(tcp.On<EntityAttackPhase>(_remotes.OnEntityAttackPhase));
         tcpSubs.Add(tcp.On<MapPropChanged>(_zone.OnMapPropChanged));
         tcpSubs.Add(tcp.On<MapStructureChanged>(_zone.OnMapStructureChanged));
         tcpSubs.Add(tcp.On<MapConstructionChanged>(_building.OnMapConstructionChanged));
         tcpSubs.Add(tcp.On<WorldZoneTransfer>(this.OnWorldZoneTransfer));
+    }
+
+    // The server closes the connection right after this notice. Reconnecting would throw the newer client out in turn,
+    // so this one stays down until the player leaves for the title screen. The remembered sign-in is kept.
+    private void OnEnteredElsewhere(SystemNotice pkt)
+    {
+        if (pkt.Kind != SystemNoticeKind.EnteredElsewhere)
+        {
+            return;
+        }
+
+        _connection.Dismiss();
     }
 
     private void SubscribeUdp(DatagramSession udp, CompositeSubscription udpSubs)

@@ -36,41 +36,41 @@ public sealed class WorldMapTests
             Vector2 origin = new(16f * TileSize, 16f * TileSize);
             world.UpdateAroundPosition(origin, chunkRadius: 2, evictionRadius: 4);
 
-            ExploredMapArchive archive = new(tempDir);
+            ExploredMap archive = new(tempDir);
             archive.BindWorld(9001UL, "Aria");
             archive.TakeLoadedMap(wait: true);
             archive.RecordAroundPlayer(world, null, origin, 0f, exploreRadiusChunks: 1);
 
-            archive.ExploredChunkCount.Should().BeGreaterThanOrEqualTo(9, "3x3 chunks around player were explored");
-            archive.TryGetExploredBiome(16, 16, out _).Should().BeTrue("explored center tile retains biome history");
+            archive.Chunks.Count.Should().BeGreaterThanOrEqualTo(9, "3x3 chunks around player were explored");
+            archive.Chunks.TryGetBiome(16, 16, out _).Should().BeTrue("explored center tile retains biome history");
 
             // Walking far away evicts old chunks from ChunkWorld2D, but archive keeps them.
             Vector2 far = new(2000f * TileSize, 2000f * TileSize);
             world.UpdateAroundPosition(far, chunkRadius: 1, evictionRadius: 2);
             world.TryGetChunk(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
-            archive.IsChunkExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
+            archive.Chunks.IsExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
 
-            MapPinEntry? pin = archive.AddPin(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);
+            MapPinEntry? pin = archive.Pins.Add(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);
             pin.Should().NotBeNull();
             archive.TrySave(force: true);
 
             // Reload from disk in a fresh archive instance.
-            ExploredMapArchive reloaded = new(tempDir);
+            ExploredMap reloaded = new(tempDir);
             reloaded.BindWorld(9001UL, "Aria");
             reloaded.TakeLoadedMap(wait: true);
-            reloaded.IsChunkExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
-            reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
-            reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+            reloaded.Chunks.IsExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
+            reloaded.Pins.All.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
+            reloaded.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
             target.TileY.Should().BeApproximately(-18.25f, 0.01f);
 
             // A map explored under another generator version is never drawn over the current world.
             string saved = Directory.GetFiles(tempDir, "*.cmap").Should().ContainSingle().Subject;
             File.Move(saved, saved.Replace($"_g{ProceduralWorldGenerator.GeneratorVersion}_", $"_g{ProceduralWorldGenerator.GeneratorVersion - 1}_", StringComparison.Ordinal));
-            ExploredMapArchive afterUpgrade = new(tempDir);
+            ExploredMap afterUpgrade = new(tempDir);
             afterUpgrade.BindWorld(9001UL, "Aria");
             afterUpgrade.TakeLoadedMap(wait: true);
-            afterUpgrade.ExploredChunkCount.Should().Be(0, "the old generator's terrain is not this world's");
+            afterUpgrade.Chunks.Count.Should().Be(0, "the old generator's terrain is not this world's");
         }
         finally
         {
@@ -84,20 +84,20 @@ public sealed class WorldMapTests
     [Fact]
     public void Archive_PinWorkflow_ArmNameTrackArriveAndDelete()
     {
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(77UL, "Hero");
 
         WorldMapUiState mapUi = new() { ArmedPinIcon = MapPinIconKind.Treasure };
 
         // Placing pin with chosen icon and editing its name
-        MapPinEntry? pin = archive.AddPin(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
+        MapPinEntry? pin = archive.Pins.Add(100f, 50f, mapUi.ArmedPinIcon.Value, null, activateNavigation: true);
         pin.Should().NotBeNull();
         mapUi.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
         mapUi.PinName.Text.Should().BeEmpty();
 
         // Reverting when left blank keeps the previous/default name safely
-        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive);
-        archive.FindPin(pin!.Id)!.Name.Should().Be(mapUi.PreEditPinName);
+        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive.Pins);
+        archive.Pins.Find(pin!.Id)!.Name.Should().Be(mapUi.PreEditPinName);
 
         foreach (char c in "Gold Mine")
         {
@@ -105,42 +105,42 @@ public sealed class WorldMapTests
         }
 
         mapUi.PinName.Text.Should().Be("Gold Mine");
-        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive);
-        archive.FindPin(pin.Id)!.Name.Should().Be("Gold Mine");
-        archive.FindPin(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
+        WorldMapInputController.CommitOrRevertDraftName(mapUi, archive.Pins);
+        archive.Pins.Find(pin.Id)!.Name.Should().Be("Gold Mine");
+        archive.Pins.Find(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
 
         // Far away: not arrived yet
-        archive.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
-        archive.TryGetActiveTarget(out _).Should().BeTrue();
+        archive.Way.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
+        archive.Way.TryGetTarget(out _).Should().BeTrue();
 
         // Walk within arrival radius: navigation clears automatically with label
-        archive.CheckArrival(new Vector2(98f * TileSize, 51f * TileSize), TileSize, 5f, out string arrived).Should().BeTrue();
+        archive.Way.CheckArrival(new Vector2(98f * TileSize, 51f * TileSize), TileSize, 5f, out string arrived).Should().BeTrue();
         arrived.Should().Be("Gold Mine");
-        archive.TryGetActiveTarget(out _).Should().BeFalse();
+        archive.Way.TryGetTarget(out _).Should().BeFalse();
 
         // Pin remains saved until explicitly deleted
-        archive.Pins.Should().HaveCount(1);
-        archive.RemovePin(pin.Id).Should().BeTrue();
-        archive.Pins.Should().BeEmpty();
+        archive.Pins.All.Should().HaveCount(1);
+        archive.Pins.Remove(pin.Id).Should().BeTrue();
+        archive.Pins.All.Should().BeEmpty();
     }
 
     [Fact]
     public void Archive_DeathMarker_TracksAndClears()
     {
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(55UL, "Tester");
 
-        archive.RecordDeathMarker(new Vector2(20f * TileSize, -12f * TileSize), TileSize);
-        archive.LastDeathTile.Should().NotBeNull();
+        archive.Way.RecordDeath(new Vector2(20f * TileSize, -12f * TileSize), TileSize);
+        archive.Way.LastDeathTile.Should().NotBeNull();
 
-        archive.SetTrackDeathMarker(true);
-        archive.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+        archive.Way.TrackDeath(true);
+        archive.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         target.IsDeathMarker.Should().BeTrue();
         target.TileX.Should().BeApproximately(20f, 0.01f);
 
-        archive.ClearDeathMarker();
-        archive.LastDeathTile.Should().BeNull();
-        archive.TryGetActiveTarget(out _).Should().BeFalse();
+        archive.Way.ClearDeath();
+        archive.Way.LastDeathTile.Should().BeNull();
+        archive.Way.TryGetTarget(out _).Should().BeFalse();
     }
 
     [Theory]
@@ -291,25 +291,25 @@ public sealed class WorldMapTests
 
             ChunkWorld2D overworld = new(overworldGen, TileSize);
             overworld.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
-            ExploredMapArchive overworldArchive = new(tempDir);
+            ExploredMap overworldArchive = new(tempDir);
             overworldArchive.BindWorld(1337UL, "Aria", "overworld");
             overworldArchive.TakeLoadedMap(wait: true);
             overworldArchive.RecordAroundPlayer(overworld, null, sitePos, 0f, exploreRadiusChunks: 1);
-            overworldArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
+            overworldArchive.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
             overworldArchive.TrySave(force: true);
 
-            ExploredMapArchive overworldReloaded = new(tempDir);
+            ExploredMap overworldReloaded = new(tempDir);
             overworldReloaded.BindWorld(1337UL, "Aria", "overworld");
             overworldReloaded.TakeLoadedMap(wait: true);
-            overworldReloaded.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
+            overworldReloaded.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
 
             ChunkWorld2D caverns = new(new CavernWorldGenerator(1337UL), TileSize);
             caverns.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
-            ExploredMapArchive cavernArchive = new(tempDir);
+            ExploredMap cavernArchive = new(tempDir);
             cavernArchive.BindWorld(1337UL, "Aria", "caverns");
             cavernArchive.TakeLoadedMap(wait: true);
             cavernArchive.RecordAroundPlayer(caverns, null, sitePos, 0f, exploreRadiusChunks: 1);
-            cavernArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveExit && p.TileX == site.TileX && p.TileY == site.TileY);
+            cavernArchive.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveExit && p.TileX == site.TileX && p.TileY == site.TileY);
         }
         finally
         {

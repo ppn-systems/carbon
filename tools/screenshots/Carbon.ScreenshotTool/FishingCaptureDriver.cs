@@ -26,6 +26,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private const int SettleFrames = 45;
 
     private readonly string _plan = plan ?? string.Empty;
+    private readonly string _stage = (plan ?? string.Empty).Split(',')[0];
     private int _frame;
     private Vector2 _stand;
     private bool _found;
@@ -38,8 +39,6 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private bool _ready;
 
     public string? Failure => _plan.Length > 0 && !_ready ? $"the fishing shot '{_plan}'" : null;
-
-    private string Stage => _plan.Split(',')[0];
 
     public bool IsCaptureWaiting(int frame) => _plan.Length > 0 && !_ready && frame < GiveUpFrame;
 
@@ -74,7 +73,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         }
 
         bool waiting = phase == FishingPhase.Waiting;
-        switch (this.Stage)
+        switch (_stage)
         {
             case "cast":
                 _ready = waiting;

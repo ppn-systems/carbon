@@ -67,7 +67,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
   | `weapon_rack` | 3 | 1x1 | 4 wood plank, 1 steel ingot |
   | `fish_tank` | 5 | 1x1 | 3 pearl, 2 iron ingot, 2 cloth |
 
-- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles, and everybody near is told (`MapStructureChanged.NoRoof`); on a bare tile in a closed room the right is asked of the owners of its walls, more than half of the owned wall being enough; `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online, in any world, and the change counts at once in every world.
+- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (kept in the chunk's `ChunkDelta`), and everybody near is told (`MapStructureChanged.NoRoof`); on a bare tile in a closed room the right is asked of the owners of its walls, more than half of the owned wall being enough; `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online, in any world, and the change counts at once in every world.
 - **Arrival ground**: on a server nobody can place anything within 10 tiles of the Overworld's spawn tile, or within 3 tiles of the arrival tile at a cave mouth or under a cave ladder, so nobody can be walled in. The answer is the one around the event boss's spot. What already stands there stays and can be taken down. A local world for one player has no closed ground.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.
 

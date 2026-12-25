@@ -82,7 +82,9 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        _flow = new(_fake, new DesktopOptions { ModsDirectory = _modsDirectory }, _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), worlds: _worlds, localWorld: _localWorld);
+        _flow = new(_fake, new DesktopOptions { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty },
+            _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            worlds: _worlds, localWorld: _localWorld);
         _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);
@@ -252,7 +254,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.LocalDeath.Returns((DeathView?)null);
         this.Frame();
 
-        _scene.HudRenderer!.Explored.LootTrail.Should().NotBeNull();
+        _scene.HudRenderer!.Explored.Way.LootTrail.Should().NotBeNull();
     }
 
     [Fact]
