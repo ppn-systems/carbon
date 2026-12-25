@@ -91,13 +91,13 @@ internal static class CampScenery
 
     private static void DrawProp(GeometryBatch batch, IVectorArtLibrary art, MapPropKind kind, int x, int foot, float size)
     {
-        if (!art.TryGetProp((byte)kind, out CompiledPropArt? prop) || prop.GroundVariants.Length == 0)
+        if (!art.TryGetProp((byte)kind, out CompiledPropArt? prop) || prop.GroundBodies[0].Length == 0)
         {
             return;
         }
 
         BonePose pose = BonePose.Identity;
-        foreach (CompiledVectorShape shape in prop.GroundVariants[0])
+        foreach (CompiledVectorShape shape in prop.GroundBodies[0][0])
         {
             RigShapePainter.DrawShapeAt(batch, in shape, in pose, new Vector2(x, foot - (8f * size * Scale)), size * Scale, size * Scale);
         }

@@ -34,13 +34,6 @@ namespace Carbon.Host.Tests;
 /// </summary>
 public sealed class CreativeModeServerTests
 {
-    private static ISingleplayerCheatsOverride CreateCheatsOverride(bool allowCheats)
-    {
-        ISingleplayerCheatsOverride cheats = Substitute.For<ISingleplayerCheatsOverride>();
-        cheats.IsSingleplayerAllowCheatsEnabled.Returns(allowCheats);
-        return cheats;
-    }
-
     [Fact]
     public void EnforceSingleplayerGameModePolicy_BlocksCreativeSwitch_WhenCheatsDisabled()
     {
@@ -49,8 +42,6 @@ public sealed class CreativeModeServerTests
         ulong connId = harness.Connections[0];
         world.Players.TryGetByConnection(connId, out PlayerState? player).Should().BeTrue();
         player!.IsCreative.Should().BeFalse();
-
-        world.ConfigureAccessPolicy(singleplayerMode: true, GameMode.Survival, CreateCheatsOverride(false), roleTracker: null);
 
         OpStatus denied = world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival, GameMode.Creative);
         denied.Should().Be(OpStatus.Forbidden);

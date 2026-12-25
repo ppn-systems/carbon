@@ -158,5 +158,5 @@ public sealed class WorldSkyClockTests : IDisposable
     }
 
     private static Vector2[] Shade(GeometryCapture capture, WorldSky atmosphere) =>
-        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Frame(rich: true), -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
+        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
 }
