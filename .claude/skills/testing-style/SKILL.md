@@ -25,6 +25,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 - What another thread, a socket or a process brings about is waited for with `Eventually` (30 seconds of real time and a reason), never with a fixed number of rounds. Stepping a world in the test's own thread is not waiting.
 - Fixed keys for rolls. No dependence on test order, fixed ports or external services.
 - Clean up temporary files. Restore process-wide state and do not run such tests in parallel.
+- A Host test class runs beside the others. It joins `PacketRegistryTestGroup`, which runs alone, only when it changes state of the process (`HostCollectionGuardTests` names the calls) or has the reason written at the attribute.
 
 ## Doubles
 

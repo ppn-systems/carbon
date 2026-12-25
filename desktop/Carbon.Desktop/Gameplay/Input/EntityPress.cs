@@ -1,0 +1,90 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Hud;
+using Carbon.Progression.Actors;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>
+/// One pass over the entities around the player, in list order: the first under the cursor that means something decides.
+/// An NPC with a window opens it; another player becomes the target; a monster is locked.
+/// </summary>
+internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud, IWindowOpener windows) : IPressHandler
+{
+    /// <summary>UI: a click on an NPC within this many world pixels of it talks to it.</summary>
+    private const float NpcClickRadius = 24f;
+
+    /// <summary>
+    /// Takes the press when a window opened or a player was targeted. A locked monster does <b>not</b> take it: the same
+    /// press goes on to the hammer, the kit or the strike. Neither does an NPC whose window does not open, but it ends
+    /// the pass.
+    /// </summary>
+    public bool TryHandle(in WorldPress press)
+    {
+        Vector2 aim = press.Cursor;
+        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView entity = remotes[i];
+            if (entity.Kind == EntityKind.Npc && this.TryReachWindow(in entity, aim, out InteractionKind window))
+            {
+                return windows.TryOpen(new InteractionTarget(window, entity.Position, entity.NetworkId, 0, 0));
+            }
+
+            // ADR-084: a click on the duel opponent is a swing, not a selection.
+            if (hud.State.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } duel && duel.OpponentNetworkId == entity.NetworkId)
+            {
+                continue;
+            }
+
+            // ADR-059: clicking another player targets them (the player target frame), and does not swing.
+            if (entity.Kind == EntityKind.Player && IsUnder(aim, in entity))
+            {
+                hud.State.FocusPlayerTarget(entity.NetworkId);
+                return true;
+            }
+
+            if (entity.Kind == EntityKind.Monster && entity.CurrentHealth > 0f && IsUnder(aim, in entity))
+            {
+                session.SetLockedTarget(entity.NetworkId);
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsUnder(Vector2 aim, in RemoteEntityView entity)
+    {
+        float radius = MathF.Max(22f, entity.Radius + 12f);
+        return Vector2.DistanceSquared(aim, entity.Position) <= radius * radius;
+    }
+
+    // A forge artisan needs its forge in reach; every other NPC the player near it.
+    private bool TryReachWindow(in RemoteEntityView npc, Vector2 aim, out InteractionKind window)
+    {
+        NpcCapabilities capabilities = session.GetNpcCapabilities(npc.ArchetypeId);
+        window = NpcServices.WindowOf(capabilities, session.IsQuestGoalNpc(npc.ArchetypeId));
+        if (window == InteractionKind.None && (capabilities & NpcCapabilities.ForgeArtisan) != 0)
+        {
+            window = InteractionKind.Forge;
+        }
+
+        if (window == InteractionKind.None || Vector2.DistanceSquared(aim, npc.Position) > NpcClickRadius * NpcClickRadius)
+        {
+            return false;
+        }
+
+        return window == InteractionKind.Forge
+            ? session.IsNearForgeStation()
+            : NpcServices.IsInClickReach(session.LocalPlayerInterpolatedPosition, npc.Position);
+    }
+}
