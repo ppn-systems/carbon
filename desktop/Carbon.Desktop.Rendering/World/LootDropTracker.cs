@@ -36,7 +36,7 @@ internal sealed class LootDropTracker
     /// How long a thrown drop stays unseen after it arrives: it can reach the client a few frames before the blow that threw
     /// it does.
     /// </summary>
-    public const float ArrivalGraceSeconds = 0.1f;
+    public const float ArrivalGraceSeconds = 0.15f;
 
     private const int MaxDeaths = 16;
 
