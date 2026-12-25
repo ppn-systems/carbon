@@ -315,6 +315,7 @@ internal static class ArtShowcaseRunner
             }
 
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
+            ActFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));

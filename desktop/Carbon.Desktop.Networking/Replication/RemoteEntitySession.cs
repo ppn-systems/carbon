@@ -441,6 +441,7 @@ internal sealed class RemoteEntitySession
             }
 
             actor.StartSwing(kind, _action.Clock);
+            actor.ActItemId = pkt.ItemId;
             _remoteViewsDirty = true;
         }
     }
@@ -677,7 +678,8 @@ internal sealed class RemoteEntitySession
             s.ArmorFx,
             s.VisualEffects,
             s.Power,
-            s.ImpactDistance);
+            s.ImpactDistance,
+            s.ActItemId);
     }
 
     /// <summary>

@@ -23,6 +23,7 @@ using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
@@ -75,6 +76,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
+        bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
+        if (!ActPicture.IsShown(action.Kind, moving, carried))
+        {
+            action = default;
+        }
+
+        bool acting = !downed && action.IsActive && ActPicture.IsAct(action.Kind);
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
@@ -127,6 +135,11 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         {
             clip = sailorClip;
             rowing = boat.SailorFollowsStroke;
+        }
+
+        if (acting)
+        {
+            clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(world.ChunkWorld, entityPos, action.AimDirection), !action.OnTile) ?? clip;
         }
 
         Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
@@ -207,6 +220,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             clip = holding;
         }
 
+        CompiledVectorAnimation? legs = null;
+        float legsTime = 0f;
+        if (acting && moving && hasRig && rig is not null && ActPicture.KeepsLegs(action.Kind))
+        {
+            LocomotionSample stride = animStates.Locomote(LocalActorTrackKey, rig, velocity, animTime);
+            _ = rig.TryGetAnimation(stride.Clip, out legs);
+            legsTime = stride.Time;
+        }
+
         Vector2 rodTip = entityPos + new Vector2(0f, -20f);
         if (art is not null && hasRig && rig is not null)
         {
@@ -217,6 +239,11 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             if (shownId != 0U)
             {
                 _ = art.TryGetItem(shownId, out equipped);
+            }
+
+            if (acting)
+            {
+                (equipped, shownId) = ActTool.Of(art, world.Items.Rules.ItemCatalog, action.Kind, shownId, ActorMotion.BagHammer(world), ActorMotion.FacesWest(dir8));
             }
 
             VisualEquipmentLoadout loadout = WornLoadout.Of(world, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
@@ -256,6 +283,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.LocalHitFlashTimer, 1f),
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
+                    LegsClip = legs,
+                    LegsTime = legsTime,
+                    Upright = acting && feel.ReduceMotion,
                 }, world.LocalHitFlashTimer, downed),
                 reduceFlashes: feel.ReduceFlashes,
                 heldTipAngle: fishing.RodAngle,

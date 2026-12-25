@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Catalog;
+using Carbon.Graphics.Animation.Directions;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -35,4 +37,22 @@ internal static class ActorMotion
 
     internal static ItemArchetype? HeldDefinition(IWorldReadModel world, uint itemId) =>
         itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
+
+    /// <summary>Gets the first hammer the player's bag holds, 0 for none.</summary>
+    public static uint BagHammer(IWorldReadModel world)
+    {
+        for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
+        {
+            uint itemId = world.GetInventorySlot(slot).ItemId;
+            if (ActTool.IsHammer(world.Items.Rules.ItemCatalog, itemId))
+            {
+                return itemId;
+            }
+        }
+
+        return 0U;
+    }
+
+    /// <summary>Gets whether an actor facing <paramref name="facing"/> is drawn mirrored.</summary>
+    public static bool FacesWest(Direction8 facing) => facing is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
 }

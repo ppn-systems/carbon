@@ -82,6 +82,9 @@ internal sealed class RemoteEntityState
 
     /// <summary>Gets or sets how far along the facing the running ground skill lands; 0 for any other swing.</summary>
     public float ImpactDistance { get; set; }
+
+    /// <summary>Gets or sets the item of the running act; 0 for any other swing.</summary>
+    public ushort ActItemId { get; set; }
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
     private AttackComboCounter _combo;
@@ -94,6 +97,7 @@ internal sealed class RemoteEntityState
         this.ComboStep = _combo.Next(kind, nowSeconds);
         this.ActiveActionKind = kind;
         this.ImpactDistance = 0f;
+        this.ActItemId = 0;
         this.AttackAnimDuration = ActionDurations.Seconds(kind, this.ComboStep);
         this.AttackAnimTimer = this.AttackAnimDuration;
     }

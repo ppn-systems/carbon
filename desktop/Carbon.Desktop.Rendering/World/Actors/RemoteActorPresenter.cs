@@ -19,6 +19,7 @@ using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
@@ -141,14 +142,14 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     norm = true;
                     eval = 1f;
                 }
-                else if (attacking)
+                else if (attacking && ActPicture.IsShown(remote.ActiveActionKind, moving, footing.Aboard || remoteRiding || wade.State != SwimState.Walking))
                 {
                     remoteAction = new ActionState(
                         remote.ActiveActionKind,
                         MathF.Max(0.05f, remote.AttackAnimDuration),
                         remote.AttackAnimRemaining,
                         facing,
-                        remote.EquippedWeaponId,
+                        ActPicture.IsAct(remote.ActiveActionKind) ? remote.ActItemId : remote.EquippedWeaponId,
                         remote.ComboStep);
                     clip = ActorClipResolver.ResolveRemotePlayerAttackClip(rig, remote.ActiveActionKind, remote.ComboStep);
                     norm = true;
@@ -225,6 +226,23 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 eval = WorldActorRenderer.IdleTime(feel, clip, eval);
             }
 
+            bool acting = remoteAction.IsActive && ActPicture.IsAct(remoteAction.Kind);
+            CompiledVectorAnimation? legs = null;
+            float legsTime = 0f;
+            if (acting && rig is not null)
+            {
+                Direction8 toward = DirectionExtensions.FromVector(facing, Direction8.South);
+                clip = ActClips.Of(remoteAction.Kind, toward, ActSpot.IsChest(world.ChunkWorld, remote.Position, facing)) ?? clip;
+                (remoteWeapon, uint toolId) = ActTool.Of(art, world.Items.Rules.ItemCatalog, remoteAction.Kind, remoteAction.EquippedItemId, 0U, ActorMotion.FacesWest(toward));
+                remoteLoadout = remoteLoadout with { WeaponId = (ushort)toolId };
+                if (moving && ActPicture.KeepsLegs(remoteAction.Kind))
+                {
+                    LocomotionSample stride = animStates.Locomote(remote.NetworkId, rig, remote.Velocity, animTime);
+                    _ = rig.TryGetAnimation(stride.Clip, out legs);
+                    legsTime = stride.Time;
+                }
+            }
+
             float remoteRunLean = 0f;
             if (rig is not null && !norm && clip == WalkClip)
             {
@@ -294,6 +312,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                         HurtWeight = hurtWeight,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
+                        LegsClip = legs,
+                        LegsTime = legsTime,
+                        Upright = acting && feel.ReduceMotion,
                     }, remote.HitFlashRemaining, remoteDead),
                     reduceFlashes: feel.ReduceFlashes);
                 if (remoteAction.IsActive)
