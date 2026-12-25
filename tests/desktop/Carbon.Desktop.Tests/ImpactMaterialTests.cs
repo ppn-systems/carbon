@@ -197,7 +197,7 @@ public sealed class ImpactMaterialTests
         ImpactStains stains = new();
         for (int i = 0; i < 25; i++)
         {
-            stains.Add(new Vector2(i, 0f), ImpactMaterial.Flesh);
+            stains.Add(new Vector2(i, 0f), ImpactMaterial.Flesh, 8f);
         }
 
         stains.Count.Should().Be(24);
@@ -259,7 +259,7 @@ public sealed class ImpactMaterialTests
     {
         public bool TryResolve(in StrikeImpactEvent hit, out ImpactTarget target)
         {
-            target = new ImpactTarget(material, Vector2.UnitX);
+            target = new ImpactTarget(material, Vector2.UnitX, 8f);
             return isMonster;
         }
     }

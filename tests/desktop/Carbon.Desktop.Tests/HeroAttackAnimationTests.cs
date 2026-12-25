@@ -61,7 +61,8 @@ public sealed class HeroAttackAnimationTests
             timing.Total.Should().BeLessThan(cooldown, $"{style} must finish before the server allows the next swing at {tickRate} Hz");
         }
 
-        timing.Anticipation.Should().BeLessThanOrEqualTo(HeroAttackTiming.MaxAnticipationSeconds, "a confirmed hit's feedback waits at most this long for contact");
+        timing.Anticipation.Should().BeLessThanOrEqualTo(HeroAttackTiming.MaxAnticipationSeconds, "a confirmed hit's feedback waits ");
+        (HeroAttackPose.ImpactFraction(in timing) * timing.Total).Should().BeLessThanOrEqualTo(HeroAttackTiming.MaxContactSeconds, "the dying are kept at least this long");
         timing.Active.Should().BePositive();
         timing.Recovery.Should().BeGreaterThan(timing.Active, "recovery is the longest phase (end pose readable)");
     }
