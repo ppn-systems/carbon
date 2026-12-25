@@ -46,6 +46,13 @@ public sealed class WorldMapWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => WorldMapModalWidget.ContainsPoint(mouse, width, height);
 
+    // The map zooms in when the wheel turns away from the player, which counts as a negative notch here.
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        _ = WorldMapModalWidget.HandleScrollWheel(-notches, p.Mouse, _surface.State.WorldMap, _exploration.Archive, p.ViewportWidth, p.ViewportHeight);
+        return true;
+    }
+
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
     public void OpenWorldMapModal(IWorldReadModel world)
     {
@@ -101,18 +108,6 @@ public sealed class WorldMapWindow : HudWindow
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return WorldMapModalWidget.TryGetTile(mousePos, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
-    }
-
-    /// <summary>Handles scroll-wheel zooming or pin-list scrolling inside the World Map modal.</summary>
-    public bool HandleWorldMapScroll(int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        if (!_surface.State.IsVisible || !_surface.State.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return WorldMapModalWidget.HandleScrollWheel(delta, mousePos, _surface.State.WorldMap, _exploration.Archive, viewportWidth, viewportHeight);
     }
 
     /// <summary>Appends a typed character to the World Map pin-name editor.</summary>
