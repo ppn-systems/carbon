@@ -109,7 +109,7 @@ public sealed class BossGearTests
         int got = 0;
         for (int i = 0; i < Rolls; i++)
         {
-            WorldBossReward reward = table.Roll(1, 100, 1_000d, s_economy.Prices, ref random);
+            WorldBossReward reward = table.Roll(table.Settings.Species[1].Monster, 100, 1_000d, s_economy.Prices, ref random);
             got += reward.SignatureId == 0U ? 0 : 1;
             reward.SignatureId.Should().BeOneOf(0U, Item(table.Settings.Species[1].Signature).Id);
         }
