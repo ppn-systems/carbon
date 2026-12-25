@@ -2,12 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Maps.Building.Defence;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Defence;
 
 /// <summary>One running base defence battle around a guard post (ADR-096). Lives only in memory.</summary>
-internal sealed class DefenceBattle(int postX, int postY, ulong ownerId, Guid characterId, int level)
+internal sealed class DefenceBattle(int postX, int postY, ulong ownerId, Guid characterId, int level, DefenceRules rules)
 {
     /// <summary>Gets the guard post tile X.</summary>
     public int PostX { get; } = postX;
@@ -24,17 +25,8 @@ internal sealed class DefenceBattle(int postX, int postY, ulong ownerId, Guid ch
     /// <summary>Gets the monster level of the battle.</summary>
     public int Level { get; } = level;
 
-    /// <summary>Gets or sets the running wave, from 0.</summary>
-    public int Wave { get; set; }
-
-    /// <summary>Gets or sets the ticks since the battle started.</summary>
-    public ulong Ticks { get; set; }
-
-    /// <summary>Gets or sets the seconds the running wave has lasted.</summary>
-    public int WaveSeconds { get; set; }
-
-    /// <summary>Gets or sets the seconds in a row with no entitled player in range.</summary>
-    public int AbsentSeconds { get; set; }
+    /// <summary>Gets where the battle stands in time.</summary>
+    public RaidClock Clock { get; } = new(rules);
 
     /// <summary>Gets the battle monsters still alive.</summary>
     public List<Entity> Monsters { get; } = new(64);

@@ -30,7 +30,7 @@ internal sealed class ConstructionFeed(
         _ = dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
 
     /// <summary>Marks every chunk of a changed footprint for the next save and says that it changed.</summary>
-    public void MarkFootprintDirty(in BuildMutationOutcome result)
+    public void MarkFootprintDirty(in BuildMutationOutcome result, bool follow = true)
     {
         int width = Math.Max(1, result.Width);
         int height = Math.Max(1, result.Height);
@@ -44,7 +44,10 @@ internal sealed class ConstructionFeed(
             }
         }
 
-        footprintChanged(result.AnchorX, result.AnchorY, result.Width, result.Height);
+        if (follow)
+        {
+            footprintChanged(result.AnchorX, result.AnchorY, result.Width, result.Height);
+        }
     }
 
     /// <summary>Sends the state of one tile to the players near it.</summary>
