@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Systems;
+using Carbon.Maps.Navigation;
 using Carbon.Primitives.Math;
 
 namespace Carbon.AI.Steering;
@@ -39,8 +40,22 @@ internal sealed class PatrolSteering
         return true;
     }
 
-    /// <summary>Picks a deterministic walkable waypoint within the patrol radius around home; home when none is found.</summary>
-    public Vector2 NextWaypoint(in AiStepContext context, Vector2 home, float patrolRadius)
+    /// <summary>
+    /// Gets whether a patroller that rests may stop at <paramref name="position"/>: every tile within arrival reach of it
+    /// is clear to stand on.
+    /// </summary>
+    public bool IsRestingPlace(in AiStepContext context, Vector2 position) =>
+        context.Terrain.EntityGrid is not { } grid ||
+        (this.IsClear(grid, position + new Vector2(ArrivalRadius, 0f)) &&
+         this.IsClear(grid, position - new Vector2(ArrivalRadius, 0f)) &&
+         this.IsClear(grid, position + new Vector2(0f, ArrivalRadius)) &&
+         this.IsClear(grid, position - new Vector2(0f, ArrivalRadius)));
+
+    /// <summary>
+    /// Picks a deterministic walkable waypoint within the patrol radius around home. When none is found it is home, or for
+    /// a patroller that rests and may not rest there, where it stands.
+    /// </summary>
+    public Vector2 NextWaypoint(in AiStepContext context, Vector2 home, float patrolRadius, bool rests)
     {
         uint baseHash = (uint)(context.TickIndex * 2654435761UL) ^ (uint)(context.Entity.Id * 73856093);
 
@@ -58,12 +73,20 @@ internal sealed class PatrolSteering
                 continue;
             }
 
+            if (rests && !this.IsRestingPlace(in context, candidate))
+            {
+                continue;
+            }
+
             if (_sight.HasNavigationClearance(context.World, in context.Terrain, context.Position, candidate, context.EntityRadius))
             {
                 return candidate;
             }
         }
 
-        return home;
+        return rests && !this.IsRestingPlace(in context, home) ? context.Position : home;
     }
+
+    private bool IsClear(ITileWalkabilityGrid grid, Vector2 position) =>
+        grid.IsClearToStandOn((int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize));
 }

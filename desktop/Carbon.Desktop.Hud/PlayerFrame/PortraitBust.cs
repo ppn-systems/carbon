@@ -6,7 +6,7 @@ using Carbon.Desktop.VectorArt.Animation;
 namespace Carbon.Desktop.Hud.PlayerFrame;
 
 /// <summary>
-/// A body rig without its legs, so a portrait box frames head and shoulders without clipping anything. Built once for
+/// The bust of a body rig, without its legs, so a portrait box frames head and shoulders without clipping anything. Built once for
 /// the rig it was last asked for.
 /// </summary>
 internal sealed class PortraitBust
@@ -21,7 +21,7 @@ internal sealed class PortraitBust
         if (!ReferenceEquals(rig, _source) || _bust is null)
         {
             _source = rig;
-            _bust = rig.Without(VectorBoneId.LegLeft, VectorBoneId.LegRight);
+            _bust = rig.Bust();
         }
 
         return _bust;

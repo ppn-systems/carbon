@@ -4,7 +4,7 @@ using System;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
+using Carbon.Progression.Quests;
 using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;

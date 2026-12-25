@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 public sealed class SqliteSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     private const string SchemaSql = """
         CREATE TABLE schema_version (
@@ -76,7 +76,10 @@ public sealed class SqliteSchema : IDatabaseSchema
             quest_hidden         INTEGER NOT NULL DEFAULT 0,
             quest_id             TEXT  NOT NULL DEFAULT '',
             shrine_day           INTEGER NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
-            shrine_tiles         TEXT
+            shrine_tiles         TEXT,
+            home_world           TEXT NOT NULL DEFAULT '', -- ADR-139: the bed slept in last, empty for none
+            home_x               INTEGER NOT NULL DEFAULT 0,
+            home_y               INTEGER NOT NULL DEFAULT 0
         );
         CREATE INDEX ix_characters_account_id ON characters(account_id);
         CREATE UNIQUE INDEX ux_characters_lower_name ON characters(LOWER(name));
