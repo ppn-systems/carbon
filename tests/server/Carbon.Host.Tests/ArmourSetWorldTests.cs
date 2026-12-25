@@ -40,8 +40,8 @@ public sealed class ArmourSetWorldTests
         try
         {
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "wearer", "WEARER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);

@@ -13,6 +13,7 @@ using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -74,12 +75,13 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         "SELECT (SELECT COUNT(*) FROM auction_listings WHERE created_op = @op OR closed_op = @op) + " +
         "(SELECT COUNT(*) FROM auction_claims WHERE claimed_op = @op);";
 
+    private readonly CachedCharacterStore _characters;
+
     /// <summary>Initializes a new instance of the <see cref="SqlAuctionStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
-    public SqlAuctionStore(SqlDatabase database)
-        : base(database)
-    {
-    }
+    /// <param name="characters">The character cache a commit keeps right.</param>
+    public SqlAuctionStore(SqlDatabase database, CachedCharacterStore characters)
+        : base(database) => _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
     /// <inheritdoc/>
     public async Task ExpireAsync(long nowUnixMs, CancellationToken ct = default)
@@ -176,6 +178,7 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         ArgumentNullException.ThrowIfNull(commit);
         object op = this.Database.IdValue(commit.OperationId);
         AuctionListingRecord listing = commit.Listing;
+        using CharacterRowCommit row = new(this.Database, _characters, commit.Character is null ? [] : [commit.Character]);
         DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
@@ -248,12 +251,8 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
                 return AuctionResultCode.Invalid;
         }
 
-        if (commit.Character is not null)
-        {
-            await this.Database.WriteCharactersAsync(conn, tx, [commit.Character], requireRows: true, ct).ConfigureAwait(false);
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await row.WriteAsync(conn, tx, ct).ConfigureAwait(false);
+        await row.CommitAsync(tx, ct).ConfigureAwait(false);
         return AuctionResultCode.Ok;
     }
 
