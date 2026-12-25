@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -17,6 +18,7 @@ namespace Carbon.Desktop.Scenes.Browsing;
 /// <summary>The Create New World and Edit World page of the world screen.</summary>
 internal sealed class WorldFormPage : IMenuPage
 {
+    private readonly LocalWorldList _worlds;
     private readonly WorldDraft _draft;
     private readonly WorldListPage _list;
     private readonly Action<MenuStatus> _status;
@@ -25,9 +27,10 @@ internal sealed class WorldFormPage : IMenuPage
     private readonly MenuButton _cancel = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
     private readonly MenuButtonRing<WorldFormStop> _ring;
 
-    public WorldFormPage(MenuFlow flow, WorldDraft draft, WorldListPage list, Action<MenuStatus> status)
+    public WorldFormPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, WorldListPage list, Action<MenuStatus> status)
     {
         ArgumentNullException.ThrowIfNull(flow);
+        _worlds = worlds;
         _draft = draft;
         _list = list;
         _status = status;
@@ -114,7 +117,7 @@ internal sealed class WorldFormPage : IMenuPage
         }
 
         bool submit = frame.Enter && _ring.Current is WorldFormStop.Name or WorldFormStop.Seed;
-        return pressed == WorldFormStop.Confirm || submit ? _list.Submit(_controls.Name.Text, _controls.Seed.Text) : default;
+        return pressed == WorldFormStop.Confirm || submit ? this.Submit() : default;
     }
 
     public void AppendChar(char ch) => _controls.AppendChar(ch);
@@ -163,6 +166,20 @@ internal sealed class WorldFormPage : IMenuPage
 
         _controls.TakeMode();
         _controls.Follow();
+    }
+
+    private MenuStep Submit()
+    {
+        (WorldSubmit result, MenuStatus status, LocalWorldEntry? world) = _worlds.Submit(_draft, _controls.Name.Text, _controls.Seed.Text);
+        _status(status);
+        // A refused form stays, so nothing typed is lost; a new world is opened at once.
+        return result switch
+        {
+            WorldSubmit.Created => _list.OpenCreated(world!),
+            WorldSubmit.Saved => MenuStep.List,
+            WorldSubmit.Refused => default,
+            _ => default,
+        };
     }
 
     private MenuStep Cancel()

@@ -83,19 +83,11 @@ internal sealed class WorldListPage : IMenuPage
     /// <summary>Takes the focus back after the form was cancelled.</summary>
     public void Return() => _focus.Return();
 
-    /// <summary>Saves what the form holds; a new world is opened at once.</summary>
-    public MenuStep Submit(string name, string seed)
+    /// <summary>Opens the world the form just made, leaving the list behind it unfiltered.</summary>
+    public MenuStep OpenCreated(LocalWorldEntry world)
     {
-        (WorldSubmit result, MenuStatus status, LocalWorldEntry? world) = _worlds.Submit(_draft, name, seed);
-        _status(status);
-        // A refused form stays, so nothing typed is lost.
-        if (result != WorldSubmit.Created)
-        {
-            return result == WorldSubmit.Saved ? MenuStep.List : default;
-        }
-
         _search.Text = string.Empty;
-        return this.Launch(world!) with { Page = MenuPageChange.List };
+        return this.Launch(world) with { Page = MenuPageChange.List };
     }
 
     public RectangleF Layout(int width, float bandTop, float bandBottom)

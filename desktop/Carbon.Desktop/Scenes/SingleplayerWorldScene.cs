@@ -17,8 +17,9 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         : base(nameof(SingleplayerWorldScene), flow, "singleplayer")
     {
         WorldDraft draft = new();
-        _list = new WorldListPage(flow, new LocalWorldList(flow.Worlds), draft, this.Show);
-        _form = new WorldFormPage(flow, draft, _list, this.Show);
+        LocalWorldList worlds = new(flow.Worlds);
+        _list = new WorldListPage(flow, worlds, draft, this.Show);
+        _form = new WorldFormPage(flow, worlds, draft, _list, this.Show);
     }
 
     internal WorldListPage List => _list;
