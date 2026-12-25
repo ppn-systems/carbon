@@ -637,8 +637,6 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
     {
-        // Only a hand-edited file can give one key to two actions: rotating still wins over the skill.
-        _scene.Settings.Keys.Bindings.Load(GameAction.Skill2, InputBinding.Of(InputKey.R));
         _fake.EquippedSkills[1] = TestSkillIds.ArcaneNovaId;
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();
@@ -655,6 +653,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.BuildPalette.IsOpen.Should().BeFalse();
 
         // Outside build placement mode, bound skill key casts the assigned slot skill.
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Skill2, InputBinding.Of(InputKey.R));
         this.Press(Key.R);
         _session.Received(1).TryCastSkill(TestSkillIds.ArcaneNovaId, Arg.Any<Vector2>());
     }

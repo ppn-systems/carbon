@@ -88,8 +88,7 @@ internal sealed class WorldInteractionInput
         float tileSize = _session.ChunkWorld.TileSize;
         WorldPress press = new(input, cursor, (int)MathF.Floor(cursor.X / tileSize), (int)MathF.Floor(cursor.Y / tileSize), width, height, _hud.State.IsVisible);
 
-        // Rotating takes this frame's skill key, so a key bound to both only rotates.
-        bool rotated = _building.TryRotate(input.RotateBlueprintPressed);
+        _building.Rotate(input.RotateBlueprintPressed);
         _building.EndDrag(in press);
         _building.Wheel(in press);
 
@@ -108,7 +107,7 @@ internal sealed class WorldInteractionInput
             _striking.Press(cursor);
         }
 
-        if (!rotated && input.SkillSlotPressed is byte slot)
+        if (input.SkillSlotPressed is byte slot)
         {
             _skills.CastSlot(slot, cursor);
         }

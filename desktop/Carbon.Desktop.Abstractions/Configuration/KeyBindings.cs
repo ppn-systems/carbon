@@ -150,14 +150,32 @@ public sealed class KeyBindings
         this.Index();
     }
 
-    /// <summary>Sets one binding as read from a file, without the swap of <see cref="Assign"/>.</summary>
-    internal void Load(GameAction action, InputBinding binding)
+    /// <summary>
+    /// Takes the stored entries of a file as a whole, over the defaults: an action nothing is stored for has its default,
+    /// or no key when a stored entry took it. The entries hold no binding twice and none that <see cref="CanBind"/> refuses.
+    /// </summary>
+    internal void Load(IReadOnlyList<(GameAction Action, InputBinding Binding)> stored)
     {
-        if (CanBind(action, binding))
+        this.Reset();
+        Span<bool> isStored = stackalloc bool[ActionCount];
+        foreach ((GameAction action, InputBinding binding) in stored)
         {
             _bindings[(int)action] = binding;
-            this.Index();
+            isStored[(int)action] = true;
         }
+
+        for (int i = 0; i < _bindings.Length; i++)
+        {
+            foreach ((_, InputBinding binding) in stored)
+            {
+                if (!isStored[i] && !binding.IsNone && _bindings[i] == binding)
+                {
+                    _bindings[i] = InputBinding.None;
+                }
+            }
+        }
+
+        this.Index();
     }
 
     private static InputBinding Bind(InputKey key) => InputBinding.Of(key);
