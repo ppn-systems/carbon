@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -35,6 +33,7 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly RaidReward _reward;
     private readonly RaidRuins _ruins;
     private readonly RaidSiege _siege;
     private readonly RaidMonsters _monsters;
@@ -46,7 +45,6 @@ internal sealed class BaseDefenceService
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
     private readonly CharacterProgressionService _progressionService;
-    private readonly EconomyService _commerce;
     private readonly WorldKind _worldKind;
     private readonly int _villageSafeMarginTiles;
     private readonly float _tileSize;
@@ -54,13 +52,13 @@ internal sealed class BaseDefenceService
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly BagLocks _bags;
-    private readonly PlayerDeeds _deeds;
 
     public BaseDefenceService(
         PlayerRegistry players,
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        RaidReward reward,
         RaidRuins ruins,
         RaidSiege siege,
         RaidMonsters monsters,
@@ -72,20 +70,19 @@ internal sealed class BaseDefenceService
         ConstructionService construction,
         DefenceGrounds defence,
         CharacterProgressionService progressionService,
-        EconomyService commerce,
         WorldKind worldKind,
         int villageSafeMarginTiles,
         float tileSize,
         ushort tickRate,
         IWorldClock clock,
         ICharacterChanges changes,
-        BagLocks bags,
-        PlayerDeeds deeds)
+        BagLocks bags)
     {
         _players = players;
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _reward = reward;
         _ruins = ruins;
         _siege = siege;
         _monsters = monsters;
@@ -97,7 +94,6 @@ internal sealed class BaseDefenceService
         _construction = construction;
         _defence = defence;
         _progressionService = progressionService;
-        _commerce = commerce;
         _worldKind = worldKind;
         _villageSafeMarginTiles = villageSafeMarginTiles;
         _tileSize = tileSize;
@@ -105,7 +101,6 @@ internal sealed class BaseDefenceService
         _clock = clock;
         _changes = changes;
         _bags = bags;
-        _deeds = deeds;
     }
 
     private DefenceRules DefenceRules => _construction.Catalog.Rules.Defence;
@@ -263,33 +258,7 @@ internal sealed class BaseDefenceService
         _status.Push(battle, outcome);
         if (outcome == DefencePhase.Won)
         {
-            this.DropDefenceRewardLocked(battle);
-        }
-    }
-
-    /// <summary>The reward belongs to who blew the horn (ADR-096 D6), or to a defender still there when they are gone.</summary>
-    private void DropDefenceRewardLocked(DefenceBattle battle)
-    {
-        PlayerState? claimant = null;
-        foreach (KeyValuePair<ulong, PlayerState> entry in _players)
-        {
-            if (entry.Value.SourceCharacter.Id == battle.CharacterId)
-            {
-                claimant = entry.Value;
-                break;
-            }
-
-            if (claimant is null && _defenders.IsNear(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
-            {
-                claimant = entry.Value;
-            }
-        }
-
-        if (claimant is not null)
-        {
-            Vector2 post = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
-            _deeds.RecordDeed(claimant, AchievementDeed.DefenceWon);
-            _commerce.DropDefenceReward(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
+            _reward.Pay(battle);
         }
     }
 
