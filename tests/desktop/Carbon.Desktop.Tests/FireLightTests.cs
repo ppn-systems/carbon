@@ -292,9 +292,8 @@ public sealed class FireLightTests
 
             (int counterX, int counterY) = Turned(traderX, 0, turns);
             Vector2 trader = new((counterX + 5.5f) * TileSize, (counterY + 5.5f) * TileSize);
-            PillarLampRenderer lamps = new();
 
-            Hang(lamps, world, WorldKind.TownHub);
+            StallLampLayout lamps = Hang(world, WorldKind.TownHub);
 
             lamps.Lanterns.Should().HaveCount(2, "only the front pillars carry a lantern");
             lamps.Lamps.Should().ContainSingle();
@@ -319,7 +318,7 @@ public sealed class FireLightTests
         StationLights.StallLamp.Color.Should().Be(fire.Color);
         List<PointLight> expected = [];
         StationLight lamp = StationLights.StallLamp;
-        StationLights.Shine(expected, in lamp, lamps.Lamps[0], 1.3f, AmbientAnimator.Hash01(2003u, 0), steady: false, in view);
+        StationLights.Shine(expected, in lamp, lamps.Layout.Lamps[0], 1.3f, AmbientAnimator.Hash01(2003u, 0), steady: false, in view);
         lights.Should().Equal(expected);
     }
 
@@ -334,9 +333,8 @@ public sealed class FireLightTests
         village.Construction.SetRecord(x, y, new StructureRecord(StructureOwners.Village, 0, 0, default, StructureKind.None));
         village.Buildings.ForcePlaceStructure(x + 1, y, StructureKind.RoofPillar);
         village.Construction.SetRecord(x + 1, y, new StructureRecord(StructureOwners.OwnerIdOf(Guid.Empty), 0, 0, default, StructureKind.None));
-        PillarLampRenderer lamps = new();
 
-        Hang(lamps, village, WorldKind.Overworld);
+        StallLampLayout lamps = Hang(village, WorldKind.Overworld);
 
         lamps.Lanterns.Should().Equal([(x, y)], "the pillar beside it is a player's, inside the village");
 
@@ -344,20 +342,20 @@ public sealed class FireLightTests
         (int wx, int wy) = WildTile(generator);
         wild.UpdateAroundPosition(new Vector2(wx * TileSize, wy * TileSize), chunkRadius: 1, evictionRadius: 2);
         wild.Buildings.ForcePlaceStructure(wx, wy, StructureKind.RoofPillar);
-        PillarLampRenderer none = new();
 
-        Hang(none, wild, WorldKind.Overworld);
+        StallLampLayout none = Hang(wild, WorldKind.Overworld);
 
         none.Lanterns.Should().BeEmpty();
         none.Lamps.Should().BeEmpty();
     }
 
-    private static void Hang(PillarLampRenderer lamps, ChunkWorld2D world, WorldKind kind)
+    private static StallLampLayout Hang(ChunkWorld2D world, WorldKind kind)
     {
-        using GeometryCapture capture = new();
-        FireScene scene = new(0f, 1.5f, 0f, true, false, true, true);
-        RectangleF view = new(-100_000f, -100_000f, 200_000f, 200_000f);
-        _ = capture.Draw(b => lamps.Draw(b, world, kind, [], in view, in scene, 1f));
+        VisibleStructureEffectIndex index = new(StructureKind.RoofPillar);
+        _ = index.Refresh(world);
+        StallLampLayout layout = new();
+        layout.Hang(world, kind, index.GetSpan(StructureKind.RoofPillar));
+        return layout;
     }
 
     private static (int X, int Y) Turned(int x, int y, int turns) => turns switch
