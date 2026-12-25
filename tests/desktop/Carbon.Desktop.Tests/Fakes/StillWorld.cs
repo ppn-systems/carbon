@@ -1,0 +1,227 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Items.Containers;
+using Carbon.Items.Catalog;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.World;
+
+namespace Carbon.Desktop.Tests.Fakes;
+
+/// <summary>
+/// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
+/// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
+/// </summary>
+internal sealed class StillWorld : IWorldReadModel
+{
+    private const float Tile = 32f;
+    private const int HeroTileX = 12;
+    private const int HeroTileY = 12;
+
+    private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private readonly List<RemoteEntityView> _entities = [];
+    private CombatFeedbackEvent? _hit;
+
+    public StillWorld()
+    {
+        this.Races = new SyncedRaceCatalog();
+        this.Items = new SyncedItemCatalog();
+        this.Foods = new SyncedFoodCatalog();
+        this.Progression = new SyncedProgressionConfig();
+        this.Skills = new SyncedSkillCatalog();
+        this.Monsters = new SyncedMonsterCatalog();
+        ConfigCatalog config = ShippedConfig.Catalog(
+            "items", "recipes", "enhancement", "repair", "food", "progression", "monsters", "skills", "races");
+        Require(this.Items.Apply(config), "items");
+        Require(this.Foods.Apply(config), "food");
+        Require(this.Progression.Apply(config), "progression");
+        Require(this.Monsters.Apply(config), "monsters");
+        Require(this.Skills.Apply(config), "skills");
+        Require(this.Races.Apply(config), "races");
+
+        this.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL), Tile);
+        this.LocalPlayerInterpolatedPosition = new Vector2(HeroTileX * Tile, HeroTileY * Tile);
+        this.ChunkWorld.UpdateAroundPosition(this.LocalPlayerInterpolatedPosition, chunkRadius: 3, evictionRadius: 5);
+        this.BuildHouse();
+        this.Simulation = new WorldSimulation(tickRate: 30, Tile);
+        this.Inventory = new InventoryContainer(PlayerInventoryLayout.TotalCapacity);
+        this.FillBag();
+        this.Populate();
+    }
+
+    public int SlotCount => _slots.Length;
+
+    public bool IsConnected => true;
+    public SessionLinkState LinkState => SessionLinkState.Online;
+    public string ActiveCharacterName => "Hero";
+    public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
+    public CharacterLook LocalPlayerLook => default;
+    public SyncedRaceCatalog Races { get; }
+
+    public ChunkWorld2D ChunkWorld { get; }
+    public WorldSimulation Simulation { get; }
+    public Vector2 LocalPlayerInterpolatedPosition { get; }
+    public Vector2 LocalFacingDirection => Vector2.UnitX;
+    public IReadOnlyList<RemoteEntityView> RemoteEntities => _entities;
+    public bool IsReady => true;
+    public ulong WorldSeed => 1337UL;
+    public string WorldId => "overworld";
+    public WorldKind WorldKind => WorldKind.Overworld;
+    public float? AuthoritativeTimeHour => 22f;
+    public bool? AuthoritativeIsNight => true;
+    public WeatherKind? AuthoritativeWeather => WeatherKind.Rain;
+    public float? AuthoritativeRainIntensity => 1f;
+    public int? AuthoritativeDayNumber => 3;
+
+    public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => destination.Clear();
+
+    public SyncedProgressionConfig Progression { get; }
+    public SyncedSkillCatalog Skills { get; }
+    public SyncedMonsterCatalog Monsters { get; }
+    public Entity LocalPlayer => default;
+    public float LocalPlayerHealth => 60f;
+    public float LocalPlayerMaxHealth => 100f;
+    public ulong LocalPlayerPower => 12_000UL;
+    public ulong LocalPlayerPotential => 34_000UL;
+    public float LocalPlayerMana => 40f;
+    public float LocalPlayerMaxMana => 80f;
+    public float LocalPlayerStamina => 70f;
+    public float LocalPlayerMaxStamina => 100f;
+    public bool LocalPlayerStaminaExhausted => false;
+    public float LocalPlayerStaminaFlash => 0f;
+    public float LocalPlayerFood => 50f;
+    public float LocalPlayerMaxFood => 100f;
+    public byte LocalPlayerHungerState => 0;
+    public bool LocalPlayerFoodPoisoned => false;
+    public float LocalPlayerEatProgress => 0f;
+    public float LocalPlayerRest => 50f;
+    public float LocalPlayerMaxRest => 100f;
+    public byte LocalPlayerRestState => 0;
+    public RestMode LocalPlayerRestMode => RestMode.None;
+    public float GetSkillCooldown(ushort skillId) => 0f;
+    public HeroArchetypeClass LocalPlayerClass => default;
+    public CharacterTraits LocalCharacterTraits => default;
+    public CharacterSkillMask LocalUnlockedSkillMask => default;
+    public uint GetAttributePoints(PrimaryAttributeId attribute) => 5U;
+    public byte GetSkillRank(ushort skillId) => 1;
+    public Vector2 LastAttackDirection => Vector2.UnitX;
+    public float AttackSwingTimer => 0.15f;
+    public float LocalHitFlashTimer => 0f;
+    public ActionState CurrentAction => default;
+    public ulong LockedTargetNetworkId => 4UL;
+
+    /// <summary>Puts one hit on the monster in front of the hero into the next drain.</summary>
+    public void Strike() => _hit = new CombatFeedbackEvent(
+        this.LocalPlayerInterpolatedPosition + new Vector2(2 * Tile, 0f), Amount: 25f, IsCritical: true, IsHeal: false);
+
+    public void DrainCombatEvents(List<CombatFeedbackEvent> destination)
+    {
+        destination.Clear();
+        if (_hit is { } hit)
+        {
+            destination.Add(hit);
+            _hit = null;
+        }
+    }
+
+    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => destination.Clear();
+
+    public SyncedItemCatalog Items { get; }
+    public SyncedFoodCatalog Foods { get; }
+    public byte SelectedHotbarSlot => 0;
+    public InventoryContainer Inventory { get; }
+
+    public void CopyInventorySlots(Span<ItemSlot> destination) =>
+        _slots.AsSpan(0, Math.Min(_slots.Length, destination.Length)).CopyTo(destination);
+
+    public long LocalPlayerGold => 1_234L;
+    public long LocalPlayerDiamonds => 5L;
+    public float ForgeFeedbackTimer => 0f;
+    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => false;
+    public void DrainHudNotifications(List<HudNotice> destination) => destination.Clear();
+
+    public float BuildReachTiles => 6f;
+    public void CopyConstructionMarkers(List<ConstructionMarker> destination) => destination.Clear();
+
+    public BuildOutcomeCode PreviewPlacement(
+        int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height)
+    {
+        width = 1;
+        height = 1;
+        return BuildOutcomeCode.Ok;
+    }
+
+    private static void Require(bool applied, string document)
+    {
+        if (!applied)
+        {
+            throw new InvalidOperationException($"The shipped {document} document was refused.");
+        }
+    }
+
+    // A walled room with a door, a floor and lights beside the hero.
+    private void BuildHouse()
+    {
+        for (int y = 0; y < 5; y++)
+        {
+            for (int x = 0; x < 6; x++)
+            {
+                bool wall = x is 0 or 5 || y is 0 or 4;
+                StructureKind kind = !wall ? StructureKind.WoodFloor : (x == 3 && y == 4 ? StructureKind.WoodDoor : StructureKind.WoodWall);
+                this.ChunkWorld.Buildings.ForcePlaceStructure(HeroTileX - 8 + x, HeroTileY - 3 + y, kind);
+            }
+        }
+
+        this.ChunkWorld.Buildings.ForcePlaceStructure(HeroTileX - 1, HeroTileY + 2, StructureKind.Campfire);
+        this.ChunkWorld.Buildings.ForcePlaceStructure(HeroTileX + 1, HeroTileY + 2, StructureKind.StandingTorch);
+    }
+
+    // A bag with a tool, a stack and a perishable, whose tooltip and spoil bar have their own drawing.
+    private void FillBag()
+    {
+        _slots[0] = new ItemSlot(1U, 1, InstanceId: 1UL, Durability: 50f, UpgradeLevel: 3);
+        _slots[1] = new ItemSlot(2U, 20);
+        int next = 2;
+        foreach (uint id in (ReadOnlySpan<uint>)[3U, 4U, 5U, 6U, 7U, 8U])
+        {
+            _slots[next++] = new ItemSlot(id, 2, InstanceId: (ulong)next, FreshnessSeconds: 90f);
+        }
+    }
+
+    private void Populate()
+    {
+        Vector2 hero = this.LocalPlayerInterpolatedPosition;
+        this.Add(1UL, EntityKind.Player, "Ally", hero + new Vector2(-2 * Tile, Tile), 0, weapon: 1);
+        this.Add(2UL, EntityKind.Npc, "Keeper", hero + new Vector2(0f, -3 * Tile), 1);
+        this.Add(3UL, EntityKind.Monster, "Slime", hero + new Vector2(3 * Tile, -Tile), 1);
+        this.Add(4UL, EntityKind.Monster, "Golem", hero + new Vector2(2 * Tile, 0f), 3, flash: 0.1f);
+        this.Add(5UL, EntityKind.Projectile, "", hero + new Vector2(Tile, -Tile), 0);
+        this.Add(6UL, EntityKind.LootDrop, "Loot", hero + new Vector2(Tile, 2 * Tile), 2, loot: 3);
+        this.Add(7UL, EntityKind.Pet, "Pet", hero + new Vector2(-Tile, -Tile), 1);
+    }
+
+    private void Add(
+        ulong id, EntityKind kind, string name, Vector2 position, ushort archetype, ushort weapon = 0, float flash = 0f, int loot = 0) =>
+        _entities.Add(new RemoteEntityView(
+            id, kind, name, position, Vector2.Zero, 12f, 40f, 80f, archetype, Vector2.UnitX,
+            HitFlashRemaining: flash, EquippedWeaponId: weapon, LootCount: loot));
+}

@@ -213,7 +213,12 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        ExploredMapData saved = loading.GetAwaiter().GetResult();
+        this.Adopt(loading.GetAwaiter().GetResult());
+    }
+
+    // Its own method for the same reason as BeginLoad: the closure is made only when a map has arrived.
+    private void Adopt(ExploredMapData saved)
+    {
         saved.Absorb(_map);
         _map = saved;
         _loading = null;
