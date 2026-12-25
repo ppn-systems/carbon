@@ -5,6 +5,7 @@
   "displayName": "Roc Galeforce Bow",
   "tier": 6,
   "categoryLabel": "Ranged Bow",
+  "heldRest": "bow",
   "accentColor": "#34D399",
   "gripX": -1.5,
   "gripY": 1.5,

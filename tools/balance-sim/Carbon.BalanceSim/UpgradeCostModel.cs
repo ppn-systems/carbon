@@ -18,7 +18,8 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// Monte Carlo cost of taking each tier's kit weapon from +0 to +10 and from no enchant to a full set of lines, with
 /// the real <see cref="ForgeEnhancer"/> and <see cref="Enchanter"/>. Materials, scrolls and a destroyed item are valued
-/// at base price (as the forge and enchant balance tests do); hours divide by the run's gold income in the tier's band.
+/// at base price and hours divide by <see cref="Economy.GameEconomy.EstimateBandKillGoldPerHour"/> over the tier's reference
+/// band (ADR-081 D2), both as the forge and enchant balance tests do.
 /// Scroll policy: a blessed scroll where the step can destroy, a ward where it can only drop a level.
 /// </summary>
 internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile profile)
@@ -26,13 +27,11 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
     private const int MaxAttempts = 20_000;
 
     /// <summary>Measures every tier.</summary>
-    /// <param name="ladder">Gear ladder (the kit weapon per tier).</param>
-    /// <param name="run">The run (gold income per band).</param>
+    /// <param name="ladder">Gear ladder (the kit weapon and the stage band per tier).</param>
     /// <returns>One row per tier.</returns>
-    public IReadOnlyList<UpgradeCostRow> Measure(GearLadder ladder, SimulationResult run)
+    public IReadOnlyList<UpgradeCostRow> Measure(GearLadder ladder)
     {
         ArgumentNullException.ThrowIfNull(ladder);
-        ArgumentNullException.ThrowIfNull(run);
         List<UpgradeCostRow> rows = [];
         for (int tier = 1; tier <= ladder.TierCount; tier++)
         {
@@ -41,7 +40,9 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
                 continue;
             }
 
-            double incomePerHour = IncomeAt(run, ladder.RequiredLevel[tier]);
+            // The last tier's reference band ends at the economy's top stage, not at the run's target.
+            int bandEnd = tier < ladder.TierCount ? ladder.BandEnd(tier) : content.Economy.Config.MaxLevel;
+            double incomePerHour = content.Economy.EstimateBandKillGoldPerHour(ladder.RequiredLevel[tier], bandEnd);
             (double forgeGold, double attempts, double catalysts, double destroys) = this.Forge(weapon, tier);
             (double enchantGold, int lines) = this.EnchantFull(weapon, tier);
             rows.Add(new UpgradeCostRow(
@@ -59,20 +60,6 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
         }
 
         return rows;
-    }
-
-    private static double IncomeAt(SimulationResult run, int level)
-    {
-        foreach (GoldBandRow band in run.GoldBands)
-        {
-            if (band.MinLevel <= level && level <= band.MaxLevel && band.Hours > 0d)
-            {
-                // The owner's forge and enchant targets (prompts #16 and #19) are priced against kill gold only.
-                return Math.Max(1d, band.MonsterGold / band.Hours);
-            }
-        }
-
-        return 1d;
     }
 
     private (double Gold, double Attempts, double Catalysts, double Destroys) Forge(ItemCatalogEntry weapon, int tier)
@@ -234,7 +221,7 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
 /// <summary>Cost of +10 and a full enchant on a tier's weapon.</summary>
 /// <param name="Tier">Tier.</param>
 /// <param name="Weapon">Kit weapon code.</param>
-/// <param name="IncomePerHour">Run kill gold per hour in the tier's band (the owner targets' income).</param>
+/// <param name="IncomePerHour">Expected kill gold per hour over the tier's reference band (the owner targets' income).</param>
 /// <param name="ForgeGold">Expected gold (fees, materials, scrolls, replacements) to +10.</param>
 /// <param name="ForgeAttempts">Expected attempts.</param>
 /// <param name="Catalysts">Expected catalysts (boss materials).</param>

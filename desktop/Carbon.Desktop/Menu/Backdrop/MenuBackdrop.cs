@@ -1,110 +1,68 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.Numerics;
-using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Graphics.Batching.Camera;
-using Carbon.Graphics.Batching.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
-using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Graphics.OpenGL.States;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.Menu.Backdrop;
 
 /// <summary>
-/// The living backdrop of the account menus (docs/art/menu-ui.md rule 15): the real generated world around the spawn,
-/// drawn with the game's own terrain renderer, slowly panning and dimmed under a dusk-to-night tint, with drifting
-/// fireflies. It belongs to <see cref="MenuFlow"/>, so it survives screen changes and the pan never restarts.
-/// <list type="bullet">
-/// <item>The world and its chunks are generated once on a worker thread, from a generator the session builds with
-/// the synced building catalog (<see cref="IGameConfigSource.TryCreateWorldGenerator"/>; the client has no catalog of
-/// its own). Before the first config sync, while generating, or if generation fails, the vector night sky
-/// (<see cref="MenuBackdropRenderer"/>) shows instead. Input never waits.</item>
-/// <item>Chunk meshes are baked one per frame on the render thread, then the terrain fades in.</item>
-/// <item>Time only moves while a menu scene drives <see cref="Advance"/>; <see cref="Pause"/> freezes it.</item>
-/// <item>Once warm, a frame allocates nothing: the chunk list, camera and batches are reused.</item>
-/// </list>
+/// The picture behind the account menus (docs/art/menu-ui.md rule 8): <see cref="TitleScene"/>, complete from the first
+/// frame without a server. It belongs to <see cref="MenuFlow"/>, so it survives screen changes and never restarts. The
+/// camp appears as soon as the art is compiled, which a worker does.
 /// </summary>
 internal sealed class MenuBackdrop : IDisposable
 {
-    /// <summary>World rows of the reference view; the zoom keeps this many on screen at any window height.</summary>
-    public const float ReferenceViewHeight = 720f;
-
-    private const float FadeSeconds = 0.8f;
-
-    /// <summary>A view wider than 16:9 at the reference height still lands inside the prepared chunks.</summary>
-    private const float MaxViewWidth = 1900f;
-
-    /// <summary>How long to wait before asking for a generator again when no catalog was synced yet.</summary>
-    private static readonly TimeSpan s_retryDelay = TimeSpan.FromSeconds(1);
-
-    private readonly ulong _seed;
-    private readonly Func<ulong, ProceduralWorldGenerator?> _createGenerator;
     private readonly SharedVectorArt _art;
-    private readonly Camera2D _camera = new(1280f, 720f);
-    private Task<Prepared?>? _preparing;
-    private long _retryAt;
-    private bool _noCatalogYet;
-    private Prepared? _prepared;
-    private ChunkTerrainRenderer? _terrain;
-    private int _terrainArtVersion;
-    private int _warming;
-    private int _baked;
-    private float _fade;
-    private bool _failureLogged;
+    private readonly bool _motion;
+    private readonly CampFigures _figures = new();
+    private SceneSurfaces? _surfaces;
+    private SceneLayout? _layout;
+    private GeometryCellCanvas? _canvas;
+    private GeometryBatch? _batch;
+    private int _warming = -1;
+    private bool _reduceFlashes;
+    private bool _low;
     private bool _disposed;
 
-    public MenuBackdrop(
-        ulong seed,
-        bool animate,
-        Func<ulong, ProceduralWorldGenerator?> createGenerator,
-        SharedVectorArt? art = null)
+    public MenuBackdrop(bool motion, SharedVectorArt art)
     {
-        ArgumentNullException.ThrowIfNull(createGenerator);
-        _seed = seed;
-        _createGenerator = createGenerator;
-        _art = art ?? new SharedVectorArt();
-        this.Clock = new MenuBackdropClock(Vector2.Zero, animate);
+        ArgumentNullException.ThrowIfNull(art);
+        _motion = motion;
+        _art = art;
+        this.Clock.Still = !motion;
     }
 
-    /// <summary>Gets the clock (time, pause state, camera path).</summary>
-    public MenuBackdropClock Clock { get; }
+    /// <summary>Gets the clock (time, pause state, pointer).</summary>
+    public TitleSceneClock Clock { get; } = new();
 
-    /// <summary>
-    /// Returns whether the backdrop shows its final look, for screenshots: the world faded fully in, generation failed,
-    /// or, when <paramref name="expectWorld"/> is false (no config synced and none coming), the sky.
-    /// </summary>
-    /// <param name="expectWorld">Whether a synced catalog is on its way (the player is signed in).</param>
-    public bool IsSettled(bool expectWorld) => _fade >= 1f || _preparing is { IsFaulted: true } || (_noCatalogYet && !expectWorld);
+    /// <summary>Gets a value indicating whether the last frame showed the whole picture, for screenshots.</summary>
+    public bool IsSettled => _surfaces is { ArtVersion: >= 0 } surfaces && surfaces.ArtVersion == _art.Version;
 
-    /// <summary>Starts generating the world on a worker thread (once). Cheap to call every frame.</summary>
-    public void EnsureStarted()
+    /// <summary>Gets a value indicating whether a frame drawn now would paint the whole picture for the first time.</summary>
+    public bool CanPrepare => _art.IsReady && !this.IsSettled;
+
+    /// <summary>Gets the races the hero is drawn with.</summary>
+    public RaceCatalog? Races => _figures.Races;
+
+    /// <summary>Takes what the player chose: the hero's look and the comfort and graphics settings.</summary>
+    public void Apply(CharacterLook look, RaceCatalog? races, bool reduceMotion, bool reduceFlashes, bool low)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_preparing is null && _prepared is null && Stopwatch.GetTimestamp() >= _retryAt)
-        {
-            Func<ulong, ProceduralWorldGenerator?> create = _createGenerator;
-            ulong seed = _seed;
-            SharedVectorArt art = _art;
-            _preparing = Task.Run(() => Prepare(create, seed, art));
-        }
+        _figures.Look = look;
+        _figures.Races = races;
+        _reduceFlashes = reduceFlashes;
+        _low = low;
+        this.Clock.Still = !_motion || reduceMotion;
     }
 
-    /// <summary>Advances time by <paramref name="dt"/> (the active menu scene calls this from its update).</summary>
-    public void Advance(float dt)
-    {
-        this.Clock.Advance(dt);
-        if (_prepared is not null && _baked >= _prepared.Chunks.Length && _fade < 1f)
-        {
-            _fade = MathF.Min(1f, _fade + (MathF.Max(0f, dt) / FadeSeconds));
-        }
-    }
+    /// <summary>Advances time; <paramref name="pointer"/> is where the pointer is across the window, -1 to 1.</summary>
+    public void Advance(float dt, float pointer = 0f) => this.Clock.Advance(dt, _low ? 0f : pointer);
 
     /// <summary>Freezes the backdrop (its scene left or lost focus).</summary>
     public void Pause() => this.Clock.Pause();
@@ -127,70 +85,16 @@ internal sealed class MenuBackdrop : IDisposable
             return;
         }
 
-        this.EnsureStarted();
-        this.TakePrepared();
-        this.FollowArtVersion();
-        Matrix4x4 screen = Matrix4x4.CreateOrthographicOffCenter(0f, width, height, 0f, -1f, 1f);
-        float time = this.Clock.Time;
-        if (_prepared is { } world && _fade > 0f)
+        this.DrawScene(device, geometry, width, height);
+        if (!endBatch)
         {
-            this.DrawWorld(device, world, width, height);
-        }
-        else if (_prepared is { } baking)
-        {
-            this.BakeNext(device, baking);
-        }
-
-        geometry.Begin(screen);
-        if (_fade < 1f)
-        {
-            MenuBackdropRenderer.DrawSky(geometry, width, height, time, 1f - _fade);
-        }
-
-        DrawGrade(geometry, width, height, this.Clock.NightAmount, _fade);
-        MenuBackdropRenderer.DrawAtmosphere(geometry, width, height, time);
-        MenuBackdropRenderer.DrawFireflies(geometry, width, height, time);
-        if (endBatch)
-        {
-            geometry.End();
+            geometry.Begin(Matrix4x4.CreateOrthographicOffCenter(0f, width, height, 0f, -1f, 1f));
         }
     }
 
-    // After a mod changed the assets the meshes are stale: compile the new art off this thread, then bake again.
-    private void FollowArtVersion()
-    {
-        if (_terrain is null || _terrainArtVersion == _art.Version)
-        {
-            return;
-        }
+    /// <summary>Releases the GPU pictures (entering the world); a return to the menus paints them again.</summary>
+    public void ReleaseGpu() => _surfaces?.ReleaseTargets();
 
-        if (_art.IsReady)
-        {
-            this.ReleaseGpu();
-        }
-        else if (_warming != _art.Version)
-        {
-            _warming = _art.Version;
-            _ = _art.WarmAsync();
-        }
-    }
-
-    private ChunkTerrainRenderer CreateTerrain(IGraphicsDevice device)
-    {
-        _terrainArtVersion = _art.Version;
-        return new ChunkTerrainRenderer(device, _art.Value);
-    }
-
-    /// <summary>Releases the GPU meshes (entering the world); the generated chunks stay for a return to the menus.</summary>
-    public void ReleaseGpu()
-    {
-        _terrain?.Dispose();
-        _terrain = null;
-        _baked = 0;
-        _fade = 0f;
-    }
-
-    /// <inheritdoc/>
     public void Dispose()
     {
         if (_disposed)
@@ -199,136 +103,109 @@ internal sealed class MenuBackdrop : IDisposable
         }
 
         _disposed = true;
-        this.ReleaseGpu();
+        _surfaces?.Dispose();
+        _surfaces = null;
     }
 
-    /// <summary>Generates the world and every chunk the camera loop can see (worker thread, cold path).</summary>
-    private static Prepared? Prepare(
-        Func<ulong, ProceduralWorldGenerator?> create,
-        ulong seed,
-        SharedVectorArt art)
+    // The art, or null while a worker still compiles it: the first frame never waits for it.
+    private IVectorArtLibrary? ReadyArt()
     {
-        if (create(seed) is not { } generator)
+        if (_art.IsReady)
         {
-            return null;
+            return _art.Value;
         }
 
-        ChunkWorld2D world = new(generator);
-        (int tileX, int tileY) = MenuBackdropSite.Choose((x, y) => generator.SampleTile(x, y).Biome, world.SpawnTile);
-        Vector2 centre = new((tileX + 0.5f) * world.TileSize, (tileY + 0.5f) * world.TileSize);
-        MenuBackdropClock path = new(centre, animate: true);
-        float chunkWorld = Chunk2D.Size * world.TileSize;
-        (int minX, int minY, int maxX, int maxY) = path.ChunkRange(MaxViewWidth, ReferenceViewHeight + 80f, chunkWorld);
-        Chunk2D[] chunks = new Chunk2D[(maxX - minX + 1) * (maxY - minY + 1)];
-        int n = 0;
-        for (int cy = minY; cy <= maxY; cy++)
+        if (_warming != _art.Version)
         {
-            for (int cx = minX; cx <= maxX; cx++)
+            _warming = _art.Version;
+            _ = _art.WarmAsync();
+        }
+
+        return null;
+    }
+
+    private void DrawScene(IGraphicsDevice device, GeometryBatch geometry, int width, int height)
+    {
+        CellGrid grid = CellGrid.For(width, height);
+        SceneSurfaces surfaces = _surfaces ??= new SceneSurfaces(device);
+        if (!ReferenceEquals(_batch, geometry))
+        {
+            _batch = geometry;
+            _canvas = new GeometryCellCanvas(geometry);
+        }
+
+        if (_layout?.Grid != grid)
+        {
+            _layout = new SceneLayout(grid);
+        }
+
+        IVectorArtLibrary? art = this.ReadyArt();
+        int artVersion = art is null ? -1 : _art.Version;
+        if (surfaces.Grid != grid || surfaces.ArtVersion != artVersion)
+        {
+            surfaces.PaintStills(_layout, art, artVersion);
+        }
+
+        SceneMoment moment = new(this.Clock.Time, this.Clock.Dusk, _reduceFlashes || this.Clock.Still);
+        SceneMoment still = new(7.3f, moment.Dusk, SteadyLight: true);
+        if (art is not null)
+        {
+            // On the low preset the hero holds still; the flame moves.
+            float heroTime = _low ? still.Time : moment.Time;
+            surfaces.PaintFigures(_layout, art, _figures, heroTime);
+        }
+
+        surfaces.BeginFrame(grid);
+        this.ComposeLayers(geometry, surfaces, moment, still);
+        surfaces.Present(width, height);
+    }
+
+    // Moving parts that follow each other with the same blend share one batch.
+    private void ComposeLayers(GeometryBatch geometry, SceneSurfaces surfaces, SceneMoment moment, SceneMoment still)
+    {
+        CellGrid grid = surfaces.Grid;
+        Matrix4x4 cells = SceneSurfaces.Projection(grid.Columns, grid.Rows, Matrix4x4.Identity);
+        BlendState? open = null;
+
+        // Indexed: walking the list through its interface would allocate an enumerator every frame.
+        IReadOnlyList<SceneLayer> layers = TitleScene.Layers;
+        for (int i = 0; i < layers.Count; i++)
+        {
+            SceneLayer layer = layers[i];
+            int offset = this.Clock.Offset(layer.Depth);
+            BlendState? wanted = layer.Part is null ? null
+                : layer.Kind == SceneLayerKind.Light ? BlendState.Additive : SceneSurfaces.PaintBlend;
+            if (open is not null && !Nullable.Equals(open, wanted))
             {
-                chunks[n++] = world.GetOrCreateChunk(cx, cy);
+                geometry.End();
+                open = null;
             }
-        }
 
-        _ = art.Value; // Compiled here, so the first bake on the render thread does not.
-        return new Prepared(world, chunks, centre);
-    }
-
-    private static void DrawGrade(GeometryBatch geometry, int width, int height, float night, float worldAlpha)
-    {
-        // Dim the world so the panel and text stay the focus (XAG 117), deepening toward night; darker at the top for
-        // the title and at the bottom edge, like a vignette.
-        if (worldAlpha <= 0f)
-        {
-            return;
-        }
-
-        ColorRgba tint = MenuPalette.Lerp(new ColorRgba(20, 16, 40, 165), new ColorRgba(6, 10, 28, 200), night);
-        geometry.FillRectangle(new RectangleF(0f, 0f, width, height), tint.WithAlphaFactor(worldAlpha));
-        const int bands = 24;
-        float bandH = MathF.Ceiling(height * 0.3f / bands);
-        for (int i = 0; i < bands; i++)
-        {
-            float a = (1f - (i / (float)bands)) * 0.5f * worldAlpha;
-            geometry.FillRectangle(new RectangleF(0f, i * bandH, width, bandH), new ColorRgba(4, 6, 14, (byte)(a * 255f)));
-            geometry.FillRectangle(new RectangleF(0f, height - ((i + 1) * bandH * 0.6f), width, bandH * 0.6f), new ColorRgba(4, 6, 14, (byte)(a * 0.8f * 255f)));
-        }
-    }
-
-    private void TakePrepared()
-    {
-        if (_prepared is not null || _preparing is null || !_preparing.IsCompleted)
-        {
-            return;
-        }
-
-        if (_preparing.IsCompletedSuccessfully && _preparing.Result is { } prepared)
-        {
-            _prepared = prepared;
-            _noCatalogYet = false;
-            this.Clock.Centre = prepared.Centre;
-            Console.WriteLine($"[Menu] Backdrop world ready: {prepared.Chunks.Length} chunks around ({prepared.Centre.X:F0}, {prepared.Centre.Y:F0}).");
-        }
-        else if (_preparing.IsCompletedSuccessfully)
-        {
-            // No catalog synced yet: keep the sky and ask again shortly (after a sign-in it will be there).
-            _noCatalogYet = true;
-            _preparing = null;
-            _retryAt = Stopwatch.GetTimestamp() + (long)(s_retryDelay.TotalSeconds * Stopwatch.Frequency);
-        }
-        else if (!_failureLogged)
-        {
-            _failureLogged = true;
-            Console.Error.WriteLine($"[Menu] Backdrop world could not be generated; showing the night sky. {_preparing.Exception?.GetBaseException().Message}");
-        }
-    }
-
-    private void BakeNext(IGraphicsDevice device, Prepared world)
-    {
-        if (_baked >= world.Chunks.Length)
-        {
-            return;
-        }
-
-        // Rendering a chunk bakes and caches its mesh; one per frame keeps any hitch short. The sky is drawn over it.
-        ChunkTerrainRenderer terrain = _terrain ??= this.CreateTerrain(device);
-        Matrix4x4 viewProj = this.ViewProjection(1, 1);
-        terrain.Begin(in viewProj);
-        terrain.RenderChunk(world.Chunks[_baked], world.World);
-        terrain.End();
-        _baked++;
-    }
-
-    private void DrawWorld(IGraphicsDevice device, Prepared world, int width, int height)
-    {
-        ChunkTerrainRenderer terrain = _terrain ??= this.CreateTerrain(device);
-        Matrix4x4 viewProj = this.ViewProjection(width, height);
-        RectangleF visible = _camera.GetVisibleBounds();
-        float tileSize = world.World.TileSize;
-        terrain.Begin(in viewProj);
-        foreach (Chunk2D chunk in world.Chunks)
-        {
-            if (Overlaps(chunk, tileSize, visible))
+            if (layer.Part is not { } part)
             {
-                terrain.RenderChunk(chunk, world.World);
+                surfaces.Compose(layer, offset, layer.Kind == SceneLayerKind.DuskStill ? moment.Dusk : 1f);
+                if (layer.Kind == SceneLayerKind.Figures && surfaces.ArtVersion >= 0)
+                {
+                    surfaces.DrawFlame(_layout!, _figures, offset, moment.Time);
+                }
+
+                continue;
             }
+
+            if (open is null)
+            {
+                geometry.Begin(cells, wanted);
+                open = wanted;
+            }
+
+            _canvas!.Offset = offset;
+            bool moves = !_low || layer.Kind == SceneLayerKind.Alive;
+            part.Draw(_canvas, _layout!, moves ? moment : still);
         }
 
-        terrain.End();
+        if (open is not null)
+        {
+            geometry.End();
+        }
     }
-
-    private Matrix4x4 ViewProjection(int width, int height)
-    {
-        _camera.ViewportSize = new Vector2(width, height);
-        _camera.Zoom = height / ReferenceViewHeight;
-        _camera.Position = this.Clock.Camera;
-        return _camera.ViewProjectionMatrix;
-    }
-
-    private static bool Overlaps(Chunk2D chunk, float tileSize, in RectangleF view)
-    {
-        chunk.GetBounds(tileSize, out float minX, out float minY, out float maxX, out float maxY);
-        return maxX >= view.X && minX <= view.Right && maxY >= view.Y && minY <= view.Bottom;
-    }
-
-    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre);
 }

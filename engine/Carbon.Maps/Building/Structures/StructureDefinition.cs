@@ -158,4 +158,28 @@ public sealed class StructureDefinition
         StructureCategory.None => StructureTile.Empty,
         _ => throw new InvalidOperationException($"Unsupported structure category {this.Category}.")
     };
+
+    /// <summary>
+    /// Rebuilds the tile of a stored or replicated structure: what can change comes from the caller, what the structure
+    /// is comes from this definition. Durability above the maximum of this definition is lowered to it.
+    /// </summary>
+    /// <param name="currentDurability">The hit points left.</param>
+    /// <param name="destroyed">Whether it lies in rubble.</param>
+    /// <param name="doorState">Its door (or furnace) state.</param>
+    /// <param name="connectivity">The walls it joins.</param>
+    /// <returns>The structure tile.</returns>
+    public StructureTile RestoreTile(float currentDurability, bool destroyed, DoorState doorState, WallConnectivityMask connectivity)
+    {
+        StructureTile tile = this.CreateTile();
+        return tile with
+        {
+            Destructibility = tile.Destructibility with
+            {
+                CurrentDurability = destroyed ? 0f : MathF.Min(currentDurability, tile.MaxDurability),
+                IsDestroyed = destroyed
+            },
+            DoorState = doorState,
+            Connectivity = connectivity
+        };
+    }
 }

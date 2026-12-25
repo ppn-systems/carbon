@@ -293,6 +293,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                    HitRemaining = downed ? 0f : world.LocalHitFlashTimer,
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
                 },
@@ -366,10 +367,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         float jumpHeight = MathF.Max(0f, remote.JumpHeight);
         Vector2 footPos = new(remote.Position.X, remote.Position.Y + r);
         Vector2 jumpOffset = new(0f, -jumpHeight);
-        Vector2 facing = remote.FacingDirection.LengthSquared() > 1e-4f
-            ? remote.FacingDirection
-            : (remote.Velocity.LengthSquared() > 4f ? Vector2.Normalize(remote.Velocity) : new Vector2(0f, 1f));
-        facing = MonsterAttackAnimator.ResolveFacing(remote.Attack, facing);
+        Vector2 facing = ActorClipResolver.Facing(in remote);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool moving = remote.Velocity.LengthSquared() > 9f;
         bool attacking = remote.AttackAnimRemaining > 0f;
@@ -386,9 +384,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             EntityKind.Projectile or EntityKind.LootDrop or _ => false,
         };
         uint wadeSeed = (uint)remote.NetworkId;
-        BoatRenderer.Hull hull = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
-            ? BoatRenderer.Resolve(world.ChunkWorld, HeldDefinition(world, remote.EquippedWeaponId), remote.Position)
-            : default;
+        BoatRenderer.Hull hull = BoatRenderer.Resolve(world, in remote);
         WadingRenderer.Wade wade = hull.IsAboard
             ? default
             : WadingRenderer.Resolve(world.ChunkWorld, remote.Position, hasRig ? rig!.WorldHeight : 35f, r);
@@ -652,6 +648,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     {
                         RunLean = remoteRunLean,
                         HurtWeight = hurtWeight,
+                        HitRemaining = remoteDead ? 0f : remote.HitFlashRemaining,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
                     },

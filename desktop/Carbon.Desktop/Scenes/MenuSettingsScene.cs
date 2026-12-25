@@ -483,6 +483,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
 
     private void ApplyChangedSettings()
     {
+        this.Flow.RefreshBackdrop(_settings);
         this.Flow.Ui.Choice = _settings.UiScaleChoice;
         this.Flow.Audio?.Apply(_settings);
         if (!string.Equals(_activeLanguage, GameText.Current.Language, StringComparison.Ordinal))

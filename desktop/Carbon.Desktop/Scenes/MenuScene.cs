@@ -152,6 +152,7 @@ internal abstract class MenuScene : GameScene
             this.SetStatus(notice, isError: true);
         }
 
+        this.Flow.RefreshBackdrop();
         this.Flow.Backdrop.Resume();
         this.Flow.PlayMenuMusic();
     }
@@ -180,6 +181,10 @@ internal abstract class MenuScene : GameScene
         base.Leave(context);
     }
 
+    // Where the pointer is across the window, -1 at the left edge and 1 at the right.
+    private static float PointerAcross(SceneContext context) =>
+        context.WindowWidth > 0 ? (context.Input.Mouse.Position.X / context.WindowWidth * 2f) - 1f : 0f;
+
     /// <inheritdoc/>
     public override void Update(SceneContext context, double dt)
     {
@@ -188,7 +193,7 @@ internal abstract class MenuScene : GameScene
         _ = this.Flow.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
-        this.Flow.Backdrop.Advance((float)dt);
+        this.Flow.Backdrop.Advance((float)dt, PointerAcross(context));
         if (this.Flow.Ui.NeedsFontReload)
         {
             IGraphicsDevice device = context.Device;
@@ -297,7 +302,7 @@ internal abstract class MenuScene : GameScene
         ColorRgba black = UiPalette.TextOutline;
         if (this.ShowGlobalTitle)
         {
-            BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
+            BitmapFont displayFont = this.Flow.Ui.FontSet?.Wordmark ?? font;
             this.DrawTitle(spriteBatch, skin, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
         }
 
@@ -347,7 +352,7 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
-        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
+        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled);
     }
 
     /// <summary>Gets the canvas width in layout units (the window width divided by <see cref="UiScale"/>).</summary>

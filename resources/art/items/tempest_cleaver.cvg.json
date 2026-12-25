@@ -5,6 +5,7 @@
   "displayName": "Tempest Cleaver",
   "tier": 6,
   "categoryLabel": "Heavy Weapon",
+  "heldRest": "shoulder",
   "accentColor": "#38BDF8",
   "gripX": -4.8,
   "gripY": 4.8,

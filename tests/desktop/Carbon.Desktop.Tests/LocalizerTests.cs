@@ -274,6 +274,7 @@ public sealed class LocalizerTests
         public event Action? LanguageChanged { add { } remove { } }
         public string Language => "en";
         public LocaleInfo Locale => new() { Code = "en", NativeName = "English" };
+        public LocaleFontFace? Wordmark => null;
         public IReadOnlyList<LocaleInfo> Locales => [this.Locale];
         public int Version => 0;
         public bool SetLanguage(string code) => false;

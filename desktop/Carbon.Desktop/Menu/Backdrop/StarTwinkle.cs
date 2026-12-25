@@ -1,0 +1,23 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+
+namespace Carbon.Desktop.Menu.Backdrop;
+
+/// <summary>The one star in six that brightens and dims.</summary>
+internal sealed class StarTwinkle : IScenePart
+{
+    public void Draw(ICellCanvas canvas, SceneLayout layout, in SceneMoment moment)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(layout);
+        for (int i = 0; i < StarSky.Count; i += 6)
+        {
+            if (StarSky.TryPlace(layout, i, out int x, out int y))
+            {
+                float phase = (moment.Time * (0.9f + SceneHash.Value(i, 7))) + (SceneHash.Value(i, 8) * MathF.Tau);
+                StarSky.Draw(canvas, x, y, i, 0.65f + (0.35f * MathF.Sin(phase)));
+            }
+        }
+    }
+}

@@ -5,6 +5,7 @@
   "displayName": "Hunting Bow",
   "tier": 1,
   "categoryLabel": "Ranged Bow",
+  "heldRest": "bow",
   "accentColor": "#22C55E",
   "gripX": -1.5,
   "gripY": 1.5,

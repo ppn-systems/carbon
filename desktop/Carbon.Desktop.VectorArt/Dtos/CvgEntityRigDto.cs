@@ -37,6 +37,9 @@ internal sealed class CvgEntityRigDto
 
     public CvgRigMarkersDto? Markers { get; set; }
 
+    /// <summary>Optional lights a monster carries on its body, in the form props use; offsets are in design units.</summary>
+    public List<CvgPointLightDto>? Lights { get; set; }
+
     /// <summary>Optional springs on the Cape and Tail bones (ADR-063).</summary>
     public CvgSecondaryDto? Secondary { get; set; }
 
