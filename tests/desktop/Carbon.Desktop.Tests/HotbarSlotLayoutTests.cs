@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -28,7 +29,7 @@ public sealed class HotbarSlotLayoutTests
     [Fact]
     public void Hotbar_DurabilityBar_DoesNotOverlapIcon()
     {
-        RectangleF bar = HotbarWidget.DurabilityBarRect(0f, 0f);
+        RectangleF bar = ItemCell.WearRect(new RectangleF(0f, 0f, HotbarWidget.SlotSize, HotbarWidget.SlotSize));
         float iconCenterY = HotbarWidget.SlotSize * HotbarWidget.IconCenterShare;
         float pxPerUnit = HotbarWidget.IconSize / DesignBoxSize;
         HashSet<string> durable = new(
@@ -59,6 +60,6 @@ public sealed class HotbarSlotLayoutTests
         checkedIcons.Should().BeGreaterThan(0);
         overlapping.Should().BeEmpty("the durability bar sits below every durable item's icon");
         (bar.Y + bar.Height).Should().BeLessThanOrEqualTo(HotbarWidget.SlotSize - 1f, "the bar stays inside the slot");
-        bar.Height.Should().Be(HotbarWidget.WearBarHeight);
+        bar.Height.Should().Be(ItemCell.WearHeight);
     }
 }

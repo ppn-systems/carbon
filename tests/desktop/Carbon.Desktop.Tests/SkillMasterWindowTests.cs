@@ -88,7 +88,7 @@ public sealed class SkillMasterWindowTests
         RectangleF confirm = TrainingConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale);
 
         void Press(RectangleF button) => hud.Input.RouteWindowClick(
-            _world, controller, Substitute.For<ITraderSession>(), new Vector2(button.X + 1f, button.Y + 1f), leftClickPressed: true, Width, Height);
+            _world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(button.X + 1f, button.Y + 1f), leftClickPressed: true, Width, Height);
 
         Press(cancel);
         controller.ReceivedCalls().Should().BeEmpty("the window asks first");
@@ -105,7 +105,7 @@ public sealed class SkillMasterWindowTests
         IGameplayController controller = Substitute.For<IGameplayController>();
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
-        _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
+        _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
         IWorldSession session = Substitute.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
             session, hud, state, new InventoryInputController(session), new RepairInteraction(session, state, new DesktopOptions(), hud.UiScale), static () => { });

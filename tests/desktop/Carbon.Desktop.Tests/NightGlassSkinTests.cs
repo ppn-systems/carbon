@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -77,12 +78,13 @@ public sealed class NightGlassSkinTests : IDisposable
     public void Slot_Hovered_GetsFourBracketsOutsideIt()
     {
         RectangleF cell = new(50f, 50f, 40f, 40f);
-        int rest = this.Drawn(() => UiSurface.DrawSlot(_sprites, _skin, in cell, empty: false, hover: false)).Count;
-        List<RectangleF> hovered = this.Drawn(() => UiSurface.DrawSlot(_sprites, _skin, in cell, empty: false, hover: true));
+        ItemCellState empty = new() { Empty = true };
+        int rest = this.Drawn(() => ItemCell.Draw(_sprites, _skin, in cell, in empty)).Count;
+        List<RectangleF> hovered = this.Drawn(() => ItemCell.Draw(_sprites, _skin, in cell, empty with { Hover = true }));
 
         hovered.Should().HaveCount(rest + 8);
-        hovered.Should().Contain(new RectangleF(49f, 49f, 8f, 2f));
-        hovered.Should().Contain(new RectangleF(83f, 89f, 8f, 2f));
+        hovered.Should().Contain(new RectangleF(48f, 48f, 8f, 2f));
+        hovered.Should().Contain(new RectangleF(84f, 90f, 8f, 2f));
     }
 
     [Theory]

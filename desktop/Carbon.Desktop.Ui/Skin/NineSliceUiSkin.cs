@@ -451,14 +451,51 @@ public sealed class NineSliceUiSkin : IDisposable
             destination.Bottom);
     }
 
-    /// <summary>Draws a one-unit outline just inside <paramref name="bounds"/>.</summary>
-    public void DrawOutline(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color)
+    /// <summary>
+    /// Draws a line, bar or ring piece of <paramref name="units"/> along one <paramref name="side"/> just inside
+    /// <paramref name="bounds"/>: the outer edge falls on a screen pixel and the thickness is a whole number of pixels, so
+    /// the same line is as thick in every cell.
+    /// </summary>
+    public void DrawEdge(SpriteBatch spriteBatch, in RectangleF bounds, UiSide side, float units, ColorRgba color) =>
+        this.DrawFill(spriteBatch, EdgeRect(in bounds, side, units, this.PixelScale), color);
+
+    /// <summary>Draws a ring of <paramref name="units"/> just inside <paramref name="bounds"/>.</summary>
+    public void DrawRing(SpriteBatch spriteBatch, in RectangleF bounds, float units, ColorRgba color)
     {
-        this.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, bounds.Width, 1f), color);
-        this.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom - 1f, bounds.Width, 1f), color);
-        this.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y + 1f, 1f, bounds.Height - 2f), color);
-        this.DrawFill(spriteBatch, new RectangleF(bounds.Right - 1f, bounds.Y + 1f, 1f, bounds.Height - 2f), color);
+        RectangleF top = EdgeRect(in bounds, UiSide.Top, units, this.PixelScale);
+        RectangleF bottom = EdgeRect(in bounds, UiSide.Bottom, units, this.PixelScale);
+        RectangleF left = EdgeRect(in bounds, UiSide.Left, units, this.PixelScale);
+        RectangleF right = EdgeRect(in bounds, UiSide.Right, units, this.PixelScale);
+        float height = MathF.Max(0f, bottom.Y - top.Bottom);
+        this.DrawFill(spriteBatch, in top, color);
+        this.DrawFill(spriteBatch, in bottom, color);
+        this.DrawFill(spriteBatch, new RectangleF(left.X, top.Bottom, left.Width, height), color);
+        this.DrawFill(spriteBatch, new RectangleF(right.X, top.Bottom, right.Width, height), color);
     }
+
+    /// <summary>Gets the whole screen pixels a line of <paramref name="units"/> is thick.</summary>
+    internal static float EdgePixels(float units, float pixelScale) => MathF.Max(1f, MathF.Floor((units * pixelScale) + 0.001f));
+
+    /// <summary>Gets the rectangle <see cref="DrawEdge"/> fills, in canvas units.</summary>
+    internal static RectangleF EdgeRect(in RectangleF bounds, UiSide side, float units, float pixelScale)
+    {
+        float left = MathF.Round(bounds.X * pixelScale) / pixelScale;
+        float top = MathF.Round(bounds.Y * pixelScale) / pixelScale;
+        float right = MathF.Round(bounds.Right * pixelScale) / pixelScale;
+        float bottom = MathF.Round(bounds.Bottom * pixelScale) / pixelScale;
+        float thickness = EdgePixels(units, pixelScale) / pixelScale;
+        return side switch
+        {
+            UiSide.Top => new RectangleF(left, top, right - left, thickness),
+            UiSide.Bottom => new RectangleF(left, bottom - thickness, right - left, thickness),
+            UiSide.Left => new RectangleF(left, top, thickness, bottom - top),
+            UiSide.Right or _ => new RectangleF(right - thickness, top, thickness, bottom - top),
+        };
+    }
+
+    /// <summary>Draws a one-unit outline just inside <paramref name="bounds"/>.</summary>
+    public void DrawOutline(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color) =>
+        this.DrawRing(spriteBatch, in bounds, 1f, color);
 
     /// <summary>Draws an ornate dialog window backdrop and frame.</summary>
     /// <summary>

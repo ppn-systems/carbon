@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
-using Nalix.Abstractions.Primitives;
+using Carbon.Abstractions.Security;
 using Carbon.Contracts.Identity;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
@@ -71,7 +71,7 @@ public sealed class SocialStoreTests
         // Verify LEFT JOIN characters loads level, class_id, and last_online_utc when character rows exist.
         Guid dave = Guid.NewGuid();
         Guid account = Guid.NewGuid();
-        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "daveacc", "DAVEACC", Bytes32.Zero, [2], DateTimeOffset.UnixEpoch, false))
+        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "daveacc", "DAVEACC", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
             .ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord record = new(
             dave, account, "Dave", 3_700UL, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch,

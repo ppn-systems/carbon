@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Fonts;
@@ -39,8 +40,7 @@ internal abstract class MenuScene : GameScene
     private readonly MenuTransition _transition;
     private readonly CachedText _modSyncText = new();
     private IInputState? _boundInput;
-    private float _backspaceHoldTime;
-    private float _backspaceRepeatTime;
+    private readonly KeyRepeat _backspace = new();
     private bool _shiftDown;
 
     protected MenuScene(string name, MenuFlow flow, string captureName)
@@ -466,29 +466,9 @@ internal abstract class MenuScene : GameScene
     private void HandleBackspaceRepeat(in KeyboardSnapshot kb, float dt)
     {
         // The press itself arrived with the typed letters (BackspaceTyped); only the repeat of a held key is timed here.
-        if (kb.IsKeyPressed(Key.Backspace))
+        if (_backspace.Step(kb.IsKeyPressed(Key.Backspace), kb.IsKeyDown(Key.Backspace), dt))
         {
-            _backspaceHoldTime = 0f;
-            _backspaceRepeatTime = 0f;
-            return;
-        }
-
-        if (!kb.IsKeyDown(Key.Backspace))
-        {
-            _backspaceHoldTime = 0f;
-            _backspaceRepeatTime = 0f;
-            return;
-        }
-
-        _backspaceHoldTime += dt;
-        if (_backspaceHoldTime >= 0.38f)
-        {
-            _backspaceRepeatTime += dt;
-            if (_backspaceRepeatTime >= 0.055f)
-            {
-                _backspaceRepeatTime = 0f;
-                this.OnBackspace();
-            }
+            this.OnBackspace();
         }
     }
 

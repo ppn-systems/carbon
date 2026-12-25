@@ -74,7 +74,7 @@ internal sealed class RememberTokenIssuer
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        AccountRecord? account = await _accounts.FindByIdAsync(stored.AccountId, ct).ConfigureAwait(false);
+        AccountRecord? account = await _accounts.FindStoredByIdAsync(stored.AccountId, ct).ConfigureAwait(false);
         if (account is null)
         {
             _ = await _tokens.DeleteAsync(hash, ct).ConfigureAwait(false);
@@ -87,9 +87,7 @@ internal sealed class RememberTokenIssuer
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        return account.IsBanned
-            ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
-            : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);
+        return SignInOutcome.For(account);
     }
 
     public async Task RevokeAsync(Bytes32 token, CancellationToken ct)

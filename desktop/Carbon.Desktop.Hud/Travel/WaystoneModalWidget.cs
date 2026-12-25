@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -88,7 +89,7 @@ internal sealed class WaystoneModalWidget
 
         if (here >= 0)
         {
-            state.WaystoneName.DrawSkin(spriteBatch, skin, in field, mouse is { } m && field.Contains(m));
+            UiTextField.Draw(spriteBatch, skin, in field, state.WaystoneName, mouse is { } m && field.Contains(m));
             RectangleF rename = WaystoneWindowLayout.Rename(in panel);
             UiButton.Draw(spriteBatch, skin, in rename, UiButtonKind.Primary, UiButton.Resolve(in rename, mouse, pointerDown));
         }
@@ -99,7 +100,6 @@ internal sealed class WaystoneModalWidget
         UiWindowFrame.DrawCloseGlyph(geometryBatch, in panel);
         if (here >= 0)
         {
-            state.WaystoneName.DrawCaret(geometryBatch, font, in field);
         }
 
         geometryBatch.End();
@@ -140,7 +140,7 @@ internal sealed class WaystoneModalWidget
 
         if (here >= 0)
         {
-            state.WaystoneName.DrawText(spriteBatch, font, in field, GameText.Get("waystone.name_hint"));
+            UiTextField.DrawText(spriteBatch, skin, font, in field, state.WaystoneName, GameText.Get("waystone.name_hint"));
             RectangleF rename = WaystoneWindowLayout.Rename(in panel);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("waystone.rename"), in rename, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         }

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
@@ -22,9 +22,9 @@ public sealed class FoodBuffTooltipTests
     public void Tooltip_CookedDish_ShowsItsBuffAndMinutes(string code, string line)
     {
         ItemSlot slot = new(s_items.Rules.ItemCatalog.ResolveId(code), 1);
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
 
-        ItemTooltipBuilder.Build(s_items, in slot, 0, 1, lines);
+        CardText.Build(s_items, in slot, 0, lines);
 
         lines.Select(l => l.Text).Should().Contain(line);
     }
@@ -33,9 +33,9 @@ public sealed class FoodBuffTooltipTests
     public void Tooltip_RawFood_NamesNoBuff()
     {
         ItemSlot slot = new(s_items.Rules.ItemCatalog.ResolveId("berries"), 1);
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
 
-        ItemTooltipBuilder.Build(s_items, in slot, 0, 1, lines);
+        CardText.Build(s_items, in slot, 0, lines);
 
         lines.Select(l => l.Text).Should().NotContain(t => t.StartsWith("Buff:", System.StringComparison.Ordinal));
     }
