@@ -39,7 +39,7 @@ public static class Enchanter
     public static long GetEnchantGold(ItemRules rules, in ItemSlot slot)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        return rules.Enchantments.GetEnchantGold(rules.GetItemTier(slot.ItemId), slot.Enchantments.AppliedCount);
+        return rules.Enchantments.Cost.GetEnchantGold(rules.GetItemTier(slot.ItemId), slot.Enchantments.AppliedCount);
     }
 
     /// <summary>
@@ -138,7 +138,7 @@ public static class Enchanter
             return EnchantAttempt.Refused(EnchantError.LineCapReached, action);
         }
 
-        if (catalog.PoolWeight(item, tier, in lines) <= 0)
+        if (EnchantPool.PoolWeight(catalog, item, tier, in lines) <= 0)
         {
             return EnchantAttempt.Refused(EnchantError.PoolExhausted, action);
         }
@@ -158,7 +158,7 @@ public static class Enchanter
         // Every check passed: the scroll is taken and the line rolled. The pool is known non-empty, so the roll succeeds.
         _ = inventory.TryRemove(scrollItemId, 1);
         ItemSlot current = inventory.GetSlot(slotIndex);
-        _ = catalog.TryRollLine(item, tier, in lines, catalog.GetRankWeights(scrollItemId), ref random, out EnchantLine line);
+        _ = EnchantPool.TryRollLine(catalog, item, tier, in lines, catalog.GetRankWeights(scrollItemId), ref random, out EnchantLine line);
         _ = lines.TryAppend(line, out ItemEnchantments next);
         inventory.SetSlot(slotIndex, current with { Enchantments = next });
         return new EnchantAttempt(EnchantError.None, action, target.ItemId, (byte)count, line.EnchantId, line.Rank, gold);
@@ -194,7 +194,7 @@ public static class Enchanter
             return EnchantAttempt.Refused(EnchantError.MissingScroll, action);
         }
 
-        long gold = catalog.GetServiceGold(tier, lines.AppliedCount);
+        long gold = catalog.Cost.GetServiceGold(tier, lines.AppliedCount);
         EnchantError payment = Pay(wallet, gold, tick);
         if (payment != EnchantError.None)
         {
@@ -211,7 +211,7 @@ public static class Enchanter
         }
 
         float room = catalog.GetBudget(def.Category) - catalog.GetUsedBudget(in lines, def.Category, lineIndex);
-        byte rank = EnchantmentCatalog.RollRank(def, catalog.RerollWeights, room, ref random);
+        byte rank = EnchantPool.RollRank(def, catalog.RerollWeights, room, ref random);
         inventory.SetSlot(slotIndex, current with { Enchantments = lines.WithRank(lineIndex, rank) });
         return new EnchantAttempt(EnchantError.None, action, target.ItemId, (byte)lineIndex, line.EnchantId, rank, gold);
     }

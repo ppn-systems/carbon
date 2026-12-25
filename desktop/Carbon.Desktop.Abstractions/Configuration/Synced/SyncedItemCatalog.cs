@@ -92,7 +92,7 @@ public sealed class SyncedItemCatalog
             string enchantmentsJson = config.TryGet(EnchantmentsDocumentName, out ConfigCatalogEntry? enchantmentsEntry)
                 ? Encoding.UTF8.GetString(enchantmentsEntry.Utf8.Span)
                 : ItemRules.ReadShippedDocument("enchantments.json");
-            EnchantmentCatalog enchantments = EnchantmentCatalog.LoadFromJson(enchantmentsJson, items);
+            EnchantmentCatalog enchantments = EnchantmentCompiler.LoadFromJson(enchantmentsJson, items);
             string luckyWheelJson = config.TryGet(LuckyWheelDocumentName, out ConfigCatalogEntry? luckyWheelEntry)
                 ? Encoding.UTF8.GetString(luckyWheelEntry.Utf8.Span)
                 : ItemRules.ReadShippedDocument("lucky_wheel.json");

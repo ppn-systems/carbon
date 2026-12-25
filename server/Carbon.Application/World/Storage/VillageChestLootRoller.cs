@@ -381,7 +381,7 @@ internal static class VillageChestLootRoller
         if (role == VillageBuildingRole.Smithy)
         {
             if (random.NextInt(0, 100) < 15 &&
-                rules.Enchantments.TryRollLine(archetype, item.Tier, in enchants, s_smithyEnchantRankWeights, ref random, out EnchantLine line))
+                EnchantPool.TryRollLine(rules.Enchantments, archetype, item.Tier, in enchants, s_smithyEnchantRankWeights, ref random, out EnchantLine line))
             {
                 _ = enchants.TryAppend(line, out enchants);
             }
@@ -390,11 +390,11 @@ internal static class VillageChestLootRoller
         }
 
         if (random.NextInt(0, 100) < 35 &&
-            rules.Enchantments.TryRollLine(archetype, item.Tier, in enchants, s_shrineEnchantRankWeights, ref random, out EnchantLine first))
+            EnchantPool.TryRollLine(rules.Enchantments, archetype, item.Tier, in enchants, s_shrineEnchantRankWeights, ref random, out EnchantLine first))
         {
             _ = enchants.TryAppend(first, out enchants);
             if (random.NextInt(0, 100) < 15 &&
-                rules.Enchantments.TryRollLine(archetype, item.Tier, in enchants, s_shrineEnchantRankWeights, ref random, out EnchantLine second))
+                EnchantPool.TryRollLine(rules.Enchantments, archetype, item.Tier, in enchants, s_shrineEnchantRankWeights, ref random, out EnchantLine second))
             {
                 _ = enchants.TryAppend(second, out enchants);
             }

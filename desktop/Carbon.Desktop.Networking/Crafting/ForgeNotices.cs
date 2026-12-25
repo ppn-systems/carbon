@@ -100,7 +100,7 @@ internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, 
             0f,
             IsCritical: result.Action == EnchantAction.Enchant,
             IsHeal: true,
-            Label: string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantmentCatalog.RomanRank(result.Rank))));
+            Label: string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantText.RomanRank(result.Rank))));
     }
 
     /// <summary>Says why a socket action was refused.</summary>

@@ -17,7 +17,7 @@ namespace Carbon.Items.Tests;
 public sealed class PickRecordTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
-    private static readonly EnchantmentCatalog s_catalog = EnchantmentCatalog.LoadFromJson(TestEnchantments.Json, s_rules.ItemCatalog);
+    private static readonly EnchantmentCatalog s_catalog = EnchantmentCompiler.LoadFromJson(TestEnchantments.Json, s_rules.ItemCatalog);
 
     [Fact]
     public void TryRollLine_FixedSeeds_PicksAsRecorded()
@@ -30,7 +30,7 @@ public sealed class PickRecordTests
             ItemArchetype item = items[(int)(seed % 3)];
             ItemEnchantments lines = ItemEnchantments.None;
             string result = string.Empty;
-            for (int i = 0; i < 3 && s_catalog.TryRollLine(item, 3, in lines, s_catalog.RerollWeights, ref random, out EnchantLine line); i++)
+            for (int i = 0; i < 3 && EnchantPool.TryRollLine(s_catalog, item, 3, in lines, s_catalog.RerollWeights, ref random, out EnchantLine line); i++)
             {
                 lines.TryAppend(line, out lines).Should().BeTrue();
                 result += $"{line.EnchantId}.{line.Rank};";
@@ -50,7 +50,7 @@ public sealed class PickRecordTests
         string digest = PickRecord.Of(seed =>
         {
             DeterministicRandom random = new(seed);
-            byte rank = EnchantmentCatalog.RollRank(def, [40, 30, 15, 10, 5], budgetRoom: (seed % 8) + 1f, ref random);
+            byte rank = EnchantPool.RollRank(def, [40, 30, 15, 10, 5], budgetRoom: (seed % 8) + 1f, ref random);
             return $"{rank};{random.NextULong()}";
         });
 

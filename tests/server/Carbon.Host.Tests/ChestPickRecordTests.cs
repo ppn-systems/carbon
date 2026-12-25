@@ -27,7 +27,7 @@ public sealed class ChestPickRecordTests
             shipped.RecipeCatalog,
             shipped.Enhancement,
             shipped.Repair,
-            EnchantmentCatalog.LoadFromJson(TestEnchantments.Json, shipped.ItemCatalog),
+            EnchantmentCompiler.LoadFromJson(TestEnchantments.Json, shipped.ItemCatalog),
             shipped.LuckyWheel,
             shipped.ItemSets,
             shipped.Gems);
