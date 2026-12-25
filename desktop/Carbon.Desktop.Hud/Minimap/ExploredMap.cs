@@ -5,7 +5,6 @@ using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Streaming;
 
@@ -33,13 +32,11 @@ public sealed class ExploredMap
     private bool _isBound;
 
     /// <summary>Initializes a new instance of the <see cref="ExploredMap"/> class.</summary>
-    /// <param name="storageDirectory">
-    /// Optional storage folder; pass <see langword="null"/> for default <c>%LOCALAPPDATA%/Carbon/maps</c>, or
-    /// <see cref="string.Empty"/> for in-memory only (tests).
-    /// </param>
-    public ExploredMap(string? storageDirectory = null)
+    /// <param name="storageDirectory">The folder of the maps; <see cref="string.Empty"/> stores nothing.</param>
+    public ExploredMap(string storageDirectory)
     {
-        _directory = storageDirectory ?? PlayerDataFolder.Of("maps");
+        ArgumentNullException.ThrowIfNull(storageDirectory);
+        _directory = storageDirectory;
         this.Chunks = new ExploredChunks(_changes);
         this.Pins = new MapPins(_changes);
         this.Pins.Attach(_map);

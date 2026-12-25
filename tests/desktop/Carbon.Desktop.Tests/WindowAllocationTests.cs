@@ -160,7 +160,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void WorldMap_AHoveredPinRow_AllocatesNothing()
     {
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
-        ExploredMap archive = new();
+        ExploredMap archive = new(string.Empty);
         _ = archive.Pins.Add(30f, 30f, MapPinIconKind.Home, "Camp");
         MapPinEntry pin = archive.Pins.Add(-20f, 12f, MapPinIconKind.Treasure, "A long name that the row cuts")!;
         archive.Way.RecordDeath(new Vector2(64f, 64f), 16f);

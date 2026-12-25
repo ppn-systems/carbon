@@ -26,7 +26,7 @@ public sealed class DeathLootTrailTests
     [Fact]
     public void Respawn_AfterADeathThatDroppedGold_TracksTheSpotOfTheDeath()
     {
-        WorldExplorationTracker tracker = new();
+        WorldExplorationTracker tracker = new(string.Empty);
         IWorldReadModel world = World("overworld", new Vector2(100f, 200f) * Tile);
         world.LocalDeath.Returns(new DeathView(DeathCause.Starvation, 0, null, 500L, this.Countdown()));
         tracker.FollowDeath(world);
@@ -46,7 +46,7 @@ public sealed class DeathLootTrailTests
     [Fact]
     public void Respawn_AfterADeathThatDroppedNothing_TracksNothing()
     {
-        WorldExplorationTracker tracker = new();
+        WorldExplorationTracker tracker = new(string.Empty);
         IWorldReadModel world = World("overworld", new Vector2(100f, 200f) * Tile);
         world.LocalDeath.Returns(new DeathView(DeathCause.Starvation, 0));
         tracker.FollowDeath(world);

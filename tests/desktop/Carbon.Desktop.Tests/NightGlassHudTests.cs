@@ -53,7 +53,8 @@ public sealed class NightGlassHudTests
     {
         (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(page, 1280, 720);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         hud.OpenSettings(page);
         IWorldSession session = Substitute.For<IWorldSession>();
 

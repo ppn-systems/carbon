@@ -38,7 +38,8 @@ public sealed class WorldMapWindowTests : IDisposable
 
     public WorldMapWindowTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
         _widget = new WorldMapModalWidget(Substitute.For<IGraphicsDevice>()) { Time = _clock };
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
         _hud.Input.OpenWorldMapModal(_world);

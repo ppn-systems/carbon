@@ -24,7 +24,11 @@ internal sealed class WorldExplorationTracker
     private DeathLootTrail? _fallen;
     private string? _fallenCharacter;
 
-    public ExploredMap Map { get; } = new();
+    /// <summary>Initializes a new instance of the <see cref="WorldExplorationTracker"/> class.</summary>
+    /// <param name="mapsDirectory">The folder of the maps; <see cref="string.Empty"/> stores nothing.</param>
+    public WorldExplorationTracker(string mapsDirectory) => this.Map = new ExploredMap(mapsDirectory);
+
+    public ExploredMap Map { get; }
 
     public float AirshipFlightRemaining { get; private set; }
 

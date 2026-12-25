@@ -94,7 +94,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         _fake.Inner.Items.Returns(new SyncedItemCatalog());
         _fake.Inner.Monsters.Returns(new SyncedMonsterCatalog());
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         InventoryInputController inventory = new(_fake);
         RepairInteraction repair = new(_fake, _state, new DesktopOptions(), _uiScale);
         _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, repair, () =>

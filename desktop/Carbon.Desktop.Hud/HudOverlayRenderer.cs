@@ -54,7 +54,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudSurface _surface;
     private readonly HudElementRegistry _elements = new();
     private readonly HudColumn _column;
-    private readonly WorldExplorationTracker _exploration = new();
+    private readonly WorldExplorationTracker _exploration;
     private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -86,18 +86,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// skin) are created on first use, from the thread that renders, so construction needs no GL context.
     /// </summary>
     /// <param name="device">OpenGL graphics device the HUD renders with.</param>
+    /// <param name="mapsDirectory">The folder of the player's maps; <see cref="string.Empty"/> stores nothing.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
     /// <param name="uiSettings">Optional HUD settings; loads persisted <c>settings.ini</c> when <see langword="null"/>.</param>
     public HudOverlayRenderer(
         IGraphicsDevice device,
+        string mapsDirectory,
         IVectorArtLibrary? artRepository = null,
         HudUiState? state = null,
         UiScaleState? uiScale = null,
         UiSettings? uiSettings = null)
     {
         ArgumentNullException.ThrowIfNull(device);
+        _exploration = new WorldExplorationTracker(mapsDirectory);
         this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
         GameText.UseKeys(this.Settings.Keys);
         bool ownsUi = uiScale is null;
