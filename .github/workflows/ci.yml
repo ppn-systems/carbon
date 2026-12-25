@@ -69,6 +69,7 @@ jobs:
           python3 -I tools/ci/scope.py self-test
           python3 -I tools/ci/trx.py self-test
           python3 -I tools/ci/postgres_tests.py self-test
+          python3 -I tools/ci/shards.py self-test
 
       # What master proved. Without a readable answer the plan below runs everything.
       - name: Read the successful push runs of master
@@ -359,6 +360,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # The long suites run in several processes of one job each: tools/ci/shards.py deals their classes by the seconds in
+  # tools/ci/test-seconds.json, so a new class is always in and none runs twice.
   test-desktop:
     name: Test desktop
     needs: [changes, build-all]
@@ -373,7 +376,7 @@ jobs:
           restore: tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
         id: test
-        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter "FullyQualifiedName!~Carbon.Desktop.Tests.Live." --logger "trx" --results-directory artifacts/test-results/desktop
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
       # Two clients on one server over loopback: a step of its own, so it has its own limit and runs after a failure too.
       - name: Test two live clients
         id: live
@@ -395,23 +398,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Two shards, balanced by the seconds their classes take: a class that runs alone counts whole, the others share
-  # the runner's threads. The second is the negation of the first, so a new class runs in the second and none can
-  # be missed; CiCoverageTests proves it from these two lines.
   test-host:
-    name: Test server (${{ matrix.shard.name }})
+    name: Test server
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard:
-          - name: listed
-            filter: "FullyQualifiedName~Carbon.Host.Tests.HostSignalShutdownTests.|FullyQualifiedName~Carbon.Host.Tests.WorldMessageStreamTests.|FullyQualifiedName~Carbon.Host.Tests.StartupSharedInstanceTests.|FullyQualifiedName~Carbon.Host.Tests.HostRestartStateTests.|FullyQualifiedName~Carbon.Host.Tests.KillRewardAllocationTests.|FullyQualifiedName~Carbon.Host.Tests.PasswordChangeHostTests.|FullyQualifiedName~Carbon.Host.Tests.SaveAtomicityTests.|FullyQualifiedName~Carbon.Host.Tests.TradingRecordingTests.|FullyQualifiedName~Carbon.Host.Tests.OperatorHostProcessTests.|FullyQualifiedName~Carbon.Host.Tests.GuildWarWorldTests.|FullyQualifiedName~Carbon.Host.Tests.MountWorldTests.|FullyQualifiedName~Carbon.Host.Tests.WorldBossWorldTests.|FullyQualifiedName~Carbon.Host.Tests.TreasureSiteSearchTests.|FullyQualifiedName~Carbon.Host.Tests.FarmingWorldTests.|FullyQualifiedName~Carbon.Host.Tests.RiftWorldTests.|FullyQualifiedName~Carbon.Host.Tests.GuildVaultTests."
-          - name: rest
-            filter: "FullyQualifiedName!~Carbon.Host.Tests.HostSignalShutdownTests.&FullyQualifiedName!~Carbon.Host.Tests.WorldMessageStreamTests.&FullyQualifiedName!~Carbon.Host.Tests.StartupSharedInstanceTests.&FullyQualifiedName!~Carbon.Host.Tests.HostRestartStateTests.&FullyQualifiedName!~Carbon.Host.Tests.KillRewardAllocationTests.&FullyQualifiedName!~Carbon.Host.Tests.PasswordChangeHostTests.&FullyQualifiedName!~Carbon.Host.Tests.SaveAtomicityTests.&FullyQualifiedName!~Carbon.Host.Tests.TradingRecordingTests.&FullyQualifiedName!~Carbon.Host.Tests.OperatorHostProcessTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildWarWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.MountWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.WorldBossWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.TreasureSiteSearchTests.&FullyQualifiedName!~Carbon.Host.Tests.FarmingWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.RiftWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildVaultTests."
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -420,17 +412,17 @@ jobs:
           restore: tests/Carbon.Host.Tests.slnx
       - name: Test server
         id: test
-        run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/host-${{ matrix.shard.name }}"
-      - name: Name the shard if it failed or ran no test
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --results artifacts/test-results/host
+      - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "server-${{ matrix.shard.name }}=artifacts/test-results/host-${{ matrix.shard.name }}=${{ steps.test.outcome }}"
+        run: python3 -I tools/ci/trx.py check "server=artifacts/test-results/host=${{ steps.test.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-host-${{ matrix.shard.name }}
-          path: artifacts/test-results/host-${{ matrix.shard.name }}
+          name: test-results-host
+          path: artifacts/test-results/host
           if-no-files-found: ignore
           retention-days: 1
 

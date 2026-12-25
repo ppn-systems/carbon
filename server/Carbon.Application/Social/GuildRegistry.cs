@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Social.Applications;
+using Carbon.Application.Social.Membership;
 using Carbon.Progression.Achievements;
 using Carbon.Social.Guilds;
 
@@ -66,6 +68,23 @@ internal sealed class GuildRegistry(SocialState state, GuildApplicationBook appl
                 this.AddLocked(guild);
                 _ = _names.Add(GuildNameRules.NameKey(guild.Name));
                 _ = _tags.Add(guild.Tag);
+            }
+        }
+    }
+
+    /// <summary>Loads the pending applications, after the guilds: one of a member or to a guild that is gone is left out.</summary>
+    public void LoadApplications(IReadOnlyList<GuildApplicationRecord> pending)
+    {
+        ArgumentNullException.ThrowIfNull(pending);
+        lock (_state.Gate)
+        {
+            for (int i = 0; i < pending.Count; i++)
+            {
+                GuildApplicationRecord application = pending[i];
+                if (_guilds.ContainsKey(application.GuildId) && !_guildOf.ContainsKey(application.CharacterId))
+                {
+                    _applications.Load(application);
+                }
             }
         }
     }

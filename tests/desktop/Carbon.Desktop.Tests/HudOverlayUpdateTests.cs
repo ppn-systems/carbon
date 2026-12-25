@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using FluentAssertions;
 using NSubstitute;
@@ -21,7 +22,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
 {
     private readonly IGraphicsDevice _device = Substitute.For<IGraphicsDevice>();
     private readonly HudUiState _state = new();
-    private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
+    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
     private readonly HudOverlayRenderer _hud;
     private readonly PlayerFiles _files = PlayerFiles.InMemory();
 

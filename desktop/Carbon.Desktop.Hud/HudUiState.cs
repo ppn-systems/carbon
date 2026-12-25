@@ -358,6 +358,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the guild war the local player's guild is in (ADR-097).</summary>
     public GuildWarView? GuildWar { get; set; }
 
+    /// <summary>Gets or sets whether the player's rank may answer a guild war, which the war panel's buttons ask (ADR-097).</summary>
+    public bool CanAnswerGuildWar { get; set; }
+
     /// <summary>Gets or sets the local player's party (ADR-101); null when in none.</summary>
     public PartyView? Party { get; set; }
 

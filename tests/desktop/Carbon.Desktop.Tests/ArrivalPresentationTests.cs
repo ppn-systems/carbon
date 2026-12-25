@@ -52,7 +52,7 @@ public sealed class ArrivalPresentationTests
 
         session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
         session.Feature<RemoteEntitySession>().OnEntitySpawn(resident);
-        session.AdvanceRemoteEntityPresentation(0.1f);
+        session.Feature<RemoteEntitySession>().Advance(0.1f);
 
         View(session, Id).ArrivalSeconds.Should().BeApproximately(0.1f, 1e-4f);
         View(session, Id + 1).ArrivalSeconds.Should().Be(float.PositiveInfinity);
@@ -65,7 +65,7 @@ public sealed class ArrivalPresentationTests
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
-        session.AdvanceRemoteEntityPresentation(0.3f);
+        session.Feature<RemoteEntitySession>().Advance(0.3f);
 
         session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
 
@@ -82,7 +82,7 @@ public sealed class ArrivalPresentationTests
         using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving, rank);
         using EntitySpawn done = Spawn(Id, ActorVisualEffectMask.None, rank);
         session.Feature<RemoteEntitySession>().OnEntitySpawn(newcomer);
-        session.AdvanceRemoteEntityPresentation(0.2f);
+        session.Feature<RemoteEntitySession>().Advance(0.2f);
 
         session.Feature<RemoteEntitySession>().OnEntitySpawn(done);
 
@@ -129,15 +129,15 @@ public sealed class ArrivalPresentationTests
         using EntitySpawn ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
         using EntitySpawn boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
         session.Feature<RemoteEntitySession>().OnEntitySpawn(ordinary);
-        session.AdvanceRemoteEntityPresentation(0.1f);
+        session.Feature<RemoteEntitySession>().Advance(0.1f);
         RunCardFold.IsFolded(session).Should().BeFalse("only a boss folds it");
 
         session.Feature<RemoteEntitySession>().OnEntitySpawn(boss);
-        session.AdvanceRemoteEntityPresentation(0.1f);
+        session.Feature<RemoteEntitySession>().Advance(0.1f);
         RunCardFold.IsFolded(session).Should().BeTrue();
-        session.AdvanceRemoteEntityPresentation(MonsterArrival.BossSeconds);
+        session.Feature<RemoteEntitySession>().Advance(MonsterArrival.BossSeconds);
         RunCardFold.IsFolded(session).Should().BeTrue("the view still leans");
-        session.AdvanceRemoteEntityPresentation(ArrivalBeats.LeanOutSeconds);
+        session.Feature<RemoteEntitySession>().Advance(ArrivalBeats.LeanOutSeconds);
 
         RunCardFold.IsFolded(session).Should().BeFalse();
         await session.DisposeAsync().ConfigureAwait(true);

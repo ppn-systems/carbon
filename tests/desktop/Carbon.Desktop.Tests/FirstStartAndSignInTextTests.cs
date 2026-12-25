@@ -127,7 +127,7 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
 
     private MenuFlow Flow(bool autoLogin) => new MenuFlowBuilder
     {
-        Session = Substitute.For<IWorldSession>(),
+        Session = QuietWorld.For<IWorldSession>(),
         Options = new DesktopOptions { AutoLogin = autoLogin },
         Camera = new Camera2D(1280f, 720f),
         Accounts = Substitute.For<IRememberedAccountStore>(),

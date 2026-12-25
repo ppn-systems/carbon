@@ -578,7 +578,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
         _effects.DrawGround(_geometryBatch, world, this.Quality, _lights, frameDt);
-        RiftView rift = world.Rift;
+        RiftView rift = world.Rift.View;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
@@ -680,7 +680,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
     {
-        (uint landed, Vector2 strike) = world.LandedStrikes;
+        (uint landed, Vector2 strike) = world.Lightning.Landed();
         float trauma = _lightningImpulse.Step(frameDt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, this.Feel.ReduceFlashes);
         _sky.Scene.StrikeBoost = _lightningImpulse.Boost;
         if (trauma > 0f && this.Feel.ScreenShake)
@@ -699,7 +699,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawLightning(IWorldReadModel world, in Matrix4x4 viewProj, float tileSize)
     {
         Span<LightningView> strikes = stackalloc LightningView[16];
-        int count = world.CopyLightning(strikes);
+        int count = world.Lightning.Copy(strikes);
         if (count == 0)
         {
             return;
@@ -790,7 +790,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
     {
         if (prop.Type == MapPropKind.AncientShrine &&
-            world.Shrines.IsSpent(
+            world.Travel.Shrines.IsSpent(
                 (int)MathF.Floor(prop.WorldPositionX / tileSize),
                 (int)MathF.Floor(prop.WorldPositionY / tileSize)))
         {

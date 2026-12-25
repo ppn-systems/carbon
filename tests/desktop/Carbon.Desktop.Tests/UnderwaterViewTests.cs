@@ -154,7 +154,7 @@ public sealed class UnderwaterViewTests
     public void Veil_WithReducedMotion_HoldsTheShaftsStill(bool reduce)
     {
         using GeometryCapture capture = new();
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.12f));
         UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), SettingsFiles.With(files => files.Settings.Settings.Display.ReduceMotion = reduce), null!));
         HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
@@ -176,7 +176,7 @@ public sealed class UnderwaterViewTests
     public void Veil_TakesTheDepthOfTheNightFromTheScene_NotFromTheServersHour()
     {
         using GeometryCapture capture = new();
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.15f));
         world.AuthoritativeTimeHour.Returns(12f);
         UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));

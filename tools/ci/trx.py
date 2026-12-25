@@ -31,6 +31,18 @@ def rows(root):
     return [(result.get("testName", ""), result.get("outcome")) for result in root.iterfind(".//t:UnitTestResult", TRX)]
 
 
+def timed_rows(path):
+    """The (class, seconds) of every result of one .trx: a result names its test by id, its definition the class."""
+    root = ET.parse(path).getroot()
+    classes = {test.get("id"): test.find("t:TestMethod", TRX).get("className")
+               for test in root.iterfind(".//t:UnitTest", TRX)}
+    found = []
+    for result in root.iterfind(".//t:UnitTestResult", TRX):
+        hours, minutes, seconds = result.get("duration", "0:0:0").split(":")
+        found.append((classes[result.get("testId")], int(hours) * 3600 + int(minutes) * 60 + float(seconds)))
+    return found
+
+
 def read(results_dir):
     """The number of executed tests, the names of the failed ones and whether a run failed, or None without a .trx."""
     paths = files(results_dir)
@@ -106,6 +118,12 @@ def self_test():
         assert read(green) == (2, [], False)
         assert read(red) == (2, ["B.One"], True)
         assert read(absent) is None
+        defined = os.path.join(root, "defined.trx")
+        with open(defined, "w", encoding="utf-8") as file:
+            file.write(f'<TestRun xmlns="{TRX["t"]}"><Results><UnitTestResult testId="1" duration="01:01:02.5"/>'
+                       '<UnitTestResult testId="1"/></Results><TestDefinitions><UnitTest id="1">'
+                       '<TestMethod className="N.Mail"/></UnitTest></TestDefinitions></TestRun>')
+        assert timed_rows(defined) == [("N.Mail", 3662.5), ("N.Mail", 0.0)]
         os.environ.pop("GITHUB_STEP_SUMMARY", None)
         # The invented failures must not annotate the run that tests this script.
         printed = io.StringIO()

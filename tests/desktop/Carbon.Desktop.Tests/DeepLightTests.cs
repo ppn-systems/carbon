@@ -326,7 +326,7 @@ public sealed class DeepLightTests
 
     private static IWorldReadModel Sea(params RemoteEntityView[] others)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.ChunkWorld.Returns(CreateSea());
         world.RemoteEntities.Returns(others);
         world.Items.Returns(new SyncedItemCatalog());

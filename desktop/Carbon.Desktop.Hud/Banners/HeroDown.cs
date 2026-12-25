@@ -16,7 +16,7 @@ internal readonly record struct HeroDown(DeathView? Death, int RiftWait)
     /// <summary>Reads it from the world; <paramref name="preview"/> is the death a capture shows.</summary>
     public static HeroDown Of(DeathView? preview, IWorldReadModel world)
     {
-        DeathView? death = preview ?? world.LocalDeath;
-        return new HeroDown(death, death is null && world.Rift.IsRunning ? world.Rift.RespawnSeconds : 0);
+        DeathView? death = preview ?? world.Death.View;
+        return new HeroDown(death, death is null && world.Rift.View.IsRunning ? world.Rift.View.RespawnSeconds : 0);
     }
 }

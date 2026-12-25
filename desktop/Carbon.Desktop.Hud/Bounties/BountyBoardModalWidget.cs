@@ -54,7 +54,7 @@ internal sealed class BountyBoardModalWidget
         ArgumentNullException.ThrowIfNull(world);
 
         (float ox, float oy) = BountyBoardLayout.Origin(viewportWidth, viewportHeight);
-        BountyBoardView board = world.BountyBoard;
+        BountyBoardView board = world.Bounties.Board;
         IReadOnlyList<BountyContractView> contracts = board.Contracts;
         int count = Math.Min(contracts.Count, BountyBoardLayout.MaxSlots);
         bool hasActive = board.HasActiveContract;
@@ -142,7 +142,7 @@ internal sealed class BountyBoardModalWidget
         // A refusal takes the footer until the next answer, as the tower's window does.
         string? footerText = board.Refusal != BountyRefusal.None
             ? BountyTextFormatter.RefusalText(board.Refusal)
-            : _day.For(hasActive, world.BountyClockHour);
+            : _day.For(hasActive, world.Bounties.ClockHour);
         if (footerText is not null)
         {
             RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);

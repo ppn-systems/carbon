@@ -229,7 +229,7 @@ public static class Program
 
         // ADR-060: friends and guilds route outside the world lock too; guilds are loaded once and kept in memory, and
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
-        using SocialService social = new(
+        using SocialParts social = new(
             new SocialRules(),
             outboundSink,
             chat.Notices,
@@ -244,10 +244,11 @@ public static class Program
             vaultConfig: () => world.DefaultWorld.GuildConfig,
             characters: stores.Characters);
 
-        social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
-        social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
+        social.Load(
+            await stores.Social.LoadGuildsAsync().ConfigureAwait(false),
+            await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
-        await world.AttachGuildWarAsync(social, stores.GuildWar).ConfigureAwait(false);
+        await world.AttachGuildWarAsync(social.WarRoster, stores.GuildWar).ConfigureAwait(false);
 
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         Carbon.Application.Parties.PartyParts party = new(
@@ -271,7 +272,7 @@ public static class Program
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
         AchievementBook achievementBook = new(achievementCatalog);
-        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat.Notices, social);
+        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat.Notices, social.GuildChannel);
         AchievementStorage achievementStorage = new(
             achievementBook,
             achievementAnnouncer,
@@ -299,8 +300,8 @@ public static class Program
 
         world.Notices = chat.Notices;
         world.BlockList = chat.BlockLists;
-        ChatRouter chatRouter = chat.Router(world, social, party.Roster);
-        world.Presence = new PlayerPresenceFanout(chat.Presence, social, achievements, party.Presence);
+        ChatRouter chatRouter = chat.Router(world, social.GuildChannel, party.Roster);
+        world.Presence = new PlayerPresenceFanout(chat.Presence, social.Presence, achievements, party.Presence);
 
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
 
@@ -408,7 +409,7 @@ public static class Program
                 return players.Count;
             },
             () => transportRegistry.ResolveHub()?.Count ?? 0,
-            () => world.PendingSaveCount + social.QueuedSaveCount,
+            () => world.PendingSaveCount + social.Flushing.QueuedSaveCount,
             logger,
             TimeProvider.System);
 
@@ -424,7 +425,7 @@ public static class Program
             async ct =>
             {
                 await world.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
-                await social.FlushAsync().ConfigureAwait(false);
+                await social.Flushing.FlushAsync().ConfigureAwait(false);
             },
             texts,
             logger,
@@ -479,7 +480,7 @@ public static class Program
             config,
             cts.Token,
             new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers),
-            social,
+            social.Requests,
             roleTracker,
             commandDispatcher,
             chat.Roster,
@@ -492,7 +493,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickRunner tickRunner = new(tickLoop(world), loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync)
+        WorldTickRunner tickRunner = new(tickLoop(world), loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.Flushing.FlushAsync, social.Flushing.FlushAllAsync)
         {
             Statistics = statistics,
         };

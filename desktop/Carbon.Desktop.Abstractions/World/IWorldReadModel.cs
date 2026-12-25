@@ -8,14 +8,15 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Abstractions.World;
 
 /// <summary>
-/// Strictly read-only composite world query port composing focused ISP sub-views:
+/// Composite world query port composing focused ISP sub-views:
 /// connection, character identity, NPC capabilities, terrain, combat, inventory, economy, and construction (CQRS / ISP).
-/// Renderers and HUD widgets depend on this interface or a narrower sub-view and cannot mutate network or gameplay state.
+/// Renderers and HUD widgets depend on this interface or a narrower sub-view. Its own members and views only read; a
+/// feature it hands out (<see cref="Quests"/>, <c>Forge</c>, <c>Rift</c>) also carries that feature's requests, so a
+/// window that asks for one gets that narrow interface and not the whole controller.
 /// </summary>
 public interface IWorldReadModel :
     IConnectionStatus,
@@ -27,30 +28,31 @@ public interface IWorldReadModel :
     IWorldInventoryView,
     IWorldEconomyView,
     IWorldConstructionView,
-    IWorldDyingMonsterView,
-    IWorldBountyView,
-    IWorldCodexView,
-    IWorldPetView,
-    IWorldQuestView,
-    IWorldAchievementView
+    IWorldDyingMonsterView
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
-    ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
-
-    /// <inheritdoc/>
-    /// <summary>Gets the seasonal event the server last told (ADR-109).</summary>
-    Seasons.SeasonView Season => default;
-
-    /// <summary>Gets the synced festival goods.</summary>
-    Carbon.Economy.Seasons.FestivalCatalog Festivals => Carbon.Economy.Seasons.FestivalCatalog.Embedded;
-
-    /// <summary>Copies the fireworks still on screen and returns how many.</summary>
-    int CopyFireworks(System.Span<Seasons.FireworkView> destination) => 0;
-
-    NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
+    ModAssetSyncProgress ModAssetSyncProgress { get; }
 
     /// <summary>Gets the guild tag drawn before a player's name (ADR-060), or empty.</summary>
     /// <param name="playerName">Character name.</param>
     /// <returns>The tag, or empty.</returns>
-    string GetGuildTag(string playerName) => string.Empty;
+    string GetGuildTag(string playerName);
+
+    /// <summary>Gets the season feature.</summary>
+    Seasons.ISeasonSession Season { get; }
+
+    /// <summary>Gets the quest feature.</summary>
+    IQuestSession Quests { get; }
+
+    /// <summary>Gets the pet feature.</summary>
+    IPetSession Pets { get; }
+
+    /// <summary>Gets the codex feature.</summary>
+    ICodexSession Codex { get; }
+
+    /// <summary>Gets the bounty feature.</summary>
+    IBountySession Bounties { get; }
+
+    /// <summary>Gets the achievement feature.</summary>
+    IAchievementSession Achievements { get; }
 }

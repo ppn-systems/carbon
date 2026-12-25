@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Linq;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -100,7 +101,7 @@ public sealed class QuestBookTests : System.IDisposable
             _ = window.HandlePointer(in press);
         }
 
-        controller.DidNotReceiveWithAnyArgs().TrySendQuestCommand(default, default, default);
+        world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
         HudFocusTargetsContain(window, world, QuestWindowLayout.Primary(in panel)).Should().BeFalse();
     }
 
@@ -113,7 +114,7 @@ public sealed class QuestBookTests : System.IDisposable
         QuestOffer.CanTurnIn(world, 0UL).Should().BeFalse();
         QuestOffer.BlockedKey(world, 0UL).Should().Be("quest.need_goal");
 
-        world.Quest.Returns(new QuestView(true, index, true, s_quests[index].Count, true));
+        world.Quests.View.Returns(new QuestView(true, index, true, s_quests[index].Count, true));
         QuestOffer.CanTurnIn(world, 0UL).Should().BeTrue();
         QuestOffer.BlockedKey(world, 0UL).Should().BeNull();
     }
@@ -143,7 +144,7 @@ public sealed class QuestBookTests : System.IDisposable
 
         QuestOffer.CanTurnIn(world, npc).Should().Be(turnsIn);
         QuestOffer.BlockedKey(world, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
-        controller.Received(turnsIn ? 1 : 0).TrySendQuestCommand(QuestAction.TurnIn, npc, false);
+        world.Quests.Received(turnsIn ? 1 : 0).TrySend(QuestAction.TurnIn, npc, false);
     }
 
     // The first talk quest, accepted, with the character it names and another one in sight.
@@ -156,7 +157,7 @@ public sealed class QuestBookTests : System.IDisposable
             new RemoteEntityView(ItsCharacter, EntityKind.Npc, string.Empty, default, default, 8f, 1f, 1f, ArchetypeId: 215),
             new RemoteEntityView(AnotherCharacter, EntityKind.Npc, string.Empty, default, default, 8f, 1f, 1f, ArchetypeId: 204),
         ]);
-        world.IsQuestGoalNpc(215).Returns(true);
+        world.Quests.IsGoalNpc(215).Returns(true);
         return world;
     }
 
@@ -203,9 +204,9 @@ public sealed class QuestBookTests : System.IDisposable
 
     private static IWorldSession World(int completed, bool accepted = false, long progress = 0L)
     {
-        IWorldSession world = Substitute.For<IWorldSession>();
-        world.Quests.Returns(s_quests);
-        world.Quest.Returns(new QuestView(true, completed, accepted, progress, false));
+        IWorldSession world = QuietWorld.For<IWorldSession>();
+        world.Quests.Catalog.Returns(s_quests);
+        world.Quests.View.Returns(new QuestView(true, completed, accepted, progress, false));
         return world;
     }
 
