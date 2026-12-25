@@ -22,6 +22,12 @@ public sealed class DeathScreenElement : HudElementView
 
     internal override HudElement Element => HudElement.DeathScreen;
 
+    internal override void Step(in HudStep step)
+    {
+        _surface.Death.ReduceMotion = _surface.Settings.ReduceMotion;
+        _surface.Death.Step(step.FrameDt, (_surface.State.DeathPreview ?? step.World.LocalDeath) is not null);
+    }
+
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         DeathScreenWidget.DrawSkin(spriteBatch, f.Skin, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.World.LocalPlayerDiamonds);
 
@@ -29,7 +35,7 @@ public sealed class DeathScreenElement : HudElementView
     {
         if (f.Death is DeathView death)
         {
-            _widget.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
+            _widget.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds, f.Fonts.Display, _surface.Death.TitleOpacity, _surface.Death.TitleOffsetY);
         }
     }
 

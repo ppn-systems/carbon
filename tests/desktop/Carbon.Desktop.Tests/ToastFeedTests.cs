@@ -65,6 +65,59 @@ public sealed class ToastFeedTests
     }
 
     [Fact]
+    public void NewToast_SlidesInFromTheRight_AndFadesOutAtItsEnd()
+    {
+        ToastFeedWidget toasts = new();
+        toasts.Push("Saved");
+        toasts.SlideX(0).Should().Be(ToastFeedWidget.SlideInPixels);
+        toasts.Opacity(0).Should().Be(0f);
+
+        toasts.Step(ToastFeedWidget.EnterSeconds);
+        toasts.SlideX(0).Should().Be(0f);
+        toasts.Opacity(0).Should().Be(1f);
+
+        toasts.Step(toasts.RemainingSeconds(0) - (ToastFeedWidget.LeaveSeconds * 0.5f));
+        toasts.Opacity(0).Should().BeInRange(0.01f, 0.99f);
+    }
+
+    [Fact]
+    public void RemovedToast_TheOthersCloseTheGap()
+    {
+        ToastFeedWidget toasts = new();
+        toasts.Push("a", NoticeTone.Info);
+        toasts.Push("a much longer line that stays longer than the first one", NoticeTone.Info);
+        toasts.Step(1f);
+
+        toasts.Step(toasts.RemainingSeconds(0) + 0.001f);
+
+        toasts.Count.Should().Be(1);
+        toasts.ShownRow(0).Should().Be(1f, "it has not moved yet");
+        toasts.Step(ToastFeedWidget.EnterSeconds * 0.5f);
+        toasts.ShownRow(0).Should().BeInRange(0.01f, 0.99f);
+        toasts.Step(ToastFeedWidget.EnterSeconds);
+        toasts.ShownRow(0).Should().Be(0f);
+    }
+
+    [Fact]
+    public void Repeat_PulsesOnce_AndReduceMotionOnlyFades()
+    {
+        ToastFeedWidget toasts = new();
+        toasts.Push("Saved");
+        toasts.Step(1f);
+        toasts.Push("Saved");
+        toasts.Step(ToastFeedWidget.EnterSeconds * 0.5f);
+        toasts.Pulse(0).Should().BeApproximately(1f + ToastFeedWidget.PulseScale, 0.001f);
+        toasts.Step(ToastFeedWidget.EnterSeconds);
+        toasts.Pulse(0).Should().Be(1f);
+
+        ToastFeedWidget still = new() { ReduceMotion = true };
+        still.Push("Saved");
+        still.Push("Saved");
+        still.SlideX(0).Should().Be(0f);
+        still.Pulse(0).Should().Be(1f);
+    }
+
+    [Fact]
     public void LifetimeFor_WarningsAndLongLines_StayLonger()
     {
         ToastFeedWidget.LifetimeFor("Saved", NoticeTone.Warning).Should().BeGreaterThan(ToastFeedWidget.LifetimeFor("Saved", NoticeTone.Info));
@@ -78,6 +131,6 @@ public sealed class ToastFeedTests
         ToastFeedWidget.TextFor(NoticeTone.Error).Should().Be(UiPalette.DangerText);
         ToastFeedWidget.TextFor(NoticeTone.Warning).Should().Be(UiPalette.TextWarm);
         ToastFeedWidget.TextFor(NoticeTone.Info).Should().Be(UiPalette.TextPrimary, "an info line that starts with '+' is not green any more");
-        ToastFeedWidget.BorderFor(NoticeTone.Error).Should().Be(UiPalette.DangerBorder);
+        ToastFeedWidget.EdgeFor(NoticeTone.Error).Should().Be(new Carbon.Graphics.Batching.Common.ColorRgba(188, 76, 82, 255));
     }
 }

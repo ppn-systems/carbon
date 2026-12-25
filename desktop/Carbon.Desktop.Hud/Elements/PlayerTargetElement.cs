@@ -18,10 +18,8 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
 
     internal override HudElement Element => HudElement.PlayerTargetFrame;
 
-    /// <summary>Gets where the first free row under the target card and its rows starts, or the top margin.</summary>
-    public float BottomOrTopMargin => surface.State.IsSingleplayer || _count == 0
-        ? HudColumnLayout.TopMargin
-        : (_count == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(_count - 2)).Bottom + 8f;
+    /// <summary>Gets how many targeted players are in view.</summary>
+    public int Count => _count;
 
     internal override void Prepare(in HudStep step) => _count = PlayerTargetWidget.Resolve(step.World, surface.State.PlayerTargets, _targets);
 
@@ -90,7 +88,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer)
         {
-            PlayerTargetWidget.DrawSkin(spriteBatch, f.Skin, _targets.AsSpan(0, _count), f.BackgroundMouse, surface.State.PlayerTargetActions);
+            PlayerTargetWidget.DrawSkin(spriteBatch, f.Skin, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions);
         }
     }
 
@@ -98,7 +96,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer)
         {
-            PlayerTargetWidget.DrawGeometry(f.Geometry, _targets.AsSpan(0, _count), surface.State.PlayerTargetActions);
+            PlayerTargetWidget.DrawGeometry(f.Geometry, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, surface.State.PlayerTargetActions);
         }
     }
 
@@ -106,7 +104,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer)
         {
-            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.ShowRealmTitles, f.World.GetPlayerTitle(_targets[0].Name ?? string.Empty));
+            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.ShowRealmTitles, f.World.GetPlayerTitle(_targets[0].Name ?? string.Empty));
         }
     }
 }

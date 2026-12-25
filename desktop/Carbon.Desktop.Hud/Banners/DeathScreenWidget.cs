@@ -58,15 +58,15 @@ internal sealed class DeathScreenWidget
         return new RectangleF(spawn.X + ButtonWidth + ButtonGap, spawn.Y, ButtonWidth, ButtonHeight);
     }
 
-    public static void DrawVeil(GeometryBatch batch, int viewportWidth, int viewportHeight)
+    public static void DrawVeil(GeometryBatch batch, int viewportWidth, int viewportHeight, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         RectangleF screen = new(0f, 0f, viewportWidth, viewportHeight);
-        batch.FillRectangle(screen, s_veil);
+        batch.FillRectangle(screen, s_veil.WithAlphaFactor(opacity));
 
         // A red vignette darkening toward the edges keeps the eye on the centred dialog; the circle reaches every corner.
         Vector2 center = new(viewportWidth * 0.5f, viewportHeight * 0.5f);
-        batch.FillRadialGradient(center, center.Length(), s_vignetteCenter, s_vignetteEdge, 48);
+        batch.FillRadialGradient(center, center.Length(), s_vignetteCenter, s_vignetteEdge.WithAlphaFactor(opacity), 48);
     }
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool pending, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
@@ -81,12 +81,25 @@ internal sealed class DeathScreenWidget
         UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !pending && diamonds >= 1L));
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in DeathView death, bool pending, int viewportWidth, int viewportHeight, long diamonds = 0L)
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        in DeathView death,
+        bool pending,
+        int viewportWidth,
+        int viewportHeight,
+        long diamonds = 0L,
+        BitmapFont? titleFont = null,
+        float titleOpacity = 1f,
+        float titleOffsetY = 0f)
     {
         (float x, float y) = Origin(viewportWidth, viewportHeight);
         ColorRgba outline = UiPalette.TextOutline;
         DeathScreenText text = this.GetText(in death, pending, diamonds);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Title, new RectangleF(x, y + 12f, PanelWidth, 42f), s_title, outline, 2f);
+        if (titleOpacity > 0f)
+        {
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, titleFont ?? font, text.Title, new RectangleF(x, y + 12f + titleOffsetY, PanelWidth, 42f), s_title.WithAlphaFactor(titleOpacity), outline.WithAlphaFactor(titleOpacity), 2f);
+        }
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
         if (text.LootLine.Length > 0)
