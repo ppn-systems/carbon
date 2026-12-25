@@ -15,17 +15,14 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -205,9 +202,11 @@ public sealed class SeasonWorldTests
             string seasons = Path.Combine(config, "seasons.json");
             File.WriteAllText(seasons, File.ReadAllText(seasons).Replace("\"tokenDropChance\": 0.08", "\"tokenDropChance\": 1", StringComparison.Ordinal));
             RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), sink,
-                economy: GameEconomy.LoadFromDirectory(config), entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                Economy = GameEconomy.LoadFromDirectory(config),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             world.TrySeasonSwitch((ushort)SeasonKind.Christmas).Should().Be(OpStatus.Ok);
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
@@ -314,23 +313,11 @@ public sealed class SeasonWorldTests
         public Fixture(string vietnamNow)
         {
             this.Clock = new Clock(vietnamNow);
-            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = s_economy,
                 Time = this.Clock,
                 Entropy = TestGameplayEntropy.Create(109UL),
-                Logger = NullLogger.Instance,
             });
         }
 

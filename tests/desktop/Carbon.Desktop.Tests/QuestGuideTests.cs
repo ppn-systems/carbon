@@ -107,12 +107,22 @@ public sealed class QuestGuideTests
     {
         QuestGuide guide = new();
         QuestDefinition quest = Quest(QuestGoalKind.Reach, "AncientForest");
-        await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
+        QuestMarker old = await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
 
-        guide.TryGet(s_overworld, Quest(QuestGoalKind.Reach, "Savanna"), Spawn, out _).Should().BeFalse("the old quest's mark is gone");
+        // The new search may be done before TryGet reads it: there is no mark yet or the new one, never the old one.
+        if (guide.TryGet(s_overworld, Quest(QuestGoalKind.Reach, "Savanna"), Spawn, out QuestMarker marker))
+        {
+            marker.Should().NotBe(old, "the old quest's mark is gone");
+            s_overworld.SampleTile(marker.TileX, marker.TileY).Biome.Should().Be(BiomeKind.Savanna);
+        }
 
-        await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
-        guide.TryGet(new ProceduralWorldGenerator(Seed + 1), quest, Spawn, out _).Should().BeFalse("the old world's mark is gone");
+        old = await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
+        ProceduralWorldGenerator other = new(Seed + 1);
+        if (guide.TryGet(other, quest, Spawn, out marker))
+        {
+            marker.Should().NotBe(old, "the old world's mark is gone");
+            other.SampleTile(marker.TileX, marker.TileY).Biome.Should().Be(BiomeKind.AncientForest);
+        }
     }
 
     [Fact]

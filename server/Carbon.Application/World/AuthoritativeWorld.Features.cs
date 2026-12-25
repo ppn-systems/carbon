@@ -812,7 +812,7 @@ public sealed partial class AuthoritativeWorld :
         _groundLoot.SpawnClaimed(worldPos, in item, in claim);
     }
 
-    private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos) => _replication.QueueVisualRefresh(lootNetId, pos, _area);
+    private void QueueLootSpawnRefreshLocked(ulong lootNetId) => _replication.QueueSpawnRefresh(lootNetId);
 
     // Building, harvesting and chunk changes.
 

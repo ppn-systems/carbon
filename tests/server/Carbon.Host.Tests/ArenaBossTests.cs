@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
@@ -186,9 +185,9 @@ public sealed class ArenaBossTests
         WorldSimulation simulation = Simulation(f.Tower);
         int arena = ArenaOf(f.Position(climber));
         (int x, int y) = TowerArenaLayout.GetSpawnTile(arena, 2);
-        ArenaGrounds grounds = (ArenaGrounds)Field(f.Tower, "_arenas");
+        ArenaGrounds grounds = WorldProbe.Arenas(f.Tower);
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
-        lock (Field(f.Tower, "_gate"))
+        lock (WorldProbe.Gate(f.Tower))
         {
             grounds.SpawnMonster(bossId, 60, MonsterRank.Boss, new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile));
             grounds.BindSpawned();
@@ -213,8 +212,8 @@ public sealed class ArenaBossTests
         {
             if (catalog.TryGetAttackProfileDefinition(profile, out AttackProfileDefinition? definition) && definition!.SummonCount > 0)
             {
-                MonsterSpawnService spawns = (MonsterSpawnService)Field(world, "_monsterSpawns");
-                lock (Field(world, "_gate"))
+                MonsterSpawnService spawns = WorldProbe.MonsterSpawns(world);
+                lock (WorldProbe.Gate(world))
                 {
                     simulation.ClearEvents<AttackUtilityEvent>();
                     simulation.PublishEvent(new AttackUtilityEvent(boss, profile, 0f, definition.SummonCount));
@@ -236,14 +235,11 @@ public sealed class ArenaBossTests
     private static void Move(WorldSimulation simulation, Entity entity, Vector2 position) =>
         simulation.Entities.SetTransform(entity, simulation.Entities.GetTransform(entity) with { Position = position });
 
-    private static object Field(AuthoritativeWorld world, string name) =>
-        typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+    private static WorldSimulation Simulation(AuthoritativeWorld world) => world.Simulation;
 
-    private static WorldSimulation Simulation(AuthoritativeWorld world) => (WorldSimulation)Field(world, "_simulation");
+    private static MonsterCatalog Catalog(AuthoritativeWorld world) => WorldProbe.Creatures(world);
 
-    private static MonsterCatalog Catalog(AuthoritativeWorld world) => (MonsterCatalog)Field(world, "_creatureCatalog");
+    private static CreatureSystems Systems(AuthoritativeWorld world) => WorldProbe.CreatureSystemsOf(world);
 
-    private static CreatureSystems Systems(AuthoritativeWorld world) => (CreatureSystems)Field(world, "_creatures");
-
-    private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) => (Dictionary<ulong, NpcActorProfile>)Field(world, "_actorsByNetworkId");
+    private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) => WorldProbe.Actors(world);
 }
