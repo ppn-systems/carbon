@@ -12,6 +12,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
+using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
@@ -74,6 +75,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly Carbon.Creatures.Spawning.Config.SpawningConfig? _sharedSpawning;
     private readonly string _defaultWorldId;
+    private AuthoritativeWorld? _towerWorld;
+    private AuthoritativeWorld? _riftWorld;
     private readonly IReadOnlyList<string> _worldIds;
     private readonly Microsoft.Extensions.Logging.ILogger? _logger;
 
@@ -180,12 +183,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         _logger = firstDeps?.Logger;
         _shutdownDoors = firstDeps?.Doors ?? new ShutdownDoors();
-        _sessions = new WorldSessions(
-            _worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors,
-            character => this.LeaveEndedRift(this.LeaveEndedTowerRun(character)));
+        _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors);
         _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites, _logger);
-        this.AttachTower();
-        this.AttachRift();
+        this.AttachArenas();
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
             () => this.DefaultWorld,
@@ -213,6 +213,33 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
         _duelRouter = new WorldDirectoryDuelRouter(this);
         _bountyRouter = new WorldDirectoryBountyRouter(this);
+    }
+
+    // Both arena worlds send their players home, and take nobody back whose run is over.
+    private void AttachArenas()
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            AuthoritativeWorld world = _worldList[i];
+            if (world.IsTowerWorld)
+            {
+                _towerWorld = world;
+                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.HasTowerRun);
+            }
+            else if (world.IsRiftWorld)
+            {
+                _riftWorld = world;
+                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.HasRiftMember);
+            }
+        }
+    }
+
+    private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace)
+    {
+        ArenaReturn back = new(
+            _transfers, arena.WorldId, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition, purpose, hasPlace, _logger);
+        arena.SetTowerReturnCallback(back.ReturnAsync);
+        _sessions.ArenaReturns.Add(back);
     }
 
     /// <summary>

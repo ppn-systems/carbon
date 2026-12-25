@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Arenas;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Maps.Generators;
@@ -24,23 +25,23 @@ internal sealed class WorldSessions
     private readonly string _defaultWorldId;
     private readonly Persistence.CharacterWriteLedger _characterWrites;
     private readonly ShutdownDoors _doors;
-    private readonly Func<CharacterRecord, CharacterRecord> _leaveEndedArenas;
 
     public WorldSessions(
         IReadOnlyList<AuthoritativeWorld> worldList,
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
         string defaultWorldId,
         Persistence.CharacterWriteLedger characterWrites,
-        ShutdownDoors doors,
-        Func<CharacterRecord, CharacterRecord> leaveEndedArenas)
+        ShutdownDoors doors)
     {
         _worldList = worldList;
         _worlds = worlds;
         _defaultWorldId = defaultWorldId;
         _characterWrites = characterWrites;
         _doors = doors;
-        _leaveEndedArenas = leaveEndedArenas;
     }
+
+    /// <summary>Gets the ways back from the arena worlds, asked who still has a place in one.</summary>
+    public List<ArenaReturn> ArenaReturns { get; } = [];
 
     /// <summary>Gets the lock under which a player changes worlds.</summary>
     public Lock Gate { get; } = new();
@@ -201,7 +202,11 @@ internal sealed class WorldSessions
         character = newest ?? character;
 
         // ADR-097: nobody logs in onto the battlefield.
-        character = _leaveEndedArenas(character);
+        for (int i = 0; i < this.ArenaReturns.Count; i++)
+        {
+            character = this.ArenaReturns[i].LeaveEnded(character);
+        }
+
         character = this.LeaveCavernsIfDead(character);
         string targetId = this.EntryWorldOf(character);
 

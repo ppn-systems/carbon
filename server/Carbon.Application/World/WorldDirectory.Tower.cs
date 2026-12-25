@@ -3,69 +3,18 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Tower;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World;
 
 /// <summary>Routes the challenge tower between the hub and the tower world (ADR-095).</summary>
 public sealed partial class WorldDirectory
 {
-    private AuthoritativeWorld? _towerWorld;
-
-    private void AttachTower()
-    {
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (_worldList[i].IsTowerWorld)
-            {
-                _towerWorld = _worldList[i];
-                _towerWorld.SetTowerReturnCallback(this.ReturnFromTowerAsync);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Sends a character saved in the tower to Skyhaven unless their run is still waiting for them (ADR-095 D4, D8).
-    /// </summary>
-    private CharacterRecord LeaveEndedTowerRun(CharacterRecord character)
-    {
-        if (_towerWorld is null ||
-            !string.Equals(character.WorldId, _towerWorld.WorldId, StringComparison.OrdinalIgnoreCase) ||
-            _towerWorld.HasTowerRun(character.Id))
-        {
-            return character;
-        }
-
-        Vector2 spawn = this.DefaultWorld.DefaultSpawnWorldPosition;
-        return character with { WorldId = _defaultWorldId, PositionX = spawn.X, PositionY = spawn.Y };
-    }
-
-    private async Task ReturnFromTowerAsync(ulong connectionId)
-    {
-        if (!ReferenceEquals(this.ResolveForConnection(connectionId), _towerWorld))
-        {
-            return;
-        }
-
-        try
-        {
-            _ = await _transfers.TravelAsync(
-                new WorldJourney(connectionId, _defaultWorldId, WorldTransferPurpose.Tower) { Destination = this.DefaultWorld.DefaultSpawnWorldPosition }).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The player has arrived; only the save failed, and the next flush retries it.
-            _logger?.LogWarning(ex, "Saving a player returned from the tower failed.");
-        }
-    }
-
     /// <inheritdoc/>
     public async ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor)
     {

@@ -31,53 +31,7 @@ public sealed partial class WorldDirectory
     private readonly System.Threading.Lock _riftGate = new();
     private readonly List<RiftOffer> _riftOffers = [];
     private readonly HashSet<long> _riftStarting = [];
-    private AuthoritativeWorld? _riftWorld;
     private ulong _riftTicks;
-
-    private void AttachRift()
-    {
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (_worldList[i].IsRiftWorld)
-            {
-                _riftWorld = _worldList[i];
-                _riftWorld.SetTowerReturnCallback(this.ReturnFromRiftAsync);
-            }
-        }
-    }
-
-    /// <summary>Sends a character saved in a rift to Skyhaven unless their run still has their place (ADR-106 D7).</summary>
-    private CharacterRecord LeaveEndedRift(CharacterRecord character)
-    {
-        if (_riftWorld is null ||
-            !string.Equals(character.WorldId, _riftWorld.WorldId, StringComparison.OrdinalIgnoreCase) ||
-            _riftWorld.HasRiftMember(character.Id))
-        {
-            return character;
-        }
-
-        Vector2 spawn = this.DefaultWorld.DefaultSpawnWorldPosition;
-        return character with { WorldId = _defaultWorldId, PositionX = spawn.X, PositionY = spawn.Y };
-    }
-
-    private async Task ReturnFromRiftAsync(ulong connectionId)
-    {
-        if (!ReferenceEquals(this.ResolveForConnection(connectionId), _riftWorld))
-        {
-            return;
-        }
-
-        try
-        {
-            _ = await _transfers.TravelAsync(
-                new WorldJourney(connectionId, _defaultWorldId, WorldTransferPurpose.Rift) { Destination = this.DefaultWorld.DefaultSpawnWorldPosition }).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The player has arrived; only the save failed, and the next flush retries it.
-            _logger?.LogWarning(ex, "Saving a player returned from a rift failed.");
-        }
-    }
 
     /// <inheritdoc/>
     public async ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)
