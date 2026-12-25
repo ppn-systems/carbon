@@ -105,7 +105,7 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
             _world.SubmitTreasureActionAsync(connId, req.Action));
 
-    /// <summary>Opcode <c>0x408C</c>. Accepts, turns in or tracks the current quest (ADR-107).</summary>
+    /// <summary>Opcode <c>0x408C</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
     [PacketOpcode(ItemOpCode.QuestCommand)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
@@ -116,6 +116,7 @@ public sealed partial class ItemHandlers
             QuestAction.Accept => _world.SubmitQuestAcceptAsync(connId),
             QuestAction.TurnIn => _world.SubmitQuestTurnInAsync(connId, req.NpcNetworkId),
             QuestAction.Track => _world.SubmitQuestTrackAsync(connId, req.Tracked),
+            QuestAction.Skip => _world.SubmitQuestSkipAsync(connId),
             _ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0)),
         });
 

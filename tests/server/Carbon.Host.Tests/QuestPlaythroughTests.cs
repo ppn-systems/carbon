@@ -11,21 +11,24 @@ using Xunit.Abstractions;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>ADR-107: a scripted player finishes all 25 quests in order, doing each deed through the world's own calls.</summary>
+/// <summary>
+/// ADR-107: a scripted player finishes the 25 quests of chapters 1 to 5 in order, doing each deed through the world's own
+/// calls. The goals of chapters 6 to 10 are covered beside the feature each one reports from.
+/// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed class QuestPlaythroughTests(ITestOutputHelper output)
 {
     private const ulong Conn = QuestWorldFixture.Conn;
 
     [Fact]
-    public void Chain_PlayedInOrder_FinishesAllTwentyFiveQuests()
+    public void FirstFiveChapters_PlayedInOrder_LeaveTheTwentySixthOpen()
     {
         QuestWorldFixture f = new();
         QuestCatalog chain = QuestCatalog.Embedded;
-        chain.Count.Should().Be(25);
+        const int firstChapters = 25;
         f.Quest.Accepted.Should().BeTrue("the first quest is taken on entering the game");
 
-        for (int i = 0; i < chain.Count; i++)
+        for (int i = 0; i < firstChapters; i++)
         {
             QuestDefinition quest = chain[i];
             output.WriteLine($"{i} {quest.Id} power={f.Hero.Power}");
@@ -48,8 +51,9 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
             f.Step(1);
         }
 
-        f.Quest.Completed.Should().Be(chain.Count);
-        f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.NotFound, "the chain is over");
+        f.Quest.Completed.Should().Be(firstChapters);
+        chain[firstChapters].Chapter.Should().Be(6);
+        f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Ok, "the sixth chapter is open");
     }
 
     private const ushort CopperSwordRecipe = 31;
