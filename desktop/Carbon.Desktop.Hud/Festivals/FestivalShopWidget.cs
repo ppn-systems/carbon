@@ -5,15 +5,13 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Economy.Seasons;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Festivals;
@@ -22,6 +20,8 @@ namespace Carbon.Desktop.Hud.Festivals;
 internal sealed class FestivalShopWidget
 {
     private readonly FestivalShopLabels _labels = new();
+    private readonly ItemCardPopup _card = new();
+    private readonly ItemCellState[] _cells = new ItemCellState[FestivalWindowLayout.MaxRows];
     private int _visit;
     private int _answersBeforeVisit;
 
@@ -55,107 +55,117 @@ internal sealed class FestivalShopWidget
         return 0U;
     }
 
-    public void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        IVectorArtLibrary? art,
-        Matrix4x4 screenProj,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouse,
-        bool pointerDown,
-        int visit)
+    public void Render(in HudWindowFrame f, bool pointerDown, int visit)
     {
-        SeasonView season = world.Season;
-        Festival? festival = world.Festivals.Get(season.Season);
-        RectangleF panel = FestivalWindowLayout.Panel(viewportWidth, viewportHeight);
-        int held = festival is null ? 0 : CountHeld(world, festival.TokenItemId);
+        SeasonView season = f.World.Season;
+        Festival? festival = f.World.Festivals.Get(season.Season);
+        int held = festival is null ? 0 : CountHeld(f.World, festival.TokenItemId);
         int rows = festival is null ? 0 : Math.Min(festival.Offers.Length, FestivalWindowLayout.MaxRows);
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        RectangleF close = FestivalWindowLayout.Close(in panel);
-        UiWindowFrame.Draw(spriteBatch, skin, in panel, UiButton.Resolve(in close, mouse, pointerDown));
+        RectangleF panel = FestivalWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight, rows);
+        int hovered = -1;
         for (int i = 0; i < rows; i++)
         {
-            RectangleF row = FestivalWindowLayout.Row(in panel, i);
-            UiSurface.DrawCard(spriteBatch, skin, in row);
-            RectangleF buy = FestivalWindowLayout.Buy(in row);
-            UiButton.Draw(spriteBatch, skin, in buy, UiButtonKind.Primary, UiButton.Resolve(in buy, mouse, pointerDown, held >= festival!.Offers[i].Tokens));
-        }
-
-        spriteBatch.End();
-
-        geometryBatch.Begin(screenProj);
-        UiWindowFrame.DrawCloseGlyph(geometryBatch, in panel);
-        for (int i = 0; art is not null && i < rows; i++)
-        {
-            RectangleF row = FestivalWindowLayout.Row(in panel, i);
-            if (art.TryGetItem(festival!.Offers[i].ItemId, out CompiledItemVectorArt? icon))
+            _cells[i] = ItemCellState.Of(f.World.Items.Rules, new ItemSlot(festival!.Offers[i].ItemId, 1));
+            if (f.Mouse is { } at && FestivalWindowLayout.Row(in panel, i).Contains(at))
             {
-                VectorRigRenderer.DrawItemIcon(geometryBatch, icon, new Vector2(row.X + 24f, row.Y + (row.Height * 0.5f)), 28f);
+                hovered = i;
             }
         }
 
-        geometryBatch.End();
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        RectangleF close = FestivalWindowLayout.Close(in panel);
+        UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in panel, UiButton.Resolve(in close, f.Mouse, pointerDown));
+        for (int i = 0; i < rows; i++)
+        {
+            RectangleF row = FestivalWindowLayout.Row(in panel, i);
+            ItemRow.Draw(f.SpriteBatch, f.Skin, in row, in _cells[i], i == hovered, chosen: false);
+            RectangleF buy = FestivalWindowLayout.Buy(in row);
+            UiButton.Draw(
+                f.SpriteBatch, f.Skin, in buy, UiButtonKind.Primary,
+                UiButton.Resolve(in buy, f.Mouse, pointerDown, held >= festival!.Offers[i].Tokens));
+        }
 
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawText(spriteBatch, font, world, season, this.Answer(visit, in season), festival, in panel, held, rows);
-        spriteBatch.End();
+        f.SpriteBatch.End();
+
+        f.Geometry.Begin(f.ScreenProj);
+        UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
+        for (int i = 0; i < rows; i++)
+        {
+            ItemRow.DrawIcon(f.Geometry, f.Art, FestivalWindowLayout.Row(in panel, i), in _cells[i], f.AnimTime, f.Quality);
+        }
+
+        f.Geometry.End();
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        this.DrawText(in f, season, this.Answer(visit, in season), festival, in panel, held, rows, pointerDown);
+        f.SpriteBatch.End();
+
+        // The card of the goods under the pointer, beside its row.
+        if (hovered >= 0)
+        {
+            ItemSlot goods = new(festival!.Offers[hovered].ItemId, 1);
+            _card.Render(in f, in goods, FestivalWindowLayout.Row(in panel, hovered));
+        }
+        else
+        {
+            _card.Hide();
+        }
     }
 
     private static int CountHeld(IWorldReadModel world, uint itemId)
     {
-        Span<ItemSlot> slots = stackalloc ItemSlot[Carbon.Items.Catalog.PlayerInventoryLayout.TotalCapacity];
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        return InventoryContainer.CountItem(slots[..Carbon.Items.Catalog.PlayerInventoryLayout.BagLimit], itemId);
+        return InventoryContainer.CountItem(slots[..PlayerInventoryLayout.BagLimit], itemId);
     }
 
     private void DrawText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        IWorldReadModel world,
+        in HudWindowFrame f,
         SeasonView season,
         string? answer,
         Festival? festival,
         in RectangleF panel,
         int held,
-        int rows)
+        int rows,
+        bool pointerDown)
     {
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        float width = panel.Width - 40f;
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("season.shop.title"), panel.X + 16f, panel.Y, width - 40f);
+        float x = panel.X + UiMetrics.WindowInset + UiMetrics.Space1;
+        float width = panel.Width - (2f * (UiMetrics.WindowInset + UiMetrics.Space1));
+        UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, GameText.Get("season.shop.title"), x, panel.Y, width - 40f);
         RectangleF footer = FestivalWindowLayout.Footer(in panel);
         if (festival is null)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("season.shop.closed"), in footer, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
+            NineSliceUiSkin.DrawCenteredText(f.SpriteBatch, f.Font, GameText.Get("season.shop.closed"), in footer, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
             return;
         }
 
-        string tokens = _labels.Tokens(world.Items, festival, season.Season, held, version);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, tokens, new Vector2(panel.X + 20f, panel.Y + 46f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
+        string tokens = _labels.Tokens(f.World.Items, festival, season.Season, held, version);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            f.SpriteBatch, f.Font, tokens, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         if (season.EndsAtUnixSeconds > 0L)
         {
             string ends = _labels.Ends(season.EndsAtUnixSeconds, version);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, ends, new Vector2(panel.X + 20f, panel.Y + 64f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                f.SpriteBatch, f.Font, ends, new Vector2(x, panel.Y + UiMetrics.WindowContentTop + 22f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
         for (int i = 0; i < rows; i++)
         {
             FestivalOffer offer = festival.Offers[i];
             RectangleF row = FestivalWindowLayout.Row(in panel, i);
-            string name = _labels.Name(world.Items, i, offer.ItemId, version);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(row.X + 48f, row.Y + 5f), 260f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-            string price = _labels.Price(i, offer.Tokens, version);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, price, new Vector2(row.X + 48f, row.Y + 25f), 260f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             RectangleF buy = FestivalWindowLayout.Buy(in row);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("season.shop.buy"), in buy, held >= offer.Tokens ? UiPalette.TextPrimary : UiPalette.TextDisabled, outline, UiMetrics.BodyScale);
+            string name = _labels.Name(f.World.Items, i, offer.ItemId, version);
+            string price = _labels.Price(i, offer.Tokens, version);
+            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in _cells[i], name, price, row.Right - buy.X);
+            UiButton.DrawLabel(
+                f.SpriteBatch, f.Font, GameText.Get("season.shop.buy"), in buy,
+                UiButton.Resolve(in buy, f.Mouse, pointerDown, held >= offer.Tokens));
         }
 
         string foot = GameText.Get(answer ?? "season.shop.keys");
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, foot, in footer, answer is null ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        NineSliceUiSkin.DrawCenteredText(
+            f.SpriteBatch, f.Font, foot, in footer, answer is null ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 }

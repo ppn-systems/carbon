@@ -73,6 +73,29 @@ public sealed class ChatPanelState
     /// <summary>Gets the typed text.</summary>
     public string Input => _inputText;
 
+    /// <summary>
+    /// Gets how many letters are left, from <see cref="ChatInputLimit.WarnWithin"/> before the limit; <see langword="null"/>
+    /// while there is room to spare or nothing is typed. Below zero for a line put back that is too long to send.
+    /// </summary>
+    public int? LettersLeft
+    {
+        get
+        {
+            int left = ChatInputLimit.MaxLength(_inputText) - _inputText.Length;
+            return this.IsTyping && left <= ChatInputLimit.WarnWithin ? left : null;
+        }
+    }
+
+    /// <summary>Gets how often a message was too long to send; the HUD says why each time it grows.</summary>
+    public int TooLongRefusals { get; private set; }
+
+    /// <summary>Puts a message that is too long to send back into the input.</summary>
+    public void RefuseTooLong(string typed)
+    {
+        this.RestoreInput(typed);
+        this.TooLongRefusals++;
+    }
+
     /// <summary>Gets the newest answer to something the player did (<see cref="ChatTabs.IsAnswer"/>), if any.</summary>
     public ChatLine? LatestAnswer { get; private set; }
 
@@ -391,9 +414,10 @@ public sealed class ChatPanelState
         }
 
         string safe = text ?? string.Empty;
-        if (safe.Length > MaxInputLength)
+        int limit = ChatInputLimit.MaxLength(safe);
+        if (safe.Length > limit)
         {
-            safe = safe[..MaxInputLength];
+            safe = safe[..limit];
         }
 
         _ = _input.Clear().Append(safe);
@@ -465,6 +489,13 @@ public sealed class ChatPanelState
         {
             text = text.Normalize(NormalizationForm.FormC);
             _ = _input.Clear().Append(text);
+        }
+
+        // The limit is of the line as it would read: a mark that composes into the last letter adds no length.
+        if (text.Length > ChatInputLimit.MaxLength(text))
+        {
+            _ = _input.Clear().Append(_inputText);
+            return false;
         }
 
         _inputText = text;

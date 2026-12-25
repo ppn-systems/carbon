@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Ui.Skin;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -24,23 +25,24 @@ public sealed class LuckyWheelWindow : HudWindow
 
     internal override void Render(in HudWindowFrame f)
     {
-        f.DrawScrim(146);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.State.PointerDown, f.Quality);
+        f.DrawScrim(UiPalette.Scrim.A);
+        _widget.Render(in f, _surface.State.PointerDown);
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => LuckyWheelModalWidget.TryHitTestCloseButton(mouse, width, height);
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Close.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => LuckyWheelModalWidget.ContainsPoint(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Window.Contains(mouse);
 
     internal override bool HandlePointer(in HudPointer p)
     {
-        if (LuckyWheelModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        LuckyWheelLayout layout = LuckyWheelLayout.For(p.ViewportWidth, p.ViewportHeight);
+        if (layout.Close.Contains(p.Mouse))
         {
             _surface.State.ShowLuckyWheelModal = false;
             return true;
         }
 
-        if (!LuckyWheelModalWidget.ContainsPoint(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        if (!layout.Window.Contains(p.Mouse))
         {
             if (!_widget.IsSpinning)
             {
@@ -95,15 +97,15 @@ public sealed class LuckyWheelWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        (float ox, float oy) = LuckyWheelModalWidget.Origin(width, height);
+        LuckyWheelLayout layout = LuckyWheelLayout.For(width, height);
         if (_widget.IsShowcaseOpen)
         {
-            targets.Add(LuckyWheelModalWidget.GetShowcaseDismissRect(ox, oy));
+            targets.Add(layout.Dismiss);
             return;
         }
 
-        targets.Add(LuckyWheelModalWidget.GetSingleSpinButtonRect(ox, oy));
-        targets.Add(LuckyWheelModalWidget.GetMultiSpinButtonRect(ox, oy));
-        targets.Add(LuckyWheelModalWidget.CloseRect(ox, oy));
+        targets.Add(layout.SpinOne);
+        targets.Add(layout.SpinMany);
+        targets.Add(layout.Close);
     }
 }

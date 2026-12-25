@@ -22,11 +22,17 @@ namespace Carbon.Desktop.Hud.Bounties;
 internal sealed class BountyTrackerWidget
 {
     private const float Width = HudColumnLayout.ColumnWidth;
-    private const float CardH = 54f;
     private const float CardGap = HudColumnLayout.Gap;
     private const float Padding = 10f;
-    private const float ExpiryHeight = 38f;
+
+    /// <summary>Height of one contract's card.</summary>
+    internal const float CardHeight = 54f;
+
+    /// <summary>Height of the plate of the claim's deadline.</summary>
+    internal const float ExpiryHeight = 38f;
+
     private const float ExpiryLineHeight = 15f;
+    private const float NameGap = 8f;
 
     private readonly CachedText _header = new();
     private readonly CachedText _readyLabel = new();
@@ -45,23 +51,43 @@ internal sealed class BountyTrackerWidget
 
     /// <summary>Gets the card of the accepted contract in <paramref name="row"/>.</summary>
     public static RectangleF Rect(int viewportWidth, float top, int row) =>
-        HudColumnLayout.GetCardRect(viewportWidth, top + (row * (CardH + CardGap)), CardH);
+        HudColumnLayout.GetCardRect(viewportWidth, top + (row * (CardHeight + CardGap)), CardHeight);
+
+    /// <summary>Gets the room the target's name has beside a count or a word for "ready" of <paramref name="countWidth"/>.</summary>
+    internal static float NameWidth(float countWidth) => Width - (Padding * 2f) - MathF.Ceiling(countWidth) - NameGap;
+
+    /// <summary>Gets how many contracts have a row: the accepted and the finished ones.</summary>
+    internal static int Rows(IWorldReadModel world)
+    {
+        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        int rows = 0;
+        for (int i = 0; i < contracts.Count && rows < BountyBoardLayout.MaxSlots; i++)
+        {
+            if (contracts[i].State is BountySlotState.Accepted or BountySlotState.Completed)
+            {
+                rows++;
+            }
+        }
+
+        return rows;
+    }
 
     /// <summary>Draws the tracker card background in the skin pass.</summary>
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         IWorldReadModel world,
-        int viewportWidth,
-        float topY)
+        HudColumnFit fit,
+        int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
 
         IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        float topY = fit.BountyTop;
         int row = 0;
-        for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
+        for (int i = 0; i < contracts.Count && row < fit.BountyRows; i++)
         {
             BountyContractView c = contracts[i];
             if (c.State is not (BountySlotState.Accepted or BountySlotState.Completed))
@@ -80,9 +106,9 @@ internal sealed class BountyTrackerWidget
         }
 
         // The claim's deadline sits on its own plate under the last card.
-        if (row > 0 && world.AuthoritativeTimeHour is not null)
+        if (fit.DeadlineShown)
         {
-            RectangleF deadline = HudColumnLayout.GetCardRect(viewportWidth, topY + (row * (CardH + CardGap)), ExpiryHeight);
+            RectangleF deadline = HudColumnLayout.GetCardRect(viewportWidth, topY + (row * (CardHeight + CardGap)), ExpiryHeight);
             HudPlate.Draw(spriteBatch, skin, in deadline);
         }
     }
@@ -92,21 +118,22 @@ internal sealed class BountyTrackerWidget
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        int viewportWidth,
-        float topY)
+        HudColumnFit fit,
+        int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(world);
 
         IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        float topY = fit.BountyTop;
         float x = Rect(viewportWidth, topY, 0).X;
         int row = 0;
         int langVersion = GameText.Current.Version;
         int itemCount = world.Items.Rules.ItemCatalog.Count;
         int monsterCount = world.MonsterIds.Count;
 
-        for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
+        for (int i = 0; i < contracts.Count && row < fit.BountyRows; i++)
         {
             BountyContractView c = contracts[i];
             if (c.State is not (BountySlotState.Accepted or BountySlotState.Completed))
@@ -115,22 +142,21 @@ internal sealed class BountyTrackerWidget
             }
 
             BountyTierStyle style = BountyTierPalette.For(c.Tier);
-            float ry = topY + (row * (CardH + CardGap));
+            float ry = topY + (row * (CardHeight + CardGap));
             string header = _header.Format("bounty.tracker_header", new TextArg("tier", BountyTextFormatter.GetTierName(c.Tier)));
             spriteBatch.DrawOutlinedString(font, header, new Vector2(x + Padding, ry + 6f), style.Accent, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 
             (string targetText, string countText) = this.GetOrFormatRow(row, world, in c, langVersion, itemCount, monsterCount);
-            spriteBatch.DrawOutlinedString(font, targetText, new Vector2(x + Padding, ry + 23f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
-
             float countWidth = font.MeasureString(countText, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, targetText, new Vector2(x + Padding, ry + 23f), NameWidth(countWidth), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             ColorRgba countCol = c.IsReadyToClaim ? HudCardColors.Good : HudCardColors.Brass;
             spriteBatch.DrawOutlinedString(font, countText, new Vector2(MathF.Floor(x + Width - Padding - countWidth), ry + 23f), countCol, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
             row++;
         }
 
-        if (row > 0 && world.AuthoritativeTimeHour is float hour)
+        if (fit.DeadlineShown && world.AuthoritativeTimeHour is float hour)
         {
-            float top = topY + (row * (CardH + CardGap));
+            float top = topY + (row * (CardHeight + CardGap));
             _expiryLines.Fit(font, _expiry.For(hour), Width - (Padding * 2f), UiMetrics.CaptionScale);
             spriteBatch.DrawOutlinedString(font, _expiryLines.First, new Vector2(x + Padding, top + 5f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _expiryLines.Second, new Vector2(x + Padding, top + 5f + ExpiryLineHeight), Width - (Padding * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);

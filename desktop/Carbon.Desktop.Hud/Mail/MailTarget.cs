@@ -20,7 +20,7 @@ public enum MailTarget
     /// <summary>The claim button.</summary>
     Claim,
 
-    /// <summary>The delete button.</summary>
+    /// <summary>The delete button of a letter with nothing left to claim.</summary>
     Delete,
 
     /// <summary>The previous page button.</summary>

@@ -15,6 +15,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -394,11 +395,11 @@ public sealed class TradeBasketTests
             basket.AddFromBag(i, bag[i], View(), wholeStack: true);
         }
 
-        basket.ScrollSell(10, TradeModalWidget.VisibleLines);
+        basket.ScrollSell(10, 3);
         basket.AdjustSell(5, -1, bag[5]);
         basket.AdjustSell(4, -1, bag[4]);
 
-        basket.ScrollSell(-1, TradeModalWidget.VisibleLines);
+        basket.ScrollSell(-1, 3);
 
         basket.SellScroll.Should().Be(0);
     }
@@ -408,16 +409,18 @@ public sealed class TradeBasketTests
     {
         TradeBasket basket = new();
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 7; i++)
         {
             bag[i] = new ItemSlot(Pelt, 2);
             basket.AddFromBag(i, bag[i], View(), wholeStack: true);
         }
 
-        basket.ScrollSell(10, TradeModalWidget.VisibleLines);
+        basket.ScrollSell(10, TradeModalLayout.MaxSaleRows);
         basket.SellScroll.Should().Be(2, "the last page stays full");
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 2, 0);
-        RectangleF minus = TradeModalLayout.MinusRect(TradeModalLayout.LineRect(layout.SellCard, 2));
+        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 2, 0, basket.SellLines.Count, basket.SellScroll);
+        RectangleF row = layout.SaleRow(2);
+        RectangleF stepper = TradeModalLayout.SaleStepper(in row);
+        RectangleF minus = UiStepper.MinusRect(in stepper);
         RecordingWorldSession world = new();
         try
         {

@@ -25,39 +25,35 @@ public sealed class PlayerTradeWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedPlayerTrade is PlayerTradeView trade)
         {
-            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, trade, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.FrameTime, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
+            _widget.Render(in f, trade, state.FrameTime, state.PointerDown);
         }
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height)
-    {
-        (float ox, float oy) = PlayerTradeLayout.Origin(width, height);
-        return PlayerTradeLayout.CloseRect(ox, oy).Contains(mouse);
-    }
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => PlayerTradeLayout.For(width, height).Close.Contains(mouse);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => PlayerTradeLayout.Contains(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => PlayerTradeLayout.For(width, height).Window.Contains(mouse);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        (float ox, float oy) = PlayerTradeLayout.Origin(width, height);
+        PlayerTradeLayout layout = PlayerTradeLayout.For(width, height);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            targets.Add(PlayerTradeLayout.BagRect(ox, oy, i));
+            targets.Add(layout.Bag.SlotRect(i));
         }
 
-        for (int i = 0; i < PlayerTradeLayout.OfferColumns * PlayerTradeLayout.OfferColumns; i++)
+        for (int i = 0; i < PlayerTradeLayout.OfferLines; i++)
         {
-            targets.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: true, i));
+            targets.Add(layout.Offer(mine: true).SlotRect(i));
         }
 
         for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
         {
-            targets.Add(PlayerTradeLayout.GoldChipRect(ox, oy, i));
+            targets.Add(layout.GoldChip(i));
         }
 
-        targets.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock));
-        targets.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm));
-        targets.Add(PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel));
-        targets.Add(PlayerTradeLayout.CloseRect(ox, oy));
+        targets.Add(layout.Button(PlayerTradeTarget.Lock));
+        targets.Add(layout.Button(PlayerTradeTarget.Confirm));
+        targets.Add(layout.Button(PlayerTradeTarget.Cancel));
+        targets.Add(layout.Close);
     }
 }

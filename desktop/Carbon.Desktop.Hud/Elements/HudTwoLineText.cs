@@ -23,8 +23,11 @@ internal sealed class HudTwoLineText
     /// <summary>Gets how many lines the text takes.</summary>
     public int Lines => this.Second.Length > 0 ? 2 : 1;
 
-    /// <summary>Lays <paramref name="text"/> out in <paramref name="width"/>.</summary>
-    public void Fit(BitmapFont font, string text, float width, float scale)
+    /// <summary>
+    /// Lays <paramref name="text"/> out in <paramref name="width"/>. With <paramref name="keepCompany"/> a second line of one
+    /// word takes the word before it along, so that no word stands alone under a full line.
+    /// </summary>
+    public void Fit(BitmapFont font, string text, float width, float scale, bool keepCompany = false)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(text);
@@ -57,6 +60,14 @@ internal sealed class HudTwoLineText
 
         if (split > 0)
         {
+            // Only when the word that comes along leaves a first line of several words and still fits below.
+            int before = text.LastIndexOf(' ', split - 1);
+            if (keepCompany && text.IndexOf(' ', split + 1) < 0 && before > 0 && text.IndexOf(' ', StringComparison.Ordinal) < before
+                && font.MeasureString(text.AsSpan(before + 1), TextLayoutOptions.Default, scale).Width <= width)
+            {
+                split = before;
+            }
+
             this.First = text[..split].TrimEnd();
             this.Second = text[(split + 1)..].TrimStart();
         }

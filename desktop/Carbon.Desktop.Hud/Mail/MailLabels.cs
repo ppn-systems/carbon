@@ -6,6 +6,7 @@ using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
@@ -15,10 +16,9 @@ namespace Carbon.Desktop.Hud.Mail;
 /// The mail window's strings, built when the pushed contents, the window's own state or the language changes, so that
 /// drawing an unchanged window allocates nothing.
 /// </summary>
-public sealed class MailLabels
+internal sealed class MailLabels
 {
-    private const float DetailWidth = 340f;
-    private const int MaxLines = 9;
+    private const int MaxLines = 8;
     private MailContents? _contents;
     private int _revision = -1;
     private int _version;
@@ -26,26 +26,20 @@ public sealed class MailLabels
     /// <summary>Gets the list rows.</summary>
     public MailRow[] Rows { get; private set; } = [];
 
-    /// <summary>Gets the page line.</summary>
-    public string Page { get; private set; } = string.Empty;
-
     /// <summary>Gets the opened letter's sender line.</summary>
     public string From { get; private set; } = string.Empty;
 
     /// <summary>Gets the opened letter's time line.</summary>
     public string Time { get; private set; } = string.Empty;
 
-    /// <summary>Gets the opened letter's gold line.</summary>
-    public string Gold { get; private set; } = string.Empty;
-
     /// <summary>Gets the opened letter's message, wrapped.</summary>
     public List<string> Body { get; private set; } = [];
 
-    /// <summary>Gets the postage line of the new letter.</summary>
-    public string Postage { get; private set; } = string.Empty;
+    /// <summary>Gets the postage of the new letter.</summary>
+    public long Postage { get; private set; }
 
-    /// <summary>Gets the line saying what the wallet pays.</summary>
-    public string Total { get; private set; } = string.Empty;
+    /// <summary>Gets what the wallet pays for it: postage and the gold sent.</summary>
+    public long Total { get; private set; }
 
     /// <summary>Gets the message being written, wrapped.</summary>
     public List<string> Preview { get; private set; } = [];
@@ -70,8 +64,9 @@ public sealed class MailLabels
     /// <param name="contents">What the server pushed.</param>
     /// <param name="view">The window's own state.</param>
     /// <param name="inventory">Counts the attached stacks.</param>
-    /// <param name="font">Font the text is wrapped with.</param>
-    public void Refresh(MailContents contents, MailViewState view, IWorldInventoryView inventory, BitmapFont font)
+    /// <param name="font">Font the text is wrapped and cut with.</param>
+    /// <param name="layout">The widths of the window.</param>
+    public void Refresh(MailContents contents, MailViewState view, IWorldInventoryView inventory, BitmapFont font, in MailLayout layout)
     {
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
@@ -98,19 +93,18 @@ public sealed class MailLabels
                 info = GameText.Format("mail.has_contents", new TextArg("time", info));
             }
 
-            rows[i] = new MailRow(sender, info);
+            float width = layout.Letter(i).Width - (2f * UiMetrics.Space2);
+            rows[i] = new MailRow(
+                NineSliceUiSkin.TruncateToWidth(font, sender, width, UiMetrics.BodyScale),
+                NineSliceUiSkin.TruncateToWidth(font, info, width, UiMetrics.CaptionScale));
         }
 
         this.Rows = rows;
-        int pages = Math.Max(1, ((contents.Total - 1) / Carbon.Contracts.Items.MailLimits.PageSize) + 1);
-        this.Page = string.Create(CultureInfo.InvariantCulture, $"{contents.Page + 1}/{pages}");
-
         MailEntry? opened = Opened(contents, view);
         this.From = opened is null ? string.Empty : GameText.Format(opened.Returned ? "mail.returned" : "mail.from", new TextArg("name", Name(opened)));
         this.Time = opened is null ? string.Empty : Left(opened.SecondsLeft);
-        this.Gold = opened is { Gold: > 0L } ? GameText.Format("mail.gold", new TextArg("gold", MailText.Gold(opened.Gold))) : string.Empty;
-        this.Body = opened is null ? [] : Wrap(opened.Text, font, DetailWidth);
-        this.Preview = Wrap(view.Message.Text, font, MailLayout.PanelW - 48f);
+        this.Body = opened is null ? [] : Wrap(opened.Text, font, layout.Detail.Width - (2f * UiMetrics.CardInset));
+        this.Preview = Wrap(view.Message.Text, font, layout.Message.Width - (2f * UiMetrics.Space2));
 
         int stacks = 0;
         for (int i = 0; i < view.Attached.Length; i++)
@@ -122,8 +116,8 @@ public sealed class MailLabels
 
         // The server's arithmetic on the server's terms, so the window shows what will be charged.
         long postage = contents.Postage + (contents.PostagePerItem * stacks) + (gold * contents.GoldPercent / 100L);
-        this.Postage = GameText.Format("mail.postage", new TextArg("gold", MailText.Gold(postage)));
-        this.Total = GameText.Format("mail.total", new TextArg("gold", MailText.Gold(postage + gold)));
+        this.Postage = postage;
+        this.Total = postage + gold;
     }
 
     // A letter from the game carries no name (ADR-120 D3).
@@ -141,7 +135,7 @@ public sealed class MailLabels
         {
             int end = start + 1;
             int space = -1;
-            while (end < text.Length && font.MeasureString(text.AsSpan(start, end - start + 1), TextLayoutOptions.Default).Width <= width)
+            while (end < text.Length && font.MeasureString(text.AsSpan(start, end - start + 1), TextLayoutOptions.Default, UiMetrics.BodyScale).Width <= width)
             {
                 if (text[end] == ' ')
                 {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
@@ -12,7 +13,7 @@ using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Networking;
 
-internal sealed partial class WorldOutboundSink
+internal sealed partial class WorldOutboundSink : ICommandAnswerPort
 {
     /// <inheritdoc/>
     public void SendCommandTree(ulong connectionId, string[] entries)
@@ -31,6 +32,12 @@ internal sealed partial class WorldOutboundSink
             Observe(DispatchCommandFeedbackAsync(conn, code, isError, args ?? [], serverTick, _logger));
         }
     }
+
+    /// <inheritdoc/>
+    public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+        this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null
+            ? DispatchCommandFeedbackAsync(conn, code, isError, args ?? [], serverTick, _logger, sequenceId)
+            : ValueTask.CompletedTask;
 
     /// <inheritdoc/>
     public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment)
@@ -83,7 +90,8 @@ internal sealed partial class WorldOutboundSink
         bool isError,
         string[] args,
         ulong serverTick,
-        ILogger logger)
+        ILogger logger,
+        ushort sequenceId = 0)
     {
         using PacketScope<CommandFeedback> lease = PacketFactory<CommandFeedback>.Acquire();
         CommandFeedback pkt = lease.Value;
@@ -91,6 +99,7 @@ internal sealed partial class WorldOutboundSink
         pkt.IsError = isError;
         pkt.Args = args;
         pkt.ServerTick = serverTick;
+        pkt.SequenceId = sequenceId;
         try
         {
             await SendSingleStreamAsync(connection, pkt, nameof(CommandFeedback), logger).ConfigureAwait(false);

@@ -1,13 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;
 
@@ -15,73 +18,45 @@ namespace Carbon.Desktop.Hud.Auction;
 /// The auction window's strings, built when the pushed contents, the window's own state or the language changes, so that
 /// drawing an unchanged window allocates nothing.
 /// </summary>
-public sealed class AuctionLabels
+internal sealed class AuctionLabels
 {
     private AuctionContents? _contents;
     private int _revision = -1;
     private int _version;
-    private long _gold = -1L;
-    private int _goldVersion;
 
-    /// <summary>Gets the search rows.</summary>
     public AuctionRow[] Found { get; private set; } = [];
 
-    /// <summary>Gets the own listing rows.</summary>
     public AuctionRow[] Mine { get; private set; } = [];
 
-    /// <summary>Gets the claim box rows.</summary>
     public AuctionRow[] Claims { get; private set; } = [];
 
-    /// <summary>Gets the page line.</summary>
-    public string Page { get; private set; } = string.Empty;
+    /// <summary>How many listings the search found.</summary>
+    public string Total { get; private set; } = string.Empty;
 
-    /// <summary>Gets the category button.</summary>
     public string Category { get; private set; } = string.Empty;
 
-    /// <summary>Gets the tier button.</summary>
     public string Tier { get; private set; } = string.Empty;
 
-    /// <summary>Gets the order button.</summary>
     public string Sort { get; private set; } = string.Empty;
 
-    /// <summary>Gets the line above the own listings.</summary>
+    /// <summary>The line above the own listings.</summary>
     public string MineHeader { get; private set; } = string.Empty;
 
-    /// <summary>Gets the name of the item chosen to sell.</summary>
+    /// <summary>The name of the item chosen to sell, or what to do while none is.</summary>
     public string Chosen { get; private set; } = string.Empty;
 
-    /// <summary>Gets the fee line of the sell panel.</summary>
-    public string Fee { get; private set; } = string.Empty;
+    /// <summary>The listing fee: its amount once a price is typed, otherwise its rate.</summary>
+    public string FeeRate { get; private set; } = string.Empty;
 
-    /// <summary>Gets the tax line.</summary>
-    public string Tax { get; private set; } = string.Empty;
-
-    /// <summary>Gets the line saying what the seller receives.</summary>
-    public string Proceeds { get; private set; } = string.Empty;
-
-    /// <summary>Gets the line saying how much gold the player has.</summary>
-    public string Wallet { get; private set; } = string.Empty;
-
-    /// <summary>Rebuilds the gold line when the amount or the language changes.</summary>
-    /// <param name="gold">The player's gold.</param>
-    public void RefreshWallet(long gold)
-    {
-        int version = GameText.Current.Version;
-        if (_gold != gold || _goldVersion != version)
-        {
-            _gold = gold;
-            _goldVersion = version;
-            this.Wallet = GameText.Format("auction.wallet", new TextArg("gold", AuctionText.Gold(gold)));
-        }
-    }
+    public string TaxRate { get; private set; } = string.Empty;
 
     /// <summary>Rebuilds the strings when something they show has changed.</summary>
     /// <param name="contents">What the server pushed.</param>
     /// <param name="view">The window's own state.</param>
     /// <param name="inventory">Names the items.</param>
-    /// <param name="chosenItem">Item in the chosen bag slot, or 0.</param>
+    /// <param name="chosen">The stack in the chosen bag slot, or empty.</param>
     /// <param name="font">Font the names are cut to fit, or <see langword="null"/> to leave them whole.</param>
-    public void Refresh(AuctionContents contents, AuctionViewState view, IWorldInventoryView inventory, uint chosenItem, BitmapFont? font)
+    public void Refresh(AuctionContents contents, AuctionViewState view, IWorldInventoryView inventory, in ItemSlot chosen, BitmapFont? font)
     {
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
@@ -96,27 +71,10 @@ public sealed class AuctionLabels
         _revision = view.Revision;
         _version = version;
 
-        this.Found = new AuctionRow[Math.Min(contents.Found.Count, AuctionLimits.PageSize)];
-        for (int i = 0; i < this.Found.Length; i++)
-        {
-            this.Found[i] = Line(contents.Found[i], inventory, font, AuctionLayout.ItemWidth);
-        }
-
-        this.Mine = new AuctionRow[Math.Min(contents.Mine.Count, AuctionLayout.MineRows)];
-        for (int i = 0; i < this.Mine.Length; i++)
-        {
-            this.Mine[i] = Line(contents.Mine[i], inventory, font, AuctionLayout.ItemWidth);
-        }
-
-        this.Claims = new AuctionRow[Math.Min(contents.Claims.Count, AuctionLimits.MaxClaimsShown)];
-        for (int i = 0; i < this.Claims.Length; i++)
-        {
-            this.Claims[i] = Line(contents.Claims[i], inventory, font, AuctionLayout.ClaimItemWidth);
-        }
-
-        int pages = Math.Max(1, (contents.Total + AuctionLimits.PageSize - 1) / AuctionLimits.PageSize);
-        this.Page = GameText.Format(
-            "auction.page", new TextArg("page", contents.Page + 1), new TextArg("pages", pages), new TextArg("total", contents.Total));
+        this.Found = Rows(contents.Found, AuctionLimits.PageSize, inventory, font, AuctionLayout.NameWidth);
+        this.Mine = Rows(contents.Mine, AuctionLayout.MineRows, inventory, font, AuctionLayout.NameWidth);
+        this.Claims = Rows(contents.Claims, AuctionLimits.MaxClaimsShown, inventory, font, 196f);
+        this.Total = GameText.Format("auction.total", new TextArg("total", contents.Total));
         this.Category = AuctionText.Category(view.Category == AuctionLimits.Any ? (byte)0 : view.Category);
         this.Tier = view.Tier == AuctionLimits.Any
             ? GameText.Get("auction.filter.any_tier")
@@ -129,48 +87,42 @@ public sealed class AuctionLabels
         });
         this.MineHeader = GameText.Format(
             "auction.mine.header", new TextArg("count", contents.Mine.Count), new TextArg("max", contents.Terms.MaxListings));
-        this.Chosen = chosenItem == 0u ? GameText.Get("auction.sell.pick") : Cut(font, inventory.Items.GetDisplayName(chosenItem), 264f);
-
-        bool priced = view.SellFee > 0L || view.SellProceeds > 0L;
-        this.Fee = priced
-            ? GameText.Format("auction.sell.fee", new TextArg("gold", AuctionText.Gold(view.SellFee)))
-            : GameText.Format("auction.sell.fee_rate", new TextArg("percent", contents.Terms.FeePercent));
-        this.Tax = priced
-            ? GameText.Format("auction.sell.tax", new TextArg("gold", AuctionText.Gold(view.SellTax)))
-            : GameText.Format("auction.sell.tax_rate", new TextArg("percent", contents.Terms.TaxPercent));
-        this.Proceeds = priced
-            ? GameText.Format("auction.sell.proceeds", new TextArg("gold", AuctionText.Gold(view.SellProceeds)))
-            : string.Empty;
+        this.Chosen = chosen.IsEmpty
+            ? GameText.Get("auction.sell.pick")
+            : Cut(font, Name(inventory, in chosen), 168f);
+        this.FeeRate = contents.Terms.FeePercent.ToString(CultureInfo.InvariantCulture) + "%";
+        this.TaxRate = contents.Terms.TaxPercent.ToString(CultureInfo.InvariantCulture) + "%";
     }
 
-    private static AuctionRow Line(in AuctionEntry entry, IWorldInventoryView inventory, BitmapFont? font, float width)
+    private static AuctionRow[] Rows(IReadOnlyList<AuctionEntry> entries, int most, IWorldInventoryView inventory, BitmapFont? font, float width)
     {
-        string item;
-        if (entry.Item.IsEmpty)
+        AuctionRow[] rows = new AuctionRow[Math.Min(entries.Count, most)];
+        Span<char> gold = stackalloc char[32];
+        for (int i = 0; i < rows.Length; i++)
         {
-            item = GameText.Format("auction.gold", new TextArg("gold", AuctionText.Gold(entry.Gold)));
-        }
-        else
-        {
-            item = inventory.Items.GetDisplayName(entry.Item.ItemId);
-            if (entry.Item.UpgradeLevel > 0)
-            {
-                item = $"{item} +{entry.Item.UpgradeLevel.ToString(CultureInfo.InvariantCulture)}";
-            }
-
-            if (entry.Item.Quantity > 1)
-            {
-                item = $"{item} x{entry.Item.Quantity.ToString(CultureInfo.InvariantCulture)}";
-            }
+            AuctionEntry entry = entries[i];
+            string item = entry.Item.IsEmpty
+                ? GameText.Format("auction.gold", new TextArg("gold", new string(MoneyText.Format(entry.Gold, gold))))
+                : Name(inventory, entry.Item);
+            rows[i] = new AuctionRow(
+                Cut(font, item, width),
+                entry.Item.Quantity > 1 ? "x" + entry.Item.Quantity.ToString(CultureInfo.InvariantCulture) : string.Empty,
+                Cut(font, entry.Seller, AuctionLayout.SellerWidth, UiMetrics.CaptionScale),
+                entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty,
+                entry.Item.IsEmpty ? 0L : entry.Gold);
         }
 
-        return new AuctionRow(
-            Cut(font, item, width),
-            Cut(font, entry.Seller, AuctionLayout.SellerWidth),
-            entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty,
-            entry.Item.IsEmpty ? string.Empty : AuctionText.Gold(entry.Gold));
+        return rows;
     }
 
-    private static string Cut(BitmapFont? font, string text, float width) =>
-        font is null || text.Length == 0 ? text : NineSliceUiSkin.TruncateToWidth(font, text, width, 1f);
+    private static string Name(IWorldInventoryView inventory, in ItemSlot item)
+    {
+        string name = inventory.Items.GetDisplayName(item.ItemId);
+        return item.UpgradeLevel > 0
+            ? GameText.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", item.UpgradeLevel))
+            : name;
+    }
+
+    private static string Cut(BitmapFont? font, string text, float width, float scale = UiMetrics.BodyScale) =>
+        font is null || text.Length == 0 ? text : NineSliceUiSkin.TruncateToWidth(font, text, width, scale);
 }

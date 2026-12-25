@@ -30,8 +30,8 @@ public sealed class FurnaceRefusalTests
     {
         FurnaceView view = View(Id(ore), ores, Id(fuel), fuels, Id(ingot), ingots);
 
-        FurnaceModalWidget.StoppedKey(view, s_table).Should().Be(expected);
-        FurnaceModalWidget.StoppedKey(view with { IsLit = true }, s_table).Should().BeNull("a lit furnace has not stopped");
+        FurnaceReadout.StoppedKey(view, s_table).Should().Be(expected);
+        FurnaceReadout.StoppedKey(view with { IsLit = true }, s_table).Should().BeNull("a lit furnace has not stopped");
     }
 
     [Theory]

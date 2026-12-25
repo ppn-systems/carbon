@@ -62,19 +62,19 @@ internal sealed class WorldTransfers : IWorldJourneys
         // ADR-095: only the Tower Keeper leads into the tower, never a portal, a waystone or an admin move.
         if (target.IsTowerWorld && purpose != WorldTransferPurpose.Tower)
         {
-            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+            return WorldTransferOutcome.Failed(OpStatus.Invalid) with { Refusal = JourneyRefusal.Tower };
         }
 
         // ADR-106: likewise only the Rift Keeper's offer leads into a rift.
         if (target.IsRiftWorld && purpose != WorldTransferPurpose.Rift)
         {
-            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+            return WorldTransferOutcome.Failed(OpStatus.Invalid) with { Refusal = JourneyRefusal.Rift };
         }
 
         // ADR-097: only the guild war leads onto the battlefield and off it, never a portal, a recall or an admin move.
         if (purpose != WorldTransferPurpose.War && (source.IsWarWorld || target.IsWarWorld))
         {
-            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+            return WorldTransferOutcome.Failed(OpStatus.Invalid) with { Refusal = JourneyRefusal.War };
         }
 
         if (ReferenceEquals(source, target) && destinationWorldPosition is null)

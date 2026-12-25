@@ -55,17 +55,17 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
     /// <inheritdoc/>
     public bool TrySend(ChatChannel channel, string targetName, string text)
     {
-        if (string.IsNullOrWhiteSpace(text) || this.Connected() is not TcpSession session)
+        // A message that is too long is not cut: the caller keeps what was typed and says why.
+        if (string.IsNullOrWhiteSpace(text) || text.Length > ChatLimits.MaxTextLength || this.Connected() is not TcpSession session)
         {
             return false;
         }
 
-        string clipped = text.Length > ChatLimits.MaxTextLength ? text[..ChatLimits.MaxTextLength] : text;
         _ = SendAsync<ChatSend>(session, p =>
         {
             p.Channel = channel;
             p.TargetName = targetName ?? string.Empty;
-            p.Text = clipped;
+            p.Text = text;
         });
         return true;
     }
