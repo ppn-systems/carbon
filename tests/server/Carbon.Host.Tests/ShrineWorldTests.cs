@@ -186,11 +186,17 @@ public sealed class ShrineWorldTests
     public void Bounty_RaisesTheHarvestYieldByFifteenPercent()
     {
         Fixture f = new();
-        f.World.StatusRules.GetHarvestYieldMultiplier(f.Hero.Entity).Should().Be(1f);
+        HarvestYield(f).Should().Be(1f);
 
         f.World.StatusRules.Apply(f.Hero.Entity, "shrine_bounty", StatusSource.None).Should().BeTrue();
 
-        f.World.StatusRules.GetHarvestYieldMultiplier(f.Hero.Entity).Should().BeApproximately(1.15f, 0.0001f);
+        HarvestYield(f).Should().BeApproximately(1.15f, 0.0001f);
+    }
+
+    private static float HarvestYield(Fixture f)
+    {
+        f.World.StatusRules.TryGetBuffer(f.Hero.Entity, out StatusEffectBuffer buffer).Should().BeTrue();
+        return buffer.HarvestYieldMultiplier(f.World.StatusRules.Catalog);
     }
 
     private sealed class Fixture

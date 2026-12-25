@@ -10,9 +10,9 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -253,8 +253,10 @@ public sealed class CharacterPersistenceTests
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
             NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
-            StatusEffectService statusEffects = new(this.Simulation, 30, null, CreatureContent.LoadDefault().Catalog, TestGameplayEntropy.Create(1UL));
-            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, new ManualClock());
+            StatusEffectService? statusEffects = null;
+            StatusSaveCodec savedStatuses = new(() => statusEffects!.Catalog, 30);
+            statusEffects = new StatusEffectService(this.Simulation, 30, null, savedStatuses);
+            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, savedStatuses, new ManualClock());
         }
 
         public WorldSimulation Simulation { get; } = new();
