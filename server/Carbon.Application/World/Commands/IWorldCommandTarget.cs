@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Commands;
@@ -79,6 +80,9 @@ internal interface IWorldCommandTarget
 
     /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
     OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
+
+    /// <summary>Accepts, gives up or claims a bounty contract of <paramref name="dayNumber"/> (ADR-077).</summary>
+    OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber);
 
     OpStatus TryAcceptQuest(ulong connectionId);
 
