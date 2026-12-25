@@ -29,25 +29,25 @@ namespace Carbon.Application.World;
 public sealed record AuthoritativeWorldDependencies
 {
     /// <summary>Gets the world zone identifier (e.g. <c>"skyhaven"</c>, <c>"overworld"</c>) (ADR-050).</summary>
-    public string WorldId { get; init; } = "overworld";
+    public required string WorldId { get; init; }
 
     /// <summary>Gets the ruleset classification of this world zone (ADR-050).</summary>
-    public WorldKind WorldKind { get; init; } = WorldKind.Overworld;
+    public required WorldKind WorldKind { get; init; }
 
     /// <summary>Gets the terrain generator key (<c>"skyhaven"</c> or <c>"procedural"</c>) (ADR-050).</summary>
-    public string GeneratorKind { get; init; } = "procedural";
+    public required string GeneratorKind { get; init; }
 
     /// <summary>Gets the procedural world seed (terrain only, never a gameplay roll).</summary>
-    public ulong WorldSeed { get; init; }
+    public required ulong WorldSeed { get; init; }
 
     /// <summary>Gets the tile size in world units.</summary>
-    public float TileSize { get; init; } = 32f;
+    public required float TileSize { get; init; }
 
     /// <summary>Gets the macro terrain noise frequency.</summary>
-    public float Frequency { get; init; } = 0.0008f;
+    public required float Frequency { get; init; }
 
     /// <summary>Gets the fixed simulation tick rate in Hz.</summary>
-    public ushort TickRate { get; init; } = 30;
+    public required ushort TickRate { get; init; }
 
     /// <summary>Gets the chunk delta persistence store.</summary>
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }
@@ -59,109 +59,109 @@ public sealed record AuthoritativeWorldDependencies
     public required IWorldOutboundSink OutboundSink { get; init; }
 
     /// <summary>Gets the words a player-given waystone name may not contain (<c>chat.json</c>, ADR-126 D8).</summary>
-    public Carbon.Application.Chat.ChatProfanityMask? NameMask { get; init; }
+    public required Carbon.Application.Chat.ChatProfanityMask? NameMask { get; init; }
 
-    /// <summary>Gets the optional time provider.</summary>
-    public TimeProvider? Time { get; init; }
+    /// <summary>Gets the clock.</summary>
+    public required TimeProvider Time { get; init; }
 
-    /// <summary>Gets the optional survival needs tuning (<c>needs.json</c>).</summary>
-    public NeedsConfig? NeedsConfig { get; init; }
+    /// <summary>Gets the survival needs tuning (<c>needs.json</c>).</summary>
+    public required NeedsConfig NeedsConfig { get; init; }
 
-    /// <summary>Gets the optional edible items catalog (<c>food.json</c>).</summary>
-    public FoodCatalog? FoodCatalog { get; init; }
+    /// <summary>Gets the edible items catalog (<c>food.json</c>).</summary>
+    public required FoodCatalog FoodCatalog { get; init; }
 
-    /// <summary>Gets the optional data-driven economy (items, loot, currencies).</summary>
-    public GameEconomy? Economy { get; init; }
+    /// <summary>Gets the data-driven economy (items, loot, currencies); without one the world has no trade and no loot.</summary>
+    public required GameEconomy? Economy { get; init; }
 
-    /// <summary>Gets the optional data-driven building catalog.</summary>
-    public StructureCatalog? StructureCatalog { get; init; }
+    /// <summary>Gets the data-driven building catalog.</summary>
+    public required StructureCatalog StructureCatalog { get; init; }
 
-    /// <summary>Gets the optional monster catalog and spawning config.</summary>
-    public CreatureContent? Creatures { get; init; }
+    /// <summary>Gets the monster catalog and spawning config.</summary>
+    public required CreatureContent Creatures { get; init; }
 
-    /// <summary>Gets the optional character progression tuning (<c>progression.json</c>).</summary>
-    public ProgressionConfig? Progression { get; init; }
+    /// <summary>Gets the character progression tuning (<c>progression.json</c>).</summary>
+    public required ProgressionConfig Progression { get; init; }
 
-    /// <summary>Gets the optional trader sales store.</summary>
-    public ITraderStockStore? TraderStock { get; init; }
+    /// <summary>Gets the trader sales store.</summary>
+    public required ITraderStockStore? TraderStock { get; init; }
 
-    /// <summary>Gets the optional secret gameplay entropy source.</summary>
-    public GameplayEntropy? Entropy { get; init; }
+    /// <summary>Gets the secret gameplay entropy source.</summary>
+    public required GameplayEntropy Entropy { get; init; }
 
-    /// <summary>Gets the optional status effect definitions (<c>status_effects.json</c>).</summary>
-    public StatusEffectCatalog? StatusEffects { get; init; }
+    /// <summary>Gets the status effect definitions (<c>status_effects.json</c>).</summary>
+    public required StatusEffectCatalog StatusEffects { get; init; }
 
-    /// <summary>Gets the optional stamina tuning (<c>stamina.json</c>).</summary>
-    public StaminaConfig? Stamina { get; init; }
+    /// <summary>Gets the stamina tuning (<c>stamina.json</c>).</summary>
+    public required StaminaConfig Stamina { get; init; }
 
-    /// <summary>Gets the optional diagnostics logger.</summary>
-    public ILogger? Logger { get; init; }
+    /// <summary>Gets the diagnostics logger.</summary>
+    public required ILogger Logger { get; init; }
 
-    /// <summary>Gets the optional natural prop regrowth rules (<c>props.json</c>).</summary>
-    public PropRegrowthRules? PropRegrowth { get; init; }
+    /// <summary>Gets the natural prop regrowth rules (<c>props.json</c>).</summary>
+    public required PropRegrowthRules PropRegrowth { get; init; }
 
     /// <summary>Gets the optional build/door permission repository.</summary>
-    public IBuildPermissionStore? BuildPermissions { get; init; }
+    public required IBuildPermissionStore? BuildPermissions { get; init; }
 
     /// <summary>
     /// Gets whether nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave ladders. A
     /// server closes this ground; a local world for one player does not.
     /// </summary>
-    public bool ClosedArrivalGround { get; init; }
+    public required bool ClosedArrivalGround { get; init; }
 
     /// <summary>Gets the build and door rights the worlds of one server share; a world alone makes its own.</summary>
-    internal Construction.BuildRights? SharedBuildRights { get; init; }
+    internal Construction.BuildRights SharedBuildRights { get; init; } = new();
 
     /// <summary>Gets the cooldowns of characters between worlds, shared by the worlds of one server.</summary>
-    internal Combat.CooldownLedger? SharedCooldowns { get; init; }
+    internal Combat.CooldownLedger SharedCooldowns { get; init; } = new();
 
     /// <summary>Gets the rift gold owed to members who were away, shared by the worlds of one server.</summary>
-    internal Rift.RiftPayouts? SharedRiftPayouts { get; init; }
+    internal Rift.RiftPayouts SharedRiftPayouts { get; init; } = new();
 
     /// <summary>Gets the optional daily bounty progress store (ADR-077).</summary>
-    public IBountyStore? BountyStore { get; init; }
+    public required IBountyStore? BountyStore { get; init; }
 
     /// <summary>Gets the optional Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
-    public ICodexStore? CodexStore { get; init; }
+    public required ICodexStore? CodexStore { get; init; }
 
     /// <summary>Gets the optional treasure hunt store (ADR-088); without one hunts live only in this process.</summary>
-    public ITreasureHuntStore? TreasureStore { get; init; }
+    public required ITreasureHuntStore? TreasureStore { get; init; }
 
     /// <summary>Gets the rules of <c>farming.json</c> (ADR-103); without them there is no farming.</summary>
-    public Carbon.Maps.Farming.FarmingRules? Farming { get; init; }
+    public required Carbon.Maps.Farming.FarmingRules? Farming { get; init; }
 
     /// <summary>Gets the harvest odds of <c>farming_odds.json</c>.</summary>
-    public Carbon.Maps.Farming.FarmingOddsDocument? FarmingOdds { get; init; }
+    public required Carbon.Maps.Farming.FarmingOddsDocument? FarmingOdds { get; init; }
 
     /// <summary>Gets the farm plot store.</summary>
-    public IFarmPlotStore? FarmPlots { get; init; }
+    public required IFarmPlotStore? FarmPlots { get; init; }
 
     /// <summary>Gets the challenge tower progress store (ADR-095); without one the tower is closed.</summary>
-    public ITowerStore? TowerStore { get; init; }
+    public required ITowerStore? TowerStore { get; init; }
 
     /// <summary>Rift progress (ADR-106); <see langword="null"/> disables party rifts.</summary>
-    public IRiftStore? RiftStore { get; init; }
+    public required IRiftStore? RiftStore { get; init; }
 
     /// <summary>Gets the optional shared cross-world Codex cache so zone transfers preserve state immediately (ADR-079).</summary>
     public CodexTransferCache? SharedCodexCache { get; init; }
 
     /// <summary>Gets the event switch the worlds of one server share (ADR-109); a world alone makes its own.</summary>
-    public Seasons.SeasonSwitch? SharedSeasonSwitch { get; init; }
+    public Seasons.SeasonSwitch SharedSeasonSwitch { get; init; } = new();
 
     /// <summary>Gets the count of character saves in flight, shared across worlds (the guild vault waits on it, ADR-085).</summary>
-    internal Persistence.CharacterWriteLedger? CharacterWrites { get; init; }
+    internal Persistence.CharacterWriteLedger CharacterWrites { get; init; } = new();
 
-    /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
-    public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }
+    /// <summary>Gets the skill registry of <c>skills.json</c>.</summary>
+    public required DefinitionRegistry<ushort, SkillDefinition> Skills { get; init; }
 
-    /// <summary>Gets the optional friendly NPC catalog loaded from <c>npcs.json</c> (defaults to embedded).</summary>
-    public NpcCatalog? Npcs { get; init; }
+    /// <summary>Gets the friendly NPC catalog of <c>npcs.json</c>.</summary>
+    public required NpcCatalog Npcs { get; init; }
 
-    /// <summary>Gets the optional quest chain loaded from <c>quests.json</c> (defaults to embedded, ADR-107).</summary>
-    public Carbon.Progression.Quests.QuestCatalog? Quests { get; init; }
+    /// <summary>Gets the quest chain of <c>quests.json</c> (ADR-107).</summary>
+    public required Carbon.Progression.Quests.QuestCatalog Quests { get; init; }
 
     /// <summary>Gets the weather rules of <c>weather.json</c> (ADR-091); without them the weather only changes on command.</summary>
-    public Carbon.Maps.Weather.WeatherRules? Weather { get; init; }
+    public required Carbon.Maps.Weather.WeatherRules? Weather { get; init; }
 
     /// <summary>Gets optional domain lifecycle observer invoked outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; init; }
@@ -188,5 +188,5 @@ public sealed record AuthoritativeWorldDependencies
     public Carbon.Abstractions.Permissions.IConnectionRoleTracker? RoleTracker { get; init; }
 
     /// <summary>Gets the doors a stopping server closes to newcomers.</summary>
-    public ShutdownDoors Doors { get; init; } = new();
+    public required ShutdownDoors Doors { get; init; }
 }

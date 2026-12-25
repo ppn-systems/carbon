@@ -206,8 +206,8 @@ public sealed class AudioEngineTests
         }
 
         engine.Update(0.016f);
-        engine.SfxLoadScale.Should().BeApproximately(AudioEngine.MaxSfxLoad / 6f, 1e-5f, "six unit-gain SFX voices exceed the cap");
-        backend.LastGain.Should().BeApproximately(AudioEngine.MaxSfxLoad / 6f, 1e-5f);
+        engine.SfxLoadScale.Should().BeApproximately(CueVoices.MaxSfxLoad / 6f, 1e-5f, "six unit-gain SFX voices exceed the cap");
+        backend.LastGain.Should().BeApproximately(CueVoices.MaxSfxLoad / 6f, 1e-5f);
 
         _ = engine.Play("ui");
         backend.LastGain.Should().BeApproximately(1f, 1e-5f, "the cap only applies to the SFX bus");
@@ -245,16 +245,17 @@ public sealed class AudioEngineTests
         engine.Update(0.1f);
         backend.StreamGain[0].Should().BeApproximately(1f, 1e-4f);
 
-        _ = engine.Play("sting");
+        AudioVoiceHandle sting = engine.Play("sting");
         engine.Update(0.1f);
         float floor = VolumeMath.DecibelsToLinear(-6f);
         engine.DuckLevel.Should().BeApproximately(floor, 1e-4f, "the attack is shorter than one frame here");
         backend.StreamGain[0].Should().BeApproximately(floor, 1e-4f);
         engine.Update(0.3f);
         engine.DuckLevel.Should().BeApproximately(floor, 1e-4f, "held while the 0.5 s clip plays");
+        backend.Finish(sting.Slot - 1);
 
         engine.Update(0.2f);
-        engine.Update(AudioEngine.DuckReleaseSeconds);
+        engine.Update(BedDuck.ReleaseSeconds);
         engine.DuckLevel.Should().Be(1f, "released after the clip ends");
     }
 
@@ -269,7 +270,7 @@ public sealed class AudioEngineTests
         engine.DuckLevel.Should().BeApproximately(VolumeMath.DecibelsToLinear(-4f), 1e-4f);
 
         engine.Update(0.25f);
-        engine.Update(AudioEngine.DuckReleaseSeconds);
+        engine.Update(BedDuck.ReleaseSeconds);
         engine.DuckLevel.Should().Be(1f);
     }
 

@@ -52,7 +52,7 @@ public sealed class AudioCue
 
     /// <summary>
     /// Gets how far music and ambience dip while this cue plays, in dB (0 = no ducking, otherwise negative). The dip
-    /// lasts as long as the clip.
+    /// lasts while a voice of the cue plays.
     /// </summary>
     public float DuckDecibels { get; init; }
 
