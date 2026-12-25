@@ -26,6 +26,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.War;
+using Carbon.Application.World.Needs;
 
 namespace Carbon.Application.World.Death;
 
@@ -52,7 +53,7 @@ internal sealed class PlayerDeathService
     private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly ISurvivalStates _survival;
+    private readonly SurvivalService _survival;
     private readonly IPlayerFates _fates;
     private readonly WarfieldService _war;
     private readonly IArenaFallen _arenas;
@@ -76,7 +77,7 @@ internal sealed class PlayerDeathService
         bool isRiftWorld,
         IWorldClock clock,
         ICharacterChanges characters,
-        ISurvivalStates survival,
+        SurvivalService survival,
         IPlayerFates fates,
         WarfieldService war,
         IArenaFallen arenas,
@@ -222,7 +223,7 @@ internal sealed class PlayerDeathService
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);
         victim.EatingSlot = -1;
         victim.Build.Clear();
-        _survival.Wake(victim);
+        _survival.WakeLocked(victim);
         _fates.DropAggro(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
 
@@ -272,7 +273,7 @@ internal sealed class PlayerDeathService
 
         state.IsDead = false;
         OxygenService.RefillBreath(state); // a full breath at the sanctuary
-        _survival.ResetAfterDeath(state);
+        _survival.ResetNeedsAfterDeathLocked(state);
         state.RefillVitals();
         state.IsStatsDirty = true;
         _characters.MarkDirty(state, inventoryChanged: false);

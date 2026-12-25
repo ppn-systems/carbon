@@ -659,7 +659,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _death = new Death.PlayerDeathService(
             _gate, _players, _simulation, _chunkWorld, _outbound, _tables, _actorsByNetworkId, _statusEffects, _persistence,
-            _commerce, _progressionService, _duels, this.WorldKind, _traits.IsTower, _traits.IsRift, _clock, this, this, this, _warfield, this, _protection);
+            _commerce, _progressionService, _duels, this.WorldKind, _traits.IsTower, _traits.IsRift, _clock, this, _survival, this, _warfield, this, _protection);
 
         _bouts = new Bouts.BoutService(
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, _warfield, _survival, _mounts);
