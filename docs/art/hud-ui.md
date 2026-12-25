@@ -26,7 +26,7 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 1. **Esc** closes the top layer: chat line, dialog, settings page, window, build tool, locked target, then it opens the pause menu.
 2. **A window's key** toggles it. **Another window's key** switches to it, the map and the pause menu included.
 3. **Tab** and **Shift+Tab** walk the controls of the top window and the death screen; the focused one has an ember ring. Tab locks a target only when no window is open. A click or a scroll drops the focus.
-4. **Enter** presses the focused control with one whole click at its centre, through the same handler as the mouse. The focus drops when the window, page or dialog changes, or another control takes its place. Tab skips an item slot whose single click picks up or moves the stack (inventory, chest, furnace, guild vault); trade cells only stage, so they take focus. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn.
+4. **Enter** presses the focused control with one whole click at its centre, through the same handler as the mouse. The focus drops when the window, page or dialog changes, or another control takes its place. Tab skips an item slot whose single click picks up or moves the stack (inventory, chest, furnace, guild vault); trade cells only stage, so they take focus. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn, once the screen listens (HUD frames rule 6).
 5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
 
 A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
@@ -52,7 +52,7 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
 4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms.
 5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap.
-6. **Moments**: the realm breakthrough banner grows a line, opens a band and raises motes; the death screen's veil fades in and its title settles, with the buttons live from the first frame.
+6. **Moments**: the realm breakthrough banner grows a line, opens a band and raises motes; the death screen's veil fades in and its title settles. Its buttons look asleep and it hears no press for the first 0.5 s; only a press that begins after that counts, a click or Enter alike.
 
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
 
