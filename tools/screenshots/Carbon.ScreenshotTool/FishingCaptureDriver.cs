@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Maps.Hydrology;
 
 namespace Carbon.ScreenshotTool;
 
