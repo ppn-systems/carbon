@@ -97,7 +97,7 @@ internal sealed class WorldBossService
     private readonly uint _playerLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly IPlayerDeeds _deeds;
     private readonly PowerAwardService _power;
     private readonly Func<ISystemNoticeService?> _notices;
@@ -153,7 +153,7 @@ internal sealed class WorldBossService
         uint playerLayer,
         IWorldClock clock,
         ICharacterChanges changes,
-        IBagLocks bags,
+        BagLocks bags,
         IPlayerDeeds deeds,
         PowerAwardService power,
         Func<ISystemNoticeService?> notices,

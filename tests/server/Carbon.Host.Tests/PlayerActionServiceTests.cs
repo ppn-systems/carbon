@@ -795,7 +795,7 @@ public sealed class PlayerActionServiceTests
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear);
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -868,7 +868,7 @@ public sealed class PlayerActionServiceTests
                 .StartCooldown(abilityId, this.Tick, durationTicks);
     }
 
-    private sealed class RecordingHost : IPlayerActionContext
+    private sealed class RecordingHost : IPlayerActionContext, IWornGear
     {
         public float FireworkCooldownSeconds => 3f;
 

@@ -76,7 +76,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly uint _playerLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly IPlayerDeeds _deeds;
 
     // Battle marks of guard post tiles by owner, mirroring the chunk deltas so lookups never scan them.
@@ -110,7 +110,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         uint playerLayer,
         IWorldClock clock,
         ICharacterChanges changes,
-        IBagLocks bags,
+        BagLocks bags,
         IPlayerDeeds deeds)
     {
         _players = players;

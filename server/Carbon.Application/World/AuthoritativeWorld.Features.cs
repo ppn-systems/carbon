@@ -88,10 +88,10 @@ namespace Carbon.Application.World;
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
 public sealed partial class AuthoritativeWorld :
-    IWaystoneWorldEndpoint, IBagLocks,
+    IWaystoneWorldEndpoint,
     IPlayerHitReactions, IPlayerDeeds, IMonsterBinding,
-    IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
+    IPlayerFates, IGatedSaves,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -255,10 +255,6 @@ public sealed partial class AuthoritativeWorld :
         _survival.InterruptMealOnDamageLocked(state);
     }
 
-    bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
-
-    bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
-
     Task<List<Exception>?> IGatedSaves.SaveRowsGatedAsync(CancellationToken ct) => this.SaveRowsGatedAsync(ct);
 
     void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
@@ -346,7 +342,7 @@ public sealed partial class AuthoritativeWorld :
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!_traits.IsArena && !_traits.IsWar)
         {
-            _riftPayouts.PayLocked(_players, this, _changes, _chat, _outbound, _clock.CurrentTick);
+            _riftPayouts.PayLocked(_players, _bagLocks, _changes, _chat, _outbound, _clock.CurrentTick);
         }
     }
 
@@ -1082,16 +1078,6 @@ public sealed partial class AuthoritativeWorld :
         public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
             owner.ProcessPlaceablePrimaryActionLocked(state, attackerPos, activeSlot, archetype);
 
-        public void RecomputeDerivedStats(PlayerState state) => owner.RecomputeDerivedStatsLocked(state);
-
-        public void BroadcastEquipment(PlayerState state)
-        {
-            if (owner._simulation.Entities.HasTransform(state.Entity))
-            {
-                owner.EnqueueEquipmentBroadcastLocked(state, owner._simulation.Entities.GetTransform(state.Entity).Position);
-            }
-        }
-
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
 
         public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
@@ -1644,16 +1630,6 @@ public sealed partial class AuthoritativeWorld :
             oxygenSeconds = 0f;
             swimState = SwimState.Walking;
             return false;
-        }
-    }
-
-    void IWornGear.RecomputeDerivedStats(PlayerState state) => this.RecomputeDerivedStatsLocked(state);
-
-    void IWornGear.BroadcastEquipment(PlayerState state)
-    {
-        if (_simulation.Entities.HasTransform(state.Entity))
-        {
-            this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
         }
     }
 

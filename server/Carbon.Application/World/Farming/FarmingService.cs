@@ -81,8 +81,8 @@ internal sealed class FarmingService
     private readonly float _tileSize;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerVehicles _vehicles;
+    private readonly BagLocks _bags;
+    private readonly PlayerVehicles _vehicles;
     private readonly WorldChatService _systemNotices;
     private readonly IGatedSaves _saves;
     private readonly IPlayerDeeds _deeds;
@@ -128,8 +128,8 @@ internal sealed class FarmingService
         IWorldClock clock,
         ushort tickRate,
         ICharacterChanges changes,
-        IBagLocks bags,
-        IPlayerVehicles vehicles,
+        BagLocks bags,
+        PlayerVehicles vehicles,
         WorldChatService systemNotices,
         IGatedSaves saves,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,

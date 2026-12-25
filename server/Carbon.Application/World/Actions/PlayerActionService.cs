@@ -76,6 +76,7 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
+    private readonly IWornGear _gear;
     private readonly StatusEffectService? _statusEffects;
     private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
@@ -99,6 +100,7 @@ internal sealed class PlayerActionService
         IPlayerActionContext host,
         IGameplayEntropy entropy,
         EquipmentWearService wear,
+        IWornGear gear,
         StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
@@ -118,6 +120,7 @@ internal sealed class PlayerActionService
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
+        _gear = gear ?? throw new ArgumentNullException(nameof(gear));
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
@@ -199,8 +202,8 @@ internal sealed class PlayerActionService
         {
             byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
-            _host.RecomputeDerivedStats(state);
-            _host.BroadcastEquipment(state);
+            _gear.RecomputeDerivedStats(state);
+            _gear.BroadcastEquipment(state);
             state.IsStatsDirty = true;
             _host.MarkDirty(state, inventoryChanged: false);
         }
@@ -809,7 +812,7 @@ internal sealed class PlayerActionService
             _ = state.Progression.TryAutoAssignSkill(skillId);
         }
 
-        _host.RecomputeDerivedStats(state);
+        _gear.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
         _host.RecordItemDiscovered(state, def.Id);

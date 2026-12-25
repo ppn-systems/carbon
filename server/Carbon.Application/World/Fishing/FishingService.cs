@@ -52,7 +52,7 @@ internal sealed class FishingService
     private readonly IRain _rain;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly IPlayerDeeds _deeds;
     private readonly EquipmentWearService _toolWear;
     private readonly IFishedMaps _fishedMaps;
@@ -76,7 +76,7 @@ internal sealed class FishingService
         IRain rain,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
+        BagLocks bags,
         IPlayerDeeds deeds,
         EquipmentWearService toolWear,
         IFishedMaps fishedMaps)

@@ -69,7 +69,7 @@ internal sealed class TowerService
     private readonly ArenaGrounds _grounds;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly IPlayerDeeds _deeds;
 
     public TowerService(
@@ -91,7 +91,7 @@ internal sealed class TowerService
         ArenaGrounds grounds,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
+        BagLocks bags,
         IPlayerDeeds deeds)
     {
         _gate = gate;

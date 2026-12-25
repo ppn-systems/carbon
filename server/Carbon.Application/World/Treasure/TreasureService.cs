@@ -76,7 +76,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private readonly uint _targetLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly IPlayerDeeds _deeds;
 
     public TreasureService(
@@ -104,7 +104,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         uint targetLayer,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
+        BagLocks bags,
         IPlayerDeeds deeds)
     {
         _gate = gate;

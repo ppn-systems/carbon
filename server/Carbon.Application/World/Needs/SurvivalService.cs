@@ -63,7 +63,7 @@ internal sealed class SurvivalService
     private readonly CombatService _hits;
     private readonly Late<BoutService> _bouts;
     private readonly FishingService _casts;
-    private readonly IPlayerVehicles _vehicles;
+    private readonly PlayerVehicles _vehicles;
 
     public SurvivalService(
         Lock gate,
@@ -87,7 +87,7 @@ internal sealed class SurvivalService
         CombatService hits,
         Late<BoutService> bouts,
         FishingService casts,
-        IPlayerVehicles vehicles)
+        PlayerVehicles vehicles)
     {
         _gate = gate;
         _players = players;

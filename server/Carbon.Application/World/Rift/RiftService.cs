@@ -70,7 +70,7 @@ internal sealed class RiftService
     private readonly ArenaGrounds _grounds;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly IPlayerFates _fates;
     private readonly WorldChatService _notices;
 
@@ -94,7 +94,7 @@ internal sealed class RiftService
         ArenaGrounds grounds,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
+        BagLocks bags,
         IPlayerFates fates,
         WorldChatService notices,
         RiftPayouts payouts,

@@ -84,10 +84,10 @@ internal sealed class PetService
     private readonly float _entityRadius;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly WorldBossService _boss;
     private readonly IGuardedMonsters _guards;
-    private readonly IPlayerVehicles _vehicles;
+    private readonly PlayerVehicles _vehicles;
     private readonly IPlayerDeeds _deeds;
 
     public PetService(
@@ -116,10 +116,10 @@ internal sealed class PetService
         float entityRadius,
         IWorldClock clock,
         ICharacterChanges changes,
-        IBagLocks bags,
+        BagLocks bags,
         WorldBossService boss,
         IGuardedMonsters guards,
-        IPlayerVehicles vehicles,
+        PlayerVehicles vehicles,
         IPlayerDeeds deeds)
     {
         _deeds = deeds;
