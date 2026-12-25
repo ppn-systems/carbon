@@ -41,6 +41,9 @@ internal static class PersistenceStoreSql
 
     internal const string AccountSetRoleSql = "UPDATE accounts SET role_id = @role WHERE id = @id;";
 
+    internal const string AccountSetPasswordSql =
+        "UPDATE accounts SET password_hash = @hash, password_salt = @salt WHERE id = @id AND password_salt = @expected;";
+
     internal const string ChunkDeltaLoadAllSql = """
         SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
         FROM world_chunk_deltas;

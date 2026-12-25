@@ -19,7 +19,6 @@ using Carbon.Contracts.Identity;
 using Carbon.Creatures;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Host;
@@ -85,9 +84,8 @@ public sealed class SharedAddressLiveTests
         AuthenticationOutcome outcome = await second.LoginAsync("127.0.0.1", host.Port, "player1", Password)
             .WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
 
-        outcome.Succeeded.Should().BeFalse();
-        string expected = GameText.Format("net.server_busy_wait", new TextArg("seconds", "#"));
-        outcome.Message.Should().MatchRegex("^" + System.Text.RegularExpressions.Regex.Escape(expected).Replace("\\#", "[0-9]+", StringComparison.Ordinal) + "$");
+        outcome.Status.Should().Be(AuthenticationStatus.ServerBusy);
+        outcome.RetryAfter.Should().BePositive("the server says how long to wait");
     }
 
     [Fact]
@@ -219,10 +217,10 @@ public sealed class SharedAddressLiveTests
                 {
                     try
                     {
-                        (bool created, _) = await client.CreateCharacterAsync($"hero{i}", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                        CharacterCreationOutcome creation = await client.CreateCharacterAsync($"hero{i}", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
                         Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
                         (bool inWorld, _) = await client.EnterWorldAsync(id).ConfigureAwait(true);
-                        if (created && inWorld)
+                        if (creation.Status == CharacterCreationStatus.Created && inWorld)
                         {
                             entered.Add(client);
                         }

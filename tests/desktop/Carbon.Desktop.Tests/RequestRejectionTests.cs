@@ -67,13 +67,13 @@ public sealed class RequestRejectionTests
             {
                 clock.Restart();
                 outcome = await client.LoginAsync("127.0.0.1", host.TcpPort, "nobody_here", "password123").ConfigureAwait(true);
-                if (outcome.Message == tooFast)
+                if (outcome.Status == AuthenticationStatus.TooFast)
                 {
                     break;
                 }
             }
 
-            outcome.Message.Should().Be(tooFast);
+            outcome.Status.Should().Be(AuthenticationStatus.TooFast);
             outcome.Succeeded.Should().BeFalse();
             outcome.CredentialsRejected.Should().BeFalse("a rejection is not a wrong password");
             clock.Elapsed.Should().BeLessThan(s_atOnce);

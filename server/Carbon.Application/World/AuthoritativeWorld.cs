@@ -62,6 +62,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Systems;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -2132,23 +2133,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _ = _cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, StreamChunkRadius, _flusher.DirtyChunks);
     }
 
-    /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within interaction reach of <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
-    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY, float maxRadiusTiles = 4.5f)
+    /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within reach of a cave mouth at <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>
+    public bool IsNearPortalTile(ulong connectionId, int tileX, int tileY)
     {
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
-            {
-                return false;
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            float cx = (tileX + 0.5f) * this.TileSize;
-            float cy = (tileY + 0.5f) * this.TileSize;
-            float maxDist = maxRadiusTiles * this.TileSize;
-            float dx = pos.X - cx;
-            float dy = pos.Y - cy;
-            return ((dx * dx) + (dy * dy)) <= (maxDist * maxDist);
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
+                InteractionReach.Of(StructureKind.CaveEntrance).Covers(
+                    _simulation.Entities.GetTransform(state.Entity).Position, this.TileSize, tileX, tileY);
         }
     }
 

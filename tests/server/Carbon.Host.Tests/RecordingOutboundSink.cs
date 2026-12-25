@@ -229,10 +229,10 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
 
     public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
 
-    public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int Day, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
+    public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
 
-    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) =>
-        this.ShrineStatuses.Add((connectionId, phase, blessingId, day, tileXs, tileYs));
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
+        this.ShrineStatuses.Add((connectionId, phase, blessingId, tileXs, tileYs));
 
     public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
@@ -276,8 +276,11 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
             prog.GetSkillRank(SkillCatalog.WhirlwindId)));
     }
 
-    public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY) =>
+    public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY)
+    {
         this.SkillCasts.Add((casterNetworkId, abilitySlot));
+        this.DispatchOrder.Add($"cast:{casterNetworkId}");
+    }
 
     public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
     {

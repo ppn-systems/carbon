@@ -19,9 +19,6 @@ public static class StationReach
     /// <summary>World units from the player at which a station NPC (forge artisan, shrine keeper) counts.</summary>
     public const float NpcPx = 175f;
 
-    /// <summary>Tiles within which a mailbox serves (ADR-110 D1).</summary>
-    public const int MailboxTiles = 3;
-
     /// <summary>
     /// Returns whether (<paramref name="tileX"/>, <paramref name="tileY"/>) holds an intact room perimeter barrier (wall or door).
     /// </summary>

@@ -83,7 +83,10 @@ public sealed class PartyClientTests
     {
         PartyView party = Session("An", "Binh", "Chi", "Dung", "Em").Current!;
 
-        RectangleF frame = PartyFrameWidget.Rect(party);
+        HudLeftColumn column = new();
+        column.Arrange(Carbon.Desktop.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720).Y, targets: 0, party.Members.Count, pet: false);
+
+        RectangleF frame = PartyFrameWidget.Rect(party, column.Party);
 
         frame.Bottom.Should().BeLessThanOrEqualTo(Carbon.Desktop.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720).Y);
         frame.Right.Should().BeLessThan(HudColumnLayout.GetMinimapFrameRect(1280).X);

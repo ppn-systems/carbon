@@ -173,7 +173,7 @@ public sealed class ProfileSceneTests : IDisposable
                     listCalls == 1 ? [] : [new CharacterRosterEntry(heroId, "solstice", 1, 1, 0f, 0f, firstLook)]);
             });
         _session.CreateCharacterAsync("solstice", firstLook, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult((true, "created")));
+            .Returns(Task.FromResult(new CharacterCreationOutcome(CharacterCreationStatus.Created)));
         _session.EnterWorldAsync(heroId, firstLook, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult((true, "entered")));
 

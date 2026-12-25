@@ -89,6 +89,9 @@ public sealed class UiSettings
     /// <summary>Optional path recorded by <see cref="UiSettingsStore.LoadOrDefault"/> so <see cref="Save"/> writes back to the same file.</summary>
     internal string? SourcePath { get; set; }
 
+    /// <summary>Whether these are defaults because the file could not be opened; its content is then kept aside before a save.</summary>
+    internal bool MissedFile { get; set; }
+
     /// <summary>
     /// Gets or sets the chosen UI scale preset (<see langword="null"/> = auto: picked from the window size,
     /// <see cref="UiScale.Resolve"/>).
@@ -146,7 +149,7 @@ public sealed class UiSettings
 
     /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
     /// <param name="filePath">Optional settings file path.</param>
-    /// <returns>The loaded settings, or defaults when the file is missing, unreadable or malformed.</returns>
+    /// <returns>The loaded settings; defaults for what is missing or cannot be read.</returns>
     public static UiSettings LoadOrDefault(string? filePath = null) => UiSettingsStore.LoadOrDefault(filePath);
 
     /// <summary>Writes current preferences to <paramref name="filePath"/> (or the default <c>settings.ini</c>) without reflection.</summary>

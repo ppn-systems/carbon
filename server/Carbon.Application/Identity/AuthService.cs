@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,9 +27,6 @@ namespace Carbon.Application.Identity;
 /// </summary>
 public sealed class AuthService : IAuthService, IDisposable
 {
-    /// <summary>Maximum accepted password length, for both registration and login.</summary>
-    public const int MaxPasswordLength = 128;
-
     private readonly IAccountStore _accounts;
     private readonly ICharacterStore _characters;
     private readonly IPasswordHasher _hasher;
@@ -40,12 +38,8 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly Func<RaceCatalog> _races;
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
     private readonly SingleplayerAuthOptions _singleplayer;
-
-    /// <summary>
-    /// Bounds concurrent password hashing so a flood of logins cannot occupy every core; the hashing itself runs on
-    /// the thread pool instead of the network I/O thread that called in.
-    /// </summary>
-    private readonly SemaphoreSlim _hashGate = new(Math.Max(1, Environment.ProcessorCount / 2));
+    private readonly PasswordHashGate _hashGate;
+    private readonly bool _ownsHashGate;
 
     /// <summary>
     /// Gets the review items granted to new characters. Set only by Debug hosts from the <c>CARBON_DEBUG_*</c> options
@@ -80,6 +74,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <param name="maxRegistrationsPerAddress">
     /// Accounts one client address may register in ten minutes; 0 sets no limit.
     /// </param>
+    /// <param name="attempts">The sign-in throttle, shared with <see cref="PasswordChangeService"/>; its own when omitted.
+    /// A shared one brings its own registration limit.</param>
+    /// <param name="hashGate">The gate password hashing runs behind, shared likewise; its own when omitted.</param>
     public AuthService(
         IAccountStore accounts,
         ICharacterStore characters,
@@ -90,15 +87,19 @@ public sealed class AuthService : IAuthService, IDisposable
         IRememberTokenStore? rememberTokens = null,
         Func<RaceCatalog>? races = null,
         SingleplayerAuthOptions? singleplayer = null,
-        int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
+        int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
+        LoginAttemptGate? attempts = null,
+        PasswordHashGate? hashGate = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
-        _throttle = new LoginRateLimiter(maxRegistrationsPerAddress);
-        _attempts = new LoginAttemptGate(_throttle, _time);
+        _attempts = attempts ?? new LoginAttemptGate(new LoginRateLimiter(maxRegistrationsPerAddress), _time);
+        _throttle = _attempts.Limiter;
+        _ownsHashGate = hashGate is null;
+        _hashGate = hashGate ?? new PasswordHashGate();
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Kicked = new KickedAccounts(_time);
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
@@ -194,7 +195,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
-        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
+        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || !PasswordRules.IsAllowedLength(password))
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }
@@ -213,7 +214,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        (Bytes32 hash, byte[] salt) = await this.RunHashAsync(
+        (Bytes32 hash, byte[] salt) = await _hashGate.RunAsync(
             () =>
             {
                 _hasher.HashPassword(password, out Bytes32 h, out byte[] s);
@@ -254,7 +255,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return await this.LoginSingleplayerAsync(username, password, ct).ConfigureAwait(false);
         }
 
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password) || password.Length > MaxPasswordLength)
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password) || password.Length > PasswordRules.MaxLength)
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }
@@ -278,7 +279,7 @@ public sealed class AuthService : IAuthService, IDisposable
             }
 
             // Verify against a dummy hash so an unknown username takes as long as a wrong password (audit SEC-2).
-            _ = await this.RunHashAsync(
+            _ = await _hashGate.RunAsync(
                 () =>
                 {
                     (Bytes32 dummyHash, byte[] dummySalt) = _dummyCredentials.Value;
@@ -303,11 +304,18 @@ public sealed class AuthService : IAuthService, IDisposable
 
         Bytes32 expectedHash = existing.PasswordHash;
         byte[] salt = existing.PasswordSalt;
-        bool verified = await this.RunHashAsync(() => _hasher.Verify(password, expectedHash, salt), ct).ConfigureAwait(false);
+        bool verified = await _hashGate.RunAsync(() => _hasher.Verify(password, expectedHash, salt), ct).ConfigureAwait(false);
         if (!verified)
         {
             _throttle.RecordAccountFailure(existing.Id, address, now);
             _throttle.RecordAddressFailure(address, now);
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
+        // The password may have been changed while this one was being hashed (ADR-127 D5).
+        AccountRecord? current = await _accounts.FindByIdAsync(existing.Id, ct).ConfigureAwait(false);
+        if (current is not null && !CryptographicOperations.FixedTimeEquals(current.PasswordSalt, salt))
+        {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
@@ -369,7 +377,13 @@ public sealed class AuthService : IAuthService, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Dispose() => _hashGate.Dispose();
+    public void Dispose()
+    {
+        if (_ownsHashGate)
+        {
+            _hashGate.Dispose();
+        }
+    }
 
     private async Task<AuthOutcome> LoginSingleplayerAsync(string username, string password, CancellationToken ct)
     {
@@ -430,19 +444,6 @@ public sealed class AuthService : IAuthService, IDisposable
         return (hash, salt);
     }
 
-    private async Task<T> RunHashAsync<T>(Func<T> work, CancellationToken ct)
-    {
-        await _hashGate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            return await Task.Run(work, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _ = _hashGate.Release();
-        }
-    }
-
     /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     internal static bool IsValidIdentifier(string? value, int minLen, int maxLen)
     {
@@ -477,6 +478,8 @@ public sealed class AuthService : IAuthService, IDisposable
         public Task InsertAsync(RememberTokenRecord record, int keepPerAccount, CancellationToken ct = default) => Task.CompletedTask;
 
         public Task<RememberTokenRecord?> FindAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult<RememberTokenRecord?>(null);
+
+        public Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
 
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
 

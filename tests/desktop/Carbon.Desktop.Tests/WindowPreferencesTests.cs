@@ -18,7 +18,11 @@ public sealed class WindowPreferencesTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"carbon_window_{Guid.NewGuid():N}.ini");
 
-    public void Dispose() => File.Delete(_path);
+    public void Dispose()
+    {
+        File.Delete(_path);
+        File.Delete(_path + ".bak");
+    }
 
     [Fact]
     public void LoadOrDefault_NoFile_IsAWindowedDefault() =>
@@ -84,14 +88,29 @@ public sealed class WindowPreferencesTests : IDisposable
     }
 
     [Fact]
-    public void Binding_Save_LeavesAFileItCannotReadUntouched()
+    public void Binding_Save_LeavesAFileItCannotOpenUntouched()
+    {
+        const string content = "[general]\nlanguage = vi\n";
+        File.WriteAllText(_path, content);
+
+        using (new FileStream(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            new WindowPreferenceBinding(forcedSize: null, _path).Save(Window(WindowDisplayMode.Borderless, (1440, 810)));
+        }
+
+        File.ReadAllText(_path).Should().Be(content);
+    }
+
+    [Fact]
+    public void Binding_Save_KeepsACopyOfAFileWithABadLine()
     {
         const string malformed = "[general\nlanguage = vi\n";
         File.WriteAllText(_path, malformed);
 
         new WindowPreferenceBinding(forcedSize: null, _path).Save(Window(WindowDisplayMode.Borderless, (1440, 810)));
 
-        File.ReadAllText(_path).Should().Be(malformed);
+        File.ReadAllText(_path + ".bak").Should().Be(malformed);
+        WindowPreferences.LoadOrDefault(_path).Mode.Should().Be("borderless");
     }
 
     [Theory]

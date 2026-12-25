@@ -355,6 +355,12 @@ public sealed class PersistenceCacheTests
 
         public RecordingAccountStore(AccountRecord? initial) => this._record = initial;
 
+        public Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Nalix.Abstractions.Primitives.Bytes32 hash, byte[] salt, CancellationToken ct = default)
+        {
+            this._record = this._record! with { PasswordHash = hash, PasswordSalt = salt };
+            return Task.FromResult(true);
+        }
+
         public int FindByUsernameCalls { get; private set; }
         public int FindByIdCalls { get; private set; }
         public int TryCreateCalls { get; private set; }
@@ -505,6 +511,8 @@ public sealed class PersistenceCacheTests
             return Task.FromResult(this._tokens.GetValueOrDefault(tokenHash));
         }
 
+        public Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
+
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
             => Task.FromResult(this._tokens.Remove(tokenHash));
 
@@ -554,6 +562,8 @@ public sealed class PersistenceCacheTests
 
             return Task.FromResult(_stored is not null && _stored.TokenHash == tokenHash ? _stored : null);
         }
+
+        public Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
 
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
         {
