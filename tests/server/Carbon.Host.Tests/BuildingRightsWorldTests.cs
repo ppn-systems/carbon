@@ -65,6 +65,26 @@ public sealed class BuildingRightsWorldTests
     }
 
     [Fact]
+    public async Task Swing_AWalledInPlayerAtTheStrangersWall_BreaksIt()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        Guid jailer = Guid.NewGuid();
+        for (int i = 3; i <= 5; i++)
+        {
+            home.Place(jailer, i, 3, StructureKind.WoodWall);
+            home.Place(jailer, i, 5, StructureKind.WoodWall);
+        }
+
+        home.Place(jailer, 3, 4, StructureKind.WoodWall);
+        home.Place(jailer, 5, 4, StructureKind.WoodWall);
+        (ulong prisoner, _) = home.Enter(4, 4, "stone_axe");
+
+        home.Swing(prisoner, 4, 3);
+
+        home.IsWhole(4, 3).Should().BeFalse("the wall holds them in");
+    }
+
+    [Fact]
     public async Task Swing_TheOwnerAtTheirOwnChest_DamagesIt()
     {
         HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);

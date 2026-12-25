@@ -82,8 +82,8 @@ internal sealed class ConstructionService
     /// <summary>Gets or sets who hears every changed footprint: anchor tile and size.</summary>
     public Action<int, int, int, int>? FootprintChanged { get; set; }
 
-    /// <summary>Judges whether the actor may change the structure on the tile (ADR-136 D1).</summary>
-    public BuildOutcomeCode JudgeStructure(in BuildActor actor, int tileX, int tileY) => _building.JudgeStructure(actor, tileX, tileY);
+    /// <summary>Judges whether the actor may strike the structure on the tile (ADR-136 D2, D3).</summary>
+    public BuildOutcomeCode JudgeBlow(in BuildActor actor, int tileX, int tileY) => _building.JudgeBlow(actor, tileX, tileY);
 
     /// <summary>Gets whether the tile carries a village structure.</summary>
     public bool IsFactionProtected(int tileX, int tileY) => _building.IsFactionProtected(tileX, tileY);
@@ -498,7 +498,7 @@ internal sealed class ConstructionService
     /// <returns><see cref="BuildOutcomeCode.PermissionDenied"/> or <see cref="BuildOutcomeCode.ProtectedSettlement"/> when refused.</returns>
     public BuildOutcomeCode DamageStructure(in BuildActor actor, int tileX, int tileY, float damage, bool dropRefund = true)
     {
-        BuildOutcomeCode right = _building.JudgeStructure(actor, tileX, tileY);
+        BuildOutcomeCode right = _building.JudgeBlow(actor, tileX, tileY);
         if (right != BuildOutcomeCode.Ok)
         {
             return right;

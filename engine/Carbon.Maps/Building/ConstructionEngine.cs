@@ -24,6 +24,7 @@ public sealed class ConstructionEngine
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
     private readonly PlacementValidator _validator;
+    private readonly Confinement _confinement;
     private readonly StructureMaintenance _maintenance;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
@@ -45,6 +46,7 @@ public sealed class ConstructionEngine
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
         _authority = new BuildAuthority(_grid, _ledger, permissions);
+        _confinement = new Confinement(_grid, environment);
         _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
         _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, _validator);
     }
@@ -333,10 +335,27 @@ public sealed class ConstructionEngine
     /// <returns>A refusal that changed nothing, or as <see cref="ApplyDamage(int, int, float, IMaterialSink?)"/>.</returns>
     public BuildMutationOutcome ApplyPlayerDamage(in BuildActor actor, int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink)
     {
-        BuildOutcomeCode right = this.JudgeStructure(actor, worldTileX, worldTileY);
+        BuildOutcomeCode right = this.JudgeBlow(actor, worldTileX, worldTileY);
         return right == BuildOutcomeCode.Ok
             ? _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink)
             : BuildMutationOutcome.Fail(right);
+    }
+
+    /// <summary>
+    /// Judges whether the actor may strike the completed structure on a tile: the right of <see cref="JudgeStructure"/>,
+    /// or, for a walled-in player, the piece that holds them (<see cref="Confinement"/>).
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">The struck tile X.</param>
+    /// <param name="worldTileY">The struck tile Y.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the refusal.</returns>
+    public BuildOutcomeCode JudgeBlow(in BuildActor actor, int worldTileX, int worldTileY)
+    {
+        BuildOutcomeCode right = this.JudgeStructure(actor, worldTileX, worldTileY);
+        return right == BuildOutcomeCode.PermissionDenied &&
+            _confinement.IsHeldBy(actor.TileX, actor.TileY, worldTileX, worldTileY)
+                ? BuildOutcomeCode.Ok
+                : right;
     }
 
     /// <summary>Judges whether the actor may change the completed structure on a tile (<see cref="BuildAuthority"/>).</summary>

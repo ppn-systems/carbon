@@ -351,7 +351,7 @@ internal sealed class PropHarvestService
             return;
         }
 
-        if (_construction.JudgeStructure(actor, tileX, tileY) != BuildOutcomeCode.Ok)
+        if (_construction.JudgeBlow(actor, tileX, tileY) != BuildOutcomeCode.Ok)
         {
             this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY, in target);
             return;
