@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
@@ -50,6 +51,10 @@ internal sealed class PartyFrameWidget
 
     /// <summary>Gets the whole frame.</summary>
     public static RectangleF Rect(PartyView party, in PartyLayout at) => new(X, at.Top, Width, HeightOf(party.Members.Count, at.RowHeight));
+
+    /// <summary>Whether <paramref name="point"/> is on the frame, which is drawn while there is a party.</summary>
+    public static bool Covers([NotNullWhen(true)] PartyView? party, in PartyLayout at, Vector2 point) =>
+        party is not null && Rect(party, in at).Contains(point);
 
     /// <summary>Gets the leave button.</summary>
     public static RectangleF LeaveRect(in PartyLayout at) => new(X + Width - 66f, at.Top + 3f, 60f, HeaderHeight - 6f);

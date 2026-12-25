@@ -17,8 +17,7 @@ internal sealed class PartyFrameElement(HudSurface surface) : HudElementView
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, _) = surface.ToCanvas(mouse, windowWidth);
-        return !surface.State.IsSingleplayer && surface.State.Party is { } party &&
-            PartyFrameWidget.Rect(party, surface.LeftColumn.Party).Contains(point)
+        return !surface.State.IsSingleplayer && PartyFrameWidget.Covers(surface.State.Party, surface.LeftColumn.Party, point)
             ? PlateKind.Plate
             : PlateKind.None;
     }

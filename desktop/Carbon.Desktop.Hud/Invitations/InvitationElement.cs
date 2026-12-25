@@ -24,16 +24,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
-        InvitationStack stack = surface.State.Invitations;
-        for (int i = 0; i < stack.Count; i++)
-        {
-            if (!stack.IsLeaving(i) && InvitationLayout.Card(width, i).Contains(point))
-            {
-                return PlateKind.Plate;
-            }
-        }
-
-        return PlateKind.None;
+        return surface.State.Invitations.HitTest(point, width, out _) != InvitationHit.None ? PlateKind.Plate : PlateKind.None;
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)

@@ -17,7 +17,7 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
-        return world.LocalTreasure.IsShown && TreasureTrackerWidget.Rect(width, column.TreasureTrackerTop(width)).Contains(point)
+        return TreasureTrackerWidget.Covers(world.LocalTreasure, width, column.TreasureTrackerTop(width), point)
             ? PlateKind.Plate
             : PlateKind.None;
     }

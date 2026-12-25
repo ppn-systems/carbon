@@ -34,11 +34,10 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
         return card.Height > 0f ? surface.TopStack.Duel + card.Height : 0f;
     }
 
-    // The banner has something to press only while the fight can be given up.
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
-        return !surface.State.IsSingleplayer && this.Board.CanGiveUp && DuelBannerLayout.Banner(width, surface.TopStack.Duel).Contains(point)
+        return !surface.State.IsSingleplayer && DuelBannerLayout.Covers(this.Board, width, surface.TopStack.Duel, point)
             ? PlateKind.Plate
             : PlateKind.None;
     }

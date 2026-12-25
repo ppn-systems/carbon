@@ -112,6 +112,14 @@ public sealed class PressOwnersTests
         this.Down(MouseButton.Left, PointerPlace.Plate).DismissesMenus.Should().BeFalse();
     }
 
+    [Fact]
+    public void Decide_APingOnTheLeftButtonOverTheRadar_StillClosesWhatIsOpenOnTheHud()
+    {
+        _ = _keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Left));
+
+        this.Down(MouseButton.Left, PointerPlace.Radar).DismissesMenus.Should().BeTrue();
+    }
+
     private PressShare Down(MouseButton button, PointerPlace place) => this.Decide(button, pressed: true, place);
 
     private PressShare Held(MouseButton button, PointerPlace place) => this.Decide(button, pressed: false, place);

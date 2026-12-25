@@ -52,7 +52,7 @@ internal sealed class PressOwners
             mutedClicks |= (_owners[i] & Owner.Click) == 0 ? 1 << i : 0;
             mutedActions |= (_owners[i] & Owner.Action) == 0 ? 1 << i : 0;
             dismisses |= i == (int)InputButton.Left && pressed && _owners[i] == Owner.Action &&
-                place is PointerPlace.Open or PointerPlace.BesideWindow;
+                place is PointerPlace.Open or PointerPlace.BesideWindow or PointerPlace.Radar;
         }
 
         return new PressShare((byte)mutedClicks, (byte)mutedActions, dismisses);
