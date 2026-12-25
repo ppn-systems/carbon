@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-
 namespace Carbon.Simulation.Spatial;
 
 /// <summary>
@@ -16,11 +14,8 @@ public readonly record struct CellCoord(int X, int Y)
     /// </summary>
     public ulong Key => ((ulong)(uint)this.X << 32) | (uint)this.Y;
 
-    /// <summary>
-    /// Gets the Chebyshev distance (maximum coordinate difference) to another cell.
-    /// </summary>
-    /// <param name="other">The target cell coordinate.</param>
-    /// <returns>The maximum coordinate offset.</returns>
-    public int ChebyshevDistance(in CellCoord other) =>
-        Math.Max(Math.Abs(this.X - other.X), Math.Abs(this.Y - other.Y));
+    // The key of the grid's dictionaries, not Key: the default hash of a ulong is the XOR of its halves, which puts every cell of a
+    // diagonal in one bucket (40,000 cells around the origin share 256 hash codes). An odd multiplier is a bijection, so distinct
+    // cells keep distinct keys while their hash codes spread out.
+    internal ulong HashKey => this.Key * 0x9E3779B97F4A7C15UL;
 }

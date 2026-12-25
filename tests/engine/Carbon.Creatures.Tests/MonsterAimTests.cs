@@ -65,7 +65,7 @@ public sealed class MonsterAimTests
         for (ulong tick = 0; tick < 90; tick++)
         {
             Vector2 seen = world.Entities.GetTransform(runner).Position;
-            world.ClearAllEvents();
+            world.Events.ClearAll();
             world.Tick(new FixedTickArgs(tick, TickSeconds, tick * TickSeconds));
             AttackStateComponent attack = world.Entities.GetComponent<AttackStateComponent>(archer);
             if (attack.Phase == AttackPhase.Windup)

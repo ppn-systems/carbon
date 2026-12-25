@@ -41,12 +41,12 @@ public sealed class NetworkIdentityBindingTests
     public void SpawnNetworkEntity_IdAlreadyLive_Throws()
     {
         _ = _world.SpawnNetworkEntity(7UL, Vector2.Zero);
-        int alive = _world.Entities.EntityCount;
+        int alive = _world.Entities.ActiveEntitiesSpan.Length;
 
         Action act = () => _world.SpawnNetworkEntity(7UL, new Vector2(64f, 0f));
 
         _ = act.Should().Throw<InvalidOperationException>().WithMessage("*7*");
-        _world.Entities.EntityCount.Should().Be(alive, "a rejected spawn must not leave an orphan entity behind");
+        _world.Entities.ActiveEntitiesSpan.Length.Should().Be(alive, "a rejected spawn must not leave an orphan entity behind");
     }
 
     [Fact]
