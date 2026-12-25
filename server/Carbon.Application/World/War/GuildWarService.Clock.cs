@@ -7,9 +7,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
 using Carbon.Maps.War;
@@ -78,7 +75,7 @@ internal sealed partial class GuildWarService
             this.SendReturns(match, now);
             if (second && war.Phase != GuildWarPhase.Ended)
             {
-                this.Send(match);
+                _telling.Send(match);
             }
         }
     }
@@ -170,7 +167,7 @@ internal sealed partial class GuildWarService
 
         for (int i = 0; i < _online.Count; i++)
         {
-            _ = this.Refuse(_online[i].ConnectionId, GuildWarResult.Busy);
+            _ = _telling.Refuse(_online[i].ConnectionId, GuildWarResult.Busy);
         }
 
         for (int side = 0; side < 2; side++)
@@ -188,11 +185,11 @@ internal sealed partial class GuildWarService
         {
             if (_roster.TryGetMemberByCharacter(_surplus[i], out GuildWarMember member))
             {
-                _ = this.Refuse(member.ConnectionId, GuildWarResult.TeamFull);
+                _ = _telling.Refuse(member.ConnectionId, GuildWarResult.TeamFull);
             }
         }
 
-        this.Send(match);
+        _telling.Send(match);
     }
 
     // Sign-ups that are no longer online or in their guild drop off the list.
@@ -234,12 +231,12 @@ internal sealed partial class GuildWarService
                 else if (!fighter.Leaving)
                 {
                     this.LeaveLocked(fighter);
-                    _ = this.Refuse(fighter.State.Session.ConnectionId, GuildWarResult.TeamFull);
+                    _ = _telling.Refuse(fighter.State.Session.ConnectionId, GuildWarResult.TeamFull);
                 }
             }
         }
 
-        this.Send(match);
+        _telling.Send(match);
     }
 
     private void Fight(GuildWarMatch match, ulong now)
@@ -276,7 +273,7 @@ internal sealed partial class GuildWarService
                 if (fighter.DownUntilTick != 0UL && now >= fighter.DownUntilTick)
                 {
                     this.Stand(fighter);
-                    this.Send(match);
+                    _telling.Send(match);
                 }
             }
         }
@@ -288,7 +285,7 @@ internal sealed partial class GuildWarService
             int owner = war.Board.Owner(flag);
             if (war.Board.StepFlag(flag, this.Standing(match.Sides[0], centre, reach, owner != 0), this.Standing(match.Sides[1], centre, reach, owner != 1), _tickRate))
             {
-                this.Send(match);
+                _telling.Send(match);
             }
         }
 
@@ -421,7 +418,7 @@ internal sealed partial class GuildWarService
             }
         }
 
-        this.Send(match);
+        _telling.Send(match);
     }
 
     private void Clear(GuildWarMatch match, ulong now)
@@ -488,66 +485,5 @@ internal sealed partial class GuildWarService
             fighter.Home));
     }
 
-    // Both guilds' online members before and after the fight; only the field while it runs.
-    private void Send(GuildWarMatch match)
-    {
-        for (int side = 0; side < 2; side++)
-        {
-            if (match.War.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting)
-            {
-                for (int i = 0; i < match.Sides[side].Count; i++)
-                {
-                    WarFighter fighter = match.Sides[side].Fighters[i]!;
-                    this.SendTo(match, side, fighter.State.Session.ConnectionId, fighter, signedUp: true);
-                }
 
-                continue;
-            }
-
-            _online.Clear();
-            _roster.CollectOnline(match.Sides[side].Guild.GuildId, _online);
-            for (int i = 0; i < _online.Count; i++)
-            {
-                WarFighter? fighter = _players.TryGetByConnection(_online[i].ConnectionId, out PlayerState? state) ? state.Bout as WarFighter : null;
-                this.SendTo(match, side, _online[i].ConnectionId, fighter, match.War.SignUps.Contains(side, _online[i].CharacterId));
-            }
-        }
-    }
-
-    private void SendTo(GuildWarMatch match, int side, ulong connectionId, WarFighter? fighter, bool signedUp)
-    {
-        GuildWarSide own = match.Sides[side];
-        GuildWarSide enemy = match.Sides[1 - side];
-        ulong now = _clock.CurrentTick;
-        GuildWar war = match.War;
-        bool ended = war.Phase == GuildWarPhase.Ended;
-        bool onField = war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended;
-        _outbound.Pending.GuildWarStatuses.Add(new OutboundGuildWarStatus(
-            connectionId,
-            new GuildWarStatusSnapshot(
-                war.Phase,
-                war.ResultFor(side),
-                enemy.Guild.Name,
-                enemy.Guild.Tag,
-                side == 1,
-                signedUp,
-                (byte)Math.Max(0, war.Arena),
-                (byte)side,
-                (byte)(onField ? own.Count : war.SignUps.Of(side).Count),
-                (byte)(onField ? enemy.Count : war.SignUps.Of(1 - side).Count),
-                (ushort)Math.Min(war.Board.Score(side), ushort.MaxValue),
-                (ushort)Math.Min(war.Board.Score(1 - side), ushort.MaxValue),
-                FlagFor(war, 0, side),
-                FlagFor(war, 1, side),
-                FlagFor(war, 2, side),
-                ended || war.PhaseEndTick <= now ? 0U : (uint)((war.PhaseEndTick - now) * 1000UL / _tickRate),
-                fighter is null || fighter.DownUntilTick <= now ? 0U : (uint)((fighter.DownUntilTick - now) * 1000UL / _tickRate),
-                (ushort)war.Renown(side))));
-    }
-
-    private static GuildWarFlagOwner FlagFor(GuildWar war, int flag, int side)
-    {
-        int owner = war.Board.Owner(flag);
-        return owner < 0 ? GuildWarFlagOwner.Neutral : owner == side ? GuildWarFlagOwner.Own : GuildWarFlagOwner.Enemy;
-    }
 }

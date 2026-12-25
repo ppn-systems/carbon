@@ -167,7 +167,7 @@ internal sealed class WarfieldService
             return;
         }
 
-        while (war.TryTakeOffer(out GuildWarService.Offer offer))
+        while (war.Offers.TryTake(out GuildWarOffers.Offer offer))
         {
             this.RaiseWarOffer(war, offer);
         }
@@ -195,7 +195,7 @@ internal sealed class WarfieldService
     }
 
     // Its own method: the answer's closure must not be built on the ticks that raise nothing.
-    private void RaiseWarOffer(GuildWarService war, GuildWarService.Offer offer)
+    private void RaiseWarOffer(GuildWarService war, GuildWarOffers.Offer offer)
     {
         ulong target = offer.ConnectionId;
         GuildWarAction action = offer.OnAccept;
