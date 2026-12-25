@@ -1,0 +1,20 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Maps.Building.Furnaces;
+
+namespace Carbon.Application.World.Smelting;
+
+/// <summary>A furnace that changed: its chunk is saved and those watching it are told (ADR-053 D5, D7).</summary>
+internal sealed class FurnaceChanges(FurnaceWatchers watchers, Action<int, int> markChunkDirty)
+{
+    private readonly FurnaceWatchers _watchers = watchers ?? throw new ArgumentNullException(nameof(watchers));
+    private readonly Action<int, int> _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
+
+    /// <summary>Saves the chunk of the tile and tells the watchers. Call under the world lock.</summary>
+    public void Publish(int tileX, int tileY, in FurnaceState furnace)
+    {
+        _markChunkDirty(tileX, tileY);
+        _watchers.Tell(tileX, tileY, in furnace);
+    }
+}

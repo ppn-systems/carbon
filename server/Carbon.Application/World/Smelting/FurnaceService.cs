@@ -23,7 +23,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.Smelting;
@@ -60,7 +59,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly BurningFurnaces _burning;
     private readonly HashSet<long> _stocked = new(64);
-    private readonly Dictionary<ulong, long> _viewers = new(16);
+    private readonly FurnaceWatchers _watchers;
+    private readonly FurnaceChanges _changes;
     private readonly List<long> _sweepScratch = new(16);
     private readonly List<long> _litScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
@@ -105,6 +105,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
         _burning = new BurningFurnaces(_chunkWorld, onLitChanged);
+        _watchers = new FurnaceWatchers(_reach, _tiles, _players, _burning, _tables, _outbound, _tickRate);
+        _changes = new FurnaceChanges(_watchers, markChunkDirty);
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
@@ -143,7 +145,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
     /// <summary>Stops sending furnace updates to a player leaving the world. Call under the world lock.</summary>
     /// <param name="connectionId">The leaving player's connection.</param>
-    public void RemoveViewerLocked(ulong connectionId) => _ = _viewers.Remove(connectionId);
+    public void RemoveViewerLocked(ulong connectionId) => _watchers.Remove(connectionId);
 
     /// <summary>
     /// Rebuilds the active and stocked furnace sets from the loaded chunk deltas (after boot). Call under the world lock.
@@ -247,7 +249,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
                     case FurnaceStep.Smelting:
                     case FurnaceStep.Produced:
                         _burning.SetLit(tileX, tileY, lit: true);
-                        this.Changed(tileX, tileY, in furnace, table);
+                        _changes.Publish(tileX, tileY, in furnace);
                         break;
                     case FurnaceStep.Idle:
                     case FurnaceStep.NoFuel:
@@ -255,7 +257,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
                     default:
                         _burning.RemoveAt(i);
                         _burning.SetLit(tileX, tileY, lit: false);
-                        this.Changed(tileX, tileY, in furnace, table);
+                        _changes.Publish(tileX, tileY, in furnace);
                         break;
                 }
             }
@@ -264,34 +266,12 @@ internal sealed class FurnaceService : IWorldSmeltingService
         if (tick % SweepIntervalTicks == 0)
         {
             this.SweepDemolishedLocked();
-            this.DismissViewersOfGoneFurnacesLocked();
+            _watchers.DismissGone();
         }
     }
 
     /// <summary>Opens or closes a furnace window (synchronous form for the tick and tests). Call under the world lock.</summary>
-    /// <param name="connectionId">Requesting player connection.</param>
-    /// <param name="tileX">World tile X of the furnace.</param>
-    /// <param name="tileY">World tile Y of the furnace.</param>
-    /// <param name="open">Whether to open or close.</param>
-    /// <returns>The outcome.</returns>
-    public OpStatus OpenLocked(ulong connectionId, int tileX, int tileY, bool open)
-    {
-        if (!open)
-        {
-            _ = _viewers.Remove(connectionId);
-            return OpStatus.Ok;
-        }
-
-        OpStatus status = _reach.Resolve(connectionId, tileX, tileY, out _, out _, out FurnaceState furnace);
-        if (status != OpStatus.Ok)
-        {
-            return status;
-        }
-
-        _viewers[connectionId] = FurnaceTiles.Key(tileX, tileY);
-        this.Queue(connectionId, OpStatus.Ok, tileX, tileY, in furnace, _tables.ItemRules.RecipeCatalog.Smelting);
-        return OpStatus.Ok;
-    }
+    public OpStatus OpenLocked(ulong connectionId, int tileX, int tileY, bool open) => _watchers.Open(connectionId, tileX, tileY, open);
 
     /// <summary>
     /// Moves items between the bag and a furnace slot (synchronous form for the tick and tests). Call under the world lock.
@@ -352,8 +332,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         _markInventoryDirty(state);
-        _viewers[connectionId] = key;
-        this.Changed(tileX, tileY, in furnace, table);
+        _watchers.Watch(connectionId, tileX, tileY);
+        _changes.Publish(tileX, tileY, in furnace);
         return OpStatus.Ok;
     }
 
@@ -415,7 +395,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private WorldMutationOutcome Execute(WorldCommand command)
     {
         // Only the two furnace kinds are ever queued here; a bag frozen by a player-to-player trade moves nothing (ADR-059).
-        OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen ? this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
+        OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen ? _watchers.Open(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
             : _isBagFrozen(command.ConnectionId) ? OpStatus.Forbidden
             : this.TransferLocked(
                 command.ConnectionId,
@@ -473,65 +453,12 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
     }
 
-    // An open furnace need not hold anything, so the viewers are asked on their own. Removing the current entry does not
-    // disturb the walk.
-    private void DismissViewersOfGoneFurnacesLocked()
-    {
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            (int tileX, int tileY) = FurnaceTiles.Tile(viewer.Value);
-            if (_tiles.Stands(tileX, tileY))
-            {
-                continue;
-            }
-
-            _ = _viewers.Remove(viewer.Key);
-            this.Queue(viewer.Key, OpStatus.NotFound, tileX, tileY, default, _tables.ItemRules.RecipeCatalog.Smelting);
-        }
-    }
-
     private void Spill(Vector2 at, in ItemSlot stack)
     {
         if (!stack.IsEmpty)
         {
             _groundLoot.Spawn(at, in stack);
         }
-    }
-
-    private void Changed(int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
-    {
-        _markChunkDirty(tileX, tileY);
-        if (_viewers.Count == 0)
-        {
-            return;
-        }
-
-        long key = FurnaceTiles.Key(tileX, tileY);
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            if (viewer.Value != key)
-            {
-                continue;
-            }
-
-            // A right taken back while the window is open ends the pushes, as it ends the transfers.
-            if (_players.TryGetByConnection(viewer.Key, out PlayerState? state) && _reach.MayUse(state, tileX, tileY))
-            {
-                this.Queue(viewer.Key, OpStatus.Ok, tileX, tileY, in furnace, table);
-            }
-            else
-            {
-                _ = _viewers.Remove(viewer.Key);
-            }
-        }
-    }
-
-    private void Queue(ulong connectionId, OpStatus status, int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
-    {
-        float smeltSeconds = table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe) ? recipe.SmeltSeconds : 0f;
-        bool lit = _burning.Burns(FurnaceTiles.Key(tileX, tileY)) && furnace.IsSmelting;
-        FurnaceStatusSnapshot snapshot = new(status, tileX, tileY, furnace, (float)furnace.ProgressTicks / _tickRate, smeltSeconds, lit);
-        _outbound.Pending.FurnaceStatuses.Add(new OutboundFurnaceStatus(connectionId, snapshot));
     }
 
     // The command queue carries a target as TileX in the low and TileY in the high 32 bits.
