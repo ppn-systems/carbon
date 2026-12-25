@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -191,10 +192,10 @@ public sealed class RiftHudTests
     [Fact]
     public void Pose_WithoutADeathScreen_TheRiftStillLaysTheCharacterDown()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         WorldActorRenderer.IsLocalFallen(world).Should().BeFalse();
 
-        world.Rift.Returns(Apply(default, p => Run(p, down: 0b10)));
+        world.Rift.View.Returns(Apply(default, p => Run(p, down: 0b10)));
 
         WorldActorRenderer.IsLocalFallen(world).Should().BeTrue();
     }

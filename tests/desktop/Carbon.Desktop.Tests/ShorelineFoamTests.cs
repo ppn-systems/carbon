@@ -6,15 +6,18 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 namespace Carbon.Desktop.Tests;
 
@@ -43,19 +46,55 @@ public sealed class ShorelineFoamTests
         shore.Should().NotBeEmpty("a wading spot is framed by a shore");
         foreach (ChunkTerrainRenderer.RippleSpot spot in shore)
         {
-            spot.ToShore.Length().Should().BeApproximately(1f, 1e-4f);
-            Vector2 middle = (spot.ShoreA + spot.ShoreB) * 0.5f;
+            GroundEdge edge = spot.Shore.Edge;
+            edge.ToLand.Length().Should().BeApproximately(1f, 1e-4f);
+            Vector2 middle = edge.PointAt((edge.From + edge.To) * 0.5f);
 
-            // Across the segment in the foam's direction is land.
-            Vector2 beyond = middle + (spot.ToShore * 3f);
-            TerrainSurface.IsWater(world.GetTileAtWorld(Tile(beyond.X), Tile(beyond.Y)).Biome)
+            // Across the edge in the direction the foam runs is land.
+            Vector2 beyond = middle + (edge.ToLand * 3f);
+            WaterWading.IsWater(world.GetTileAtWorld(Tile(beyond.X), Tile(beyond.Y)).Biome)
                 .Should().BeFalse($"the wave at {middle} must roll toward land");
         }
 
         shore.GroupBy(spot => (Tile(spot.Centre.X), Tile(spot.Centre.Y)))
-            .Should().OnlyContain(tile => tile.Sum(spot => spot.ShoreSquares) <= 4, "a tile draws at most four foam squares");
+            .Should().OnlyContain(tile => tile.Sum(spot => spot.Shore.Rects) <= ShoreFoamSpots.RectsPerTile);
 
         int Tile(float value) => (int)MathF.Floor(value / world.TileSize);
+    }
+
+    [Fact]
+    public void Rects_SurfWithFewRectangles_DrawsTheFoamOfEveryDashBeforeAnyWetSand()
+    {
+        GroundEdge edge = new(0f, 64f, 0f, 0f, 1, false);
+        ShoreFoamSpot surf = new(edge, new ShoreCorners(0, 0, -ShoreLine.Bound, -ShoreLine.Bound), ShoreFoam.Surf, 0, 42, 0, 5);
+        Span<(RectangleF Area, ColorRgba Color)> rects = stackalloc (RectangleF, ColorRgba)[ShoreFoamSpots.RectsPerTile];
+        int wet = 0;
+
+        for (int frame = 0; frame < 400; frame++)
+        {
+            float time = frame / 60f;
+            int thin = Foam(surf with { Foam = ShoreFoam.Thin }, time, rects, out _);
+
+            // Thin foam leaves no wet band, so it shows what the foam alone takes.
+            Foam(surf, time, rects, out int darker).Should().Be(thin, $"at {time} s");
+            wet += darker;
+        }
+
+        wet.Should().BePositive("what the foam leaves over goes to the wet band");
+
+        static int Foam(ShoreFoamSpot shore, float time, Span<(RectangleF Area, ColorRgba Color)> rects, out int wet)
+        {
+            ChunkTerrainRenderer.RippleSpot spot = new(new Vector2(16f, 16f), 77, false) { Shore = shore };
+            int count = ShoreFoamRenderer.Rects(in spot, time, 32f, still: false, rects);
+            int foam = 0;
+            for (int i = 0; i < count; i++)
+            {
+                foam += rects[i].Color.R > 128 ? 1 : 0;
+            }
+
+            wet = count - foam;
+            return foam;
+        }
     }
 
     [Fact]

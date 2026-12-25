@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
@@ -54,7 +55,7 @@ public sealed class NightGlassHudTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.OpenSettings(page);
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
 
         hud.Input.MoveFocus(session, backwards: true, 1280, 720);
         hud.Input.TryGetFocusPoint(session, 1280, 720, out Vector2 cross).Should().BeTrue();

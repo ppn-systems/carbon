@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World;
@@ -97,7 +98,7 @@ public sealed class HudInputRoutingTests : IDisposable
     {
         _state.ShowForgeModal = true;
         HudPointer pointer = new(
-            Substitute.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
+            QuietWorld.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
             Substitute.For<ISocialSession>(), new Vector2(2f, 2f), Width, Height);
 
         _hud.Input.DeliverClick(in pointer).Should().BeTrue();

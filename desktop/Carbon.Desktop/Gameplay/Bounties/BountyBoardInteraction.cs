@@ -45,7 +45,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
         _dayWatch.Update(_hud.State.ShowBountyBoardModal, _hud.State.BountyBoardTile, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (!_hud.State.ShowBountyBoardModal)
         {
-            if (_session.BountyBoard.PendingAbandonSlot is not null)
+            if (_session.Bounties.Board.PendingAbandonSlot is not null)
             {
                 _session.Bounties.AskAbandon(null);
             }
@@ -83,7 +83,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
         int viewportHeight = _hud.UiScale.CanvasHeight;
         Vector2 mouse = _hud.UiScale.ToCanvas(input.MouseScreenPosition);
 
-        IReadOnlyList<BountyContractView> contracts = _session.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = _session.Bounties.Board.Contracts;
         BountyBoardTarget target = BountyBoardLayout.HitTest(mouse, viewportWidth, viewportHeight, contracts.Count, out byte slotIndex);
         if (target == BountyBoardTarget.Close || !BountyBoardLayout.Contains(mouse, viewportWidth, viewportHeight))
         {
@@ -98,7 +98,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
             switch (c.State)
             {
                 case BountySlotState.Available:
-                    if (!_session.BountyBoard.HasActiveContract && _session.BountyBoard.RemainingDailyTurns > 0)
+                    if (!_session.Bounties.Board.HasActiveContract && _session.Bounties.Board.RemainingDailyTurns > 0)
                     {
                         _ = _session.Bounties.TryAccept(slotIndex, tx, ty);
                     }
@@ -115,7 +115,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
                     else
                     {
                         _ = _abandon.Press(
-                            _session.Bounties, _session.BountyBoard.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
+                            _session.Bounties, _session.Bounties.Board.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
                     }
 
                     break;

@@ -153,9 +153,9 @@ internal sealed class WorldModalInputRouter(
         }
         else if (act == SettingsModalAction.LeaveRun)
         {
-            _ = session.Rift.IsRunning
-                ? session.TrySendRiftCommand(RiftAction.Leave, 0UL, 0)
-                : session.TrySendTowerCommand(TowerAction.Leave, 0UL, 0);
+            _ = session.Rift.View.IsRunning
+                ? session.Rift.TrySend(RiftAction.Leave, 0UL, 0)
+                : session.Tower.TrySend(TowerAction.Leave, 0UL, 0);
             hudState.ShowSettingsModal = false;
         }
         else if (act == SettingsModalAction.ReturnToTitle)

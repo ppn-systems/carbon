@@ -602,7 +602,7 @@ public sealed class MultiplayerSessionTests
         {
             using Contracts.Items.S2C.TowerStatus push = new() { Phase = Contracts.Items.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
             session.Feature<TowerSession>().OnStatus(push);
-            session.Tower.IsRunning.Should().BeTrue();
+            session.Tower.View.IsRunning.Should().BeTrue();
 
             using Contracts.Maps.S2C.WorldZoneTransfer home = new()
             {
@@ -615,7 +615,7 @@ public sealed class MultiplayerSessionTests
             };
             session.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
 
-            session.Tower.IsRunning.Should().BeFalse();
+            session.Tower.View.IsRunning.Should().BeFalse();
         }
     }
 

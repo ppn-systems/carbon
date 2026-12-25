@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Networking.Bosses;
 /// </summary>
 /// <param name="nameKey">Gets the localization key of a monster archetype's name.</param>
 /// <param name="clock">Client clock.</param>
-internal sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvider? clock = null) : SessionFeature
+internal sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvider? clock = null) : SessionFeature, IWorldBossSession
 {
     private const int StaleSeconds = 5;
 

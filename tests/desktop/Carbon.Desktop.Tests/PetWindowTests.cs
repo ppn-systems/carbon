@@ -47,7 +47,7 @@ public sealed class PetWindowTests
 
         session.OnStatus(status);
 
-        PetView view = session.Current;
+        PetView view = session.View;
         view.Serial.Should().Be(1U);
         view.ActiveSlot.Should().Be(1);
         view.Hint.Should().Be(new Vector2(10f, 20f));
@@ -59,28 +59,28 @@ public sealed class PetWindowTests
     [Fact]
     public void HandleClick_OnTheButtons_SendsSummonDismissAndReleaseOnlyAfterASecondPress()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         PetSlotView pet = new(101, PetTrait.Fetch, 1, 0U, 40U, 100, 100, null);
-        world.Pets.Returns(new PetView(1U, PetResult.None, PetPresence.Following, 0, 7UL, null, [pet, pet]));
+        world.Pets.View.Returns(new PetView(1U, PetResult.None, PetPresence.Following, 0, 7UL, null, [pet, pet]));
         IGameplayController controller = Substitute.For<IGameplayController>();
         ManualClock clock = new();
         PetWindowWidget window = new(clock);
         window.OnOpened(world);
 
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 0));
-        controller.Received(1).TrySendPetCommand(PetAction.Dismiss, 0, 0);
+        world.Pets.Received(1).TrySend(PetAction.Dismiss, 0, 0);
 
         Click(window, world, controller, PetWindowLayout.Row(Width, Height, 1));
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 0));
-        controller.Received(1).TrySendPetCommand(PetAction.Summon, 1, 0);
+        world.Pets.Received(1).TrySend(PetAction.Summon, 1, 0);
 
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 2));
-        controller.DidNotReceive().TrySendPetCommand(PetAction.Release, Arg.Any<byte>(), Arg.Any<byte>());
+        world.Pets.DidNotReceive().TrySend(PetAction.Release, Arg.Any<byte>(), Arg.Any<byte>());
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 2));
-        controller.DidNotReceive().TrySendPetCommand(PetAction.Release, Arg.Any<byte>(), Arg.Any<byte>());
+        world.Pets.DidNotReceive().TrySend(PetAction.Release, Arg.Any<byte>(), Arg.Any<byte>());
         clock.Advance(TimeSpan.FromSeconds(1.0));
         Click(window, world, controller, PetWindowLayout.Button(Width, Height, 2));
-        controller.Received(1).TrySendPetCommand(PetAction.Release, 1, 0);
+        world.Pets.Received(1).TrySend(PetAction.Release, 1, 0);
 
         window.HandleClick(Vector2.Zero, world, controller, Width, Height).Should().BeFalse("a click outside closes the window");
     }

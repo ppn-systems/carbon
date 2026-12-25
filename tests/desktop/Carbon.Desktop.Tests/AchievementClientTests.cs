@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using System;
 using System.Collections.Frozen;
 using System.Linq;
@@ -30,7 +31,7 @@ public sealed class AchievementClientTests
     [Fact]
     public void Session_KeepsTitlesAsTheyChange_AndForgetsThemOnReset()
     {
-        AchievementSession session = new(Outbox.Offline);
+        AchievementSession session = new(Outbox.Offline, new SyncedAchievementCatalog());
 
         using (PlayerTitleSync all = new() { Replace = true, Names = ["Ann", "Bob"], TitleIds = ["slayer", "angler"] })
         {
@@ -51,7 +52,7 @@ public sealed class AchievementClientTests
     [Fact]
     public void Session_QueuesABannerOnlyForWhatWasJustEarned()
     {
-        AchievementSession session = new(Outbox.Offline);
+        AchievementSession session = new(Outbox.Offline, new SyncedAchievementCatalog());
         using (AchievementStatus status = new() { TitleId = "slayer", Counters = [1_000U], EarnedIds = ["kill_10", "kill_1000"] })
         {
             session.OnStatus(status);
@@ -77,10 +78,10 @@ public sealed class AchievementClientTests
     [Fact]
     public void CodexTab_AsksForProgress_AndChoosesOnlyAnEarnedTitle()
     {
-        IWorldSession world = Substitute.For<IWorldSession, IAchievementSession>();
-        world.Achievements.Returns(new AchievementView(new uint[AchievementCatalog.CounterCount], FrozenSet.ToFrozenSet(["fish_250"]), string.Empty));
-        world.AchievementCatalog.Returns(AchievementCatalog.Embedded);
-        IAchievementSession achievements = (IAchievementSession)world;
+        IWorldSession world = QuietWorld.For<IWorldSession>();
+        world.Achievements.View.Returns(new AchievementView(new uint[AchievementCatalog.CounterCount], FrozenSet.ToFrozenSet(["fish_250"]), string.Empty));
+        world.Achievements.Catalog.Returns(AchievementCatalog.Embedded);
+        IAchievementSession achievements = world.Achievements;
         CodexAchievementsPage page = new();
         CodexModalState state = new() { ActiveTab = CodexModalTab.Achievements, SelectedAchievementGroup = AchievementGroup.Life };
         CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);

@@ -323,7 +323,7 @@ public sealed class CommandUxTests
     [Fact]
     public void ChatAutocompleteController_SyncsLivePlayersAndIgnoresSystemNotices()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.ActiveCharacterName.Returns("Hero");
         world.RemoteEntities.Returns(
         [

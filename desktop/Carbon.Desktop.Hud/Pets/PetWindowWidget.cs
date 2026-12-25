@@ -60,7 +60,7 @@ internal sealed class PetWindowWidget
     public void OnOpened(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _selected = Math.Max(0, world.Pets.ActiveSlot);
+        _selected = Math.Max(0, world.Pets.View.ActiveSlot);
         _release.Reset();
     }
 
@@ -74,7 +74,7 @@ internal sealed class PetWindowWidget
             return false;
         }
 
-        PetView pets = world.Pets;
+        PetView pets = world.Pets.View;
         for (int i = 0; i < pets.Slots.Count; i++)
         {
             if (PetWindowLayout.Row(viewportWidth, viewportHeight, i).Contains(mouse))
@@ -94,16 +94,16 @@ internal sealed class PetWindowWidget
         if (PetWindowLayout.Button(viewportWidth, viewportHeight, 0).Contains(mouse))
         {
             _release.Reset();
-            _ = controller.TrySendPetCommand(pets.ActiveSlot == _selected ? PetAction.Dismiss : PetAction.Summon, slot, 0);
+            _ = world.Pets.TrySend(pets.ActiveSlot == _selected ? PetAction.Dismiss : PetAction.Summon, slot, 0);
         }
         else if (PetWindowLayout.Button(viewportWidth, viewportHeight, 1).Contains(mouse))
         {
             _release.Reset();
-            _ = controller.TrySendPetCommand(PetAction.Feed, slot, world.SelectedHotbarSlot);
+            _ = world.Pets.TrySend(PetAction.Feed, slot, world.SelectedHotbarSlot);
         }
         else if (PetWindowLayout.Button(viewportWidth, viewportHeight, 2).Contains(mouse) && _release.Press(_selected, this.Now))
         {
-            _ = controller.TrySendPetCommand(PetAction.Release, slot, 0);
+            _ = world.Pets.TrySend(PetAction.Release, slot, 0);
         }
 
         return true;
@@ -124,7 +124,7 @@ internal sealed class PetWindowWidget
         float animTime,
         bool pointerDown)
     {
-        PetView pets = world.Pets;
+        PetView pets = world.Pets.View;
         _selected = Math.Clamp(_selected, 0, Math.Max(0, pets.Slots.Count - 1));
         bool any = pets.Slots.Count > 0;
         PetSlotView chosen = any ? pets.Slots[_selected] : default;

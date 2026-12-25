@@ -156,7 +156,7 @@ public sealed class ModSettingsUiTests
                 LoadOrder = ["alpha_pack"],
             });
 
-            IWorldSession session = Substitute.For<IWorldSession>();
+            IWorldSession session = QuietWorld.For<IWorldSession>();
             session.IsConnected.Returns(false);
             IInputState input = Substitute.For<IInputState>();
             input.Keyboard.Returns(new KeyboardSnapshot(new bool[512], new bool[512]));
@@ -322,7 +322,7 @@ public sealed class ModSettingsUiTests
         }
 
         _ = GameText.Initialize("en");
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
         IInputState input = Substitute.For<IInputState>();
         KeyboardSnapshot keyboard = new(new bool[512], new bool[512]);
         input.Keyboard.Returns(_ => keyboard);
