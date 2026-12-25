@@ -9,13 +9,12 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 
 /// <summary>
 /// A scratch picture of tones, one byte a cell, that a shape is painted into once and then read back as rectangles,
-/// so what overlaps in the shape is drawn once. Painted as a canvas, the red channel of a colour is the tone.
+/// so what the shape paints over itself is drawn once. Painted as a canvas, the red channel of a colour is the tone.
 /// </summary>
 internal sealed class ToneRaster : ICellCanvas
 {
-    private readonly List<int> _open = [];
-    private readonly List<int> _next = [];
     private byte[] _tones = [];
+    private bool[] _covered = [];
 
     public int Width { get; private set; }
 
@@ -59,55 +58,64 @@ internal sealed class ToneRaster : ICellCanvas
     }
 
     /// <summary>
-    /// Adds the picture to <paramref name="runs"/>, shifted by (x, y): runs of one tone, joined downwards where the row
-    /// below holds the same run.
+    /// Adds the picture to <paramref name="runs"/>, shifted by (x, y), as few rectangles of one tone as a greedy cover
+    /// finds. No two overlap, so nothing is painted twice.
     /// </summary>
     public void Extract(List<CellRun> runs, int x, int y)
     {
         ArgumentNullException.ThrowIfNull(runs);
-        _open.Clear();
+        if (_covered.Length < _tones.Length)
+        {
+            _covered = new bool[_tones.Length];
+        }
+
+        Array.Clear(_covered, 0, this.Width * this.Height);
         for (int row = 0; row < this.Height; row++)
         {
-            _next.Clear();
-            int above = 0;
-            int start = 0;
-            for (int column = 1; column <= this.Width; column++)
+            for (int column = 0; column < this.Width; column++)
             {
-                byte tone = _tones[(row * this.Width) + start];
-                if (column < this.Width && _tones[(row * this.Width) + column] == tone)
+                int at = (row * this.Width) + column;
+                if (_covered[at] || _tones[at] == 0)
                 {
                     continue;
                 }
 
-                if (tone != 0)
+                (int width, int height) = this.Largest(column, row, _tones[at]);
+                for (int down = 0; down < height; down++)
                 {
-                    int left = x + start;
-                    while (above < _open.Count && runs[_open[above]].X < left)
-                    {
-                        above++;
-                    }
-
-                    CellRun run = new(left, y + row, column - start, 1, tone);
-                    if (above < _open.Count && Continues(runs[_open[above]], in run))
-                    {
-                        runs[_open[above]] = runs[_open[above]] with { Height = runs[_open[above]].Height + 1 };
-                        _next.Add(_open[above]);
-                    }
-                    else
-                    {
-                        _next.Add(runs.Count);
-                        runs.Add(run);
-                    }
+                    Array.Fill(_covered, true, ((row + down) * this.Width) + column, width);
                 }
 
-                start = column;
+                runs.Add(new CellRun(x + column, y + row, width, height, _tones[at]));
             }
-
-            _open.Clear();
-            _open.AddRange(_next);
         }
     }
 
-    private static bool Continues(in CellRun above, in CellRun run) =>
-        above.X == run.X && above.Width == run.Width && above.Tone == run.Tone && above.Y + above.Height == run.Y;
+    // The largest rectangle of one tone whose upper left cell is (x, y), trying every height.
+    private (int Width, int Height) Largest(int x, int y, byte tone)
+    {
+        int reach = this.Width - x;
+        (int Width, int Height) best = (1, 1);
+        for (int height = 1; y + height <= this.Height; height++)
+        {
+            int width = 0;
+            while (width < reach && !_covered[((y + height - 1) * this.Width) + x + width] && _tones[((y + height - 1) * this.Width) + x + width] == tone)
+            {
+                width++;
+            }
+
+            if (width == 0)
+            {
+                break;
+            }
+
+            reach = width;
+            if (width * height > best.Width * best.Height)
+            {
+                best = (width, height);
+            }
+        }
+
+        return best;
+    }
 }

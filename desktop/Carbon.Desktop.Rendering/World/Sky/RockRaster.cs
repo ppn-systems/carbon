@@ -40,7 +40,7 @@ internal static class RockRaster
 
         // Tufts hang in groups, with a bare edge between them.
         int group = (int)MathF.Floor(column / 13f);
-        int hang = CellHash.Value(group, 511) < 0.62f ? CellHash.Range(column, 512, 0, 4) : CellHash.Range(column / 3, 513, 0, 1);
+        int hang = CellHash.Value(group, 511) < 0.62f ? CellHash.Range(column / 2, 512, 0, 4) : CellHash.Range(column / 3, 513, 0, 1);
         hang = material == RockTone.Stone ? hang / 3 : hang;
         int rise = CellHash.Range(column / 4, 514, 0, 1);
         for (int y = lip - LipAbove + rise; y < lip + 1 + hang; y++)
@@ -68,7 +68,7 @@ internal static class RockRaster
             return RockTone.Outline;
         }
 
-        across += (CellNoise.At(below + (column / 9 * 5), 4, 515) - 0.5f) * 0.22f;
+        across += (CellNoise.At((below / 6) + (column / 11 * 5), 2, 515) - 0.5f) * 0.18f;
         byte value = across < LitTo ? (byte)0 : across > ShadedFrom ? (byte)2 : (byte)1;
         if (!upper && below < step + 3)
         {

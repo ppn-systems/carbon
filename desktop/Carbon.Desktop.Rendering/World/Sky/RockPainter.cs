@@ -105,12 +105,20 @@ internal sealed class RockPainter
 
         // The whole strand sways, its foot furthest: two art pixels at most.
         float sway = view.ReduceMotion || view.Low || root ? 0f : MathF.Sin((view.Time * 1.5f) + strand.Seed) * 2f;
+        // The stem is painted a straight stretch at a time.
         int x = strand.X;
+        int from = 0;
         for (int i = 0; i < strand.Size; i++)
         {
             float down = i / (float)strand.Size;
-            x = strand.X + (int)MathF.Round((MathF.Sin((i * (root ? 0.7f : 0.36f)) + strand.Seed) * (root ? 1.4f : 1f)) + (sway * down));
-            canvas.Dot(x, strand.Y + i, i > strand.Size / 2 ? dark : stem);
+            int next = strand.X + (int)MathF.Round((MathF.Sin((i * (root ? 0.7f : 0.36f)) + strand.Seed) * (root ? 1.4f : 1f)) + (sway * down));
+            if (i > 0 && (next != x || i == (strand.Size / 2) + 1))
+            {
+                canvas.Fill(x, strand.Y + from, 1, i - from, from > strand.Size / 2 ? dark : stem);
+                from = i;
+            }
+
+            x = next;
             if (!root && i % 4 == 2)
             {
                 int side = i / 4 % 2 == 0 ? -1 : 1;
@@ -119,6 +127,7 @@ internal sealed class RockPainter
             }
         }
 
+        canvas.Fill(x, strand.Y + from, 1, strand.Size - from, from > strand.Size / 2 ? dark : stem);
         if (strand.Kind == HangingKind.BlossomVine)
         {
             canvas.Fill(x - 1, strand.Y + strand.Size, 3, 2, s_blossom);

@@ -17,8 +17,8 @@ internal sealed class FarLandPainter
     private const int GridHeight = 440;
     private const float Parallax = 0.94f;
 
-    // Its cells are two art pixels: what lies far off is coarser.
-    private const int Scale = 2;
+    // Its cells are three art pixels: what lies far off is coarser.
+    private const int Scale = 3;
 
     private readonly FarLandShapes _shapes = new();
 

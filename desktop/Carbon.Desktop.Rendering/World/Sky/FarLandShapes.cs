@@ -12,8 +12,8 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 /// </summary>
 internal sealed class FarLandShapes
 {
-    private const int Wide = 190;
-    private const int High = 104;
+    private const int Wide = 126;
+    private const int High = 70;
 
     private const byte Ground = 1;
     private const byte Shade = 2;
@@ -54,14 +54,14 @@ internal sealed class FarLandShapes
     private static void River(ToneRaster raster)
     {
         Patch(raster, Ground, 0, 0.92f, 311);
-        for (int x = 8; x < Wide - 8; x++)
+        for (int x = 6; x < Wide - 6; x++)
         {
-            int y = (High / 2) + (int)(18f * MathF.Sin(x * 0.055f)) + (int)(14f * CellNoise.At(x, 23, 312)) - 7;
-            for (int d = -4; d <= 5; d++)
+            int y = (High / 2) + (int)(12f * MathF.Sin(x * 0.083f)) + (int)(9f * CellNoise.At(x, 15, 312)) - 5;
+            for (int d = -3; d <= 3; d++)
             {
                 if (raster.At(x, y + d) != 0)
                 {
-                    raster.Set(x, y + d, d is -4 or 5 ? Shore : Water);
+                    raster.Set(x, y + d, d is -3 or 3 ? Shore : Water);
                 }
             }
         }
@@ -84,7 +84,7 @@ internal sealed class FarLandShapes
             for (int x = 0; x < Wide; x++)
             {
                 float dx = (x - (Wide / 2)) / ((Wide / 2) - 2f);
-                float edge = size - 0.34f + (0.34f * CellNoise.At(x + (y * 2), 17, seed)) + (0.12f * CellNoise.At(x - (y * 3), 7, seed + 1));
+                float edge = size - 0.34f + (0.34f * CellNoise.At(x + (y * 2), 11, seed)) + (0.12f * CellNoise.At(x - (y * 3), 5, seed + 1));
                 if ((dx * dx) + (dy * dy) < edge * edge)
                 {
                     raster.Set(x, y, tone);
@@ -99,9 +99,9 @@ internal sealed class FarLandShapes
         for (int i = 0; i < crowns; i++)
         {
             int clump = i / 7;
-            int cx = (Wide / 2) + (int)((CellHash.Value(clump, seed) - 0.5f) * Wide * spread) + CellHash.Range(i, seed, -11, 11);
-            int cy = (High / 2) + (int)((CellHash.Value(clump, seed + 1) - 0.5f) * High * spread) + CellHash.Range(i, seed + 1, -6, 6);
-            int r = CellHash.Range(i, seed + 2, 2, 4);
+            int cx = (Wide / 2) + (int)((CellHash.Value(clump, seed) - 0.5f) * Wide * spread) + CellHash.Range(i, seed, -7, 7);
+            int cy = (High / 2) + (int)((CellHash.Value(clump, seed + 1) - 0.5f) * High * spread) + CellHash.Range(i, seed + 1, -4, 4);
+            int r = CellHash.Range(i, seed + 2, 1, 3);
             for (int dy = -r; dy <= r; dy++)
             {
                 int half = CellCanvasShapes.HalfWidth(dy, r, r);
