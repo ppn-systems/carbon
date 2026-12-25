@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Maps;
 
 namespace Carbon.Application.World.FastTravel;
@@ -12,12 +13,13 @@ namespace Carbon.Application.World.FastTravel;
 public static class WaystoneTravelService
 {
     /// <summary>
-    /// Resolves the home recall destination for <paramref name="ownerId"/>, preferring an owned
-    /// <c>WoodBed</c>, then an owned <c>Waystone</c>, and finally the Skyhaven plaza.
+    /// Resolves the home recall destination for <paramref name="ownerId"/>, preferring the home bed (ADR-139), then an
+    /// owned <c>Waystone</c>, and finally the Skyhaven plaza.
     /// </summary>
     public static bool TryResolveHomeRecall<TEndpoint>(
         IReadOnlyList<TEndpoint> worlds,
         ulong ownerId,
+        in CharacterHome home,
         string skyhavenWorldId,
         (int TileX, int TileY) skyhavenSpawnTile,
         out WaystoneDestination destination)
@@ -25,14 +27,9 @@ public static class WaystoneTravelService
     {
         ArgumentNullException.ThrowIfNull(worlds);
 
-        for (int i = 0; i < worlds.Count; i++)
+        if (TryFindHomeBed(worlds, ownerId, in home, out destination))
         {
-            TEndpoint world = worlds[i];
-            if (world.TryFindOwnedBed(ownerId, out int bedX, out int bedY))
-            {
-                destination = new WaystoneDestination(world.Id, bedX, bedY, WaystoneDestinationKind.HomeBed);
-                return true;
-            }
+            return true;
         }
 
         List<WaystoneDestination> waystones = [];
@@ -65,6 +62,7 @@ public static class WaystoneTravelService
     public static void CollectDestinations<TEndpoint>(
         IReadOnlyList<TEndpoint> worlds,
         ulong ownerId,
+        in CharacterHome home,
         string skyhavenWorldId,
         (int TileX, int TileY) skyhavenSpawnTile,
         List<WaystoneDestination> destinations)
@@ -80,14 +78,9 @@ public static class WaystoneTravelService
             destinations.RemoveRange(WaystoneLimits.MaxListedWaystones, destinations.Count - WaystoneLimits.MaxListedWaystones);
         }
 
-        for (int i = 0; i < worlds.Count; i++)
+        if (TryFindHomeBed(worlds, ownerId, in home, out WaystoneDestination bed))
         {
-            TEndpoint world = worlds[i];
-            if (world.TryFindOwnedBed(ownerId, out int bedX, out int bedY))
-            {
-                destinations.Add(new WaystoneDestination(world.Id, bedX, bedY, WaystoneDestinationKind.HomeBed));
-                break;
-            }
+            destinations.Add(bed);
         }
 
         if (!string.IsNullOrEmpty(skyhavenWorldId))
@@ -124,6 +117,37 @@ public static class WaystoneTravelService
             ((ulong)(byte)world << 52) |
             (((uint)destination.TileX & TileMask) << 26) |
             ((uint)destination.TileY & TileMask);
+    }
+
+    // ADR-139: the bed slept in last while it still counts, else the owned bed with the lowest world, row and column.
+    private static bool TryFindHomeBed<TEndpoint>(
+        IReadOnlyList<TEndpoint> worlds,
+        ulong ownerId,
+        in CharacterHome home,
+        out WaystoneDestination destination)
+        where TEndpoint : IWaystoneWorldEndpoint
+    {
+        destination = default;
+        bool found = false;
+        for (int i = 0; i < worlds.Count; i++)
+        {
+            TEndpoint world = worlds[i];
+            if (home.IsSet && string.Equals(world.Id, home.WorldId, StringComparison.OrdinalIgnoreCase) &&
+                world.IsHomeBed(ownerId, home.TileX, home.TileY))
+            {
+                destination = new WaystoneDestination(world.Id, home.TileX, home.TileY, WaystoneDestinationKind.HomeBed);
+                return true;
+            }
+
+            if ((!found || StringComparer.OrdinalIgnoreCase.Compare(world.Id, destination.WorldId) < 0) &&
+                world.TryFindOwnedBed(ownerId, out int bedX, out int bedY))
+            {
+                destination = new WaystoneDestination(world.Id, bedX, bedY, WaystoneDestinationKind.HomeBed);
+                found = true;
+            }
+        }
+
+        return found;
     }
 
     private static void CollectSortedOwnedWaystones<TEndpoint>(

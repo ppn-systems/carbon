@@ -32,6 +32,8 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// </summary>
 internal sealed class WorldInteractionInput
 {
+    private static readonly PropHarvestTable s_harvest = PropHarvestTable.LoadEmbedded();
+
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly InventoryInputController _inventoryInput;
@@ -516,27 +518,9 @@ internal sealed class WorldInteractionInput
         }
     }
 
-    private static string? ResolveCreativePickCode(MapPropKind kind) => kind switch
-    {
-        MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree
-            or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree
-            or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.FallenBranch => "oak_log",
-        MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.LooseStones or MapPropKind.StalagmiteSpire => "stone",
-        MapPropKind.CopperVein => "copper_ore",
-        MapPropKind.IronVein => "iron_ore",
-        MapPropKind.GoldVein => "gold_ore",
-        MapPropKind.CoalDeposit => "coal",
-        MapPropKind.SilverVein => "silverthorn_ore",
-        MapPropKind.EmberiteVein => "emberite_ore",
-        MapPropKind.StarfallVein => "starfall_ore",
-        MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal => "mana_crystal",
-        MapPropKind.MushroomCluster => "glow_mushroom",
-        MapPropKind.Cactus or MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.DuneGrass
-            or MapPropKind.AncientShrine or MapPropKind.BonePile or MapPropKind.CobwebCluster
-            or MapPropKind.SoulBrazier or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent
-            or MapPropKind.None => null,
-        _ => null,
-    };
+    /// <summary>Gets the code of what the harvest table says the prop gives, or <see langword="null"/> for scenery.</summary>
+    internal static string? ResolveCreativePickCode(MapPropKind kind) =>
+        s_harvest.TryGet(kind, out PropHarvestRule rule) ? rule.ItemCode : null;
 
     private StructureRotation RotationFor(BuildPaletteState palette, StructureKind type) =>
         palette.RotationFor(_session.StructureDefinitions, type);

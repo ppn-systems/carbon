@@ -39,6 +39,8 @@ public sealed class BountyAndWaystoneTests
     {
         public string Id => id;
 
+        public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => bed == (tileX, tileY);
+
         public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY)
         {
             if (bed is { } b)
@@ -191,7 +193,7 @@ public sealed class BountyAndWaystoneTests
         FakeWaystoneWorld overworld = new("overworld", (120, 80), [(50, 50), (200, 150)]);
         IWaystoneWorldEndpoint[] worlds = [skyhaven, overworld];
 
-        WaystoneTravelService.TryResolveHomeRecall(worlds, 1UL, "skyhaven", (10, 10), out WaystoneDestination home).Should().BeTrue();
+        WaystoneTravelService.TryResolveHomeRecall(worlds, 1UL, default, "skyhaven", (10, 10), out WaystoneDestination home).Should().BeTrue();
         home.Kind.Should().Be(WaystoneDestinationKind.HomeBed);
         home.WorldId.Should().Be("overworld");
         (home.TileX, home.TileY).Should().Be((120, 80));
@@ -209,7 +211,7 @@ public sealed class BountyAndWaystoneTests
         IWaystoneWorldEndpoint[] worlds = [new FakeWaystoneWorld("skyhaven", null, []), new FakeWaystoneWorld("overworld", (-5, 7), many)];
         List<WaystoneDestination> destinations = [];
 
-        WaystoneTravelService.CollectDestinations(worlds, 1UL, "skyhaven", (10, 11), destinations);
+        WaystoneTravelService.CollectDestinations(worlds, 1UL, default, "skyhaven", (10, 11), destinations);
 
         destinations.Count.Should().Be(WaystoneLimits.MaxListedWaystones + 2);
         destinations.FindAll(d => d.Kind == WaystoneDestinationKind.Waystone).Count.Should().Be(WaystoneLimits.MaxListedWaystones);

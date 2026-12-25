@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 public sealed class PostgresSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     private const long SchemaAdvisoryLockId = 0x434152424F4E4442L;
 
@@ -78,7 +78,10 @@ public sealed class PostgresSchema : IDatabaseSchema
             quest_hidden         BOOLEAN     NOT NULL DEFAULT FALSE,
             quest_id             TEXT     NOT NULL DEFAULT '',
             shrine_day           INTEGER     NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
-            shrine_tiles         TEXT
+            shrine_tiles         TEXT,
+            home_world           TEXT        NOT NULL DEFAULT '', -- ADR-139: the bed slept in last, empty for none
+            home_x               INTEGER     NOT NULL DEFAULT 0,
+            home_y               INTEGER     NOT NULL DEFAULT 0
         );
 
         CREATE INDEX ix_characters_account_id ON characters(account_id);

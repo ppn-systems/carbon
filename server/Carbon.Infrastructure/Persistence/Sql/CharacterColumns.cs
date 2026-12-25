@@ -64,8 +64,11 @@ internal static class CharacterColumns
     private static readonly Column s_questId = s_pets.Then("quest_id", static (c, _) => c.Quest.QuestId ?? string.Empty);
     private static readonly Column s_shrineDay = s_questId.Then("shrine_day", static (c, _) => c.Shrines.Day);
     private static readonly Column s_shrineTiles = s_shrineDay.Then("shrine_tiles", static (c, _) => (object?)c.Shrines.Tiles ?? DBNull.Value);
+    private static readonly Column s_homeWorld = s_shrineTiles.Then("home_world", static (c, _) => c.Home.WorldId ?? string.Empty);
+    private static readonly Column s_homeX = s_homeWorld.Then("home_x", static (c, _) => c.Home.TileX);
+    private static readonly Column s_homeY = s_homeX.Then("home_y", static (c, _) => c.Home.TileY);
 
-    private static readonly ImmutableArray<Column> s_columns = s_shrineTiles.FromFirst();
+    private static readonly ImmutableArray<Column> s_columns = s_homeY.FromFirst();
 
     private const int FixedColumns = 3;
 
@@ -156,7 +159,10 @@ internal static class CharacterColumns
         reader.IsDBNull(s_pets.Ordinal) ? null : reader.GetFieldValue<byte[]>(s_pets.Ordinal),
         new CharacterShrines(
             reader.GetInt32(s_shrineDay.Ordinal),
-            reader.IsDBNull(s_shrineTiles.Ordinal) ? null : reader.GetString(s_shrineTiles.Ordinal)));
+            reader.IsDBNull(s_shrineTiles.Ordinal) ? null : reader.GetString(s_shrineTiles.Ordinal)),
+        reader.GetString(s_homeWorld.Ordinal) is { Length: > 0 } homeWorld
+            ? new CharacterHome(homeWorld, reader.GetInt32(s_homeX.Ordinal), reader.GetInt32(s_homeY.Ordinal))
+            : default);
 
     // SMALLINT on PostgreSQL, which reads as Int16 only, and INTEGER on SQLite.
     private static int SmallNumber(DbDataReader reader, Column column) =>

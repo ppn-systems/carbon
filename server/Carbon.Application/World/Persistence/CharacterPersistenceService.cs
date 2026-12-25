@@ -219,6 +219,7 @@ internal sealed class CharacterPersistenceService
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
             Quest = state.Quest,
             Shrines = state.Shrines,
+            Home = state.Home,
             Pets = state.Pets.Serialize(),
         };
 

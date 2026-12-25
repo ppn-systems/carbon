@@ -428,6 +428,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _clock,
             _outbound,
             state => _changes.MarkDirty(state, inventoryChanged: true),
+            // The reach is built further down, so this binds when it runs.
+            (from, to) => _reach!.HasClearLine(from, to, (int)MathF.Floor(to.X / this.TileSize), (int)MathF.Floor(to.Y / this.TileSize)),
             _codex.RecordItemDiscoveredLocked,
             state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
             this.ShareGoldLocked,
@@ -674,10 +676,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _environment, _tables, _entropy, _outbound, _groundLoot,
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, _changes, _bagLocks, _playerDeeds,
             _wear, _treasure);
+        FastTravel.HomeBedRule homeBeds = new(_chunkWorld.Buildings, _chunkWorld.Construction, buildRights.Table);
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles);
+            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles,
+            new Needs.HomeClaim(homeBeds, _changes, this.WorldId));
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
         _farming = new Farming.FarmingService(
@@ -691,7 +695,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             saves);
         _travel = new FastTravel.TravelRules(_persistence, _clock, this.TickRate, _traits.IsWar);
         _fastTravel = new FastTravel.FastTravelService(
-            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel,
+            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel, homeBeds,
             recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _outbound, _logger);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,

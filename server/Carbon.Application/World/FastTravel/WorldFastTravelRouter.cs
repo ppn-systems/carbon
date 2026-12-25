@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
@@ -131,17 +132,15 @@ internal sealed class WorldFastTravelRouter
 
         AuthoritativeWorld hub = _getDefaultWorld();
         List<WaystoneDestination> destinations = [];
-        WaystoneTravelService.CollectDestinations(_worldList, ownerId, hub.WorldId, hub.SpawnTile, destinations);
+        _ = source.TryGetOwnerId(connectionId, out _, out CharacterHome home);
+        WaystoneTravelService.CollectDestinations(_worldList, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
         for (int i = 0; i < destinations.Count; i++)
         {
             WaystoneDestination destination = destinations[i];
             if (WaystoneTravelService.IdOf(_worldList, in destination) == id &&
-                _worlds.TryGetValue(destination.WorldId, out AuthoritativeWorld? target))
+                _worlds.ContainsKey(destination.WorldId))
             {
-                Vector2 position = new((destination.TileX + 0.5f) * target.TileSize, (destination.TileY + 0.5f) * target.TileSize);
-                return await _journeys
-                    .TravelAsync(new WorldJourney(connectionId, destination.WorldId, WorldTransferPurpose.Waystone) { Destination = position })
-                    .ConfigureAwait(false);
+                return await this.ArriveAsync(connectionId, destination, WorldTransferPurpose.Waystone).ConfigureAwait(false);
             }
         }
 
@@ -151,7 +150,7 @@ internal sealed class WorldFastTravelRouter
     private async ValueTask<WorldTransferOutcome> ExecuteHomeRecallCoreAsync(ulong connectionId, WorldTransferPurpose purpose)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (!source.TryGetOwnerId(connectionId, out ulong ownerId))
+        if (!source.TryGetOwnerId(connectionId, out ulong ownerId, out CharacterHome home))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
@@ -160,17 +159,31 @@ internal sealed class WorldFastTravelRouter
         if (!WaystoneTravelService.TryResolveHomeRecall(
             _worldList,
             ownerId,
+            in home,
             hub.WorldId,
             hub.SpawnTile,
             out WaystoneDestination dest) ||
-            !_worlds.TryGetValue(dest.WorldId, out AuthoritativeWorld? destWorld))
+            !_worlds.ContainsKey(dest.WorldId))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        Vector2 destPos = new((dest.TileX + 0.5f) * destWorld.TileSize, (dest.TileY + 0.5f) * destWorld.TileSize);
-        return await _journeys
-            .TravelAsync(new WorldJourney(connectionId, dest.WorldId, purpose) { Destination = destPos })
-            .ConfigureAwait(false);
+        return await this.ArriveAsync(connectionId, dest, purpose).ConfigureAwait(false);
+    }
+
+    // ADR-139: the world of arrival finds the free tile beside the bed or waystone before the traveller is put down;
+    // with none, they arrive on the plaza.
+    private ValueTask<WorldTransferOutcome> ArriveAsync(ulong connectionId, WaystoneDestination destination, WorldTransferPurpose purpose)
+    {
+        AuthoritativeWorld target = _worlds[destination.WorldId];
+        if (destination.Kind == WaystoneDestinationKind.Skyhaven ||
+            !target.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
+        {
+            target = _getDefaultWorld();
+            (int tileX, int tileY) = target.SpawnTile;
+            position = new Vector2((tileX + 0.5f) * target.TileSize, (tileY + 0.5f) * target.TileSize);
+        }
+
+        return _journeys.TravelAsync(new WorldJourney(connectionId, target.WorldId, purpose) { Destination = position });
     }
 }

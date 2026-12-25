@@ -123,7 +123,7 @@ public sealed class DeathGoldDropTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, _ => { });
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, _ => { }, static (_, _) => true);
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");

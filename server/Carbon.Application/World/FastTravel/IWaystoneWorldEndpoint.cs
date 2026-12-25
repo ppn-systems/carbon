@@ -12,7 +12,12 @@ public interface IWaystoneWorldEndpoint
     /// <summary>Gets the unique world identifier.</summary>
     string Id { get; }
 
-    /// <summary>Attempts to find an intact bed owned by <paramref name="ownerId"/> in this world.</summary>
+    /// <summary>Gets whether the bed on the tile may still be the home of <paramref name="ownerId"/> (ADR-139).</summary>
+    bool IsHomeBed(ulong ownerId, int tileX, int tileY);
+
+    /// <summary>
+    /// Attempts to find the intact bed owned by <paramref name="ownerId"/> with the lowest row and column in this world.
+    /// </summary>
     bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY);
 
     /// <summary>Appends all intact waystone tile coordinates owned by <paramref name="ownerId"/> in this world.</summary>

@@ -32,6 +32,7 @@ internal sealed class GroundLootPickupService
     private readonly Func<PlayerState, bool>? _isBagLocked;
     private readonly Func<PlayerState, Vector2, long, long>? _shareGold;
     private readonly Action<PlayerState>? _markExchanged;
+    private readonly Func<Vector2, Vector2, bool> _hasClearLine;
     private readonly List<ulong> _pickupScratch = new(32);
 
     public GroundLootPickupService(
@@ -41,11 +42,13 @@ internal sealed class GroundLootPickupService
         IWorldClock clock,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
+        Func<Vector2, Vector2, bool> hasClearLine,
         Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null,
         Func<PlayerState, Vector2, long, long>? shareGold = null,
         Action<PlayerState>? markExchanged = null)
     {
         _markExchanged = markExchanged;
+        _hasClearLine = hasClearLine ?? throw new ArgumentNullException(nameof(hasClearLine));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -75,7 +78,8 @@ internal sealed class GroundLootPickupService
 
     /// <summary>
     /// Moves as much of the ground-loot stack <paramref name="lootNetId"/> as fits into the player's bag when it lies within
-    /// <paramref name="maxRangeSq"/>; replicates the changed slots. Returns <see langword="false"/> when nothing was taken.
+    /// <paramref name="maxRangeSq"/> and no wall hides it (ADR-139); replicates the changed slots. Returns
+    /// <see langword="false"/> when nothing was taken.
     /// </summary>
     public bool TryPickup(PlayerState state, ulong lootNetId, float maxRangeSq)
     {
@@ -93,7 +97,8 @@ internal sealed class GroundLootPickupService
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
         if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
-            !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick))
+            !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick) ||
+            !_hasClearLine(playerPos, lootPos))
         {
             return false;
         }

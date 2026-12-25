@@ -70,6 +70,9 @@ column characters.diamond_pity INTEGER not null default 0
 column characters.diamonds INTEGER not null default 0
 column characters.gold INTEGER not null default 0
 column characters.has_return_position INTEGER not null default 0
+column characters.home_world TEXT not null default ''
+column characters.home_x INTEGER not null default 0
+column characters.home_y INTEGER not null default 0
 column characters.id TEXT key 1
 column characters.inventory_blob BLOB not null
 column characters.last_online_utc INTEGER not null default 0
