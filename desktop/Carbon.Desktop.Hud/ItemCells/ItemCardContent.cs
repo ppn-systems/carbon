@@ -98,6 +98,18 @@ internal sealed class ItemCardContent
 
     public void Note(string text, ColorRgba color) => this.Add(new ItemCardRow(ItemCardRowKind.Note, text, color));
 
+    /// <summary>Puts a note above the rows added since the card held <paramref name="from"/> of them, under their hairline.</summary>
+    public void NoteAbove(int from, string text, ColorRgba color)
+    {
+        if (from >= _rows.Count)
+        {
+            this.Note(text, color);
+            return;
+        }
+
+        _rows.Insert(_rows[from].Kind == ItemCardRowKind.Rule ? from + 1 : from, new ItemCardRow(ItemCardRowKind.Note, text, color));
+    }
+
     public void Text(string text, ColorRgba color) => this.Add(new ItemCardRow(ItemCardRowKind.Text, text, color));
 
     public void Stat(string label, string value, ColorRgba color, string delta = "", int sign = 0, bool better = false) =>
