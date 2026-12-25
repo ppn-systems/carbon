@@ -8,6 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -45,8 +46,12 @@ public sealed class GemSocketWorldTests
         CharacterRecord smith = await f.CreateAsync("Jeweller", gold: 10_000, (SwordSlot, f.Saber()), (GemSlot, new ItemSlot(Ruby, 1))).ConfigureAwait(true);
         f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
 
+        f.World.Players.TryGetByConnection(Player, out PlayerState? jeweller).Should().BeTrue();
+        jeweller!.Quest = QuestWorldFixture.QuestAt("mastery_gem");
+
         f.World.TrySocketItem(Player, SocketAction.Insert, SwordSlot, 1, GemSlot).Status.Should().Be(OpStatus.Ok);
 
+        jeweller.Quest.Progress.Should().Be(1L, "the socket quest counts it");
         f.Bag()[SwordSlot].Sockets[1].Should().Be(Gem.Of(GemKind.Ruby, 1));
         f.Bag().Should().NotContainKey(GemSlot);
         f.Sink.SlotChanges.Should().Contain(c => c.ConnectionId == Player && c.SlotIndex == SwordSlot);

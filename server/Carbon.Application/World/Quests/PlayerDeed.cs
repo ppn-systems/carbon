@@ -28,4 +28,22 @@ internal enum PlayerDeed : byte
 
     /// <summary>An enhancement succeeded; the target is the item id.</summary>
     Enhance,
+
+    /// <summary>A challenge tower floor was cleared; the count is the floor.</summary>
+    TowerFloor,
+
+    /// <summary>A party rift was cleared; the count is the tier.</summary>
+    RiftTier,
+
+    /// <summary>A share of the scheduled world boss was paid; the target is its archetype id.</summary>
+    WorldBoss,
+
+    /// <summary>A gem was set into a socket; no target.</summary>
+    Socket,
+
+    /// <summary>A crop was taken from the player's own plot; no target.</summary>
+    Harvest,
+
+    /// <summary>A monster was tamed; no target.</summary>
+    Tame,
 }
