@@ -89,16 +89,11 @@ internal sealed class DuelBoard
         dt = MathF.Max(0f, dt);
         if (duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting })
         {
-            this.Follow(duel, ownName, ownShare, opponentShare, dt, now);
+            this.Follow(duel, ending, ownName, ownShare, opponentShare, dt, now);
         }
         else if (this.IsShown)
         {
             this.Finish(ending, dt);
-        }
-
-        if (ending is { } said)
-        {
-            _endingSeen = said.At;
         }
     }
 
@@ -115,7 +110,7 @@ internal sealed class DuelBoard
         _leaving = 0f;
     }
 
-    private void Follow(DuelView duel, string ownName, float ownShare, float? opponentShare, float dt, DateTimeOffset now)
+    private void Follow(DuelView duel, DuelEnding? ending, string ownName, float ownShare, float? opponentShare, float dt, DateTimeOffset now)
     {
         if (!_running || duel.OpponentNetworkId != _opponent)
         {
@@ -124,6 +119,9 @@ internal sealed class DuelBoard
             _running = true;
             _opponent = duel.OpponentNetworkId;
             _fought = false;
+
+            // What was said before this duel is not about it. One said while it still shows as running is, and waits.
+            _endingSeen = ending?.At ?? default;
             this.Age = 0f;
             _own.Reset(ownShare);
             _theirs.Reset(opponentShare ?? 1f);
@@ -143,7 +141,7 @@ internal sealed class DuelBoard
         if (duel.Phase == DuelPhase.Countdown)
         {
             // A late state of the fight holds the last number; the word comes with the server, never before it.
-            int number = Math.Clamp((int)Math.Ceiling(left.TotalSeconds), 1, 3);
+            int number = Math.Clamp((int)Math.Ceiling(left.TotalSeconds), 1, DuelTimings.CountdownSeconds);
             if (number != this.Number)
             {
                 this.Number = number;

@@ -15,6 +15,7 @@ internal static class DuelBannerLayout
     /// <summary>How much lower the banner's foot reaches while the ending's word shows under it.</summary>
     public const float EndingHeight = 66f;
 
+    private const float PlateWidth = 300f;
     private const float SideInset = 40f;
     private const float ClockWidth = 72f;
     private const float ButtonSize = 24f;
@@ -26,6 +27,14 @@ internal static class DuelBannerLayout
         float width = MathF.Min(Width, viewportWidth - (2f * UiMetrics.Space4));
         return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), top, width, Height);
     }
+
+    /// <summary>The plate under the banner that the ending's word and the other's name stand on.</summary>
+    public static RectangleF EndingPlate(in RectangleF banner) =>
+        new(MathF.Floor(banner.X + ((banner.Width - PlateWidth) * 0.5f)), banner.Bottom + 4f, PlateWidth, EndingHeight - 4f);
+
+    /// <summary>The plate of the way back to the ring, with its line and number.</summary>
+    public static RectangleF ReturnPlate(int viewportWidth, int viewportHeight) =>
+        new(MathF.Floor((viewportWidth - PlateWidth) * 0.5f), MathF.Floor(viewportHeight * 0.18f) - 18f, PlateWidth, 92f);
 
     public static RectangleF GiveUp(in RectangleF banner) =>
         new(banner.X + UiMetrics.Space2, banner.Y + ((banner.Height - ButtonSize) * 0.5f), ButtonSize, ButtonSize);

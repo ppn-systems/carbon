@@ -430,6 +430,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
     public void PreviewAchievement(string achievementId) => _achievement.Show(achievementId, hold: true);
 
+    /// <summary>Gets the bottom of the achievement banner, 0 while none is drawn (tests).</summary>
+    internal float AchievementBannerBottom(IWorldReadModel world) => _achievement.GetVisibleBottom(world);
+
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connection.State;
 
@@ -505,6 +508,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? aimedWorldPos = null)
     {
         ArgumentNullException.ThrowIfNull(world);
+
+        // Stamped also while the HUD is hidden: the ring on the ground and the invitations count by it.
+        _state.FrameTime = DateTimeOffset.UtcNow;
+
         if (world.IsReady)
         {
             _state.Marks.Bind(this.Settings, world.ActiveCharacterId);
@@ -535,7 +542,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
         _elements.Prepare(HudComposition.WorldReadOrder, in step);
-        _state.FrameTime = DateTimeOffset.UtcNow;
         _invitations.Arrange(frameDt);
         _column.ApplyInset(DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
 

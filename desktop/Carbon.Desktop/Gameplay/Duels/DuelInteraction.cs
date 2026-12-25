@@ -85,10 +85,11 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         if (at != _lastEndSeen && at != default)
         {
             _lastEndSeen = at;
-            state.DuelEnding = new DuelEnding(result, at);
+            DuelEnding ending = new(result, at);
+            state.DuelEnding = ending;
 
             // A fought duel says its end under the banner; only a refusal or a call-off is a notice.
-            if (result is not (DuelResult.None or DuelResult.Victory or DuelResult.Defeat or DuelResult.Draw))
+            if (result != DuelResult.None && !ending.IsFought)
             {
                 _hud.PushNotification(GameText.Format(ResultKey(result), new TextArg("name", this.NameOf(opponentId))), NoticeTone.Warning);
             }
@@ -209,9 +210,6 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     /// <summary>Gets the localization key of a duel's end or refusal.</summary>
     internal static string ResultKey(DuelResult result) => result switch
     {
-        DuelResult.Victory => "duel.result.victory",
-        DuelResult.Defeat => "duel.result.defeat",
-        DuelResult.Draw => "duel.result.draw",
         DuelResult.Cancelled => "duel.result.cancelled",
         DuelResult.Declined => "duel.result.declined",
         DuelResult.Expired => "duel.result.expired",
@@ -222,6 +220,8 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         DuelResult.NotHere => "duel.result.not_here",
         DuelResult.Blocked => "duel.result.blocked",
         DuelResult.RateLimited => "duel.result.rate_limited",
-        DuelResult.None or DuelResult.NotFound or _ => "duel.result.not_found",
+        DuelResult.None or DuelResult.NotFound
+            // A fought end is said under the banner (DuelEnding.IsFought), never by a notice.
+            or DuelResult.Victory or DuelResult.Defeat or DuelResult.Draw or _ => "duel.result.not_found",
     };
 }

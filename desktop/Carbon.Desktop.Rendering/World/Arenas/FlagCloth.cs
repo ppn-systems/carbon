@@ -61,7 +61,7 @@ internal static class FlagCloth
         }
 
         (ColorRgba light, ColorRgba mid, ColorRgba dark) = owner == GuildWarFlagOwner.Own
-            ? (new ColorRgba(140, 214, 164, 255), new ColorRgba(84, 168, 120, 255), new ColorRgba(48, 106, 84, 255))
+            ? (new ColorRgba(150, 200, 255, 255), new ColorRgba(96, 165, 250, 255), new ColorRgba(52, 96, 168, 255))
             : (new ColorRgba(228, 120, 110, 255), new ColorRgba(188, 76, 82, 255), new ColorRgba(122, 44, 62, 255));
         light = light.WithAlphaFactor(alpha);
         mid = mid.WithAlphaFactor(alpha);

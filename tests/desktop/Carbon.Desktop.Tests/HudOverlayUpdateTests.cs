@@ -68,7 +68,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
 
         _state.ModalTransition.IsVisible.Should().BeFalse("the open animation must not step while guarded");
         _state.DisplayedModalKind.Should().Be(HudModalKind.None);
-        _state.FrameTime.Should().Be(DateTimeOffset.UnixEpoch, "the frame clock is read only on an updated frame");
+        _state.FrameTime.Should().BeAfter(DateTimeOffset.UnixEpoch, "the ground counts by the frame clock also while the HUD is hidden");
         _device.ReceivedCalls().Should().BeEmpty("a guarded frame creates no GPU resources");
     }
 }

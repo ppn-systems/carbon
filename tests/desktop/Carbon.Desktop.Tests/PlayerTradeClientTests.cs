@@ -101,6 +101,20 @@ public sealed class PlayerTradeClientTests
     }
 
     [Fact]
+    public void Status_ASecondRequestRefused_KeepsTheOneThatWaits()
+    {
+        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
+        using PlayerTradeStatus waiting = new() { SessionId = 3, Phase = PlayerTradePhase.Requested, PartnerNetworkId = 5, PartnerName = "Alice" };
+        session.OnStatus(waiting);
+
+        using PlayerTradeStatus refused = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy };
+        session.OnStatus(refused);
+
+        session.Active.Should().NotBeNull("the server still holds the first request, so its card stays");
+        session.LastEnd.Result.Should().Be(PlayerTradeResult.Busy, "the refusal is still said");
+    }
+
+    [Fact]
     public void Layout_EveryControlHitsItself_AndNothingOverlaps()
     {
         const int W = 1280;

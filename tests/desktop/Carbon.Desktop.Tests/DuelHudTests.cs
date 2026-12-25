@@ -15,6 +15,8 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
 using FluentAssertions;
+using Carbon.Graphics.OpenGL.Abstractions;
+using NSubstitute;
 using Silk.NET.OpenGL;
 using Xunit;
 
@@ -31,6 +33,45 @@ public sealed class DuelHudTests : IDisposable
     private readonly ILocalizer _previous = GameText.Current;
 
     public void Dispose() => GameText.Current = _previous;
+
+    [Fact]
+    public void Update_AHiddenHud_StillStampsTheFrameTheGroundCountsBy()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>());
+        hud.State.IsVisible = false;
+        hud.State.FrameTime = default;
+
+        hud.Update(new StillWorld(), Width, Height, Step);
+
+        hud.State.FrameTime.Should().NotBe(default);
+    }
+
+    [Fact]
+    public void Update_ADuelBannerOnScreen_MakesAnAchievementWait()
+    {
+        GameText.Current = EnglishText.Create();
+        StillWorld world = new();
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, default, later, null);
+        hud.Update(world, Width, Height, Step);
+        hud.PreviewAchievement("first_duel");
+        hud.Update(world, Width, Height, Step);
+
+        hud.TopStack.Duel.Should().BeGreaterThan(0f);
+        hud.AchievementBannerBottom(world).Should().Be(0f, "the banner and its ending have the top of the screen");
+
+        hud.State.Duel = null;
+        for (int frame = 0; frame < 30; frame++)
+        {
+            hud.Update(world, Width, Height, Step);
+        }
+
+        hud.State.DuelBoard.IsShown.Should().BeFalse();
+        hud.AchievementBannerBottom(world).Should().BeGreaterThan(0f);
+    }
 
     [Fact]
     public void UpdateAndRender_BannerAndThreeCards_AllocateNothing()

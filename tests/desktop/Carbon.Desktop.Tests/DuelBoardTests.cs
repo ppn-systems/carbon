@@ -99,6 +99,21 @@ public sealed class DuelBoardTests
     }
 
     [Fact]
+    public void Step_AnEndingSaidWhileTheDuelStillShowsAsRunning_IsShownWhenItIsGone()
+    {
+        DuelBoard board = new();
+        DuelView duel = Duel(DuelPhase.Fighting, s_start.AddSeconds(180));
+        board.Step(duel, null, "hero", 1f, 1f, Frame, s_start);
+
+        // The frame read the duel before the word of its end arrived, and the word after.
+        DuelEnding said = new(DuelResult.Victory, s_start.AddSeconds(9));
+        board.Step(duel, said, "hero", 1f, 1f, Frame, s_start);
+        board.Step(null, said, "hero", 1f, 1f, Frame, s_start);
+
+        board.Ending.Should().Be(DuelResult.Victory);
+    }
+
+    [Fact]
     public void Step_AnOldEnding_IsNotSaidAgainForTheNextDuel()
     {
         DuelBoard board = new();

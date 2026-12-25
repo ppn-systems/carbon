@@ -31,7 +31,7 @@ internal static class RingStakePainter
     /// <param name="alpha">Opacity.</param>
     public static void Draw(GeometryBatch batch, Vector2 foot, int lift, float alpha)
     {
-        float px = PropPixel.Of(batch);
+        float px = PixelGround.Pixel(batch);
         int x = (int)MathF.Floor(foot.X / px);
         int y = (int)MathF.Floor(foot.Y / px);
 

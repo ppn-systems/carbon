@@ -24,6 +24,16 @@ internal static class DuelCallPainter
 
     private static readonly string[] s_numbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
+    public static void DrawSkin(
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, DuelBoard board, int viewportWidth, int viewportHeight)
+    {
+        if (board.ReturnSeconds > 0 && board.Number == 0)
+        {
+            RectangleF plate = DuelBannerLayout.ReturnPlate(viewportWidth, viewportHeight);
+            HudPlate.Draw(spriteBatch, skin, in plate, accent: UiPalette.Ember, opacity: board.Opacity);
+        }
+    }
+
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont ui, BitmapFont display, BitmapFont numerals, DuelBoard board, int viewportWidth, int viewportHeight, bool reduceMotion)
     {
         float middle = MathF.Floor(viewportHeight * 0.2f);
@@ -40,8 +50,8 @@ internal static class DuelCallPainter
         if (board.ReturnSeconds > 0 && board.Number == 0)
         {
             float line = MathF.Floor(viewportHeight * 0.18f);
-            Centred(spriteBatch, ui, GameText.Get("duel.return"), viewportWidth, line, UiMetrics.TitleScale, UiPalette.DangerText);
-            Centred(spriteBatch, numerals, s_numbers[Math.Min(board.ReturnSeconds, s_numbers.Length - 1)], viewportWidth, line + 44f, ReturnScale, UiPalette.TextPrimary);
+            Centred(spriteBatch, ui, GameText.Get("duel.return"), viewportWidth, line, UiMetrics.TitleScale, UiPalette.TextPrimary);
+            Centred(spriteBatch, numerals, s_numbers[Math.Min(board.ReturnSeconds, s_numbers.Length - 1)], viewportWidth, line + 44f, ReturnScale, UiPalette.EmberLight);
         }
     }
 

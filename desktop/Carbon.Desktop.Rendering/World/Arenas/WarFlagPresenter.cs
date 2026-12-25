@@ -70,6 +70,10 @@ public sealed class WarFlagPresenter
         return t < 0.5f ? (_former[flag], 1f - (t * 2f)) : (_owners[flag], (t * 2f) - 1f);
     }
 
+    /// <summary>Gets the cloth a flag shows: where nothing may slide, the new holder's is simply there.</summary>
+    internal (GuildWarFlagOwner Owner, float Hoisted) ShownCloth(int flag, ImpactFeelOptions feel, bool plain) =>
+        plain || feel.ReduceMotion ? (_owners[flag], 1f) : this.ClothOf(flag);
+
     /// <summary>Paints the flags and their rings in the ground pass.</summary>
     /// <param name="batch">World geometry.</param>
     /// <param name="tileSize">World units of one tile.</param>
@@ -93,12 +97,7 @@ public sealed class WarFlagPresenter
             Vector2 at = new((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
             _rings[flag].Build(at, RadiusTiles * tileSize, px);
             GroundRingPainter.Draw(batch, _rings[flag], _glow, ColourOf(_owners[flag]), 0f, 0.9f);
-            (GuildWarFlagOwner owner, float hoisted) = this.ClothOf(flag);
-            if (feel.ReduceMotion)
-            {
-                // Nothing slides: the new cloth is simply there.
-                (owner, hoisted) = (_owners[flag], 1f);
-            }
+            (GuildWarFlagOwner owner, float hoisted) = this.ShownCloth(flag, feel, plain);
 
             WarFlagPainter.Draw(batch, at, owner, hoisted, plain ? 0f : time, plain ? 0f : wind);
         }
@@ -106,7 +105,8 @@ public sealed class WarFlagPresenter
 
     private static ColorRgba ColourOf(GuildWarFlagOwner owner) => owner switch
     {
-        GuildWarFlagOwner.Own => GroundRingPainter.Tint(120, 204, 148),
+        // Ours is the blue of the war's strip (GuildWarWidget).
+        GuildWarFlagOwner.Own => GroundRingPainter.Tint(96, 165, 250),
         GuildWarFlagOwner.Enemy => GroundRingPainter.Tint(224, 104, 100),
         GuildWarFlagOwner.Neutral or _ => GroundRingPainter.Plain,
     };

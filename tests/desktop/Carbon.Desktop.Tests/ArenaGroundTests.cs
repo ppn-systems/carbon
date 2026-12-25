@@ -6,6 +6,13 @@ using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Arenas;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Testing;
+using Silk.NET.OpenGL;
 using FluentAssertions;
 using Xunit;
 
@@ -165,6 +172,35 @@ public sealed class ArenaGroundTests
 
         flags.Draw(geometry.Batch, 32f, 0f, WarFlagPresenter.ChangeSeconds, 0f, ImpactFeelOptions.Default, plain: false);
         flags.ClothOf(0).Should().Be((GuildWarFlagOwner.Enemy, 1f));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void WarFlags_WhereNothingMaySlide_ShowTheNewClothAtOnce(bool plain, bool reduceMotion)
+    {
+        WarFlagPresenter flags = new();
+        flags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral);
+        flags.Show(0, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral);
+
+        flags.ShownCloth(0, ImpactFeelOptions.Default with { ReduceMotion = reduceMotion }, plain)
+            .Should().Be((GuildWarFlagOwner.Enemy, 1f));
+    }
+
+    [Fact]
+    public void EnsureWorldBound_AnotherWorld_TakesRingAndFlagsOffTheGround()
+    {
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), VectorArtLibrary.LoadOrDefault());
+        renderer.EnsureWorldBound(new StillWorld());
+        renderer.DuelRing.Show(Sight(1f, new Vector2(-40f, 0f), new Vector2(40f, 0f)));
+        renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral);
+
+        renderer.EnsureWorldBound(new StillWorld());
+
+        renderer.DuelRing.IsShown.Should().BeFalse();
+        renderer.WarFlags.Arena.Should().Be(-1);
     }
 
     private static string Silhouette(GuildWarFlagOwner owner)

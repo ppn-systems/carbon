@@ -64,6 +64,8 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
 
         RectangleF banner = this.Rect(f.ViewportWidth);
         DuelBannerPainter.DrawSkin(spriteBatch, f.Skin, in banner, this.Board, f.BackgroundMouse, surface.State.PointerDown);
+        DuelEndingPainter.DrawSkin(spriteBatch, f.Skin, in banner, this.Board);
+        DuelCallPainter.DrawSkin(spriteBatch, f.Skin, this.Board, f.ViewportWidth, f.ViewportHeight);
     }
 
     internal override void DrawGeometry(in HudFrame f)

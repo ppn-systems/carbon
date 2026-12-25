@@ -37,6 +37,17 @@ internal sealed class DuelEndingPainter
             or DuelResult.NotFound or _ => "duel.banner.draw",
     };
 
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF banner, DuelBoard board)
+    {
+        if (board.Ending == DuelResult.None)
+        {
+            return;
+        }
+
+        RectangleF plate = DuelBannerLayout.EndingPlate(in banner);
+        HudPlate.Draw(spriteBatch, skin, in plate, opacity: board.Opacity * Math.Clamp(board.EndingAge / DuelBoard.EnterSeconds, 0f, 1f));
+    }
+
     public static void DrawGeometry(GeometryBatch batch, BitmapFont display, in RectangleF banner, DuelBoard board, bool reduceMotion)
     {
         if (board.Ending != DuelResult.Victory || reduceMotion)
@@ -67,9 +78,8 @@ internal sealed class DuelEndingPainter
         float opacity = board.Opacity * Math.Clamp(board.EndingAge / DuelBoard.EnterSeconds, 0f, 1f);
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         ColorRgba color = board.Ending == DuelResult.Victory ? UiPalette.TextWarm
-            : board.Ending == DuelResult.Defeat ? UiPalette.TextMuted
             : UiPalette.TextPrimary;
-        RectangleF word = new(banner.X, banner.Bottom + 6f, banner.Width, 36f);
+        RectangleF word = new(banner.X, banner.Bottom + 8f, banner.Width, 36f);
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch, display, GameText.Get(WordKey(board.Ending)), in word, color.WithAlphaFactor(opacity), outline, WordScale);
         string against = _against.Get(
