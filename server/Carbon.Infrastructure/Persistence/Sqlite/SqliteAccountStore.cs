@@ -5,8 +5,8 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Infrastructure.Persistence.Sqlite;
 
@@ -51,6 +51,9 @@ public sealed class SqliteAccountStore : IAccountStore
     }
 
     /// <inheritdoc/>
+    public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
+
+    /// <inheritdoc/>
     public async Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(account);
@@ -63,8 +66,7 @@ public sealed class SqliteAccountStore : IAccountStore
         _ = cmd.Parameters.AddWithValue("@id", account.Id.ToString("D"));
         _ = cmd.Parameters.AddWithValue("@name", account.Username);
         _ = cmd.Parameters.AddWithValue("@norm", account.NormalizedUsername);
-        _ = cmd.Parameters.AddWithValue("@hash", PasswordHashColumn.Write(account.PasswordHash));
-        _ = cmd.Parameters.AddWithValue("@salt", account.PasswordSalt);
+        _ = cmd.Parameters.AddWithValue("@verifier", account.PasswordVerifier.Stored);
         _ = cmd.Parameters.AddWithValue("@created", account.CreatedAtUtc.ToUnixTimeMilliseconds());
         _ = cmd.Parameters.AddWithValue("@banned", account.IsBanned ? 1L : 0L);
         _ = cmd.Parameters.AddWithValue("@role", string.IsNullOrWhiteSpace(account.RoleId) ? "player" : account.RoleId);
@@ -106,10 +108,10 @@ public sealed class SqliteAccountStore : IAccountStore
     }
 
     /// <inheritdoc/>
-    public async Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Bytes32 hash, byte[] salt, CancellationToken ct = default)
+    public async Task<bool> TryChangePasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(expectedSalt);
-        ArgumentNullException.ThrowIfNull(salt);
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(verifier);
 
         SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -117,13 +119,7 @@ public sealed class SqliteAccountStore : IAccountStore
         SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
-        SqliteCommand update = new(PersistenceStoreSql.AccountSetPasswordSql, conn, tx);
-        await using ConfiguredAsyncDisposable updateScope = update.ConfigureAwait(false);
-        _ = update.Parameters.AddWithValue("@id", accountId.ToString("D"));
-        _ = update.Parameters.AddWithValue("@hash", PasswordHashColumn.Write(hash));
-        _ = update.Parameters.AddWithValue("@salt", salt);
-        _ = update.Parameters.AddWithValue("@expected", expectedSalt);
-        if (await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+        if (!await WriteVerifierAsync(conn, tx, accountId, expected, verifier, ct).ConfigureAwait(false))
         {
             return false;
         }
@@ -135,5 +131,33 @@ public sealed class SqliteAccountStore : IAccountStore
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> TryRenewPasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier renewed, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(renewed);
+
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        return await WriteVerifierAsync(conn, null, accountId, expected, renewed, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<bool> WriteVerifierAsync(
+        SqliteConnection conn,
+        SqliteTransaction? tx,
+        Guid accountId,
+        PasswordVerifier expected,
+        PasswordVerifier verifier,
+        CancellationToken ct)
+    {
+        SqliteCommand update = new(PersistenceStoreSql.AccountSetPasswordSql, conn, tx);
+        await using ConfiguredAsyncDisposable updateScope = update.ConfigureAwait(false);
+        _ = update.Parameters.AddWithValue("@id", accountId.ToString("D"));
+        _ = update.Parameters.AddWithValue("@verifier", verifier.Stored);
+        _ = update.Parameters.AddWithValue("@expected", expected.Stored);
+        return await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 }

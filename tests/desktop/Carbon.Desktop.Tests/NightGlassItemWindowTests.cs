@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +21,6 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -90,27 +93,30 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
 
         _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
-        _hud.CraftingTab.TryHandleCraftingClick(cross, Substitute.For<IWorldReadModel>(), Width, Height, out ushort recipe, out _).Should().BeTrue();
+        IGameplayController controller = Substitute.For<IGameplayController>();
+        HudPointer pointer = new(
+            Substitute.For<IWorldReadModel>(), controller, Substitute.For<ITraderSession>(),
+            Substitute.For<ISocialSession>(), cross, Width, Height);
+        _hud.Input.DeliverClick(in pointer).Should().BeTrue();
 
-        recipe.Should().Be(0);
+        controller.ReceivedCalls().Should().BeEmpty();
         _state.ShowPlayerModal.Should().BeFalse();
     }
 
     [Fact]
-    public void Tooltip_GoesOutsideTheWindow_WhenThereIsRoom()
+    public void Card_StandsBesideItsCellWithTheirTopsLevel()
     {
-        RectangleF window = new(300f, 100f, 500f, 500f);
         RectangleF anchor = new(720f, 300f, 50f, 50f);
 
-        RectangleF tip = TooltipPlacement.Place(new Vector2(200f, 120f), in anchor, in window, Width, Height);
+        RectangleF tip = CardPlacement.Place(new Vector2(200f, 120f), in anchor, Width, Height);
 
-        tip.Left.Should().BeGreaterThanOrEqualTo(window.Right);
+        tip.Top.Should().Be(anchor.Top);
+        Overlap(tip, anchor).Should().BeFalse();
     }
 
     [Fact]
     public void Tooltip_NeverCoversItsAnchorOrTheOtherOffer_AndStaysOnScreen()
     {
-        RectangleF window = new(100f, 40f, 1080f, 640f);
         RectangleF offer = new(660f, 120f, 460f, 260f);
         Vector2 size = new(280f, 220f);
         for (float x = 110f; x <= 1110f; x += 50f)
@@ -123,7 +129,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
                     continue;
                 }
 
-                RectangleF tip = TooltipPlacement.Place(size, in anchor, in window, Width, Height, in offer);
+                RectangleF tip = CardPlacement.Place(size, in anchor, Width, Height, in offer);
 
                 Overlap(tip, anchor).Should().BeFalse("anchor {0},{1}", x, y);
                 Overlap(tip, offer).Should().BeFalse("anchor {0},{1}", x, y);
@@ -141,7 +147,6 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     public void PlayerTradeTooltip_NeverCoversThePartnersOfferOrItsAnchor(int width, int height)
     {
         (float ox, float oy) = PlayerTradeLayout.Origin(width, height);
-        RectangleF window = new(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH);
         RectangleF partner = PlayerTradeLayout.OfferCard(ox, oy, mine: false);
         List<RectangleF> anchors = [];
         for (int i = 0; i < 9; i++)
@@ -161,7 +166,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
             {
                 foreach (float h in (float[])[110f, 220f, 300f])
                 {
-                    RectangleF tip = TooltipPlacement.Place(new Vector2(w, h), in anchor, in window, width, height, in partner);
+                    RectangleF tip = CardPlacement.Place(new Vector2(w, h), in anchor, width, height, in partner);
 
                     string at = $"anchor {anchor.X},{anchor.Y} size {w}x{h}";
                     Overlap(tip, partner).Should().BeFalse(at);

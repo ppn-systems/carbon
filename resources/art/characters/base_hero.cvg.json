@@ -3713,6 +3713,68 @@
         }
       ]
     },
+    "ride": {
+      "duration": 1.0,
+      "loop": true,
+      "blendIn": 0.12,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "legLeft": { "dx": -2.6, "dy": -0.4, "rotDeg": 42.0, "scaleY": 0.85 },
+            "legRight": { "dx": 2.6, "dy": -0.4, "rotDeg": -42.0, "scaleY": 0.85 },
+            "armBack": { "rotDeg": -30.0, "dy": 0.6 },
+            "armFront": { "rotDeg": 30.0, "dy": 0.6 },
+            "head": { "dy": 0.0 },
+            "body": { "dy": 0.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "legLeft": { "dx": -2.6, "dy": -0.4, "rotDeg": 42.0, "scaleY": 0.85 },
+            "legRight": { "dx": 2.6, "dy": -0.4, "rotDeg": -42.0, "scaleY": 0.85 },
+            "armBack": { "rotDeg": -30.0, "dy": 0.6 },
+            "armFront": { "rotDeg": 30.0, "dy": 0.6 },
+            "head": { "dy": 0.0 },
+            "body": { "dy": 0.0 }
+          }
+        }
+      ]
+    },
+    "ride_side": {
+      "duration": 1.0,
+      "loop": true,
+      "blendIn": 0.12,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "legLeft": { "dx": 3.6, "dy": -0.3, "rotDeg": -26.0, "scaleX": 0.9, "scaleY": 0.92 },
+            "legRight": { "dx": -0.6, "rotDeg": -28.0 },
+            "body": { "rotDeg": 10.0, "dx": 0.4 },
+            "head": { "dx": 1.6, "dy": 0.2, "rotDeg": 2.0 },
+            "headgear": { "dx": 1.6, "dy": 0.2, "rotDeg": 2.0 },
+            "cape": { "dx": 1.0, "rotDeg": 14.0 },
+            "armBack": { "dx": 1.4, "rotDeg": -32.0 },
+            "armFront": { "dx": 0.8, "rotDeg": -26.0 }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "legLeft": { "dx": 3.6, "dy": -0.3, "rotDeg": -26.0, "scaleX": 0.9, "scaleY": 0.92 },
+            "legRight": { "dx": -0.6, "rotDeg": -28.0 },
+            "body": { "rotDeg": 10.0, "dx": 0.4 },
+            "head": { "dx": 1.6, "dy": 0.2, "rotDeg": 2.0 },
+            "headgear": { "dx": 1.6, "dy": 0.2, "rotDeg": 2.0 },
+            "cape": { "dx": 1.0, "rotDeg": 14.0 },
+            "armBack": { "dx": 1.4, "rotDeg": -32.0 },
+            "armFront": { "dx": 0.8, "rotDeg": -26.0 }
+          }
+        }
+      ]
+    },
     "sit": {
       "duration": 2.0,
       "loop": true,

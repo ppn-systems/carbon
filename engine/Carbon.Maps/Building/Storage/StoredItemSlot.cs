@@ -33,6 +33,12 @@ public readonly record struct StoredItemSlot(
     /// <summary>Gets a value indicating whether the slot holds no items.</summary>
     public bool IsEmpty => this.ItemId == 0 || this.Quantity <= 0;
 
+    /// <summary>
+    /// Gets a value indicating whether the slot holds plain goods: no forge level, no enchantment, no gem and no identity of
+    /// its own (ADR-123 D4).
+    /// </summary>
+    public bool IsPlain => this.InstanceId == 0UL && this.UpgradeLevel == 0 && this.EnchantLines == 0UL && this.EnchantCount == 0 && this.Sockets == 0;
+
     /// <summary>Gets a value indicating whether stacks of this item can merge by <see cref="ItemId"/>.</summary>
-    public bool IsStackable => this.InstanceId == 0UL && this.UpgradeLevel == 0 && this.EnchantLines == 0UL && this.EnchantCount == 0 && this.Sockets == 0;
+    public bool IsStackable => this.IsPlain;
 }

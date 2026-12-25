@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -14,6 +15,7 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -23,7 +25,6 @@ using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Achievements;
@@ -548,7 +549,7 @@ public sealed class PlayerTradeWorldTests
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 TickRate = TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
@@ -585,7 +586,7 @@ public sealed class PlayerTradeWorldTests
         public async Task EnterAsync(ulong conn, string name, long gold, params (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)

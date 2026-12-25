@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
@@ -43,7 +44,7 @@ internal static class SocialSkinPrimitives
     public static void DrawRowSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, bool hovered, bool selected)
     {
         skin.ControlSink?.Add(bounds);
-        UiSurface.DrawSlot(spriteBatch, skin, in bounds, empty: false, hover: hovered, accent: selected ? UiPalette.Ember : default);
+        UiRow.Draw(spriteBatch, skin, in bounds, hovered, selected);
     }
 
     public static void DrawCenteredText(

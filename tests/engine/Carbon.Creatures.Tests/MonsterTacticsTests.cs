@@ -745,7 +745,6 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
                 nav = new ObstacleWalkability(this.Grid);
             }
 
-            this.Ai = new AiBehaviorSystem(nav, Tile);
             this.Systems = CreatureSystems.Register(
                 this.World,
                 this.Catalog,
@@ -754,7 +753,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
                 Vector2.Zero,
                 entropy: TestGameplayKeys.Entropy(7UL),
                 effects: new TestCreatureAttackEffects(),
-                ai: this.Ai);
+                ai: body => new AiBehaviorSystem(body, nav, Tile));
         }
 
         public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();
@@ -763,7 +762,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
 
         public CreatureSystems Systems { get; }
 
-        public AiBehaviorSystem Ai { get; }
+        public AiBehaviorSystem Ai => this.Systems.Ai;
 
         public TileObstacleGrid? Grid { get; }
 

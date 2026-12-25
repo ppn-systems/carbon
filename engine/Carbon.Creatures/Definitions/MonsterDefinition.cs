@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using Carbon.Contracts.Entities;
 using Carbon.Data.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
@@ -13,6 +15,9 @@ namespace Carbon.Creatures.Definitions;
 /// </summary>
 public sealed class MonsterDefinition : IDataDefinition<string>
 {
+    /// <summary>The <see cref="MaxLevel"/> from which a species has no upper end (ADR-080).</summary>
+    public const int OpenEndedLevel = 100;
+
     /// <summary>Gets the unique snake_case monster identifier.</summary>
     public string Id { get; set; } = string.Empty;
 
@@ -71,7 +76,11 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     public int MinLevel { get; set; } = 1;
 
     /// <summary>Gets the highest level at which this monster spawns.</summary>
-    public int MaxLevel { get; set; } = 100;
+    public int MaxLevel { get; set; } = OpenEndedLevel;
+
+    /// <summary>Gets a value indicating whether the species stops appearing above <see cref="MaxLevel"/>.</summary>
+    [JsonIgnore]
+    public bool HasLevelCap => this.MaxLevel < OpenEndedLevel;
 
     /// <summary>Gets the biomes this monster naturally inhabits.</summary>
     public IReadOnlyList<BiomeKind> PreferredBiomes { get; set; } = [];
@@ -91,11 +100,17 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     /// <summary>Gets the attack profiles in priority order.</summary>
     public IReadOnlyList<AttackProfileDefinition> Attacks { get; set; } = [];
 
-    /// <summary>
-    /// Determines whether this monster may spawn at <paramref name="level"/>.
-    /// Monsters with <see cref="MaxLevel"/> &gt;= 100 scale open-endedly into unlimited deep coordinates (ADR-080).
-    /// </summary>
+    /// <summary>Whether a boss is enraged at <paramref name="healthFraction"/>: it moves faster and hits harder.</summary>
+    /// <param name="healthFraction">Share of its health left.</param>
+    public bool IsEnragedAt(float healthFraction) => this.IsBoss && healthFraction <= BossEnrage.HealthFraction;
+
+    /// <summary>Determines whether this monster may spawn at <paramref name="level"/>.</summary>
     /// <param name="level">Spawn-point level from <see cref="Scaling.MonsterScaling.EvaluateLevel"/>.</param>
-    /// <returns><see langword="true"/> inside <c>[MinLevel, MaxLevel]</c>, or <c>[MinLevel, +∞)</c> when <see cref="MaxLevel"/> &gt;= 100.</returns>
-    public bool IsSpawnableAt(int level) => level >= this.MinLevel && (this.MaxLevel >= 100 || level <= this.MaxLevel);
+    /// <returns><see langword="true"/> from <see cref="MinLevel"/> up to where the species ends.</returns>
+    public bool IsSpawnableAt(int level) => level >= this.MinLevel && this.ReachesLevel(level);
+
+    /// <summary>Determines whether the upper end of the species lies at or above <paramref name="level"/>.</summary>
+    /// <param name="level">The level asked about.</param>
+    /// <returns><see langword="true"/> for every level of a species without a cap, else up to <see cref="MaxLevel"/>.</returns>
+    public bool ReachesLevel(int level) => !this.HasLevelCap || level <= this.MaxLevel;
 }

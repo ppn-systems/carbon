@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -26,6 +27,8 @@ namespace Carbon.Desktop.Hud.Windows;
 /// <param name="Mouse">The mouse in canvas coordinates, or null when the window should not react to it.</param>
 /// <param name="AnimTime">Accumulated animation time in seconds.</param>
 /// <param name="TransitionAlpha">The open/close animation's alpha.</param>
+/// <param name="Quality">The graphics quality, which decides how gear glows.</param>
+/// <param name="ReduceMotion">Whether movement in windows is replaced by fades.</param>
 internal readonly record struct HudWindowFrame(
     IWorldReadModel World,
     IVectorArtLibrary? Art,
@@ -39,7 +42,9 @@ internal readonly record struct HudWindowFrame(
     int ViewportHeight,
     Vector2? Mouse,
     float AnimTime,
-    float TransitionAlpha)
+    float TransitionAlpha,
+    GraphicsQuality Quality = GraphicsQuality.High,
+    bool ReduceMotion = false)
 {
     public BitmapFont Font => this.Fonts.Ui;
 

@@ -43,6 +43,7 @@ public sealed class SingleplayerHostAuthTests
         IAccountStore accounts = Substitute.For<IAccountStore>();
         accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(stored));
+        accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
         accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -295,6 +296,7 @@ public sealed class SingleplayerHostAuthTests
         AccountRecord? stored = null;
         IAccountStore accounts = Substitute.For<IAccountStore>();
         accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
+        accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
         accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             stored = call.Arg<AccountRecord>();

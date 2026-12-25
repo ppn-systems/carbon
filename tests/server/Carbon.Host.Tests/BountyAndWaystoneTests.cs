@@ -7,6 +7,7 @@ using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
@@ -17,6 +18,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -24,7 +26,6 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Testing;
 
@@ -324,7 +325,7 @@ public sealed class BountyAndWaystoneTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
             InMemoryBountyStore bountyStore = new();
 
             Guid accountId = Guid.NewGuid();
@@ -332,8 +333,7 @@ public sealed class BountyAndWaystoneTests
                 accountId,
                 "recalluser",
                 "RECALLUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 

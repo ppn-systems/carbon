@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -190,7 +191,7 @@ internal sealed class ClassSkillsModalWidget
             RectangleF tabRect = ClassSkillsLayout.GetTabRect(in layout, t);
             bool activeTab = t == 1 == _showPassives;
             bool tabHover = mouseScreenPos.HasValue && tabRect.Contains(mouseScreenPos.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in tabRect, empty: false, tabHover, activeTab ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in tabRect, tabHover, activeTab);
         }
 
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
@@ -201,10 +202,15 @@ internal sealed class ClassSkillsModalWidget
             bool isTraining = world.LocalTrainingSkillId == skill.Id;
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
             bool hover = rank > 0 && !_showPassives && mouseScreenPos.HasValue && cardRect.Contains(mouseScreenPos.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in cardRect, empty: false, hover, isSelected ? UiPalette.Ember : isTraining ? UiPalette.GaugeFill : default);
+            UiRow.Draw(spriteBatch, skin, in cardRect, hover, isSelected);
+            if (!isSelected && isTraining)
+            {
+                skin.DrawEdge(spriteBatch, in cardRect, UiSide.Left, UiRow.ChosenBarWidth, UiPalette.GaugeFill);
+            }
+
 
             RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
-            UiSurface.DrawSlot(spriteBatch, skin, in iconSocket, empty: rank == 0, hover: false);
+            UiRow.Draw(spriteBatch, skin, in iconSocket, hover: false);
 
             // A status badge, not a button: clicking it does nothing.
             RectangleF badge = ClassSkillsLayout.GetUpgradeButtonRect(in layout, i);
@@ -220,7 +226,7 @@ internal sealed class ClassSkillsModalWidget
             {
                 RectangleF slotRect = ClassSkillsLayout.GetBarSlotRect(in layout, b);
                 bool hover = mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
-                UiSurface.DrawSlot(spriteBatch, skin, in slotRect, empty: _equippedSlots[b] == 0, hover);
+                UiRow.Draw(spriteBatch, skin, in slotRect, hover);
             }
         }
     }

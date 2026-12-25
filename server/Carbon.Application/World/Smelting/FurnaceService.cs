@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -49,7 +50,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly IBuildPermissions _permissions;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
@@ -71,7 +72,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <param name="permissions">Who may build for whom, which is who may use an owned furnace.</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="tickRate">World ticks per second.</param>
-    /// <param name="itemRules">Current item rules (the smelting table).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="outbound">Outbound tick buffer.</param>
     /// <param name="groundLoot">Ground loot, for the contents of a demolished furnace.</param>
     /// <param name="markChunkDirty">Marks a tile's chunk for saving.</param>
@@ -85,7 +86,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         IBuildPermissions permissions,
         float tileSize,
         ushort tickRate,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
@@ -99,7 +100,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
@@ -152,7 +153,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _active.Clear();
         _activeSet.Clear();
         _stocked.Clear();
-        SmeltingTable table = _itemRules().RecipeCatalog.Smelting;
+        SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         for (int d = 0; d < deltas.Length; d++)
         {
@@ -208,7 +209,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         delta.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
         long key = Pack(tileX, tileY);
         _ = _stocked.Add(key);
-        if (FurnaceSmelter.CanProgress(state, _itemRules().RecipeCatalog.Smelting))
+        if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
         {
             this.Activate(key, in state);
         }
@@ -226,7 +227,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     {
         if (_active.Count > 0)
         {
-            SmeltingTable table = _itemRules().RecipeCatalog.Smelting;
+            SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 long key = _active[i];
@@ -289,7 +290,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         _viewers[connectionId] = Pack(tileX, tileY);
-        this.Queue(connectionId, OpStatus.Ok, tileX, tileY, in furnace, _itemRules().RecipeCatalog.Smelting);
+        this.Queue(connectionId, OpStatus.Ok, tileX, tileY, in furnace, _tables.ItemRules.RecipeCatalog.Smelting);
         return OpStatus.Ok;
     }
 
@@ -313,7 +314,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return status;
         }
 
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         SmeltingTable table = rules.RecipeCatalog.Smelting;
         InventoryContainer bag = state!.Inventory;
         ReadOnlySpan<ItemSlot> live = bag.Slots;
@@ -584,7 +585,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             }
 
             _ = _viewers.Remove(viewer.Key);
-            this.Queue(viewer.Key, OpStatus.NotFound, tileX, tileY, default, _itemRules().RecipeCatalog.Smelting);
+            this.Queue(viewer.Key, OpStatus.NotFound, tileX, tileY, default, _tables.ItemRules.RecipeCatalog.Smelting);
         }
     }
 

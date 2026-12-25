@@ -35,7 +35,7 @@ internal sealed class OpenWindowInput(
     PlayerTradeInteraction playerTrade)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
-    public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
         // A hidden HUD draws no window: the input is the world's.
         if (!hudState.IsVisible)
@@ -45,11 +45,11 @@ internal sealed class OpenWindowInput(
 
         if (hudState.ShowPlayerModal)
         {
-            modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight, dt);
+            modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight);
         }
         else if (hudState.ShowForgeModal)
         {
-            modalRouter.HandleForgeModalInput(in input, windowWidth, windowHeight);
+            modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
         }
         else if (hudState.Trader is not null)
         {
@@ -73,17 +73,17 @@ internal sealed class OpenWindowInput(
         }
         else if (hudState.Auction is not null)
         {
-            auction.HandleWindowInput(in input, windowWidth, windowHeight, dt);
+            auction.HandleWindowInput(in input, windowWidth, windowHeight);
         }
         else if (hudState.Mail is not null)
         {
-            mail.HandleWindowInput(in input, windowWidth, windowHeight, dt);
+            mail.HandleWindowInput(in input, windowWidth, windowHeight);
         }
         else if (hudState.ShowBountyBoardModal)
         {
             bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
         }
-        else if (hudInput.RouteWindowClick(session, session, session.Trading, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight, input.ShiftHeld))
+        else if (hudInput.RouteWindowClick(session, session, session.Trading, session.Social, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight, input.ShiftHeld))
         {
             // A pointer-only window is open: it has had the click.
         }
@@ -93,11 +93,11 @@ internal sealed class OpenWindowInput(
         }
         else if (hudState.ShowWorldMapModal)
         {
-            modalRouter.HandleWorldMapModalInput(in input, windowWidth, windowHeight, dt);
+            modalRouter.HandleWorldMapModalInput(in input, windowWidth, windowHeight);
         }
         else if (!hudState.IsSingleplayer && hudState.ShowSocialModal)
         {
-            modalRouter.HandleSocialModalInput(in input, windowWidth, windowHeight, dt);
+            modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
         }
         else
         {

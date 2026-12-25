@@ -41,7 +41,7 @@ internal sealed class EnchantingService
     private readonly AreaOfInterest _area;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _sink;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
@@ -56,7 +56,7 @@ internal sealed class EnchantingService
         AreaOfInterest area,
         OutboundTickBuffer outbound,
         IWorldOutboundSink sink,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         CharacterProgressionService progression,
         ICharacterChanges changes,
         IWorldClock clock)
@@ -69,7 +69,7 @@ internal sealed class EnchantingService
         _area = area;
         _outbound = outbound;
         _sink = sink;
-        _itemRules = itemRules;
+        _tables = tables;
         _progression = progression;
         _changes = changes;
         _clock = clock;
@@ -142,7 +142,7 @@ internal sealed class EnchantingService
                 {
                     statsSnap = _updates.BuildStats(state, clearLevelUpPending: false);
                     _updates.SnapshotCooldowns(state, ref cooldownBuffer);
-                    look = EquipmentLook.Of(state, _itemRules().Enchantments);
+                    look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
                     if (equipmentVisible)
                     {
                         _area.SnapshotNearby(state, ref recipientBuffer);
@@ -224,15 +224,15 @@ internal sealed class EnchantingService
             return;
         }
 
-        float perMinute = _itemRules().Enchantments.SumEffect(in slot, EnchantEffect.SelfRepairPerMinute);
+        float perMinute = _tables.ItemRules.Enchantments.SumEffect(in slot, EnchantEffect.SelfRepairPerMinute);
         if (perMinute <= 0f ||
-            !_itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def) ||
+            !_tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) ||
             def.MaxDurability <= 0f)
         {
             return;
         }
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_itemRules(), def, slot.UpgradeLevel);
+        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_tables.ItemRules, def, slot.UpgradeLevel);
         if (slot.Durability >= max)
         {
             return;

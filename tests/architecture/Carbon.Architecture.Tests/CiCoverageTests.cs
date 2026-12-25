@@ -152,7 +152,8 @@ public sealed partial class CiCoverageTests
         string smoke = CiJobs()["smoke"];
 
         int.Parse(TimeoutMinutes().Match(smoke).Groups[1].Value, CultureInfo.InvariantCulture).Should().BeLessThanOrEqualTo(12);
-        int.Parse(RetentionDays().Match(smoke).Groups[1].Value, CultureInfo.InvariantCulture).Should().BeLessThanOrEqualTo(3);
+        int[] kept = [.. RetentionDays().Matches(smoke).Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))];
+        kept.Should().NotBeEmpty().And.OnlyContain(days => days <= 7, "a week is enough to read why a scene failed");
     }
 
     /// <summary>The text of each job of the workflow, by its id.</summary>

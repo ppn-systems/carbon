@@ -22,7 +22,7 @@ using Carbon.Desktop.Rendering.World.Terrain;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot)
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -51,13 +51,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         }
 
         ActorFooting footing = ActorFooting.Remote(world, in remote, art);
-        float r = footing.Radius;
+        float r = footing.BodyRadius;
         float jumpHeight = footing.Jump;
         Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = ActorClipResolver.Facing(in remote);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
-        bool moving = remote.Velocity.LengthSquared() > 9f;
+        bool moving = ActorGait.IsDrawnWalking(remote.Velocity);
         bool attacking = remote.AttackAnimRemaining > 0f;
         float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / 0.16f, 0f, 0.8f) : 0f;
         float flash = feel.ScaleFlash(MathF.Max(sessionFlash, impact.FlashFor(remote.NetworkId) * 0.9f));
@@ -68,13 +68,18 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         uint wadeSeed = (uint)remote.NetworkId;
         BoatRenderer.Hull hull = footing.Hull;
         WadingRenderer.Wade wade = footing.Wade;
-        MountRenderer.Breed remoteMount = footing.Mount;
         bool remoteRiding = footing.IsRiding;
         bool suppressWade = footing.ClearOfWater;
-        float remoteGait = remoteRiding ? animStates.Gait(remote.NetworkId, remote.Velocity, animTime) : 0f;
-        if (remoteRiding)
+        MountScene mounted = default;
+        if (remote.Kind == EntityKind.Player)
         {
-            MountRenderer.DrawBehind(batch, footPos + jumpOffset, remoteMount, facing, remoteGait);
+            RiderMoment rider = new(remote.NetworkId, footing.Mount, footPos + jumpOffset, dir8, remote.Velocity, attacking, remote.VisualEffects, (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f) && footing.CanGetOnOrOff);
+            mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
+        }
+
+        if (mounted.Mount is not null)
+        {
+            MountPresenter.DrawBehind(batch, in mounted);
         }
         else if (hull.IsAboard)
         {
@@ -113,7 +118,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
                     if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
                     {
-                        float flicker = lightFlicker
+                        float flicker = lightFlicker && !feel.ReduceFlashes
                             ? 0.94f + (0.06f * MathF.Sin((animTime * 11.5f) + (remote.NetworkId % 17))) + (0.03f * MathF.Cos((animTime * 17.3f) + (remote.NetworkId % 13)))
                             : 1f;
                         lights.Add(new PointLight(remote.Position + new Vector2(0f, -14f), lightRadius * flicker, lightColor, lightIntensity * flicker));
@@ -148,6 +153,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 else if (jumpHeight > 1.5f)
                 {
                     clip = "idle";
+                }
+
+                if (!norm && mounted.RiderClip is { } riderClip)
+                {
+                    clip = riderClip;
                 }
 
                 if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
@@ -213,6 +223,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 JumpVisualState jumpPose = remoteDead
                     ? default
                     : jumpMotion.Sample(remote.NetworkId, jumpHeight, animTime, footPos, r, wade.IsWading, suppressRemoteArms, jumpDust);
+                if (remoteRiding)
+                {
+                    jumpPose = default;
+                }
 
                 // Live monsters fade and scale in over MonsterSpawnPose.DurationSeconds after they enter view.
                 (float spawnOpacity, float spawnScale) = remote.Kind == EntityKind.Monster
@@ -220,20 +234,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     : (1f, 1f);
 
                 // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
-                Vector2 hurtOffset = Vector2.Zero;
-                Vector2? hurtSquash = null;
                 float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
                 float hurtWeight = remoteDead ? 0f : ActorMotion.HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude);
-                if (remote.Kind == EntityKind.Monster && !remote.Attack.IsActive && remote.HitFlashRemaining > 0f)
-                {
-                    // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (MultiplayerSession.Packets.cs);
-                    // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
-                    float hitAge = MonsterHurtPose.HitWindowSeconds - remote.HitFlashRemaining;
-                    (float hurtDistance, Vector2 hurtScale) = MonsterHurtPose.Sample(hitAge, hurtAmplitude);
-                    Vector2 pushAxis = facing.LengthSquared() > 1e-4f ? -Vector2.Normalize(facing) : new Vector2(0f, -1f);
-                    hurtOffset = pushAxis * hurtDistance;
-                    hurtSquash = hurtScale;
-                }
+                (Vector2 hurtOffset, Vector2? hurtSquash) = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive
+                    ? HurtRecoil.Sample(remote.HitFlashRemaining, hurtAmplitude, facing, feel.ReduceMotion)
+                    : (Vector2.Zero, null);
 
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
                 RigPoseLayers remoteSecondary = animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ActorMotion.ForwardSpeed(remote.Velocity, facing), animTime);
@@ -248,7 +253,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
-                    footPos + jumpOffset + hurtOffset + new Vector2(trembleX, remoteRiding ? -MountRenderer.SaddleLift : hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
+                    (mounted.Mount is not null ? mounted.RiderFoot : footPos + jumpOffset + new Vector2(0f, hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero),
                     dir8,
                     clip,
                     eval,
@@ -264,6 +269,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     overlays: overlays,
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
                     jumpPose: jumpPose,
+                    tilt: mounted.RiderTilt,
                     opacity: spawnOpacity,
                     extraStretch: hurtSquash,
                     layers: ActorMotion.WithHit(animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with
@@ -285,7 +291,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 }
 
                 BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
-                MountRenderer.DrawFront(batch, footPos + jumpOffset, remoteMount, facing, remoteGait);
+                MountPresenter.DrawFront(batch, in mounted);
 
                 if (!remoteDead)
                 {

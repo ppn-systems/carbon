@@ -70,7 +70,6 @@ internal static class SkyCloudRenderer
     private static readonly ColorRgba s_crystalMote = new(125, 211, 252, 215);
     private static readonly ColorRgba s_shrineMote = new(196, 181, 253, 215);
     private static readonly ColorRgba s_crystalLightColor = new(110, 215, 255, 255);
-    private static readonly ColorRgba s_pillarLanternColor = new(255, 198, 118, 255);
     private static readonly ColorRgba s_transparent = new(0, 0, 0, 0);
 
     /// <summary>
@@ -133,8 +132,7 @@ internal static class SkyCloudRenderer
         float animTime,
         float nightFactor,
         float rainIntensity,
-        float petalDrift,
-        ReadOnlySpan<(int Tx, int Ty)> roofPillars = default)
+        float petalDrift)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
@@ -143,7 +141,6 @@ internal static class SkyCloudRenderer
         DrawSakuraPetals(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, petalDrift);
         DrawGardenMotesAndFireflies(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor, rainIntensity);
         DrawCrystalAndShrineAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
-        DrawSkyBridgeAndHarborLanterns(batch, roofPillars, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
     }
 
     /// <summary>Draws a soft volumetric cloud cluster centered at <paramref name="center"/>.</summary>
@@ -929,44 +926,6 @@ internal static class SkyCloudRenderer
                         (0.45f + (0.4f * nightFactor)) * pulse));
                 }
             }
-        }
-    }
-
-    private static void DrawSkyBridgeAndHarborLanterns(
-        GeometryBatch batch,
-        ReadOnlySpan<(int Tx, int Ty)> pillars,
-        List<PointLight> lights,
-        float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
-        float animTime,
-        float nightFactor)
-    {
-        if (nightFactor < 0.08f || pillars.IsEmpty)
-        {
-            return;
-        }
-
-        int minTx = (int)MathF.Floor(minX / tileSize) - 1;
-        int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 1;
-        int minTy = (int)MathF.Floor(minY / tileSize) - 1;
-        int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 1;
-
-        for (int i = 0; i < pillars.Length; i++)
-        {
-            (int tx, int ty) = pillars[i];
-            if (tx < minTx || tx > maxTx || ty < minTy || ty > maxTy)
-            {
-                continue;
-            }
-
-            float pulse = 0.9f + (0.1f * MathF.Sin((animTime * 3.8f) + tx + ty));
-            Vector2 lanternPos = new((tx + 0.5f) * tileSize, (ty + 0.25f) * tileSize);
-            batch.FillRadialGradient(lanternPos, 11f * pulse, s_fireflyGlow.WithAlphaFactor(nightFactor), s_transparent, segments: 12);
-            batch.FillCircle(lanternPos, 2.2f, s_pillarLanternColor.WithAlphaFactor(nightFactor), segments: 8);
-            lights.Add(new PointLight(lanternPos, 115f * pulse, s_pillarLanternColor, 0.58f * nightFactor * pulse));
         }
     }
 }

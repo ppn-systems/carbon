@@ -5,9 +5,16 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 ## 1. Pipeline & State Machine
 
 - `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash + 12.5% HP/s regen while walking home, full heal on arrival). A chase that makes no progress for 160 ticks gives up and walks home; only a walk home that itself stalls for 120 ticks teleports.
-- The brain decides where, the attack system decides when: `AiStateMachine` enters `Attack` with the target in reach and sight and leaves it beyond 1.18 × the attack range or out of sight. A wind-up that is under way holds it in `Attack` (`AiBehaviorSystem.IsWindingUp`, wired to `AttackStateComponent` by `CreatureSystems`).
+- One class per state (`Carbon.AI/States`); what the body lets the mind do is `IAiBody`, which `CreatureAiBody` implements for creatures.
+- The brain decides where, the attack system decides when: a chaser enters `Attack` with the target in reach and sight and leaves it beyond 1.18 × the attack range or out of sight. A wind-up that is under way holds it in `Attack` (`IAiBody.IsWindingUp`, read from `AttackStateComponent`).
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
-- `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines and adds player-hit threat + pack alerts.
+- `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines; `CombatService` says who struck whom and how hard, and `Carbon.AI/Threat` decides what the monster makes of it.
+
+## Enemies
+
+- **Struck** (`BlowResponse`): 2 threat per damage. A monster standing about goes after the attacker; one walking home turns round only within 85% of its leash.
+- **Call for help** (`HelpCall`): a pack calls its own within `assistRadius`; a monster without one is heard by every monster within 160 units when struck. Whoever hears answers alike: the dead, the fleeing and those walking home are left alone.
+- **Losing an enemy** (`EnemyLoss`): who goes down is forgotten; the monster turns to the next in its threat table and gives up when none is left. A marcher then marches on.
 
 ## 2. Tactical Keys (`monsters.json → behavior`)
 
@@ -25,7 +32,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 
 ## 3. Mechanics & Constraints
 
-- **Kiting & Steering**: Below `retreatRange` monsters back off at 80% speed using `AiSteering.TryFindOpenDirection` (0°, ±45°, ±90° wall-sliding).
+- **Kiting & Steering**: Below `retreatRange` monsters back off at 80% speed using `OpenDirection.TryFind` (0°, ±45°, ±90° wall-sliding).
 - **Thinking Rate** ([ADR-112](adr/ADR-112-thinking-rate-of-distant-monsters.md)): a monster with no living player within the view radius plus 8 tiles thinks every 4th tick, in turns by entity id, with four ticks of time and timers. It stays on every tick while it has a target or threat, is hurt, returns or marches, and always when it is a boss, a tower, rift or defence monster, or a treasure guard. Pets and village NPCs never slow down.
 - **Melee Surround**: `AiSteering.ComputeSurroundPoint` spreads chasers around the target; ties break by entity id.
 - **Pathing Budget**: `MaxPathSearchesPerTick` (8) and `MaxPathNodesPerSearch` (768) time-slice A* across ticks. A chase searches every 10 ticks and a walk home every 15; a search that finds no path waits twice that, unless the goal has moved more than 4 tiles. A chaser stuck for 35 ticks, and every 35 after, searches at once.

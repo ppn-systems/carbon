@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -252,24 +253,24 @@ public sealed class InventoryServiceTests
 
     internal sealed class Harness
     {
-        private ulong _nextNetworkId = 7000UL;
+        private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
+        private readonly NetworkIds _ids = new(7000UL);
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, () => this.Rules, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, _ => { });
+            this.GroundLoot = new GroundLootService(this.Simulation, _tables, _ids, this.Clock, _ => { });
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
                 TileSize,
                 TestGameplayEntropy.Create(42UL),
-                () => this.Rules,
-                () => this.Economy,
-                () => this.Tick,
+                _tables,
+                this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => this.Rules, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -281,11 +282,21 @@ public sealed class InventoryServiceTests
                 new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
         }
 
-        public ulong Tick { get; set; } = 100UL;
+        public WorldTickClock Clock { get; } = TestClock.At(100UL);
 
-        public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
-        public Carbon.Economy.GameEconomy? Economy { get; set; }
+        public ItemRules Rules => _tables.ItemRules;
+
+        public Carbon.Economy.GameEconomy? Economy
+        {
+            get => _tables.Economy;
+            init => _tables.SwapEconomy(value);
+        }
 
         public WorldSimulation Simulation { get; } = new();
 
@@ -301,7 +312,7 @@ public sealed class InventoryServiceTests
 
         public PlayerState Player { get; }
 
-        public ulong LastLootNetworkId { get; private set; }
+        public ulong LastLootNetworkId => _ids.Last;
 
         public int DirtyMarks { get; private set; }
     }

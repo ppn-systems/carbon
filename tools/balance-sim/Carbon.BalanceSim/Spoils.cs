@@ -13,7 +13,7 @@ using Carbon.Progression.Config;
 namespace Carbon.BalanceSim;
 
 /// <summary>What a kill gives: combat Power, Potential and the loot of the monster's table.</summary>
-internal sealed class Spoils(BalanceContent content, CharacterState state, Training training, GameplayKey key)
+internal sealed class Spoils(BalanceContent content, CharacterState state, Training training, KillPower killPower, GameplayKey key)
 {
     private readonly GameEconomy _economy = content.Economy;
     private readonly ProgressionConfig _progression = content.Progression;
@@ -29,9 +29,8 @@ internal sealed class Spoils(BalanceContent content, CharacterState state, Train
     {
         // ADR-080: uncapped SM + TN reward from the monster's finite ExperiencePool, proportional to damage share in a party.
         int attackerStage = _progression.GetEquivalentStage(state.Hero.Power);
-        float rankXp = MonsterRankPolicy.GetExperienceMultiplier(content.Creatures.Spawning.Ranks, rank);
-        ulong ranked = _progression.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankXp, isNight);
-        ulong reward = Math.Max(1UL, _progression.ScaleKillReward(ranked, monster.Level, attackerStage) / (ulong)Math.Max(1, partyDivisor));
+        ulong share = killPower.Of(in monster, rank, isNight, attackerStage) / (ulong)Math.Max(1, partyDivisor);
+        ulong reward = Math.Max(1UL, share);
         state.Hero.Power = state.Hero.Power <= ulong.MaxValue - reward ? state.Hero.Power + reward : ulong.MaxValue;
 
         training.Receive(reward);
