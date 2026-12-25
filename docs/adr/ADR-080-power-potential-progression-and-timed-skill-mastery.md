@@ -45,6 +45,7 @@ To support open-ended, unlimited progression with direct 1-to-1 stat control, lo
 ### 4. Unlimited Monster Scaling
 - `resources/config/spawning.json` raises `level.maxLevel` to `65535` and `hp`/`damage`/`armor` `maxMultiplier` to `1000000000` (keeping `speed.maxMultiplier` at `1.3`).
 - `MonsterDefinition.IsSpawnableAt` and `LootEntry.AllowsLevel` treat `MaxLevel >= 100` as open-ended so apex monsters and endgame loot scale cleanly up to level `65,535`.
+- Note (prompt 231): the level `100` is `MonsterDefinition.OpenEndedLevel`, and only the definition reads it. Spawn tables ask `IsSpawnableAt`, so their pick follows the rule too; before, they compared with `maxLevel` themselves and every table was empty above level `100`. Every land table holds a species at every level.
 
 ## Consequences
 - Zero hot-path heap allocations (`ExperiencePoolState`, `ProgressionConfig`, and `TickSkillTraining` remain allocation-free).

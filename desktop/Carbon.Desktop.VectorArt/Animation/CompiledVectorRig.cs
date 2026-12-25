@@ -179,6 +179,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets the clip each skill action plays on this character rig (<c>skillClips</c>); empty when unset.</summary>
     public Dictionary<ActionAnimationKind, string> SkillClips { get; init; } = [];
 
+    /// <summary>Gets the face and hair of a person's rig (<c>look</c>), or <see langword="null"/> for a rig without one.</summary>
+    public RigLook? Look { get; init; }
+
     /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
     public MonsterDeathStyle DeathStyle { get; init; }
 
@@ -444,8 +447,8 @@ public sealed class CompiledVectorRig
                 case VectorShapeKind.Ring:
                     minX = MathF.Min(minX, s.P0.X - s.P1.X);
                     maxX = MathF.Max(maxX, s.P0.X + s.P1.X);
-                    minY = MathF.Min(minY, s.P0.Y - s.P1.X);
-                    maxY = MathF.Max(maxY, s.P0.Y + s.P1.X);
+                    minY = MathF.Min(minY, s.P0.Y - s.P1.Y);
+                    maxY = MathF.Max(maxY, s.P0.Y + s.P1.Y);
                     break;
 
                 default:

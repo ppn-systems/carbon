@@ -61,7 +61,7 @@ public class WorldTickBenchmarks
             chunks.SpawnWorldPosition,
             new FixedEntropy(),
             new NoEffects(),
-            new AiBehaviorSystem(chunks.NavGrid, TileSize, content.Spawning.MonsterLayer));
+            body => new AiBehaviorSystem(body, chunks.NavGrid, TileSize, content.Spawning.MonsterLayer));
 
         int columns = this.Spread ? 15 : 10;
         float spacing = this.Spread ? 3072f : 32f;

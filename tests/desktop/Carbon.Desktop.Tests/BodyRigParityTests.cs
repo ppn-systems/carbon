@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.VectorArt;
@@ -109,7 +110,6 @@ public sealed class BodyRigParityTests
     }
 
     [Theory]
-    [InlineData("both")]
     [InlineData("chain")]
     [InlineData("missing")]
     public void LoadFromDirectory_BadAnimationsFrom_IsRejected(string defect)
@@ -124,7 +124,6 @@ public sealed class BodyRigParityTests
             File.WriteAllText(Path.Combine(dir, "characters", "borrower.cvg.json"), female.Replace("\"base_hero.cvg.json\"", "\"human_female.cvg.json\"", StringComparison.Ordinal));
             File.WriteAllText(Path.Combine(dir, "characters", "human_female.cvg.json"), defect switch
             {
-                "both" => male.Replace("\"animations\":", "\"animationsFrom\": \"base_hero.cvg.json\", \"animations\":", StringComparison.Ordinal),
                 "missing" => female.Replace("\"base_hero.cvg.json\"", "\"nobody.cvg.json\"", StringComparison.Ordinal),
                 _ => female,
             });
@@ -135,6 +134,33 @@ public sealed class BodyRigParityTests
 
             load.Should().Throw<Exception>($"a rig with a {defect} animationsFrom must not load")
                 .Where(e => (e is InvalidDataException || e is FileNotFoundException) && e.Message.Contains("animations", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadFromDirectory_ClipsBesideBorrowedOnes_TheOwnClipWins()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"carbon-rigs-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(dir, "characters"));
+        try
+        {
+            string male = File.ReadAllText(Path.Combine(s_art.Value.ArtRoot, "characters", "base_hero.cvg.json"));
+            JsonObject own = JsonNode.Parse(File.ReadAllText(Path.Combine(s_art.Value.ArtRoot, "characters", "human_female.cvg.json")))!.AsObject();
+            own["animations"] = JsonNode.Parse("""{ "idle": { "duration": 12.5, "loop": true, "keyframes": [ { "t": 0, "bones": {} } ] } }""");
+            File.WriteAllText(Path.Combine(dir, "characters", "base_hero.cvg.json"), male);
+            File.WriteAllText(Path.Combine(dir, "characters", "human_female.cvg.json"), own.ToJsonString());
+            File.WriteAllText(Path.Combine(dir, "catalog.cvg.json"), """{"characters":[{"id":"r","title":"R","file":"characters/human_female.cvg.json"}]}""");
+
+            VectorArtLibrary library = VectorArtLibrary.LoadFromDirectory(dir);
+
+            library.TryGetCharacterRig("characters/human_female.cvg.json", out CompiledVectorRig? rig).Should().BeTrue();
+            rig!.TryGetAnimation("idle", out CompiledVectorAnimation? idle).Should().BeTrue();
+            idle!.Duration.Should().Be(12.5f, "the file's own clip wins over the borrowed one");
+            rig.TryGetAnimation("walk", out _).Should().BeTrue("every other clip is borrowed");
         }
         finally
         {

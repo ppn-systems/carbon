@@ -39,6 +39,7 @@ internal static class LoadRun
 
         BotTally tally = new();
         SignInPacer pacer = new(TimeSpan.FromSeconds(1d / JoinsPerSecond), TimeProvider.System);
+        JoinGate? gate = options.JoinTogether ? new JoinGate(options.Bots) : null;
         List<Bot> bots = new(options.Bots);
         List<MemorySample> memory = [];
         Stopwatch clock = Stopwatch.StartNew();
@@ -57,7 +58,7 @@ internal static class LoadRun
                 while (bots.Count < options.Bots && bots.Count <= now * JoinsPerSecond)
                 {
                     int index = bots.Count;
-                    Bot bot = new(index, $"bot{run}{index}", options.Host, port, Path.Combine(directory, $"bot{index}"), options.ReconnectSeconds, tally, pacer);
+                    Bot bot = new(index, $"bot{run}{index}", options.Host, port, Path.Combine(directory, $"bot{index}"), options.ReconnectSeconds, tally, pacer, gate);
                     bots.Add(bot);
                     bot.Join(ct);
                 }

@@ -41,7 +41,7 @@ public static class UiWindowFrame
         skin.DrawFill(spriteBatch, in window, UiPalette.GlassWindow);
         float header = MathF.Round(HeaderHeight * scale);
         skin.DrawFill(spriteBatch, new RectangleF(window.X, window.Y, window.Width, header), UiPalette.HeaderBand);
-        skin.DrawFill(spriteBatch, new RectangleF(window.X, window.Y + header, window.Width, 1f), UiPalette.HeaderShade);
+        skin.DrawEdge(spriteBatch, new RectangleF(window.X, window.Y + header, window.Width, 1f), UiSide.Top, 1f, UiPalette.HeaderShade);
         skin.DrawOutline(spriteBatch, in window, UiPalette.Hairline);
         DrawEmberLine(spriteBatch, skin, in window);
         if (close is UiButtonState.Hover or UiButtonState.Pressed)
@@ -160,7 +160,7 @@ public static class UiWindowFrame
 
     private static void DrawEmberLine(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF panel)
     {
-        skin.DrawFill(spriteBatch, new RectangleF(panel.X, panel.Y, panel.Width, EmberHalf), UiPalette.EmberLight);
-        skin.DrawFill(spriteBatch, new RectangleF(panel.X, panel.Y + EmberHalf, panel.Width, EmberHalf), UiPalette.EmberDark);
+        skin.DrawEdge(spriteBatch, in panel, UiSide.Top, EmberHalf, UiPalette.EmberLight);
+        skin.DrawEdge(spriteBatch, new RectangleF(panel.X, panel.Y + EmberHalf, panel.Width, EmberHalf), UiSide.Top, EmberHalf, UiPalette.EmberDark);
     }
 }

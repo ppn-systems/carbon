@@ -149,7 +149,7 @@ internal sealed class FarmPlan(BalanceContent content, BalanceProfile profile, G
                         continue;
                     }
 
-                    int maxMonsterLevel = def.MaxLevel >= 100 ? maxReach : def.MaxLevel;
+                    int maxMonsterLevel = def.HasLevelCap ? def.MaxLevel : maxReach;
                     int maxTableLevel = table.MaxLevel >= 100 ? maxReach : table.MaxLevel;
                     int top = Math.Min(maxReach, Math.Min(maxMonsterLevel, maxTableLevel));
                     for (int level = top; level >= Math.Max(def.MinLevel, table.MinLevel); level--)
