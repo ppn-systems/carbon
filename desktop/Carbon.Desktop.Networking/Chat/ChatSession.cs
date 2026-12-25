@@ -3,17 +3,14 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
+using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Chat;
 
@@ -21,13 +18,13 @@ namespace Carbon.Desktop.Networking.Chat;
 /// Chat (ADR-058): sends <see cref="ChatSend"/>, <see cref="ChatBlockRequest"/> and <see cref="SystemNoticeAnswer"/>,
 /// and queues <see cref="ChatMessage"/> and <see cref="SystemNotice"/> pushes (and keeps the <see cref="ChatSettings"/> fee) (network thread) until the UI drains them.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSession
 {
     /// <summary>Most lines held between two drains; older ones are dropped (the panel keeps its own scrollback).</summary>
     public const int MaxQueued = 256;
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly ConcurrentQueue<ChatLine> _incoming = new();
     private volatile CommandTreeEntry[] _availableCommands = [];
     private int _worldFee;
@@ -48,7 +45,7 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
 
         string trimmed = rawCommand.Trim();
         string clipped = trimmed.Length > ChatLimits.MaxCommandLength ? trimmed[..ChatLimits.MaxCommandLength] : trimmed;
-        _ = SendAsync<CommandExecute>(session, p => p.Text = clipped);
+        _ = PacketOutbox.SendAsync<CommandExecute>(session, p => p.Text = clipped);
         return true;
     }
 
@@ -61,7 +58,7 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
             return false;
         }
 
-        _ = SendAsync<ChatSend>(session, p =>
+        _ = PacketOutbox.SendAsync<ChatSend>(session, p =>
         {
             p.Channel = channel;
             p.TargetName = targetName ?? string.Empty;
@@ -78,7 +75,7 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
             return false;
         }
 
-        _ = SendAsync<ChatBlockRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<ChatBlockRequest>(session, p =>
         {
             p.TargetName = targetName;
             p.Block = block;
@@ -94,7 +91,7 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
             return false;
         }
 
-        _ = SendAsync<SystemNoticeAnswer>(session, p =>
+        _ = PacketOutbox.SendAsync<SystemNoticeAnswer>(session, p =>
         {
             p.NoticeId = noticeId;
             p.Accept = accept;
@@ -213,20 +210,18 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
         }
     }
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path; the line is simply not sent.
-        }
+        subscriptions.Add(tcp.On<ChatMessage>(this.OnChatMessage));
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnSystemNotice));
+        subscriptions.Add(tcp.On<ChatSettings>(this.OnChatSettings));
+        subscriptions.Add(tcp.On<CommandTreeSync>(this.OnCommandTreeSync));
+        subscriptions.Add(tcp.On<CommandFeedback>(this.OnCommandFeedback));
     }
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

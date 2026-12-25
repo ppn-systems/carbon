@@ -9,8 +9,10 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Commerce;
 
@@ -20,7 +22,7 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// </summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="ended">Told why a run ended.</param>
-internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason> ended)
+internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason> ended) : SessionFeature
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Action<TowerEndReason> _ended = ended ?? throw new ArgumentNullException(nameof(ended));
@@ -152,4 +154,13 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
             // A lost connection is reported by the session itself; the window can simply be asked again.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TowerStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

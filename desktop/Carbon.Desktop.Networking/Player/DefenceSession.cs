@@ -7,6 +7,9 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -16,7 +19,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 /// <param name="notify">Shows the notice for a status that is not a running battle.</param>
 /// <param name="clock">Milliseconds clock; the process tick count when omitted.</param>
-internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long>? clock = null)
+internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long>? clock = null) : SessionFeature
 {
     /// <summary>A running battle pushes every second; a view this old means the player is no longer part of it.</summary>
     internal const long ActiveStaleMilliseconds = 5_000;
@@ -87,4 +90,16 @@ internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long
             : GameText.Get(DefenceText.NoticeKey(phase));
         return phase == DefencePhase.Won ? HudNotice.Info(text) : HudNotice.Warning(text);
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DefenceStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }
