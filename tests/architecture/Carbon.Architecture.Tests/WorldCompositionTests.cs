@@ -39,10 +39,10 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 45;
+    private const int WorldInterfaces = 44;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 102;
+    private const int WorldPassesItself = 101;
 
     /// <summary>Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2).</summary>
     private const int WorldLateCycles = 1;

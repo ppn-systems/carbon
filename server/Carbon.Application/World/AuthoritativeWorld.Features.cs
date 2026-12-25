@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -255,7 +255,7 @@ public sealed partial class AuthoritativeWorld :
 
         this.UnsaddleOnHitLocked(state);
         this.WakeLocked(state);
-        this.InterruptMealOnDamageLocked(state);
+        _survival.InterruptMealOnDamageLocked(state);
     }
 
     bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
@@ -663,7 +663,7 @@ public sealed partial class AuthoritativeWorld :
         }
 
         this.UnsaddleOnHitLocked(victim);
-        this.InterruptMealOnDamageLocked(victim);
+        _survival.InterruptMealOnDamageLocked(victim);
     }
 
     void IMonsterBlowReactions.NoteAttacker(PlayerState victim, Entity attacker) => this.NotePetOwnerAttackerLocked(victim, attacker);
@@ -1610,8 +1610,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void ProcessSurvivalEventsLocked() => _survival.ProcessSurvivalEventsLocked();
 
-    private void InterruptMealOnDamageLocked(PlayerState victim) => _survival.InterruptMealOnDamageLocked(victim);
-
     private void WakeLocked(PlayerState state) => _survival.WakeLocked(state);
 
     private void ResetNeedsAfterDeathLocked(PlayerState state) => _survival.ResetNeedsAfterDeathLocked(state);
@@ -1662,8 +1660,6 @@ public sealed partial class AuthoritativeWorld :
     private void ProcessStatusPulsesLocked() => _statusPulses.ProcessStatusPulsesLocked();
 
     private void QueueStatusEffectSyncLocked(PlayerState state) => _statusPulses.QueueStatusEffectSyncLocked(state);
-
-    void IMealInterrupts.InterruptOnDamage(PlayerState victim) => this.InterruptMealOnDamageLocked(victim);
 
     void IRiders.UnsaddleForDuel(PlayerState state) => this.UnsaddleForDuelLocked(state);
 

@@ -510,7 +510,7 @@ public sealed partial class AuthoritativeWorld
         _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
         state.LastCombatDamageTick = _clock.CurrentTick;
         state.IsStatsDirty = true;
-        this.InterruptMealOnDamageLocked(state);
+        _survival.InterruptMealOnDamageLocked(state);
 
         bool hasDungeonWard = _statusEffects.HasDungeonWard(state.Entity);
         StatusDurationWard ward = StatusDurationWard.Of(state, hasDungeonWard);

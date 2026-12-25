@@ -16,6 +16,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using System;
 using System.Numerics;
+using Carbon.Application.World.Needs;
 
 namespace Carbon.Application.World.Bouts;
 
@@ -32,7 +33,7 @@ internal sealed class BoutService
     private readonly IWorldClock _clock;
     private readonly CombatService _hits;
     private readonly IWarFallen _war;
-    private readonly IMealInterrupts _meals;
+    private readonly SurvivalService _meals;
     private readonly IRiders _riders;
 
     public BoutService(
@@ -46,7 +47,7 @@ internal sealed class BoutService
         IWorldClock clock,
         CombatService hits,
         IWarFallen war,
-        IMealInterrupts meals,
+        SurvivalService meals,
         IRiders riders)
     {
         _simulation = simulation;
@@ -209,7 +210,7 @@ internal sealed class BoutService
     /// <summary>A fighter stands up and drops any meal, cast and pickup: a duel allows neither consumables, fishing nor loot.</summary>
     public void OnDuelStartedLocked(PlayerState state)
     {
-        _meals.InterruptOnDamage(state);
+        _meals.InterruptMealOnDamageLocked(state);
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
         _riders.UnsaddleForDuel(state);
