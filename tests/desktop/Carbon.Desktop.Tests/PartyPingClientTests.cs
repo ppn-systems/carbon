@@ -21,6 +21,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -43,7 +44,7 @@ public sealed class PartyPingClientTests : IDisposable
 
     public PartyPingClientTests()
     {
-        _party = new PartySession(static () => null, _clock);
+        _party = new PartySession(Outbox.Offline, _clock);
         using PartyStatus status = new() { Names = ["An", "Binh"], Online = [true, true] };
         _party.OnStatus(status);
 

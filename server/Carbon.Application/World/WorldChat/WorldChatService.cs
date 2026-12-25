@@ -33,7 +33,7 @@ internal sealed class WorldChatService
     private readonly OutboundTickBuffer _outbound;
     private readonly CharacterProgressionService _progression;
     private readonly IWorldClock _clock;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
 
     public WorldChatService(
         PlayerRegistry players,
@@ -41,7 +41,7 @@ internal sealed class WorldChatService
         OutboundTickBuffer outbound,
         CharacterProgressionService progression,
         IWorldClock clock,
-        IBagLocks bags)
+        BagLocks bags)
     {
         _players = players;
         _simulation = simulation;

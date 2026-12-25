@@ -112,6 +112,7 @@ internal static class TestWorld
             {
                 SharedBountyService = new BountyService(
                     dependencies.Entropy,
+                    dependencies.Entropy.BountyKey,
                     store,
                     BountyBoardPolicy.FromCatalogs(dependencies.Creatures.Catalog, rules.ItemCatalog, dependencies.Creatures.Spawning)),
             };
