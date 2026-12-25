@@ -99,14 +99,14 @@ public sealed class VillageLookTests : IDisposable
         houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
         SunShadow.State sun = SunShadow.At(10f, 0f);
-        long allocated = 0;
+        AllocationResult allocated = default;
         int vertices = 0;
-        for (int frame = 0; frame < 3; frame++)
+        for (int frame = 0; frame < 60; frame++)
         {
             batch.Begin();
-            long before = GC.GetAllocatedBytesForCurrentThread();
+            AllocationWindow window = AllocationProbe.Start();
             houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, sun);
-            allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            allocated = window.Stop(1);
             vertices = BatchContents.VertexCount(batch);
             batch.End();
         }
@@ -114,7 +114,7 @@ public sealed class VillageLookTests : IDisposable
         houses.Fronts.SpansOf(0).IsEmpty.Should().BeFalse("the L is a house");
         vertices.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4).And.BeGreaterThan(400);
 #if !DEBUG
-        allocated.Should().Be(0, "drawing a house allocates nothing once warm");
+        allocated.Bytes.Should().Be(0, "drawing a house allocates nothing once warm ({0})", allocated);
 #endif
     }
 

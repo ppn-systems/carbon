@@ -140,17 +140,18 @@ public sealed class BottomBarsTests : IDisposable
         counts[0] = 5;
         Look(reactions, 0f, ids, counts);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 1; i < 200; i++)
+        int i = 0;
+        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, call =>
         {
+            i++;
             counts[0] = 5 + (i % 3);
             Look(reactions, i * 0.1f, ids, counts);
             reactions.ObserveSkill(0, 4, i % 2);
             _ = reactions.IconScale(0, reduceMotion: false);
             _ = reactions.TryGain(0, reduceMotion: false, out _, out _, out _);
-        }
+        });
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Theory]

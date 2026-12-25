@@ -64,7 +64,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
 
         long draws = device.DrawCallCount;
         long vertices = device.VertexCount;
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        AllocationWindow window = AllocationProbe.Start();
         for (int frame = 0; frame < Frames; frame++)
         {
             renderer.Render(
@@ -72,9 +72,9 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
                 world.LocalPlayerInterpolatedPosition, showCombatNumbers: true, fontSet: hud.WorldFontSet);
         }
 
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        output.WriteLine($"{quality}: bytes per frame {bytes / (double)Frames}, draws per frame {(device.DrawCallCount - draws) / (double)Frames}, vertices per frame {(device.VertexCount - vertices) / Frames}");
-        _ = bytes.Should().Be(0L);
+        AllocationResult result = window.Stop(Frames);
+        output.WriteLine($"{quality}: bytes per frame {result.BytesPerIteration}, draws per frame {(device.DrawCallCount - draws) / (double)Frames}, vertices per frame {(device.VertexCount - vertices) / Frames}");
+        _ = result.Bytes.Should().Be(0L, result.ToString());
         _ = ((device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(DrawCeiling);
     }
 }

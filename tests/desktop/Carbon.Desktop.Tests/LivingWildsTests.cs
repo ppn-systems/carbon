@@ -387,18 +387,9 @@ public sealed class LivingWildsTests : IDisposable
             _batch.End();
         }
 
-        for (int i = 0; i < 600; i++)
-        {
-            Draw();
-        }
+        AllocationResult window = AllocationProbe.Measure(300, warmupIterations: 600, _ => Draw());
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 300; i++)
-        {
-            Draw();
-        }
-
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     private static MapProp Tree(Vector2 position) =>

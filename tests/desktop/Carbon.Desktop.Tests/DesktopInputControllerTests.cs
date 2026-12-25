@@ -10,6 +10,7 @@ using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.Input;
 using Xunit;
@@ -303,15 +304,10 @@ public sealed class DesktopInputControllerTests
     {
         KeyBindings keys = new();
         Input input = Input.Pressed(Key.ControlLeft, Key.Number1, Key.W);
-        _ = DesktopInputController.Poll(input, keys);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++)
-        {
-            _ = DesktopInputController.Poll(input, keys);
-        }
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, call => _ = DesktopInputController.Poll(input, keys));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Fact]
@@ -351,7 +347,7 @@ public sealed class DesktopInputControllerTests
             remove { }
         }
 
-        public event Action? BackspaceTyped
+        public event Action<EditingKeyPress>? EditingKeyTyped
         {
             add { }
             remove { }

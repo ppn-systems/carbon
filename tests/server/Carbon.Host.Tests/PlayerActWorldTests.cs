@@ -99,7 +99,7 @@ public sealed class PlayerActWorldTests
     {
         uint scroll = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "home_recall_scroll").Id;
         (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(scroll, 2));
-        world.SetHomeRecallCallback(static _ => Task.CompletedTask);
+        world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
 
         Attack(world, spawn);
 

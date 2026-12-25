@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -16,12 +16,13 @@ public sealed class StatusHitAllocationTests
     public void OnMonsterHit_InSteadyState_AllocatesNothing()
     {
         StatusRig rig = new(entropyLabel: 7UL);
-        Hit(rig, 1UL, 200);
+        Hit(rig, 1UL, 1000);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        Hit(rig, 201UL, 1000);
+        AllocationWindow window = AllocationProbe.Start();
+        Hit(rig, 1001UL, 1000);
+        AllocationResult result = window.Stop(1000);
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        result.Bytes.Should().Be(0L, result.ToString());
     }
 
     private static void Hit(StatusRig rig, ulong from, int count)
