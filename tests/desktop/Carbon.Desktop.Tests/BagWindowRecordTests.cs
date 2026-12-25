@@ -13,6 +13,8 @@ using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -28,10 +30,12 @@ public sealed class BagWindowRecordTests : IDisposable
 
     private static readonly (int Width, int Height)[] s_views = [(1280, 720), (1920, 1080)];
 
+    private readonly ILocalizer _previous = GameText.Current;
     private readonly WindowRecordStage _stage = new();
 
     public BagWindowRecordTests()
     {
+        GameText.Current = new KeyLocalizer();
         ItemSlot[] bag = _stage.World.Inventory;
         bag[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 60f, Enchantments: default);
         bag[9] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 12f);
@@ -45,7 +49,11 @@ public sealed class BagWindowRecordTests : IDisposable
         _stage.State.ActivePlayerTab = PlayerModalTab.Inventory;
     }
 
-    public void Dispose() => _stage.Dispose();
+    public void Dispose()
+    {
+        GameText.Current = _previous;
+        _stage.Dispose();
+    }
 
     [Fact]
     public void TheWindow_DrawsTheRecordedFrames()

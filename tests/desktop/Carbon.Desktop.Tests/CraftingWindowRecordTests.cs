@@ -19,6 +19,8 @@ using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -34,17 +36,23 @@ public sealed class CraftingWindowRecordTests : IDisposable
 
     private static readonly (int Width, int Height)[] s_views = [(1280, 720), (800, 600)];
 
+    private readonly ILocalizer _previous = GameText.Current;
     private readonly WindowRecordStage _stage = new();
 
     public CraftingWindowRecordTests()
     {
+        GameText.Current = new KeyLocalizer();
         _stage.Items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
         _stage.World.Inner.LocalPlayerGold.Returns(1_000_000L);
         _stage.World.Inner.IsReady.Returns(false);
         _stage.State.ActivePlayerTab = PlayerModalTab.Crafting;
     }
 
-    public void Dispose() => _stage.Dispose();
+    public void Dispose()
+    {
+        GameText.Current = _previous;
+        _stage.Dispose();
+    }
 
     private CraftingTab Tab => _stage.Hud.CraftingTab;
 

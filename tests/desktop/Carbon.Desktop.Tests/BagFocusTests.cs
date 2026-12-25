@@ -11,6 +11,8 @@ using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -21,11 +23,20 @@ public sealed class BagFocusTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
+    private readonly ILocalizer _previous = GameText.Current;
     private readonly WindowRecordStage _stage = new();
 
-    public BagFocusTests() => _stage.State.ActivePlayerTab = PlayerModalTab.Inventory;
+    public BagFocusTests()
+    {
+        GameText.Current = new KeyLocalizer();
+        _stage.State.ActivePlayerTab = PlayerModalTab.Inventory;
+    }
 
-    public void Dispose() => _stage.Dispose();
+    public void Dispose()
+    {
+        GameText.Current = _previous;
+        _stage.Dispose();
+    }
 
     [Fact]
     public void TheBagPage_RingsPotentialsSkillsSortQuickStackAndClose()

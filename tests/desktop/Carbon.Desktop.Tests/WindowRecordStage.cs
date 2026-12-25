@@ -8,7 +8,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
@@ -32,13 +31,12 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// What the records of the bag and the bench are taken on: a HUD on a GL that keeps what it is handed, fonts whose glyphs
-/// differ letter by letter, a world, a stand-in art (so a record does not move with the shipped drawings) and a language
-/// that says every key as itself. A record holds for the shipped items and recipes: copy the new value from the failure
-/// when one of them changes.
+/// differ letter by letter, a world, a stand-in art (so a record does not move with the shipped drawings) and the language
+/// the test class sets, one that says every key as itself: that class is in the "GameText" collection. A record holds for
+/// the shipped items and recipes: copy the new value from the failure when one of them changes.
 /// </summary>
 internal sealed class WindowRecordStage : IDisposable
 {
-    private readonly ILocalizer _previous = GameText.Current;
     private readonly GraphicsDevice _device;
     private readonly SpriteBatch _sprites;
     private readonly GeometryBatch _geometry;
@@ -50,7 +48,6 @@ internal sealed class WindowRecordStage : IDisposable
 
     public WindowRecordStage()
     {
-        GameText.Current = new KeyLocalizer();
         _device = new GraphicsDevice(FrameRecorder.Create());
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
@@ -103,7 +100,6 @@ internal sealed class WindowRecordStage : IDisposable
 
     public void Dispose()
     {
-        GameText.Current = _previous;
         this.Hud.Dispose();
         _ui.Dispose();
         _fontSet.Dispose();
