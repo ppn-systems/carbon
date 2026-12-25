@@ -19,18 +19,21 @@ internal sealed class ChatInputLine(ChatDraft draft, ChatHistoryBuffer history)
     /// <summary>Gets how often a message was too long to send; the HUD says why each time it grows.</summary>
     public int TooLongRefusals { get; private set; }
 
+    /// <summary>Gets how many keys the open line has taken; the caret stands lit while it grows.</summary>
+    public int KeysTaken { get; private set; }
+
     /// <summary>Opens the line.</summary>
     public void Open() => this.IsTyping = true;
 
     /// <summary>Types a character at the caret of the open line.</summary>
     /// <returns><see langword="true"/> when the input changed.</returns>
-    public bool Insert(char ch) => this.IsTyping && this.Edited(draft.Insert(ch));
+    public bool Insert(char ch) => this.TakesKey() && this.Edited(draft.Insert(ch));
 
     /// <summary>Applies an editing key to the open line.</summary>
     /// <returns><see langword="true"/> when the input changed; moving the caret does not change it.</returns>
     public bool Press(EditingKeyPress press)
     {
-        if (!this.IsTyping)
+        if (!this.TakesKey())
         {
             return false;
         }
@@ -63,7 +66,7 @@ internal sealed class ChatInputLine(ChatDraft draft, ChatHistoryBuffer history)
     /// <summary>Replaces the text of the open line without discarding active history navigation.</summary>
     public void Replace(string text)
     {
-        if (this.IsTyping)
+        if (this.TakesKey())
         {
             draft.Replace(text);
         }
@@ -72,7 +75,7 @@ internal sealed class ChatInputLine(ChatDraft draft, ChatHistoryBuffer history)
     /// <summary>Takes a completed line and its caret, when it fits; that ends the browsing of the history.</summary>
     public void Complete(string text, int caret)
     {
-        if (this.IsTyping)
+        if (this.TakesKey())
         {
             _ = this.Edited(draft.TryReplace(text, caret));
         }
@@ -96,6 +99,16 @@ internal sealed class ChatInputLine(ChatDraft draft, ChatHistoryBuffer history)
         string text = draft.Text;
         this.Cancel();
         return text;
+    }
+
+    private bool TakesKey()
+    {
+        if (this.IsTyping)
+        {
+            this.KeysTaken++;
+        }
+
+        return this.IsTyping;
     }
 
     // An edit by hand ends the browsing of the history.

@@ -152,10 +152,12 @@ internal sealed class ChatPanelWidget
     internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight, bool reduceMotion = false)
     {
         _box.ReduceMotion = reduceMotion;
+        _input.ReduceMotion = reduceMotion;
+        _input.Skin = skin;
         _painter.DrawSkin(spriteBatch, skin, font, viewportWidth, viewportHeight);
     }
 
-    /// <summary>Draws active tab accents, scrollbar thumb, channel pill, caret bar and unread badges, or the line strips.</summary>
+    /// <summary>Draws active tab accents, scrollbar thumb, channel pill and unread badges, or the line strips.</summary>
     internal void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, int viewportHeight) =>
         _painter.DrawGeometry(batch, art, viewportWidth, viewportHeight, _hoverMouse);
 

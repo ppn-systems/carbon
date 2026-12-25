@@ -212,6 +212,60 @@ public sealed class ChatCaretTests
         repeat.Step(new KeyboardSnapshot(new bool[512], down), 1f, out _).Should().BeFalse("a released key repeats no more");
     }
 
+    [Fact]
+    public void Blink_StandsLitWhileKeysArePressed_AndNeverBlinksWithReduceMotion()
+    {
+        ChatCaretBlink blink = new();
+        blink.Step(0.6f, keysTaken: 0);
+        blink.IsLit(reduceMotion: false).Should().BeFalse();
+        blink.IsLit(reduceMotion: true).Should().BeTrue();
+
+        for (int key = 1; key <= 5; key++)
+        {
+            blink.Step(0.4f, key);
+            blink.IsLit(reduceMotion: false).Should().BeTrue();
+        }
+
+        blink.Step(0.6f, keysTaken: 5);
+        blink.IsLit(reduceMotion: false).Should().BeFalse("without a key it blinks again");
+    }
+
+    [Theory]
+    [InlineData(40, 10)]
+    [InlineData(20, 10)]
+    public void Window_OfALongLine_HoldsTheCaret(int caret, int room)
+    {
+        string text = new string('a', 20) + new string('b', 20);
+        ChatLineWindow window = new(static piece => piece.Length);
+        object font = new();
+
+        window.Fit(text, text.Length, room, font);
+        (window.Start, window.End).Should().Be((30, 40), "at the end the line shows its tail");
+        window.Fit(text, caret, room, font);
+
+        window.Start.Should().BeLessThanOrEqualTo(caret);
+        window.End.Should().BeGreaterThanOrEqualTo(caret);
+        (window.End - window.Start).Should().Be(room);
+    }
+
+    [Fact]
+    public void Window_MovesOnlyWhenTheCaretLeavesIt()
+    {
+        string text = new('a', 40);
+        ChatLineWindow window = new(static piece => piece.Length);
+        object font = new();
+        window.Fit(text, 40, 10, font);
+
+        window.Fit(text, 32, 10, font);
+        window.Start.Should().Be(30);
+        window.Fit(text, 29, 10, font);
+        window.Start.Should().Be(27, "a little of the line shows before the caret");
+        window.Fit(text, 38, 10, font);
+        window.Start.Should().Be(28);
+        window.Fit(text, 0, 10, font);
+        (window.Start, window.End).Should().Be((0, 10));
+    }
+
     private static (ChatPanelState State, ChatDraft Draft) Open(string line)
     {
         (string text, int caret) = Split(line);
