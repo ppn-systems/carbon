@@ -74,7 +74,7 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void TheWheelOverThePinList_ShowsLaterAndEarlierRowsAndStopsAtBothEnds()
     {
-        for (int i = 0; i < ExploredMapArchive.MaxPins; i++)
+        for (int i = 0; i < MapPinEntry.MaxPerMap; i++)
         {
             _ = this.Archive.AddPin(i, i, MapPinIconKind.Target, $"Pin {i}");
         }

@@ -67,7 +67,7 @@ internal sealed class ExploredMapData
         }
 
         long active = 0;
-        for (int i = 0; i < newer.Pins.Count && this.Pins.Count < ExploredMapArchive.MaxPins; i++)
+        for (int i = 0; i < newer.Pins.Count && this.Pins.Count < MapPinEntry.MaxPerMap; i++)
         {
             // The newer pins were numbered without knowing the saved ones.
             MapPinEntry pin = newer.Pins[i];
@@ -135,21 +135,21 @@ internal sealed class ExploredMapData
             int tx = br.ReadInt32();
             int ty = br.ReadInt32();
             MapLandmarkKind type = (MapLandmarkKind)br.ReadByte();
-            if (ExploredMapArchive.IsPersistentLandmark(type))
+            if (type.IsLasting())
             {
                 this.AddPoi(tx, ty, type);
             }
         }
 
-        int pinCount = Math.Clamp(br.ReadInt32(), 0, ExploredMapArchive.MaxPins);
+        int pinCount = Math.Clamp(br.ReadInt32(), 0, MapPinEntry.MaxPerMap);
         for (int i = 0; i < pinCount; i++)
         {
             long id = br.ReadInt64();
             float tx = br.ReadSingle();
             float ty = br.ReadSingle();
             MapPinIconKind icon = (MapPinIconKind)Math.Clamp(br.ReadByte(), (byte)0, (byte)MapPinIconKind.Star);
-            string name = ExploredMapArchive.SanitizePinName(br.ReadString());
-            this.Pins.Add(new MapPinEntry(id, tx, ty, icon, string.IsNullOrEmpty(name) ? ExploredMapArchive.DefaultPinLabel(icon, i + 1) : name));
+            string name = MapPinEntry.CleanName(br.ReadString());
+            this.Pins.Add(new MapPinEntry(id, tx, ty, icon, string.IsNullOrEmpty(name) ? MapPinEntry.DefaultName(icon, i + 1) : name));
             if (id >= this.NextPinId)
             {
                 this.NextPinId = id + 1;

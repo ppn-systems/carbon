@@ -158,7 +158,7 @@ internal sealed class WorldMapSidePanelPainter
         }
 
         string header = _header.Format(
-            "world_map.pin_list_header", new TextArg("count", archive.Pins.Count), new TextArg("max", ExploredMapArchive.MaxPins));
+            "world_map.pin_list_header", new TextArg("count", archive.Pins.Count), new TextArg("max", MapPinEntry.MaxPerMap));
         spriteBatch.DrawOutlinedString(
             font, header, new Vector2(panel.ListHead.X + 10f, panel.ListHead.Y + 8f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 

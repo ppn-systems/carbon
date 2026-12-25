@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.IO;
 using System.Numerics;
 using System.Threading;
@@ -27,9 +26,6 @@ namespace Carbon.Desktop.Hud.Minimap;
 /// </summary>
 public sealed class ExploredMapArchive
 {
-    /// <summary>Maximum number of custom pins saved per world/character.</summary>
-    public const int MaxPins = 24;
-
     /// <summary>Default chunk radius recorded around the player as explored.</summary>
     public const int DefaultExploreRadiusChunks = 3;
 
@@ -320,18 +316,18 @@ public sealed class ExploredMapArchive
     /// <summary>Returns whether chunk <c>(chunkX, chunkY)</c> has been explored.</summary>
     internal bool IsChunkExplored(int chunkX, int chunkY) => _map.Chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
 
-    /// <summary>Adds a new custom pin, enforcing <see cref="MaxPins"/> (returns <see langword="null"/> when full).</summary>
+    /// <summary>Adds a new custom pin, enforcing <see cref="MapPinEntry.MaxPerMap"/> (returns <see langword="null"/> when full).</summary>
     public MapPinEntry? AddPin(float tileX, float tileY, MapPinIconKind icon, string? name, bool activateNavigation = true)
     {
-        if (_map.Pins.Count >= MaxPins)
+        if (_map.Pins.Count >= MapPinEntry.MaxPerMap)
         {
             return null;
         }
 
-        string resolvedName = SanitizePinName(name);
+        string resolvedName = MapPinEntry.CleanName(name);
         if (string.IsNullOrEmpty(resolvedName))
         {
-            resolvedName = DefaultPinLabel(icon, _map.Pins.Count + 1);
+            resolvedName = MapPinEntry.DefaultName(icon, _map.Pins.Count + 1);
         }
 
         MapPinEntry entry = new(_map.NextPinId++, tileX, tileY, icon, resolvedName);
@@ -391,10 +387,10 @@ public sealed class ExploredMapArchive
             return false;
         }
 
-        string sanitized = SanitizePinName(newName);
+        string sanitized = MapPinEntry.CleanName(newName);
         if (string.IsNullOrEmpty(sanitized))
         {
-            sanitized = DefaultPinLabel(pin.Icon, 1);
+            sanitized = MapPinEntry.DefaultName(pin.Icon, 1);
         }
 
         if (string.Equals(pin.Name, sanitized, StringComparison.Ordinal))
@@ -644,7 +640,7 @@ public sealed class ExploredMapArchive
             }
 
             MapLandmarkKind landmarkKind = MapLandmarkMapper.FromPointOfInterest(poi.Type);
-            if (!IsPersistentLandmark(landmarkKind))
+            if (!landmarkKind.IsLasting())
             {
                 continue;
             }
@@ -664,15 +660,6 @@ public sealed class ExploredMapArchive
         }
     }
 
-    internal static bool IsPersistentLandmark(MapLandmarkKind type) =>
-        type is MapLandmarkKind.RiverVillage
-            or MapLandmarkKind.DesertVillage
-            or MapLandmarkKind.SnowVillage
-            or MapLandmarkKind.SwampVillage
-            or MapLandmarkKind.MountainShrine
-            or MapLandmarkKind.CaveEntrance
-            or MapLandmarkKind.CaveExit;
-
     private void MarkPinsChanged()
     {
         _dirty = true;
@@ -684,28 +671,4 @@ public sealed class ExploredMapArchive
     private string? ResolveSavePath() => _directory is { Length: > 0 } folder
         ? Path.Combine(folder, ExploredMapFileName.Of(_boundWorldId, _boundSeed, _boundCharacter, this.Place))
         : null;
-
-    internal static string SanitizePinName(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return string.Empty;
-        }
-
-        string trimmed = name.Trim();
-        return trimmed.Length <= 24 ? trimmed : trimmed[..24];
-    }
-
-    internal static string DefaultPinLabel(MapPinIconKind icon, int index)
-    {
-        string prefix = icon switch
-        {
-            MapPinIconKind.Home => GameText.Get("world_map.pin_default.home"),
-            MapPinIconKind.Danger => GameText.Get("world_map.pin_default.danger"),
-            MapPinIconKind.Treasure => GameText.Get("world_map.pin_default.treasure"),
-            MapPinIconKind.Star => GameText.Get("world_map.pin_default.star"),
-            MapPinIconKind.Target or _ => GameText.Get("world_map.pin_default.target"),
-        };
-        return string.Create(CultureInfo.InvariantCulture, $"{prefix} #{index}");
-    }
 }
