@@ -66,8 +66,11 @@ internal static class BirdPainter
         }
     }
 
-    // Nine cells across, thick at the body and thin at the tips; 'b' is the pale belly.
-    public static void Figure(ICellCanvas canvas, int x, int y, int wing, ColorRgba bird, ColorRgba belly)
+    /// <summary>
+    /// Draws one bird around cell (x, y), nine cells across, thick at the body and thin at the tips, in one of
+    /// <see cref="BirdFlight"/>'s wing pictures; 'b' is the pale belly. The flight shows the same bird.
+    /// </summary>
+    internal static void Figure(ICellCanvas canvas, int x, int y, int wing, ColorRgba bird, ColorRgba belly)
     {
         string[] picture = s_pictures[wing];
         for (int row = 0; row < picture.Length; row++)

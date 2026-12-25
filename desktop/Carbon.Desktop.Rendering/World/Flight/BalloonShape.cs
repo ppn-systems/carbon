@@ -20,6 +20,9 @@ internal static class BalloonShape
     /// <summary>The first row of the lower third of the envelope, which the burner lights from inside.</summary>
     public const int LitRow = -50;
 
+    /// <summary>The first row of the envelope's foot, which the flame lights most.</summary>
+    public const int GlowRow = -42;
+
     /// <summary>The rows the skirt ring takes.</summary>
     public const int SkirtRow = -36;
 
@@ -39,8 +42,11 @@ internal static class BalloonShape
     /// <summary>Gets what lies behind a passenger: envelope, skirt, ropes, burner and the far edge of the rim.</summary>
     public static BalloonRun[] Back { get; } = BuildBack();
 
-    /// <summary>Gets what lies in front of a passenger: the rim, the basket, the sandbags and the lanterns.</summary>
+    /// <summary>Gets what lies in front of a passenger: the rim and the basket.</summary>
     public static BalloonRun[] Front { get; } = BuildFront();
+
+    /// <summary>Gets what hangs on the basket and swings behind it: the sandbags and the lanterns.</summary>
+    public static BalloonRun[] Hung { get; } = BuildHung();
 
     /// <summary>Returns the half width of the envelope <paramref name="row"/> rows above the basket's foot.</summary>
     public static float HalfWidthAt(int row)
@@ -223,7 +229,12 @@ internal static class BalloonShape
         }
 
         grid.Outline();
+        return grid.ToRuns();
+    }
 
+    private static BalloonRun[] BuildHung()
+    {
+        BalloonGrid grid = new();
         Sandbag(grid, -13, RimRow + 4);
         Sandbag(grid, 10, RimRow + 5);
         Lantern(grid, -15, RimRow - 4);

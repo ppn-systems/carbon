@@ -19,12 +19,12 @@ namespace Carbon.Desktop.Menu;
 internal sealed class HeroWorldEntry
 {
     private readonly IWorldSession _session;
-    private readonly Func<UiSettings> _loadProfileSettings;
+    private readonly HeroStore _heroes;
 
-    public HeroWorldEntry(IWorldSession session, Func<UiSettings> loadProfileSettings)
+    public HeroWorldEntry(IWorldSession session, HeroStore heroes)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _loadProfileSettings = loadProfileSettings ?? throw new ArgumentNullException(nameof(loadProfileSettings));
+        _heroes = heroes ?? throw new ArgumentNullException(nameof(heroes));
     }
 
     /// <summary>
@@ -50,9 +50,9 @@ internal sealed class HeroWorldEntry
 
     private async Task<WorldEntryOutcome> EnterSavedHeroAsync(CancellationToken ct)
     {
-        UiSettings profile = _loadProfileSettings();
+        HeroProfile profile = _heroes.Profile;
         RaceCatalog? races = _session.Races.Current;
-        CharacterLook desiredLook = ResolveValidLook(profile.GetCharacterLook(), races);
+        CharacterLook desiredLook = ResolveValidLook(profile.Look, races);
         IReadOnlyList<CharacterRosterEntry> roster = await _session.ListCharactersAsync(ct).ConfigureAwait(false);
         if (roster.Count > 0)
         {
@@ -60,10 +60,7 @@ internal sealed class HeroWorldEntry
             return new WorldEntryOutcome(enteredExisting, enterExistingMsg);
         }
 
-        string name = CharacterNameRules.IsValid(profile.CharacterName)
-            ? profile.CharacterName
-            : UiSettings.DefaultCharacterName;
-        CharacterCreationOutcome created = await _session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
+        CharacterCreationOutcome created = await _session.CreateCharacterAsync(profile.Name, desiredLook, ct).ConfigureAwait(false);
         if (!created.Succeeded)
         {
             return new WorldEntryOutcome(false, SignInWording.Of(in created), created.Status == CharacterCreationStatus.NameTaken);

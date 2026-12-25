@@ -237,7 +237,7 @@ public sealed class OfferClosingTests
         public Rig()
         {
             _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-                Substitute.For<IVectorArtLibrary>(), this.State, uiSettings: new UiSettings());
+                Substitute.For<IVectorArtLibrary>(), this.State);
             this.Wars = new GuildWarInteraction(this.Session, _hud, new DesktopOptions());
             this.Party = new PartyInteraction(this.Session, _hud, new DesktopOptions(), this.Clock);
         }

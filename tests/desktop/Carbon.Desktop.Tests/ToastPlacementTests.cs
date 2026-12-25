@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Hud.Mail;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
@@ -183,5 +183,5 @@ public sealed class ToastPlacementTests
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>
         new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings { ShowMinimap = showMinimap });
+            Substitute.For<IVectorArtLibrary>(), state, files: SettingsFiles.With(files => files.Settings.Settings.Display.ShowMinimap = showMinimap));
 }
