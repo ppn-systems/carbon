@@ -92,6 +92,21 @@ The blow is shown when the blade arrives, not when its packet does: a struck pro
 
 **Reduce Motion:** nothing falls, hops or is pushed; a body or a tree stays where it was struck and fades in the last 200 ms of its time, and no chips fly. **Low:** the stump and the drops appear at once, without a falling prop, leaf or rubble; deaths keep the old 550 ms without squares. **Reduce Hit Flashes** softens the white to 35 % and holds the glint of ore steady.
 
+### 3.11 How a monster arrives
+
+A monster born in sight (ADR-134) is played in over the time the server holds it still: 0.6 s, a boss 2 s. Its rig names the way under `arrival`; each way is one `IArrivalWay` class in `Desktop.VectorArt/Animation/Poses/Arrivals`, a pure function of the seconds, the species and the ground.
+
+| `arrival` | What is seen |
+| :--- | :--- |
+| `rise` | A heap of turf and soil grows and breaks, the figure pushes up from a fifth of its height, clods fly (drops and foam over water). |
+| `leap` | It comes down an arc from the side away from the nearest player and lands with a squash and a ring of dust; a flyer (`flies`) comes from above and does not land. |
+| `gather` | Squares of its body colour draw in along a spiral and the figure fills from the feet up. |
+| `burn` | A ring of pixel flame opens; a dark shape stands in it and takes on its colours. |
+
+A boss is told first (0.6 s of cracks and jumping pebbles), straightens at 1.4 s with a thump, and roars at 1.5 s, when its health bar comes in; the view leans up to 72 units towards it. Under 70 % and 45 % of its health it rears once, and a ring in its rage colour runs out. The world boss is told from ten minutes ahead by a cracked ring that widens, motes and jumping pebbles, and at the end light from the cracks. All arrivals and phases share 120 squares a frame.
+
+**Reduce Motion:** no hop, lean or trembling; the figure fades in over the same time inside a ring. **Reduce Hit Flashes:** flames and light do not flicker. **Low:** the figure's motion and a ring on the ground, no flying squares.
+
 ## 4. Tooling
 
 - `tools/screenshots/filmstrip.sh [out_dir]` → renders `hero_attacks.png` offline along with skill and `anim_*.png` filmstrip pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).
