@@ -1,17 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Graphics.Assets.Decoders;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Ui.NineSlice;
 
 namespace Carbon.Desktop.Ui.Skin;
@@ -22,72 +17,20 @@ namespace Carbon.Desktop.Ui.Skin;
 /// </summary>
 public sealed class NineSliceUiSkin : IDisposable
 {
-    private readonly Texture2D _atlas;
-    private readonly PanelSkinEntry[] _entries;
+    private readonly PanelAtlas _atlas;
     private bool _disposed;
 
-    private NineSliceUiSkin(Texture2D atlas, PanelSkinEntry[] entries)
-    {
-        _atlas = atlas;
-        _entries = entries;
-    }
+    private NineSliceUiSkin(PanelAtlas atlas) => _atlas = atlas;
 
     /// <summary>
-    /// Searches for <c>resources/ui/panels</c> and uploads dual-layer nine-slice textures onto <paramref name="device"/>.
-    /// Falls back cleanly to a procedural bevel frame if external panel PNGs are unavailable.
+    /// Gets the panel pictures and uploads them onto <paramref name="device"/>. A missing picture is replaced by a plain
+    /// bevel frame.
     /// </summary>
     public static NineSliceUiSkin Load(IGraphicsDevice device)
     {
         ArgumentNullException.ThrowIfNull(device);
-
-        string? panelDir = TryFindPanelDirectory();
-        PanelSpec[] specs =
-        [
-            new("ornate_window.png", new NineSliceMargins(10f)),
-            new("bevel_panel.png", new NineSliceMargins(5f)),
-            new("bevel_panel.png", new NineSliceMargins(4f)),
-            new("bevel_panel.png", new NineSliceMargins(4f)),
-            new("bevel_panel.png", new NineSliceMargins(4f)),
-            new("ornate_highlight.png", new NineSliceMargins(10f)),
-        ];
-
-        // Every style's body and frame live in one atlas texture (audit round 2, PERF-8): HUD panels drawn one after
-        // another then share a texture, so the sprite batch no longer breaks its batch twice per panel. Each image is
-        // decoded once even when several styles use it ("bevel_panel.png" serves four).
-        Dictionary<string, PanelImage> images = new(StringComparer.Ordinal);
-        List<PanelImage> ordered = [];
-        PanelImage[] perSpec = new PanelImage[specs.Length];
-        for (int i = 0; i < specs.Length; i++)
-        {
-            if (!images.TryGetValue(specs[i].FileName, out PanelImage? image))
-            {
-                image = LoadPanelImage(panelDir, specs[i]);
-                images[specs[i].FileName] = image;
-                ordered.Add(image);
-            }
-
-            perSpec[i] = image;
-        }
-
-        PanelAtlasLayout atlasLayout = PanelAtlasLayout.Pack(ordered);
-        Texture2D atlas = CreateTexture(device, (uint)atlasLayout.Width, (uint)atlasLayout.Height, atlasLayout.Pixels);
-        PanelSkinEntry[] entries = new PanelSkinEntry[specs.Length];
-        for (int i = 0; i < specs.Length; i++)
-        {
-            PanelImage image = perSpec[i];
-            entries[i] = new PanelSkinEntry(
-                image.BodySource,
-                image.FrameSource,
-                image.HasFile ? specs[i].Margins : new NineSliceMargins(4f),
-                image.HasSolidBody);
-        }
-
-        return new NineSliceUiSkin(atlas, entries);
+        return new NineSliceUiSkin(PanelAtlas.Upload(device, PanelPictureSource.Load()));
     }
-
-    /// <summary>Searches standard runtime directories for <c>resources/ui/panels</c>.</summary>
-    public static string? TryFindPanelDirectory() =>
-        ResourcePathLocator.TryFindDirectory("bevel_panel.png", "ui", "panels");
 
     /// <summary>
     /// Draws <paramref name="text"/> centered cleanly inside <paramref name="bounds"/> with a crisp 1px dark outline.
@@ -359,46 +302,25 @@ public sealed class NineSliceUiSkin : IDisposable
         ArgumentNullException.ThrowIfNull(spriteBatch);
 
         int idx = (int)style;
-        if ((uint)idx >= (uint)_entries.Length || bounds.Width <= 2f || bounds.Height <= 2f)
+        if ((uint)idx >= (uint)_atlas.Count || bounds.Width <= 2f || bounds.Height <= 2f)
         {
             return;
         }
 
-        PanelSkinEntry entry = _entries[idx];
+        PanelSlice entry = _atlas[style];
         float cornerScale = CornerScale(this.PixelScale);
         RectangleF destination = SnapToPixels(in bounds, this.PixelScale);
         NineSliceMargins clampedMargins = ClampMargins(entry.Margins, destination, cornerScale);
         if (bodyColor.A > 0)
         {
-            RectangleF bodySource = entry.BodySource;
-            if (entry.HasSolidBody)
-            {
-                // Entire body mask is solid opaque white; one quad avoids 8 redundant interior/border slices.
-                RectangleF centerTexel = new(
-                    MathF.Floor(bodySource.X + (bodySource.Width * 0.5f)),
-                    MathF.Floor(bodySource.Y + (bodySource.Height * 0.5f)),
-                    1f,
-                    1f);
-                spriteBatch.Draw(
-                    _atlas,
-                    new Vector2(destination.X, destination.Y),
-                    centerTexel,
-                    bodyColor,
-                    0f,
-                    Vector2.Zero,
-                    new Vector2(destination.Width, destination.Height),
-                    destination.Bottom);
-            }
-            else
-            {
-                spriteBatch.DrawNineSliceAtScale(_atlas, in bodySource, in clampedMargins, in destination, bodyColor, cornerScale);
-            }
+            RectangleF bodySource = entry.Body;
+            spriteBatch.DrawNineSliceAtScale(_atlas.Texture, in bodySource, in clampedMargins, in destination, bodyColor, cornerScale);
         }
 
         if (frameColor.A > 0)
         {
-            RectangleF frameSource = entry.FrameSource;
-            spriteBatch.DrawNineSliceAtScale(_atlas, in frameSource, in clampedMargins, in destination, frameColor, cornerScale);
+            RectangleF frameSource = entry.Frame;
+            spriteBatch.DrawNineSliceAtScale(_atlas.Texture, in frameSource, in clampedMargins, in destination, frameColor, cornerScale);
         }
     }
 
@@ -407,11 +329,11 @@ public sealed class NineSliceUiSkin : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        RectangleF body = _entries[(int)UiPanelStyle.Slot].BodySource;
+        RectangleF body = _atlas[UiPanelStyle.Slot].Body;
         RectangleF texel = new(MathF.Floor(body.X + (body.Width * 0.5f)), MathF.Floor(body.Y + (body.Height * 0.5f)), 1f, 1f);
         RectangleF destination = SnapToPixels(in bounds, this.PixelScale);
         spriteBatch.Draw(
-            _atlas,
+            _atlas.Texture,
             new Vector2(destination.X, destination.Y),
             texel,
             color,
@@ -572,229 +494,4 @@ public sealed class NineSliceUiSkin : IDisposable
             MathF.Min(source.Right, maxH),
             MathF.Min(source.Bottom, maxV));
     }
-
-    private static PanelImage LoadPanelImage(string? panelDir, PanelSpec spec)
-    {
-        if (panelDir is not null)
-        {
-            string fullPath = Path.Combine(panelDir, spec.FileName);
-            if (File.Exists(fullPath))
-            {
-                DecodedImage decoded = ImageDecoder.Decode(File.ReadAllBytes(fullPath));
-                DownsampleAndSplit(decoded, out int outW, out int outH, out byte[] bodyRgba, out byte[] frameRgba);
-                return new PanelImage(outW, outH, bodyRgba, frameRgba, HasFile: true, HasSolidBody: IsFullyOpaque(bodyRgba));
-            }
-        }
-
-        // Procedural fallback if external assets are absent
-        const int size = 32;
-        byte[] fallbackBody = new byte[size * size * 4];
-        byte[] fallbackFrame = new byte[size * size * 4];
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                int i = ((y * size) + x) * 4;
-                bool border = x <= 1 || x >= size - 2 || y <= 1 || y >= size - 2;
-                byte[] target = border ? fallbackFrame : fallbackBody;
-                target[i] = 255;
-                target[i + 1] = 255;
-                target[i + 2] = 255;
-                target[i + 3] = 255;
-            }
-        }
-
-        return new PanelImage(size, size, fallbackBody, fallbackFrame, HasFile: false, HasSolidBody: false);
-    }
-
-    private static bool IsFullyOpaque(byte[] rgba)
-    {
-        for (int i = 3; i < rgba.Length; i += 4)
-        {
-            if (rgba[i] != 255)
-            {
-                return false;
-            }
-        }
-
-        return rgba.Length >= 4;
-    }
-
-    private static void DownsampleAndSplit(
-        DecodedImage decoded,
-        out int outW,
-        out int outH,
-        out byte[] bodyRgba,
-        out byte[] frameRgba)
-    {
-        int factor = decoded.Width >= 96 && decoded.Height >= 96 ? 2 : 1;
-        outW = decoded.Width / factor;
-        outH = decoded.Height / factor;
-        int pixelCount = outW * outH;
-        ReadOnlySpan<byte> raw = decoded.Pixels;
-
-        byte[] dsRgba = new byte[pixelCount * 4];
-        for (int y = 0; y < outH; y++)
-        {
-            for (int x = 0; x < outW; x++)
-            {
-                int srcIdx = ((y * factor * decoded.Width) + (x * factor)) * 4;
-                int dstIdx = ((y * outW) + x) * 4;
-                dsRgba[dstIdx] = raw[srcIdx];
-                dsRgba[dstIdx + 1] = raw[srcIdx + 1];
-                dsRgba[dstIdx + 2] = raw[srcIdx + 2];
-                dsRgba[dstIdx + 3] = raw[srcIdx + 3];
-            }
-        }
-
-        bodyRgba = new byte[pixelCount * 4];
-        frameRgba = new byte[pixelCount * 4];
-        bool[] isCenterBody = new bool[pixelCount];
-        bool[] visited = new bool[pixelCount];
-
-        int seedX = outW / 2;
-        int seedY = outH / 2;
-        int seedIdx = (seedY * outW) + seedX;
-        if (dsRgba[(seedIdx * 4) + 3] > 128)
-        {
-            Queue<int> queue = new(pixelCount / 2);
-            visited[seedIdx] = true;
-            isCenterBody[seedIdx] = true;
-            queue.Enqueue(seedIdx);
-
-            while (queue.Count > 0)
-            {
-                int cur = queue.Dequeue();
-                int cx = cur % outW;
-                int cy = cur / outW;
-
-                CheckNeighbor(cx - 1, cy, outW, outH, dsRgba, visited, isCenterBody, queue);
-                CheckNeighbor(cx + 1, cy, outW, outH, dsRgba, visited, isCenterBody, queue);
-                CheckNeighbor(cx, cy - 1, outW, outH, dsRgba, visited, isCenterBody, queue);
-                CheckNeighbor(cx, cy + 1, outW, outH, dsRgba, visited, isCenterBody, queue);
-            }
-        }
-
-        // Track min/max opaque span per row & column so enclosed transparent moats inside borders stay solid-filled!
-        int[] rowMin = new int[outH];
-        int[] rowMax = new int[outH];
-        int[] colMin = new int[outW];
-        int[] colMax = new int[outW];
-        Array.Fill(rowMin, int.MaxValue);
-        Array.Fill(rowMax, -1);
-        Array.Fill(colMin, int.MaxValue);
-        Array.Fill(colMax, -1);
-
-        for (int y = 0; y < outH; y++)
-        {
-            for (int x = 0; x < outW; x++)
-            {
-                if (dsRgba[(((y * outW) + x) * 4) + 3] > 128)
-                {
-                    if (x < rowMin[y])
-                    {
-                        rowMin[y] = x;
-                    }
-
-                    if (x > rowMax[y])
-                    {
-                        rowMax[y] = x;
-                    }
-
-                    if (y < colMin[x])
-                    {
-                        colMin[x] = y;
-                    }
-
-                    if (y > colMax[x])
-                    {
-                        colMax[x] = y;
-                    }
-                }
-            }
-        }
-
-        for (int y = 0; y < outH; y++)
-        {
-            for (int x = 0; x < outW; x++)
-            {
-                int p = (y * outW) + x;
-                int o = p * 4;
-                byte a = dsRgba[o + 3];
-                bool enclosed = x > rowMin[y] && x < rowMax[y] && y > colMin[x] && y < colMax[x];
-
-                if (isCenterBody[p] || (a == 0 && enclosed))
-                {
-                    bodyRgba[o] = 255;
-                    bodyRgba[o + 1] = 255;
-                    bodyRgba[o + 2] = 255;
-                    bodyRgba[o + 3] = 255;
-                }
-                else if (a > 0)
-                {
-                    frameRgba[o] = dsRgba[o];
-                    frameRgba[o + 1] = dsRgba[o + 1];
-                    frameRgba[o + 2] = dsRgba[o + 2];
-                    frameRgba[o + 3] = a;
-                }
-            }
-        }
-    }
-
-    private static void CheckNeighbor(
-        int nx,
-        int ny,
-        int w,
-        int h,
-        byte[] src,
-        bool[] visited,
-        bool[] isBody,
-        Queue<int> queue)
-    {
-        if ((uint)nx >= (uint)w || (uint)ny >= (uint)h)
-        {
-            return;
-        }
-
-        int nIdx = (ny * w) + nx;
-        if (visited[nIdx])
-        {
-            return;
-        }
-
-        visited[nIdx] = true;
-        if (src[(nIdx * 4) + 3] > 128)
-        {
-            isBody[nIdx] = true;
-            queue.Enqueue(nIdx);
-        }
-    }
-
-    private static Texture2D CreateTexture(IGraphicsDevice device, uint width, uint height, byte[] rgba)
-    {
-        Texture2D? tex = null;
-        try
-        {
-            tex = new Texture2D(
-                device.Gl,
-                device.StateCache,
-                width,
-                height,
-                TextureFormat.Rgba8,
-                TextureFilter.Nearest,
-                TextureWrap.ClampToEdge);
-            tex.SetData(rgba);
-            Texture2D owned = tex;
-            tex = null;
-            return owned;
-        }
-        finally
-        {
-            tex?.Dispose();
-        }
-    }
-
-    private readonly record struct PanelSpec(string FileName, NineSliceMargins Margins);
-
-    private readonly record struct PanelSkinEntry(RectangleF BodySource, RectangleF FrameSource, NineSliceMargins Margins, bool HasSolidBody);
 }
