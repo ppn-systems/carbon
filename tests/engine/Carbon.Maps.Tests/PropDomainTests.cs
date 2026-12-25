@@ -114,6 +114,15 @@ public sealed class PropDomainTests
     }
 
     [Fact]
+    public void A_cactus_drawn_above_its_origin_lifts_its_collider_with_it()
+    {
+        MapProp cactus = MapProp.Create(MapPropKind.Cactus, 3, 3, 100f, 100f, 20f, true, 0x166534FF, 0x78350FFF);
+
+        Assert.True(cactus.StandsOnOrigin);
+        Assert.Equal(new Vector2(100f, 100f - (cactus.CollisionRadius * 0.5f)), cactus.CollisionCenter);
+    }
+
+    [Fact]
     public void MapProp_ComputesGroundFootprintY_ForDepthSorting()
     {
         // Oak Tree at (100, 100) with scale 1.0f

@@ -98,7 +98,7 @@ public sealed class LivingWildsTests : IDisposable
         VectorArtLibrary.LoadOrDefault()!.TryGetProp((byte)type, out CompiledPropArt? art).Should().BeTrue();
 
         art!.CanopyCrowns.Should().HaveCount(crowns);
-        art.GroundVariants.Should().HaveCount(palettes);
+        art.GroundBodies[0].Should().HaveCount(palettes);
         if (crowns > 1)
         {
             Enumerable.Range(0, 200).Select(i => art.SelectCrownIndex((uint)i * 2654435761u)).Distinct().Should().HaveCount(crowns);

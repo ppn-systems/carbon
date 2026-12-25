@@ -15,9 +15,8 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// </summary>
 internal sealed class LandBirdPainter
 {
-    // Vertices of one bird group stay under 96 quads: five birds of at most nine cells, painted in runs.
+    // A group holds at most 160 vertices: five birds of at most eight runs of cells each, one quad a run.
     private const int MostFlocks = 4;
-    private const float TileSize = 32f;
 
     private static readonly ColorRgba s_shadow = new(0x12, 0x16, 0x28, 70);
 
@@ -25,20 +24,20 @@ internal sealed class LandBirdPainter
     private GeometryCellCanvas? _canvas;
 
     /// <summary>Draws the birds in the sky.</summary>
-    public void Draw(GeometryBatch batch, in SkyFrame sky, in RectangleF view) => this.Paint(batch, in sky, in view, shadow: false);
+    public void Draw(GeometryBatch batch, in SkyFrame sky, in RectangleF view) => this.Paint(batch, in sky, in view, Vector2.Zero, shadow: false);
 
     /// <summary>Draws their shadows (call with the ground, before anything stands on it).</summary>
-    public void DrawShadows(GeometryBatch batch, in SkyFrame sky, in RectangleF view) => this.Paint(batch, in sky, in view, shadow: true);
+    public void DrawShadows(GeometryBatch batch, in SkyFrame sky, in RectangleF view, float tileSize) =>
+        this.Paint(batch, in sky, in view, AmbientLife.ShadowOffset(tileSize), shadow: true);
 
-    private void Paint(GeometryBatch batch, in SkyFrame sky, in RectangleF view, bool shadow)
+    private void Paint(GeometryBatch batch, in SkyFrame sky, in RectangleF view, Vector2 offset, bool shadow)
     {
-        float activity = AmbientLife.DayActivity(sky.Night, sky.Rain);
-        if (activity <= 0.05f || sky.ReduceMotion || !AmbientLife.Flies(sky.Land))
+        float activity = AmbientLife.DayActivity(sky.Night, sky.Rain) * sky.FlockShare;
+        if (activity <= 0.05f || sky.ReduceMotion)
         {
             return;
         }
 
-        Vector2 offset = shadow ? AmbientLife.ShadowOffset(TileSize) : Vector2.Zero;
         RectangleF reach = new(view.X - offset.X, view.Y - offset.Y, view.Width, view.Height);
         Span<Flock> flocks = stackalloc Flock[MostFlocks];
         int count = AmbientLife.FlocksIn(in reach, sky.Time, flocks);

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Biomes;
@@ -88,13 +89,81 @@ public sealed class AmbientLifeTests
         using GeometryCapture capture = new();
         LandBirdPainter birds = new();
         (_, float time) = FindFlock();
-        SkyFrame sky = new(time, night ? 1f : 0f, 0f, rain, 0f, 0f, default, 0f, 0, true, false, reduceMotion, BiomeKind.LushPlains);
+        SkyFrame sky = new(time, night ? 1f : 0f, 0f, rain, 0f, 0f, default, 0f, 0, true, false, reduceMotion, FlockShare: 1f);
         RectangleF view = new(1000f, 2000f, 656f, 369f);
 
         int vertices = capture.Draw(batch => birds.Draw(batch, in sky, in view)).Count;
 
         (vertices > 0).Should().Be(expected);
-        vertices.Should().BeLessThanOrEqualTo(96 * 4 * 4);
+        Span<Flock> flocks = stackalloc Flock[4];
+        vertices.Should().BeLessThanOrEqualTo(160 * AmbientLife.FlocksIn(in view, time, flocks), "a group holds 160 vertices at most");
+    }
+
+    [Fact]
+    public void PlaceOf_TheFollowers_FlyBehindTheirLeader()
+    {
+        (Flock flock, float time) = FindFlock();
+        Vector2 leader = AmbientLife.PlaceOf(in flock, 0, time);
+
+        for (int bird = 1; bird < flock.Birds; bird++)
+        {
+            Vector2 follower = AmbientLife.PlaceOf(in flock, bird, time);
+            follower.X.Should().BeLessThan(leader.X, $"bird {bird} trails a flock that flies east");
+            Vector2.Distance(follower, leader).Should().BeLessThan(60f, "the flock stays together");
+        }
+    }
+
+    [Fact]
+    public void DrawShadows_TheShadowOfABird_LiesFourTilesSouthEast()
+    {
+        using GeometryCapture capture = new();
+        LandBirdPainter birds = new();
+        (_, float time) = FindFlock();
+        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: 1f);
+        RectangleF view = new(900f, 1900f, 900f, 600f);
+
+        IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> flying = capture.Draw(batch => birds.Draw(batch, in sky, in view));
+        List<Vector2> thrown = [.. capture.Draw(batch => birds.DrawShadows(batch, in sky, in view, 32f)).Select(v => v.Position)];
+
+        Vector2 offset = AmbientLife.ShadowOffset(32f);
+        offset.X.Should().Be(offset.Y).And.BeApproximately(4f * 32f / MathF.Sqrt(2f), 0.5f);
+        flying.Should().NotBeEmpty();
+        flying.Should().OnlyContain(v => thrown.Any(s => Vector2.Distance(s, v.Position + offset) < 2f));
+    }
+
+    [Theory]
+    [InlineData(1f, true)]
+    [InlineData(0.5f, true)]
+    [InlineData(0f, false)]
+    public void Draw_AFlock_FadesWithTheShareOfItsLand(float share, bool expected)
+    {
+        using GeometryCapture capture = new();
+        LandBirdPainter birds = new();
+        (_, float time) = FindFlock();
+        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: share);
+        RectangleF view = new(1000f, 2000f, 656f, 369f);
+
+        IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> vertices = capture.Draw(batch => birds.Draw(batch, in sky, in view));
+
+        (vertices.Count > 0).Should().Be(expected);
+        if (expected)
+        {
+            vertices.Max(v => (byte)(v.Color >> 24)).Should().BeCloseTo((byte)(255 * 0.95f * share), 2);
+        }
+    }
+
+    [Fact]
+    public void SkyTint_NoonSunsetMidnight_BlueWarmCoolAndWraps()
+    {
+        ColorRgba noon = AmbientAnimator.SkyTint(12f);
+        ColorRgba sunset = AmbientAnimator.SkyTint(18.5f);
+        ColorRgba midnight = AmbientAnimator.SkyTint(0f);
+
+        noon.B.Should().BeGreaterThan(noon.R, "open water reflects a blue noon sky");
+        sunset.R.Should().BeGreaterThan(sunset.B, "the sea turns gold at sunset");
+        midnight.B.Should().BeGreaterThan(midnight.R);
+        (midnight.R + midnight.G + midnight.B).Should().BeLessThan(noon.R + noon.G + noon.B, "night water is darker");
+        AmbientAnimator.SkyTint(24f + 12f).Should().Be(noon);
     }
 
     [Fact]

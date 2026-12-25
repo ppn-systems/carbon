@@ -36,14 +36,14 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_pollen = [new(AmbientParticleKind.Pollen, 16)];
     private static readonly ParticleShed[] s_none = [];
 
-    private static readonly ColorRgba s_snowColor = new(0xE6, 0xEE, 0xF6, 235);
-    private static readonly ColorRgba s_snowFar = new(0xB8, 0xC8, 0xE0, 205);
-    private static readonly ColorRgba s_ashColor = new(0x6B, 0x72, 0x80, 225);
-    private static readonly ColorRgba s_ashWarm = new(0xD6, 0x7A, 0x3E, 235);
+    private static readonly ColorRgba s_snowColor = new(0xFF, 0xFF, 0xFF, 255);
+    private static readonly ColorRgba s_snowFar = new(0xE0, 0xEA, 0xF8, 240);
+    private static readonly ColorRgba s_ashColor = new(0xB4, 0xBA, 0xC8, 240);
+    private static readonly ColorRgba s_ashWarm = new(0xFF, 0x96, 0x46, 255);
     private static readonly ColorRgba s_ember = new(0xFF, 0x9A, 0x3C, 245);
     private static readonly ColorRgba s_emberHot = new(0xFF, 0xD2, 0x6E, 255);
     private static readonly ColorRgba s_emberDim = new(0xC8, 0x52, 0x22, 225);
-    private static readonly ColorRgba s_spore = new(0xC8, 0xE6, 0x5A, 150);
+    private static readonly ColorRgba s_spore = new(0xDC, 0xFA, 0x6E, 235);
     private static readonly ColorRgba s_petal = new(0xF4, 0xA5, 0xC4, 235);
     private static readonly ColorRgba s_petalLit = new(0xFF, 0xD6, 0xE4, 240);
     private static readonly ColorRgba s_leaf = new(0x86, 0xA8, 0x4A, 225);
@@ -145,7 +145,7 @@ internal static class BiomeParticles
 
         float fade = Math.Clamp(part / 0.12f, 0f, 1f) * Math.Clamp((1f - part) / 0.2f, 0f, 1f);
         ColorRgba color = ColorOf(kind, AmbientAnimator.Hash01(seed, 8), time * pace, phase, reduceFlashes);
-        return new Particle(at, shape, color with { A = (byte)(color.A * fade) });
+        return new Particle(at, shape, color with { A = (byte)(color.A * fade) }, AmbientAnimator.Hash01(seed, 9));
     }
 
     private static uint Seed(AmbientParticleKind kind, int squareX, int squareY, int slot) =>

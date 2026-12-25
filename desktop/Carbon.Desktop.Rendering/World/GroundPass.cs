@@ -42,7 +42,7 @@ internal sealed class GroundPass(LootDropTracker loot)
 
     /// <summary>Where that shadow lies: a little under the middle of the art, or at the origin for art drawn up from its foot.</summary>
     public static Vector2 ShadowFoot(in MapProp prop) =>
-        prop.Type == MapPropKind.Cactus ? prop.WorldPosition : prop.WorldPosition + new Vector2(0f, prop.Radius * 0.45f);
+        prop.StandsOnOrigin ? prop.WorldPosition : prop.WorldPosition + new Vector2(0f, prop.Radius * 0.45f);
 
     /// <summary>The contact and sun shadow of something standing that is no tree and no actor.</summary>
     public static void DrawPropShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 foot, float radius)

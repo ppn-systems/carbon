@@ -28,8 +28,16 @@ internal sealed class Precipitation
         }
     }
 
-    /// <summary>Gets the biome under the middle of the view; <see langword="null"/> before the first look.</summary>
-    public BiomeKind? Land => _biome.HasBiome ? _biome.Current : null;
+    /// <summary>Gets how much of the birds' lands is under the middle of the view, 0..1: it fades from land to land.</summary>
+    public float FlockShare
+    {
+        get
+        {
+            float current = AmbientLife.Flies(_biome.Current) ? 1f : 0f;
+            float previous = AmbientLife.Flies(_biome.Previous) ? 1f : 0f;
+            return !_biome.HasBiome ? 0f : float.Lerp(previous, current, _biome.Blend);
+        }
+    }
 
     /// <summary>Gets whether it snows in a biome instead of raining.</summary>
     public static bool IsSnowBiome(BiomeKind biome) => biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks;

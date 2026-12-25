@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 internal static class SkyShadows
 {
     /// <summary>Draws the shade over the view.</summary>
-    public static void Draw(GeometryBatch batch, LandBirdPainter? birds, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
+    public static void Draw(GeometryBatch batch, LandBirdPainter? birds, in SkyFrame sky, float tileSize, float minX, float minY, float maxX, float maxY)
     {
         RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
         if (sky.Rich)
@@ -17,6 +17,6 @@ internal static class SkyShadows
             CloudShade.Draw(batch, in view, sky.ReduceMotion ? 0f : sky.Time, sky.Night, sky.Rain);
         }
 
-        birds?.DrawShadows(batch, in sky, in view);
+        birds?.DrawShadows(batch, in sky, in view, tileSize);
     }
 }

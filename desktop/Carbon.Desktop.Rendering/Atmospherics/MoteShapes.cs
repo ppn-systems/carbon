@@ -10,12 +10,12 @@ internal static class MoteShapes
     /// <summary>The most cells a shape covers.</summary>
     public const int MaxCells = 3;
 
-    /// <summary>Gets a shape for a draw in [0, 1): one cell for 70 %, two for 25 %, a cluster for 5 %.</summary>
+    /// <summary>Gets a shape for a draw in [0, 1): one cell for 40 %, two for 40 %, a cluster of three for 20 %.</summary>
     public static MoteShape Of(float draw) => draw switch
     {
-        < 0.70f => MoteShape.Dot,
-        < 0.825f => MoteShape.Wide,
-        < 0.95f => MoteShape.Tall,
+        < 0.40f => MoteShape.Dot,
+        < 0.60f => MoteShape.Wide,
+        < 0.80f => MoteShape.Tall,
         _ => MoteShape.Cluster,
     };
 

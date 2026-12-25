@@ -53,7 +53,6 @@ internal static class VectorPropRenderer
         Vector2 shakeOffset = default,
         float hitFlash = 0f,
         float swayX = 0f,
-        bool underCanopyShade = false,
         float scaleY = 1f,
         float shine = 0f)
     {
@@ -67,7 +66,7 @@ internal static class VectorPropRenderer
         {
             if (art.TryGetTreeSapling(out CompiledPropArt? saplingArt))
             {
-                DrawShapes(batch, in prop, saplingArt, saplingArt.GroundVariants, 1f, shakeOffset, hitFlash);
+                DrawShapes(batch, in prop, saplingArt, saplingArt.GroundBodies[0], 1f, shakeOffset, hitFlash);
             }
 
             return;
@@ -118,7 +117,7 @@ internal static class VectorPropRenderer
         Vector2 origin = AboutFoot(foot, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
 
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
-        int first = underCanopyShade && prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
+        int first = prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
         for (int i = first; i < shapes.Length; i++)
         {
             RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
@@ -145,7 +144,7 @@ internal static class VectorPropRenderer
         if (propArt.IsWoody)
         {
             // A prop whose art stands higher than a trunk's (the cactus, foot at its origin) is notched higher.
-            float lift = MathF.Min(0f, (BaseOf(propArt.GroundShapesOf(h)) * scale) - TrunkFoot);
+            float lift = prop.StandsOnOrigin ? MathF.Min(0f, (BaseOf(propArt.GroundShapesOf(h)) * scale) - TrunkFoot) : 0f;
             DrawAxeNotch(batch, in marks, 10f * scale, new Vector2(leanOffset, lift), stage, h);
         }
         else if (prop.Category == PropCategory.Mineral)

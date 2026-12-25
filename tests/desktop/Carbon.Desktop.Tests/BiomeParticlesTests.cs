@@ -162,7 +162,7 @@ public sealed class BiomeParticlesTests
             dots += shape == MoteShape.Dot ? 1 : 0;
         }
 
-        (dots / (float)Draws).Should().BeApproximately(0.7f, 0.001f);
+        (dots / (float)Draws).Should().BeApproximately(0.4f, 0.001f);
     }
 
     [Fact]
@@ -195,6 +195,47 @@ public sealed class BiomeParticlesTests
 
             drawn.Count.Should().BeLessThanOrEqualTo(1000, $"of {biome}");
         }
+    }
+
+    [Fact]
+    public void Draw_TwoLandsOfTheSameMotes_DrawThemOnce()
+    {
+        using GeometryCapture capture = new();
+        BiomeParticleField one = new();
+        one.Fade.Observe(BiomeKind.MistySwamp);
+        BiomeParticleField both = new();
+        both.Fade.Observe(BiomeKind.MistySwamp);
+        both.Fade.Observe(BiomeKind.TropicalJungle);
+        both.Advance(0.75f);
+
+        IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> alone =
+            capture.Draw(batch => one.Draw(batch, Scene(s_view, 12f), []));
+        IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> fading =
+            capture.Draw(batch => both.Draw(batch, Scene(s_view, 12f), []));
+
+        fading.Select(v => (v.Position, v.Color)).Should().Equal(alone.Select(v => (v.Position, v.Color)));
+    }
+
+    [Theory]
+    [InlineData((int)BiomeKind.MistySwamp)]
+    [InlineData((int)BiomeKind.VolcanicAshland)]
+    public void Draw_TheGlowingMotes_LightTheWholeViewNotItsTop(int biome)
+    {
+        using GeometryCapture capture = new();
+        BiomeParticleField field = new();
+        field.Fade.Observe((BiomeKind)biome);
+        List<PointLight> lights = [];
+        ParticleScene night = new(0f, s_view, GraphicsQuality.High, 1f, 0f, 1f, false, false);
+        float lowest = 0f;
+        for (int second = 0; second < 20; second++)
+        {
+            lights.Clear();
+            _ = capture.Draw(batch => field.Draw(batch, night with { Time = second }, lights));
+            lights.Count.Should().BeLessThanOrEqualTo(BiomeParticleField.MaxLights);
+            lowest = Math.Max(lowest, lights.Select(l => l.Position.Y).DefaultIfEmpty(0f).Max());
+        }
+
+        lowest.Should().BeGreaterThan(s_view.Y + (s_view.Height * 0.75f));
     }
 
     [Fact]

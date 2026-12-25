@@ -47,7 +47,13 @@ public readonly record struct MapProp(
     /// </summary>
     public Vector2 CollisionCenter => IsTree(this.Type)
         ? new Vector2(this.WorldPositionX, this.WorldPositionY + (12f * (this.Radius > 0.1f ? this.Radius / 24f : this.Scale)))
-        : this.WorldPosition;
+        : this.StandsOnOrigin ? new Vector2(this.WorldPositionX, this.WorldPositionY - (this.CollisionRadius * 0.5f)) : this.WorldPosition;
+
+    /// <summary>
+    /// Gets a value indicating whether the prop's art is drawn up from its origin (the cactus): its footprint is the
+    /// origin, and its collider and marks are lifted with the art.
+    /// </summary>
+    public bool StandsOnOrigin => this.Type != MapPropKind.None && SpecFor(this.Type).Anchor == FootprintAnchor.Origin;
 
     /// <summary>
     /// Gets a value indicating whether this prop acts as a physical collision obstacle on the ground.

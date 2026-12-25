@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -27,6 +26,9 @@ internal sealed class BiomeParticleField
     private const float MinLayerWeight = 0.02f;
     private const float LightRadius = 16f;
     private const float LightIntensity = 0.45f;
+
+    // Of the lights a frame may hold, the share that is asked for, so the cap seldom cuts the far end of the view off.
+    private const float LightShare = 0.75f;
 
     private static readonly ColorRgba s_flakeShade = new(0x3E, 0x52, 0x8C);
 
@@ -66,10 +68,21 @@ internal sealed class BiomeParticleField
         _lights = 0;
         Roofs roofs = new(buildings, tileSize, houses);
         float blend = this.Fade.Blend;
-        this.DrawBiome(batch, in scene, this.Fade.Current, blend, lights, in roofs);
-        if (this.Fade.Previous != this.Fade.Current)
+        ReadOnlySpan<ParticleShed> current = BiomeParticles.ShedBy(this.Fade.Current);
+        ReadOnlySpan<ParticleShed> previous = this.Fade.Previous != this.Fade.Current ? BiomeParticles.ShedBy(this.Fade.Previous) : [];
+        foreach (ParticleShed shed in current)
         {
-            this.DrawBiome(batch, in scene, this.Fade.Previous, 1f - blend, lights, in roofs);
+            // What both lands shed is one layer at full weight, not two that share it.
+            float share = Sheds(previous, shed.Kind) ? 1f : blend;
+            this.DrawShed(batch, in scene, shed, share, lights, in roofs);
+        }
+
+        foreach (ParticleShed shed in previous)
+        {
+            if (!Sheds(current, shed.Kind))
+            {
+                this.DrawShed(batch, in scene, shed, 1f - blend, lights, in roofs);
+            }
         }
     }
 
@@ -95,47 +108,55 @@ internal sealed class BiomeParticleField
         return buildings is not null && buildings.IsRoofedAt(tx, ty);
     }
 
-    private void DrawBiome(
-        GeometryBatch batch, in ParticleScene scene, BiomeKind biome, float blend, List<PointLight> lights, in Roofs roofs)
+    private static bool Sheds(ReadOnlySpan<ParticleShed> sheds, AmbientParticleKind kind)
     {
-        float weight = blend * scene.Opacity;
-        if (weight < MinLayerWeight)
+        foreach (ParticleShed shed in sheds)
+        {
+            if (shed.Kind == kind)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void DrawShed(
+        GeometryBatch batch, in ParticleScene scene, ParticleShed shed, float share, List<PointLight> lights, in Roofs roofs)
+    {
+        float shown = share * scene.Opacity;
+        if (shed.Kind == AmbientParticleKind.Snow)
+        {
+            // Snow that falls from the sky takes the place of the flakes the biome sheds by itself.
+            shown *= Math.Clamp(1f - (scene.Rain * 3f), 0f, 1f);
+        }
+
+        if (shown < MinLayerWeight)
         {
             return;
         }
 
         float area = scene.View.Width * scene.View.Height;
-        foreach (ParticleShed shed in BiomeParticles.ShedBy(biome))
+        float count = BiomeParticles.CountFor(shed.PerScreen, scene.Quality, scene.ReduceMotion);
+        if (shed.Kind == AmbientParticleKind.Sand)
         {
-            float shown = weight;
-            if (shed.Kind == AmbientParticleKind.Snow)
-            {
-                // Snow that falls from the sky takes the place of the flakes the biome sheds by itself.
-                shown *= Math.Clamp(1f - (scene.Rain * 3f), 0f, 1f);
-            }
-
-            if (shown < MinLayerWeight)
-            {
-                continue;
-            }
-
-            float count = BiomeParticles.CountFor(shed.PerScreen, scene.Quality, scene.ReduceMotion);
-            if (shed.Kind == AmbientParticleKind.Sand)
-            {
-                this.DrawSand(batch, in scene, BiomeParticles.SlotsPerSquare(count / SandStreaks.RowsPerBand, area), shown, in roofs);
-            }
-            else
-            {
-                this.DrawMotes(batch, in scene, shed.Kind, BiomeParticles.SlotsPerSquare(count, area), shown, lights, in roofs);
-            }
+            this.DrawSand(batch, in scene, BiomeParticles.SlotsPerSquare(count / SandStreaks.RowsPerBand, area), shown, in roofs);
+        }
+        else
+        {
+            this.DrawMotes(batch, in scene, shed.Kind, count, shown, lights, in roofs);
         }
     }
 
     private void DrawMotes(
-        GeometryBatch batch, in ParticleScene scene, AmbientParticleKind kind, float slots, float shown, List<PointLight> lights, in Roofs roofs)
+        GeometryBatch batch, in ParticleScene scene, AmbientParticleKind kind, float count, float shown, List<PointLight> lights, in Roofs roofs)
     {
         float pixel = BiomeParticles.CellOf(WildPixels.Of(batch));
         RectangleF view = scene.View;
+        float slots = BiomeParticles.SlotsPerSquare(count, view.Width * view.Height);
+
+        // Which motes glow is their own, so the lights lie all over the view and stay with their motes.
+        float glowing = LightShare * MaxLights / MathF.Max(1f, count);
         bool glows = scene.Quality == GraphicsQuality.High && scene.Night > 0.5f &&
             kind is AmbientParticleKind.Embers or AmbientParticleKind.Spores;
         Squares squares = Squares.Around(view);
@@ -161,11 +182,11 @@ internal sealed class BiomeParticleField
                     if (kind == AmbientParticleKind.Snow)
                     {
                         // A flake is white on white ground: a blue-violet cell under it, away from the light, sets it off.
-                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, s_flakeShade with { A = (byte)(alpha * 0.45f) }, pixel);
+                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, s_flakeShade with { A = (byte)(alpha * 0.85f) }, pixel);
                     }
 
                     this.Stamp(batch, particle.Position, particle.Shape, particle.Color with { A = alpha }, pixel);
-                    if (glows && _lights < MaxLights)
+                    if (glows && particle.Pick < glowing && _lights < MaxLights)
                     {
                         ColorRgba c = particle.Color;
                         lights.Add(new PointLight(particle.Position, LightRadius, new ColorRgba(c.R, c.G, c.B), LightIntensity * shown));

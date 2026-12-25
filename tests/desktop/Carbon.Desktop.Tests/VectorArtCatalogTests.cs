@@ -64,7 +64,7 @@ public sealed class VectorArtCatalogTests
             }
 
             lib.TryGetProp((byte)propType, out CompiledPropArt? propArt).Should().BeTrue($"prop {propType} must exist in props/*.cvg.json");
-            propArt!.GroundVariants.Length.Should().BeGreaterThanOrEqualTo(1);
+            propArt!.GroundBodies[0].Length.Should().BeGreaterThanOrEqualTo(1);
             if (propArt.HasCanopy)
             {
                 propArt.CanopyCrowns[0][0].Length.Should().BeGreaterThan(0);
@@ -78,8 +78,8 @@ public sealed class VectorArtCatalogTests
         }
 
         lib.TryGetTreeSapling(out CompiledPropArt? sapling).Should().BeTrue("the sapling growth stage has its own vector art");
-        sapling!.GroundVariants.Should().NotBeEmpty();
-        sapling.GroundVariants[0].Should().NotBeEmpty();
+        sapling!.GroundBodies[0].Should().NotBeEmpty();
+        sapling.GroundBodies[0][0].Should().NotBeEmpty();
 
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
@@ -233,7 +233,7 @@ public sealed class VectorArtCatalogTests
         art.TryGetProp((byte)MapPropKind.Cactus, out CompiledPropArt? cactus).Should().BeTrue();
 
         // Everything that stands, the shadow aside, ends within a few units of the origin.
-        float lowest = cactus!.GroundVariants[0]
+        float lowest = cactus!.GroundBodies[0][0]
             .Skip(1)
             .Max(s => s.Kind == VectorShapeKind.Capsule ? MathF.Max(s.P0.Y, s.P1.Y) + (s.Thickness * 0.5f) : s.P0.Y);
 

@@ -315,7 +315,7 @@ public sealed class WeatherPictureTests
             }
 
             batch.Begin();
-            SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), -100f, -100f, 540f, 260f);
+            SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, -100f, -100f, 540f, 260f);
             FireScene scene = new(i / 60f, 1.5f, atmosphere.Scene.Light.Rain, true, false, false, true);
             splashes.Draw(batch, world, in view, atmosphere.Scene.Light.Rain, i / 60f);
             fires.Draw(batch, world, lights, in view, in scene);

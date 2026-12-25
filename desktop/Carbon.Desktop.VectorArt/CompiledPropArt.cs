@@ -78,9 +78,6 @@ public sealed class CompiledPropArt
     /// <summary>Pre-baked ground/trunk primitive arrays indexed by body shape, then by palette variant.</summary>
     public CompiledVectorShape[][][] GroundBodies { get; }
 
-    /// <summary>The first body's arrays indexed by palette variant: what a picture of the kind shows.</summary>
-    public CompiledVectorShape[][] GroundVariants => this.GroundBodies[0];
-
     /// <summary>Pre-baked canopy primitive arrays indexed by crown shape, then by palette variant.</summary>
     public CompiledVectorShape[][][] CanopyCrowns { get; }
 
@@ -106,7 +103,7 @@ public sealed class CompiledPropArt
     /// <summary>Deterministically picks a palette variant index for an instance hash in <c>O(1)</c>.</summary>
     public int SelectVariantIndex(uint hash, out bool isRareVariant)
     {
-        int count = this.GroundVariants.Length;
+        int count = this.GroundBodies[0].Length;
         if (count <= 1)
         {
             isRareVariant = count == 1 && this.Light is { RareOnly: true };

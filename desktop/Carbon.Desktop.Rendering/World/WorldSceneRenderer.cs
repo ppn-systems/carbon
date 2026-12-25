@@ -503,7 +503,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         if (!isDungeon)
         {
-            SkyShadows.Draw(_geometryBatch, this.FlockPainter(world.WorldKind, water), in skyFrame, minX, minY, maxX, maxY);
+            SkyShadows.Draw(_geometryBatch, this.FlockPainter(world.WorldKind, water), in skyFrame, tileSize, minX, minY, maxX, maxY);
         }
 
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them. The haze goes
@@ -747,7 +747,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
-                        underCanopyShade: true, propPayload.ScaleY, propPayload.Shine);
+                        propPayload.ScaleY, propPayload.Shine);
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.FallingProp:
