@@ -57,8 +57,8 @@ public sealed class ConfigSyncLiveTests
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
-            SqliteAccountStore accounts = new(dbFactory);
-            SqliteCharacterStore characters = new(dbFactory);
+            SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
+            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
@@ -114,7 +114,7 @@ public sealed class ConfigSyncLiveTests
                 };
                 DateTime itemsStamp = File.GetLastWriteTimeUtc(Path.Combine(cacheDir, "items.json"));
                 await File.WriteAllTextAsync(Path.Combine(configDir, "monsters.json"), "[{\"id\":7,\"hp\":45}]").ConfigureAwait(true);
-                config.Reload().Changed.Should().Equal("monsters");
+                config.Reload().Outcome.Changed.Should().Equal("monsters");
 
                 ConfigCatalog updated = await reloaded.Task.WaitAsync(s_timeout).ConfigureAwait(true);
                 System.Text.Encoding.UTF8.GetString(updated.GetUtf8("monsters")).Should().Be("[{\"id\":7,\"hp\":45}]");

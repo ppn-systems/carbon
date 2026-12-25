@@ -22,6 +22,15 @@ public static class RiftRules
     /// <summary>Rooms of one run, the boss room last.</summary>
     public const int Rooms = MonsterRooms + 1;
 
+    /// <summary>How long the members stay in a cleared room, so that its last monster is seen to die.</summary>
+    public const int LastBlowSeconds = 2;
+
+    /// <summary>Between the move into the next room and its monsters.</summary>
+    public const int BreakSeconds = 3;
+
+    /// <summary>How long the members stay after the boss before they go home.</summary>
+    public const int FarewellSeconds = 4;
+
     /// <summary>Monster level of tier 1.</summary>
     public const int FirstLevel = 10;
 

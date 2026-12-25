@@ -57,4 +57,8 @@ public sealed record CharacterRecord(
     long LastOnlineUtcMs = 0L,
     CharacterQuest Quest = default,
     byte[]? Pets = null,
-    CharacterShrines Shrines = default);
+    CharacterShrines Shrines = default)
+{
+    /// <summary>The progression payload; empty for a character that has none, as the column is never null.</summary>
+    public byte[] ProgressionBlob { get; init; } = ProgressionBlob ?? [];
+}

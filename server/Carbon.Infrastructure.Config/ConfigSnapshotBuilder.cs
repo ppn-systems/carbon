@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Merging;
@@ -21,6 +21,7 @@ internal static class ConfigSnapshotBuilder
     public static ConfigDocumentSnapshot Build(
         string directory,
         IModSource? modSource,
+        FrozenSet<string> operatorOnly,
         ConfigDocumentSnapshot? previous)
     {
         if (directory.Length == 0 || !Directory.Exists(directory))
@@ -30,7 +31,7 @@ internal static class ConfigSnapshotBuilder
 
         Dictionary<string, byte[]> mergedByDoc = LoadBaseDocuments(directory);
         IReadOnlyList<ModPack> mods = modSource?.Discover() ?? [];
-        ApplyModOverlays(mods, mergedByDoc);
+        List<string> ignored = ApplyModOverlays(mods, operatorOnly, mergedByDoc);
 
         if (mergedByDoc.Count > ConfigProtocolLimits.MaxDocuments)
         {
@@ -48,7 +49,7 @@ internal static class ConfigSnapshotBuilder
             byte[] canonical = mergedByDoc[name];
             if (canonical.Length > ConfigProtocolLimits.MaxDocumentBytes)
             {
-                throw new InvalidDataException($"Config document '{name}.json' exceeds {ConfigProtocolLimits.MaxDocumentBytes} bytes.");
+                throw RefusedConfigFile.Because($"{name}.json", $"Config document '{name}.json' exceeds {ConfigProtocolLimits.MaxDocumentBytes} bytes.");
             }
 
             ulong hash = ConfigContentHash.Compute(canonical);
@@ -75,7 +76,10 @@ internal static class ConfigSnapshotBuilder
                 : previous.Catalog.ManifestVersion;
         }
 
-        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, nextAssets, modsChanged, assetsChanged);
+        return new ConfigDocumentSnapshot([.. entries], new ConfigCatalog(manifestVersion, documents), mods, nextAssets, modsChanged, assetsChanged)
+        {
+            IgnoredOverlays = ignored,
+        };
     }
 
     public static ConfigReloadOutcome DiffDocuments(ConfigDocumentSnapshot previous, ConfigDocumentSnapshot next)
@@ -112,24 +116,26 @@ internal static class ConfigSnapshotBuilder
             string name = Path.GetFileNameWithoutExtension(file);
             if (!ConfigDocumentName.IsValid(name))
             {
-                throw new InvalidDataException($"Config file '{Path.GetFileName(file)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
+                throw RefusedConfigFile.Because(Path.GetFileName(file), $"Config file '{Path.GetFileName(file)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
             }
 
             try
             {
                 docs[name] = ConfigJsonCanonicalizer.Canonicalize(File.ReadAllBytes(file));
             }
-            catch (InvalidDataException ex)
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                throw new InvalidDataException($"Config file '{Path.GetFileName(file)}': {ex.Message}", ex);
+                throw RefusedConfigFile.Because(Path.GetFileName(file), $"Config file '{Path.GetFileName(file)}': {ex.Message}", ex);
             }
         }
 
         return docs;
     }
 
-    private static void ApplyModOverlays(IReadOnlyList<ModPack> mods, Dictionary<string, byte[]> mergedByDoc)
+    private static List<string> ApplyModOverlays(
+        IReadOnlyList<ModPack> mods, FrozenSet<string> operatorOnly, Dictionary<string, byte[]> mergedByDoc)
     {
+        List<string> ignored = [];
         for (int m = 0; m < mods.Count; m++)
         {
             ModPack mod = mods[m];
@@ -147,23 +153,35 @@ internal static class ConfigSnapshotBuilder
                 string docName = Path.GetFileNameWithoutExtension(modFile);
                 if (!ConfigDocumentName.IsValid(docName))
                 {
-                    throw new InvalidDataException($"Mod '{mod.Manifest.Id}' config file '{Path.GetFileName(modFile)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
+                    throw RefusedConfigFile.Because(
+                        OverlayName(mod, modFile), $"Mod '{mod.Manifest.Id}' config file '{Path.GetFileName(modFile)}' must be named [a-z0-9_-] (max {ConfigProtocolLimits.MaxNameLength} chars).");
+                }
+
+                if (operatorOnly.Contains(docName))
+                {
+                    ignored.Add(OverlayName(mod, modFile));
+                    continue;
                 }
 
                 try
                 {
                     byte[] overlayRaw = File.ReadAllBytes(modFile);
                     mergedByDoc[docName] = mergedByDoc.TryGetValue(docName, out byte[]? existingBytes)
-                        ? ConfigJsonMerger.Merge(existingBytes, overlayRaw, docName)
+                        ? ConfigJsonCanonicalizer.Canonicalize(ConfigJsonMerger.Merge(existingBytes, overlayRaw, docName))
                         : ConfigJsonCanonicalizer.Canonicalize(overlayRaw);
                 }
-                catch (Exception ex) when (ex is InvalidDataException or JsonException)
+                catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    throw new InvalidDataException($"Mod '{mod.Manifest.Id}' config overlay '{Path.GetFileName(modFile)}': {ex.Message}", ex);
+                    throw RefusedConfigFile.Because(
+                        OverlayName(mod, modFile), $"Mod '{mod.Manifest.Id}' config overlay '{Path.GetFileName(modFile)}': {ex.Message}", ex);
                 }
             }
         }
+
+        return ignored;
     }
+
+    private static string OverlayName(ModPack mod, string file) => $"{mod.Manifest.Id}/config/{Path.GetFileName(file)}";
 
     private static bool HaveModsChanged(
         ConfigDocumentSnapshot previousSnapshot,

@@ -7,6 +7,7 @@ namespace Carbon.Maps.Weather;
 
 /// <summary>Native-AOT source-generated JSON metadata for <c>weather.json</c>.</summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     ReadCommentHandling = JsonCommentHandling.Skip,
     AllowTrailingCommas = true,

@@ -11,6 +11,7 @@ namespace Carbon.Survival.Serialization;
 /// Source-generated (Native-AOT-safe) JSON metadata for <c>needs.json</c>, <c>food.json</c> and <c>stamina.json</c>.
 /// </summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     UseStringEnumConverter = true)]

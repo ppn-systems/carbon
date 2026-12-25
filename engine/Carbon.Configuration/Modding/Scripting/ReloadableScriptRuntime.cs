@@ -35,6 +35,7 @@ public sealed class ReloadableScriptRuntime : IScriptRuntime
         _current.ExecuteEvent(eventKind, in args, context, ref rng);
 
     /// <inheritdoc/>
-    public bool TryExecuteCommand(string commandName, in ScriptEvent args, IScriptContext context, ref DeterministicRandom rng, out int stepsExecuted) =>
-        _current.TryExecuteCommand(commandName, in args, context, ref rng, out stepsExecuted);
+    public ScriptCommandStatus ExecuteCommand(
+        string commandName, in ScriptEvent args, IScriptContext context, ref DeterministicRandom rng, Func<string, bool> mayRun) =>
+        _current.ExecuteCommand(commandName, in args, context, ref rng, mayRun);
 }

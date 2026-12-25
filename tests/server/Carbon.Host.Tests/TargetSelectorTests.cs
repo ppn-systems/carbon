@@ -98,7 +98,7 @@ public sealed class TargetSelectorTests
             AuthoritativeWorld world = TestWorld.Create(worldSink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace Carbon.Economy.Seasons;
 
 /// <summary>Native-AOT source-generated JSON metadata for <c>seasons.json</c> and <c>festival.json</c>.</summary>
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true)]
+[JsonSourceGenerationOptions(RespectNullableAnnotations = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true)]
 [JsonSerializable(typeof(SeasonCalendarDocument))]
 [JsonSerializable(typeof(FestivalDocument))]
 internal sealed partial class SeasonJsonContext : JsonSerializerContext
