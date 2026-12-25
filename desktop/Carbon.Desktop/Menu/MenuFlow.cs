@@ -99,16 +99,22 @@ internal sealed class MenuFlow : IDisposable
     /// <summary>Gets what loads the player's saved settings and profile.</summary>
     public Func<UiSettings> LoadProfileSettings { get; }
 
+    /// <summary>Gets what the next screen has to tell the player.</summary>
     public MenuNotice Notice { get; }
 
+    /// <summary>Gets the line under the title.</summary>
     public TitleSplash Splash { get; }
 
+    /// <summary>Gets where the player plays: the chosen server or the local world.</summary>
     public PlayTarget Target { get; }
 
+    /// <summary>Gets the mod assets in effect and what is built from them.</summary>
     public EffectiveModAssets Mods { get; }
 
+    /// <summary>Gets the sign-ins remembered per server.</summary>
     public RememberedSignIns SignIns { get; }
 
+    /// <summary>Gets the way into the world with the saved hero.</summary>
     public HeroWorldEntry Hero { get; }
 
     /// <summary>Gets the camp behind the menus; shared so it keeps its time across screen changes.</summary>
