@@ -58,7 +58,7 @@ public sealed class RallyHealWorldTests
         world.StepFixedTick();
         world.StepFixedTick();
 
-        world.Simulation.PublishEvent(new AttackUtilityEvent(knight, 0, 0f, 0));
+        world.Simulation.Events.Publish(new AttackUtilityEvent(knight, 0, 0f, 0));
         world.StepFixedTick();
         world.StepFixedTick();
 
@@ -85,7 +85,7 @@ public sealed class RallyHealWorldTests
         EntityAttachmentStore<StatusEffectBuffer> buffers = world.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>();
         buffers.TryGet(ally, out _).Should().BeFalse("the ally never had an effect");
 
-        world.Simulation.PublishEvent(new AttackUtilityEvent(knight, 0, 0f, 0));
+        world.Simulation.Events.Publish(new AttackUtilityEvent(knight, 0, 0f, 0));
         world.StepFixedTick();
 
         buffers.TryGet(ally, out StatusEffectBuffer? held).Should().BeTrue();

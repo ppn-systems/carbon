@@ -94,7 +94,6 @@ internal sealed class PlayerMovementStep(
                 state.Entity,
                 state.PendingDirection,
                 speed,
-                state.LastClientTick,
                 pendingJump,
                 hullSpeed));
             state.HasPendingInput = false;

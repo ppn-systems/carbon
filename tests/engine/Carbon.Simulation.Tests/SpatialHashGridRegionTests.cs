@@ -40,7 +40,8 @@ public sealed class SpatialHashGridRegionTests
             }
             else
             {
-                _ = grid.Update(id, new System.Numerics.Vector2(cell.X * CellSize, cell.Y * CellSize));
+                System.Numerics.Vector2 corner = new(cell.X * CellSize, cell.Y * CellSize);
+                _ = grid.Update(id, new Aabb2D(corner, corner));
                 bool placed = positions.TryGetValue(id, out old);
                 if (!placed || old != cell)
                 {
@@ -94,7 +95,7 @@ public sealed class SpatialHashGridRegionTests
         Aabb2D bounds = new(
             new System.Numerics.Vector2(cellX * CellSize, cellY * CellSize),
             new System.Numerics.Vector2((cellX + 2) * CellSize, (cellY + 2) * CellSize));
-        grid.Insert(7, in bounds);
+        _ = grid.Update(7, in bounds);
         int[] results = new int[8];
 
         grid.QueryRegion(new CellCoord(cellX - 2, cellY - 2), new CellCoord(cellX + 4, cellY + 4), results, out int count);
@@ -111,7 +112,7 @@ public sealed class SpatialHashGridRegionTests
         {
             for (int y = -100; y < 100; y++)
             {
-                codes.Add(SpatialHashGrid2D.HashKey(new CellCoord(x, y)).GetHashCode());
+                codes.Add(new CellCoord(x, y).HashKey.GetHashCode());
             }
         }
 

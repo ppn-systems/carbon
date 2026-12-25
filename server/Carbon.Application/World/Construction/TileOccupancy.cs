@@ -47,7 +47,7 @@ internal sealed class TileOccupancy
         float radiusSq = radius * radius;
         Vector2 doorCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(doorCenter, radius, nearby, out int count, WorldLayers.Monster);
+        _simulation.Overlaps.Circle(doorCenter, radius, nearby, out int count, WorldLayers.Monster);
         if (count < nearby.Length)
         {
             for (int i = 0; i < count; i++)
@@ -92,7 +92,7 @@ internal sealed class TileOccupancy
         Vector2 tileCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         uint layerMask = includeHostiles ? (WorldLayers.Player | WorldLayers.Monster | WorldLayers.Npc) : (WorldLayers.Player | WorldLayers.Npc);
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(tileCenter, _tileSize * 0.75f, nearby, out int count, layerMask);
+        _simulation.Overlaps.Circle(tileCenter, _tileSize * 0.75f, nearby, out int count, layerMask);
         if (count < nearby.Length)
         {
             for (int i = 0; i < count; i++)

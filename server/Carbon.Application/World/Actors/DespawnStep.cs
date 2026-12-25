@@ -19,7 +19,7 @@ internal sealed class DespawnStep(
     /// <summary>Reads the despawns of the simulation and clears them.</summary>
     public void StepLocked()
     {
-        ReadOnlySpan<EntityDespawnedEvent> despawns = simulation.ReadEvents<EntityDespawnedEvent>();
+        ReadOnlySpan<EntityDespawnedEvent> despawns = simulation.Events.Read<EntityDespawnedEvent>();
         for (int i = 0; i < despawns.Length; i++)
         {
             ulong netId = despawns[i].NetworkId;
@@ -31,7 +31,7 @@ internal sealed class DespawnStep(
             }
         }
 
-        simulation.ClearEvents<EntityDespawnedEvent>();
+        simulation.Events.Clear<EntityDespawnedEvent>();
         groundLoot.ForgetDeadStacks();
     }
 }
