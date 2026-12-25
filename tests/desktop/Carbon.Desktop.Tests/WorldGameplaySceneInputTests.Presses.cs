@@ -139,8 +139,8 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
 
         this.Hud.BuildPalette.IsDragging.Should().BeFalse();
-        _session.DidNotReceiveWithAnyArgs().TryPlaceStructure(default, default, default, default);
-        _session.DidNotReceiveWithAnyArgs().TryPlaceStructureBatch(default, default, default);
+        _session.ReceivedCalls().Select(call => call.GetMethodInfo().Name)
+            .Should().NotContain(name => name.StartsWith("TryPlaceStructure", StringComparison.Ordinal));
     }
 
     private int Strikes() => _session.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(_session.TryTriggerPrimaryAction));

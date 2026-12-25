@@ -137,9 +137,7 @@ internal sealed class BuildPaletteWidget
                 }
                 else
                 {
-                    state.SelectOrderTool(state.ToolMode is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof
-                        ? state.ToolMode
-                        : BuildToolMode.Demolish);
+                    state.ShowOrdersTab();
                 }
 
                 return true;

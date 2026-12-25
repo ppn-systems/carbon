@@ -42,6 +42,7 @@ internal sealed class WorldInteractionInput
     private readonly Func<int, int, bool>? _openBountyBoard;
     private readonly List<(int X, int Y)> _dragTiles = new(32);
     private readonly PressOwner _press = new();
+    private bool _hadTheFrame;
     private Vector2 _lastMoveDirection = Vector2.UnitX;
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
@@ -75,9 +76,21 @@ internal sealed class WorldInteractionInput
         }
     }
 
-    /// <summary>Hears of every frame's input, whoever takes it (<see cref="PressOwner"/>).</summary>
+    /// <summary>
+    /// Hears of every frame's input, whoever takes it (<see cref="PressOwner"/>). A build drag whose last frame the world
+    /// did not get ends here, without building.
+    /// </summary>
     /// <param name="input">This frame's input.</param>
-    public void Hear(in DesktopInputFrame input) => _press.Hear(input.AttackPressed, input.AttackDown);
+    public void Hear(in DesktopInputFrame input)
+    {
+        _press.Hear(input.AttackPressed, input.AttackDown);
+        if (!_hadTheFrame)
+        {
+            _hud.State.BuildPalette.CancelDrag();
+        }
+
+        _hadTheFrame = false;
+    }
 
     /// <summary>Handles one frame of world input; call only while no window is open.</summary>
     /// <param name="input">This frame's input.</param>
@@ -86,6 +99,7 @@ internal sealed class WorldInteractionInput
     /// <param name="height">Viewport height.</param>
     public void Handle(in DesktopInputFrame input, Vector2 mouseWorld, int width, int height)
     {
+        _hadTheFrame = true;
         _inventoryInput.ResetDragState();
         BuildPaletteState palette = _hud.State.BuildPalette;
         float tileSize = _session.ChunkWorld.TileSize;
