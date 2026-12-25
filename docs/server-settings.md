@@ -47,8 +47,12 @@ of one address still share one budget.
 ## Password hashing
 
 `[Security] Pbkdf2Iterations` is 310000. One sign-in takes about 0.4 s of one processor at that count; the server runs
-at most half as many at once as it has processors. **Do not change it once accounts exist:** the count is not stored
-with a password, so no account could sign in.
+at most half as many at once as it has processors.
+
+Every stored password carries the count it was hashed with, so the count may be raised at any time
+([ADR-131](adr/ADR-131-a-password-that-knows-its-cost.md)). Restart the server; nobody is locked out. A password with a
+lower count is hashed again, at the new one, after its next right sign-in; until then it is checked at its own count, so
+such an account answers faster than an unknown name does. Lowering the count changes nothing that is stored.
 
 ## Reloading the config while the server runs
 

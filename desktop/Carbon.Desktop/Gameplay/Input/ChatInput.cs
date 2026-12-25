@@ -23,7 +23,6 @@ internal sealed class ChatInput(
     GuildWarInteraction guildWars,
     PartyInteraction party)
 {
-    private float _backspaceHeld;
 
     /// <summary>
     /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), a held Backspace repeats (<see cref="TextEntry"/> takes the press),
@@ -56,23 +55,6 @@ internal sealed class ChatInput(
             if (input.ConfirmPressed && !TrySubmitTrust(chat, session))
             {
                 chatPanel.Submit(session.Chat, session.LocalPlayerDiamonds, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer || duels is null ? null : duels.InviteByName, hudState.IsSingleplayer || guildWars is null ? null : guildWars.Challenge, hudState.IsSingleplayer || party is null ? null : party.Send);
-            }
-            else if (input.ConfirmPressed)
-            {
-                // Sent above.
-            }
-            else if (input.BackspacePressed)
-            {
-                _backspaceHeld = 0f;
-            }
-            else if (input.BackspaceDown)
-            {
-                _backspaceHeld += dt;
-                if (_backspaceHeld >= 0.36f)
-                {
-                    _backspaceHeld -= 0.055f;
-                    _ = chat.Backspace();
-                }
             }
         }
         else if (input.ConfirmPressed && this.OpensOnEnter(chat) && session.LocalDeath is null)

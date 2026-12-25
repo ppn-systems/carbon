@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,10 +10,9 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -73,8 +74,8 @@ internal sealed class LuckyWheelModalWidget
     private static readonly ColorRgba s_hubDark = new(32, 20, 48, 255);
     private static readonly ColorRgba s_spokeGold = new(234, 179, 64, 235);
 
-    private readonly ItemCard _card = new(comparesHeld: false);
-    private readonly List<ItemTooltipLine> _currencyTooltipLines = new(2);
+    private readonly ItemCardPopup _card = new(comparesHeld: false);
+    private readonly List<UiTextLine> _currencyTooltipLines = new(2);
     private int _cachedCurrencyTipWedge = -1;
     private int _cachedCurrencyTipLocale = -1;
 
@@ -211,7 +212,8 @@ internal sealed class LuckyWheelModalWidget
         int viewportHeight,
         Vector2? mouseScreenPos,
         float animTime,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -248,37 +250,38 @@ internal sealed class LuckyWheelModalWidget
         if ((uint)hoveredWedgeIndex < (uint)table.Wedges.Length && mouseScreenPos is Vector2 tipMouse)
         {
             LuckyWheelWedge hovered = table.Wedges[hoveredWedgeIndex];
-            IReadOnlyList<ItemTooltipLine>? tipLines = this.ResolveHoverTooltip(world, hovered, out ColorRgba frameColor);
-            if (tipLines is { Count: > 0 })
+            RectangleF anchor = new(tipMouse.X - 12f, tipMouse.Y - 12f, 24f, 24f);
+            ItemRules rules = world.Items.Rules;
+            if (hovered.RewardKind == LuckyWheelRewardKind.Item && hovered.ItemId != 0U)
             {
-                RectangleF tipRect = TooltipRenderer.Place(tipLines, hudFonts, new RectangleF(tipMouse.X - 12f, tipMouse.Y - 12f, 24f, 24f), default, viewportWidth, viewportHeight);
-
-                geometryBatch.Begin(screenProj);
-                TooltipRenderer.DrawPanel(geometryBatch, in tipRect, frameColor);
-                geometryBatch.End();
-
-                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                TooltipRenderer.DrawLines(spriteBatch, hudFonts, tipLines, in tipRect);
-                spriteBatch.End();
+                float maxDur = rules.Items.TryGet(hovered.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+                ItemSlot previewSlot = new(hovered.ItemId, Math.Max(1, hovered.Amount), Durability: maxDur);
+                _card.Render(
+                    spriteBatch, geometryBatch, uiSkin, hudFonts, art, in screenProj, world, in previewSlot, in anchor,
+                    viewportWidth, viewportHeight, animTime, quality);
             }
+            else
+            {
+                this.DrawCurrencyTip(spriteBatch, uiSkin, hudFonts, world, hovered, in screenProj, in anchor, viewportWidth, viewportHeight);
+            }
+        }
+        else
+        {
+            _card.Hide();
         }
     }
 
-    private IReadOnlyList<ItemTooltipLine>? ResolveHoverTooltip(
+    private void DrawCurrencyTip(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
         IWorldReadModel world,
         LuckyWheelWedge wedge,
-        out ColorRgba frameColor)
+        in Matrix4x4 screenProj,
+        in RectangleF anchor,
+        int viewportWidth,
+        int viewportHeight)
     {
-        ItemRules rules = world.Items.Rules;
-        if (wedge.RewardKind == LuckyWheelRewardKind.Item && wedge.ItemId != 0U)
-        {
-            float maxDur = rules.Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-            ItemSlot previewSlot = new(wedge.ItemId, Math.Max(1, wedge.Amount), Durability: maxDur);
-            frameColor = ItemRarityColors.GetBorder(ItemRarityColors.GetRarity(rules, wedge.ItemId));
-            return _card.Fill(world, in previewSlot);
-        }
-
-        frameColor = ItemRarityColors.GetBorder(wedge.Rarity);
         int localeVer = GameText.Current.Version;
         if (_cachedCurrencyTipWedge != wedge.Index || _cachedCurrencyTipLocale != localeVer)
         {
@@ -289,11 +292,15 @@ internal sealed class LuckyWheelModalWidget
                 ResolvePrizeName(world, wedge),
                 " x",
                 wedge.Amount.ToString("N0", CultureInfo.InvariantCulture));
-            _currencyTooltipLines.Add(new ItemTooltipLine(title, ItemRarityColors.GetTitle(wedge.Rarity)));
-            _currencyTooltipLines.Add(new ItemTooltipLine(ItemRarityColors.GetName(wedge.Rarity), UiPalette.TextMuted));
+            _currencyTooltipLines.Add(new UiTextLine(title, ItemRarityColors.GetTitle(wedge.Rarity)));
+            _currencyTooltipLines.Add(new UiTextLine(ItemRarityColors.GetName(wedge.Rarity), UiPalette.TextMuted));
         }
 
-        return _currencyTooltipLines;
+        RectangleF box = UiLineCard.Place(_currencyTooltipLines, fonts, in anchor, viewportWidth, viewportHeight);
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+        UiLineCard.Draw(spriteBatch, skin, in box, ItemRarityColors.GetBorder(wedge.Rarity));
+        UiLineCard.DrawText(spriteBatch, fonts, _currencyTooltipLines, in box);
+        spriteBatch.End();
     }
 
     private void DrawSkinPass(
@@ -670,7 +677,7 @@ internal sealed class LuckyWheelModalWidget
 
         if (statusCut && mouse is { } point && statusBox.Contains(point))
         {
-            TwoLineText.DrawTip(spriteBatch, skin, font, statusLine, in statusBox, viewportWidth, viewportHeight);
+            TextTip.Draw(spriteBatch, skin, font, statusLine, in statusBox, viewportWidth, viewportHeight);
         }
     }
 

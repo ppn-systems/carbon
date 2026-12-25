@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Infrastructure.Persistence;
@@ -18,22 +19,22 @@ namespace Carbon.Infrastructure.Persistence;
 internal static class PersistenceStoreSql
 {
     internal const string AccountFindSql = """
-        SELECT id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned, role_id
+        SELECT id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id
         FROM accounts
         WHERE normalized_username = @norm
         LIMIT 1;
         """;
 
     internal const string AccountFindByIdSql = """
-        SELECT id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned, role_id
+        SELECT id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id
         FROM accounts
         WHERE id = @id
         LIMIT 1;
         """;
 
     internal const string AccountInsertSql = """
-        INSERT INTO accounts (id, username, normalized_username, password_hash, password_salt, created_at_utc, is_banned, role_id)
-        VALUES (@id, @name, @norm, @hash, @salt, @created, @banned, @role)
+        INSERT INTO accounts (id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id)
+        VALUES (@id, @name, @norm, @verifier, @created, @banned, @role)
         ON CONFLICT (normalized_username) DO NOTHING;
         """;
 
@@ -42,7 +43,7 @@ internal static class PersistenceStoreSql
     internal const string AccountSetRoleSql = "UPDATE accounts SET role_id = @role WHERE id = @id;";
 
     internal const string AccountSetPasswordSql =
-        "UPDATE accounts SET password_hash = @hash, password_salt = @salt WHERE id = @id AND password_salt = @expected;";
+        "UPDATE accounts SET password_verifier = @verifier WHERE id = @id AND password_verifier = @expected;";
 
     internal const string ChunkDeltaLoadAllSql = """
         SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
@@ -130,20 +131,18 @@ internal static class PersistenceStoreSql
         }
 
         Guid id = isSqlite ? Guid.Parse(reader.GetString(0)) : reader.GetGuid(0);
-        Bytes32 hash = PasswordHashColumn.Read(await reader.GetFieldValueAsync<byte[]>(3, ct).ConfigureAwait(false));
-        byte[] salt = await reader.GetFieldValueAsync<byte[]>(4, ct).ConfigureAwait(false);
+        PasswordVerifier verifier = new(reader.GetString(3));
         DateTimeOffset created = isSqlite
-            ? DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5))
-            : await reader.GetFieldValueAsync<DateTimeOffset>(5, ct).ConfigureAwait(false);
-        bool isBanned = isSqlite ? reader.GetInt64(6) != 0 : reader.GetBoolean(6);
-        string roleId = await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? "player" : reader.GetString(7);
+            ? DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4))
+            : await reader.GetFieldValueAsync<DateTimeOffset>(4, ct).ConfigureAwait(false);
+        bool isBanned = isSqlite ? reader.GetInt64(5) != 0 : reader.GetBoolean(5);
+        string roleId = await reader.IsDBNullAsync(6, ct).ConfigureAwait(false) ? "player" : reader.GetString(6);
 
         return new AccountRecord(
             id,
             reader.GetString(1),
             reader.GetString(2),
-            hash,
-            salt,
+            verifier,
             created,
             isBanned,
             roleId);

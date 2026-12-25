@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Globalization;
@@ -7,20 +9,15 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Items.Enhancement;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Build;
@@ -29,7 +26,7 @@ namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>
 /// Centered 9-slot (<c>1..9</c>) hotbar on the HUD plate and the composed vitals strip
-/// (<see cref="VitalsClusterWidget"/>), delegating slot hover tooltips to <see cref="HotbarItemTooltip"/> and the slots'
+/// (<see cref="VitalsClusterWidget"/>), delegating the hovered slot's card to <see cref="ItemCardPopup"/> and the slots'
 /// answers to <see cref="SlotReactions"/>.
 /// </summary>
 internal sealed class HotbarWidget
@@ -43,22 +40,13 @@ internal sealed class HotbarWidget
     /// <summary>Icon centre height as a share of the slot edge.</summary>
     internal const float IconCenterShare = 0.44f;
 
-    /// <summary>Height of the wear (durability) bar near the slot's foot.</summary>
-    internal const float WearBarHeight = 2f;
-
     /// <summary>How far the selected slot stands above the others.</summary>
     internal const float SelectedLift = 5f;
 
-    private const float WearBarInset = 8f;
-    private const float WearBarAboveFoot = 5f;
-    private const float RarityBarHeight = 3f;
     private const float Gap = 5f;
     private const float TotalWidth = (SlotCount * SlotSize) + ((SlotCount - 1) * Gap); // 526px
     private const float BottomMargin = 16f;
     private const float PlatePad = 7f;
-
-    /// <summary>Inset of the slot's key number from the slot's top-left corner.</summary>
-    private const float KeyInset = 5f;
 
     /// <summary>Rate of the selection ring's exponential slide toward the selected slot (per second).</summary>
     internal const float SelectionSlideRate = 22f;
@@ -71,7 +59,7 @@ internal sealed class HotbarWidget
 
     private readonly VitalsClusterWidget _vitals = new();
     private readonly SlotReactions _reactions;
-    private readonly HotbarItemTooltip _tooltip = new();
+    private readonly ItemCardPopup _card = new();
     private float _selectionX = float.NaN;
     private float _lastAnimTime;
     private bool _reduceMotion;
@@ -103,7 +91,8 @@ internal sealed class HotbarWidget
         int viewportWidth,
         int viewportHeight,
         float animTime = 0f,
-        bool hideHotbarSlots = false)
+        bool hideHotbarSlots = false,
+        Vector2? mouseScreenPos = null)
     {
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         _vitals.DrawSkin(spriteBatch, skin, captionFont, combat, startX, BarsTop(viewportHeight, hideHotbarSlots));
@@ -118,7 +107,8 @@ internal sealed class HotbarWidget
         for (int i = 0; i < SlotCount; i++)
         {
             RectangleF slot = SlotRect(i, world.SelectedHotbarSlot, viewportWidth, viewportHeight);
-            if (world.GetInventorySlot(i).IsEmpty)
+            ItemSlot item = world.GetInventorySlot(i);
+            if (item.IsEmpty)
             {
                 skin.DrawFill(spriteBatch, in slot, s_emptyFill);
                 skin.DrawOutline(spriteBatch, in slot, s_emptyOutline);
@@ -127,6 +117,9 @@ internal sealed class HotbarWidget
             {
                 skin.DrawFill(spriteBatch, in slot, s_filledFill);
             }
+
+            ItemCellState state = ItemCellState.Of(world.Items.Rules, in item);
+            ItemCell.DrawMarks(spriteBatch, skin, in slot, state with { Hover = mouseScreenPos is { } mouse && slot.Contains(mouse) });
         }
     }
 
@@ -151,16 +144,6 @@ internal sealed class HotbarWidget
 
         return false;
     }
-
-    /// <summary>Gets the durability bar of the slot whose top-left corner is (<paramref name="slotX"/>, <paramref name="slotY"/>).</summary>
-    /// <param name="slotX">Slot left edge.</param>
-    /// <param name="slotY">Slot top edge.</param>
-    /// <returns>The bar rectangle, inside the slot and below the icon.</returns>
-    internal static RectangleF DurabilityBarRect(float slotX, float slotY) => new(
-        slotX + WearBarInset,
-        slotY + SlotSize - WearBarAboveFoot - WearBarHeight,
-        SlotSize - (2f * WearBarInset),
-        WearBarHeight);
 
     public int DrawGeometry(
         GeometryBatch batch,
@@ -199,30 +182,15 @@ internal sealed class HotbarWidget
             }
 
             ItemSlot item = inventory.GetInventorySlot(i);
-            if (!item.IsEmpty)
-            {
-                this.DrawItem(batch, inventory, art, in item, in slotRect, i, animTime, quality);
-            }
+            ItemCellState state = ItemCellState.Of(inventory.Items.Rules, in item);
+            float iconScale = IconSize / ItemCell.IconSide(SlotSize) * _reactions.IconScale(i, _reduceMotion);
+            ItemCell.DrawIcon(batch, art, in slotRect, in state, animTime, quality, iconScale);
         }
 
         this.DrawSelectionRing(batch, SlotRect(inventory.SelectedHotbarSlot, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight), animTime);
         if (_extras)
         {
             this.DrawPressRings(batch, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight);
-        }
-
-        if (hoveredSlot >= 0)
-        {
-            ItemSlot hItem = inventory.GetInventorySlot(hoveredSlot);
-            if (!hItem.IsEmpty)
-            {
-                float slotX = SlotRect(hoveredSlot, -1, viewportWidth, viewportHeight).X;
-                float tipTopY = HotbarItemTooltip.ComputeTopY(combat, viewportWidth, viewportHeight, barsY - 20f, slotX, SlotSize);
-                float effMaxDur = inventory.Items.Rules.Items.TryGet(hItem.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f
-                    ? MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, archetype, ItemEnhancementPolicy.GetUpgradeLevel(in hItem)))
-                    : 0f;
-                HotbarItemTooltip.DrawGeometry(batch, inventory, art, slotX, SlotSize, tipTopY, viewportWidth, in hItem, effMaxDur, animTime, quality);
-            }
         }
 
         return hoveredSlot;
@@ -246,15 +214,14 @@ internal sealed class HotbarWidget
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldCombatView combat,
         IWorldInventoryView inventory,
         int viewportWidth,
         int viewportHeight,
-        int hoveredSlot,
         bool hideHotbarSlots = false)
     {
-        BitmapFont uiFont = fonts.Ui;
         BitmapFont numericFont = fonts.Numeric;
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float barsY = BarsTop(viewportHeight, hideHotbarSlots);
@@ -266,31 +233,16 @@ internal sealed class HotbarWidget
             return;
         }
 
-        // Group draws by font role so SpriteBatch flushes NumericCaption once and Numeric once across all slots.
         for (int i = 0; i < SlotCount; i++)
         {
             RectangleF slot = SlotRect(i, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight);
-            ColorRgba color = i == inventory.SelectedHotbarSlot ? UiPalette.TextWarm
-                : inventory.GetInventorySlot(i).IsEmpty ? s_emptyKey : UiPalette.KeyHintText;
-            spriteBatch.DrawOutlinedString(fonts.NumericCaption, GameText.CompactKeyName(GameAction.Hotbar1 + i), new Vector2(slot.X + KeyInset, slot.Y + KeyInset), color, black, 1, 1f);
+            ItemSlot item = inventory.GetInventorySlot(i);
+            ItemCellState state = ItemCellState.Of(inventory.Items.Rules, in item);
+            ColorRgba color = i == inventory.SelectedHotbarSlot ? UiPalette.TextWarm : item.IsEmpty ? s_emptyKey : UiPalette.KeyHintText;
+            ItemCell.DrawText(spriteBatch, skin, fonts, in slot, in state, GameText.CompactKeyName(GameAction.Hotbar1 + i), color);
         }
 
         Span<char> qtyBuffer = stackalloc char[12];
-        for (int i = 0; i < SlotCount; i++)
-        {
-            RectangleF slotRect = SlotRect(i, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight);
-            ItemSlot item = inventory.GetInventorySlot(i);
-            EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in slotRect, ItemEnhancementPolicy.GetUpgradeLevel(in item), 1f, 0.8f, atFoot: true);
-
-            if (!item.IsEmpty && item.Quantity > 1)
-            {
-                _ = item.Quantity.TryFormat(qtyBuffer, out int qtyLength, provider: CultureInfo.CurrentCulture);
-                ReadOnlySpan<char> qty = qtyBuffer[..qtyLength];
-                TextMeasureOutcome qSize = numericFont.MeasureString(qty, TextLayoutOptions.Default, 1f);
-                spriteBatch.DrawOutlinedString(numericFont, qty, new Vector2(MathF.Floor(slotRect.Right - qSize.Width - 4f), slotRect.Bottom - 20f), UiPalette.TextPrimary, black, 1, 1f);
-            }
-        }
-
         for (int i = 0; _extras && i < SlotCount; i++)
         {
             if (_reactions.TryGain(i, _reduceMotion, out int amount, out float rise, out float alpha))
@@ -304,19 +256,26 @@ internal sealed class HotbarWidget
                 spriteBatch.DrawOutlinedString(numericFont, label, at, s_gainText with { A = (byte)(255f * alpha) }, black with { A = (byte)(black.A * alpha) }, 1, 1f);
             }
         }
+    }
 
-        if (hoveredSlot >= 0)
+    /// <summary>Draws the card of the hovered slot's item, clear of the hotbar and the skill bar.</summary>
+    internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
+    {
+        ItemSlot item = hoveredSlot >= 0 ? frame.World.GetInventorySlot(hoveredSlot) : ItemSlot.Empty;
+        if (item.IsEmpty)
         {
-            ItemSlot hItem = inventory.GetInventorySlot(hoveredSlot);
-            if (!hItem.IsEmpty)
-            {
-                float slotX = SlotRect(hoveredSlot, -1, viewportWidth, viewportHeight).X;
-                float tipTopY = HotbarItemTooltip.ComputeTopY(combat, viewportWidth, viewportHeight, barsY - 20f, slotX, SlotSize);
-                byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in hItem);
-                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, upg);
-                _tooltip.DrawText(spriteBatch, uiFont, inventory, slotX, SlotSize, tipTopY, viewportWidth, in hItem, upg, upgMult);
-            }
+            _card.Hide();
+            return;
         }
+
+        RectangleF anchor = SlotRect(hoveredSlot, frame.World.SelectedHotbarSlot, frame.ViewportWidth, frame.ViewportHeight);
+        // The card stands clear of the plate and of the skill bar above it.
+        RectangleF plate = PlateRect(frame.ViewportWidth, frame.ViewportHeight);
+        RectangleF skills = HudBarLayout.GetSkillBarFrameRect(frame.ViewportWidth, frame.ViewportHeight);
+        float left = MathF.Min(plate.Left, skills.Left);
+        float top = MathF.Min(plate.Top, skills.Top);
+        RectangleF keepClear = new(left, top, MathF.Max(plate.Right, skills.Right) - left, plate.Bottom - top);
+        _card.Render(in frame, in item, in anchor, hoveredSlot, in keepClear);
     }
 
     private static float BarsTop(int viewportHeight, bool hideHotbarSlots)
@@ -340,47 +299,6 @@ internal sealed class HotbarWidget
         }
 
         _reactions.ObserveHotbar(ids, counts, world.SelectedHotbarSlot, world.IsInventoryLoaded);
-    }
-
-    // The item over its slot, then the bars at the slot's foot: rarity, and wear once the item is worn.
-    private void DrawItem(
-        GeometryBatch batch,
-        IWorldInventoryView inventory,
-        IVectorArtLibrary? art,
-        in ItemSlot item,
-        in RectangleF slot,
-        int index,
-        float animTime,
-        GraphicsQuality quality)
-    {
-        byte tierLevel = ItemEnhancementPolicy.GetUpgradeLevel(in item);
-        if (art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? itemArt))
-        {
-            Vector2 center = new(slot.X + (SlotSize * 0.5f), slot.Y + (SlotSize * IconCenterShare));
-            ItemTierBackdrop.Draw(batch, itemArt, center, SlotSize);
-            EnchantGlow glow = inventory.Items.Rules.Enchantments.GetGlow(item.Enchantments);
-            GearIcon.Draw(batch, itemArt, center, IconSize * _reactions.IconScale(index, _reduceMotion), tierLevel, glow, animTime, quality);
-        }
-
-        ItemRarity rarity = ItemRarityColors.GetRarity(inventory.Items.Rules, item.ItemId);
-        if (rarity != ItemRarity.Common)
-        {
-            batch.FillRectangle(new RectangleF(slot.X, slot.Bottom - RarityBarHeight, slot.Width, RarityBarHeight), ItemRarityColors.GetBorder(rarity));
-        }
-
-        EnhancementSlotOverlay.DrawFrame(batch, in slot, tierLevel, 0.8f, atFoot: true);
-
-        if (inventory.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? archetype) && archetype.MaxDurability > 0f)
-        {
-            float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, archetype, tierLevel));
-            float share = Math.Clamp(item.Durability / max, 0f, 1f);
-            if (share < 1f)
-            {
-                RectangleF bar = DurabilityBarRect(slot.X, slot.Y);
-                batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
-                batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(1f, MathF.Round(bar.Width * share)), bar.Height), DurabilityBarStyle.GetFill(inventory.Items.Rules.Repair, item.Durability, max));
-            }
-        }
     }
 
     /// <summary>The 2-unit ember selection ring, sliding from the previous slot to the selected one.</summary>

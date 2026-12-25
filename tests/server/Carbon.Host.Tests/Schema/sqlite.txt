@@ -4,8 +4,7 @@ column accounts.created_at_utc INTEGER not null
 column accounts.id TEXT key 1
 column accounts.is_banned INTEGER not null default 0
 column accounts.normalized_username TEXT not null
-column accounts.password_hash BLOB not null
-column accounts.password_salt BLOB not null
+column accounts.password_verifier TEXT not null
 column accounts.role_id TEXT not null default 'player'
 column accounts.username TEXT not null
 column auction_claims.character_id TEXT not null

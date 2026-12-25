@@ -10,6 +10,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.ItemCells;
 
 namespace Carbon.Desktop.Tests;
 
@@ -57,8 +58,8 @@ public sealed class ItemArtQualityTests
         (string Slot, float IconSize, float SlotSize)[] slots =
         [
             ("hotbar", HotbarWidget.IconSize, HotbarWidget.SlotSize),
-            ("backpack", InventoryModalLayout.BaseBagIconSize, InventoryModalLayout.BaseSlotSize),
-            ("equipment", InventoryModalLayout.BaseEquipIconSize, InventoryModalLayout.BaseEquipSlotSize),
+            ("backpack", ItemCell.IconSide(ItemCell.Large), ItemCell.Large),
+            ("list", ItemCell.IconSide(ItemCell.Small), ItemCell.Small),
         ];
 
         string[] small =
