@@ -11,11 +11,7 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// </summary>
 internal static class UiSettingsStore
 {
-    private static readonly string s_configDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Carbon");
-
-    private static readonly string s_settingsPath = Path.Combine(s_configDirectory, "settings.ini");
+    private static readonly string s_settingsPath = PlayerDataFolder.Of("settings.ini");
 
     public static UiSettings LoadOrDefault(string? filePath = null)
     {

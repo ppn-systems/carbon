@@ -9,9 +9,9 @@ using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -292,15 +292,14 @@ public sealed class OxygenWorldTests
     private static (AuthoritativeWorld World, StatusRecordingSink Sink) CreateWorld()
     {
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(
-            Seed,
-            Tile,
-            ProceduralWorldGenerator.DefaultFrequency,
-            TickRate,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(7UL));
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = Tile,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+            TickRate = TickRate,
+            Entropy = TestGameplayEntropy.Create(7UL),
+        });
         return (world, sink);
     }
 }

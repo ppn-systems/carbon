@@ -13,8 +13,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -69,14 +69,8 @@ public sealed class GroundStackVisibilityTests
     {
         public Fixture()
         {
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TickRate = 30,
-                GeneratorKind = "procedural",
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Creatures = TestCreatures.WithoutWanderers(),
                 Entropy = TestGameplayEntropy.Create(183UL),
             });
@@ -92,7 +86,7 @@ public sealed class GroundStackVisibilityTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public Vector2 Origin { get; }
 

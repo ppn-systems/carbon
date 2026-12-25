@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -19,6 +18,7 @@ internal sealed class ActorAnimationTracker
 {
     private const float StaleTimeoutSeconds = 4f;
     private const float PruneIntervalSeconds = 1f;
+    private const float SeenSeconds = 0.5f;
 
     // A normalized clip that jumps back by more than this restarted (the next swing of a combo on the same clip).
     private const float RestartThreshold = 0.5f;
@@ -34,12 +34,6 @@ internal sealed class ActorAnimationTracker
 
     // Exponential smoothing rate of the speed (per second); remote velocities are estimated and noisy.
     private const float MotionSmoothingRate = 12f;
-
-    /// <summary>Gait phase a mount's legs advance per world unit moved.</summary>
-    internal const float GaitRadiansPerUnit = 0.11f;
-
-    // Two leg cycles: the tail sways at half the leg phase, so wrapping after one would make it jump.
-    private const float GaitWrap = 2f * MathF.Tau;
 
     private const string WalkClip = "walk";
     private const string RunClip = "run";
@@ -64,9 +58,10 @@ internal sealed class ActorAnimationTracker
         public float SecondaryTime;
         public SecondaryMotion.SpringState Cape;
         public SecondaryMotion.SpringState Tail;
-        public bool HasGait;
-        public float GaitPhase;
-        public float GaitTime;
+        public CompiledVectorAnimation? Before;
+        public uint Mount;
+        public float MountSeen;
+        public bool HasMount;
     }
 
     private readonly Dictionary<ulong, ActorAnimState> _states = new(64);
@@ -97,6 +92,8 @@ internal sealed class ActorAnimationTracker
             state.Time = time;
             state.IsNormalized = isNormalized;
             state.FromClip = null;
+            state.Before = null;
+            state.SwitchTime = animTime;
             state.LastSeen = animTime;
             return default;
         }
@@ -104,6 +101,7 @@ internal sealed class ActorAnimationTracker
         bool restarted = isNormalized && state.IsNormalized && ReferenceEquals(state.Clip, clip) && time < state.Time - RestartThreshold;
         if (!ReferenceEquals(state.Clip, clip) || restarted)
         {
+            state.Before = state.Clip;
             state.FromClip = state.Clip;
             state.FromTime = state.Time;
             state.FromIsNormalized = state.IsNormalized;
@@ -181,33 +179,31 @@ internal sealed class ActorAnimationTracker
     }
 
     /// <summary>
-    /// Advances the gait phase of the animal under <paramref name="actorKey"/> by the distance moved since its last
-    /// sample, so a changing speed changes the cadence without moving the legs.
+    /// Gets the clip <paramref name="actorKey"/> showed before its current one and how long the current one has played.
     /// </summary>
-    /// <param name="actorKey">Network id (or a reserved key for the local player).</param>
-    /// <param name="velocity">Actor velocity in world units per second.</param>
+    /// <param name="actorKey">The actor's key.</param>
     /// <param name="animTime">Render clock in seconds.</param>
-    /// <returns>The phase in radians, or 0 when the actor stands.</returns>
-    public float Gait(ulong actorKey, Vector2 velocity, float animTime)
+    /// <returns>The earlier clip (none for a newly seen actor) and the seconds since the switch.</returns>
+    public (CompiledVectorAnimation? Before, float Since) Switched(ulong actorKey, float animTime) =>
+        _states.TryGetValue(actorKey, out ActorAnimState state) && state.Clip is not null
+            ? (state.Before, animTime - state.SwitchTime)
+            : (null, 0f);
+
+    /// <summary>Notes which mount item <paramref name="actorKey"/> rides this frame and returns the one noted before.</summary>
+    /// <param name="actorKey">The rider's key.</param>
+    /// <param name="mount">The mount item, 0 on foot.</param>
+    /// <param name="animTime">Render clock in seconds.</param>
+    /// <param name="seen">Whether the rider was on screen a moment ago, so a difference is a change that happened.</param>
+    public uint ObserveMount(ulong actorKey, uint mount, float animTime, out bool seen)
     {
         ref ActorAnimState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_states, actorKey, out _);
-        if (!state.HasGait)
-        {
-            state.HasGait = true;
-            state.GaitPhase = actorKey % 7 * 0.9f; // neighbours do not step in lockstep
-            state.GaitTime = animTime;
-        }
-
-        float dt = Math.Clamp(animTime - state.GaitTime, 0f, 0.1f);
-        state.GaitTime = animTime;
+        uint before = state.Mount;
+        seen = state.HasMount && animTime - state.MountSeen < SeenSeconds;
+        state.HasMount = true;
+        state.Mount = mount;
+        state.MountSeen = animTime;
         state.LastSeen = animTime;
-        bool moving = ActorGait.IsDrawnWalking(velocity);
-        if (moving)
-        {
-            state.GaitPhase = (state.GaitPhase + (velocity.Length() * dt * GaitRadiansPerUnit)) % GaitWrap;
-        }
-
-        return moving ? state.GaitPhase : 0f;
+        return before;
     }
 
     /// <summary>

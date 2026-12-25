@@ -80,7 +80,7 @@ public sealed class ResourceTests
             .Where(p => !referenced.Contains(p))
             .Select(RepositoryLayout.Relative)];
 
-        Violations.ShouldBeEmpty(orphans, "every vector blueprint must be declared in resources/art/catalog.cvg.json so the loader validates it");
+        Violations.ShouldBeEmpty(orphans, "every vector blueprint must be declared in resources/art/catalog.cvg.json or mounts/catalog.cvg.json so the loader validates it");
     }
 
     [Fact]
@@ -111,9 +111,14 @@ public sealed class ResourceTests
 
     private static HashSet<string> CatalogReferencedFiles()
     {
-        using JsonDocument catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(ArtRoot, "catalog.cvg.json")));
+        // Two catalogues name art: the main one and the mounts'. Both write paths relative to the art root.
         HashSet<string> files = new(StringComparer.Ordinal);
-        Collect(catalog.RootElement, files);
+        foreach (string name in (string[])["catalog.cvg.json", Path.Combine("mounts", "catalog.cvg.json")])
+        {
+            using JsonDocument catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(ArtRoot, name)));
+            Collect(catalog.RootElement, files);
+        }
+
         return files;
     }
 
@@ -124,7 +129,7 @@ public sealed class ResourceTests
             case JsonValueKind.Object:
                 foreach (JsonProperty property in element.EnumerateObject())
                 {
-                    if (property.NameEquals("file") && property.Value.ValueKind == JsonValueKind.String)
+                    if ((property.NameEquals("file") || property.NameEquals("frontFile")) && property.Value.ValueKind == JsonValueKind.String)
                     {
                         files.Add(Path.GetFullPath(Path.Combine(ArtRoot, property.Value.GetString()!)));
                     }
