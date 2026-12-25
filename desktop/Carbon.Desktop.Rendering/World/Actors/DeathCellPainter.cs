@@ -25,7 +25,6 @@ internal sealed class DeathCellPainter
     private const float BurstSeconds = 0.25f;
     private const float DustSeconds = 0.4f;
 
-    private static readonly ColorRgba s_ink = new(20, 24, 36, 255);
     private static readonly ColorRgba s_spray = new(191, 212, 230, 255);
 
     private const int BodyCells = 10;
@@ -34,6 +33,9 @@ internal sealed class DeathCellPainter
     private const int BossCrumbleCells = 24;
 
     private int _left = FrameBudget;
+
+    /// <summary>Gets how many squares this frame has drawn.</summary>
+    public int Drawn => FrameBudget - _left;
 
     /// <summary>Starts a new frame's budget.</summary>
     public void BeginFrame() => _left = FrameBudget;
@@ -138,7 +140,7 @@ internal sealed class DeathCellPainter
         return (x >> 40) / (float)(1UL << 24);
     }
 
-    // A square of two cells with a one-pixel outline under it.
+    // A square of two cells: one quad, as the frame's budget counts it.
     private void Cell(GeometryBatch batch, Vector2 centre, ColorRgba colour, byte alpha, float pixel)
     {
         if (_left <= 0)
@@ -148,7 +150,6 @@ internal sealed class DeathCellPainter
 
         _left--;
         float size = WildPixels.Length(CellUnits, pixel);
-        WildPixels.Box(batch, centre, size + (pixel * 2f), size + (pixel * 2f), s_ink.WithAlpha((byte)(alpha * 3 / 4)), pixel);
         WildPixels.Box(batch, centre, size, size, colour.WithAlpha(alpha), pixel);
     }
 }

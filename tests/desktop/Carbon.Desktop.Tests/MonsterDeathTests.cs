@@ -154,8 +154,7 @@ public sealed class MonsterDeathTests
 
         allocated.Should().Be(0L);
 
-        // A square and its outline: two quads.
-        geometry.VertexCount.Should().Be(DeathCellPainter.FrameBudget * 8);
+        geometry.VertexCount.Should().Be(DeathCellPainter.FrameBudget * 4);
         DeathCellPainter.FrameBudget.Should().Be(160);
     }
 

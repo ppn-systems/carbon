@@ -38,6 +38,9 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
     private readonly DeathCellPainter _cells = new();
     private ImpactFeelOptions _feel;
 
+    /// <summary>Gets how many squares the bodies of this frame have given off.</summary>
+    internal int CellsDrawn => _cells.Drawn;
+
     /// <summary>
     /// Takes the dying monsters <paramref name="world"/> reports this frame and returns how many. A monster seen for the
     /// first time is taken as it stands; one that lands this frame raises its dust, and a boss shakes the view.
