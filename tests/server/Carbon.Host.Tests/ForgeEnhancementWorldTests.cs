@@ -16,13 +16,13 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Achievements;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -259,7 +259,7 @@ public sealed class ForgeEnhancementWorldTests
             int spawnTx = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.X / 32f);
             int spawnTy = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.Y / 32f);
             fixture.World.Chunks.Buildings.ForcePlaceStructure(spawnTx + 1, spawnTy, StructureKind.ForgeAnvil);
-            (await fixture._accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "forger", "FORGER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await fixture._accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "forger", "FORGER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }
@@ -294,7 +294,7 @@ public sealed class ForgeEnhancementWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             return record;

@@ -4,6 +4,7 @@ using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
@@ -12,8 +13,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 
@@ -30,7 +29,7 @@ internal sealed class SkillTooltipBuilder
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
     private readonly DerivedTextCache _statusNames = new("status_effects.", ".name");
-    private readonly List<UiTextLine> _lines = new(8);
+    private readonly List<UiTextLine> _lines = new(10);
     private (SkillDefinition? Skill, byte Rank, float MaxMana, float MaxStamina, ProgressionConfig? Progression, int Language) _key;
 
     /// <summary>
@@ -177,7 +176,7 @@ internal sealed class SkillTooltipBuilder
     {
         SkillSpec spec = skill.EvaluateRank(rank > 0 ? rank : (byte)1);
         _lines.Clear();
-        _lines.Add(new UiTextLine(_skillNames.Text(skill.Code, skill.DisplayName), rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary, GameFontRole.Arcane));
+        _lines.Add(new UiTextLine(_skillNames.Text(skill.Code, skill.DisplayName), rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary, GameFontRole.Ui));
         _lines.Add(new UiTextLine(
             GameText.Format(
                 skill.IsPassive ? "hud.skills.tip_kind_passive" : "hud.skills.tip_kind_active",
@@ -226,14 +225,10 @@ internal sealed class SkillTooltipBuilder
                     new TextArg("mp_pct", mpPct),
                     new TextArg("mp", mpFlat),
                     new TextArg("sta_pct", staPct),
-                    new TextArg("sta", (int)MathF.Ceiling(spec.ComputeStaminaCost(maxStamina))),
-                    new TextArg("cd", spec.CooldownSeconds, decimals: 1))
-                : GameText.Format(
-                    "hud.skills.tip_cost_mp",
-                    new TextArg("mp_pct", mpPct),
-                    new TextArg("mp", mpFlat),
-                    new TextArg("cd", spec.CooldownSeconds, decimals: 1));
+                    new TextArg("sta", (int)MathF.Ceiling(spec.ComputeStaminaCost(maxStamina))))
+                : GameText.Format("hud.skills.tip_cost_mp", new TextArg("mp_pct", mpPct), new TextArg("mp", mpFlat));
             _lines.Add(new UiTextLine(cost, UiPalette.TextPrimary, GameFontRole.Numeric));
+            _lines.Add(new UiTextLine(GameText.Format("hud.skills.tip_cooldown", new TextArg("cd", spec.CooldownSeconds, decimals: 1)), UiPalette.TextPrimary, GameFontRole.Numeric));
         }
 
         if (skill.ProcEffectKey is { Length: > 0 } procKey)
@@ -247,7 +242,8 @@ internal sealed class SkillTooltipBuilder
                 EnchantGlint.Violet));
         }
 
-        _lines.Add(new UiTextLine(FormatProgress(progression, skill, rank), rank > 0 ? UiPalette.ConfirmBorder : UiPalette.TextWarm));
+        _lines.Add(new UiTextLine(FormatProgress(skill, rank), rank > 0 ? UiPalette.ConfirmBorder : UiPalette.TextWarm));
+        this.AddNeed(progression, skill, rank);
         _lines.Add(new UiTextLine(_skillSummaries.Text(skill.Code, skill.Summary), UiPalette.TextMuted));
     }
 
@@ -255,7 +251,7 @@ internal sealed class SkillTooltipBuilder
     internal static int MasteryBonusPercent(SkillDefinition skill, byte rank) =>
         (int)MathF.Round((SkillMasteryPolicy.DamageMultiplier(skill, Math.Clamp(rank, (byte)1, skill.MaxRank)) - 1f) * 100f);
 
-    private static string FormatProgress(ProgressionConfig? progression, SkillDefinition skill, byte rank)
+    private static string FormatProgress(SkillDefinition skill, byte rank)
     {
         if (rank >= skill.MaxRank)
         {
@@ -263,15 +259,6 @@ internal sealed class SkillTooltipBuilder
         }
 
         byte targetRank = (byte)(rank + 1);
-        ulong reqPower = 0UL;
-        ulong tnCost = 0UL;
-        int durationSec = 0;
-        int scrollCount = 1;
-        if (progression is not null)
-        {
-            _ = progression.SkillTraining.TryGetScaled(targetRank, skill.TrainingTier, out reqPower, out tnCost, out durationSec, out _, out scrollCount);
-        }
-
         SkillSpec nextSpec = skill.EvaluateRank(targetRank);
         bool isRestore = nextSpec.SelfHealRatio > 0f || nextSpec.StaminaRestoreRatio > 0f;
         int nextVal = skill.IsPassive
@@ -283,11 +270,24 @@ internal sealed class SkillTooltipBuilder
             skill.IsPassive ? "hud.skills.tip_next_rank_passive" : (isRestore ? "hud.skills.tip_next_rank_restore" : "hud.skills.tip_next_rank"),
             new TextArg("next", targetRank),
             new TextArg("max", skill.MaxRank),
-            new TextArg("val", nextVal),
-            new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(reqPower)),
-            new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(tnCost)),
-            new TextArg("time", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatDuration(durationSec)),
-            new TextArg("scrolls", scrollCount));
+            new TextArg("val", nextVal));
+    }
+
+    // What the next rank asks for; nothing at the highest rank or before the training table is synced.
+    private void AddNeed(ProgressionConfig? progression, SkillDefinition skill, byte rank)
+    {
+        if (rank >= skill.MaxRank || progression is null ||
+            !progression.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong power, out ulong potential, out int seconds, out _, out int scrolls))
+        {
+            return;
+        }
+
+        _lines.Add(new UiTextLine(
+            GameText.Format("hud.skills.tip_need", new TextArg("power", PowerNumberFormatter.FormatCompact(power)), new TextArg("tn", PowerNumberFormatter.FormatCompact(potential))),
+            UiPalette.TextMuted));
+        _lines.Add(new UiTextLine(
+            GameText.Plural("hud.skills.tip_train_time", scrolls, new TextArg("time", PowerNumberFormatter.FormatDuration(seconds)), new TextArg("scrolls", scrolls)),
+            UiPalette.TextMuted));
     }
 
     private static bool TryFindHoveredSkill(
@@ -341,22 +341,5 @@ internal sealed class SkillTooltipBuilder
 
         found = null!;
         return false;
-    }
-
-    public static float DrawWrappedLine(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        string text,
-        float x,
-        float y,
-        float maxWidth,
-        in TextLayoutOptions wrap,
-        float scale,
-        ColorRgba color,
-        ColorRgba outline,
-        float gap)
-    {
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(x, y), in wrap, color, outline, 1, scale);
-        return y + font.MeasureString(text, maxWidth, wordWrap: true, scale).Height + gap;
     }
 }

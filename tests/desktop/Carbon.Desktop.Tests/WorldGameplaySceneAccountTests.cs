@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
@@ -77,7 +78,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Frame(); // the answer comes back on a pool thread
                 return !this.Hud.AccountForm.IsBusy;
             },
-            TimeSpan.FromSeconds(5));
+            Eventually.Limit);
 
         this.Hud.AccountForm.IsBusy.Should().BeFalse();
         this.Hud.AccountForm.StatusKey.Should().Be("account.wrong_password");
@@ -86,10 +87,10 @@ public sealed partial class WorldGameplaySceneInputTests
     [Fact]
     public void AccountPage_ARememberedAccount_KeepsTheNewToken()
     {
-        RememberedAccount saved = new("kestrel", "127.0.0.1", 7777, new Bytes32(new byte[32]), DateTimeOffset.UtcNow.AddDays(7));
+        RememberedAccount saved = new("kestrel", "127.0.0.1", 7777, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(7));
         byte[] fresh = new byte[32];
         fresh[0] = 7;
-        RememberTokenGrant grant = new(new Bytes32(fresh), DateTimeOffset.UtcNow.AddDays(30));
+        RememberTokenGrant grant = new(new Bytes32(fresh), ManualClock.DefaultStart.AddDays(30));
         _flow.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
         this.AnswerPasswordChange(new PasswordChangeOutcome(PasswordChangeCode.Ok, grant));
         this.OpenAccountPage();

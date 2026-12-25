@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -18,7 +19,7 @@ public sealed class LightningSessionTests
     [Fact]
     public void Warning_CountsDownToTheStrikeTick_LandsOnce_ThenGoes()
     {
-        Clock clock = new();
+        ManualClock clock = new();
         LightningSession session = new(clock);
         LightningView[] shown = new LightningView[LightningSession.Capacity];
 
@@ -31,12 +32,12 @@ public sealed class LightningSessionTests
         shown[0].SecondsToStrike.Should().BeApproximately(1f, 0.001f);
         session.Landed().Count.Should().Be(0U);
 
-        clock.Advance(1.1);
+        clock.Advance(TimeSpan.FromSeconds(1.1));
         session.Landed().Should().Be((1U, new Vector2(10f, 20f)));
         session.Copy(shown).Should().Be(1);
         shown[0].SecondsToStrike.Should().BeNegative();
 
-        clock.Advance(LightningSession.BoltSeconds);
+        clock.Advance(TimeSpan.FromSeconds(LightningSession.BoltSeconds));
         session.Copy(shown).Should().Be(0);
         session.Landed().Count.Should().Be(1U);
     }
@@ -44,7 +45,7 @@ public sealed class LightningSessionTests
     [Fact]
     public void Warning_WithAStaleServerClock_NeverShowsLongerThanTheRuleSays_AndResetForgetsIt()
     {
-        LightningSession session = new(new Clock());
+        LightningSession session = new(new ManualClock());
         LightningView[] shown = new LightningView[1];
         using LightningWarning warning = new() { StrikeTick = 900 };
         session.OnWarning(warning, serverSeconds: 0.0, TickRate);
@@ -54,16 +55,5 @@ public sealed class LightningSessionTests
 
         session.Reset();
         session.Copy(shown).Should().Be(0);
-    }
-
-    private sealed class Clock : TimeProvider
-    {
-        private long _ticks;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => _ticks;
-
-        public void Advance(double seconds) => _ticks += (long)(seconds * TimeSpan.TicksPerSecond);
     }
 }

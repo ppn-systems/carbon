@@ -7,6 +7,7 @@ using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Environment.Random;
@@ -43,7 +44,7 @@ public sealed class PlayerFileTests : IDisposable
         byte[] old = File.ReadAllBytes(path);
         FileRememberedAccountStore store = new(path, _reports);
 
-        store.Save(new RememberedAccount("new", "four.example", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(1)));
+        store.Save(new RememberedAccount("new", "four.example", 57207, RandomToken(), ManualClock.DefaultStart.AddDays(1)));
 
         store.LoadForServer("one.example", 57207)!.Token.Should().Be(first);
         store.LoadForServer("three.example", 57207)!.Token.Should().Be(last);
@@ -63,7 +64,7 @@ public sealed class PlayerFileTests : IDisposable
         using (Lock(path))
         {
             store.Load().Should().BeNull();
-            FluentActions.Invoking(() => store.Save(new RememberedAccount("new", "two.example", 57207, RandomToken(), DateTimeOffset.UtcNow)))
+            FluentActions.Invoking(() => store.Save(new RememberedAccount("new", "two.example", 57207, RandomToken(), ManualClock.DefaultStart)))
                 .Should().Throw<IOException>();
             FluentActions.Invoking(() => store.Clear("one.example", 57207)).Should().Throw<IOException>();
         }
@@ -156,7 +157,7 @@ public sealed class PlayerFileTests : IDisposable
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
         FileRememberedAccountStore store = new(path, _reports);
 
-        store.Save(new RememberedAccount("new", "two.example", 57207, RandomToken(), DateTimeOffset.UtcNow));
+        store.Save(new RememberedAccount("new", "two.example", 57207, RandomToken(), ManualClock.DefaultStart));
 
         File.GetUnixFileMode(path).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
         File.GetUnixFileMode(path + ".bak").Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
