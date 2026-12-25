@@ -16,6 +16,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Text;
@@ -65,7 +66,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Invites_ReplaceTheSameRequester_AndLeaveWhenTheRequestEnds()
     {
-        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
+        PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
         using PlayerTradeInvite first = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvite again = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvite other = new() { RequesterNetworkId = 6, RequesterName = "Carol", ExpiresInSeconds = 20 };
@@ -86,7 +87,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Status_OpensAndClosesTheTrade_ARefusalDoesNotCloseAnOpenTrade()
     {
-        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
+        PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
         using PlayerTradeStatus open = new() { SessionId = 3, Phase = PlayerTradePhase.Open, PartnerNetworkId = 5, PartnerName = "Alice" };
         session.OnStatus(open);
         session.Active.Should().NotBeNull();

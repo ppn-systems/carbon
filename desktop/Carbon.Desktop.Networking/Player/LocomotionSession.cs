@@ -18,6 +18,8 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -25,7 +27,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// How the local player moves: stamina (ADR-033), swimming and diving (ADR-032), creative flight, mounts (ADR-105 D6)
 /// and boats (ADR-094 D5). The predicted player collides and speeds up like the server's, from what the client knows too.
 /// </summary>
-internal sealed class LocomotionSession
+internal sealed class LocomotionSession : SessionFeature
 {
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
@@ -79,8 +81,8 @@ internal sealed class LocomotionSession
     /// <summary>Gets the water rules of the synced catalog.</summary>
     public WaterRules WaterRules => _waterRules.Current;
 
-    /// <summary>Takes the stamina and water rules of a new catalog.</summary>
-    public void ApplyConfig(ConfigCatalog catalog)
+    /// <inheritdoc/>
+    public override void OnConfigApplied(ConfigCatalog catalog)
     {
         _ = this.Stamina.Config.Apply(catalog);
         if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
@@ -272,5 +274,26 @@ internal sealed class LocomotionSession
         }
 
         return MovementSystem.IsAfloat(this.HullSpeed(), _world.Simulation.Entities.GetTransform(_avatar.Entity).Position, _world.ChunkWorld);
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
+        subscriptions.Add(tcp.On<PlayerOxygenSync>(this.Oxygen.OnPlayerOxygenSync));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.ForgetOxygen();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.ForgetOxygen();
+
+    private void ForgetOxygen()
+    {
+        lock (_world.Gate)
+        {
+            this.Oxygen.Reset();
+        }
     }
 }

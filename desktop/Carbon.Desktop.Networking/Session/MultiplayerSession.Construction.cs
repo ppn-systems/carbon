@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -17,11 +16,6 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public StructureCatalog? StructureDefinitions => _gameData.Structures.Current;
-
-    internal ProceduralWorldGenerator CreateWorldGenerator(ulong seed) => _zone.CreateWorldGenerator(seed);
-
-    internal IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize) =>
-        _zone.CreateZoneGenerator(generatorKind, seed, frequency, tileSize);
 
     /// <inheritdoc/>
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => _building.CopyConstructionMarkers(destination);

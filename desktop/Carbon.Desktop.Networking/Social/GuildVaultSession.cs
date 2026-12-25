@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Session;
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
@@ -11,10 +10,6 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Social;
 
@@ -22,13 +17,13 @@ namespace Carbon.Desktop.Networking.Social;
 /// The guild vault (ADR-085): sends <see cref="GuildVaultCommand"/> and keeps the latest <see cref="GuildVaultStatus"/>
 /// and <see cref="GuildVaultLog"/> pushes (network thread) while the player wants the window.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="reached">Told that the player reaches for the guild chest (ADR-135).</param>
-public sealed class GuildVaultSession(Func<TcpSession?> tcp, Action reached) : IGuildVaultSession
+internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : IGuildVaultSession
 {
     private const ushort AnyBagSlot = ushort.MaxValue;
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private readonly Lock _gate = new();
     private GuildVaultContents? _active;
@@ -179,28 +174,14 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp, Action reached) : I
         }
     }
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-        }
-    }
-
     private bool Send(GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort itemId, long gold, ushort quantity = 0)
     {
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<GuildVaultCommand>(session, p =>
+        _ = PacketOutbox.SendAsync<GuildVaultCommand>(session, p =>
         {
             p.Action = action;
             p.VaultSlot = vaultSlot;

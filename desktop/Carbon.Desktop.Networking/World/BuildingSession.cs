@@ -1,5 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
@@ -9,6 +14,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -16,7 +22,6 @@ using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
-using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -24,11 +29,6 @@ using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
-using System.Threading;
-using System.Threading.Tasks;
-using System;
-using System.Collections.Generic;
-using System.Numerics;
 
 namespace Carbon.Desktop.Networking.World;
 
@@ -36,7 +36,7 @@ namespace Carbon.Desktop.Networking.World;
 /// Building (ADR-045, ADR-092): the construction markers, placement previews, the requests that change structures and
 /// the room indicator. Nothing here mutates authoritative state.
 /// </summary>
-internal sealed class BuildingSession
+internal sealed class BuildingSession : SessionFeature
 {
     private RoomCosinessIndex? _cosiness;
     private ChunkWorld2D? _cosinessWorld;
@@ -486,4 +486,8 @@ internal sealed class BuildingSession
 
         return inside == tiles.Length;
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
 }
