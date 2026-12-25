@@ -28,6 +28,18 @@ public sealed class LevelUpBannerTests
     }
 
     [Fact]
+    public void Show_HeldAgainEveryFrame_DoesNotRestartTheTimeline()
+    {
+        LevelUpBannerWidget banner = new();
+        banner.Show(3, "ironblood_wanderer", hold: true);
+        banner.Step(0.5f);
+
+        banner.Show(3, "ironblood_wanderer", hold: true);
+
+        banner.Age.Should().Be(0.5f);
+    }
+
+    [Fact]
     public void PointsLine_NamesTheInventoryKey()
     {
         LevelUpBannerWidget banner = new();

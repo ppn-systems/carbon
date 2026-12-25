@@ -30,8 +30,8 @@ public sealed class DesktopArchitectureTests
         "Chat/ChatInputBox.cs",
         "Inventory/InventoryConfirmDialog.cs",
         "Inventory/InventoryModalWidget.cs",
-        "Minimap/MinimapRadarWidget.cs",
-        "StatusEffects/StatusEffectStripWidget.cs",
+        "Minimap/MinimapOverlayPainter.cs",
+        "StatusEffects/StatusEffectIconPainter.cs",
     ];
 
     // Windows that still draw their own item boxes; a window leaves this list when it takes the parts.

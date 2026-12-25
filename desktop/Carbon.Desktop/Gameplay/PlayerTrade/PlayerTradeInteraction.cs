@@ -170,7 +170,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             return false;
         }
 
-        if (PlayerTargetWidget.IconRect(0).Contains(mouse))
+        if (PlayerTargetWidget.IconRect(0, _hud.LeftColumn.TargetTop).Contains(mouse))
         {
             if (_session.PlayerTrade.TryRequest(_targets[0].NetworkId))
             {
@@ -182,7 +182,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         for (int i = 1; i < PlayerTargetWidget.Icons.Length; i++)
         {
-            if (!PlayerTargetWidget.IconRect(i).Contains(mouse))
+            if (!PlayerTargetWidget.IconRect(i, _hud.LeftColumn.TargetTop).Contains(mouse))
             {
                 continue;
             }
@@ -219,14 +219,14 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         for (int i = 1; i < count; i++)
         {
-            if (PlayerTargetWidget.RowRect(i - 1).Contains(mouse))
+            if (PlayerTargetWidget.RowRect(i - 1, _hud.LeftColumn.TargetTop).Contains(mouse))
             {
                 state.FocusPlayerTarget(_targets[i].NetworkId);
                 return true;
             }
         }
 
-        if (PlayerTargetWidget.CardRect().Contains(mouse))
+        if (PlayerTargetWidget.CardRect(_hud.LeftColumn.TargetTop).Contains(mouse))
         {
             state.CyclePlayerTarget();
             return true;

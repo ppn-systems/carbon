@@ -4,32 +4,49 @@ using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Quests;
 
-/// <summary>The tracker of the current quest (ADR-107 D6): its title, its goal with progress, and the book's key.</summary>
+/// <summary>
+/// The card of the current quest (ADR-107 D6): a bar down its left side (brass, green when ready), the title with the
+/// book's key, the goal on up to two lines and, for a counted goal, its progress bar.
+/// </summary>
 internal sealed class QuestTrackerWidget
 {
-    public const float Height = 70f;
+    /// <summary>The tallest the card gets: a two-line goal with its bar.</summary>
+    public const float MaxHeight = 73f;
 
-    private const float Width = HudColumnLayout.CardColumnWidth;
-    private const float MarginRight = 14f;
-    private const float TextScale = 0.82f;
+    private const float Padding = 10f;
+    private const float TitleTop = 7f;
+    private const float GoalTop = 26f;
+    private const float LineHeight = 17f;
+    private const float BarHeight = 4f;
+    private const float CapHeight = 16f;
 
     private readonly CachedLabel<(string Id, int Version)> _title = new();
     private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, int Version)> _goal = new();
-    private readonly CachedLabel<(int Key, int Version)> _hint = new();
+    private readonly CachedLabel<(int Key, int Version)> _turnIn = new();
+    private readonly HudTwoLineText _goalLines = new();
+    private string _titleText = string.Empty;
+    private string _key = string.Empty;
+    private string _turnInText = string.Empty;
+    private float _capWidth;
+    private float _turnInWidth;
+    private float _progress = -1f;
+    private bool _ready;
+
+    /// <summary>Gets the card's height as last prepared; 0 while it does not show.</summary>
+    public float Height { get; private set; }
 
     /// <summary>Gets the card.</summary>
-    public static RectangleF Rect(int viewportWidth, float top) => new(viewportWidth - Width - MarginRight, top, Width, Height);
+    public static RectangleF Rect(int viewportWidth, float top, float height = MaxHeight) => HudColumnLayout.GetCardRect(viewportWidth, top, height);
 
     /// <summary>Gets whether the tracker takes its place in the right-hand column.</summary>
     public static bool IsShown(IWorldQuestView world)
@@ -39,51 +56,88 @@ internal sealed class QuestTrackerWidget
         return view.Received && view.Tracked && view.Completed < world.Quests.Count;
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, int viewportWidth, float top)
+    /// <summary>Formats and lays out this frame's card.</summary>
+    public void Prepare(IWorldQuestView world, BitmapFont font)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(font);
+        if (!IsShown(world))
+        {
+            this.Height = 0f;
+            return;
+        }
+
+        (string title, string goal) = this.Refresh(world);
+        QuestView view = world.Quest;
+        QuestDefinition quest = world.Quests[view.Completed];
+        _titleText = title;
+        _ready = IsReady(world);
+        _progress = view.Accepted && quest.Kind != QuestGoalKind.Talk && quest.Count > 0
+            ? Math.Clamp((float)view.Progress / quest.Count, 0f, 1f)
+            : -1f;
+        _key = GameText.KeyName(GameAction.Quests);
+        _capWidth = MathF.Max(CapHeight, MathF.Ceiling(font.MeasureString(_key, scale: UiMetrics.CaptionScale).Width) + 10f);
+        _turnInText = _ready ? _turnIn.Get((0, GameText.Current.Version), static _ => GameText.Get("quest.turn_in")) : string.Empty;
+        _turnInWidth = _ready ? MathF.Ceiling(font.MeasureString(_turnInText, scale: UiMetrics.CaptionScale).Width) + 6f : 0f;
+        _goalLines.Fit(font, goal, HudColumnLayout.ColumnWidth - (Padding * 2f), UiMetrics.BodyScale);
+        this.Height = GoalTop + (_goalLines.Lines * LineHeight) + (_progress >= 0f ? BarHeight + 9f : 5f);
+    }
+
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldQuestView world, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        if (!IsShown(world))
+        if (!IsShown(world) || this.Height <= 0f)
         {
             return;
         }
 
-        ColorRgba border = IsReady(world) ? UiPalette.ConfirmBorder : UiPalette.TextWarm;
-        skin.DrawCard(spriteBatch, Rect(viewportWidth, top), border, bodyAlpha: 218);
-    }
-
-    public static void DrawGeometry(GeometryBatch geometryBatch, IWorldReadModel world, int viewportWidth, float top)
-    {
-        ArgumentNullException.ThrowIfNull(geometryBatch);
-        if (!IsShown(world))
+        RectangleF card = Rect(viewportWidth, top, this.Height);
+        ColorRgba accent = _ready ? HudCardColors.Good : HudCardColors.Brass;
+        HudPlate.Draw(spriteBatch, skin, in card, edge: accent);
+        RectangleF cap = this.CapRect(in card);
+        skin.DrawFill(spriteBatch, in cap, UiPalette.SlotFill);
+        skin.DrawOutline(spriteBatch, in cap, UiPalette.Hairline);
+        if (_progress >= 0f)
         {
-            return;
+            RectangleF track = new(card.X + Padding, card.Bottom - BarHeight - 6f, card.Width - (Padding * 2f), BarHeight);
+            skin.DrawFill(spriteBatch, in track, HudCardColors.Track);
+            skin.DrawFill(spriteBatch, track with { Width = MathF.Round(track.Width * _progress) }, accent);
         }
-
-        ColorRgba accent = IsReady(world) ? UiPalette.ConfirmBorder : UiPalette.TextWarm;
-        geometryBatch.FillRectangle(new RectangleF(viewportWidth - Width - MarginRight + 3f, top + 6f, 3f, Height - 12f), accent);
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldQuestView world, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
-        if (!IsShown(world))
+        if (!IsShown(world) || this.Height <= 0f)
         {
             return;
         }
 
-        (string title, string goal, string hint) = this.Refresh(world);
-        float x = viewportWidth - Width - MarginRight + 14f;
-        float width = Width - 24f;
+        RectangleF card = Rect(viewportWidth, top, this.Height);
+        float x = card.X + Padding;
+        float width = card.Width - (Padding * 2f);
         ColorRgba outline = UiPalette.TextOutline;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, title, new Vector2(x, top + 6f), width, UiPalette.TextWarm, outline, TextScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, goal, new Vector2(x, top + 26f), width, IsReady(world) ? UiPalette.ConfirmBorder : UiPalette.TextPrimary, outline, TextScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, hint, new Vector2(x, top + 48f), width, UiPalette.TextMuted, outline, TextScale);
+        float titleWidth = width - _capWidth - _turnInWidth - 6f;
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _titleText, new Vector2(x, card.Y + TitleTop), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
+        RectangleF cap = this.CapRect(in card);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _key, in cap, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+        if (_ready)
+        {
+            spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(cap.X - _turnInWidth, card.Y + TitleTop + 1f), HudCardColors.Good, outline, 1, UiMetrics.CaptionScale);
+        }
+
+        ColorRgba goalColor = _ready ? HudCardColors.Good : UiPalette.TextPrimary;
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.First, new Vector2(x, card.Y + GoalTop), width, goalColor, outline, UiMetrics.BodyScale);
+        if (_goalLines.Lines > 1)
+        {
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.Second, new Vector2(x, card.Y + GoalTop + LineHeight), width, goalColor, outline, UiMetrics.BodyScale);
+        }
     }
 
-    /// <summary>Gets the three lines of the accepted or offered quest, formatted again only when they change.</summary>
-    internal (string Title, string Goal, string Hint) Refresh(IWorldQuestView world)
+    /// <summary>Gets the two texts of the accepted or offered quest, formatted again only when they change.</summary>
+    internal (string Title, string Goal) Refresh(IWorldQuestView world)
     {
         QuestView view = world.Quest;
         QuestDefinition quest = world.Quests[view.Completed];
@@ -99,12 +153,10 @@ internal sealed class QuestTrackerWidget
                     ? GameText.Get("quest." + k.Id + ".goal")
                     : GameText.Format("quest.progress", new TextArg("progress", (int)k.Progress), new TextArg("count", k.Count)) +
                         "  " + GameText.Get("quest." + k.Id + ".goal"));
-
-        string hint = _hint.Get(
-            (IsReady(world) ? 1 : 0, version),
-            static k => GameText.Format(k.Key == 1 ? "quest.hint_ready" : "quest.key_hint", new TextArg("key", GameText.KeyName(GameAction.Quests))));
-        return (title, goal, hint);
+        return (title, goal);
     }
+
+    private RectangleF CapRect(in RectangleF card) => new(card.Right - Padding - _capWidth, card.Y + TitleTop - 1f, _capWidth, CapHeight);
 
     private static bool IsReady(IWorldQuestView world)
     {

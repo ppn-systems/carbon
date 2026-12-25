@@ -142,12 +142,12 @@ menu_options       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=options
 menu_worlds        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=singleplayer
 
 # --- status effects (ADR-029): strip under the minimap and clock, hover tooltip, details panel, poison vignette ---
-status_strip       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:2
-status_details     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-details:0
-status_monster     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;weakness:110000:1:2;burning:90000:2:2;frostbite:80000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-details:0
-status_blind       | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;blindness:110000:1:3 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:0
+status_strip       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v1;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1;weakness:14000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:2
+status_details     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v1;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-details:0
+status_monster     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v1;weakness:110000:1:2;burning:90000:2:2;frostbite:80000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-details:0
+status_blind       | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v1;blindness:110000:1:3 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:0
 # six effects wrap onto a second row under the minimap and clock; hover one on the second row
-status_wrap        | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1;weakness:110000:1:2;burning:90000:2:2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:5
+status_wrap        | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v1;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1;weakness:110000:1:2;burning:90000:2:2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:5
 
 # --- HUD column: minimap at the top right, day/night clock under it, status-effect strip below ---
 hud_day            | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
@@ -235,6 +235,7 @@ pet_window         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_WORLD=overworld CARB
 # --- quest chain (ADR-107): the first quest's tracker line, the quest book, and the book beside the Elder ---
 quest_first        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 toast_column       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts
+toast_mail         | CARBON_DEBUG_SPAWN_TILE=-5,3 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CHARACTER=linhlan CARBON_COMPANION_MAIL=send CARBON_UI_PREVIEW=toasts
 quest_book         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=quests
 quest_elder        | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=elder
 # --- achievements and titles (ADR-108): the codex tab, the earned banner, and another player's title ---

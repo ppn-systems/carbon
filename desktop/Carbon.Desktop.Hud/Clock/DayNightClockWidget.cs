@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -14,13 +15,18 @@ using Carbon.Primitives.Math;
 namespace Carbon.Desktop.Hud.Clock;
 
 /// <summary>
-/// Compact sun/moon dial with the world time, calendar day, moon phase, and Blood Moon warning in the right-hand HUD column
-/// (<see cref="HudColumnLayout.GetClockRect"/>: under the minimap, or at the top-right corner when the minimap is hidden).
+/// One plate of the right-hand HUD column (<see cref="HudColumnLayout.GetClockRect"/>: under the minimap, or at the
+/// top-right corner when the minimap is hidden): a sun/moon dial, the world time, the calendar day and the player's tile.
+/// A second line names the phase and the moon, only at night and during a night event.
 /// All time, lunar, and event values come from the server; the widget holds no clock of its own and hides while offline.
 /// </summary>
 internal sealed class DayNightClockWidget
 {
-    private const float DialRadius = 17f;
+    private const float DialRadius = 12f;
+    private const float DialInsetX = 19f;
+    private const float TextX = 38f;
+    private const float RightPadding = 8f;
+    private const float GlyphScale = DialRadius / 17f;
 
     private static readonly ColorRgba s_ground = new(30, 41, 34, 255);
     private static readonly ColorRgba s_dialRim = new(148, 163, 184, 255);
@@ -30,12 +36,23 @@ internal sealed class DayNightClockWidget
     private static readonly ColorRgba s_bloodMoonBorder = new(220, 38, 38, 255);
     private static readonly ColorRgba s_nightWarning = new(252, 129, 129, 255);
     private static readonly ColorRgba s_nightBorder = new(129, 98, 196, 255);
+    private static readonly ColorRgba s_nightText = new(184, 168, 232, 255);
     private static readonly ColorRgba s_warningText = new(251, 146, 60, 255);
 
     private readonly CachedText _dayText = new();
+    private readonly CachedText _nightText = new();
 
     /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (ADR-059).</summary>
     public float ColumnInset { get; set; }
+
+    /// <summary>Gets how much taller than <see cref="HudColumnLayout.ClockHeight"/> the plate is for its second line.</summary>
+    internal static float ExtraHeight(float? hour, bool? isNight, NightEventKind nightEvent, NightEventPhase nightEventPhase) =>
+        hour is float h && ShowsSecondLine(WorldClock.GetPhase(h, isNight == true), nightEvent, nightEventPhase)
+            ? HudColumnLayout.ClockNightLineHeight
+            : 0f;
+
+    private static bool ShowsSecondLine(DayPhase phase, NightEventKind nightEvent, NightEventPhase nightEventPhase) =>
+        phase == DayPhase.Night || (nightEvent == NightEventKind.BloodMoon && nightEventPhase != NightEventPhase.None);
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
@@ -52,15 +69,19 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = this.GetPlate(viewportWidth, showMinimap, hour, isNight, nightEvent, nightEventPhase);
         ColorRgba accent = nightEvent == NightEventKind.BloodMoon && nightEventPhase != NightEventPhase.None
             ? s_bloodMoonBorder
             : isNight == true
                 ? s_nightBorder
                 : UiPalette.Ember;
-        skin.DrawFill(spriteBatch, in rect, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in rect, UiPalette.Hairline);
-        skin.DrawFill(spriteBatch, new RectangleF(rect.X, rect.Y, rect.Width, 3f), accent);
+        HudPlate.Draw(spriteBatch, skin, in rect, accent);
+    }
+
+    private RectangleF GetPlate(int viewportWidth, bool showMinimap, float? hour, bool? isNight, NightEventKind nightEvent, NightEventPhase nightEventPhase)
+    {
+        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        return new RectangleF(rect.X, rect.Y, rect.Width, rect.Height + ExtraHeight(hour, isNight, nightEvent, nightEventPhase));
     }
 
     public void DrawGeometry(
@@ -83,11 +104,11 @@ internal sealed class DayNightClockWidget
 
         // The sun travels the upper half by day; the moon is opposite it, so it rides high at midnight.
         float angle = WorldClock.DialAngle(h);
-        Vector2 sun = c + (new Vector2(MathF.Sin(angle), -MathF.Cos(angle)) * (DialRadius - 6f));
+        Vector2 sun = c + (new Vector2(MathF.Sin(angle), -MathF.Cos(angle)) * (DialRadius - (6f * GlyphScale)));
         Vector2 moon = c - (sun - c);
         if (sun.Y <= c.Y + 2f)
         {
-            batch.FillCircle(sun, 4.6f, s_sun, 14);
+            batch.FillCircle(sun, 4.6f * GlyphScale, s_sun, 14);
         }
 
         if (moon.Y <= c.Y + 2f)
@@ -122,7 +143,8 @@ internal sealed class DayNightClockWidget
         int? dayNumber,
         MoonPhase? moonPhase,
         NightEventKind nightEvent,
-        NightEventPhase nightEventPhase)
+        NightEventPhase nightEventPhase,
+        Vector2 playerTile)
     {
         if (hour is not float h)
         {
@@ -131,76 +153,59 @@ internal sealed class DayNightClockWidget
 
         RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
-        DayPhase phase = WorldClock.GetPhase(h, isNight == true);
-        string? secondLineText = ResolveSecondLineText(phase, moonPhase, nightEvent, nightEventPhase);
-        float textX = rect.X + 48f;
-        float textW = rect.Right - textX - 8f;
-        float firstY = rect.Y + 8f;
+        float textY = rect.Y + MathF.Floor((rect.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f);
 
         Span<char> time = stackalloc char[5];
         ReadOnlySpan<char> clock = WorldClock.FormatTime(h, time);
-        spriteBatch.DrawOutlinedString(font, clock, new Vector2(textX, firstY), UiPalette.TextPrimary, outline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, clock, new Vector2(rect.X + TextX, textY), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+        float dayX = rect.X + TextX + font.MeasureString(clock, scale: UiMetrics.BodyScale).Width + 8f;
+
+        Span<char> coordinates = stackalloc char[32];
+        ReadOnlySpan<char> coords = MinimapRadarWidget.FormatCoordinates((int)MathF.Floor(playerTile.X), (int)MathF.Floor(playerTile.Y), coordinates);
+        float coordsX = rect.Right - RightPadding - font.MeasureString(coords, scale: UiMetrics.CaptionScale).Width;
+        float captionY = rect.Y + MathF.Floor((rect.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
+        spriteBatch.DrawOutlinedString(font, coords, new Vector2(MathF.Floor(coordsX), captionY), UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
+
         if (dayNumber is int day)
         {
-            float clockW = font.MeasureString(clock, scale: 1f).Width;
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
                 _dayText.Format("clock.day", new TextArg("day", day)),
-                new Vector2(textX + clockW + 8f, firstY + 1f),
-                textW - clockW - 8f,
+                new Vector2(MathF.Floor(dayX), textY),
+                coordsX - dayX - 6f,
                 UiPalette.TextMuted,
                 outline,
                 UiMetrics.BodyScale);
         }
 
-        ColorRgba phaseColor = nightEvent == NightEventKind.BloodMoon && nightEventPhase == NightEventPhase.Active
-            ? s_bloodMoon
-            : phase == DayPhase.Night
-                ? s_nightBorder
-                : UiPalette.TextWarm;
+        DayPhase phase = WorldClock.GetPhase(h, isNight == true);
+        if (!ShowsSecondLine(phase, nightEvent, nightEventPhase))
+        {
+            return;
+        }
+
+        bool bloodMoon = nightEvent == NightEventKind.BloodMoon && nightEventPhase != NightEventPhase.None;
+        string line = bloodMoon
+            ? GameText.Get(nightEventPhase == NightEventPhase.Active ? "clock.blood_moon_active_hint" : "clock.blood_moon_warning_hint")
+            : moonPhase is MoonPhase moon
+                ? _nightText.Format("clock.night_line", new TextArg("phase", GameText.Get(PhaseKey(phase))), new TextArg("moon", GameText.Get(MoonPhaseKey(moon))))
+                : GameText.Get(PhaseKey(phase));
+        ColorRgba color = !bloodMoon
+            ? s_nightText
+            : nightEventPhase == NightEventPhase.Active
+                ? s_nightWarning
+                : s_warningText;
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
-            GameText.Get(PhaseKey(phase)),
-            new Vector2(textX, rect.Y + 25f),
-            textW,
-            phaseColor,
+            line,
+            new Vector2(rect.X + TextX, rect.Bottom - 1f),
+            rect.Width - TextX - RightPadding,
+            color,
             outline,
-            UiMetrics.BodyScale);
-
-        if (!string.IsNullOrEmpty(secondLineText))
-        {
-            ColorRgba secondColor = nightEvent == NightEventKind.BloodMoon && nightEventPhase == NightEventPhase.Active
-                ? s_nightWarning
-                : nightEvent == NightEventKind.BloodMoon && nightEventPhase == NightEventPhase.Warning
-                    ? s_warningText
-                    : phase == DayPhase.Night
-                        ? s_nightWarning
-                        : phase == DayPhase.Dusk
-                            ? UiPalette.TextWarm
-                            : UiPalette.TextMuted;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
-                spriteBatch,
-                font,
-                secondLineText,
-                new Vector2(rect.X + 8f, rect.Y + 43f),
-                rect.Width - 16f,
-                secondColor,
-                outline,
-                UiMetrics.CaptionScale);
-        }
+            UiMetrics.CaptionScale);
     }
-
-    /// <summary>Gets the second-line hint key: night is coming at dusk, monsters are stronger at night, none by day.</summary>
-    internal static string? HintKey(DayPhase phase) => phase switch
-    {
-        DayPhase.Dusk => "clock.dusk_hint",
-        DayPhase.Night => "clock.night_hint",
-        DayPhase.Dawn => null,
-        DayPhase.Day => null,
-        _ => null,
-    };
 
     /// <summary>Gets the localization key of a phase name.</summary>
     internal static string PhaseKey(DayPhase phase) => phase switch
@@ -226,43 +231,10 @@ internal sealed class DayNightClockWidget
         _ => "clock.moon.full",
     };
 
-    private static string? ResolveSecondLineText(
-        DayPhase phase,
-        MoonPhase? moonPhase,
-        NightEventKind nightEvent,
-        NightEventPhase nightEventPhase)
-    {
-        if (nightEvent == NightEventKind.BloodMoon)
-        {
-            if (nightEventPhase == NightEventPhase.Active)
-            {
-                return GameText.Get("clock.blood_moon_active_hint");
-            }
-
-            if (nightEventPhase == NightEventPhase.Warning)
-            {
-                return GameText.Get("clock.blood_moon_warning_hint");
-            }
-        }
-
-        if (phase == DayPhase.Night && moonPhase is MoonPhase activeMoon)
-        {
-            return GameText.Get(MoonPhaseKey(activeMoon));
-        }
-
-        string? hintKey = HintKey(phase);
-        if (hintKey is not null)
-        {
-            return GameText.Get(hintKey);
-        }
-
-        return moonPhase is MoonPhase dayMoon ? GameText.Get(MoonPhaseKey(dayMoon)) : null;
-    }
-
     private Vector2 GetDialCenter(int viewportWidth, bool showMinimap)
     {
         RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
-        return new Vector2(rect.X + 25f, rect.Y + 23f);
+        return new Vector2(rect.X + DialInsetX, rect.Y + (rect.Height * 0.5f));
     }
 
     private static void DrawMoonDisc(GeometryBatch batch, Vector2 center, MoonPhase phase, ColorRgba sky, bool isBlood)
@@ -270,36 +242,36 @@ internal sealed class DayNightClockWidget
         ColorRgba litColor = isBlood ? s_bloodMoon : s_moon;
         if (isBlood)
         {
-            batch.FillCircle(center, 6.2f, new ColorRgba(220, 38, 38, 70), 14);
+            batch.FillCircle(center, 6.2f * GlyphScale, new ColorRgba(220, 38, 38, 70), 14);
         }
 
         if (phase == MoonPhase.NewMoon)
         {
-            batch.FillCircle(center, 4.2f, isBlood ? new ColorRgba(95, 20, 24, 255) : new ColorRgba(22, 26, 48, 255), 14);
-            batch.DrawCircle(center, 4.2f, isBlood ? s_bloodMoon : new ColorRgba(148, 163, 184, 175), 14, 1f);
+            batch.FillCircle(center, 4.2f * GlyphScale, isBlood ? new ColorRgba(95, 20, 24, 255) : new ColorRgba(22, 26, 48, 255), 14);
+            batch.DrawCircle(center, 4.2f * GlyphScale, isBlood ? s_bloodMoon : new ColorRgba(148, 163, 184, 175), 14, 1f);
             return;
         }
 
-        batch.FillCircle(center, 4.2f, litColor, 14);
+        batch.FillCircle(center, 4.2f * GlyphScale, litColor, 14);
         switch (phase)
         {
             case MoonPhase.WaningGibbous:
-                batch.FillCircle(center + new Vector2(-2.6f, -0.4f), 2.7f, sky, 12);
+                batch.FillCircle(center + (new Vector2(-2.6f, -0.4f) * GlyphScale), 2.7f * GlyphScale, sky, 12);
                 break;
             case MoonPhase.WaxingGibbous:
-                batch.FillCircle(center + new Vector2(2.6f, -0.4f), 2.7f, sky, 12);
+                batch.FillCircle(center + (new Vector2(2.6f, -0.4f) * GlyphScale), 2.7f * GlyphScale, sky, 12);
                 break;
             case MoonPhase.LastQuarter:
-                batch.FillCircle(center + new Vector2(-2.0f, -0.4f), 3.6f, sky, 12);
+                batch.FillCircle(center + (new Vector2(-2.0f, -0.4f) * GlyphScale), 3.6f * GlyphScale, sky, 12);
                 break;
             case MoonPhase.FirstQuarter:
-                batch.FillCircle(center + new Vector2(2.0f, -0.4f), 3.6f, sky, 12);
+                batch.FillCircle(center + (new Vector2(2.0f, -0.4f) * GlyphScale), 3.6f * GlyphScale, sky, 12);
                 break;
             case MoonPhase.WaningCrescent:
-                batch.FillCircle(center + new Vector2(-1.3f, -0.5f), 3.8f, sky, 12);
+                batch.FillCircle(center + (new Vector2(-1.3f, -0.5f) * GlyphScale), 3.8f * GlyphScale, sky, 12);
                 break;
             case MoonPhase.WaxingCrescent:
-                batch.FillCircle(center + new Vector2(1.3f, -0.5f), 3.8f, sky, 12);
+                batch.FillCircle(center + (new Vector2(1.3f, -0.5f) * GlyphScale), 3.8f * GlyphScale, sky, 12);
                 break;
             case MoonPhase.FullMoon:
             case MoonPhase.NewMoon:
