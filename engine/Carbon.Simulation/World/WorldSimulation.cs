@@ -148,9 +148,11 @@ public sealed class WorldSimulation
     public Entity SpawnEntity(Vector2 position, float radius = 0.5f)
     {
         Entity entity = _entities.CreateEntity();
+        Collider2D collider = Collider2D.CreateCircle(radius);
         _entities.SetTransform(entity, new Transform2D(position));
-        _entities.SetCollider(entity, Collider2D.CreateCircle(radius));
-        this.Place(entity, position);
+        _entities.SetPreviousTransform(entity, new PreviousTransform2D(position));
+        _entities.SetCollider(entity, in collider);
+        this.Index(entity, in collider, position);
         this.MarkDirty(entity, EntityDirtyMask.Spawned);
         return entity;
     }
@@ -168,8 +170,7 @@ public sealed class WorldSimulation
         _entities.SetPreviousTransform(entity, new PreviousTransform2D(position, transform.Rotation));
         if (_entities.HasCollider(entity))
         {
-            Aabb2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(entity), position);
-            _ = _spatialGrid.Update(entity.Id, in bounds);
+            this.Index(entity, in _entities.GetCollider(entity), position);
         }
     }
 
@@ -331,6 +332,12 @@ public sealed class WorldSimulation
         _ = _spatialGrid.Remove(entity.Id);
         _ = _entities.DestroyEntity(entity);
         this.Events.Publish(new EntityDespawnedEvent(entity, networkId));
+    }
+
+    private void Index(Entity entity, in Collider2D collider, Vector2 position)
+    {
+        Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, position);
+        _ = _spatialGrid.Update(entity.Id, in bounds);
     }
 
     private void RunSystems(SimulationPhase phase, FixedTickArgs args)

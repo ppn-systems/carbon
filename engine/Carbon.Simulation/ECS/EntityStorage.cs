@@ -12,7 +12,7 @@ internal sealed class EntityStorage
 {
     private static int s_nextTypeId;
 
-    private ISlotStorage?[] _storages = new ISlotStorage?[32];
+    private ISlotStorage?[] _storages = new ISlotStorage?[16];
 
     private static class TypeId<T>
     {
@@ -43,9 +43,10 @@ internal sealed class EntityStorage
     /// <summary>Drops everything a slot holds.</summary>
     public void RemoveSlot(int slot)
     {
-        for (int i = 0; i < _storages.Length; i++)
+        ISlotStorage?[] storages = _storages;
+        for (int i = 0; i < storages.Length; i++)
         {
-            _storages[i]?.RemoveSlot(slot);
+            storages[i]?.RemoveSlot(slot);
         }
     }
 
