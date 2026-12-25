@@ -107,6 +107,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Persistence.WorldSaveService _saves;
 
     private readonly Combat.MonsterRewardService _rewards;
+    private readonly Combat.MonsterDeathService _deaths;
 
     private readonly Construction.MonsterSiegeService _siege;
 
@@ -217,8 +218,9 @@ public sealed partial class AuthoritativeWorld :
 
     internal Combat.MonsterRewardService Rewards => _rewards;
 
-    internal WorldBossService WorldBoss => _worldBoss;
+    internal Combat.MonsterDeathService Deaths => _deaths;
 
+    internal WorldBossService WorldBoss => _worldBoss;
 
     internal LuckyWheelService LuckyWheel => _luckyWheel;
 
@@ -1004,12 +1006,11 @@ public sealed partial class AuthoritativeWorld :
             HealthComponent hp = _simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            _deaths.NoteHurt(state, boss.NetworkId);
             _rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
-                Vector2 at = _simulation.Entities.GetTransform(target).Position;
-                _rewards.OnKilled(state, boss.NetworkId, at);
-                _simulation.DespawnEntity(target);
+                _deaths.Die(target);
             }
         }
     }
@@ -1109,8 +1110,8 @@ public sealed partial class AuthoritativeWorld :
                         continue;
                     }
 
-                    _rewards.OnKilled(player, identity.NetworkId, _simulation.Entities.GetTransform(monster).Position);
-                    _simulation.DespawnEntity(monster);
+                    _deaths.NoteHurt(player, identity.NetworkId);
+                    _deaths.Die(monster);
                 }
             }
         }

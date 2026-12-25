@@ -5,6 +5,7 @@ using System;
 using System.Globalization;
 using Carbon.Abstractions.Configuration;
 using Carbon.Primitives.Random;
+using Carbon.Simulation.Clock;
 using Nalix.Abstractions;
 using Nalix.Environment.Configuration.Binding;
 using Carbon.Abstractions.Persistence;
@@ -46,10 +47,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// <summary>Gets or sets the macro terrain frequency.</summary>
     [IniComment("Macro terrain noise frequency.")]
     public float Frequency { get; set; } = 0.0008f;
-
-    /// <summary>Gets or sets the fixed simulation tick rate in Hertz.</summary>
-    [IniComment("Fixed authoritative simulation tick rate in Hz.")]
-    public ushort TickRate { get; set; } = 30;
 
     /// <summary>Gets or sets the authenticated UDP (NDP) listen port.</summary>
     [IniComment("Authenticated UDP (NDP) listen port (1-65535).")]
@@ -246,10 +243,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.WorldSeed = seed;
         }
 
-        if (ReadNumber(readEnv, "CARBON_TICK_RATE", 1UL, ushort.MaxValue) is { } tickRate)
-        {
-            copy.TickRate = (ushort)tickRate;
-        }
+        RefuseAnotherTickRate(readEnv);
 
         if (ReadNumber(readEnv, "CARBON_TCP_PORT", 1UL, ushort.MaxValue) is { } tcpPort)
         {
@@ -489,6 +483,17 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 #endif
     }
 
+    // The setting is gone; a deployment that still asks for another rate must not start as if it got it.
+    private static void RefuseAnotherTickRate(Func<string, string?> readEnv)
+    {
+        string rate = FixedTickClock.WorldTickRate.ToString(CultureInfo.InvariantCulture);
+        if (readEnv("CARBON_TICK_RATE") is { } set && !string.IsNullOrWhiteSpace(set) && !string.Equals(set.Trim(), rate, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"CARBON_TICK_RATE is no longer a setting: the world runs at {rate} ticks a second, the rate monsters are timed in. Remove the variable.");
+        }
+    }
+
     private HostRuntimeOptions CloneAllProperties() =>
         new()
         {
@@ -497,7 +502,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             WorldSeed = this.WorldSeed,
             TileSize = this.TileSize,
             Frequency = this.Frequency,
-            TickRate = this.TickRate,
             UdpPort = this.UdpPort,
             EnableWebSocket = this.EnableWebSocket,
             ConfigDirectory = this.ConfigDirectory,
@@ -534,11 +538,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         {
             throw new InvalidOperationException(
                 "CARBON_DB_PROVIDER=postgres needs CARBON_DB_CONNECTION (an Npgsql connection string); there is no default. Leave CARBON_DB_PROVIDER unset for the local SQLite file.");
-        }
-
-        if (target.TickRate == 0)
-        {
-            throw new InvalidOperationException("HostRuntime.TickRate must be greater than 0.");
         }
 
         if (target.TcpPort is 0)

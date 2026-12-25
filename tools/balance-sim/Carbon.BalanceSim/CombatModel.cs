@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -31,7 +32,7 @@ namespace Carbon.BalanceSim;
 /// </summary>
 internal sealed class CombatModel
 {
-    private const float TicksPerSecond = 30f;
+    private const float TicksPerSecond = FixedTickClock.WorldTickRate;
     // Mirrors EnchantStrikeHooks.ExecuteHealthFraction; pinned by tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs.
     private const double ExecuteHealthFraction = 0.25d;
     private static readonly (string Family, EnchantEffect Effect)[] s_banes =

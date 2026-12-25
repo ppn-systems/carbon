@@ -10,7 +10,6 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -122,14 +121,11 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
 
         duelist = true;
         PlayerState? victim = null;
-        for (int i = 0; i < fighter.OpponentCount && victim is null; i++)
+        float nearest = float.MaxValue;
+        for (int i = 0; i < fighter.OpponentCount; i++)
         {
             PlayerState opponent = fighter.OpponentAt(i);
-            if (opponent.Bout is { IsFighting: true } &&
-                _simulation.Entities.HasTransform(opponent.Entity) &&
-                ProjectileService.DistancePointToSegmentSq(
-                    _simulation.Entities.GetTransform(opponent.Entity).Position, segmentStart, segmentEnd, out _) <=
-                (_entityRadius + 5f) * (_entityRadius + 5f))
+            if (opponent.Bout is { IsFighting: true } && this.IsNearer(opponent.Entity, segmentStart, segmentEnd, ref nearest))
             {
                 victim = opponent;
             }
@@ -173,40 +169,53 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
     /// <inheritdoc/>
     public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd)
     {
-        foreach (KeyValuePair<ulong, PlayerState> pkv in _players)
+        // The first living body on the way of this step: the dead swallow no shot, and the nearer of two is hit.
+        PlayerState? victim = null;
+        float nearest = float.MaxValue;
+        foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
-            PlayerState player = pkv.Value;
-            if (!_simulation.Entities.IsAlive(player.Entity) ||
-                !_simulation.Entities.HasTransform(player.Entity) ||
-                !_simulation.Entities.HasHealth(player.Entity))
+            PlayerState player = pair.Value;
+            if (!player.IsDead && _simulation.Entities.HasHealth(player.Entity) &&
+                this.IsNearer(player.Entity, segmentStart, segmentEnd, ref nearest))
             {
-                continue;
-            }
-
-            Vector2 playerPos = _simulation.Entities.GetTransform(player.Entity).Position;
-            float hitR = _entityRadius + 5f;
-            if (ProjectileService.DistancePointToSegmentSq(playerPos, segmentStart, segmentEnd, out _) <= (hitR * hitR))
-            {
-                float dealt = _damage.Apply(
-                    player,
-                    projectile.OwnerNetworkId,
-                    player.Entity,
-                    player.Session.PlayerNetworkId,
-                    playerPos,
-                    projectile.Damage,
-                    _damage.ResolveDamageKind(projectile.OwnerNetworkId, AttackKind.Projectile),
-                    projectile.ProcEffectKey,
-                    projectile.ProcChance,
-                    projectile.ProcLevel);
-                if (_simulation.TryGetEntityByNetworkId(projectile.OwnerNetworkId, out Entity shooter))
-                {
-                    _reactions.Struck(shooter, dealt);
-                }
-
-                return true;
+                victim = player;
             }
         }
 
-        return false;
+        if (victim is null)
+        {
+            return false;
+        }
+
+        float dealt = _damage.Apply(
+            victim,
+            projectile.OwnerNetworkId,
+            victim.Entity,
+            victim.Session.PlayerNetworkId,
+            _simulation.Entities.GetTransform(victim.Entity).Position,
+            projectile.Damage,
+            projectile.Blow);
+        if (_simulation.TryGetEntityByNetworkId(projectile.OwnerNetworkId, out Entity shooter))
+        {
+            _reactions.Struck(shooter, dealt);
+        }
+
+        return true;
+    }
+
+    // Whether the body lies on the path and earlier along it than the best so far, which it then becomes.
+    private bool IsNearer(Entity body, Vector2 segmentStart, Vector2 segmentEnd, ref float nearest)
+    {
+        float reach = _entityRadius + 5f;
+        if (!_simulation.Entities.HasTransform(body) ||
+            ProjectileService.DistancePointToSegmentSq(
+                _simulation.Entities.GetTransform(body).Position, segmentStart, segmentEnd, out float along) > reach * reach ||
+            along >= nearest)
+        {
+            return false;
+        }
+
+        nearest = along;
+        return true;
     }
 }

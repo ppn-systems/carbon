@@ -81,7 +81,7 @@ public sealed class WorldSimulation
     /// </summary>
     /// <param name="tickRate">Fixed simulation frequency in Hertz (default 30).</param>
     /// <param name="cellSize">Spatial partitioning cell dimension in world units (default 32f).</param>
-    public WorldSimulation(int tickRate = 30, float cellSize = 32f)
+    public WorldSimulation(int tickRate = FixedTickClock.WorldTickRate, float cellSize = 32f)
     {
         _clock = new FixedTickClock(tickRate);
         _entities = new EntityRegistry();

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Simulation.Clock;
 using Carbon.Application.Achievements;
 using Carbon.Progression.Achievements;
 using Carbon.Application.Chat;
@@ -140,7 +141,7 @@ public static class Program
             stores.GameplaySecrets,
             options.GameplaySecret,
             options.GameplayBootSalt,
-            options.TickRate,
+            FixedTickClock.WorldTickRate,
             options.GameplayEpochSeconds).ConfigureAwait(false);
 
         Pbkdf2PasswordHasher hasher = new();
@@ -171,7 +172,7 @@ public static class Program
             WorldSeed = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.WorldSeed : template.WorldSeed,
             TileSize = options.TileSize,
             Frequency = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.Frequency : template.Frequency,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
             OutboundSink = outboundSink,
@@ -388,7 +389,7 @@ public static class Program
             texts.Lines("server.stop_cancelled"),
             TimeProvider.System);
 
-        TickStatistics statistics = new(options.TickRate, TimeProvider.System);
+        TickStatistics statistics = new(FixedTickClock.WorldTickRate, TimeProvider.System);
         world.FlushObserver = statistics;
         HeartbeatFile? heartbeat = options.Singleplayer
             ? null
@@ -447,7 +448,7 @@ public static class Program
             backups,
             chatEvidence);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
-        HostModdingComposition.BindHotReload(config, modding, world, chat.Roster, commandDispatcher, options.TickRate, logger);
+        HostModdingComposition.BindHotReload(config, modding, world, chat.Roster, commandDispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
@@ -498,7 +499,7 @@ public static class Program
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 options.Provider,
                 options.WorldSeed,
-                options.TickRate,
+                FixedTickClock.WorldTickRate,
                 activeTcpPort,
                 options.UdpPort,
                 !options.EnableWebSocket || options.WebSocketPort == 0 ? (ushort)0 : options.WebSocketPort ?? wsOptions.Port,

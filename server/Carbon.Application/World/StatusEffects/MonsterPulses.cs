@@ -1,21 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
-using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldBoss;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>Credits what a player's damage pulses did to a monster. Call under the world lock.</summary>
-internal sealed class MonsterPulses(CavernCryptCoordinator crypts, WorldBossService worldBoss, MonsterRewardService rewards)
+internal sealed class MonsterPulses(WorldBossService worldBoss, MonsterRewardService rewards, MonsterDeathService deaths)
 {
-    /// <summary>A monster died of a damage pulse whose caster is no longer in the world.</summary>
-    public void Died(ushort archetypeId, Vector2 home) => crypts.OnMonsterDiedLocked(archetypeId, home);
-
     public void Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
     {
+        deaths.NoteHurt(caster, monsterNetworkId);
+
         // The event boss counts its damage apart (ADR-102).
         if (!worldBoss.TryRecordPulseLocked(caster, monsterNetworkId, damage))
         {
@@ -23,6 +21,6 @@ internal sealed class MonsterPulses(CavernCryptCoordinator crypts, WorldBossServ
         }
     }
 
-    public void Killed(PlayerState caster, ulong monsterNetworkId, Vector2 position) =>
-        rewards.OnKilled(caster, monsterNetworkId, position);
+    /// <summary>A monster died of a damage pulse, whether or not its caster is still in the world.</summary>
+    public void Die(Entity monster) => deaths.Die(monster);
 }
