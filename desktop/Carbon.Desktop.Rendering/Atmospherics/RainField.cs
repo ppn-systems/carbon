@@ -19,8 +19,8 @@ internal sealed class RainField
     /// <summary>The most streaks on Low.</summary>
     public const int LowStreaks = 90;
 
-    private const float NearSpeed = 620f;
-    private const float FarSpeed = 460f;
+    private const float NearStreakFall = 620f;
+    private const float FarStreakFall = 460f;
     private const float Lean = 8f * MathF.PI / 180f;
     private const float FullLean = 22f * MathF.PI / 180f;
     private const float CalmWind = 0.7f;
@@ -55,7 +55,7 @@ internal sealed class RainField
     /// <summary>Gets the lower end of streak <paramref name="i"/>, its leading one, wrapped into <paramref name="window"/>.</summary>
     public Vector2 HeadOf(int i, in RectangleF window)
     {
-        float speed = IsNear(i) ? NearSpeed : FarSpeed;
+        float speed = IsNear(i) ? NearStreakFall : FarStreakFall;
         return ViewWrap.Into(
             (AmbientAnimator.Hash01(61u, i) * HomeSpread) + (speed * _driftX),
             (AmbientAnimator.Hash01(62u, i) * HomeSpread) + (speed * _driftY),
