@@ -12,8 +12,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
-using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -34,7 +32,6 @@ internal sealed class BaseDefenceService
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
     private readonly RaidEnd _end;
-    private readonly RaidRuins _ruins;
     private readonly RaidSiege _siege;
     private readonly RaidMonsters _monsters;
     private readonly RaidWaves _waves;
@@ -59,7 +56,6 @@ internal sealed class BaseDefenceService
         RaidDefenders defenders,
         GuardPosts posts,
         RaidEnd end,
-        RaidRuins ruins,
         RaidSiege siege,
         RaidMonsters monsters,
         RaidWaves waves,
@@ -83,7 +79,6 @@ internal sealed class BaseDefenceService
         _defenders = defenders;
         _posts = posts;
         _end = end;
-        _ruins = ruins;
         _siege = siege;
         _monsters = monsters;
         _waves = waves;
@@ -241,55 +236,5 @@ internal sealed class BaseDefenceService
                 _status.Push(battle, DefencePhase.Active);
             }
         }
-    }
-
-    /// <summary>
-    /// After boot (ADR-096 D8): every structure a saved battle broke is built again, and a battle that was running is
-    /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots and sprinklers built again.
-    /// </summary>
-    public List<(int X, int Y)> CancelSavedDefenceLocked()
-    {
-        List<(int X, int Y)> ruins = [];
-        List<(int X, int Y, DefenceMark Mark)> marks = [];
-        ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
-        foreach (ChunkDelta delta in deltas)
-        {
-            foreach (int key in delta.Battle.Ruins.Keys)
-            {
-                ruins.Add(((delta.ChunkX * Chunk2D.Size) + (key % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (key / Chunk2D.Size)));
-            }
-
-            foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> mark in delta.Battle.DefenceMarks)
-            {
-                marks.Add((
-                    (delta.ChunkX * Chunk2D.Size) + (mark.Key.Index % Chunk2D.Size),
-                    (delta.ChunkY * Chunk2D.Size) + (mark.Key.Index / Chunk2D.Size),
-                    mark.Value));
-            }
-        }
-
-        // The plot rows are not read in yet (ADR-113 D4): following the footprint would give each rebuilt plot an empty one.
-        List<(int X, int Y)> plots = [];
-        foreach ((int x, int y) in ruins)
-        {
-            bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) &&
-                FarmingRules.IsFarmStructure(ruin!.Type);
-            if (_ruins.Rebuild(x, y, followFootprint: false) && plot)
-            {
-                plots.Add((x, y));
-            }
-        }
-
-        foreach ((int x, int y, DefenceMark saved) in marks)
-        {
-            DefenceMark mark = saved.AfterRestart();
-            _marks.Set(x, y, in mark);
-            if (mark.IsHornOwed)
-            {
-                _horns.Add(x, y, mark.OwnerId);
-            }
-        }
-
-        return plots;
     }
 }

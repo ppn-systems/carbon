@@ -781,8 +781,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.RaidRuins raidRuins = new(_defence, _construction, _furnaceRebuild, _fields?.Built);
         Defence.RaidReward raidReward = new(_players, raidDefenders, _playerDeeds, _commerce, this.TileSize);
         Defence.RaidEnd raidEnd = new(_raidMonsters, _defence, raidRuins, raidMarks, raidStatus, raidReward);
+        _raidRecovery = new Defence.RaidRecovery(_chunkWorld, _defence, raidRuins, raidMarks, owedHorns);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, raidEnd, raidRuins, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _progressionService, this.WorldKind,
+            _players, _simulation, raidDefenders, posts, raidEnd, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _progressionService, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, _clock, _changes, _bagLocks)
         {
             Doors = _shutdownDoors,
@@ -1346,7 +1347,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _population.PopulateAround(originSpawn);
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
-            List<(int X, int Y)> rebuilt = _baseDefence.CancelSavedDefenceLocked();
+            List<(int X, int Y)> rebuilt = _raidRecovery.CancelSavedLocked();
             _fields?.Import.Import(plots, rebuilt);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
