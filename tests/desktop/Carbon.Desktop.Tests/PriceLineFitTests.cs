@@ -232,7 +232,7 @@ public sealed class PriceLineFitTests
         float total = TradeModalLayout.ClearRect(trade.CartCard).X - trade.CartCard.X - 16f;
         yield return (Format("trade_basket.total", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), total, Body);
 
-        SocialGuildBrowserTab.ComputeCreateRects(new RectangleF(0f, 0f, SocialContentWidth(), 400f), 1f, out _, out _, out _, out _, out RectangleF submit);
+        RectangleF submit = GuildCreateLayout.For(new RectangleF(0f, 0f, SocialContentWidth(), 400f)).Submit;
         yield return (Format("social.guild.create_cost", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), submit.Width - UiMetrics.Space2, Body);
 
         yield return (Format("season.shop.price", "count", 999), 260f, Small);
@@ -260,7 +260,7 @@ public sealed class PriceLineFitTests
     }
 
     private static float SocialContentWidth() =>
-        SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720), SocialModalLayout.Scale(1280, 720)).Width;
+        SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720)).Width;
 
     private static string Format(string key, string name, long value) => GameText.Format(key, new TextArg(name, value));
 

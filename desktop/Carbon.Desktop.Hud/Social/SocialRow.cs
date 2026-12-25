@@ -22,6 +22,7 @@ internal static class SocialRow
     public const float TextInset = SignInset + SignWidth + UiMetrics.Space1;
 
     private const float PresenceSide = 8f;
+    private const int GlyphGrow = 2;
     private const float TitleTop = 5f;
     private const float SubTop = 25f;
 
@@ -74,7 +75,7 @@ internal static class SocialRow
             SocialSign.Guild => (UiPixelGlyph.Flag, s_leader),
             SocialSign.Blocked or SocialSign.None or SocialSign.Online or SocialSign.Offline or _ => (UiPixelGlyph.Cross, UiPalette.TextMuted),
         };
-        UiPixelGlyphs.Draw(spriteBatch, skin, glyph, middle, online ? color : UiPalette.TextMuted);
+        UiPixelGlyphs.Draw(spriteBatch, skin, glyph, middle, online ? color : UiPalette.TextMuted, GlyphGrow);
     }
 
     /// <summary>Draws the name and the line under it, and offers the whole of a cut name as a tooltip.</summary>

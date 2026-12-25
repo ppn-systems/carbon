@@ -321,13 +321,13 @@ public sealed class WindowAllocationTests : IDisposable
     }
 
     [Theory]
-    [InlineData(SocialTab.Friends, false, SocialGuildBrowserMode.Directory)]
-    [InlineData(SocialTab.Guild, true, SocialGuildBrowserMode.Directory)]
-    [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Directory)]
-    [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Create)]
-    [InlineData(SocialTab.Invites, true, SocialGuildBrowserMode.Directory)]
-    [InlineData(SocialTab.Blocked, false, SocialGuildBrowserMode.Directory)]
-    public void SocialWindow_WithRows_AllocatesNothing(SocialTab tab, bool inGuild, SocialGuildBrowserMode mode)
+    [InlineData(SocialTab.Friends, false, SocialGuildBrowserMode.Directory, 350f, 278f)]
+    [InlineData(SocialTab.Guild, true, SocialGuildBrowserMode.Directory, 350f, 338f)]
+    [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Directory, 350f, 322f)]
+    [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Create, 350f, 250f)]
+    [InlineData(SocialTab.Invites, true, SocialGuildBrowserMode.Directory, 350f, 246f)]
+    [InlineData(SocialTab.Blocked, false, SocialGuildBrowserMode.Directory, 350f, 246f)]
+    public void SocialWindow_WithARowHovered_AllocatesNothing(SocialTab tab, bool inGuild, SocialGuildBrowserMode mode, float rowX, float rowY)
     {
         this.MeetPeople(inGuild);
         SocialSession social = this.Private<SocialSession>("_social");
@@ -341,15 +341,15 @@ public sealed class WindowAllocationTests : IDisposable
 
         this.Allocated(() =>
         {
-            widget.Update(social, "Me", 0.016f, null, null, 5_000L);
+            widget.Update(social, "Me", 0.016f, null, 5_000L);
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawSkin(_sprites, _skin, Width, Height, null, chat, 5_000L);
+            widget.DrawSkin(_sprites, _skin, Width, Height, new Vector2(rowX, rowY), chat, 5_000L);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
             widget.DrawGeometry(_geometry, Width, Height, chat);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawText(_sprites, _skin, _fonts, Width, Height, chat, 5_000L);
+            widget.DrawText(_sprites, _skin, _fonts, Width, Height, chat);
             _sprites.End();
         }).Should().Be(0L);
     }

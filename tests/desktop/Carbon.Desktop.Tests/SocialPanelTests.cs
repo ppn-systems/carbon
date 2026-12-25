@@ -175,7 +175,7 @@ public sealed class SocialPanelTests
         try
         {
             System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
-            SocialModalWidget.CreateLabel(10_000).Should().Contain("10,000", "gold reads 10,000 everywhere, not 10.000 on a German machine");
+            SocialGuildCreatePage.CreateLabel(10_000).Should().Contain("10,000", "gold reads 10,000 everywhere, not 10.000 on a German machine");
         }
         finally
         {
@@ -196,9 +196,8 @@ public sealed class SocialPanelTests
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
         SocialSession session = new(() => null);
-        float scale = SocialModalLayout.Scale(1280, 720);
-        Carbon.Graphics.Batching.Common.RectangleF content = SocialModalLayout.ContentRect(in window, scale);
-        SocialFriendsTab.ComputeRects(in content, scale, out _, out _, out _, out _, out _, out _, out _, out Carbon.Graphics.Batching.Common.RectangleF addInput, out _, out _);
+        Carbon.Graphics.Batching.Common.RectangleF content = SocialModalLayout.ContentRect(in window);
+        Carbon.Graphics.Batching.Common.RectangleF addInput = FriendsLayout.For(in content).AddInput;
 
         bool clickedInput = widget.HandleClick(session, chat, new Vector2(addInput.X + 10f, addInput.Y + 10f), 1280, 720);
         clickedInput.Should().BeTrue();
@@ -211,7 +210,7 @@ public sealed class SocialPanelTests
         state.AddFriendInput.Text.Should().Be("Bob");
 
         // Switch to Guild Browser tab when guildless: marks directory refresh pending
-        Carbon.Graphics.Batching.Common.RectangleF guildTab = SocialModalLayout.TabRect(in window, scale, (int)SocialTab.Guild);
+        Carbon.Graphics.Batching.Common.RectangleF guildTab = SocialModalLayout.TabRect(in window, SocialTab.Guild);
         bool clickedGuildTab = widget.HandleClick(session, chat, new Vector2(guildTab.X + 10f, guildTab.Y + 10f), 1280, 720);
         clickedGuildTab.Should().BeTrue();
         state.ActiveTab.Should().Be(SocialTab.Guild);
@@ -242,16 +241,16 @@ public sealed class SocialPanelTests
     [Fact]
     public void GuildCreateForm_ValidatesNameTagAndGoldBalance()
     {
-        SocialGuildBrowserTab.ValidateCreateForm("Ab", "RL", 50_000, 10_000, out _, out _, out string err1).Should().BeFalse();
+        SocialGuildCreatePage.ValidateCreateForm("Ab", "RL", 50_000, 10_000, out _, out _, out string err1).Should().BeFalse();
         err1.Should().Be("social.create.name_hint");
 
-        SocialGuildBrowserTab.ValidateCreateForm("Rồng Lửa", "A", 50_000, 10_000, out _, out _, out string err2).Should().BeFalse();
+        SocialGuildCreatePage.ValidateCreateForm("Rồng Lửa", "A", 50_000, 10_000, out _, out _, out string err2).Should().BeFalse();
         err2.Should().Be("social.create.tag_hint");
 
-        SocialGuildBrowserTab.ValidateCreateForm("Rồng Lửa", "RL", 5_000, 10_000, out _, out _, out string err3).Should().BeFalse();
+        SocialGuildCreatePage.ValidateCreateForm("Rồng Lửa", "RL", 5_000, 10_000, out _, out _, out string err3).Should().BeFalse();
         err3.Should().Be("social.create.not_enough_gold");
 
-        SocialGuildBrowserTab.ValidateCreateForm("Rồng Lửa", "rl", 10_000, 10_000, out string name, out string tag, out string errOk).Should().BeTrue();
+        SocialGuildCreatePage.ValidateCreateForm("Rồng Lửa", "rl", 10_000, 10_000, out string name, out string tag, out string errOk).Should().BeTrue();
         name.Should().Be("Rồng Lửa");
         tag.Should().Be("RL");
         errOk.Should().BeEmpty();
