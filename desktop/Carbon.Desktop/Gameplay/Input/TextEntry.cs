@@ -25,9 +25,9 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         {
             _ = field.AppendChar(ch);
         }
-        else if (hudState.Chat.IsTyping)
+        else if (hudState.Chat.InputLine.IsTyping)
         {
-            _ = hudState.Chat.AppendChar(ch);
+            _ = hudState.Chat.InputLine.Append(ch);
         }
         // The typed '/' opens it too while the chat key is Slash, for layouts that put '/' on another key.
         else if (ch == '/' && settings.Keys[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.LocalDeath is null)
@@ -46,9 +46,9 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         {
             _ = field.Backspace();
         }
-        else if (hudState.Chat.IsTyping)
+        else if (hudState.Chat.InputLine.IsTyping)
         {
-            _ = hudState.Chat.Backspace();
+            _ = hudState.Chat.InputLine.Backspace();
         }
     }
 

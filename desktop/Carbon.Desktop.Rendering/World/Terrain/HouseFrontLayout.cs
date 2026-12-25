@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using static Carbon.Desktop.Rendering.World.Terrain.RoofRenderer;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 

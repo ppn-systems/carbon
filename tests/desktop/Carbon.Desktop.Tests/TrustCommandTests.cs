@@ -27,7 +27,7 @@ public sealed class TrustCommandTests
         ChatInput.TrySubmitTrust(chat, session).Should().BeTrue();
 
         session.Commands.Should().Equal(sent);
-        chat.Input.Should().BeEmpty();
+        chat.Draft.Text.Should().BeEmpty();
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class TrustCommandTests
         ChatInput.TrySubmitTrust(chat, session).Should().BeFalse();
 
         session.Commands.Should().BeEmpty();
-        chat.Input.Should().Be(typed);
+        chat.Draft.Text.Should().Be(typed);
     }
 
     [Theory]

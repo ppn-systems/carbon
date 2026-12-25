@@ -26,7 +26,7 @@ public sealed class ChatLengthTests
 
         Type(state, start + new string('x', ChatLimits.MaxCommandLength + 10));
 
-        state.Input.Should().HaveLength(expected);
+        state.Draft.Text.Should().HaveLength(expected);
     }
 
     [Fact]
@@ -35,11 +35,11 @@ public sealed class ChatLengthTests
         ChatPanelState state = new();
         state.BeginTyping();
         Type(state, new string('x', ChatLimits.MaxTextLength - ChatInputLimit.WarnWithin - 1));
-        state.LettersLeft.Should().BeNull();
+        state.Draft.LettersLeft.Should().BeNull();
 
         Type(state, "x");
 
-        state.LettersLeft.Should().Be(ChatInputLimit.WarnWithin);
+        state.Draft.LettersLeft.Should().Be(ChatInputLimit.WarnWithin);
     }
 
     [Fact]
@@ -52,12 +52,12 @@ public sealed class ChatLengthTests
         state.BeginTyping();
         state.RestoreInput(long161);
 
-        widget.Submit(session);
+        widget.Submit(session, diamonds: 100);
 
         session.DidNotReceiveWithAnyArgs().TrySend(default, default!, default!);
-        state.Input.Should().Be(long161);
-        state.IsTyping.Should().BeTrue();
-        state.TooLongRefusals.Should().Be(1);
+        state.Draft.Text.Should().Be(long161);
+        state.InputLine.IsTyping.Should().BeTrue();
+        state.InputLine.TooLongRefusals.Should().Be(1);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class ChatLengthTests
     {
         foreach (char c in text)
         {
-            _ = state.AppendChar(c);
+            _ = state.InputLine.Append(c);
         }
     }
 }

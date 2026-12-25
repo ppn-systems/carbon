@@ -36,7 +36,7 @@ internal sealed class CombatService
     private readonly uint _monsterLayer;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<Vector2, List<ulong>> _collectNearbyConnections;
-    private readonly MonsterKilledHandler _onMonsterKilled;
+    private readonly Action<Entity> _onMonsterKilled;
     private readonly MonsterDamagedHandler? _onMonsterDamaged;
     private readonly IWorldClock _clock;
     private readonly EnchantStrikeHooks? _enchants;
@@ -50,7 +50,7 @@ internal sealed class CombatService
         uint monsterLayer,
         OutboundTickBuffer outbound,
         Action<Vector2, List<ulong>> collectNearbyConnections,
-        MonsterKilledHandler onMonsterKilled,
+        Action<Entity> onMonsterKilled,
         IWorldClock clock,
         EnchantStrikeHooks? enchants = null,
         MonsterDamagedHandler? onMonsterDamaged = null)
@@ -81,7 +81,7 @@ internal sealed class CombatService
 
     /// <summary>
     /// Applies a player's hit of <paramref name="damage"/> to each of <paramref name="targets"/> it can see. Survivors aggro
-    /// on the attacker (and alert their pack); killed monsters go through the kill handler and are despawned. Returns
+    /// on the attacker (and alert their pack); killed monsters go through the death door. Returns
     /// whether any target was damaged.
     /// </summary>
     public bool ApplyMonsterHits(
@@ -204,8 +204,7 @@ internal sealed class CombatService
             }
             else
             {
-                _onMonsterKilled(attacker, targetIdentity.NetworkId, targetPos);
-                _simulation.DespawnEntity(target);
+                _onMonsterKilled(target);
             }
 
             this.QueueCombatHit(targetPos, strikerNetworkId != 0UL ? strikerNetworkId : attacker.Session.PlayerNetworkId, targetIdentity.NetworkId, dealt, remaining, isCritical, killed);
@@ -213,6 +212,10 @@ internal sealed class CombatService
 
         return anyDamaged;
     }
+
+    /// <summary>Gets whether <paramref name="target"/> can be struck from <paramref name="from"/>: nothing solid stands between.</summary>
+    public bool CanReach(Vector2 from, Entity target) =>
+        _simulation.Entities.HasTransform(target) && this.HasLineOfSight(from, _simulation.Entities.GetTransform(target).Position);
 
     /// <summary>Gets whether no wall stands between <paramref name="from"/> and <paramref name="to"/> (always true within 6px).</summary>
     public bool HasLineOfSight(Vector2 from, Vector2 to)

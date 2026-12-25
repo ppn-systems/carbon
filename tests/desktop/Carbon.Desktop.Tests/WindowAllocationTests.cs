@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Effects.Forge;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -881,7 +882,7 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.DrawSkin(_sprites, _skin, _world, _world, Width, Height, mouse);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
-        _forge.DrawGeometry(_geometry, _world, null, Width, Height);
+        _forge.DrawGeometry(_geometry, _world, null, Width, Height, new StageStyle(GraphicsQuality.Medium, false, false));
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
         _forge.DrawText(_sprites, _skin, _fonts ??= new GameFontSet(_font), _world, _world, Width, Height, mouse);

@@ -281,7 +281,7 @@ public sealed class MountRideTests
         Vector2 at = world.Simulation.Entities.GetTransform(state.Entity).Position;
         for (int i = 0; i < 50 && !world.StatusRules.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey); i++)
         {
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, at, 2f, default, null, 0f, 1);
+            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, at, 2f, null);
         }
     }
 

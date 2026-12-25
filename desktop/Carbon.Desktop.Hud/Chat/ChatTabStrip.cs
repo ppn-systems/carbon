@@ -32,7 +32,7 @@ internal sealed class ChatTabStrip
         {
             ChatTab tab = (ChatTab)t;
             RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
-            bool active = tab == _state.ActiveTab;
+            bool active = tab == _state.View.Tab;
             bool hovered = !active && hoverMouse is Vector2 m && rect.Contains(m);
             if (active)
             {
@@ -63,7 +63,7 @@ internal sealed class ChatTabStrip
             ChatTab tab = (ChatTab)t;
             RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
             bool muted = tab == ChatTab.Guild && !_state.InGuild;
-            ColorRgba color = tab == _state.ActiveTab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
+            ColorRgba color = tab == _state.View.Tab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
             string full = ChatLineFormatter.TabLabel(tab);
             TextMeasureOutcome m = font.MeasureString(full, TextLayoutOptions.Default, TabScale);
             if (m.Width <= rect.Width - 4f)
@@ -90,12 +90,12 @@ internal sealed class ChatTabStrip
                 ChatTab tab = (ChatTab)t;
                 RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
                 bool muted = tab == ChatTab.Guild && !_state.InGuild;
-                ColorRgba color = tab == _state.ActiveTab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
+                ColorRgba color = tab == _state.View.Tab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
                 NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, captionFont, ChatLineFormatter.TabLabel(tab), in rect, rect.Width - 4f, ChatLogPainter.Fade(color, act), outline, 1f);
             }
         }
 
-        if (_state.HasOpenOffer)
+        if (_state.Offers.HasOpen)
         {
             RectangleF mark = GetOfferMarkRect(in panel);
             float markWidth = font.MeasureString(OfferMark, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
@@ -134,7 +134,7 @@ internal sealed class ChatTabStrip
             return;
         }
 
-        if (_state.HasOpenOffer)
+        if (_state.Offers.HasOpen)
         {
             RectangleF mark = GetOfferMarkRect(in panel);
             batch.FillCircle(new Vector2(mark.X + (mark.Width * 0.5f), mark.Y + (mark.Height * 0.5f)), mark.Height * 0.5f, ChatLogPainter.Fade(UiPalette.BorderActive, act), 16);

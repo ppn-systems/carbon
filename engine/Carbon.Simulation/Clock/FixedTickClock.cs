@@ -11,6 +11,12 @@ namespace Carbon.Simulation.Clock;
 /// </summary>
 public sealed class FixedTickClock
 {
+    /// <summary>
+    /// Ticks a second the world runs at. Monsters count their wind-ups, cooldowns and respawns in ticks of this rate, so
+    /// it is one number for the host, the content and the balance tool, and no operator's setting.
+    /// </summary>
+    public const ushort WorldTickRate = 30;
+
     private const double MaxDeltaTimeCap = 0.25;
 
     private readonly double _interval;
@@ -49,7 +55,7 @@ public sealed class FixedTickClock
     /// Initializes a new instance of the <see cref="FixedTickClock"/> class.
     /// </summary>
     /// <param name="tickRate">The simulation frequency in Hertz (e.g. 20 for standard MMORPG, 30, or 60).</param>
-    public FixedTickClock(int tickRate = 30)
+    public FixedTickClock(int tickRate = WorldTickRate)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tickRate, nameof(tickRate));
 

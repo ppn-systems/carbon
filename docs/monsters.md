@@ -1,6 +1,6 @@
 # Monsters, Difficulty Scaling & Attack Kinds
 
-Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/Carbon.Combat/Attacks`). Config: `resources/config/monsters.json` and `resources/config/spawning.json`. Durations are in **30 Hz ticks**; distances are in **world units** (`32` units = `1` tile).
+Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/Carbon.Combat/Attacks`). Config: `resources/config/monsters.json` and `resources/config/spawning.json`. The world runs 30 ticks a second and durations are in those **ticks**; distances are in **world units** (`32` units = `1` tile).
 
 ## 1. Simulation Pipeline
 
@@ -13,6 +13,8 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | PostUpdate | `BossLairSystem` | Spawns/despawns abyssal `bossLairs` ([ADR-032](adr/ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md)), regional `landBossLairs` ([ADR-048](adr/ADR-048-race-skills-visual-evolution-and-elite-tiers.md)), and cavern boss crypts ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)). |
 
 Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with finite per-monster `ExperiencePool` `SM`/`TN` pools ([progression.md](progression.md) §2). Monster armor mitigates player strikes via `100 / (100 + armor)`.
+
+**A death counts however it came**: a swing, a shot, a bleed or a trap all give the same loot, experience, quest, bounty, codex and achievement progress, fill a dead warden's chest and count a treasure guard as beaten. The kill goes to the last player who hurt the monster and is still in the world (the last four are remembered). With nobody to credit the death still counts for the crypt and the treasure hunt, and drops and pays nothing. A monster that despawns, leaves with the weather or goes when a hunt ends has not died.
 
 ## 2. Creature Roster (`monsters.json`, IDs `101..145`)
 
@@ -71,6 +73,8 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 
 Each boss also has one signature item of its own ([economy.md](economy.md#boss-signature-items)).
 
+A land boss never rises inside what players built: before each rise its lair is asked again, takes another place of its area when the old one is taken, and waits when there is none.
+
 When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](travel-and-shrines.md)).
 
 See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png`.
@@ -86,6 +90,8 @@ Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases sk
 - **Projectile**: Tracking aim windup → spawns projectile on first active tick.
 - **Spell**: Locked ground telegraph (`Circle` / `Cone`) → delayed detonation on first active tick.
 - **Leap**: Clamped landing target → airborne travel → landing AoE on first active tick.
+
+A shot hits the first living body on its path. What it does is fixed when it is fired (kind of damage, level, effect and the word in the death message), so it lands the same when the shooter has died meanwhile. A player's swing reaches nothing behind something solid, monster or duel opponent, and costs nothing for it.
 
 A danger zone is read the same way for every attack: the fill meets the dashed rim at the hit, the rim turns pale for the last 150 ms, and the zone flashes white as the strike lands ([graphics-quality.md](art/graphics-quality.md)).
 

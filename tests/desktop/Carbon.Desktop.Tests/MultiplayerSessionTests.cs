@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -167,7 +168,6 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = 1337UL,
                 TileSize = 32f,
                 Frequency = 0.0008f,
-                TickRate = 30,
                 WebSocketPort = 0,
                 TcpPort = tcpPort,
                 UdpPort = udpPort,
@@ -179,7 +179,7 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = hostOptions.WorldSeed,
                 TileSize = hostOptions.TileSize,
                 Frequency = hostOptions.Frequency,
-                TickRate = hostOptions.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
