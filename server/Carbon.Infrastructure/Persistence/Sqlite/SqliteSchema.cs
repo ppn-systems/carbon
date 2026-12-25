@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 public sealed class SqliteSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     private const string SchemaSql = """
         CREATE TABLE schema_version (
@@ -28,8 +28,7 @@ public sealed class SqliteSchema : IDatabaseSchema
             id                  TEXT    PRIMARY KEY,
             username            TEXT    NOT NULL,
             normalized_username TEXT    NOT NULL UNIQUE,
-            password_hash       BLOB    NOT NULL,
-            password_salt       BLOB    NOT NULL,
+            password_verifier   TEXT    NOT NULL,
             created_at_utc      INTEGER NOT NULL,
             is_banned           INTEGER NOT NULL DEFAULT 0,
             role_id             TEXT    NOT NULL DEFAULT 'player' -- ADR-065

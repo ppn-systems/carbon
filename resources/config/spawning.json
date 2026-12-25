@@ -170,6 +170,11 @@
           "monster": "skeleton_archer",
           "weight": 20,
           "nightWeight": 40
+        },
+        {
+          "monster": "dune_scorpion",
+          "weight": 25,
+          "nightWeight": 20
         }
       ]
     },
@@ -195,6 +200,16 @@
           "monster": "skeleton_archer",
           "weight": 35,
           "nightWeight": 55
+        },
+        {
+          "monster": "gnoll_raider",
+          "weight": 25,
+          "nightWeight": 30
+        },
+        {
+          "monster": "gnoll_trapper",
+          "weight": 15,
+          "nightWeight": 20
         }
       ]
     },
@@ -244,6 +259,11 @@
         {
           "monster": "wild_slime",
           "weight": 30
+        },
+        {
+          "monster": "shade_panther",
+          "weight": 35,
+          "nightWeight": 45
         }
       ]
     },
@@ -509,6 +529,10 @@
           "monster": "death_knight",
           "weight": 15,
           "nightWeight": 25
+        },
+        {
+          "monster": "rock_golem",
+          "weight": 25
         }
       ]
     },

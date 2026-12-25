@@ -25,7 +25,7 @@ public sealed class LuckyWheelWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(146);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.State.PointerDown);
+        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.State.PointerDown, f.Quality);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => LuckyWheelModalWidget.TryHitTestCloseButton(mouse, width, height);

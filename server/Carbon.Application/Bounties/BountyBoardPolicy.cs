@@ -263,12 +263,12 @@ public sealed class BountyBoardPolicy
                     if (def.IsBoss)
                     {
                         _ = mythicSet.Add(def.ArchetypeId);
-                        if (def.MaxLevel >= MythrilLevel && HasSurfaceLair(spawning, def.Id))
+                        if (def.ReachesLevel(MythrilLevel) && HasSurfaceLair(spawning, def.Id))
                         {
                             _ = mythrilSet.Add(def.ArchetypeId);
                         }
                     }
-                    else if (def.MaxLevel >= MythrilLevel)
+                    else if (def.ReachesLevel(MythrilLevel))
                     {
                         _ = eliteSet.Add(def.ArchetypeId);
                     }

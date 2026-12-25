@@ -82,8 +82,8 @@ public static class UiButton
         float lit = relief * (1f - press);
         if (lit > 0f)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(face.X, face.Y, face.Width, LightHeight), UiPalette.ButtonLight.WithAlphaFactor(lit));
-            skin.DrawFill(spriteBatch, new RectangleF(face.X, face.Bottom - LipHeight, face.Width, LipHeight), UiPalette.ButtonLip.WithAlphaFactor(lit));
+            skin.DrawEdge(spriteBatch, in face, UiSide.Top, LightHeight, UiPalette.ButtonLight.WithAlphaFactor(lit));
+            skin.DrawEdge(spriteBatch, in face, UiSide.Bottom, LipHeight, UiPalette.ButtonLip.WithAlphaFactor(lit));
         }
     }
 

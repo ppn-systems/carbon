@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 public sealed class PostgresSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     private const long SchemaAdvisoryLockId = 0x434152424F4E4442L;
 
@@ -30,8 +30,7 @@ public sealed class PostgresSchema : IDatabaseSchema
             id                  UUID        PRIMARY KEY,
             username            VARCHAR(32) NOT NULL,
             normalized_username VARCHAR(32) NOT NULL UNIQUE,
-            password_hash       BYTEA       NOT NULL,
-            password_salt       BYTEA       NOT NULL,
+            password_verifier   TEXT        NOT NULL,
             created_at_utc      TIMESTAMPTZ NOT NULL,
             is_banned           BOOLEAN     NOT NULL DEFAULT FALSE,
             role_id             VARCHAR(32) NOT NULL DEFAULT 'player' -- ADR-065

@@ -22,11 +22,14 @@ public sealed class ForgeWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;
 
-    internal ForgeWindow(HudSurface surface, ForgeAnvilModalWidget widget)
+    internal ForgeWindow(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new ForgeAnvilModalWidget();
     }
+
+    /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
+    internal ForgeAnvilModalWidget Widget => _widget;
 
     internal override HudModalKind Kind => HudModalKind.Forge;
 
@@ -63,50 +66,57 @@ public sealed class ForgeWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    /// <summary>Scrolls the Blacksmith Forge Anvil gear list up or down.</summary>
-    public void ScrollForge(int delta) => _widget.Scroll(delta);
-
-    /// <summary>Hit-tests gear row selection inside the Blacksmith Forge Anvil modal.</summary>
-    public bool TrySelectForgeGear(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TrySelectGearAt(mousePos, world, viewportWidth, viewportHeight);
+        _widget.Scroll(notches);
+        return true;
     }
 
-    /// <summary>Returns whether <paramref name="mousePos"/> hits the Forge Enhance action button inside the Forge Anvil modal.</summary>
-    public bool TryHitTestForgeAnvilButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    internal override bool HandlePointer(in HudPointer p)
     {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestForgeButton(mousePos, viewportWidth, viewportHeight);
-    }
+        if (p.Button != HudMouseButton.Left)
+        {
+            return false;
+        }
 
-    /// <summary>
-    /// Routes a click to the forge window's Enchant tab (ADR-052). Returns whether it was consumed; <paramref name="request"/>
-    /// is the action to send when the player pressed the action button on a valid action.
-    /// </summary>
-    public bool TryHandleForgeEnchantClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out EnchantRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        request = default;
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHandleEnchantClick(mousePos, world, viewportWidth, viewportHeight, out request);
-    }
+        Vector2 mouse = p.Mouse;
+        int width = p.ViewportWidth;
+        int height = p.ViewportHeight;
+        if (this.HitCloseButton(mouse, width, height) || !this.Contains(mouse, width, height))
+        {
+            _surface.State.ShowForgeModal = false;
+        }
+        else if (_widget.TryHandleEnchantClick(mouse, p.World, width, height, out EnchantRequest enchant))
+        {
+            // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
+            if (enchant.IsValid && p.Controller.TryEnchantItem(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
+            {
+                _widget.Enchanting.BeginPending();
+            }
+        }
+        else if (_widget.TryHandleSocketClick(mouse, p.World, width, height, out SocketRequest socket))
+        {
+            if (socket.IsValid)
+            {
+                _ = p.Controller.TrySocketItem(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
+            }
+        }
+        else if (_widget.TryHitTestForgeButton(mouse, width, height))
+        {
+            int target = _widget.ResolveTargetSlot(p.World);
+            if (target >= 0 && !_widget.Vfx.IsActive && _widget.TryResolveProtection(p.World, out ushort scroll) &&
+                p.Controller.TryUpgradeInventoryItem((ushort)target, scroll))
+            {
+                // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
+                _widget.Vfx.BeginCharge();
+            }
+        }
+        else
+        {
+            _ = _widget.TrySelectGearAt(mouse, p.World, width, height);
+        }
 
-    /// <summary>
-    /// Routes a click to the forge window's socket tab (ADR-093). Returns whether it was consumed; <paramref name="request"/>
-    /// is the action to send when the player pressed the action button on a valid action.
-    /// </summary>
-    public bool TryHandleForgeSocketClick(Vector2 mousePos, IWorldReadModel world, int viewportWidth, int viewportHeight, out SocketRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        request = default;
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowForgeModal && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHandleSocketClick(mousePos, world, viewportWidth, viewportHeight, out request);
+        return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
