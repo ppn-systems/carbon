@@ -304,7 +304,7 @@ public sealed class ActorsAndLootTests
     {
         using GeometryCapture capture = new();
         GroundMarkerRenderer markers = new();
-        ActorFooting footing = new(new Vector2(100f, 100f), 7f, 35f, 0f, default, default, default, default);
+        ActorFooting footing = new(new Vector2(100f, 100f), 7f, 7f, 35f, 0f, default, default, default, default);
 
         _ = capture.Draw(batch => markers.DrawVillager(batch, 1, in footing, Vector2.Zero, new Vector2(1000f, 0f), 0.06f));
         markers.VillagerShown(1).Should().Be(0f);

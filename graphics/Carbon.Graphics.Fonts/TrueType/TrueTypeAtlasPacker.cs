@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Fonts.Model;
 
 namespace Carbon.Graphics.Fonts.TrueType;
 
@@ -18,18 +17,6 @@ internal static class TrueTypeAtlasPacker
     private const int NarrowAtlasWidth = 256;
     private const int WideAtlasWidth = 512;
     private const int WideAtlasGlyphThreshold = 256;
-
-    public static TrueTypeRasterizedFont Pack(
-        string name,
-        IReadOnlyList<TrueTypeGlyphBitmap> glyphs,
-        in FontMetrics metrics)
-    {
-        MeasureLayout(glyphs, out int atlasWidth, out int atlasHeight);
-        int byteCount = atlasWidth * atlasHeight * 4;
-        byte[] atlasPixels = new byte[byteCount];
-        List<RasterizedGlyphInfo> glyphInfos = FillAtlas(glyphs, atlasWidth, atlasPixels.AsSpan());
-        return new TrueTypeRasterizedFont(name, (uint)atlasWidth, (uint)atlasHeight, atlasPixels, in metrics, glyphInfos);
-    }
 
     public static List<RasterizedGlyphInfo> PackPooled(
         IReadOnlyList<TrueTypeGlyphBitmap> glyphs,

@@ -38,6 +38,12 @@ The server derives "riding" from its own selected slot, the ground under the pla
 
 Other players see the mount from the held item already replicated with each player; an `Unsaddled` bit in the visual effect mask draws a thrown rider on foot.
 
+## Art and motion
+
+Each animal is art: `resources/art/mounts/catalog.cvg.json` names its item, its two rigs (one behind the rider, one in front), the seat for each view and its shadow. The [modding guide](modding/README.md#adding-a-mount) says how to add one.
+
+The rider sits astride and both show the same side. The animal gallops above 182 units a second, sinks as it starts, braces as it stops and kicks up dust; standing it flicks an ear, swings its tail, blinks and after 6 seconds grazes (the wolf pants). Getting on is a hop, getting off the way back, and a thrown rider lands in a sitting pose while the animal rears and runs off. With Reduce Motion these are a short fade, and a standing animal holds still.
+
 ## Captures
 
 Real client, Vietnamese (`tools/screenshots/capture.sh --lang vi <dir> '^mount_'`):

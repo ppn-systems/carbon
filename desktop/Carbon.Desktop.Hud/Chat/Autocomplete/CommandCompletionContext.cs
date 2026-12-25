@@ -6,7 +6,7 @@ namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 
 /// <summary>
 /// Live snapshot of synced client completion catalogs and visible players passed to
-/// <see cref="CommandSuggestionProvider"/> without per-frame heap allocations (ADR-065).
+/// <see cref="CommandCompletion"/> without per-frame heap allocations (ADR-065).
 /// </summary>
 internal readonly record struct CommandCompletionContext(
     IReadOnlyList<string> Players,

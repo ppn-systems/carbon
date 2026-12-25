@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Contracts.Social;
+using Carbon.Application.Commands.Binding;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -22,14 +23,14 @@ public sealed class OperatorCommands
         _backup = backup;
     }
 
-    /// <summary>Creates the operator command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
+    /// <summary>Creates the operator commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("status", [], "/status", CommandPermissions.Status), this.ExecuteStatusAsync),
-        new DelegateSlashCommand(new CommandDescriptor("backup", [], "/backup", CommandPermissions.Backup), this.ExecuteBackupAsync),
+        new BuiltInSlashCommand(binder, "status", CommandPermissions.Status, CommandGrammar.Bare, this.ExecuteStatusAsync),
+        new BuiltInSlashCommand(binder, "backup", CommandPermissions.Backup, CommandGrammar.Bare, this.ExecuteBackupAsync),
     ];
 
-    private Task<CommandOutcome> ExecuteStatusAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteStatusAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         IReadOnlyList<string> lines = _status?.DescribeStatus() ?? [];
         if (lines.Count == 0)
@@ -47,7 +48,7 @@ public sealed class OperatorCommands
         return Task.FromResult(more.Count > 0 ? first.WithAdditionalLines(more) : first);
     }
 
-    private async Task<CommandOutcome> ExecuteBackupAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteBackupAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         if (_backup is null)
         {
