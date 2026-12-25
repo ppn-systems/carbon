@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
@@ -16,7 +15,6 @@ using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -52,6 +50,7 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly RaidStatus _status;
     private readonly OwedHorns _horns;
     private readonly RaidMarks _marks;
     private readonly ChunkWorld2D _chunkWorld;
@@ -65,7 +64,6 @@ internal sealed class BaseDefenceService
     private readonly CharacterProgressionService _progressionService;
     private readonly EconomyService _commerce;
     private readonly GameplayEntropy _entropy;
-    private readonly OutboundTickBuffer _outbound;
     private readonly WorldKind _worldKind;
     private readonly int _villageSafeMarginTiles;
     private readonly float _tileSize;
@@ -82,6 +80,7 @@ internal sealed class BaseDefenceService
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        RaidStatus status,
         OwedHorns horns,
         RaidMarks marks,
         ChunkWorld2D chunkWorld,
@@ -95,7 +94,6 @@ internal sealed class BaseDefenceService
         CharacterProgressionService progressionService,
         EconomyService commerce,
         GameplayEntropy entropy,
-        OutboundTickBuffer outbound,
         WorldKind worldKind,
         int villageSafeMarginTiles,
         float tileSize,
@@ -111,6 +109,7 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _status = status;
         _horns = horns;
         _marks = marks;
         _chunkWorld = chunkWorld;
@@ -124,7 +123,6 @@ internal sealed class BaseDefenceService
         _progressionService = progressionService;
         _commerce = commerce;
         _entropy = entropy;
-        _outbound = outbound;
         _worldKind = worldKind;
         _villageSafeMarginTiles = villageSafeMarginTiles;
         _tileSize = tileSize;
@@ -168,59 +166,59 @@ internal sealed class BaseDefenceService
         if (this.Doors.IsClosed)
         {
             // The horn stays in the bag, as the client's line for a cancelled battle says.
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.Cancelled, tileX, tileY);
+            return _status.Refuse(connectionId, DefencePhase.Cancelled, tileX, tileY);
         }
 
         if (_worldKind != WorldKind.Overworld ||
             _chunkWorld.Generator.Landmarks?.IsNearAny(tileX, tileY, _villageSafeMarginTiles) == true)
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.Forbidden, tileX, tileY);
+            return _status.Refuse(connectionId, DefencePhase.Forbidden, tileX, tileY);
         }
 
         if (!this.TryFindGuardPostLocked(tileX, tileY, out int postX, out int postY))
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.NoPost, tileX, tileY);
+            return _status.Refuse(connectionId, DefencePhase.NoPost, tileX, tileY);
         }
 
         if (_construction.IsFactionProtected(postX, postY))
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.Forbidden, postX, postY);
+            return _status.Refuse(connectionId, DefencePhase.Forbidden, postX, postY);
         }
 
         ulong actorId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
         ulong ownerId = _chunkWorld.Construction.TryGetRecord(postX, postY, out StructureRecord record) ? record.OwnerId : 0UL;
         if (ownerId != actorId)
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.NoRights, postX, postY);
+            return _status.Refuse(connectionId, DefencePhase.NoRights, postX, postY);
         }
 
         if (_bags.IsBagLocked(connectionId))
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.BagLocked, postX, postY);
+            return _status.Refuse(connectionId, DefencePhase.BagLocked, postX, postY);
         }
 
         if (_horns.IsOwedAt(postX, postY))
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.HornOwed, postX, postY);
+            return _status.Refuse(connectionId, DefencePhase.HornOwed, postX, postY);
         }
 
         foreach (DefenceBattle running in _defence.Battles)
         {
             if (_defence.AreLinked(running.OwnerId, ownerId) && DefencePlots.Overlap(this.DefenceRules, postX, postY, running.PostX, running.PostY))
             {
-                return this.RefuseDefenceLocked(connectionId, DefencePhase.Busy, postX, postY);
+                return _status.Refuse(connectionId, DefencePhase.Busy, postX, postY);
             }
         }
 
         if (_marks.TryFindCooling(postX, postY, ownerId, _clock.CurrentTick, out ulong restsUntil))
         {
             ulong seconds = (restsUntil - _clock.CurrentTick) / _tickRate;
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
+            return _status.Refuse(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
         }
 
         if (_defence.Battles.Count >= this.DefenceRules.MaxBattles)
         {
-            return this.RefuseDefenceLocked(connectionId, DefencePhase.WorldFull, postX, postY);
+            return _status.Refuse(connectionId, DefencePhase.WorldFull, postX, postY);
         }
 
         // ADR-096 D5: the highest stage among the entitled players near decides the monster level.
@@ -238,14 +236,8 @@ internal sealed class BaseDefenceService
         _marks.Set(postX, postY, DefenceMark.Running(ownerId, state.SourceCharacter.Id));
         _changes.MarkExchanged(state); // the horn leaves the bag for the mark, so both are saved together
         this.SpawnWaveLocked(battle);
-        this.PushDefenceStatusLocked(battle, DefencePhase.Active);
+        _status.Push(battle, DefencePhase.Active);
         return true;
-    }
-
-    private bool RefuseDefenceLocked(ulong connectionId, DefencePhase phase, int tileX, int tileY, ushort seconds = 0)
-    {
-        _outbound.Pending.DefenceStatuses.Add(new(connectionId, new DefenceSnapshot(phase, tileX, tileY, 0, 0, 0, 0f, seconds)));
-        return false;
     }
 
     private bool TryFindGuardPostLocked(int tileX, int tileY, out int postX, out int postY) =>
@@ -293,7 +285,7 @@ internal sealed class BaseDefenceService
             this.StepSiegeLocked(battle);
             if (_posts.Stands(battle.PostX, battle.PostY))
             {
-                this.PushDefenceStatusLocked(battle, DefencePhase.Active);
+                _status.Push(battle, DefencePhase.Active);
             }
         }
     }
@@ -426,7 +418,7 @@ internal sealed class BaseDefenceService
 
         ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * _tickRate;
         _marks.Set(battle.PostX, battle.PostY, DefenceMark.Cooling(battle.OwnerId, battle.CharacterId, _clock.CurrentTick + cooldown));
-        this.PushDefenceStatusLocked(battle, outcome);
+        _status.Push(battle, outcome);
         if (outcome == DefencePhase.Won)
         {
             this.DropDefenceRewardLocked(battle);
@@ -478,27 +470,6 @@ internal sealed class BaseDefenceService
             Vector2 post = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
             _deeds.RecordDeed(claimant, AchievementDeed.DefenceWon);
             _commerce.DropDefenceReward(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
-        }
-    }
-
-    private void PushDefenceStatusLocked(DefenceBattle battle, DefencePhase phase)
-    {
-        DefenceSnapshot status = new(
-            phase,
-            battle.PostX,
-            battle.PostY,
-            (byte)(battle.Clock.Wave + 1),
-            (byte)battle.Clock.WaveCount,
-            (ushort)battle.Monsters.Count,
-            _posts.DurabilityFraction(battle.PostX, battle.PostY),
-            (ushort)battle.Clock.SecondsLeft);
-        foreach (KeyValuePair<ulong, PlayerState> entry in _players)
-        {
-            if (entry.Value.SourceCharacter.Id == battle.CharacterId ||
-                _defenders.IsNear(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
-            {
-                _outbound.Pending.DefenceStatuses.Add(new(entry.Value.Session.ConnectionId, status));
-            }
         }
     }
 
