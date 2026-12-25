@@ -101,6 +101,31 @@ public sealed class ChatPanelLayoutTests
         }
     }
 
+    [Theory]
+    [InlineData(0f, 90f)]
+    [InlineData(14f, 90f)]
+    [InlineData(70f, 138f)]
+    [InlineData(1000f, 220f)]
+    public void GetBoxRect_IsAsTallAsItsLines_WithTheFootStill(float linesHeight, float expected)
+    {
+        RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
+
+        RectangleF box = ChatPanelLayout.GetBoxRect(in panel, linesHeight);
+
+        box.Height.Should().Be(expected);
+        box.Bottom.Should().Be(panel.Bottom);
+        ChatPanelLayout.GetLogRect(in box).Bottom.Should().Be(ChatPanelLayout.GetLinesBottom(in panel), "a line stays put when the box comes");
+    }
+
+    [Fact]
+    public void GetQuietRect_ReachesUpToTheHighestShownLine_AndNoFurther()
+    {
+        RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
+
+        ChatPanelLayout.GetQuietRect(in panel, 0f).Height.Should().Be(ChatPanelLayout.HoverStripHeight);
+        ChatPanelLayout.GetQuietRect(in panel, 80f).Y.Should().Be(ChatPanelLayout.GetLinesBottom(in panel) - 80f);
+    }
+
     private static (int Width, int Height) Canvas(int windowWidth, int windowHeight)
     {
         float scale = UiScale.Fit(windowWidth, windowHeight);
