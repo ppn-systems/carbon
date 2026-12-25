@@ -80,14 +80,15 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
             return true;
         }
 
-        if (_hud.State.Party is not { } party)
+        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
+        ui.Resize(width, height);
+        Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
+        if (!PartyFrameWidget.Covers(_hud.State.Party, _hud.LeftColumn.Party, mouse))
         {
             return false;
         }
 
-        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
-        ui.Resize(width, height);
-        Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
+        PartyView party = _hud.State.Party;
         if (PartyFrameWidget.LeaveRect(_hud.LeftColumn.Party).Contains(mouse))
         {
             this.AskOnce(PartyAction.Leave, string.Empty);
@@ -109,7 +110,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
             }
         }
 
-        return PartyFrameWidget.Rect(party, _hud.LeftColumn.Party).Contains(mouse);
+        return true;
     }
 
     // The party invitation's card sends what its chat line's buttons send.

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
@@ -18,7 +19,7 @@ namespace Carbon.Desktop.Hud.Party;
 /// <summary>
 /// The party frame in the left column, under the player target frame (ADR-101 D7): each member's name, realm, health, mana and
 /// where it is, a leave button, and for the leader the promote and remove buttons of each other member. A dead or
-/// disconnected member is told by words, not only by colour.
+/// disconnected member says so on the line of their own name, and their bars fade, so it is told by words and by shape.
 /// </summary>
 internal sealed class PartyFrameWidget
 {
@@ -30,6 +31,8 @@ internal sealed class PartyFrameWidget
     private const float ButtonWidth = 52f;
     private const float ButtonHeight = 14f;
     private const float ButtonGap = 3f;
+    private const float RealmGap = 3f;
+    private const float AwayBarAlpha = 0.4f;
     // Wide enough for the longest state word of either language; a longer world name is shortened.
     internal const float MaxStatusWidth = 96f;
     private const float TileSize = 32f;
@@ -46,23 +49,30 @@ internal sealed class PartyFrameWidget
     private int _textVersion;
 
     /// <summary>Gets how tall the frame of <paramref name="members"/> rows is.</summary>
-    public static float HeightOf(int members, float rowHeight) => HeaderHeight + (members * rowHeight) + Foot;
+    public static float HeightOf(int members, float rowHeight) => HeaderHeight + (members * rowHeight) - (members > 0 ? PartyLayout.RowGap : 0f) + Foot;
 
     /// <summary>Gets the whole frame.</summary>
     public static RectangleF Rect(PartyView party, in PartyLayout at) => new(X, at.Top, Width, HeightOf(party.Members.Count, at.RowHeight));
+
+    /// <summary>Whether <paramref name="point"/> is on the frame, which is drawn while there is a party.</summary>
+    public static bool Covers([NotNullWhen(true)] PartyView? party, in PartyLayout at, Vector2 point) =>
+        party is not null && Rect(party, in at).Contains(point);
 
     /// <summary>Gets the leave button.</summary>
     public static RectangleF LeaveRect(in PartyLayout at) => new(X + Width - 66f, at.Top + 3f, 60f, HeaderHeight - 6f);
 
     /// <summary>Gets the row of member <paramref name="index"/>.</summary>
-    public static RectangleF RowRect(int index, in PartyLayout at) => new(X, at.Top + HeaderHeight + (index * at.RowHeight), Width, at.RowHeight);
+    public static RectangleF RowRect(int index, in PartyLayout at) => new(X, at.Top + HeaderHeight + (index * at.RowHeight), Width, at.RowHeight - PartyLayout.RowGap);
 
-    /// <summary>Gets the leader's promote button on row <paramref name="index"/>, on the name's line.</summary>
+    /// <summary>
+    /// Gets the leader's promote button on row <paramref name="index"/>: beside the realm on a full row, so that the name's
+    /// line is free for the state, and on the name's line of a compact one.
+    /// </summary>
     public static RectangleF PromoteRect(int index, in PartyLayout at) =>
-        new(RowRect(index, in at).Right - (ButtonWidth * 2f) - ButtonGap - 6f, RowRect(index, in at).Y + 1f, ButtonWidth, ButtonHeight);
+        new(RowRect(index, in at).Right - (ButtonWidth * 2f) - ButtonGap - 6f, ButtonTop(index, in at), ButtonWidth, ButtonHeight);
 
     /// <summary>Gets the leader's remove button on row <paramref name="index"/>.</summary>
-    public static RectangleF KickRect(int index, in PartyLayout at) => new(RowRect(index, in at).Right - ButtonWidth - 6f, RowRect(index, in at).Y + 1f, ButtonWidth, ButtonHeight);
+    public static RectangleF KickRect(int index, in PartyLayout at) => new(RowRect(index, in at).Right - ButtonWidth - 6f, ButtonTop(index, in at), ButtonWidth, ButtonHeight);
 
     /// <summary>Gets member <paramref name="index"/>'s health bar; it sits under the name's line.</summary>
     public static RectangleF HealthBar(int index, in PartyLayout at)
@@ -75,21 +85,23 @@ internal sealed class PartyFrameWidget
     public static RectangleF ManaBar(int index, in PartyLayout at)
     {
         RectangleF health = HealthBar(index, in at);
-        return new RectangleF(health.X, health.Bottom + 1f, health.Width, at.IsCompact ? 0f : 4f);
+        return new RectangleF(health.X, health.Bottom + (at.IsCompact ? 0f : 1f), health.Width, at.IsCompact ? 0f : 4f);
     }
 
     /// <summary>Gets the top of member <paramref name="index"/>'s realm line, which no bar crosses.</summary>
-    public static float RealmTop(int index, in PartyLayout at) => ManaBar(index, in at).Bottom;
+    public static float RealmTop(int index, in PartyLayout at) => ManaBar(index, in at).Bottom + (at.IsCompact ? 0f : RealmGap);
+
+    private static float ButtonTop(int index, in PartyLayout at) => at.IsCompact ? RowRect(index, in at).Y + 1f : RealmTop(index, in at) - 1f;
 
     /// <summary>
-    /// Gets where a row's status word goes: at the right of the name's line, or, on a row with the leader's buttons, under
-    /// them on a full row and before them on a compact one.
+    /// Gets where a row's status word goes: at the right of the name's line, before the leader's buttons when a compact row
+    /// has them there.
     /// </summary>
     public static RectangleF StatusRect(int index, in PartyLayout at, bool buttons, float width)
     {
         RectangleF row = RowRect(index, in at);
         float right = buttons && at.IsCompact ? PromoteRect(index, in at).X - 4f : row.Right - Pad;
-        float y = buttons && !at.IsCompact ? RealmTop(index, in at) : row.Y + 1f;
+        float y = row.Y + 1f;
         float shown = MathF.Min(width, MaxStatusWidth);
         return new RectangleF(right - shown, y, shown, ButtonHeight);
     }
@@ -97,17 +109,12 @@ internal sealed class PartyFrameWidget
     /// <summary>Gets where a row's name ends, clear of the buttons and of a status on the same line.</summary>
     public static float NameRight(int index, in PartyLayout at, bool buttons, float statusWidth)
     {
-        if (buttons && !at.IsCompact)
-        {
-            return PromoteRect(index, in at).X - 4f;
-        }
-
         if (statusWidth > 0f)
         {
             return StatusRect(index, in at, buttons, statusWidth).X - 4f;
         }
 
-        return buttons ? PromoteRect(index, in at).X - 4f : RowRect(index, in at).Right - Pad;
+        return buttons && at.IsCompact ? PromoteRect(index, in at).X - 4f : RowRect(index, in at).Right - Pad;
     }
 
     /// <summary>
@@ -136,13 +143,14 @@ internal sealed class PartyFrameWidget
             // Every other row is shaded, so a realm line never reads as the next row's.
             if (i % 2 == 0)
             {
-                skin.DrawFill(spriteBatch, new RectangleF(row.X + HudPlate.EdgeWidth, row.Y - 1f, row.Width - (HudPlate.EdgeWidth * 2f), row.Height), s_shade);
+                skin.DrawFill(spriteBatch, new RectangleF(row.X + HudPlate.EdgeWidth, row.Y - 1f, row.Width - (HudPlate.EdgeWidth * 2f), row.Height + 2f), s_shade);
             }
 
-            DrawBar(spriteBatch, skin, HealthBar(i, in at), member.Health, member.MaxHealth, UiPalette.HpFill);
+            float alpha = IsAway(member) ? AwayBarAlpha : 1f;
+            DrawBar(spriteBatch, skin, HealthBar(i, in at), member.Health, member.MaxHealth, UiPalette.HpFill, alpha);
             if (!at.IsCompact)
             {
-                DrawBar(spriteBatch, skin, ManaBar(i, in at), member.Mana, member.MaxMana, UiPalette.MpFill);
+                DrawBar(spriteBatch, skin, ManaBar(i, in at), member.Mana, member.MaxMana, UiPalette.MpFill, alpha);
             }
 
             if (party.IsLeader && i != party.SelfIndex)
@@ -181,7 +189,8 @@ internal sealed class PartyFrameWidget
 
             if (!at.IsCompact)
             {
-                UiText.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), row.Width - (Pad * 2f) - (buttons && statusWidth > 0f ? MathF.Min(statusWidth, MaxStatusWidth) + 4f : 0f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+                float realmRight = buttons ? PromoteRect(i, in at).X - 4f : row.Right - Pad;
+                UiText.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), realmRight - X - Pad, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             }
 
             if (buttons)
@@ -194,11 +203,18 @@ internal sealed class PartyFrameWidget
         }
     }
 
-    private static void DrawBar(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF bar, int value, int max, ColorRgba fill)
+    /// <summary>Gets whether <paramref name="member"/> is out of the fight: down or without a connection.</summary>
+    internal static bool IsAway(PartyMemberView member)
     {
-        skin.DrawFill(spriteBatch, in bar, HudCardColors.Track);
+        ArgumentNullException.ThrowIfNull(member);
+        return !member.Online || member.IsDead;
+    }
+
+    private static void DrawBar(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF bar, int value, int max, ColorRgba fill, float alpha)
+    {
+        skin.DrawFill(spriteBatch, in bar, HudCardColors.Track.WithAlphaFactor(alpha));
         float ratio = Math.Clamp(value / MathF.Max(1f, max), 0f, 1f);
-        skin.DrawFill(spriteBatch, bar with { Width = MathF.Round(bar.Width * ratio) }, fill);
+        skin.DrawFill(spriteBatch, bar with { Width = MathF.Round(bar.Width * ratio) }, fill.WithAlphaFactor(alpha));
     }
 
     private static string Status(PartyView party, int index)

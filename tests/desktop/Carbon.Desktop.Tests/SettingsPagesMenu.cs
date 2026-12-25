@@ -77,6 +77,12 @@ internal sealed class SettingsPagesMenu : IDisposable
         bool[] down = new bool[512];
         down[(int)key] = true;
         _keyboard = new KeyboardSnapshot(down, new bool[512]);
+        if (key is Key.Left or Key.Right)
+        {
+            // The window tells an editing key as an event too, in order with what is typed.
+            _input.EditingKeyTyped += Raise.Event<Action<EditingKeyPress>>(new EditingKeyPress((EditingKey)key));
+        }
+
         this.Frame();
         _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
         this.Frame();

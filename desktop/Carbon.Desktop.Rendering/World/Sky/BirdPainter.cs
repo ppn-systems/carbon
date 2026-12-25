@@ -16,8 +16,11 @@ internal static class BirdPainter
     private const float DriftSouth = 4f;
     private const int Birds = 5;
 
-    private static readonly ColorRgba s_bird = new(0x2A, 0x34, 0x58);
-    private static readonly ColorRgba s_belly = new(0xD8, 0xE4, 0xF4);
+    /// <summary>The back of a bird.</summary>
+    public static readonly ColorRgba Back = new(0x2A, 0x34, 0x58);
+
+    /// <summary>The pale belly of a bird.</summary>
+    public static readonly ColorRgba Belly = new(0xD8, 0xE4, 0xF4);
 
     // Indexed by BirdFlight's three wing pictures.
     private static readonly string[][] s_pictures =
@@ -35,8 +38,8 @@ internal static class BirdPainter
             return;
         }
 
-        ColorRgba bird = s_bird.WithAlphaFactor(showing * 0.9f);
-        ColorRgba belly = s_belly.WithAlphaFactor(showing * 0.9f);
+        ColorRgba bird = Back.WithAlphaFactor(showing * 0.9f);
+        ColorRgba belly = Belly.WithAlphaFactor(showing * 0.9f);
         Vector2 offset = (view.Camera * Parallax) + new Vector2(view.Time * DriftEast, view.Time * DriftSouth);
         (int firstX, int lastX) = CloudPlacement.Grid(view.Bounds.X, view.Bounds.X + view.Bounds.Width, offset.X, GridStep, 120f);
         (int firstY, int lastY) = CloudPlacement.Grid(view.Bounds.Y, view.Bounds.Y + view.Bounds.Height, offset.Y, GridStep, 80f);
@@ -73,12 +76,21 @@ internal static class BirdPainter
         for (int row = 0; row < picture.Length; row++)
         {
             string cells = picture[row];
-            for (int column = 0; column < cells.Length; column++)
+            for (int column = 0; column < cells.Length;)
             {
+                // Cells of one colour side by side are one run.
+                int end = column + 1;
+                while (end < cells.Length && cells[end] == cells[column])
+                {
+                    end++;
+                }
+
                 if (cells[column] != '.')
                 {
-                    canvas.Dot(x + column - 4, y + row - 2, cells[column] == 'b' ? belly : bird);
+                    canvas.Fill(x + column - 4, y + row - 2, end - column, 1, cells[column] == 'b' ? belly : bird);
                 }
+
+                column = end;
             }
         }
     }

@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -55,6 +56,24 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         AllocationResult result = AllocationProbe.Measure(Frames, Frames, _ => Frame(input, in held));
 
         session.Strikes.Should().BeGreaterThan(Frames, "every held frame strikes again");
+        result.Bytes.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(640f, 690f)]
+    [InlineData(700f, 400f)]
+    public void Frames_DecidingWhosePressItIs_AllocateNothing(float x, float y)
+    {
+        (RecordingWorldSession session, _) = this.Create();
+        PointerOverHud pointer = new(session, _hud);
+        PressOwners owners = new();
+        KeyBindings keys = new();
+        Vector2 at = new(x, y);
+        MouseSnapshot mouse = new(at, at, Vector2.Zero, new bool[8], new bool[8]);
+        pointer.PlaceOf(at, Width, Height).Should().Be(y > 600f ? PointerPlace.Slots : PointerPlace.Open);
+
+        AllocationResult result = AllocationProbe.Measure(Frames, Frames, _ => owners.Decide(mouse, keys, pointer.PlaceOf(at, Width, Height)));
+
         result.Bytes.Should().Be(0);
     }
 

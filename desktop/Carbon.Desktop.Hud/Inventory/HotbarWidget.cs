@@ -159,14 +159,15 @@ internal sealed class HotbarWidget
         GraphicsQuality quality = GraphicsQuality.Medium,
         bool reduceMotion = false,
         bool reduceFlashes = false,
-        bool extras = true)
+        bool extras = true,
+        float lowHealth = 0f)
     {
         _reduceMotion = reduceMotion;
         _extras = extras;
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float barsY = BarsTop(viewportHeight, hideHotbarSlots);
 
-        _vitals.DrawGeometry(batch, combat, feedback, startX, barsY, animTime, reduceMotion, reduceFlashes);
+        _vitals.DrawGeometry(batch, combat, feedback, startX, barsY, lowHealth, reduceMotion, reduceFlashes);
         if (hideHotbarSlots)
         {
             return -1;

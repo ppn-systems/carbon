@@ -45,17 +45,17 @@ public sealed class StatusEffectStripTests
     [InlineData(1280, 5)]
     [InlineData(1920, 9)]
     [InlineData(1024, 2)]
-    public void Tooltip_SitsLeftOfTheStripLevelWithTheHoveredRow(int width, int hovered)
+    public void Tooltip_SitsLeftOfThePlateLevelWithTheHoveredRow(int width, int hovered)
     {
-        RectangleF tooltip = StatusEffectStripLayout.Tooltip(120f, hovered, width, showMinimap: true);
+        RectangleF tooltip = StatusEffectStripLayout.Tooltip(120f, hovered, hovered + 1, width, showMinimap: true);
         RectangleF icon = StatusEffectStripLayout.Icon(hovered, width, showMinimap: true);
-        RectangleF strip = HudColumnLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows);
+        RectangleF plate = StatusEffectStripLayout.Plate(hovered + 1, width, showMinimap: true);
 
-        (tooltip.X + tooltip.Width).Should().Be(strip.X - 8f);
+        (tooltip.X + tooltip.Width).Should().Be(plate.X - 8f);
         (tooltip.Y + (tooltip.Height * 0.5f)).Should().Be(icon.Y + (icon.Height * 0.5f), "the tooltip is level with the hovered icon");
         Overlaps(tooltip, HudColumnLayout.GetClockRect(width, showMinimap: true)).Should().BeFalse("the clock's text would draw over the tooltip");
         Overlaps(tooltip, HudColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("the tooltip never covers the minimap");
-        Overlaps(tooltip, strip).Should().BeFalse("nor the other icons");
+        Overlaps(tooltip, plate).Should().BeFalse("nor the other icons");
     }
 
     [Fact]

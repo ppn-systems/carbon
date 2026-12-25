@@ -105,7 +105,8 @@ public sealed class DesktopInputControllerTests
         KeyBindings keys = new();
         _ = keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
 
-        DesktopInputFrame frame = DesktopInputController.Poll(Input.Clicked(MouseButton.Middle, held: false), keys);
+        IInputState input = Input.Clicked(MouseButton.Middle, held: false);
+        DesktopInputFrame frame = DesktopInputController.Poll(input, keys, new PressOwners().Decide(input.Mouse, keys, PointerPlace.Open));
 
         frame.PingPressed.Should().BeTrue();
         frame.MiddleClickPressed.Should().BeFalse("the button is the ping's now");
@@ -278,12 +279,14 @@ public sealed class DesktopInputControllerTests
         _ = keys.Assign(GameAction.Jump, InputBinding.Of(InputButton.Middle));
         _ = keys.Assign(GameAction.Harvest, InputBinding.Of(InputButton.Right));
 
-        DesktopInputFrame middle = DesktopInputController.Poll(Input.Clicked(MouseButton.Middle, held: false), keys);
+        IInputState middleClick = Input.Clicked(MouseButton.Middle, held: false);
+        DesktopInputFrame middle = DesktopInputController.Poll(middleClick, keys, new PressOwners().Decide(middleClick.Mouse, keys, PointerPlace.Open));
         middle.JumpPressed.Should().BeTrue();
         middle.MiddleClickPressed.Should().BeFalse("the button no longer picks a creative block");
-        DesktopInputFrame right = DesktopInputController.Poll(Input.Clicked(MouseButton.Right, held: false), keys);
+        IInputState rightClick = Input.Clicked(MouseButton.Right, held: false);
+        DesktopInputFrame right = DesktopInputController.Poll(rightClick, keys, new PressOwners().Decide(rightClick.Mouse, keys, PointerPlace.Open));
         right.HarvestPressed.Should().BeTrue();
-        right.RightButtonBound.Should().BeTrue("the button no longer demolishes");
+        right.RightClickPressed.Should().BeFalse("the button no longer demolishes");
     }
 
     [Fact]

@@ -7,6 +7,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Treasure;
 using Carbon.Items.Containers;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Treasure;
 
@@ -30,7 +31,7 @@ internal sealed class TreasureLoot(GroundLootService groundLoot, WorldTables tab
     /// <summary>A map that a kill left: reserved as kill loot.</summary>
     public void DropKillMapLocked(uint itemId, Vector2 position, Guid characterId, ulong networkId)
     {
-        LootClaim claim = LootClaim.ForKill(tables.Economy!.Config.GroundLoot, characterId, networkId, clock.CurrentTick, tickRate);
+        LootClaim claim = LootClaim.ForKill(tables.GroundLoot, characterId, networkId, clock.CurrentTick, tickRate);
         this.DropMap(itemId, position, in claim);
     }
 
@@ -42,7 +43,7 @@ internal sealed class TreasureLoot(GroundLootService groundLoot, WorldTables tab
     }
 
     private LootClaim ClaimFor(Guid characterId, ulong networkId) =>
-        LootClaim.FromRules(tables.Economy!.Config.GroundLoot, characterId, networkId, clock.CurrentTick, tickRate);
+        LootClaim.FromRules(tables.GroundLoot, characterId, networkId, clock.CurrentTick, tickRate);
 
     // Beside the fish or the body, so that both can be seen.
     private void DropMap(uint itemId, Vector2 position, in LootClaim claim)

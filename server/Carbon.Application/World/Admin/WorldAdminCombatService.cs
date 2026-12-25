@@ -28,6 +28,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Survival.Components;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Creative;
 
 namespace Carbon.Application.World.Admin;
 
@@ -56,7 +57,7 @@ internal sealed class WorldAdminCombatService
     private readonly PlayerDeathService _death;
     private readonly PlayerRevival _revival;
     private readonly ICharacterChanges _characters;
-    private readonly IGameModes _gameModes;
+    private readonly CreativeModes _gameModes;
 
     public WorldAdminCombatService(
         float tileSize,
@@ -76,7 +77,7 @@ internal sealed class WorldAdminCombatService
         PlayerDeathService death,
         PlayerRevival revival,
         ICharacterChanges characters,
-        IGameModes gameModes)
+        CreativeModes gameModes)
     {
         _tileSize = tileSize;
         _monsterLayer = monsterLayer;
@@ -371,7 +372,7 @@ internal sealed class WorldAdminCombatService
 
         if (req.IntArg1 != 0L && target.IsCreative)
         {
-            _gameModes.SetCreative(target, false);
+            _gameModes.SetCreativeLocked(target, false);
         }
 
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name);
@@ -392,7 +393,7 @@ internal sealed class WorldAdminCombatService
 
         _bouts.LeaveBout(target);
         bool creative = req.IntArg0 != 0L || req.BoolArg;
-        _gameModes.SetCreative(target, creative);
+        _gameModes.SetCreativeLocked(target, creative);
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: creative);
     }
 
