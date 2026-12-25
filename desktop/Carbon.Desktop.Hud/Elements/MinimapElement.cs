@@ -42,7 +42,7 @@ public sealed class MinimapElement : HudElementView
     {
         if (_surface.Settings.Display.ShowMinimap)
         {
-            _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.LockedTargetNetworkId, f.Art, f.ViewportWidth, _exploration.Map.Pins, _exploration.Map.Way, f.AnimTime);
+            _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.LockedTargetNetworkId, f.Art, f.ViewportWidth, _exploration.Map.Pins, _exploration.Map.Way, new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse)));
         }
 
         MinimapNavigationBanner.DrawGeometry(f.Geometry, f.World, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);

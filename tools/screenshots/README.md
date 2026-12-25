@@ -133,7 +133,7 @@ they are active.
 `--lang <code>` (or `CARBON_LANG`) sets the client language for every scenario; the code must have a file in
 `resources/localization/` (`<code>.ini`, ADR-023). Capture `en` and `vi` into separate output directories to compare them.
 
-Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `KEEP_DUMP=1` (keep the dump of a server that crashed), `WIDTH`/`HEIGHT`,
+Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`; by default between 20000 and 27996, by the process id), `KEEP_DUMP=1` (keep the dump of a server that crashed), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
 
 ## HUD before/after

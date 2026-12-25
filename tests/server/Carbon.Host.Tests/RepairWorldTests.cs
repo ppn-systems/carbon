@@ -96,7 +96,7 @@ public sealed class RepairWorldTests
     }
 
     [Fact]
-    public async Task TryRepairItem_NonTickCall_DispatchesWalletSyncImmediatelyWithoutPendingSplitBrain()
+    public async Task TryRepairItem_BetweenTicks_SendsTheWalletSyncOnceOnTheNextTick()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         await f.EnterAsync(chestDurability: 130f, ingots: 5, gold: 1_000).ConfigureAwait(true);
@@ -105,11 +105,12 @@ public sealed class RepairWorldTests
         WorldMutationOutcome outcome = f.World.TryRepairItem(Conn, Chest, (ushort)f.Chestplate, 5, RepairVenue.Blacksmith);
 
         outcome.Status.Should().Be(OpStatus.Ok);
-        f.Sink.WalletSyncs.Should().ContainSingle(w => w.ConnectionId == Conn && w.Gold == 1_000 - 120,
-            "a non-tick repair must dispatch the wallet sync immediately instead of leaving it in _outbound.Pending");
 
         f.World.StepFixedTick();
-        f.Sink.WalletSyncs.Should().ContainSingle("subsequent tick must not re-send the already-dispatched wallet sync");
+        f.Sink.WalletSyncs.Should().ContainSingle(w => w.ConnectionId == Conn && w.Gold == 1_000 - 120, "the next tick sends the wallet sync");
+
+        f.World.StepFixedTick();
+        f.Sink.WalletSyncs.Should().ContainSingle("a later tick must not send the wallet sync again");
     }
 
     [Fact]

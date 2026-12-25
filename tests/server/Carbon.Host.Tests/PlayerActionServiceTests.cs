@@ -778,12 +778,12 @@ public sealed class PlayerActionServiceTests
         public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null, Dictionary<string, float>? itemSwingCosts = null)
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
-            WorldTables tables = new(this.Rules, null, skills ?? SkillBookCatalog.Embedded);
+            WorldTables tables = TestTables.Of(this.Rules, skills: skills);
             GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), _ => { }, this.Clock);
-            this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids, new NoProjectileHits());
+            this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids);
             NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
             PropHarvestService props = new(
@@ -796,7 +796,7 @@ public sealed class PlayerActionServiceTests
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, new ConsumableEffects(this.Simulation, combat), this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
                 new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, static (_, _) => { }));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
@@ -938,21 +938,6 @@ public sealed class PlayerActionServiceTests
             this.SkillProcCalls++;
             this.SkillProcTargets += targets.Length;
         }
-    }
-
-    private sealed class NoProjectileHits : IProjectileHitHandler
-    {
-        public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection)
-        {
-        }
-
-        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist)
-        {
-            duelist = false;
-            return false;
-        }
-
-        public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) => false;
     }
 
     [Fact]

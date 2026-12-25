@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Combat.War;
 
@@ -26,13 +27,12 @@ public static class GuildWarRequestRules
             return Refused(GuildWarResult.Busy);
         }
 
-        bool leads = GuildWarRules.MayLead(rank);
         return action switch
         {
-            GuildWarAction.Challenge => !leads ? Refused(GuildWarResult.NotOfficer)
+            GuildWarAction.Challenge => !GuildPermissions.CanStartWar(rank) ? Refused(GuildWarResult.NotOfficer)
                 : open != GuildWarPhase.None ? Refused(GuildWarResult.Busy)
                 : Taken(GuildWarStep.Challenge),
-            GuildWarAction.Accept or GuildWarAction.Decline => !leads ? Refused(GuildWarResult.NotOfficer)
+            GuildWarAction.Accept or GuildWarAction.Decline => !GuildPermissions.CanAnswerWar(rank) ? Refused(GuildWarResult.NotOfficer)
                 : open != GuildWarPhase.Challenged ? Refused(GuildWarResult.NotFound)
                 : side == 1 ? Taken(action == GuildWarAction.Accept ? GuildWarStep.Accept : GuildWarStep.Decline)
                 : action == GuildWarAction.Decline && !namesGuild ? Taken(GuildWarStep.Withdraw)

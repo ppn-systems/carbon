@@ -420,7 +420,8 @@ public sealed partial class WorldGameplaySceneInputTests
             case Over.RiftRun:
                 _session.Rift.Returns(new RiftView { Phase = RiftPhase.Run });
                 this.LayOut();
-                RectangleF rift = RiftRunWidget.Panel(1280, 0, hud.TopStack.Instance);
+                RiftView run = _session.Rift;
+                RectangleF rift = RiftRunCardLayout.Panel(1280, in run, open: false, hud.TopStack.Instance);
                 return new Vector2(rift.X + 30f, rift.Y + 16f);
             case Over.TowerRun:
                 _session.Tower.Returns(new TowerView { Phase = TowerPhase.Fighting });

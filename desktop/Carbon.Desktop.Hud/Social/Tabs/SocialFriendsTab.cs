@@ -12,6 +12,7 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Desktop.Hud.Social.Tabs;
 

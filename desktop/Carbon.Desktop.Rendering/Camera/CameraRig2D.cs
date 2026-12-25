@@ -12,6 +12,9 @@ namespace Carbon.Desktop.Rendering.Camera;
 /// </summary>
 public sealed class CameraRig2D
 {
+    /// <summary>The zoom a new camera rests at.</summary>
+    public const float RestingZoom = 1.95f;
+
     private const float MinZoom = 0.75f;
     private const float MaxZoom = 4.0f;
     private const float InteriorMinZoom = 1.65f;
@@ -31,7 +34,7 @@ public sealed class CameraRig2D
     public CameraRig2D(Camera2D camera, bool macroView)
     {
         this.Camera = camera ?? throw new ArgumentNullException(nameof(camera));
-        this.UserZoom = macroView ? 0.35f : 1.95f;
+        this.UserZoom = macroView ? 0.35f : RestingZoom;
         this.Camera.Zoom = this.UserZoom;
     }
 

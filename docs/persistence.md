@@ -9,6 +9,7 @@ Each engine has one statement that builds the whole schema, and one version numb
 - A database with nothing of Carbon's in it gets the schema and the version when the server starts. On PostgreSQL an advisory lock makes servers that start at once build it one after the other.
 - A database with another version, or with tables and no version (an older build's, or another program's), stops the server with exit code 4 and a message that says so. The server changes and deletes nothing in it. To start anew, name a new SQLite file, or an empty PostgreSQL database.
 - A change to the schema is a change to both statements, both version numbers and the recorded schemas in `tests/server/Carbon.Host.Tests/Schema`.
+- A character's row holds, among the rest, the bed it calls home: world and tile ([ADR-139](adr/ADR-139-home-is-where-you-slept.md)).
 
 A chunk delta also carries the generator version of its world. When that number rises, the server skips the stored chunks of the earlier generator and logs one warning, and those chunks grow from the seed again. What players built or stored in them, buildings and chests included, does not come back (ADR-119).
 
@@ -31,6 +32,7 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | 4 | The database has another schema version |
 | 5 | The database holds a world with another seed, frequency or tile size |
 | 6 | The final save failed |
+| 7 | A TCP, UDP or WebSocket port is taken; the log names it and its setting |
 
 ## Docker
 

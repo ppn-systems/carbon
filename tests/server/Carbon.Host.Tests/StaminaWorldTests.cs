@@ -118,6 +118,7 @@ public sealed class StaminaWorldTests
         f.World.TryHarvestProp(ConnectionId, f.PropTileX, f.PropTileY).Status.Should().Be(OpStatus.Ok);
 
         f.Stamina().Should().Be(100f - StaminaTestConfig.WoodAxeCost);
+        f.World.StepFixedTick();
         f.Sink.PropChanges.Should().Contain(p => p.TileX == f.PropTileX && p.TileY == f.PropTileY);
     }
 

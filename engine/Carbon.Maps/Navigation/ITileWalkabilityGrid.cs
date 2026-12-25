@@ -22,6 +22,12 @@ public interface ITileWalkabilityGrid
     bool IsWalkable(int worldTileX, int worldTileY);
 
     /// <summary>
+    /// Gets whether someone may take a rest on the tile: it is walkable, holds nothing but floor, and no station or
+    /// furniture stands just north of it, where the resting figure would be drawn over it and hide it.
+    /// </summary>
+    bool IsClearToStandOn(int worldTileX, int worldTileY) => this.IsWalkable(worldTileX, worldTileY);
+
+    /// <summary>
     /// Resolves the discrete 2.5D height level [0..2] of a world tile.
     /// </summary>
     byte GetHeightLevel(int worldTileX, int worldTileY);

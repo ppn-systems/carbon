@@ -269,7 +269,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Enter);
-        this.Watch(0.6);
+        this.Watch(1.2);
         this.Press(Key.Enter);
 
         this.Hud.Chat.InputLine.IsTyping.Should().BeFalse();

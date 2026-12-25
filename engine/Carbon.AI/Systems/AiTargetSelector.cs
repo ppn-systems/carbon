@@ -62,7 +62,7 @@ internal sealed class AiTargetSelector
             return Entity.Null;
         }
 
-        world.OverlapCircle(origin, aggroRadius, scratch, out int count, targetLayerMask);
+        world.Overlaps.Circle(origin, aggroRadius, scratch, out int count, targetLayerMask);
         Entity best = Entity.Null;
         float bestDistSq = float.PositiveInfinity;
 

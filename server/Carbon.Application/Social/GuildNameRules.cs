@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -22,8 +23,7 @@ public sealed class GuildNameRules(ChatProfanityMask mask)
     public bool TryCleanName(string? raw, out string name)
     {
         name = string.Empty;
-        if (!ChatTextSanitizer.TryClean(raw, SocialLimits.MaxGuildNameLength, out string clean) ||
-            clean.Length < SocialLimits.MinGuildNameLength)
+        if (!ChatTextSanitizer.TryClean(raw, SocialLimits.MaxGuildNameLength, out string clean) || !GuildNaming.IsNameLength(clean.Length))
         {
             return false;
         }
@@ -58,7 +58,7 @@ public sealed class GuildNameRules(ChatProfanityMask mask)
     {
         tag = string.Empty;
         ReadOnlySpan<char> trimmed = raw.AsSpan().Trim();
-        if (trimmed.Length is < SocialLimits.MinGuildTagLength or > SocialLimits.MaxGuildTagLength)
+        if (!GuildNaming.IsTagLength(trimmed.Length))
         {
             return false;
         }

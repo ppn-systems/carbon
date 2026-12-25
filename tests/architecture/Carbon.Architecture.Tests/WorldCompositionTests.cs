@@ -42,10 +42,14 @@ public sealed class WorldCompositionTests
     private const int WorldInterfaces = 17;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 5;
+    private const int WorldPassesItself = 2;
 
-    /// <summary>Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2).</summary>
-    private const int WorldLateCycles = 2;
+    /// <summary>
+    /// Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2). Part 3 of
+    /// prompt 164 raised it once, from 2: five cycles that closures over unbuilt fields had hidden are now counted. Prompt 288 took
+    /// the quest one away.
+    /// </summary>
+    private const int WorldLateCycles = 6;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'

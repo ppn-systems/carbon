@@ -32,7 +32,7 @@ How the windows of quests, knowledge and people use those parts. Every list is r
 3. **Rewards are cells** with the item card, then money and experience, as in the quest book, the tower and the rift.
 4. **Quest book**: the finished quests and the current one by chapter on the left, the letter of the chosen one on the right. Later quests are not listed.
 5. **Settings**: 36 u rows with a check box or the value at the right end; the controls page has a key cap in each row. A volume slider follows the pointer while the button is held, over a world as in the menu, and is written once, when the drag ends.
-6. **World map**: the legend is closed at first and the side panel shows only when it has something to say.
+6. **World map**: the legend is closed at first and the side panel shows only when it has something to say. The land is drawn in square cells with small signs; the unexplored is a dark plate with clouds and a ragged edge. Marks and names follow one rank order (hero, guided or chosen pin, quest and ping, boss, party, place, other pins, townsfolk, monsters), here and on the minimap; a name that would cover a mark or another name is left out. Reduce Motion, Reduce Flashes and Low quality hold the map still.
 
 ## Keyboard
 
@@ -94,7 +94,10 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
 4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms.
 5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened.
-6. **Moments**: the realm breakthrough banner grows a line, opens a band and raises motes; the death screen's veil fades in and its title settles. Its buttons look asleep and it hears no press for the first 0.5 s; only a press that begins after that counts, a click or Enter alike.
+6. **Moments** ([look.md](look.md#moments)): the realm breakthrough banner starts half a second after the moment at the hero's feet. The achievement banner is a plate with its medal and a brass bar; it enters in 180 ms and leaves in 130 ms.
+7. **Death**: the first 0.9 s are the fall, with no window: a veil darkens everything but an ellipse of 5 by 3.5 tiles around the body. The window then rises from below in 200 ms, its foot 40 px above the hotbar, with a red bar: cause, dropped gold with its clock, two buttons. It takes a click from its first frame and Enter only once it stands. A wait in a rift shows in the same window, unless another window is open: that one stays on top. The clearing follows the camera's zoom. `ReduceMotion` leaves the fade.
+8. **Top stack** (`HudTopStack`): a card starts as high as the cards above it allow. Nothing but the persistent cards ends lower than 32 % of the screen height: a banner that would waits, at most 6 s, then takes the place of the banner that has shown longest.
+9. **Rift run card**: one 300 x 34 line with the room, the monsters left and the clock, a second line while a member is down or away. The two rules and the leave button show while the cursor rests on it or while it asks whether to leave.
 
 No text is cut in silence: the chat input stops at the message's limit and counts the last 20 letters, and a name beside a state or a count is shortened with dots before it reaches it.
 

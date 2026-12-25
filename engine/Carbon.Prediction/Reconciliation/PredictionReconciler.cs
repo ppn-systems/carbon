@@ -3,11 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Shapes;
 using Carbon.Primitives.Buffers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Simulation.Movement;
 using Carbon.Simulation.World;
 
 namespace Carbon.Prediction.Reconciliation;
@@ -120,77 +120,69 @@ public sealed class PredictionReconciler
         bool hasJump = simulation.Entities.HasComponent<JumpComponent>(localEntity);
         JumpComponent jumpState = hasJump ? simulation.Entities.GetComponent<JumpComponent>(localEntity) : default;
 
-        bool afloat = !_history.IsEmpty && MovementSystem.IsAfloat(_history[0].HullSpeed, pos, physics);
+        MoverState mover = new()
+        {
+            HasCollider = hasCol,
+            Collider = col,
+            Jump = jumpState,
+            Velocity = vel,
+            Afloat = !_history.IsEmpty && MovementSystem.IsAfloat(_history[0].HullSpeed, pos, physics),
+        };
 
+        bool jumped = false;
         for (int i = 0; i < _history.Count; i++)
         {
             ref PredictedTickRecord future = ref _history[i];
             if (i == 0 && future.HasPreJumpSnapshot)
             {
-                jumpState = future.PreJumpState;
+                mover.Jump = future.PreJumpState;
                 if (hasCol)
                 {
-                    col = col with { Mask = future.PreColliderMask };
+                    mover.Collider = mover.Collider with { Mask = future.PreColliderMask };
                 }
             }
 
-            bool isNoClip = hasCol && col.Mask == 0U;
-            if (future.Jump && !isNoClip)
-            {
-                _ = JumpSystem.TryStartJump(ref jumpState, ref col, hasCol);
-            }
-
-            IWorldPhysics2D? movePhysics = isNoClip ? null : physics;
-            if (MovementSystem.ApplyMoveInput(future.MoveDirection, future.Speed, pos, drag, movePhysics, ref vel, future.HullSpeed))
-            {
-                afloat = MovementSystem.IsAfloat(future.HullSpeed, pos, movePhysics);
-            }
+            MoveIntent intent = new(future.MoveDirection, future.Speed, future.Jump, future.HullSpeed);
+            jumped |= MoveInputRule.Apply(in intent, pos, drag, physics, ref mover).Jumped;
 
             _ = MovementSystem.StepSingle(
                 ref pos,
-                ref vel,
+                ref mover.Velocity,
                 drag,
-                in col,
+                in mover.Collider,
                 hasCol,
                 dt,
                 physics,
-                afloat);
+                mover.Afloat);
 
-            _ = JumpSystem.StepSingle(ref jumpState, ref col, hasCol, dt);
+            _ = JumpSystem.StepSingle(ref mover.Jump, ref mover.Collider, hasCol, dt);
 
             future = future with
             {
                 PredictedPosition = pos,
-                PredictedVelocity = vel
+                PredictedVelocity = mover.Velocity
             };
         }
 
-        if (hasJump)
+        // A first jump may begin in the replay, and the component comes with it.
+        if (hasJump || jumped)
         {
-            simulation.Entities.GetComponent<JumpComponent>(localEntity) = jumpState;
+            simulation.Entities.SetComponent(localEntity, in mover.Jump);
         }
 
         if (hasCol)
         {
-            simulation.Entities.GetCollider(localEntity) = col;
+            simulation.Entities.GetCollider(localEntity) = mover.Collider;
         }
 
-        ref Transform2D transform = ref simulation.Entities.GetTransform(localEntity);
-        transform.Position = pos;
-        simulation.Entities.SetPreviousTransform(localEntity, new PreviousTransform2D(pos, transform.Rotation));
         if (simulation.Entities.HasVelocity(localEntity))
         {
             ref Velocity2D velocity = ref simulation.Entities.GetVelocity(localEntity);
-            velocity.Linear = vel;
-            velocity.Afloat = afloat;
+            velocity.Linear = mover.Velocity;
+            velocity.Afloat = mover.Afloat;
         }
 
-        if (hasCol)
-        {
-            Aabb2D bounds = Collider2DMath.GetWorldAabb(in col, pos);
-            _ = simulation.SpatialGrid.Update(localEntity.Id, in bounds);
-        }
-
+        simulation.Place(localEntity, pos);
         return new ReconciliationOutcome(true, pos, oldPredictedPos - pos);
     }
 
@@ -244,15 +236,7 @@ public sealed class PredictionReconciler
 
     private ReconciliationOutcome Displace(WorldSimulation simulation, Entity localEntity, Vector2 from, Vector2 to)
     {
-        ref Transform2D transform = ref simulation.Entities.GetTransform(localEntity);
-        transform.Position = to;
-        simulation.Entities.SetPreviousTransform(localEntity, new PreviousTransform2D(to, transform.Rotation));
-        if (simulation.Entities.HasCollider(localEntity))
-        {
-            Collider2D collider = simulation.Entities.GetCollider(localEntity);
-            Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, to);
-            _ = simulation.SpatialGrid.Update(localEntity.Id, in bounds);
-        }
+        simulation.Place(localEntity, to);
 
         for (int i = 0; i < _history.Count; i++)
         {

@@ -13,6 +13,8 @@ using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
+using Carbon.Application.World.Parties;
+
 namespace Carbon.Application.World.Loot;
 
 /// <summary>
@@ -30,8 +32,9 @@ internal sealed class GroundLootPickupService
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Action<PlayerState, uint>? _onItemPickedUp;
     private readonly Func<PlayerState, bool>? _isBagLocked;
-    private readonly Func<PlayerState, Vector2, long, long>? _shareGold;
+    private readonly PartyRewards? _partyRewards;
     private readonly Action<PlayerState>? _markExchanged;
+    private readonly Func<Vector2, Vector2, bool> _hasClearLine;
     private readonly List<ulong> _pickupScratch = new(32);
 
     public GroundLootPickupService(
@@ -41,11 +44,13 @@ internal sealed class GroundLootPickupService
         IWorldClock clock,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
+        Func<Vector2, Vector2, bool> hasClearLine,
         Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null,
-        Func<PlayerState, Vector2, long, long>? shareGold = null,
+        PartyRewards? partyRewards = null,
         Action<PlayerState>? markExchanged = null)
     {
         _markExchanged = markExchanged;
+        _hasClearLine = hasClearLine ?? throw new ArgumentNullException(nameof(hasClearLine));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -54,7 +59,7 @@ internal sealed class GroundLootPickupService
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _onItemPickedUp = onItemPickedUp;
         _isBagLocked = isBagLocked;
-        _shareGold = shareGold;
+        _partyRewards = partyRewards;
     }
 
     /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
@@ -75,7 +80,8 @@ internal sealed class GroundLootPickupService
 
     /// <summary>
     /// Moves as much of the ground-loot stack <paramref name="lootNetId"/> as fits into the player's bag when it lies within
-    /// <paramref name="maxRangeSq"/>; replicates the changed slots. Returns <see langword="false"/> when nothing was taken.
+    /// <paramref name="maxRangeSq"/> and no wall hides it (ADR-139); replicates the changed slots. Returns
+    /// <see langword="false"/> when nothing was taken.
     /// </summary>
     public bool TryPickup(PlayerState state, ulong lootNetId, float maxRangeSq)
     {
@@ -93,7 +99,8 @@ internal sealed class GroundLootPickupService
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
         if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
-            !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick))
+            !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick) ||
+            !_hasClearLine(playerPos, lootPos))
         {
             return false;
         }
@@ -143,8 +150,8 @@ internal sealed class GroundLootPickupService
     private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundLootEntry meta)
     {
         // ADR-101 D5: a monster's gold pile is split with the party members near it; the picker keeps the rest.
-        long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _shareGold is not null
-            ? _shareGold(state, lootPos, meta.CurrencyAmount)
+        long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _partyRewards is not null
+            ? _partyRewards.ShareGoldLocked(state, lootPos, meta.CurrencyAmount)
             : meta.CurrencyAmount;
         if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _clock.CurrentTick).IsOk)
         {
