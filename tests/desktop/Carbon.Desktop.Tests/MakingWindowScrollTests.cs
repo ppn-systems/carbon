@@ -47,17 +47,17 @@ public sealed class MakingWindowScrollTests : IDisposable
         CraftingModalWidget widget = new();
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         widget.CollectFocus(new HudFocusTargets(), _world, Width, Height);
-        RectangleF thumb = UiScrollBar.ThumbRect(CraftingModalLayout.GetScrollTrackRect(in layout), widget.List.Range);
+        RectangleF thumb = UiScrollBar.ThumbRect(CraftingModalLayout.GetScrollTrackRect(in layout), widget.Browser.List.Range);
         _ = widget.TryHandleClick(Center(thumb), _world, Width, Height, out _, out _);
         widget.Drag(Center(thumb) + new Vector2(0f, 100f), Width, Height);
-        int dragged = widget.List.Range.First;
+        int dragged = widget.Browser.List.Range.First;
         dragged.Should().BePositive();
 
         Vector2 row = Center(ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 0));
         _ = widget.TryHandleClick(row, _world, Width, Height, out _, out _);
         widget.Drag(row, Width, Height);
 
-        widget.List.Range.First.Should().Be(dragged);
+        widget.Browser.List.Range.First.Should().Be(dragged);
     }
 
     [Fact]
