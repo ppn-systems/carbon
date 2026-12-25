@@ -1,11 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -33,12 +35,13 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
 
     private const string DeleteSql = "DELETE FROM farm_plots WHERE world_id = @world AND tile_x = @x AND tile_y = @y;";
 
+    private readonly CachedCharacterStore _characters;
+
     /// <summary>Initializes a new instance of the <see cref="SqlFarmPlotStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
-    public SqlFarmPlotStore(SqlDatabase database)
-        : base(database)
-    {
-    }
+    /// <param name="characters">The character cache a commit keeps right.</param>
+    public SqlFarmPlotStore(SqlDatabase database, CachedCharacterStore characters)
+        : base(database) => _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default)
@@ -71,7 +74,8 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
     /// <inheritdoc/>
     public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
     {
-        System.ArgumentNullException.ThrowIfNull(commit);
+        ArgumentNullException.ThrowIfNull(commit);
+        using CharacterRowCommit rows = new(this.Database, _characters, commit.Characters);
         DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
@@ -105,7 +109,7 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
             _ = await ExecuteAsync(
                 conn,
                 tx,
-                PersistenceStoreSql.ChunkDeltaUpsertSql,
+                SqlChunkDeltaStore.UpsertSql,
                 ct,
                 ("@world_id", chunk.WorldId),
                 ("@cx", chunk.ChunkX),
@@ -116,8 +120,9 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
                 ("@updated", this.Database.TimeValue(chunk.UpdatedAtUtc))).ConfigureAwait(false);
         }
 
-        await this.Database.WriteCharactersAsync(conn, tx, commit.Characters, requireRows: false, ct).ConfigureAwait(false);
+        // A farm save does not fail for a character that is gone.
+        _ = await rows.WriteExistingAsync(conn, tx, ct).ConfigureAwait(false);
 
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await rows.CommitAsync(tx, ct).ConfigureAwait(false);
     }
 }

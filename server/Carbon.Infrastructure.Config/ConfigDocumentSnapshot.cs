@@ -17,4 +17,8 @@ internal sealed record ConfigDocumentSnapshot(
     IReadOnlyList<ModPack> Mods,
     ServerModAssetSnapshot Assets,
     bool ModsChangedSincePrevious = false,
-    bool AssetsChangedSincePrevious = false);
+    bool AssetsChangedSincePrevious = false)
+{
+    /// <summary>Gets the mod overlays left out of the documents, as <c>mod/config/file.json</c>.</summary>
+    public IReadOnlyList<string> IgnoredOverlays { get; init; } = [];
+}

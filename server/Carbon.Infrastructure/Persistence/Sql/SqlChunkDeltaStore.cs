@@ -13,6 +13,21 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// <summary>Serialized <c>ChunkDelta</c> records in SQL (table <c>world_chunk_deltas</c>).</summary>
 public sealed class SqlChunkDeltaStore : IChunkDeltaStore
 {
+    private const string LoadAllSql = """
+        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
+        FROM world_chunk_deltas;
+        """;
+
+    internal const string UpsertSql = """
+        INSERT INTO world_chunk_deltas (world_id, chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
+        VALUES (@world_id, @cx, @cy, @rev, @ver, @payload, @updated)
+        ON CONFLICT (world_id, chunk_x, chunk_y) DO UPDATE
+        SET revision = excluded.revision,
+            generator_version = excluded.generator_version,
+            payload = excluded.payload,
+            updated_at_utc = excluded.updated_at_utc;
+        """;
+
     private readonly SqlDatabase _database;
 
     /// <summary>Initializes a new instance of the <see cref="SqlChunkDeltaStore"/> class.</summary>
@@ -24,7 +39,7 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
     {
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, PersistenceStoreSql.ChunkDeltaLoadAllSql);
+        DbCommand cmd = SqlStatements.Command(conn, null, LoadAllSql);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -75,7 +90,7 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await _database.ExecuteRowsAsync(conn, tx, PersistenceStoreSql.ChunkDeltaUpsertSql, rows, ct).ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, UpsertSql, rows, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 }
