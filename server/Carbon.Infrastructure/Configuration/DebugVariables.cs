@@ -46,6 +46,7 @@ internal static class DebugVariables
             UseTreeStages = variables.Switch("CARBON_DEBUG_TREE_STAGES") ?? false,
             UsePlantedGrove = variables.Switch("CARBON_DEBUG_PLANTED_GROVE") ?? false,
             UseFarmField = variables.Switch("CARBON_DEBUG_FARM") ?? false,
+            UseMeeting = variables.Switch("CARBON_DEBUG_MEETING") ?? false,
             UseFurnace = variables.Switch("CARBON_DEBUG_FURNACE") ?? false,
             Season = Season(variables, "CARBON_DEBUG_SEASON"),
             RiftClearRooms = (byte)(variables.Number("CARBON_DEBUG_RIFT_CLEAR", 0UL, RiftRules.Rooms) ?? 0UL),

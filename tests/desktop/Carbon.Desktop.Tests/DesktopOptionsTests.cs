@@ -26,6 +26,17 @@ public sealed class DesktopOptionsTests
     }
 
     [Theory]
+    [InlineData("1,0.5,3", 3f)]
+    [InlineData("1,0.5", float.PositiveInfinity)]
+    public void FromEnvironment_AutoWalk_LastsAsLongAsItsThirdValue(string raw, float seconds)
+    {
+        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_WALK" ? raw : null);
+
+        options.AutoWalk.Should().Be((1f, 0.5f));
+        options.AutoWalkSeconds.Should().Be(seconds);
+    }
+
+    [Theory]
     [InlineData("1920x1080", 1920, 1080)]
     [InlineData(" 2560X1440 ", 2560, 1440)]
     public void FromEnvironment_WindowSize_ParsesWxH(string raw, int width, int height)
