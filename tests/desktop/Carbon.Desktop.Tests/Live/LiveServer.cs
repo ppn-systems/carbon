@@ -139,11 +139,8 @@ internal sealed class LiveServer : IAsyncDisposable
         SessionTransportRegistry transports = _transports;
         WorldOutboundSink sink = new(transports, NullLogger<WorldOutboundSink>.Instance);
         this.TcpPort = FreeTcpPort();
-        HostRuntimeOptions options = new()
+        ListenerSettings listeners = new()
         {
-            WorldSeed = 1337UL,
-            TileSize = TileSize,
-            Frequency = 0.0008f,
             WebSocketPort = 0,
             TcpPort = this.TcpPort,
             UdpPort = FreeUdpPort(),
@@ -228,7 +225,7 @@ internal sealed class LiveServer : IAsyncDisposable
         PasswordChangeService passwords = new(
             _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
         _app = Startup.Build(
-            options, _auth, this.Worlds, transports, NullLogger.Instance, config,
+            listeners, _auth, this.Worlds, transports, NullLogger.Instance, config,
             chat: new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), social: _social, commandRoster: chat.Roster, auction: auction, party: party.Service, mail: mail, passwords: passwords, probe: this.Sent);
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }

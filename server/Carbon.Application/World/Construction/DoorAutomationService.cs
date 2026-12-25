@@ -39,7 +39,7 @@ internal sealed class DoorAutomationService
         float tileSize,
         ReadOnlySpan<DoorActor> actors,
         Func<int, int, bool> isTileBlocked,
-        Action<int, int, StructureTile> onDoorChanged,
+        Action<int, int> onDoorChanged,
         Func<int, int, bool>? isHostileNearDoor = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
@@ -113,10 +113,10 @@ internal sealed class DoorAutomationService
                             continue;
                         }
 
-                        if (grid.SetDoorState(tx, ty, DoorState.Open, out StructureTile opened))
+                        if (grid.SetDoorState(tx, ty, DoorState.Open, out _))
                         {
                             _openTimers[(tx, ty)] = durationTicks;
-                            onDoorChanged(tx, ty, opened);
+                            onDoorChanged(tx, ty);
                         }
                     }
                     else if (door.DoorState == DoorState.Open)
@@ -163,9 +163,9 @@ internal sealed class DoorAutomationService
             }
 
             _ = _openTimers.Remove((tx, ty));
-            if (grid.SetDoorState(tx, ty, DoorState.Closed, out StructureTile closed))
+            if (grid.SetDoorState(tx, ty, DoorState.Closed, out _))
             {
-                onDoorChanged(tx, ty, closed);
+                onDoorChanged(tx, ty);
             }
         }
     }
