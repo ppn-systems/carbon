@@ -32,6 +32,9 @@ internal sealed class AttributeUpgradePopupWidget
     private readonly CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>[] _labels =
         CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>.Rows(MaxChoices);
 
+    private readonly CachedLabel<(PrimaryAttributeId Attr, ProgressionConfig Config, ushort Steps, int Version)>[] _gains =
+        CachedLabel<(PrimaryAttributeId Attr, ProgressionConfig Config, ushort Steps, int Version)>.Rows(MaxChoices);
+
     public PrimaryAttributeId? ActiveAttribute { get; private set; }
 
     public void Open(PrimaryAttributeId attribute) => this.ActiveAttribute = attribute;
@@ -206,7 +209,9 @@ internal sealed class AttributeUpgradePopupWidget
             ulong cost = costCurve.ComputeBatchCost(curSteps, steps);
             bool ok = tn >= cost;
             RectangleF btn = GetChoiceRect(in popupRect, i, s);
-            string gainStr = FormatStepGain(popupAttr, cfg, steps);
+            string gainStr = _gains[i].Get(
+                (popupAttr, cfg, steps, GameText.Current.Version),
+                static k => FormatStepGain(k.Attr, k.Config, k.Steps));
             string costText = _labels[i].Get(
                 (popupAttr, steps, cost, ok, GameText.Current.Version),
                 static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Cost))));

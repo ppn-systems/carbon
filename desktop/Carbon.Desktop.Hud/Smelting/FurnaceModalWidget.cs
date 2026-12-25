@@ -34,8 +34,6 @@ namespace Carbon.Desktop.Hud.Smelting;
 /// </summary>
 public static class FurnaceModalWidget
 {
-    private static readonly CachedText s_timeLeft = new();
-
     // A 10 x 10 pixel flame (rows top to bottom): '.' empty, 'o' outer, 'm' middle, 'c' core, 'e' the ember bed.
     private static readonly string[] s_flame =
     [
@@ -71,6 +69,7 @@ public static class FurnaceModalWidget
     /// <param name="geometryBatch">Geometry batch.</param>
     /// <param name="skin">UI skin.</param>
     /// <param name="font">HUD font.</param>
+    /// <param name="timeLeft">The window's own text of the seconds left.</param>
     /// <param name="art">Vector art (item icons), when loaded.</param>
     /// <param name="screenProj">Screen projection.</param>
     /// <param name="inventory">The local bag and the synced item tables.</param>
@@ -87,6 +86,7 @@ public static class FurnaceModalWidget
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
+        CachedText timeLeft,
         IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
@@ -123,7 +123,7 @@ public static class FurnaceModalWidget
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         DrawTooltipCard(spriteBatch, skin, font, inventory, furnace, bag, dragSlot, ox, oy, mouse, viewportWidth, viewportHeight);
-        DrawText(spriteBatch, font, inventory, furnace, bag, dragSlot, ox, oy, mouse, now, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, font, timeLeft, inventory, furnace, bag, dragSlot, ox, oy, mouse, now, viewportWidth, viewportHeight);
         spriteBatch.End();
     }
 
@@ -310,7 +310,7 @@ public static class FurnaceModalWidget
             : (int)MathF.Ceiling(furnace.SmeltSeconds * (1f - furnace.ProgressAt(now)));
     }
 
-    private static void DrawCaptions(SpriteBatch spriteBatch, BitmapFont font, FurnaceView furnace, float ox, float oy, DateTimeOffset now, ColorRgba black)
+    private static void DrawCaptions(SpriteBatch spriteBatch, BitmapFont font, CachedText timeLeft, FurnaceView furnace, float ox, float oy, DateTimeOffset now, ColorRgba black)
     {
         DrawRightAligned(spriteBatch, font, GameText.Get("furnace.slot.ore"), FurnaceLayout.SideCaptionRect(FurnaceLayout.InputRect(ox, oy)), black);
         DrawRightAligned(spriteBatch, font, GameText.Get("furnace.slot.fuel"), FurnaceLayout.SideCaptionRect(FurnaceLayout.FuelRect(ox, oy)), black);
@@ -318,7 +318,7 @@ public static class FurnaceModalWidget
         int secondsLeft = SecondsLeft(furnace, now);
         if (secondsLeft >= 0)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, s_timeLeft.Format("furnace.time_left", new TextArg("seconds", secondsLeft)), FurnaceLayout.TimeLeftRect(ox, oy), UiPalette.TextWarm, black, UiMetrics.BodyScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, timeLeft.Format("furnace.time_left", new TextArg("seconds", secondsLeft)), FurnaceLayout.TimeLeftRect(ox, oy), UiPalette.TextWarm, black, UiMetrics.BodyScale);
         }
     }
 
@@ -373,7 +373,7 @@ public static class FurnaceModalWidget
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(box.Right - size.Width, box.Y + MathF.Floor((box.Height - size.Height) * 0.5f)), UiPalette.TextMuted, black, 1, UiMetrics.BodyScale);
     }
 
-    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, int viewportWidth, int viewportHeight)
+    private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, CachedText timeLeft, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, int viewportWidth, int viewportHeight)
     {
         ColorRgba black = UiPalette.TextOutline;
         float titleX = FurnaceLayout.HeaderIconRect(ox, oy).Right + UiMetrics.Space2;
@@ -382,7 +382,7 @@ public static class FurnaceModalWidget
         StackCountLabel.Draw(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
         StackCountLabel.Draw(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
         StackCountLabel.Draw(spriteBatch, font, furnace.OutputCount, FurnaceLayout.OutputRect(ox, oy), black);
-        DrawCaptions(spriteBatch, font, furnace, ox, oy, now, black);
+        DrawCaptions(spriteBatch, font, timeLeft, furnace, ox, oy, now, black);
         DrawStatus(spriteBatch, font, furnace, inventory.Items.Rules.RecipeCatalog.Smelting, ox, oy, black);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {

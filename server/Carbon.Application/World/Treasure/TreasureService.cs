@@ -303,7 +303,11 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
                     this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Circle, hunt);
                 }
 
-                _ = _treasureLoads.Remove(id);
+                // Only its own marker: the load of a newer visit may still be running.
+                if (_treasureLoads.TryGetValue(id, out Task? current) && current == done.Task)
+                {
+                    _ = _treasureLoads.Remove(id);
+                }
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

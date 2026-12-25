@@ -1,0 +1,314 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// Another hero sees nothing of the last one. Every session of the client is named here: with what it holds of a
+/// character, which a sign-out has to empty, or with why it holds nothing of one. A new session is in neither list and
+/// fails <see cref="EverySessionOfTheClient_IsNamed"/>.
+/// </summary>
+public sealed class CharacterChangeTests : IAsyncDisposable
+{
+    private readonly string _cache = Path.Combine(Path.GetTempPath(), $"carbon-hero-change-{Guid.NewGuid():N}");
+
+    private static readonly Dictionary<string, Holding> s_holdings = new(StringComparer.Ordinal)
+    {
+        ["AchievementSession"] = new(
+            static c => Get(c, "_achievements._earned.Count"),
+            static c =>
+            {
+                using SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["first"] };
+                Feed(c, "_achievements", "OnNotice", notice);
+            }),
+        ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
+        ["BountySession"] = new(
+            static c => c.BountyBoard.DayNumber,
+            static c =>
+            {
+                using BountyStatusSync status = new() { DayNumber = 3, SlotIndices = [0] };
+                Feed(c, "_bounties", "OnStatus", status);
+            }),
+        ["ChatSession"] = new(static c => c.Chat.WorldFeeDiamonds, static c => Set(c, "_chat._worldFee", 5)),
+        ["ChestSession"] = new(static c => Get(c, "_chest._active"), static c => Fill(c, "_chest._active")),
+        ["CodexSession"] = new(
+            static c => c.Codex.IsItemDiscovered(1),
+            static c =>
+            {
+                using CodexStatusSync status = new() { DiscoveredItemIds = [1] };
+                Feed(c, "_codex", "OnStatus", status);
+            }),
+        ["DeathSession"] = new(
+            static c => c.LocalDeath,
+            static c =>
+            {
+                using PlayerDeath death = new();
+                Feed(c, "_death", "OnPlayerDeath", death);
+            }),
+        ["DefenceSession"] = new(
+            static c => Get(c, "_defence._view"),
+            static c =>
+            {
+                using DefenceStatus status = new() { Phase = DefencePhase.Active, Wave = 1, WaveCount = 3 };
+                Feed(c, "_defence", "OnStatus", status);
+            }),
+        ["DuelSession"] = new(
+            static c => c.Duels.Current,
+            static c =>
+            {
+                using DuelStatus status = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
+                Feed(c, "_duels", "OnStatus", status);
+            }),
+        ["FarmingSession"] = new(
+            static c => Get(c, "_farming.Plots._plots.Count"),
+            static c =>
+            {
+                using FarmPlotSync plots = new()
+                {
+                    TileXs = [1],
+                    TileYs = [2],
+                    Crops = [1],
+                    PlotFlags = [0],
+                    GrownSeconds = [0],
+                    WateredSeconds = [0],
+                };
+                Feed(c, "_farming", "OnPlotSync", plots);
+            }),
+        ["FishingSession"] = new(
+            static c => c.LocalFishing,
+            static c =>
+            {
+                using FishingStatus status = new() { Phase = FishingPhase.Waiting, TileX = 1, TileY = 1 };
+                Feed(c, "_fishing", "OnStatus", status);
+            }),
+        ["FurnaceSession"] = new(static c => Get(c, "_furnace._active"), static c => Fill(c, "_furnace._active")),
+        ["GuildVaultSession"] = new(static c => Get(c, "_social._vault._active"), static c => Fill(c, "_social._vault._active")),
+        ["GuildWarSession"] = new(
+            static c => c.GuildWars.LastNotice,
+            static c =>
+            {
+                using GuildWarStatus status = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves" };
+                Feed(c, "_guildWars", "OnStatus", status);
+            }),
+        ["InventorySession"] = new(
+            static c => c.GetInventorySlot(0),
+            static c =>
+            {
+                using InventorySlotChanged slot = new() { SlotIndex = 0, ItemId = 1, Count = 1 };
+                Feed(c, "_inventory", "OnSlotChanged", slot);
+            }),
+        ["LightningSession"] = new(
+            static c => ((Array)Get(c, "_lightning._strikes")!).GetValue(0),
+            static c =>
+            {
+                using LightningWarning warning = new() { X = 3f, Y = 4f };
+                Invoke(Get(c, "_lightning")!, "OnWarning", warning, 0.0, 30);
+            }),
+        ["MailSession"] = new(static c => (c.Mail.Unread, c.Mail.Active), static c => Set(c, "_mail._unread", 3)),
+        ["PartySession"] = new(
+            static c => c.Parties.Current?.Members.Count,
+            static c =>
+            {
+                using PartyStatus status = new() { Names = ["Lan"], Online = [true] };
+                Feed(c, "_party", "OnStatus", status);
+            }),
+        ["PetSession"] = new(static c => Get(c, "_pets._current"), static c => Fill(c, "_pets._current")),
+        ["PlayerTradeSession"] = new(
+            static c => c.PlayerTrade.Invites.Count,
+            static c =>
+            {
+                using PlayerTradeInvite invite = new() { RequesterNetworkId = 7UL, RequesterName = "Lan", ExpiresInSeconds = 30 };
+                Feed(c, "_playerTrade", "OnInvite", invite);
+            }),
+        ["QuestSession"] = new(
+            static c => c.Quest,
+            static c =>
+            {
+                using QuestStatus status = new() { Completed = 1 };
+                Feed(c, "_quests", "OnStatus", status);
+            }),
+        ["RiftSession"] = new(
+            static c => c.Rift.Phase,
+            static c => Set(c, "_rift._view", new RiftView { Phase = RiftPhase.Offer })),
+        ["SeasonSession"] = new(
+            static c => c.Season,
+            static c =>
+            {
+                using SeasonStatus status = new() { Season = SeasonKind.Tet, EndsAtUnixSeconds = 1L };
+                Feed(c, "_season", "OnStatus", status);
+            }),
+        ["SocialSession"] = new(
+            static c => c.Social.Snapshot.Friends.Count,
+            static c =>
+            {
+                using FriendList friends = new() { Names = ["Lan"] };
+                Feed(c, "_social", "OnFriendList", friends);
+            }),
+        ["TowerSession"] = new(
+            static c => c.Tower.Phase,
+            static c =>
+            {
+                using TowerStatus status = new() { Phase = TowerPhase.Fighting, Floor = 2 };
+                Feed(c, "_tower", "OnStatus", status);
+            }),
+        ["TraderSession"] = new(static c => c.Trading.ActiveTrader, static c => Fill(c, "_trading._activeTrader")),
+        ["TravelSession"] = new(
+            static c => c.Shrines,
+            static c =>
+            {
+                using ShrineStatus status = new() { Day = 2, TileXs = [1], TileYs = [1] };
+                Feed(c, "_travel", "OnShrineStatus", status);
+            }),
+        ["TreasureSession"] = new(
+            static c => c.LocalTreasure,
+            static c =>
+            {
+                using TreasureStatus status = new() { Event = TreasureEvent.Circle, RadiusTiles = 8 };
+                Feed(c, "_treasure", "OnStatus", status);
+            }),
+        ["WaterSession"] = new(
+            static c => c.LocalWater.MaxOxygenSeconds,
+            static c =>
+            {
+                using PlayerOxygenSync oxygen = new() { OxygenMs = 5_000, MaxOxygenMs = 30_000 };
+                Invoke(Get(c, "_locomotion.Oxygen")!, "OnPlayerOxygenSync", oxygen);
+            }),
+        ["WorldBossSession"] = new(
+            static c => Get(c, "_worldBoss._view"),
+            static c =>
+            {
+                using WorldBossStatus status = new() { Phase = WorldBossPhase.Active, TimeLeftMs = 60_000U };
+                Feed(c, "_worldBoss", "OnStatus", status);
+            }),
+    };
+
+    // Why a session is not in the table above.
+    private static readonly Dictionary<string, string> s_holdsNothingOfACharacter = new(StringComparer.Ordinal)
+    {
+        ["ActionSession"] = "sends the actions; the action state is its own object",
+        ["AnvilSession"] = "owns the forge and the lucky wheel, which are named",
+        ["BuildingSession"] = "markers and rooms of the world",
+        ["ConstructionSession"] = "markers of the world",
+        ["EnvironmentSession"] = "the sky of the world",
+        ["ForgeSession"] = "the last answer, read only when its serial moves; a cleared one would read as a result",
+        ["GameConfigSession"] = "the server's config",
+        ["GrowthSession"] = "sends requests",
+        ["LocalStatsSession"] = "writes the local player state, which is reset as a whole",
+        ["LocomotionSession"] = "predicts from the local player state; its oxygen is the water session",
+        ["LuckyWheelSession"] = "the last answer, read only when its serial moves",
+        ["MovementSession"] = "movement ticks, restarted on every entry",
+        ["MultiplayerSession"] = "composes the others",
+        ["RemoteEntitySession"] = "the entities of the world",
+        ["RepairSession"] = "the last answer, read only when its serial moves",
+        ["SignInSession"] = "the account and its roster",
+        ["StationSession"] = "reads the world",
+        ["WorldEntrySession"] = "enters worlds",
+        ["ZoneWorldSession"] = "the world itself",
+    };
+
+    public static TheoryData<string> Sessions => [.. s_holdings.Keys];
+
+    public ValueTask DisposeAsync()
+    {
+        if (Directory.Exists(_cache))
+        {
+            Directory.Delete(_cache, recursive: true);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    [Fact]
+    public void EverySessionOfTheClient_IsNamed()
+    {
+        IEnumerable<string> sessions = typeof(MultiplayerSession).Assembly.GetTypes()
+            .Where(static t => t.IsClass && !t.IsNested && t.Name.EndsWith("Session", StringComparison.Ordinal))
+            .Select(static t => t.Name);
+
+        sessions.Should().BeEquivalentTo(s_holdings.Keys.Concat(s_holdsNothingOfACharacter.Keys));
+    }
+
+    [Theory]
+    [MemberData(nameof(Sessions))]
+    public async Task SignOut_EmptiesWhatTheSessionHeld(string session)
+    {
+        Holding holding = s_holdings[session];
+        MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
+        await using (client.ConfigureAwait(true))
+        {
+            object? fresh = holding.Read(client);
+            holding.Fill(client);
+            holding.Read(client).Should().NotBeEquivalentTo(fresh, "the test has to fill it first");
+
+            await client.LogoutAsync().ConfigureAwait(true);
+
+            holding.Read(client).Should().BeEquivalentTo(fresh);
+        }
+    }
+
+    private static object? Get(object root, string path)
+    {
+        object? at = root;
+        foreach (string name in path.Split('.'))
+        {
+            Type type = at!.GetType();
+            const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            at = type.GetField(name, Any) is { } field ? field.GetValue(at) : type.GetProperty(name, Any)!.GetValue(at);
+        }
+
+        return at;
+    }
+
+    private static void Set(object root, string path, object? value)
+    {
+        int last = path.LastIndexOf('.');
+        object target = Get(root, path[..last])!;
+        string name = path[(last + 1)..];
+        const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        if (target.GetType().GetField(name, Any) is { } field)
+        {
+            field.SetValue(target, value);
+        }
+        else
+        {
+            target.GetType().GetProperty(name, Any)!.SetValue(target, value);
+        }
+    }
+
+    // A view that is a class: any instance will do to see whether it is let go.
+    private static void Fill(object root, string path)
+    {
+        int last = path.LastIndexOf('.');
+        Type type = Get(root, path[..last])!.GetType().GetField(path[(last + 1)..], BindingFlags.Instance | BindingFlags.NonPublic)!.FieldType;
+        Set(root, path, RuntimeHelpers.GetUninitializedObject(type));
+    }
+
+    private static void Feed(MultiplayerSession client, string field, string method, object packet) =>
+        Invoke(Get(client, field)!, method, packet);
+
+    private static void Invoke(object target, string method, params object[] arguments) =>
+        _ = target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(target, arguments);
+
+    private sealed record Holding(Func<MultiplayerSession, object?> Read, Action<MultiplayerSession> Fill);
+}

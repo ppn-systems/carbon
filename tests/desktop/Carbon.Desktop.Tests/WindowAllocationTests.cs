@@ -21,6 +21,16 @@ using Carbon.Desktop.Networking.Codex;
 using Carbon.Creatures.Definitions;
 using Carbon.Contracts.Items.S2C;
 using System.Reflection;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
@@ -238,6 +248,143 @@ public sealed class WindowAllocationTests : IDisposable
 
         unchanged.Should().Be(0L);
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BePositive("the row and the kill count are written again");
+    }
+
+    [Fact]
+    public void TradeWindow_WithStockBagCartAndSale_AllocatesNothing()
+    {
+        uint sword = StarterGameCatalog.IronSword;
+        uint pickaxe = StarterGameCatalog.StonePickaxe;
+        TraderView trader = new(
+            1UL, TraderKind.Blacksmith, 0L, DateTimeOffset.MaxValue,
+            [(ushort)sword, (ushort)pickaxe], [1_500, 40], [3, 3], [3, 0],
+            [(ushort)sword], [700], CanRepair: true);
+        this.PutInBag(0, sword, upgradeLevel: 2);
+        this.PutInBag(1, sword);
+        TradeBasket basket = new();
+        basket.AddFromStock(0, trader, 2).Should().BeTrue();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _world.CopyInventorySlots(bag);
+        basket.AddFromBag(0, bag[0], trader, wholeStack: true).Should().BeTrue();
+        TradeModalWidget widget = new();
+        _world.Items.GetDisplayName(sword).Should().Be("Iron Sword", "the window draws the synced names");
+
+        this.Allocated(() => widget.Render(
+            _sprites, _geometry, _skin, _font, null, Matrix4x4.Identity, _world, _world, trader, basket, -1, Width, Height, null)).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(SocialTab.Friends, false, SocialGuildBrowserMode.Directory)]
+    [InlineData(SocialTab.Guild, true, SocialGuildBrowserMode.Directory)]
+    [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Directory)]
+    [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Create)]
+    [InlineData(SocialTab.Invites, true, SocialGuildBrowserMode.Directory)]
+    [InlineData(SocialTab.Blocked, false, SocialGuildBrowserMode.Directory)]
+    public void SocialWindow_WithRows_AllocatesNothing(SocialTab tab, bool inGuild, SocialGuildBrowserMode mode)
+    {
+        this.MeetPeople(inGuild);
+        SocialSession social = this.Private<SocialSession>("_social");
+        SocialModalState state = new() { GuildBrowserMode = mode };
+        state.Open(tab);
+        SocialModalWidget widget = new(state);
+        ChatPanelState chat = new();
+        chat.Add(Offer(SystemNoticeKind.FriendInvite, 1U, "Lan"));
+        chat.Add(Offer(SystemNoticeKind.GuildInvite, 2U, "Minh", "Rong"));
+        _fonts ??= new GameFontSet(_font);
+
+        this.Allocated(() =>
+        {
+            widget.Update(social, "Me", 0.016f, null, null, 5_000L);
+            _sprites.Begin(DepthSortMode.Immediate);
+            widget.DrawSkin(_sprites, _skin, Width, Height, null, chat, 5_000L);
+            _sprites.End();
+            _geometry.Begin(Matrix4x4.Identity);
+            widget.DrawGeometry(_geometry, _fonts, Width, Height, chat);
+            _geometry.End();
+            _sprites.Begin(DepthSortMode.Immediate);
+            widget.DrawText(_sprites, _fonts, Width, Height, chat, 5_000L);
+            _sprites.End();
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void AttributeQuestion_AllocatesNothing()
+    {
+        _sheet.OpenUpgradePopup(PrimaryAttributeId.MaxHealth);
+        _fonts ??= new GameFontSet(_font);
+
+        this.Allocated(() => _sheet.DrawTopOverlay(_sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, _world, Width, Height, null))
+            .Should().Be(0L);
+        _sheet.UpgradePopupAttribute.Should().NotBeNull("the question was drawn");
+    }
+
+    private static ChatLine Offer(SystemNoticeKind kind, uint id, params string[] args) =>
+        new() { Channel = ChatChannel.System, NoticeKind = kind, NoticeId = id, Args = args };
+
+    private void PutInBag(int slot, uint itemId, byte upgradeLevel = 0)
+    {
+        using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)itemId, Count = 1, Durability = 10f, UpgradeLevel = upgradeLevel };
+        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+    }
+
+    // Friends, members, applications, blocked names and directory entries, online and long gone.
+    private void MeetPeople(bool inGuild)
+    {
+        SocialSession social = this.Private<SocialSession>("_social");
+        long then = DateTimeOffset.UtcNow.AddDays(-3).ToUnixTimeSeconds();
+        using FriendList friends = new() { Names = ["Lan", "Minh"], Online = [1, 0], Powers = [14_000UL, 900UL], ClassIds = [1, 255], LastOnlineUnixSeconds = [0L, then] };
+        social.OnFriendList(friends);
+        using BlockedList blocked = new() { Names = ["Zara", "Adam"] };
+        social.OnBlockedList(blocked);
+        using GuildDirectorySync directory = new()
+        {
+            TotalGuilds = 2,
+            TotalAllGuilds = 2,
+            Ranks = [1, 2],
+            Names = ["Dragons", "Herons"],
+            Tags = ["DR", "HE"],
+            LeaderNames = ["Ann", "Bob"],
+            MemberCounts = [12, 50],
+            OnlineCounts = [5, 0],
+            MaxMembers = [50, 50],
+            TotalPowers = [420_000UL, 9_000UL],
+            AveragePowers = [35_000UL, 180UL],
+            CreatedUnixSeconds = [then, then],
+            Notices = ["Welcome", string.Empty],
+            AppliedGuildTags = ["HE"],
+        };
+        social.OnGuildDirectorySync(directory);
+        if (!inGuild)
+        {
+            return;
+        }
+
+        using GuildInfo info = new()
+        {
+            Name = "Knights",
+            Tag = "KN",
+            MyRank = GuildRank.Leader,
+            MemberNames = ["Me", "Cid"],
+            MemberRanks = [(byte)GuildRank.Leader, (byte)GuildRank.Member],
+            MemberOnline = [1, 0],
+            MemberPowers = [20_000UL, 700UL],
+            MemberClassIds = [1, 2],
+            MemberLastOnlineUnixSeconds = [0L, then],
+            CreatedUnixSeconds = then,
+            Notice = "Meet at dusk",
+            LeaderboardRank = 3,
+            TotalPower = 20_700UL,
+        };
+        social.OnGuildInfo(info);
+        using GuildApplicationsSync applications = new()
+        {
+            ApplicantNames = ["Dax"],
+            ApplicantPowers = [22_000UL],
+            ApplicantClassIds = [1],
+            ApplicantOnline = [1],
+            AppliedUnixSeconds = [then],
+        };
+        social.OnGuildApplicationsSync(applications);
     }
 
     private (ushort Looked, ushort Worn) TwoPiecesForOneSlot()
