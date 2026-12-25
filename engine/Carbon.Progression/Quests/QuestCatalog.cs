@@ -30,6 +30,20 @@ public sealed class QuestCatalog
     /// <summary>Gets the quest at <paramref name="index"/> of the chain.</summary>
     public QuestDefinition this[int index] => _quests[index];
 
+    /// <summary>Gets the place of the quest <paramref name="id"/> in the chain, or -1 when the chain has no such quest.</summary>
+    public int IndexOf(string? id)
+    {
+        for (int i = 0; i < _quests.Length; i++)
+        {
+            if (string.Equals(_quests[i].Id, id, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>Loads the embedded <c>quests.json</c>.</summary>
     public static QuestCatalog LoadEmbedded()
     {

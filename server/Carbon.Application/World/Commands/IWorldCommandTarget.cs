@@ -86,6 +86,8 @@ internal interface IWorldCommandTarget
 
     OpStatus TryTrackQuest(ulong connectionId, bool tracked);
 
+    OpStatus TrySkipQuest(ulong connectionId);
+
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
     OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
 
