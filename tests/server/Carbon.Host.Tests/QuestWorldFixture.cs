@@ -245,8 +245,7 @@ internal sealed class QuestWorldFixture
         }
 
         // A still monster to strike: the spawner of the village makes only people.
-        ref ulong nextNetworkId = ref WorldProbe.NextNetworkId(this.World);
-        ulong netId = ++nextNetworkId;
+        ulong netId = WorldProbe.Ids(this.World).Next();
         WorldSimulation simulation = this.World.Simulation;
         Entity entity = simulation.SpawnNetworkEntity(netId, at, 8f);
         simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, 8f, default, false, WorldLayers.Monster, uint.MaxValue));
