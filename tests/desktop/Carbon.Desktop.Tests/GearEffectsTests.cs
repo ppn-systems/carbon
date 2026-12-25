@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
@@ -254,15 +255,17 @@ public sealed class GearEffectsTests
         window.Bytes.Should().Be(0, $"worn armour runs this every frame for each of the four pieces ({window})");
         sink.Should().BeGreaterThan(0f);
         maxLines.Should().Be(ItemEnchantments.MaxLines, "the probe reaches a fully enchanted piece");
-        ArmorFinish.PieceOutline(0, enchants.GetGlow(byLines[3]).Pack(), 0f, 0f)
-            .Should().NotBe(ArmorFinish.PieceOutline(0, 0, 0f, 0f), "an enchanted piece is outlined in its aura colour");
+        ArmorFinish.AuraLight(enchants.GetGlow(byLines[3]).Pack(), 0f).A
+            .Should().BeGreaterThan(0, "an enchanted piece carries its aura colour on the lit edge");
+        ArmorFinish.AuraLight(0, 0f).A.Should().Be(0, "a plain piece has no aura");
+        ArmorFinish.PieceOutline(0f).Should().Be(RigSpace.Outline, "forge and enchant colours never replace the outline");
 
         static float Piece(byte level, byte glow, float t)
         {
             ItemLightSweep sweep = ForgeSheen.GetSweep(EnhancementTierStyles.Get(level), t);
             ColorRgba body = ArmorFinish.PieceTint(level).WithBrighten(sweep.LiftAt(new Vector2(0f, -14f))).ApplyFill(new ColorRgba(180, 190, 200, 255));
-            ColorRgba outline = ArmorFinish.PieceOutline(level, glow, t, 0f);
-            return body.R + outline.B;
+            ColorRgba edge = ArmorFinish.AuraLight(glow, t);
+            return body.R + edge.B + ArmorFinish.PieceOutline(0f).B;
         }
     }
 }

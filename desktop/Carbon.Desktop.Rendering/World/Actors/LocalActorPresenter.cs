@@ -227,6 +227,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                    HitRemaining = downed ? 0f : world.LocalHitFlashTimer,
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
                 },

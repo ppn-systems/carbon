@@ -219,7 +219,35 @@ internal static class CvgBlueprintCompiler
             dto.HeldVisible,
             primaryArmor,
             secondaryArmor,
-            trimArmor);
+            trimArmor)
+        {
+            HeldRest = ParseHeldRest(dto.HeldRest, dto.Id, filePath),
+            ArmorStyle = dto.ArmorVisual is null ? ArmourStyle.None : ParseArmourStyle(dto.ArmorVisual.Style, dto.Id, filePath),
+            ArmorCapeColor = dto.ArmorVisual?.CapeColor is { } cape ? CvgGeometryParser.ParseColor(cape, dto.Palette) : default,
+        };
+    }
+
+    private static HeldRestStyle ParseHeldRest(string? name, string id, string filePath) => name switch
+    {
+        null => HeldRestStyle.Free,
+        "sword" => HeldRestStyle.Sword,
+        "shoulder" => HeldRestStyle.Shoulder,
+        "staff" => HeldRestStyle.Staff,
+        "bow" => HeldRestStyle.Bow,
+        _ => throw new InvalidDataException($"Item '{id}' heldRest '{name}' is none of sword, shoulder, staff, bow in {filePath}"),
+    };
+
+    private static ArmourStyle ParseArmourStyle(string name, string id, string filePath)
+    {
+        foreach (ArmourStyle style in Enum.GetValues<ArmourStyle>())
+        {
+            if (style != ArmourStyle.None && string.Equals(ToSnakeCase(style.ToString()), name, StringComparison.Ordinal))
+            {
+                return style;
+            }
+        }
+
+        throw new InvalidDataException($"Item '{id}' armorVisual style '{name}' names no armour style in {filePath}");
     }
 
     public static CompiledPropArt CompileProp(string filePath)

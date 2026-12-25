@@ -352,7 +352,7 @@ internal static class AnimationStateFilmstrip
                 // The additive hurt layer, as WorldActorRenderer composes it for monsters and players.
                 float hurtWeight = MonsterHurtPose.Weight(age) * (boss ? 0.4f : 1f);
                 VectorRigRenderer.DrawEntityRig(geom, rig, foot + offset, Direction8.West, "idle", 0.3f, isNormalized: false,
-                    targetHeightOverride: RigHeight, hitFlash: flash, extraStretch: squash, layers: new RigPoseLayers { HurtWeight = hurtWeight });
+                    targetHeightOverride: RigHeight, hitFlash: flash, extraStretch: squash, layers: new RigPoseLayers { HurtWeight = hurtWeight, HitRemaining = age < 0f ? 0f : MathF.Max(0f, HitWindowSeconds - age) });
             }
         }
 

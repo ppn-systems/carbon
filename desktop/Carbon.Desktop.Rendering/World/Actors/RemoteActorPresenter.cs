@@ -286,6 +286,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     {
                         RunLean = remoteRunLean,
                         HurtWeight = hurtWeight,
+                        HitRemaining = remoteDead ? 0f : remote.HitFlashRemaining,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
                     },
