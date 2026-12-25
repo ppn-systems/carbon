@@ -34,3 +34,12 @@ reach the product's central package list. `WireAudit/` and `wire-audit.sh` inspe
 ([archived Nov 2026 wire audit](../../docs/archive/2026-11-audits.md)).
 `dotnet artifacts/bin/WireAudit/release/WireAudit.dll --self-test` checks how it classifies an expression and how it
 spreads sides and reachability over callers; `--reverse` reads the sources backwards, and the report must not change.
+`dotnet run --project tools/audit/DeadCode -c Release -- --self-test` compiles small sources held in the tool and
+expects exactly their rows.
+
+What each tool is made of:
+
+- `DeadCode/`: `SolutionLoader` loads, `UseBinder` binds into `SymbolUses`, `Candidates` picks what is judged and
+  `DeadCodeReport` writes the TSV; `DeadCodeAudit` runs them in that order.
+- `WireAudit/`: `SourceTree` and `AuditCompilation` read, `ContractDeclarations`, `CallGraph` and `UseCollector`
+  (with `FieldAccess`) find who uses what, `WireReport` writes the Markdown; `AuditRun` runs them in that order.

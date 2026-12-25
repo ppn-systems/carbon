@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using Carbon.Contracts.Entities;
 using Carbon.Data.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
@@ -98,6 +99,10 @@ public sealed class MonsterDefinition : IDataDefinition<string>
 
     /// <summary>Gets the attack profiles in priority order.</summary>
     public IReadOnlyList<AttackProfileDefinition> Attacks { get; set; } = [];
+
+    /// <summary>Whether a boss is enraged at <paramref name="healthFraction"/>: it moves faster and hits harder.</summary>
+    /// <param name="healthFraction">Share of its health left.</param>
+    public bool IsEnragedAt(float healthFraction) => this.IsBoss && healthFraction <= BossEnrage.HealthFraction;
 
     /// <summary>Determines whether this monster may spawn at <paramref name="level"/>.</summary>
     /// <param name="level">Spawn-point level from <see cref="Scaling.MonsterScaling.EvaluateLevel"/>.</param>

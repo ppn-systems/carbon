@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World;
@@ -128,10 +129,10 @@ public sealed class ProjectileServiceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 9000UL;
+        private readonly NetworkIds _ids = new(9000UL);
 
         public Harness() =>
-            this.Projectiles = new ProjectileService(this.Simulation, this.Physics, MonsterLayer, () => ++_nextNetworkId, this.Hits);
+            this.Projectiles = new ProjectileService(this.Simulation, this.Physics, MonsterLayer, _ids, this.Hits);
 
         public WorldSimulation Simulation { get; } = new();
 

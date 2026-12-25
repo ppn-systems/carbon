@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -7,7 +8,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
@@ -35,46 +35,39 @@ internal sealed class GroundLootService
     private const float DropperRearmRadius = 48f;
 
     private readonly WorldSimulation _simulation;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong> _allocateNetworkId;
-    private readonly Func<ulong> _currentTick;
+    private readonly WorldTables _tables;
+    private readonly NetworkIds _ids;
+    private readonly IWorldClock _clock;
     private readonly Action<ulong> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
-    private readonly Func<GroundLootConfig?> _groundLootRules;
     private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
     private readonly List<ulong> _scratch = new(32);
     private readonly List<ulong> _unrearmedNetIds = new(16);
 
     /// <summary>Initializes a new instance of the <see cref="GroundLootService"/> class.</summary>
     /// <param name="simulation">The world simulation that owns the loot entities.</param>
-    /// <param name="itemRules">Current item rules (they can be swapped by a config reload).</param>
-    /// <param name="allocateNetworkId">Allocates a fresh network id for a new loot entity.</param>
-    /// <param name="currentTick">Current authoritative tick.</param>
+    /// <param name="tables">The tables as they are when read.</param>
+    /// <param name="ids">The network ids of the world.</param>
+    /// <param name="clock">The world clock.</param>
     /// <param name="onStackChanged">Called when an existing stack's contents change, so observers can be refreshed.</param>
     /// <param name="ownerNetworkId">
     /// Current player network id of an online character (0 when offline), so a reconnected owner is replicated under its
     /// new id. Defaults to "offline", which replicates the id recorded at the kill.
     /// </param>
-    /// <param name="groundLootRules">
-    /// Current <c>economy.json → groundLoot</c> rules (they can be swapped by a config reload), for the lifetime of unclaimed
-    /// stacks. Defaults to none, which uses the <see cref="GroundLootConfig"/> defaults.
-    /// </param>
     public GroundLootService(
         WorldSimulation simulation,
-        Func<ItemRules> itemRules,
-        Func<ulong> allocateNetworkId,
-        Func<ulong> currentTick,
+        WorldTables tables,
+        NetworkIds ids,
+        IWorldClock clock,
         Action<ulong> onStackChanged,
-        Func<Guid, ulong>? ownerNetworkId = null,
-        Func<GroundLootConfig?>? groundLootRules = null)
+        Func<Guid, ulong>? ownerNetworkId = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
+        _ids = ids ?? throw new ArgumentNullException(nameof(ids));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _onStackChanged = onStackChanged ?? throw new ArgumentNullException(nameof(onStackChanged));
         _ownerNetworkId = ownerNetworkId ?? (static _ => 0UL);
-        _groundLootRules = groundLootRules ?? (static () => null);
     }
 
     /// <summary>Gets the number of tracked ground stacks.</summary>
@@ -142,7 +135,7 @@ internal sealed class GroundLootService
             return;
         }
 
-        int maxStack = _itemRules().GetMaxStackSize(item.ItemId);
+        int maxStack = _tables.ItemRules.GetMaxStackSize(item.ItemId);
         if (maxStack > 1 && item.IsStackable && _byNetworkId.Count > 0)
         {
             Span<Entity> nearby = stackalloc Entity[32];
@@ -243,7 +236,7 @@ internal sealed class GroundLootService
             return false;
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         bool isProtected = entry.IsProtectedAt(now);
         uint protectionMs = isProtected
             ? (uint)Math.Min(uint.MaxValue, (entry.ProtectedUntilTick - now) * 1000UL / Math.Max((ushort)1, tickRate))
@@ -256,12 +249,12 @@ internal sealed class GroundLootService
             {
                 CurrencyKind.Gold => "Gold",
                 CurrencyKind.Diamond => "Diamonds",
-                _ => _itemRules().GetDisplayName(item.ItemId),
+                _ => _tables.ItemRules.GetDisplayName(item.ItemId),
             },
             Archetype = entry.IsCurrency ? (ushort)0 : (ushort)item.ItemId,
             LootCount = entry.IsCurrency ? (int)Math.Min(int.MaxValue, entry.CurrencyAmount) : item.Quantity,
             WeaponUpgrade = entry.IsCurrency ? (byte)0 : ItemEnhancementPolicy.GetUpgradeLevel(in item),
-            WeaponEnchantLines = entry.IsCurrency ? (byte)0 : _itemRules().Enchantments.GetGlow(item.Enchantments).Pack(),
+            WeaponEnchantLines = entry.IsCurrency ? (byte)0 : _tables.ItemRules.Enchantments.GetGlow(item.Enchantments).Pack(),
             LootCurrency = (LootCurrency)entry.Currency,
             LootOwnerNetworkId = isProtected ? this.ResolveOwnerNetworkId(in entry) : 0UL,
             LootProtectionMs = protectionMs,
@@ -312,7 +305,7 @@ internal sealed class GroundLootService
             }
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         const float collectSq = AutoCollectRadius * AutoCollectRadius;
         Span<Entity> nearby = stackalloc Entity[64];
         _simulation.OverlapCircle(position, AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
@@ -354,7 +347,7 @@ internal sealed class GroundLootService
             return;
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         Span<Entity> nearby = stackalloc Entity[32];
         _simulation.OverlapCircle(center, radius, nearby, out int count, WorldLayers.Loot, includeTriggers: true);
         for (int i = 0; i < count; i++)
@@ -392,7 +385,7 @@ internal sealed class GroundLootService
         int added = Math.Min(room, item.Quantity);
         ItemSlot merged = existing.Item with { Quantity = existing.Item.Quantity + added };
         _byNetworkId[existingNetId] = existing with { Item = merged };
-        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _currentTick() + this.UnclaimedLifetimeTicks()));
+        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _clock.CurrentTick + this.UnclaimedLifetimeTicks()));
         _onStackChanged(existingNetId);
 
         int leftQty = item.Quantity - added;
@@ -438,7 +431,7 @@ internal sealed class GroundLootService
 
         ItemSlot left = entry.Item with { Quantity = remainder };
         _byNetworkId[networkId] = entry with { Item = left };
-        _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(left, 0, _currentTick() + entry.LifetimeTicks));
+        _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(left, 0, _clock.CurrentTick + entry.LifetimeTicks));
         _onStackChanged(networkId);
     }
 
@@ -478,12 +471,12 @@ internal sealed class GroundLootService
     /// Lifetime of an unclaimed stack (harvest drops, top-ups): <c>economy.json → groundLoot.killLootLifetimeSeconds</c> at
     /// the world's tick rate, or the <see cref="GroundLootConfig"/> default when no economy is loaded (audit MAGIC-1).
     /// </summary>
-    private ulong UnclaimedLifetimeTicks() => (_groundLootRules() ?? new GroundLootConfig()).LifetimeTicks(_simulation.Clock.TickRate);
+    private ulong UnclaimedLifetimeTicks() => (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(_simulation.Clock.TickRate);
 
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {
-        ulong netId = _allocateNetworkId();
-        ulong now = _currentTick();
+        ulong netId = _ids.Next();
+        ulong now = _clock.CurrentTick;
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, 8f);
         _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, WorldLayers.Loot, 0U));
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(item, 0, now + claim.LifetimeTicks));

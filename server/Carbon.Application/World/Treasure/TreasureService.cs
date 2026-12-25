@@ -25,7 +25,6 @@ using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Treasure;
 using Carbon.Items.Containers;
@@ -65,7 +64,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
@@ -92,7 +91,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
@@ -119,7 +118,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         _actorsByNetworkId = actorsByNetworkId;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _groundLoot = groundLoot;
@@ -153,7 +152,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
                 return OpStatus.Invalid;
             }
 
-            if (_economy()?.Treasure is not { } table ||
+            if (_tables.Economy?.Treasure is not { } table ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity))
             {
@@ -213,11 +212,11 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
     /// <summary>Whether the item is a treasure map and this world is not the one hunts run in (ADR-088).</summary>
     public bool IsMapOutOfPlace(uint itemId) =>
-        _worldKind != WorldKind.Overworld && _economy()?.Treasure is { } table && table.TryGetMap(itemId, out _);
+        _worldKind != WorldKind.Overworld && _tables.Economy?.Treasure is { } table && table.TryGetMap(itemId, out _);
 
     public bool TryUseTreasureMapLocked(PlayerState state, uint itemId)
     {
-        if (_economy()?.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))
+        if (_tables.Economy?.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))
         {
             return false;
         }
@@ -352,7 +351,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     /// <summary>Finishes searches and digs, watches the guards and drops saved payments. Runs once per tick.</summary>
     public void StepTreasureLocked()
     {
-        if (_economy()?.Treasure is not { } table)
+        if (_tables.Economy?.Treasure is not { } table)
         {
             return;
         }
@@ -669,7 +668,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
     private void DropTreasureLocked(TreasureTable table, TreasurePayment payment)
     {
-        if (_economy() is not { } economy)
+        if (_tables.Economy is not { } economy)
         {
             return;
         }
@@ -701,7 +700,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
     public void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position)
     {
-        if (_economy()?.Treasure is not { } table || meta.Rank < MonsterRank.Elite)
+        if (_tables.Economy?.Treasure is not { } table || meta.Rank < MonsterRank.Elite)
         {
             return;
         }
@@ -719,7 +718,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
     public void TryFishUpMap(PlayerState state, Vector2 position)
     {
-        if (_economy()?.Treasure is not { } table)
+        if (_tables.Economy?.Treasure is not { } table)
         {
             return;
         }
@@ -733,7 +732,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
     public uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs)
     {
-        if (_economy()?.Treasure is not { } table)
+        if (_tables.Economy?.Treasure is not { } table)
         {
             return 0U;
         }
@@ -749,7 +748,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private void DropTreasureMapLocked(PlayerState owner, uint itemId, Vector2 position)
     {
         LootClaim claim = LootClaim.FromRules(
-            _economy()!.Config.GroundLoot,
+            _tables.Economy!.Config.GroundLoot,
             owner.SourceCharacter.Id,
             owner.Session.PlayerNetworkId,
             _clock.CurrentTick,
@@ -767,7 +766,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
             hunt?.Record.Tier ?? 0,
             hunt?.Record.CentreX ?? 0,
             hunt?.Record.CentreY ?? 0,
-            hunt is null ? (ushort)0 : (ushort)(_economy()?.Treasure?.Settings.CircleRadiusTiles ?? 0)));
+            hunt is null ? (ushort)0 : (ushort)(_tables.Economy?.Treasure?.Settings.CircleRadiusTiles ?? 0)));
 
     public async Task FlushTreasureAsync(CancellationToken ct)
     {

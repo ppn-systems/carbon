@@ -79,13 +79,6 @@ public static class MonsterFactory
 
         MonsterBehaviorDefinition behavior = def.Behavior;
         MonsterRank resolvedRank = rankOverride ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));
-        float rankMarginBonus = resolvedRank switch
-        {
-            MonsterRank.Elite => 0.10f,
-            MonsterRank.Champion => 0.18f,
-            MonsterRank.Mythic or MonsterRank.Boss => 0.25f,
-            MonsterRank.Normal or MonsterRank.Veteran or _ => 0f,
-        };
         float nightAggro = resolvedRank >= MonsterRank.Elite
             ? MathF.Max(behavior.NightAggroMultiplier, 1.25f)
             : behavior.NightAggroMultiplier;
@@ -105,7 +98,7 @@ public static class MonsterFactory
             FleeHealthFraction: behavior.FleeHealthFraction,
             FleeTicks: behavior.FleeTicks,
             GiveUpTicks: behavior.GiveUpTicks,
-            ThreatSwitchMargin: MathF.Max(1f, behavior.ThreatSwitchMargin) + rankMarginBonus,
+            ThreatSwitchMargin: MathF.Max(1f, behavior.ThreatSwitchMargin) + MonsterRankSkill.Of(resolvedRank).ThreatMarginBonus,
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier));

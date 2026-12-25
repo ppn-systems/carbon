@@ -18,7 +18,7 @@ internal sealed partial class HeldCharacterSettlement
         ItemSlot[] before = bag.Slots.ToArray();
         for (int i = 0; i < stacks.Length; i++)
         {
-            _ = GuildVaultRules.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, _itemRules().GetMaxStackSize((ushort)stacks[i].ItemId));
+            _ = GuildVaultRules.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId));
         }
 
         CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
