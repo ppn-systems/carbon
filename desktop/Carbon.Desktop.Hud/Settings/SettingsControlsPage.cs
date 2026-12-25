@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -58,23 +59,20 @@ internal sealed class SettingsControlsPage
 
     internal static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, KeyCapture capture, float ox, float oy, Vector2? mouse)
     {
-        skin.DrawCard(spriteBatch, new RectangleF(ox + 10f, oy + 52f, ControlsPanelW - 20f, ControlsCardHeight), UiPalette.BorderSubtle, bodyAlpha: 215);
+        UiSurface.DrawCard(spriteBatch, skin, new RectangleF(ox + UiMetrics.WindowInset, oy + UiMetrics.WindowContentTop, ControlsPanelW - (2f * UiMetrics.WindowInset), ControlsCardHeight));
         for (int i = 0; i < KeyBindings.ActionCount; i++)
         {
             GameAction action = (GameAction)i;
+            RectangleF row = GetControlRowRect(ox, oy, action);
             RectangleF cap = GetControlCapRect(ox, oy, action);
             bool marked = capture.Action == action || (capture.Swapped is { } swapped && (swapped == action || capture.Rebound == action));
-            bool hover = mouse is { } point && GetControlRowRect(ox, oy, action).Contains(point);
-            skin.DrawInset(
-                spriteBatch,
-                in cap,
-                marked ? UiPalette.SlotSelectedFill : UiPalette.SlotFill,
-                marked || hover ? UiPalette.BorderActive : UiPalette.BorderSubtle);
+            bool hover = mouse is { } point && row.Contains(point);
+            UiRow.Draw(spriteBatch, skin, in row, hover, marked);
+            UiKeyCap.Draw(spriteBatch, skin, in cap);
         }
 
         RectangleF reset = GetControlsResetRect(ox, oy);
-        bool hoverReset = mouse is { } over && reset.Contains(over);
-        skin.DrawButton(spriteBatch, in reset, hoverReset ? UiPalette.SlotSelectedFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+        UiButton.Draw(spriteBatch, skin, in reset, UiButtonKind.Secondary, UiButton.Resolve(in reset, mouse, pointerDown: false));
     }
 
     internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, KeyCapture capture, KeyBindings keys, float ox, float oy, ColorRgba outline)
@@ -84,7 +82,7 @@ internal sealed class SettingsControlsPage
         for (int column = 0; column < s_sectionKeys.Length; column++)
         {
             RectangleF first = GetControlRowRect(ox, oy, FirstInColumn(column));
-            spriteBatch.DrawOutlinedString(font, GameText.Get(s_sectionKeys[column]), new Vector2(first.X, oy + 64f), UiPalette.TextWarm, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, GameText.Get(s_sectionKeys[column]), new Vector2(first.X, oy + 62f), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
         }
 
         Span<char> scratch = stackalloc char[256];
@@ -93,19 +91,11 @@ internal sealed class SettingsControlsPage
             GameAction action = (GameAction)i;
             RectangleF row = GetControlRowRect(ox, oy, action);
             RectangleF cap = GetControlCapRect(ox, oy, action);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
-                spriteBatch,
-                font,
-                capture.Action == action ? "..." : GameText.KeyName(action),
-                in cap,
-                cap.Width - 6f,
-                UiPalette.TextWarm,
-                outline,
-                0.90f);
+            UiKeyCap.DrawText(spriteBatch, font, capture.Action == action ? "..." : GameText.KeyName(action), in cap);
 
             float actionX = cap.Right + 8f;
-            ReadOnlySpan<char> label = NineSliceUiSkin.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, 1f);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, 1, 1f);
+            ReadOnlySpan<char> label = NineSliceUiSkin.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         }
 
         string status = capture.Action is { } waiting

@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Settings;
@@ -17,18 +19,20 @@ internal static class SettingsModalLayout
     internal const float MenuPanelH = 336f;
     internal const float MenuServerPanelH = 388f;
     internal const float OptionsPanelW = 660f;
-    internal const float OptionsPanelH = 474f;
-    internal const float DisplayPanelH = 482f;
-    internal const float DisplaySingleplayerPanelH = 528f;
+    internal const float AudioPanelH = 310f;
+    internal const float DisplayPanelH = 430f;
+    internal const float DisplaySingleplayerPanelH = 470f;
     internal const float ControlsPanelW = 880f;
     internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
     internal const float ModsPanelH = 510f;
     internal const float ControlsFirstRowY = 92f;
     internal const float ControlsRowStep = 24f;
-    internal const float ControlsCardHeight = 434f;
-    internal const float CheatsConfirmW = 460f;
-    internal const float CheatsConfirmH = 224f;
+    internal const float ControlsCardHeight = 438f;
+    internal const float OptionRowHeight = 36f;
+
+    private const float OptionRowPitch = 40f;
+    private const float OptionColumnWidth = (OptionsPanelW - (2f * UiMetrics.WindowInset) - UiMetrics.WindowCardGap) / 2f;
 
     /// <summary>Gets the panel origin and size of <paramref name="page"/>, centred in the viewport.</summary>
     internal static (float Ox, float Oy, float Width, float Height) Frame(SettingsPage page, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
@@ -36,7 +40,7 @@ internal static class SettingsModalLayout
         (float w, float h) = page switch
         {
             SettingsPage.Options => (OptionsPanelW, isSingleplayer ? DisplaySingleplayerPanelH : DisplayPanelH),
-            SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
+            SettingsPage.Audio => (OptionsPanelW, AudioPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Mods => (ModsPanelW, ModsPanelH),
             SettingsPage.Menu or _ => (MenuPanelW, isSingleplayer ? MenuPanelH : MenuServerPanelH),
@@ -58,8 +62,8 @@ internal static class SettingsModalLayout
     internal static RectangleF GetControlRowRect(float ox, float oy, GameAction action)
     {
         int column = action >= GameAction.Skill1 ? 3 : action >= GameAction.Hotbar1 ? 2 : action >= GameAction.Inventory ? 1 : 0;
-        float x = ox + 20f + (column <= 2 ? column * 250f : 670f);
-        float width = column < 2 ? 250f : 170f;
+        float x = ox + 28f + (column < 2 ? column * 244f : 488f + ((column - 2) * 172f));
+        float width = column < 2 ? 236f : 164f;
         return new RectangleF(x, oy + ControlsFirstRowY + ((action - FirstInColumn(column)) * ControlsRowStep), width, 22f);
     }
 
@@ -67,28 +71,30 @@ internal static class SettingsModalLayout
     internal static RectangleF GetControlCapRect(float ox, float oy, GameAction action)
     {
         RectangleF row = GetControlRowRect(ox, oy, action);
-        return new RectangleF(row.X, row.Y, row.Width > 200f ? 78f : 64f, row.Height);
+        return new RectangleF(row.X + 4f, row.Y + 3f, row.Width > 200f ? 64f : 52f, UiKeyCap.Height);
     }
 
     /// <summary>Gets the Reset to defaults button of the Controls page.</summary>
-    internal static RectangleF GetControlsResetRect(float ox, float oy) => new(ox + 20f, oy + 496f, 250f, 40f);
+    internal static RectangleF GetControlsResetRect(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + 492f, 250f, 40f);
 
-    /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..4</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
-    internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
-        new(ox + 10f + (col * 328f), oy + 56f + (row * 54f), 312f, 44f);
+    /// <summary>Gets the row of a volume slider or an audio switch on the Audio page, row <c>0..4</c>, column <c>0..1</c>.</summary>
+    internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) => GetDisplayOptionRect(ox, oy, (row * 2) + col);
 
     /// <summary>
-    /// Gets the tile of option <paramref name="index"/> on the Options page. Its rows are closer than those of
-    /// <see cref="GetOptionButtonRect"/>, so that the panel fits the smallest remembered window (960 × 540).
+    /// Gets the row of option <paramref name="index"/> on the Options page, in two columns; the whole panel fits the
+    /// smallest remembered window (960 × 540).
     /// </summary>
-    internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index) =>
-        new(ox + 10f + (index % 2 * 328f), oy + 56f + (index / 2 * 46f), 312f, 40f);
+    internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index) => new(
+        ox + UiMetrics.WindowInset + (index % 2 * (OptionColumnWidth + UiMetrics.WindowCardGap)),
+        oy + UiMetrics.WindowContentTop + (index / 2 * OptionRowPitch),
+        OptionColumnWidth,
+        OptionRowHeight);
 
-    /// <summary>Gets the singleplayer-only Allow Cheats toggle tile on the bottom-left of the Options grid.</summary>
+    /// <summary>Gets the singleplayer-only Allow Cheats row on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
         GetDisplayOptionRect(ox, oy, 16);
 
-    /// <summary>Gets the singleplayer-only Game Mode toggle tile on the bottom-right of the Options grid (ADR-078).</summary>
+    /// <summary>Gets the singleplayer-only Game Mode row on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
         GetDisplayOptionRect(ox, oy, 17);
 
@@ -119,24 +125,22 @@ internal static class SettingsModalLayout
     {
         float y = page switch
         {
-            SettingsPage.Controls => oy + 496f,
+            SettingsPage.Controls => oy + 492f,
             SettingsPage.Mods => oy + 456f,
-            SettingsPage.Options when isSingleplayer => oy + 472f,
-            SettingsPage.Options => oy + 426f,
-            SettingsPage.Menu or SettingsPage.Audio or _ => oy + 356f,
+            SettingsPage.Options when isSingleplayer => oy + DisplaySingleplayerPanelH - 56f,
+            SettingsPage.Options => oy + DisplayPanelH - 56f,
+            SettingsPage.Audio => oy + AudioPanelH - 56f,
+            SettingsPage.Menu or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);
     }
 
-    internal static RectangleF GetCheatsConfirmDialogRect(int viewportWidth, int viewportHeight)
-    {
-        (float ox, float oy) = OriginFor(CheatsConfirmW, CheatsConfirmH, viewportWidth, viewportHeight);
-        return new(ox, oy, CheatsConfirmW, CheatsConfirmH);
-    }
+    internal static RectangleF GetCheatsConfirmDialogRect(int viewportWidth, int viewportHeight) =>
+        UiDialogLayout.For(viewportWidth, viewportHeight, hasCell: false, hasStepper: false).Box;
 
     internal static RectangleF GetCheatsConfirmAcceptRect(in RectangleF dialog) =>
-        new(dialog.X + 20f, dialog.Bottom - 56f, 200f, 38f);
+        new UiDialogLayout(dialog, HasCell: false, HasStepper: false).Confirm;
 
     internal static RectangleF GetCheatsConfirmCancelRect(in RectangleF dialog) =>
-        new(dialog.X + 240f, dialog.Bottom - 56f, 200f, 38f);
+        new UiDialogLayout(dialog, HasCell: false, HasStepper: false).Cancel;
 }

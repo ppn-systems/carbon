@@ -31,6 +31,8 @@ internal sealed class SettingsModalWidget
     private readonly CachedText _languageButtonText = new();
     private readonly LeaveConfirm _leaveRun = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
+    private NineSliceUiSkin? _skin;
+    private Vector2? _pointer;
     private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
     private readonly SettingsModsPage.TextCache _modsTexts = new();
     private SettingsPage _page = SettingsPage.Menu;
@@ -286,12 +288,9 @@ internal sealed class SettingsModalWidget
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(settings);
 
-        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
-        {
-            LocalCheatsConfirmDialog.DrawSkin(spriteBatch, skin, viewportWidth, viewportHeight, mouseScreenPos);
-            return;
-        }
-
+        // The question is drawn over the page's text, so it waits for the text pass.
+        _skin = skin;
+        _pointer = mouseScreenPos;
         (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
         if (context.InWorld)
         {
@@ -327,12 +326,7 @@ internal sealed class SettingsModalWidget
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer);
-        bool hoverDone = mouseScreenPos.HasValue && doneRect.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in doneRect,
-            hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-            UiPalette.ConfirmBorder);
+        UiButton.Draw(spriteBatch, skin, in doneRect, UiButtonKind.Primary, UiButton.Resolve(in doneRect, mouseScreenPos, pointerDown: false));
         skin.Flat = false;
     }
 
@@ -390,12 +384,6 @@ internal sealed class SettingsModalWidget
         ArgumentNullException.ThrowIfNull(settings);
 
         ColorRgba black = UiPalette.TextOutline;
-        if (_cheatsConfirmDialog.IsOpen && _page == SettingsPage.Options && context.IsSingleplayer)
-        {
-            LocalCheatsConfirmDialog.DrawText(spriteBatch, font, viewportWidth, viewportHeight);
-            return;
-        }
-
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
 
         if (showTitle)
@@ -444,6 +432,10 @@ internal sealed class SettingsModalWidget
         }
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
+        if (_page == SettingsPage.Options && context.IsSingleplayer && _skin is { } skin)
+        {
+            _cheatsConfirmDialog.Draw(spriteBatch, skin, font, viewportWidth, viewportHeight, _pointer, this.Clock(), settings.ReduceMotion);
+        }
     }
 
     private SettingsModalAction HandleControlsClick(Vector2 mousePos, UiSettings settings, float ox, float oy)
@@ -507,7 +499,7 @@ internal sealed class SettingsModalWidget
     /// <summary>Gets the Audio page row <paramref name="index"/> rectangle (tests).</summary>
     internal static RectangleF GetAudioRowRectForTesting(int viewportWidth, int viewportHeight, int index)
     {
-        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy) = OriginFor(OptionsPanelW, AudioPanelH, viewportWidth, viewportHeight);
         return GetOptionButtonRect(ox, oy, index / 2, index % 2);
     }
 
@@ -622,14 +614,7 @@ internal sealed class SettingsModalWidget
 
     private void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos, bool isSingleplayer)
     {
-        RectangleF backBtn = GetMenuBackToGameRect(ox, oy);
-        bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in backBtn,
-            backHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-            UiPalette.ConfirmBorder);
-
+        DrawMenuButton(spriteBatch, skin, GetMenuBackToGameRect(ox, oy), mouseScreenPos, UiButtonKind.Primary);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuOptionsRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
@@ -637,7 +622,7 @@ internal sealed class SettingsModalWidget
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuModsRect(ox, oy, this.CanLeaveRun), mouseScreenPos);
         if (this.CanLeaveRun)
         {
-            DrawNeutralMenuButton(spriteBatch, skin, GetMenuLeaveRunRect(ox, oy), mouseScreenPos);
+            DrawMenuButton(spriteBatch, skin, GetMenuLeaveRunRect(ox, oy), mouseScreenPos, _leaveRun.IsAsking(this.Clock()) ? UiButtonKind.Danger : UiButtonKind.Secondary);
         }
 
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
@@ -669,15 +654,11 @@ internal sealed class SettingsModalWidget
         }
     }
 
-    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
-    {
-        bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in rect,
-            hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-            hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
-    }
+    private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos) =>
+        DrawMenuButton(spriteBatch, skin, rect, mouseScreenPos, UiButtonKind.Secondary);
+
+    private static void DrawMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos, UiButtonKind kind) =>
+        UiButton.Draw(spriteBatch, skin, in rect, kind, UiButton.Resolve(in rect, mouseScreenPos, pointerDown: false));
 
     private static void DrawCenteredMenuLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, ColorRgba outline) =>
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 16f, UiPalette.TextPrimary, outline, 1f);
