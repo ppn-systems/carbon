@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
@@ -22,6 +23,15 @@ namespace Carbon.Maps.Settlements;
 /// </summary>
 public sealed class VillageMaterializer
 {
+    // What a village builds besides its style's palette: the masonry some roles and every yard use, and its furniture.
+    private static readonly StructureKind[] s_beyondPalette =
+    [
+        StructureKind.StoneWall, StructureKind.StoneDoor, StructureKind.StoneFloor, StructureKind.PlankDeck,
+        StructureKind.RoofPillar, StructureKind.ForgeAnvil, StructureKind.Workbench, StructureKind.Stove,
+        StructureKind.WoodShelf, StructureKind.WoodTable, StructureKind.WoodBed, StructureKind.WoodChest,
+        StructureKind.MarketStall, StructureKind.BountyBoard, StructureKind.Campfire,
+    ];
+
     private readonly ChunkWorld2D _world;
     private readonly VillageBuildingCatalog _villages;
     private readonly StructureCatalog _structures;
@@ -36,6 +46,40 @@ public sealed class VillageMaterializer
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _villages = villages ?? throw new ArgumentNullException(nameof(villages));
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
+    }
+
+    /// <summary>Refuses a structure catalog that lacks a kind some village builds.</summary>
+    /// <param name="structures">Structure definitions.</param>
+    /// <param name="villages">Village style palettes.</param>
+    /// <exception cref="InvalidDataException">A kind is missing.</exception>
+    public static void RequireKinds(StructureCatalog structures, VillageBuildingCatalog villages)
+    {
+        ArgumentNullException.ThrowIfNull(structures);
+        ArgumentNullException.ThrowIfNull(villages);
+        foreach (StructureKind kind in s_beyondPalette)
+        {
+            Require(structures, kind);
+        }
+
+        foreach (VillageStyle style in Enum.GetValues<VillageStyle>())
+        {
+            VillageStylePalette palette = villages.Palette(style);
+            Require(structures, palette.Wall);
+            Require(structures, palette.Door);
+            Require(structures, palette.Floor);
+            if (palette.Porch != StructureKind.None)
+            {
+                Require(structures, palette.Porch);
+            }
+        }
+    }
+
+    private static void Require(StructureCatalog structures, StructureKind kind)
+    {
+        if (!structures.TryGet(kind, out _))
+        {
+            throw new InvalidDataException($"structures.json is missing {kind}, which villages build.");
+        }
     }
 
     /// <summary>Gets the site (<see cref="PointOfInterestResolver.SiteSize"/> tiles) that owns a chunk.</summary>
@@ -127,9 +171,12 @@ public sealed class VillageMaterializer
             return false;
         }
 
-        StructureTile tile = _structures.TryGet(p.Type, out StructureDefinition definition)
-            ? definition.CreateTile()
-            : BuildingGrid.CreateBlueprint(p.Type);
+        if (!_structures.TryGet(p.Type, out StructureDefinition definition))
+        {
+            return false;
+        }
+
+        StructureTile tile = definition.CreateTile();
         if (!tile.IsOccupied)
         {
             return false;
