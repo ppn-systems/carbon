@@ -74,6 +74,8 @@ public sealed class KickedReconnectTests
         await live.RunAsync(400, 1f / 30f).ConfigureAwait(true);
         live.Client.IsAuthenticated.Should().BeFalse();
         live.Notices.Should().NotContain(n => n.Text == GameText.Get("net.reconnect_auth_rejected"));
+        live.Notices.Should().ContainSingle(
+            n => n.Text == GameText.Get("net.connection_lost"), "a refused reconnect is no second loss");
 
         // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
         await live.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -141,7 +143,8 @@ public sealed class KickedReconnectTests
             commandRoster: chat.Roster,
             commandAnswers: new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
-        MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
+        ManualClock clock = new();
+        MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, clock);
         try
         {
             (await client.RegisterAsync("127.0.0.1", tcpPort, "player", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
@@ -167,6 +170,7 @@ public sealed class KickedReconnectTests
 
             void Frame(float frameSeconds)
             {
+                clock.Advance(TimeSpan.FromSeconds(frameSeconds));
                 client.Update(frameSeconds, Vector2.Zero, sprint: false);
                 world.StepFixedTick();
                 client.DrainHudNotifications(notices);

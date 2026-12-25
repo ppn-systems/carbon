@@ -4,11 +4,12 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Networking.Protocols;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.ProtocolFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
 /// Connects a session and ends the attempt at once when the server refuses it. The SDK's handshake waits only for its

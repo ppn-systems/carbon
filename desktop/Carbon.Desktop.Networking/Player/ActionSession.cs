@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -40,7 +41,7 @@ internal sealed class ActionSession : SessionFeature
     private readonly LocalActionState _action;
     private readonly OwnActs _acts;
     private readonly FishingSession _fishing;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
     private readonly Func<float> _buildReachTiles;
@@ -59,7 +60,7 @@ internal sealed class ActionSession : SessionFeature
         LocalActionState action,
         OwnActs acts,
         FishingSession fishing,
-        SessionTransport connection,
+        ServerConnection connection,
         GameplayCommandSender commands,
         SessionFeedback feedback,
         Func<float> buildReachTiles)
