@@ -21,7 +21,7 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Des
 
 **Shared parts** (`desktop/Carbon.Desktop.Ui/Controls`, `desktop/Carbon.Desktop.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
 
-Still outside the parts: the trade, repair, crafting, forge, codex, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
+Still outside the parts: the trade, repair, crafting, forge, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
 
 ## Books and people
 
