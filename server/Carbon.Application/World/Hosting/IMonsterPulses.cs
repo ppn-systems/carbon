@@ -1,17 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Hosting;
 
-/// <summary>Credits what a player's damage pulses did to a monster. Call under the world lock.</summary>
+/// <summary>What a player's damage pulses do to a monster. Call under the world lock.</summary>
 internal interface IMonsterPulses
 {
-    /// <summary>A monster died of a damage pulse whose caster is no longer in the world.</summary>
-    void Died(ushort archetypeId, System.Numerics.Vector2 home);
-
     void Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed);
 
-    void Killed(PlayerState caster, ulong monsterNetworkId, Vector2 position);
+    /// <summary>A pulse brought a monster down, whether or not its caster is still in the world.</summary>
+    void Die(Entity monster);
 }

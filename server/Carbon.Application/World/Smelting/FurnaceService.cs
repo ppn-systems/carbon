@@ -161,7 +161,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         for (int d = 0; d < deltas.Length; d++)
         {
             ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, FurnaceState> kvp in delta.Furnaces)
+            foreach (KeyValuePair<int, FurnaceState> kvp in delta.Contents.Furnaces)
             {
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
@@ -178,7 +178,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         for (int d = 0; d < deltas.Length; d++)
         {
             ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, StructureTile> kvp in delta.Structures)
+            foreach (KeyValuePair<int, StructureTile> kvp in delta.Buildings.Structures)
             {
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
@@ -209,7 +209,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return;
         }
 
-        delta.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
+        delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
         long key = Pack(tileX, tileY);
         _ = _stocked.Add(key);
         if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
@@ -243,7 +243,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
                 bool wasSmelting = furnace.IsSmelting;
                 FurnaceStep step = FurnaceSmelter.Advance(ref furnace, table, _tickRate);
-                delta.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
+                delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
                 switch (step)
                 {
                     case FurnaceStep.Smelting when wasSmelting:
@@ -332,7 +332,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return status;
         }
 
-        delta!.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
+        delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
         long key = Pack(tileX, tileY);
         if (furnace.IsEmpty)
         {
@@ -521,7 +521,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return OpStatus.Forbidden;
         }
 
-        _ = delta.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
+        _ = delta.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
         return OpStatus.Ok;
     }
 
@@ -534,7 +534,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out delta) &&
             delta is not null)
         {
-            _ = delta.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
+            _ = delta.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
             return true;
         }
 
@@ -566,7 +566,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
             int localX = Chunk2D.ToLocalCoord(tileX);
             int localY = Chunk2D.ToLocalCoord(tileY);
-            if (!delta.TryGetFurnace(localX, localY, out FurnaceState furnace))
+            if (!delta.Contents.TryGetFurnace(localX, localY, out FurnaceState furnace))
             {
                 continue;
             }
@@ -575,7 +575,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             this.Spill(at, furnace.InputItemId, furnace.InputCount);
             this.Spill(at + new Vector2(6f, 0f), furnace.FuelItemId, furnace.FuelCount);
             this.Spill(at + new Vector2(-6f, 4f), furnace.OutputItemId, furnace.OutputCount);
-            delta.SetFurnace(localX, localY, default);
+            delta.Contents.SetFurnace(localX, localY, default);
             _markChunkDirty(tileX, tileY);
         }
     }

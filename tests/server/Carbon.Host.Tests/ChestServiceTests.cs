@@ -229,7 +229,7 @@ public sealed class ChestServiceTests
 
         using Fixture second = await Fixture.CreateAsync(database, placeChest: false).ConfigureAwait(true);
         second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(chestX), Chunk2D.ToChunkCoord(chestY), out ChunkDelta? delta).Should().BeTrue();
-        delta!.TryGetChest(Chunk2D.ToLocalCoord(chestX), Chunk2D.ToLocalCoord(chestY), out ChestState? loaded).Should().BeTrue();
+        delta!.Contents.TryGetChest(Chunk2D.ToLocalCoord(chestX), Chunk2D.ToLocalCoord(chestY), out ChestState? loaded).Should().BeTrue();
         loaded!.GetSlot(3).ItemId.Should().Be((ushort)woodLogId);
         loaded.GetSlot(3).Quantity.Should().Be(9);
         loaded.GetSlot(4).Sockets.Should().Be(0x0D02);
@@ -678,7 +678,7 @@ public sealed class ChestServiceTests
         public void SetChestOwner(int tileX, int tileY, ulong ownerId)
         {
             this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta).Should().BeTrue();
-            delta!.SetStructureRecord(
+            delta!.Buildings.SetStructureRecord(
                 Chunk2D.ToLocalCoord(tileX),
                 Chunk2D.ToLocalCoord(tileY),
                 new StructureRecord(ownerId, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
@@ -727,7 +727,7 @@ public sealed class ChestServiceTests
                 return null;
             }
 
-            return delta.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out ChestState? chest) ? chest : null;
+            return delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out ChestState? chest) ? chest : null;
         }
 
         public ItemSlot FindBagItem(ulong connId, uint itemId)

@@ -68,12 +68,12 @@ internal sealed class SprinklerCoverage
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         foreach (ChunkDelta delta in deltas)
         {
-            foreach (int key in delta.Structures.Keys)
+            foreach (int key in delta.Buildings.Structures.Keys)
             {
                 _ = this.Reconcile((delta.ChunkX * Chunk2D.Size) + (key % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (key / Chunk2D.Size));
             }
 
-            foreach (int key in delta.Sites.Keys)
+            foreach (int key in delta.Buildings.Sites.Keys)
             {
                 _ = this.Reconcile((delta.ChunkX * Chunk2D.Size) + (key % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (key / Chunk2D.Size));
             }
