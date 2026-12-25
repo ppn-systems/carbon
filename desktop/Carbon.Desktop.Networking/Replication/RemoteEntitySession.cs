@@ -15,7 +15,6 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 using Carbon.Prediction.Remote;
-using Carbon.Progression.Actors;
 using Carbon.Progression.Skills;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -396,18 +395,6 @@ internal sealed class RemoteEntitySession : SessionFeature
                 {
                     caster.ActiveActionKind = projArch is 2 or 6 ? ActionAnimationKind.StaffCast : ActionAnimationKind.BowShot;
                 }
-                else if (AbilityInputEncoding.TryDecodeMonsterProjectileCast(pkt.AbilitySlot, out byte mProjArch))
-                {
-                    caster.ActiveActionKind = mProjArch == 5
-                        ? ActionAnimationKind.MonsterBowShot
-                        : ActionAnimationKind.MonsterSpellCast;
-                }
-                else if (AbilityInputEncoding.TryDecodeMonsterMeleeCast(pkt.AbilitySlot, out _))
-                {
-                    caster.ActiveActionKind = caster.ArchetypeId is WorldActorCatalog.RockGolem or WorldActorCatalog.CrimsonDemon
-                        ? ActionAnimationKind.MonsterHeavySlam
-                        : ActionAnimationKind.MonsterStrike;
-                }
                 else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
                     caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
@@ -526,8 +513,6 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
-    /// <summary>Seconds the red hit vignette fades over (visual only) after the local player is hit.</summary>
-
     public void OnCombatHit(CombatHit pkt)
     {
         lock (_world.Gate)
@@ -542,7 +527,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                 defenderMax = _local.MaxHealth;
                 if (pkt.Damage > 0f)
                 {
-                    _action.HitFlashTimer = 0.16f;
+                    _action.HitFlashTimer = HitFlash.Seconds;
                     _action.VignetteTimer = IWorldCombatView.HitVignetteFadeSeconds;
                 }
 
@@ -564,7 +549,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                 worldPos = defenderState.Position;
                 if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _avatar.NetworkId))
                 {
-                    defenderState.HitFlashTimer = 0.16f;
+                    defenderState.HitFlashTimer = HitFlash.Seconds;
                 }
 
                 if (pkt.IsKilled)
@@ -734,10 +719,5 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         subscriptions.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
         subscriptions.Add(udp.On<CombatHit>(this.OnCombatHit));
-        subscriptions.Add(udp.On<EntitySpawn>(this.OnEntitySpawn));
-        subscriptions.Add(udp.On<EntityDespawn>(this.OnEntityDespawn));
-        subscriptions.Add(udp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-        subscriptions.Add(udp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-        subscriptions.Add(udp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
     }
 }

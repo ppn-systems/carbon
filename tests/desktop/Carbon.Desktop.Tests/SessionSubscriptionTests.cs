@@ -180,11 +180,6 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
     private static readonly SortedDictionary<string, string> s_udp = new(StringComparer.Ordinal)
     {
         ["CombatHit"] = "RemoteEntitySession",
-        ["EntityAttackPhase"] = "RemoteEntitySession",
         ["EntityDeltaBatch"] = "RemoteEntitySession",
-        ["EntityDespawn"] = "RemoteEntitySession",
-        ["EntityEquipmentChanged"] = "RemoteEntitySession",
-        ["EntitySpawn"] = "RemoteEntitySession",
-        ["SkillCastBroadcast"] = "RemoteEntitySession",
     };
 }
