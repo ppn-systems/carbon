@@ -10,10 +10,10 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -122,7 +122,7 @@ public sealed class NearbyChatWorldTests
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Vector2 spawn = world.DefaultSpawnWorldPosition;
-            CharacterRecord rich = new(Guid.NewGuid(), Guid.NewGuid(), "Shouter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow, Diamonds: 3);
+            CharacterRecord rich = new(Guid.NewGuid(), Guid.NewGuid(), "Shouter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0, [], ManualClock.DefaultStart, Diamonds: 3);
             world.TryEnterWorld(1UL, rich).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.WalletSyncs.Clear();
@@ -150,7 +150,7 @@ public sealed class NearbyChatWorldTests
 
     private static void Enter(AuthoritativeWorld world, ulong connectionId, string name, Vector2 position)
     {
-        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, position.X, position.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, position.X, position.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
         world.TryEnterWorld(connectionId, hero).Status.Should().Be(OpStatus.Ok);
     }
 }

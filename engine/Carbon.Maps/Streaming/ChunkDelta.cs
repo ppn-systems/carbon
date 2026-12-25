@@ -26,7 +26,6 @@ public sealed class ChunkDelta
     /// <summary>Longest name a structure can hold (ADR-126 D8).</summary>
     public const int MaxStructureNameLength = 24;
 
-    private readonly Dictionary<int, MapTile> _tiles = new();
     private readonly Dictionary<int, PropDestructibility> _propStates = new();
     private readonly Dictionary<int, ulong> _propRespawnTicks = new();
     private readonly Dictionary<int, TreeGrowth> _propStages = new();
@@ -43,7 +42,6 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, DefenceRuin> _ruins = new();
     private readonly Dictionary<(int Index, ulong OwnerId), DefenceMark> _marks = new();
-    private readonly ReadOnlyDictionary<int, MapTile> _tilesView;
     private readonly ReadOnlyDictionary<int, PropDestructibility> _propStatesView;
     private readonly ReadOnlyDictionary<int, StructureTile> _structuresView;
     private readonly ReadOnlyDictionary<int, ConstructionSite> _sitesView;
@@ -56,7 +54,6 @@ public sealed class ChunkDelta
     {
         this.ChunkX = chunkX;
         this.ChunkY = chunkY;
-        _tilesView = _tiles.AsReadOnly();
         _propStatesView = _propStates.AsReadOnly();
         _structuresView = _structures.AsReadOnly();
         _sitesView = _sites.AsReadOnly();
@@ -80,9 +77,6 @@ public sealed class ChunkDelta
     /// </summary>
     public uint Revision { get; private set; }
 
-    /// <summary>Gets the overridden tiles, keyed by local index (<c>localY * Chunk2D.Size + localX</c>).</summary>
-    public ReadOnlyDictionary<int, MapTile> Tiles => _tilesView;
-
     /// <summary>Gets the overridden prop states, keyed by the local index of the tile the prop is anchored on.</summary>
     public ReadOnlyDictionary<int, PropDestructibility> PropStates => _propStatesView;
 
@@ -99,7 +93,7 @@ public sealed class ChunkDelta
     public ReadOnlyDictionary<int, StructureRecord> StructureRecords => _recordsView;
 
     /// <summary>Gets a value indicating whether the delta holds no changes.</summary>
-    public bool IsEmpty => _tiles.Count == 0 && _propStates.Count == 0 && _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 &&
+    public bool IsEmpty => _propStates.Count == 0 && _structures.Count == 0 && _sites.Count == 0 && _records.Count == 0 &&
         _planted.Count == 0 && _noRoof.Count == 0 && _furnaces.Count == 0 && _chests.Count == 0 &&
         _ruins.Count == 0 && _marks.Count == 0;
 
@@ -279,16 +273,6 @@ public sealed class ChunkDelta
     /// <param name="localY">Local tile Y.</param>
     /// <returns>The local index.</returns>
     public static int ToLocalIndex(int localX, int localY) => (localY * Chunk2D.Size) + localX;
-
-    /// <summary>Records a tile override.</summary>
-    /// <param name="localX">Local tile X.</param>
-    /// <param name="localY">Local tile Y.</param>
-    /// <param name="tile">The new tile.</param>
-    public void SetTile(int localX, int localY, in MapTile tile)
-    {
-        _tiles[ToLocalIndex(localX, localY)] = tile;
-        this.Revision++;
-    }
 
     /// <summary>
     /// Records a prop state override with its tree growth stage (ADR-040 D1) and an optional tick: for a destroyed prop,
@@ -485,8 +469,6 @@ public sealed class ChunkDelta
     /// </summary>
     public ushort GeneratorVersion { get; private set; } = ProceduralWorldGenerator.GeneratorVersion;
 
-    internal Dictionary<int, MapTile> RawTiles => _tiles;
-
     internal Dictionary<int, PropDestructibility> RawPropStates => _propStates;
 
     internal Dictionary<int, ulong> RawPropRespawnTicks => _propRespawnTicks;
@@ -554,11 +536,6 @@ public sealed class ChunkDelta
             {
                 chunk.AddProp(BiomePropTables.CreatePlantedTree(kvp.Value, lx, ly, (this.ChunkX * Chunk2D.Size) + lx, (this.ChunkY * Chunk2D.Size) + ly, tileSize));
             }
-        }
-
-        foreach (KeyValuePair<int, MapTile> kvp in _tiles)
-        {
-            chunk.SetTile(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits, kvp.Value);
         }
 
         foreach (KeyValuePair<int, PropDestructibility> kvp in _propStates)

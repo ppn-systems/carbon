@@ -20,9 +20,9 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -35,6 +35,21 @@ public sealed class SeasonWorldTests
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
     [Fact]
+    public void Status_WaitsUntilTheClientIsInItsWorld_AndComesOnce()
+    {
+        Fixture f = new("2026-12-23T12:00:00");
+        _ = f.Enter(Conn, shown: false);
+        f.Step(5 * 31); // the entry is still on its way: a save, or a reply not written yet
+        f.Sink.SeasonStatuses.Should().BeEmpty();
+
+        f.Show(Conn);
+        f.Step(5 * 31);
+        f.Show(Conn);
+
+        f.Sink.SeasonStatuses.Should().Equal((Conn, SeasonKind.Christmas, Unix("2027-01-03T00:00:00")));
+    }
+
+    [Fact]
     public void Keeper_ForPlayersAlreadyOnline_ComesAndGoesAtTheSecondInVietnamTime()
     {
         Fixture f = new("2026-12-19T23:59:59");
@@ -43,7 +58,7 @@ public sealed class SeasonWorldTests
         f.Hub.Seasons.KeeperNetworkId.Should().Be(0UL);
         f.Sink.SeasonStatuses.Should().BeEmpty();
 
-        f.Clock.Set("2026-12-20T00:00:00");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2026-12-20T00:00:00"));
         f.StepSecond();
         ulong keeper = f.Hub.Seasons.KeeperNetworkId;
 
@@ -52,11 +67,11 @@ public sealed class SeasonWorldTests
         f.Sink.SeasonStatuses.Should().Equal((Conn, SeasonKind.Christmas, Unix("2027-01-03T00:00:00")));
         f.Sink.SystemNotices.Should().ContainSingle(n => n.Kind == SystemNoticeKind.SeasonRunning);
 
-        f.Clock.Set("2027-01-02T23:59:59");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2027-01-02T23:59:59"));
         f.StepSecond();
         f.Hub.Seasons.KeeperNetworkId.Should().Be(keeper);
 
-        f.Clock.Set("2027-01-03T00:00:00");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2027-01-03T00:00:00"));
         f.StepSecond();
 
         f.Hub.Seasons.KeeperNetworkId.Should().Be(0UL);
@@ -151,7 +166,7 @@ public sealed class SeasonWorldTests
         transform.Position += new Vector2(2000f, 0f);
         f.Hub.TrySeasonExchange(Conn, keeper, tree, 1).Should().Be(OpStatus.OutOfRange);
 
-        f.Clock.Set("2027-01-03T00:00:00");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2027-01-03T00:00:00"));
         f.StepSecond();
         f.Hub.TrySeasonExchange(Conn, keeper, tree, 1).Should().Be(OpStatus.NotFound);
         Count(state, "token_christmas").Should().Be(99);
@@ -183,7 +198,7 @@ public sealed class SeasonWorldTests
             NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
             for (int i = 0; i < count; i++)
             {
-                f.Hub.TryDropSeasonTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
+                f.Hub.Seasons.TryDropTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
             }
         }
     }
@@ -295,24 +310,13 @@ public sealed class SeasonWorldTests
         return total;
     }
 
-    private sealed class Clock : TimeProvider
-    {
-        private DateTimeOffset _now;
-
-        public Clock(string vietnam) => this.Set(vietnam);
-
-        public void Set(string vietnam) => _now = DateTimeOffset.FromUnixTimeSeconds(Unix(vietnam));
-
-        public override DateTimeOffset GetUtcNow() => _now;
-    }
-
     private sealed class Fixture
     {
         private readonly WorldDirectory _directory;
 
         public Fixture(string vietnamNow)
         {
-            this.Clock = new Clock(vietnamNow);
+            this.Clock = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(Unix(vietnamNow)));
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
             {
                 Economy = s_economy,
@@ -321,7 +325,7 @@ public sealed class SeasonWorldTests
             });
         }
 
-        public Clock Clock { get; }
+        public ManualClock Clock { get; }
 
         public RecordingOutboundSink Sink { get; } = new();
 
@@ -335,7 +339,14 @@ public sealed class SeasonWorldTests
 
         public PlayerState Enter(ulong connection, params (int Slot, ItemSlot Item)[] items) => this.Enter(connection, "skyhaven", items);
 
-        public PlayerState Enter(ulong connection, string worldId, params (int Slot, ItemSlot Item)[] items)
+        public PlayerState Enter(ulong connection, bool shown) => this.Enter(connection, "skyhaven", shown, []);
+
+        public PlayerState Enter(ulong connection, string worldId, params (int Slot, ItemSlot Item)[] items) =>
+            this.Enter(connection, worldId, shown: true, items);
+
+        public void Show(ulong connection) => _directory.RefreshPlayerVisibility(connection);
+
+        private PlayerState Enter(ulong connection, string worldId, bool shown, (int Slot, ItemSlot Item)[] items)
         {
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((int slot, ItemSlot item) in items)
@@ -352,6 +363,11 @@ public sealed class SeasonWorldTests
                 Guid.NewGuid(), Guid.NewGuid(), $"Guest{connection}", 100UL, default, at.X, at.Y, 100f, 100f, 0,
                 InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch, WorldId: worldId);
             _directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
+            if (shown)
+            {
+                this.Show(connection); // As the sign-in handler does.
+            }
+
             world.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
             return state!;
         }

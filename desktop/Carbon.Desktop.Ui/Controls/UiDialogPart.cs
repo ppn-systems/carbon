@@ -11,4 +11,5 @@ internal enum UiDialogPart : byte
     Cancel = 3,
     Minus = 4,
     Plus = 5,
+    Max = 6,
 }

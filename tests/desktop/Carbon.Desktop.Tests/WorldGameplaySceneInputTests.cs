@@ -82,7 +82,9 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        _flow = new(_fake, new DesktopOptions { ModsDirectory = _modsDirectory }, _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), worlds: _worlds, localWorld: _localWorld);
+        _flow = new(_fake, new DesktopOptions { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty },
+            _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            worlds: _worlds, localWorld: _localWorld);
         _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);
@@ -246,12 +248,13 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.WorldId.Returns("overworld");
         this.Frame();
 
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300)));
+        ManualClock clock = new();
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
         this.Frame();
         _session.LocalDeath.Returns((DeathView?)null);
         this.Frame();
 
-        _scene.HudRenderer!.Explored.LootTrail.Should().NotBeNull();
+        _scene.HudRenderer!.Explored.Way.LootTrail.Should().NotBeNull();
     }
 
     [Fact]
@@ -684,7 +687,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
 
-        RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();
@@ -714,7 +717,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
 
         PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        RectangleF backBtn = ClassSkillsModalWidget.GetBackToInventoryButtonRectForTesting(in skillsLayout);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in skillsLayout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();

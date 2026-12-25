@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -66,10 +67,10 @@ internal sealed class MountainRange : IScenePainting
             }
 
             // Short gullies below the ridge break the flat faces.
-            if (SceneHash.Value(x / 2, _seed + 40) > 0.72f && height > 14)
+            if (CellHash.Value(x / 2, _seed + 40) > 0.72f && height > 14)
             {
-                int gully = top + SceneHash.Range(x / 2, _seed + 41, 5, height / 2);
-                canvas.Fill(x, gully, 1, SceneHash.Range(x, _seed + 42, 3, 8), _look.Shade);
+                int gully = top + CellHash.Range(x / 2, _seed + 41, 5, height / 2);
+                canvas.Fill(x, gully, 1, CellHash.Range(x, _seed + 42, 3, 8), _look.Shade);
             }
 
             if (_look.Snow.A == 0 || peak.Tall < 0.2f)
@@ -78,7 +79,7 @@ internal sealed class MountainRange : IScenePainting
             }
 
             int summit = horizon - (int)(peak.Tall * layout.Rows);
-            int hem = (int)(Triangle(x + owner, 11) * 7f) + SceneHash.Range(x / 2, _seed, -2, 3);
+            int hem = (int)(Triangle(x + owner, 11) * 7f) + CellHash.Range(x / 2, _seed, -2, 3);
             int line = summit + (int)(layout.Rows * 0.062f) + hem;
             if (top < line)
             {
@@ -114,7 +115,7 @@ internal sealed class MountainRange : IScenePainting
         }
 
         // Broken rock: two saw-toothed steps of unequal width.
-        float broken = (Triangle(x, 17 + _seed) * 3.4f) + (Triangle(x + 5, 6) * 1.4f) + (SceneHash.Value(x / 2, _seed) * 1.2f);
+        float broken = (Triangle(x, 17 + _seed) * 3.4f) + (Triangle(x + 5, 6) * 1.4f) + (CellHash.Value(x / 2, _seed) * 1.2f);
         return Math.Max(4, (int)(best + broken - 2f));
     }
 

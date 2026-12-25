@@ -90,7 +90,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     world.StepFixedTick();
                     this.Ticks++;
                 }
@@ -106,7 +106,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int x = standX - 6; x <= standX + 6; x++)
                 {
-                    world.Chunks.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                    world.Chunks.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
                 }
             }
 
@@ -367,7 +367,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }

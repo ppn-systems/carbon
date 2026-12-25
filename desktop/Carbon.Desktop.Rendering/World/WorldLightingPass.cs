@@ -18,7 +18,8 @@ namespace Carbon.Desktop.Rendering.World;
 /// The day/night lighting of the world view (ADR-041): the offscreen light map and composite, or the direct passes where
 /// there is no offscreen scene. It owns the post pipeline and the glow sprites the lights are drawn with.
 /// </summary>
-internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmosphere, List<PointLight> lights) : IDisposable
+internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, DayClock clock, Wilds wilds, List<PointLight> lights)
+    : IDisposable
 {
     private const float CoreShare = 0.45f;
 
@@ -47,23 +48,23 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
         return _post;
     }
 
-    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood)
+    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood, in SkyFrame sky)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         // Under water without a light map the lamp's bright middle would veil its own carrier.
-        atmosphere.CollectPlayerLantern(lights, playerPos, in playerLightProfile, coreless: post is null && atmosphere.Depth.IsSubmerged);
+        HeroLantern.Collect(lights, playerPos, in playerLightProfile, coreless: post is null && scene.Depth.IsSubmerged, in sky);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
-            atmosphere.CollectFireflyLights(lights);
-            bool hasLights = atmosphere.HasLightMapLights(lights);
+            wilds.CollectLights(lights, in sky);
+            bool hasLights = LampQuads.ReachLightMap(lights, sky.Gloom);
             if (hasLights)
             {
-                post.BeginLightMap(atmosphere.SceneAmbient);
+                post.BeginLightMap(scene.SceneAmbient);
                 if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
                 {
                     spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                    atmosphere.DrawLightMapLights(spriteBatch, _lampTexture, _ringTexture, lights);
+                    LampQuads.DrawLightMap(spriteBatch, _lampTexture, _ringTexture, lights, sky.Gloom);
                     spriteBatch.End();
                 }
             }
@@ -71,12 +72,12 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
             post.Composite(
                 in plan,
                 mood.Apply(TimeOfDayGrading.Sample(
-                    atmosphere.Hour,
-                    atmosphere.Rain,
-                    atmosphere.EffectiveMoonIllumination,
-                    atmosphere.BloodMoonStrength,
-                    atmosphere.BloodWarningStrength)),
-                atmosphere.SceneAmbient,
+                    clock.Hour,
+                    scene.Light.Rain,
+                    scene.Light.Moon,
+                    scene.Light.BloodMoon,
+                    scene.Light.BloodWarning)),
+                scene.SceneAmbient,
                 viewportWidth,
                 viewportHeight,
                 pixelScale,
@@ -84,14 +85,14 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
         }
         else
         {
-            geometry.Begin(viewProj, Atmosphere.Multiply);
-            atmosphere.DrawAmbient(geometry, minX, minY, maxX, maxY);
+            geometry.Begin(viewProj, AmbientWash.Multiply);
+            AmbientWash.Draw(geometry, scene.SceneAmbient, minX, minY, maxX, maxY);
             geometry.End();
 
             if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
             {
                 spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                atmosphere.DrawLights(spriteBatch, _lampTexture, _ringTexture, lights);
+                LampQuads.Draw(spriteBatch, _lampTexture, _ringTexture, lights, sky.Gloom);
                 spriteBatch.End();
             }
         }

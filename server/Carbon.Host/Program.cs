@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Simulation.Clock;
 using Carbon.Application.Achievements;
 using Carbon.Progression.Achievements;
 using Carbon.Application.Chat;
@@ -91,6 +92,12 @@ public static class Program
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
+        // Before the stores and freed after them: a second SIGTERM while they close must not end the process. Until the
+        // countdown exists, and after its one notice, the signal cancels the stop, which the run then finds cancelled.
+        using CancellationTokenSource cts = new();
+        StopCountdown? countdown = null;
+        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown?.TryTerminate(operations.StopNoticeSeconds) == true);
+
         // A local world is one SQLite file that the host holds in memory and writes whole, so only one host may have it.
         // Taken before the database is touched and declared before the stores, so it is freed after their last write.
         bool isLocalWorld = options.Singleplayer && options.Provider == Carbon.Abstractions.Persistence.DatabaseProvider.Sqlite;
@@ -134,7 +141,7 @@ public static class Program
             stores.GameplaySecrets,
             options.GameplaySecret,
             options.GameplayBootSalt,
-            options.TickRate,
+            FixedTickClock.WorldTickRate,
             options.GameplayEpochSeconds).ConfigureAwait(false);
 
         Pbkdf2PasswordHasher hasher = new();
@@ -165,7 +172,7 @@ public static class Program
             WorldSeed = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.WorldSeed : template.WorldSeed,
             TileSize = options.TileSize,
             Frequency = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.Frequency : template.Frequency,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
             OutboundSink = outboundSink,
@@ -235,7 +242,7 @@ public static class Program
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
-        await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
+        await world.AttachGuildWarAsync(social, stores.GuildWar).ConfigureAwait(false);
 
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         Carbon.Application.Parties.PartyParts party = new(
@@ -368,23 +375,21 @@ public static class Program
                 .ConfigureAwait(false);
         }
 
-        using CancellationTokenSource cts = new();
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
             cts.Cancel();
         };
         ServerTexts texts = ServerTexts.Load();
-        StopCountdown countdown = new(
+        countdown = new(
             line => chat.Moderator.BroadcastAnnouncement(string.Empty, line),
             cts.Cancel,
             doors,
             texts.Lines("server.stop_in"),
             texts.Lines("server.stop_cancelled"),
             TimeProvider.System);
-        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown.TryTerminate(operations.StopNoticeSeconds));
 
-        TickStatistics statistics = new(options.TickRate, TimeProvider.System);
+        TickStatistics statistics = new(FixedTickClock.WorldTickRate, TimeProvider.System);
         world.FlushObserver = statistics;
         HeartbeatFile? heartbeat = options.Singleplayer
             ? null
@@ -443,7 +448,7 @@ public static class Program
             backups,
             chatEvidence);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
-        HostModdingComposition.BindHotReload(config, modding, world, chat.Roster, commandDispatcher, options.TickRate, logger);
+        HostModdingComposition.BindHotReload(config, modding, world, chat.Roster, commandDispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
@@ -494,7 +499,7 @@ public static class Program
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 options.Provider,
                 options.WorldSeed,
-                options.TickRate,
+                FixedTickClock.WorldTickRate,
                 activeTcpPort,
                 options.UdpPort,
                 !options.EnableWebSocket || options.WebSocketPort == 0 ? (ushort)0 : options.WebSocketPort ?? wsOptions.Port,

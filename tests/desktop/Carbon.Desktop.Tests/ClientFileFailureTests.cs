@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
@@ -103,13 +104,13 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         accounts.When(a => a.Save(Arg.Any<RememberedAccount>())).Throw(new IOException("full"));
         accounts.When(a => a.Clear(Arg.Any<string>(), Arg.Any<ushort>())).Throw(new UnauthorizedAccessException("denied"));
         _session.RequestRememberTokenAsync()
-            .Returns(Task.FromResult<RememberTokenGrant?>(new RememberTokenGrant(new Bytes32(new byte[32]), DateTimeOffset.UtcNow.AddDays(1))));
+            .Returns(Task.FromResult<RememberTokenGrant?>(new RememberTokenGrant(new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(1))));
         using MenuFlow flow = new(_session, new DesktopOptionsForWorlds(_dir).Value, _context.Camera, accounts, _servers, _probe);
 
         (await flow.RememberAsync("kestrel", _flow.SelectedServer)).Should().BeFalse();
         flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_saved"));
 
-        flow.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, DateTimeOffset.UtcNow)).Should().BeFalse();
+        flow.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, ManualClock.DefaultStart)).Should().BeFalse();
         flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_removed"));
     }
 
@@ -119,7 +120,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         _ = Directory.CreateDirectory(_dir);
         string file = Path.Combine(_dir, "locked_account.ini");
         FileRememberedAccountStore accounts = new(file);
-        accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, new Bytes32(new byte[32]), DateTimeOffset.UtcNow.AddDays(1)));
+        accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(1)));
         using MenuFlow flow = new(_session, new DesktopOptionsForWorlds(_dir).Value, _context.Camera, accounts, _servers, _probe);
 
         using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))

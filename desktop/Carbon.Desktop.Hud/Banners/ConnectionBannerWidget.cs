@@ -13,7 +13,8 @@ namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
 /// A persistent pill at the top centre while the server link is down: reconnecting or offline with the seconds since the
-/// link dropped, or signed out with the way back to the title screen. Drawn over modals; hidden while online.
+/// link dropped, or signed out, or played
+/// from another place, with the way back to the title screen. Drawn over modals; hidden while online.
 /// </summary>
 internal sealed class ConnectionBannerWidget
 {
@@ -39,6 +40,7 @@ internal sealed class ConnectionBannerWidget
         SessionLinkState.Reconnecting => "net.banner.reconnecting",
         SessionLinkState.Offline => "net.banner.offline",
         SessionLinkState.SignedOut => "net.banner.signed_out",
+        SessionLinkState.PlayedElsewhere => "net.banner.played_elsewhere",
         SessionLinkState.Online => null,
         _ => null,
     };

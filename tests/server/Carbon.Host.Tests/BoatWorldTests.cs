@@ -181,7 +181,7 @@ public sealed class BoatWorldTests
         for (int i = 0; i < 50 && state.Inventory.GetSlot(0).Durability == before && !state.Inventory.GetSlot(0).IsEmpty; i++)
         {
             // A dodged hit does not count, so swing until one lands.
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 1f, default, null, 0f, 1);
+            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 1f, null);
         }
     }
 
@@ -254,7 +254,7 @@ public sealed class BoatWorldTests
         {
             for (int x = LakeX - 30; x <= LakeX + 30; x++)
             {
-                world.Chunks.SetTileAtWorld(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
+                world.Chunks.LayTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
             }
         }
 

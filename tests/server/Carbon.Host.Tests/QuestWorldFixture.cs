@@ -110,7 +110,7 @@ internal sealed class QuestWorldFixture
         return new CharacterRecord(
             Guid.NewGuid(), Guid.NewGuid(), "Quester", power, default,
             (tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow,
+            InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart,
             Flags: CharacterTraits.StarterLoadoutGranted, Quest: quest);
     }
 
@@ -177,7 +177,7 @@ internal sealed class QuestWorldFixture
     public void SetTile(int x, int y, BiomeKind biome)
     {
         float elevation = biome == BiomeKind.ShallowWater ? WaterDepth.ToElevation(0.02f) : 0.5f;
-        this.World.Chunks.SetTileAtWorld(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
+        this.World.Chunks.LayTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
     }
 
     /// <summary>Steps onto a neighbouring tile of <paramref name="biome"/> and back.</summary>

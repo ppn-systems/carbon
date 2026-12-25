@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
@@ -13,6 +14,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
@@ -24,8 +26,10 @@ namespace Carbon.Desktop.Networking.World;
 /// <summary>Farm plots (ADR-103): what the server pushed, and the four requests.</summary>
 /// <param name="tcp">The reliable session once in a world, else <see langword="null"/>.</param>
 /// <param name="feedback">Where a refusal is told.</param>
-internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feedback)
+/// <param name="began">Starts the player's own act on a tile.</param>
+internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feedback, Action<PlayerAct, int, int> began)
 {
+    private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     private readonly SyncedFarmingRules _rules = new();
@@ -59,6 +63,7 @@ internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feed
             return false;
         }
 
+        _began(OwnActs.OfFarm(action), tileX, tileY);
         _ = this.SendAsync(tcp, action, tileX, tileY);
         return true;
     }

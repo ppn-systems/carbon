@@ -20,7 +20,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -97,7 +96,7 @@ public sealed partial class WorldMessageStreamTests
     // The header, the run, then the scenes of ScriptedRun/, each of which names what proves it got where it was going.
     private static async Task<Run> PlayAsync(List<string> marks)
     {
-        ScriptClock clock = new();
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 5, 0, 0, TimeSpan.Zero));
         Run run = new(clock);
         await new WorldHeader(run.Sink, clock, s_economy.Value).WriteAsync(marks).ConfigureAwait(true);
         await run.PlayAsync().ConfigureAwait(true);
@@ -145,9 +144,9 @@ public sealed partial class WorldMessageStreamTests
         return null;
     }
 
-    private sealed partial class Run(ScriptClock clock)
+    private sealed partial class Run(ManualClock clock)
     {
-        private readonly ScriptClock _clock = clock;
+        private readonly ManualClock _clock = clock;
         private readonly ICharacterStore _characters = Substitute.For<ICharacterStore>();
         private int _guid;
         private int _savedCalls;
@@ -292,7 +291,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     world.StepFixedTick();
                     this.Ticks++;
                 }
@@ -307,7 +306,7 @@ public sealed partial class WorldMessageStreamTests
                 {
                     bool water = x >= standX + 3 && y <= standY + 1;
                     float elevation = water ? WaterDepth.ToElevation(0.02f) : 0.5f;
-                    world.Chunks.SetTileAtWorld(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
+                    world.Chunks.LayTile(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
                 }
             }
 
@@ -438,7 +437,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }
@@ -545,7 +544,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }
@@ -628,7 +627,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }

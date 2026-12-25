@@ -14,9 +14,6 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 /// </summary>
 public sealed class WorldMapUiState
 {
-    /// <summary>Maximum characters permitted in a custom pin label.</summary>
-    public const int MaxPinNameLength = 24;
-
     /// <summary>Default world map view radius in world tiles.</summary>
     public const float DefaultRadiusTiles = 72f;
 
@@ -54,7 +51,7 @@ public sealed class WorldMapUiState
     public bool SelectedDeathMarker { get; set; }
 
     /// <summary>The name of the chosen pin as it is typed.</summary>
-    public TextFieldBuffer PinName { get; } = new(MaxPinNameLength);
+    public TextFieldBuffer PinName { get; } = new(MapPinEntry.MaxNameLength);
 
     /// <summary>Gets or sets whether the pin-name field takes the keyboard.</summary>
     public bool IsEditingPinName

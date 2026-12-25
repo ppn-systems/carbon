@@ -8,6 +8,7 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Acts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Inventory;
@@ -781,7 +782,7 @@ public sealed class PlayerActionServiceTests
             GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
-            CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), (_, _, _) => { }, this.Clock);
+            CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), _ => { }, this.Clock);
             this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids, new NoProjectileHits());
             NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
@@ -795,7 +796,8 @@ public sealed class PlayerActionServiceTests
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear);
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
+                new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, static (_, _) => { }));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -868,7 +870,7 @@ public sealed class PlayerActionServiceTests
                 .StartCooldown(abilityId, this.Tick, durationTicks);
     }
 
-    private sealed class RecordingHost : IPlayerActionContext
+    private sealed class RecordingHost : IPlayerActionContext, IWornGear
     {
         public float FireworkCooldownSeconds => 3f;
 
@@ -907,9 +909,7 @@ public sealed class PlayerActionServiceTests
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => false;
 
-        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype)
-        {
-        }
+        public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) => false;
 
         public bool TryRequestHomeRecall(PlayerState state) => false;
 

@@ -79,7 +79,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     world.StepFixedTick();
                     this.Ticks++;
                 }
@@ -96,7 +96,7 @@ public sealed partial class WorldMessageStreamTests
                 {
                     int east = x - (standX + 12);
                     float depth = east < 3 ? 0.02f : east < 8 ? 0.08f : east < 14 ? 0.16f : 0.3f;
-                    world.Chunks.SetTileAtWorld(x, y, east >= 0
+                    world.Chunks.LayTile(x, y, east >= 0
                         ? new MapTile(BiomeKind.ShallowWater, WaterDepth.ToElevation(depth), 0.5f, 0.5f, false, 0)
                         : new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
                 }

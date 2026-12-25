@@ -14,9 +14,9 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Items.Catalog;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -106,11 +106,11 @@ public sealed class CodexTransferWorldTests
     private static async Task<CharacterRecord> CharacterAsync(TestDatabase database)
     {
         Guid account = Guid.NewGuid();
-        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "traveller", "TRAVELLER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false))
+        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "traveller", "TRAVELLER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false))
             .ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord record = new(
             Guid.NewGuid(), account, "Traveller", 1UL, default, 0f, 0f, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UtcNow);
+            InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), ManualClock.DefaultStart);
         (await database.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
         return record;
     }

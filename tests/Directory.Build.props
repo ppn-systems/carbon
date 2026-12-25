@@ -38,6 +38,16 @@
     <ItemGroup>
         <Compile Include="$(MSBuildThisFileDirectory)shared/AllocationProbe.cs" Link="shared/AllocationProbe.cs" />
         <Compile Include="$(MSBuildThisFileDirectory)shared/RepositoryPaths.cs" Link="shared/RepositoryPaths.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/Eventually.cs" Link="shared/Eventually.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/ManualClock.cs" Link="shared/ManualClock.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/SkippingClock.cs" Link="shared/SkippingClock.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/TimerClock.cs" Link="shared/TimerClock.cs" />
         <Compile Include="$(MSBuildThisFileDirectory)shared/TickClock.cs" Link="shared/TickClock.cs" />
+    </ItemGroup>
+
+    <!-- The stores kept in memory: only the tests that start a world or a service need them (ADR-111). -->
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Carbon.Host.Tests' Or '$(MSBuildProjectName)' == 'Carbon.Desktop.Tests'">
+        <Compile Include="$(MSBuildThisFileDirectory)shared/Persistence/*.cs" LinkBase="shared/Persistence" />
+        <Using Include="Carbon.Testing.Persistence" />
     </ItemGroup>
 </Project>

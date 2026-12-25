@@ -14,7 +14,6 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -279,7 +278,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.Enter(2UL);
         f.Step(5 * 30);
         f.World.GroundLoot.Count.Should().Be(stacks, "relogging does not pay again");
-        f.Sink.WalletSyncs.Count(s => s.ConnectionId == 2UL && s.Gold == second).Should().Be(1);
+        f.Player(2UL).Wallet.Gold.Should().Be(second);
     }
 
     [Theory]

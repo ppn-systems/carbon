@@ -20,11 +20,11 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Props;
-using Carbon.Testing;
 using F = Carbon.Host.Tests.SaveAtomicityFixture;
 
 namespace Carbon.Host.Tests;
@@ -419,8 +419,7 @@ public sealed class SaveAtomicityTests
 
         // The store is down while the player leaves, so the town still owes them when they are back.
         f.Power.WritesLeft = 0;
-        Func<Task> leave = async () => await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
-        _ = await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        (await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         f.Power.WritesLeft = int.MaxValue;
         _ = f.World.ApplyDebugOverrides(new WorldDebugOverrides { SpawnWorld = F.Town, SpawnTile = (f.ChestX - 1, f.ChestY) });
         f.Enter(ConnA, alda);
@@ -467,11 +466,7 @@ public sealed class SaveAtomicityTests
             Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Grower", string.Empty, 5L, [], long.MaxValue),
         };
         Task answered = f.World.PrepareMailAsync(claim).AsTask();
-        for (int i = 0; i < 4000 && !answered.IsCompleted; i++)
-        {
-            f.World.StepFixedTick();
-            _ = await Task.WhenAny(answered, Task.Delay(2)).ConfigureAwait(true);
-        }
+        await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         await answered.ConfigureAwait(true);
         claim.Result.Should().Be(MailResultCode.Ok);
@@ -595,11 +590,7 @@ internal static class SaveAtomicityPump
     public static async Task<WorldMutationOutcome> PumpAsync(this ValueTask<WorldMutationOutcome> pending, WorldDirectory world)
     {
         Task<WorldMutationOutcome> task = pending.AsTask();
-        for (int i = 0; i < 4000 && !task.IsCompleted; i++)
-        {
-            world.StepFixedTick();
-            _ = await Task.WhenAny(task, Task.Delay(2)).ConfigureAwait(true);
-        }
+        await Eventually.UntilAsync(() => task.IsCompleted, "the ticked world must answer", world.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         return await task.ConfigureAwait(true);
     }

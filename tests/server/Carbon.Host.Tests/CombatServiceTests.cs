@@ -258,7 +258,12 @@ public sealed class CombatServiceTests
                         output.Add(Viewer);
                     }
                 },
-                (_, netId, pos) => this.Kills.Add((netId, pos)),
+                monster =>
+                {
+                    _ = this.Simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity);
+                    this.Kills.Add((identity.NetworkId, this.Simulation.Entities.GetTransform(monster).Position));
+                    this.Simulation.DespawnEntity(monster);
+                },
                 this.Clock,
                 onMonsterDamaged: (_, netId, dmg, killed) => this.Damages.Add((netId, dmg, killed)));
 

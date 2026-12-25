@@ -23,11 +23,11 @@ public enum ActionAnimationKind : byte
     /// <summary>Enemy strike lunge.</summary>
     MonsterStrike = 4,
 
-    /// <summary>Consumable use animation.</summary>
+    /// <summary>Eating a meal.</summary>
     ConsumeItem = 5,
 
-    /// <summary>Structure placement animation.</summary>
-    PlaceStructure = 6,
+    /// <summary>Hammering: building, repairing or upgrading (ADR-135).</summary>
+    Hammer = 6,
 
     /// <summary>360-degree spinning Whirlwind / melee burst cleave.</summary>
     SpinSlash = 7,
@@ -73,4 +73,31 @@ public enum ActionAnimationKind : byte
 
     /// <summary>Protective iron shield / war-haste aura (ADR-048).</summary>
     GuardAegis = 21,
+
+    /// <summary>Drinking a dose (ADR-135).</summary>
+    Drink = 22,
+
+    /// <summary>Reaching for a door, a chest or a station.</summary>
+    Reach = 23,
+
+    /// <summary>Taking a structure down.</summary>
+    Fell = 24,
+
+    /// <summary>Making a plot with the hoe.</summary>
+    Till = 25,
+
+    /// <summary>Sowing a seed or planting a sapling.</summary>
+    Sow = 26,
+
+    /// <summary>Pouring water on a plot.</summary>
+    Pour = 27,
+
+    /// <summary>Reaping or picking up.</summary>
+    Pluck = 28,
+
+    /// <summary>Digging for a treasure.</summary>
+    Dig = 29,
+
+    /// <summary>Kneeling to pray.</summary>
+    Kneel = 30,
 }

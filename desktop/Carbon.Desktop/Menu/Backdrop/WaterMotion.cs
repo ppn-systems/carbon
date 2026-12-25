@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -25,7 +26,7 @@ internal sealed class WaterMotion : IScenePart
             int reach = 4 + (int)(down * 13f);
             for (int i = 0; i < 3; i++)
             {
-                float phase = (moment.Time * (0.7f + SceneHash.Value(y, i))) + (SceneHash.Value(i, y) * MathF.Tau);
+                float phase = (moment.Time * (0.7f + CellHash.Value(y, i))) + (CellHash.Value(i, y) * MathF.Tau);
                 float swell = MathF.Sin(phase);
                 int length = (int)MathF.Round((1.5f + (down * 4f)) * (0.55f + (0.75f * swell)) * (i == 0 ? 1.6f : 1f));
                 if (length < 1)
@@ -34,7 +35,7 @@ internal sealed class WaterMotion : IScenePart
                 }
 
                 int spread = i == 0 ? reach / 3 : reach;
-                int x = layout.MoonX + SceneHash.Range(y, i + 3, -spread, spread) + (int)MathF.Round(MathF.Cos(phase) * 1.5f);
+                int x = layout.MoonX + CellHash.Range(y, i + 3, -spread, spread) + (int)MathF.Round(MathF.Cos(phase) * 1.5f);
                 canvas.Span(x - (length / 2), x - (length / 2) + length, y, i == 0 ? s_bright : s_soft);
             }
         }

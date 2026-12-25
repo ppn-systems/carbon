@@ -20,6 +20,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -51,7 +52,7 @@ public sealed partial class TraderWorldTests
         (int fx, int fy) = MerchantFrontTile();
         PointOfInterest village = VillageNear(fx, fy);
         long arrives = NextVisit(village, 1_800_000_000L / Window);
-        ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + 60));
+        ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + 60));
 
         // A first boot finds where the trader stands, so the buyers below start within reach.
         RecordingOutboundSink scoutSink = new();
@@ -131,6 +132,46 @@ public sealed partial class TraderWorldTests
     }
 
     [Fact]
+    public async Task Wanderer_InItsLastMinutes_TellsOnlyThatItLeaves_WithTheMinutesLeft()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wanderer-leaving-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
+            (int fx, int fy) = MerchantFrontTile();
+            PointOfInterest village = VillageNear(fx, fy);
+            long departs = NextVisit(village, 1_800_000_000L / Window) + WanderingSchedule.VisitSeconds;
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(departs - 299));
+
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+
+            // Each comer is told once, on arriving; "0" minutes is less than one.
+            (long SecondsLeft, string Minutes)[] comers = [(299, "5"), (61, "2"), (59, "0"), (20, "0")];
+            for (int i = 0; i < comers.Length; i++)
+            {
+                ulong connection = Conn + (ulong)i;
+                time.Advance(TimeSpan.FromSeconds(departs - comers[i].SecondsLeft - time.GetUtcNow().ToUnixTimeSeconds()));
+                world.TryEnterWorld(connection, Character($"Comer{i}", fx, fy, gold: 0)).Status.Should().Be(OpStatus.Ok);
+                Step(world, SettleTicks);
+
+                Told(sink, connection, SystemNoticeKind.WanderingTraderArrived, village).Should().Be(0, "{0} s are left", comers[i].SecondsLeft);
+                sink.SystemNotices.Where(n => n.Kind == SystemNoticeKind.WanderingTraderLeaving && n.Recipients.Contains(connection) &&
+                        n.Args[0] == village.TileX.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    .Select(static n => n.Args[2]).Should().Equal(comers[i].Minutes);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(dbPath);
+        }
+    }
+
+    [Fact]
     public async Task Wanderer_VillageLoadedAfterTheVisit_HasNoTrader_AndQuietTicksDoNotAllocate()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wanderer-gone-{Guid.NewGuid():N}.db");
@@ -142,7 +183,7 @@ public sealed partial class TraderWorldTests
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);
             long arrives = NextVisit(village, 1_800_000_000L / Window);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + WanderingSchedule.VisitSeconds));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + WanderingSchedule.VisitSeconds));
 
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);

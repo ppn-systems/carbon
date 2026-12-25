@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
+using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Shrines;
 using Carbon.Combat.Statuses;
@@ -16,9 +17,9 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -65,6 +66,34 @@ public sealed class ShrineWorldTests
             f.World.Simulation.Entities.SetHealth(f.Hero.Entity, new HealthComponent(50f, 100f));
         }
 
+        f.Step(PrayerTicks);
+
+        f.Blessings().Should().BeEmpty();
+        f.Hero.Shrines.Tiles.Should().BeNull();
+        f.Sink.ShrineStatuses.Select(s => s.Phase).Should().Contain(ShrinePhase.Interrupted);
+    }
+
+    [Fact]
+    public void Pray_InADuel_IsRefused()
+    {
+        Fixture f = new();
+        f.EnterADuel();
+
+        f.Pray().Should().Be(OpStatus.Forbidden);
+        f.Step(PrayerTicks + 2);
+
+        f.Blessings().Should().BeEmpty();
+        f.Hero.Shrines.Tiles.Should().BeNull();
+    }
+
+    [Fact]
+    public void Pray_WhenADuelIsAccepted_EndsWithoutCost()
+    {
+        Fixture f = new();
+        f.Pray().Should().Be(OpStatus.Ok);
+        f.Step(10);
+
+        f.EnterADuel();
         f.Step(PrayerTicks);
 
         f.Blessings().Should().BeEmpty();
@@ -232,7 +261,7 @@ public sealed class ShrineWorldTests
 
         public RecordingOutboundSink Sink { get; }
 
-        public SettableTimeProvider Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 
         public int ShrineX { get; }
 
@@ -252,6 +281,9 @@ public sealed class ShrineWorldTests
                 return state!;
             }
         }
+
+        /// <summary>The state an accepted duel leaves the player in, from its countdown on.</summary>
+        public void EnterADuel() => this.Hero.Bout = new DuelFighter(new ActiveDuel(1U, Conn, Conn + 1UL, 0UL, 30), this.Hero, this.Hero);
 
         public OpStatus Pray() => this.World.TryPray(Conn, this.ShrineX, this.ShrineY);
 

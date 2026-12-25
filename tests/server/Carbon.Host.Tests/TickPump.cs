@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics;
 using System.Threading.Tasks;
-using FluentAssertions;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -16,14 +15,7 @@ internal static class TickPump
     /// </summary>
     public static async Task<TResult> AnswerAsync<TResult>(Task<TResult> pending, Action step)
     {
-        Stopwatch waited = Stopwatch.StartNew();
-        while (!pending.IsCompleted && waited.Elapsed < TimeSpan.FromSeconds(30))
-        {
-            step();
-            _ = await Task.WhenAny(pending, Task.Delay(5)).ConfigureAwait(true);
-        }
-
-        pending.IsCompleted.Should().BeTrue("the ticked world must answer the request");
+        await Eventually.UntilAsync(() => pending.IsCompleted, "the ticked world must answer the request", step, pauseMilliseconds: 5).ConfigureAwait(true);
         return await pending.ConfigureAwait(true);
     }
 }

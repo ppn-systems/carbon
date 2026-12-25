@@ -21,7 +21,7 @@ The design and its reasons are in [ADR-126](adr/ADR-126-waystone-choice-crypt-re
 
 ## Shrines
 
-- Interact with an ancient shrine to pray. The prayer takes 2 seconds; moving or being hurt breaks it.
+- Interact with an ancient shrine to pray. The prayer takes 2 seconds; moving or being hurt breaks it. Nobody prays in a duel: it is refused from the countdown on, and a prayer under way when a duel is accepted ends without cost.
 - The blessing lasts 10 minutes and depends on the land around the shrine. A new one replaces the old one.
 
   | Land | Blessing |

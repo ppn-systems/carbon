@@ -45,6 +45,7 @@ internal sealed class SessionTransport : IAsyncDisposable
     private string _lastPassword = string.Empty;
     private Bytes32 _lastToken;
     private volatile bool _autoReconnectEnabled;
+    private volatile bool _dismissed;
     private bool _wasTcpConnectedLastFrame;
     private float _tcpReconnectTimer;
     private int _tcpReconnectAttempt;
@@ -93,7 +94,13 @@ internal sealed class SessionTransport : IAsyncDisposable
     public bool IsTcpReconnectInFlight => Volatile.Read(ref _tcpReconnectInFlight) != 0;
 
     /// <summary>Gets a value indicating whether a lost TCP connection is reconnected in the background.</summary>
-    public bool IsAutoReconnectEnabled => _autoReconnectEnabled;
+    public bool IsAutoReconnectEnabled => _autoReconnectEnabled && !_dismissed;
+
+    /// <summary>
+    /// Gets a value indicating whether the server gave the hero to a newer connection (ADR-138). It holds until a sign-in
+    /// of the player opens a fresh connection: nothing else brings the reconnect back.
+    /// </summary>
+    public bool IsDismissed => _dismissed;
 
     /// <summary>Gets the token of the current transport session, cancelled on teardown.</summary>
     public CancellationToken SessionToken => _sessionCts?.Token ?? CancellationToken.None;
@@ -138,6 +145,9 @@ internal sealed class SessionTransport : IAsyncDisposable
         _lastPassword = string.Empty;
         _lastToken = token;
     }
+
+    /// <summary>Records that the server gave the hero to a newer connection.</summary>
+    public void Dismiss() => _dismissed = true;
 
     /// <summary>Stops background reconnects.</summary>
     public void DisableAutoReconnect() => _autoReconnectEnabled = false;
@@ -214,6 +224,7 @@ internal sealed class SessionTransport : IAsyncDisposable
 
             await this.TearDownTransportsAsync().ConfigureAwait(false);
             onNewConnection();
+            _dismissed = false;
             this.IsSignedIn = false;
 
             return await this.OpenFreshTcpTransportLockedAsync(host, tcpPort, ct).ConfigureAwait(false);
@@ -382,7 +393,7 @@ internal sealed class SessionTransport : IAsyncDisposable
             return;
         }
 
-        if (!_autoReconnectEnabled || !hasActiveCharacter)
+        if (!this.IsAutoReconnectEnabled || !hasActiveCharacter)
         {
             return;
         }

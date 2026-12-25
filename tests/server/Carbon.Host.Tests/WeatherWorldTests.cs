@@ -81,13 +81,13 @@ public sealed class WeatherWorldTests
     public void NewPeriod_OfTheWeatherAlreadyShown_StillTellsThatItRainsBySchedule()
     {
         Fixture f = new(start: WeatherKind.Clear);
-        while (f.Rules.Resolve(f.Entropy.WeatherKey, f.Clock.Period + 1) == WeatherKind.Clear)
+        while (f.Rules.Resolve(f.Entropy.WeatherKey, f.Period + 1) == WeatherKind.Clear)
         {
             f.Clock.Advance(TimeSpan.FromSeconds(600));
             f.Step(1);
         }
 
-        f.AdminWeather(f.Rules.Resolve(f.Entropy.WeatherKey, f.Clock.Period + 1));
+        f.AdminWeather(f.Rules.Resolve(f.Entropy.WeatherKey, f.Period + 1));
         f.Sink.EnvironmentSyncs.Clear();
         f.Clock.Advance(TimeSpan.FromSeconds(600));
         f.Step(1);
@@ -107,7 +107,7 @@ public sealed class WeatherWorldTests
         f.Clock.Advance(TimeSpan.FromSeconds(600));
         f.Step(1);
 
-        WeatherKind scheduled = f.Rules.Resolve(f.Entropy.WeatherKey, f.Clock.Period);
+        WeatherKind scheduled = f.Rules.Resolve(f.Entropy.WeatherKey, f.Period);
         f.Weather.Should().Be(scheduled);
         if (scheduled != WeatherKind.Rain)
         {
@@ -364,17 +364,6 @@ public sealed class WeatherWorldTests
         f.Health.Should().Be(before);
     }
 
-    private sealed class Clock : TimeProvider
-    {
-        private DateTimeOffset _now = DateTimeOffset.UnixEpoch;
-
-        public long Period => _now.ToUnixTimeSeconds() / 600;
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
-    }
-
     private sealed class Fixture
     {
         private const string Json = """
@@ -400,7 +389,7 @@ public sealed class WeatherWorldTests
             if (start is { } wanted)
             {
                 // The first period the schedule gives the wanted weather.
-                while (this.Rules.Resolve(this.Entropy.WeatherKey, this.Clock.Period) != wanted)
+                while (this.Rules.Resolve(this.Entropy.WeatherKey, this.Period) != wanted)
                 {
                     this.Clock.Advance(TimeSpan.FromSeconds(600));
                 }
@@ -432,7 +421,7 @@ public sealed class WeatherWorldTests
                 {
                     bool water = x >= this.HeroTileX + 3;
                     float elevation = water ? WaterDepth.ToElevation(0.02f) : 0.5f;
-                    this.World.Chunks.SetTileAtWorld(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
+                    this.World.Chunks.LayTile(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
                 }
             }
 
@@ -442,7 +431,10 @@ public sealed class WeatherWorldTests
             this.Step(1);
         }
 
-        public Clock Clock { get; } = new();
+        public ManualClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
+
+        /// <summary>The ten minute weather period the clock is in.</summary>
+        public long Period => this.Clock.Now.ToUnixTimeSeconds() / 600;
 
         public WeatherRules Rules { get; }
 

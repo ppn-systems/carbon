@@ -68,8 +68,11 @@ internal static class ActorClipResolver
                 or ActionAnimationKind.FlameBurst
                 or ActionAnimationKind.LightningStrike
                 or ActionAnimationKind.GuardAegis => "cast",
-                ActionAnimationKind.PlaceStructure => "chop",
-                ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
+                ActionAnimationKind.Hammer or ActionAnimationKind.Fell => "chop",
+                ActionAnimationKind.Till or ActionAnimationKind.Dig => "mine",
+                ActionAnimationKind.Reach or ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck => "cast",
+                ActionAnimationKind.Kneel => "sit",
+                ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
                 ActionAnimationKind.Punch or ActionAnimationKind.None or _ => moving ? "walk" : "idle",
             };
         }
@@ -82,8 +85,15 @@ internal static class ActorClipResolver
         {
             ActionAnimationKind.AxeChop => "chop",
             ActionAnimationKind.PickaxeMine => "mine",
-            ActionAnimationKind.ConsumeItem => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
-            ActionAnimationKind.ArcaneWave
+            ActionAnimationKind.Hammer or ActionAnimationKind.Fell => "chop",
+            ActionAnimationKind.Till or ActionAnimationKind.Dig => "mine",
+            ActionAnimationKind.Kneel => "sit",
+            ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink => rig is null || rig.TryGetAnimation(EatClip, out _) ? EatClip : "idle",
+            ActionAnimationKind.Reach
+            or ActionAnimationKind.Sow
+            or ActionAnimationKind.Pour
+            or ActionAnimationKind.Pluck
+            or ActionAnimationKind.ArcaneWave
             or ActionAnimationKind.SelfAura
             or ActionAnimationKind.StaffCast
             or ActionAnimationKind.BowShot
@@ -98,7 +108,6 @@ internal static class ActorClipResolver
             or ActionAnimationKind.MonsterBowShot
             or ActionAnimationKind.MonsterSpellCast
             or ActionAnimationKind.MonsterHeavySlam
-            or ActionAnimationKind.PlaceStructure
             or ActionAnimationKind.SpinSlash
             or ActionAnimationKind.EarthSlam
             or ActionAnimationKind.ShadowDash
@@ -121,7 +130,16 @@ internal static class ActorClipResolver
         or ActionAnimationKind.PickaxeMine
         or ActionAnimationKind.MonsterStrike
         or ActionAnimationKind.ConsumeItem
-        or ActionAnimationKind.PlaceStructure
+        or ActionAnimationKind.Hammer
+        or ActionAnimationKind.Drink
+        or ActionAnimationKind.Reach
+        or ActionAnimationKind.Fell
+        or ActionAnimationKind.Till
+        or ActionAnimationKind.Sow
+        or ActionAnimationKind.Pour
+        or ActionAnimationKind.Pluck
+        or ActionAnimationKind.Dig
+        or ActionAnimationKind.Kneel
         or ActionAnimationKind.SpinSlash
         or ActionAnimationKind.ArcaneWave
         or ActionAnimationKind.SelfAura

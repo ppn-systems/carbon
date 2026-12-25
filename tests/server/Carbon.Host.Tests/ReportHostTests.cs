@@ -59,12 +59,8 @@ public sealed class ReportHostTests
 
             (Guid reporterAccount, Guid targetAccount) = await PlayAsync(port).ConfigureAwait(true);
 
-            using CancellationTokenSource deadline = new(s_timeout);
-            while (Reports().Length < 2)
-            {
-                deadline.IsCancellationRequested.Should().BeFalse("two reports are logged; the log:\n{0}", string.Join('\n', log));
-                await Task.Delay(50).ConfigureAwait(true);
-            }
+            _ = await Eventually.HoldsAsync(() => Reports().Length >= 2, pauseMilliseconds: 50).ConfigureAwait(true);
+            Reports().Length.Should().BeGreaterThanOrEqualTo(2, "two reports are logged; the log:\n{0}", string.Join('\n', log));
 
             foreach (string report in Reports())
             {

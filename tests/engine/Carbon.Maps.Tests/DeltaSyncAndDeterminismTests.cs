@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -43,8 +42,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
     {
         ChunkWorld2D server = new(new ProceduralWorldGenerator(42UL));
         (int sx, int sy) = server.SpawnTile;
-        MapTile edited = server.GetTileAtWorld(sx + 3, sy) with { Variant = 2, HeightLevel = 1 };
-        server.SetTileAtWorld(sx + 3, sy, edited);
+        server.Buildings.ForcePlaceStructure(sx + 3, sy, StructureKind.WoodWall);
         (int px, int py) = FindDestructibleProp(server);
         Assert.True(server.TryDamagePropAt(px, py, 9999f, byte.MaxValue, respawnAtTick: 0UL, out _));
 
@@ -58,7 +56,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
             client.ImportDelta(decoded);
         }
 
-        Assert.Equal(edited, client.GetTileAtWorld(sx + 3, sy));
+        Assert.True(client.Buildings.TryGetStructure(sx + 3, sy, out _));
         Chunk2D a = server.GetOrCreateChunk(Chunk2D.ToChunkCoord(px), Chunk2D.ToChunkCoord(py));
         Chunk2D b = client.GetOrCreateChunk(Chunk2D.ToChunkCoord(px), Chunk2D.ToChunkCoord(py));
         Assert.Equal(a.Props, b.Props);
@@ -68,7 +66,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ImportDelta_OfAnotherGeneratorVersion_IsIgnored()
     {
         ChunkDelta delta = new(1, 2);
-        delta.SetTile(4, 5, new MapTile(Biomes.BiomeKind.BeachSand, 0.5f, 0.5f, 0.5f, false, 1, 0));
+        delta.SetNoRoof(4, 5, noRoof: true);
         byte[] bytes = delta.Serialize(currentTick: 0);
         bytes[1] = ProceduralWorldGenerator.GeneratorVersion - 1; // recorded by the previous generator
         bytes[2] = 0;
@@ -123,11 +121,9 @@ public sealed partial class DeltaSyncAndDeterminismTests
     }
 
     [Fact]
-    public void ChunkDeltaPacketMapper_ToAndFromPacket_PreservesTilesPropsAndStructures()
+    public void ChunkDeltaPacketMapper_ToAndFromPacket_PreservesPropsAndStructures()
     {
         ChunkDelta source = new(3, -2);
-        MapTile tile = new(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: true, Variant: 4, HeightLevel: 2);
-        source.SetTile(5, 6, in tile);
         source.SetPropState(7, 8, new PropDestructibility(true, 100f, 35f, 1, false), respawnAtTick: 0UL, growth: default);
         StructureTile door = StructureTile.CreateDoor(StructureKind.WoodDoor, StructureMaterial.Wood)
             .ApplyDamage(25f)
@@ -143,12 +139,6 @@ public sealed partial class DeltaSyncAndDeterminismTests
 
         ChunkDelta roundTripped = ChunkDeltaPacketMapper.FromPacket(packet, TestStructures.Shipped);
         Assert.Equal(42U, roundTripped.Revision);
-        Assert.True(roundTripped.Tiles.TryGetValue(ChunkDelta.ToLocalIndex(5, 6), out MapTile rtTile));
-        Assert.Equal(BiomeKind.LushPlains, rtTile.Biome);
-        Assert.True(rtTile.IsSolid);
-        Assert.Equal((byte)4, rtTile.Variant);
-        Assert.Equal((byte)2, rtTile.HeightLevel);
-
         Assert.True(roundTripped.PropStates.TryGetValue(ChunkDelta.ToLocalIndex(7, 8), out PropDestructibility rtProp));
         Assert.Equal(35f, rtProp.CurrentDurability);
 
@@ -163,7 +153,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
     public void ChunkDelta_Deserialize_RejectsCorruptData()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetTile(1, 1, new MapTile(Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0, 0));
+        delta.SetNoRoof(1, 1, noRoof: true);
         byte[] bytes = delta.Serialize(currentTick: 0);
 
         _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes.AsSpan(0, bytes.Length - 3), currentTick: 0, TestStructures.Shipped));

@@ -50,7 +50,7 @@ internal sealed class QuestService
     private readonly QuestRules _quests;
     private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
-    private readonly IBagLocks _bags;
+    private readonly BagLocks _bags;
     private readonly ICharacterChanges _characters;
     private readonly WorldChatService _notices;
     private readonly PowerAwardService _power;
@@ -70,7 +70,7 @@ internal sealed class QuestService
         QuestRules quests,
         bool isRiftWorld,
         IWorldClock clock,
-        IBagLocks bags,
+        BagLocks bags,
         ICharacterChanges characters,
         WorldChatService notices,
         PowerAwardService power,

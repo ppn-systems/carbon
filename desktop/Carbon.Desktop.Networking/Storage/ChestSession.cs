@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -24,12 +25,14 @@ namespace Carbon.Desktop.Networking.Storage;
 /// the latest <see cref="ChestStatus"/> of the chest the player opened. Also the chests in reach (ADR-123): their
 /// totals while a window watches them, and quick stack.
 /// </summary>
+/// <param name="reached">Starts the player's own reach for a tile.</param>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
+public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, int> reached) : IChestSession
 {
     private const int DefaultCapacity = 27;
 
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Action<PlayerAct, int, int> _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private ChestView? _active;
     private long _requested = long.MinValue;
     private int _openFailureStatus = (int)OpStatus.Ok;
@@ -132,6 +135,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
 
         Volatile.Write(ref _requested, Pack(tileX, tileY));
         Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        _reached(PlayerAct.Reach, tileX, tileY);
         _ = SendAsync<ChestOpenRequest>(session, p =>
         {
             p.TileX = tileX;

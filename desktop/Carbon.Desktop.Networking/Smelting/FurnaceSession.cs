@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -21,10 +22,12 @@ namespace Carbon.Desktop.Networking.Smelting;
 /// the latest <see cref="FurnaceStatus"/> of the furnace the player opened for the window. The window checks a transfer
 /// against the synced smelting table before sending it and toasts why it cannot go; the server checks it again.
 /// </summary>
+/// <param name="reached">Starts the player's own reach for a tile.</param>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class FurnaceSession(Func<TcpSession?> tcp) : IFurnaceSession
+public sealed class FurnaceSession(Func<TcpSession?> tcp, Action<PlayerAct, int, int> reached) : IFurnaceSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Action<PlayerAct, int, int> _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private FurnaceView? _active;
     private long _requested = long.MinValue;
 
@@ -40,6 +43,7 @@ public sealed class FurnaceSession(Func<TcpSession?> tcp) : IFurnaceSession
         }
 
         this.ExpectTileResponse(tileX, tileY);
+        _reached(PlayerAct.Reach, tileX, tileY);
         _ = SendAsync<FurnaceOpenRequest>(session, p =>
         {
             p.TileX = tileX;

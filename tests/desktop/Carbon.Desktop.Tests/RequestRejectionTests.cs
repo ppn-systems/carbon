@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -26,6 +27,7 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,7 +37,6 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -48,7 +49,6 @@ public sealed class RequestRejectionTests
 {
     // The requests under test wait 4 to 5 s for a reply, so an answer within this proves the wait was cut short.
     private static readonly TimeSpan s_atOnce = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan s_bounded = TimeSpan.FromSeconds(10);
 
     // More than any handler's burst (5), so the limit is certain to be hit.
     private const int Attempts = 40;
@@ -116,7 +116,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "repair_tester").ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text);
+        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
         Stopwatch clock = new();
 
         for (int i = 0; i < Attempts && repair.LastResult.Status != OpStatus.RateLimited; i++)
@@ -125,7 +125,7 @@ public sealed class RequestRejectionTests
             notice = null;
             clock.Restart();
             repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue("the previous request must not stay pending");
-            await UntilAsync(() => repair.ResultSerial != serial && !repair.IsPending && notice is not null).ConfigureAwait(true);
+            await Eventually.UntilAsync(() => repair.ResultSerial != serial && !repair.IsPending && notice is not null, "the server answers the request").ConfigureAwait(true);
         }
 
         repair.LastResult.Status.Should().Be(OpStatus.RateLimited);
@@ -143,7 +143,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
         OpStatus? last = null;
-        ForgeSession forge = new(() => tcp, new Lock(), (status, _, _, _, _) => last = status, (_, _) => { });
+        ForgeSession forge = new(() => tcp, new Lock(), (status, _, _, _, _) => last = status, (_, _) => { }, static _ => { });
         Stopwatch clock = new();
 
         for (int i = 0; i < Attempts && last != OpStatus.RateLimited; i++)
@@ -151,7 +151,7 @@ public sealed class RequestRejectionTests
             last = null;
             clock.Restart();
             forge.SendUpgrade(0, 0, (ushort)(i + 1));
-            await UntilAsync(() => last is not null).ConfigureAwait(true);
+            await Eventually.UntilAsync(() => last is not null, "the server answers the request").ConfigureAwait(true);
         }
 
         last.Should().Be(OpStatus.RateLimited);
@@ -164,11 +164,11 @@ public sealed class RequestRejectionTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text);
+        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
         Stopwatch clock = Stopwatch.StartNew();
 
         repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue();
-        await UntilAsync(() => notice is not null).ConfigureAwait(true);
+        await Eventually.UntilAsync(() => notice is not null, "the server answers the request").ConfigureAwait(true);
 
         clock.Elapsed.Should().BeGreaterThan(s_atOnce, "only a rejection cuts the wait short");
         repair.LastResult.Status.Should().Be(OpStatus.Invalid);
@@ -182,7 +182,7 @@ public sealed class RequestRejectionTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         int replies = 0;
-        ForgeSession forge = new(() => tcp, new Lock(), (_, _, _, _, _) => replies++, (_, _) => { });
+        ForgeSession forge = new(() => tcp, new Lock(), (_, _, _, _, _) => replies++, (_, _) => { }, static _ => { });
 
         forge.SendUpgrade(0, 0, 1);
 
@@ -217,15 +217,6 @@ public sealed class RequestRejectionTests
         TcpSession tcp = new(new TransportOptions { Address = "127.0.0.1", Port = port }, null);
         await tcp.ConnectAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(false);
         return tcp;
-    }
-
-    private static async Task UntilAsync(Func<bool> done)
-    {
-        using CancellationTokenSource limit = new(s_bounded);
-        while (!done())
-        {
-            await Task.Delay(10, limit.Token).ConfigureAwait(false);
-        }
     }
 
     private sealed class LiveHost : IAsyncDisposable
@@ -266,7 +257,7 @@ public sealed class RequestRejectionTests
                 WorldSeed = options.WorldSeed,
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
-                TickRate = options.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });

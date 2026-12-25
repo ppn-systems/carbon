@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,7 +30,6 @@ using Carbon.Host.Composition;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -49,17 +49,17 @@ public sealed class KickedReconnectTests
     [Fact]
     public Task AKickedClient_IsRefusedItsAutomaticSignIn_AndStopsTrying() => WithEnteredClientAsync(async live =>
     {
-        (MultiplayerSession client, Func<int, float, Func<bool>?, Task> RunAsync, List<HudNotice> notices, CommandDispatcher commands, RoleCommandAuthorization authorization, _, _, _) = live;
+        (MultiplayerSession client, Func<int, float, Task> RunAsync, Func<float, Func<bool>, Task> RunUntilAsync, List<HudNotice> notices, CommandDispatcher commands, RoleCommandAuthorization authorization, _, _, _, _) = live;
         Task<CommandOutcome> kick = commands.ExecuteAsync(CommandCaller.CreateConsole(authorization.ResolveRole("owner")), "/kick hero");
-        await RunAsync(200, 1f / 30f, () => kick.IsCompleted).ConfigureAwait(true);
+        await RunUntilAsync(1f / 30f, () => kick.IsCompleted).ConfigureAwait(true);
         (await kick.ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.PlayerKicked);
 
         string refused = GameText.Get("net.reconnect_auth_rejected");
-        await RunAsync(600, 1f / 30f, () => notices.Any(n => n.Text == refused)).ConfigureAwait(true);
+        await RunUntilAsync(1f / 30f, () => notices.Any(n => n.Text == refused)).ConfigureAwait(true);
         notices.Should().ContainSingle(n => n.Text == refused);
 
         // Far longer than any reconnect back-off: a client still trying would sign in or be refused again.
-        await RunAsync(40, 10f, null).ConfigureAwait(true);
+        await RunAsync(40, 10f).ConfigureAwait(true);
         notices.Should().ContainSingle(n => n.Text == refused);
         client.IsAuthenticated.Should().BeFalse();
     });
@@ -71,12 +71,14 @@ public sealed class KickedReconnectTests
         live.Transports.DisconnectSession(live.ConnectionId, "lost");
 
         // Long enough for several reconnect attempts, each of them refused.
-        await live.RunAsync(400, 1f / 30f, null).ConfigureAwait(true);
+        await live.RunAsync(400, 1f / 30f).ConfigureAwait(true);
         live.Client.IsAuthenticated.Should().BeFalse();
         live.Notices.Should().NotContain(n => n.Text == GameText.Get("net.reconnect_auth_rejected"));
 
+        // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
+        await live.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         live.Auth.Doors.IsClosed = false;
-        await live.RunAsync(900, 1f / 30f, () => live.Client.IsAuthenticated).ConfigureAwait(true);
+        await live.RunUntilAsync(1f / 30f, () => live.Client.IsAuthenticated).ConfigureAwait(true);
 
         live.Client.IsAuthenticated.Should().BeTrue("a closing server is a reason to try again, not to give up");
     });
@@ -97,7 +99,6 @@ public sealed class KickedReconnectTests
             WorldSeed = 1337UL,
             TileSize = 32f,
             Frequency = 0.0008f,
-            TickRate = 30,
             WebSocketPort = 0,
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
@@ -107,7 +108,7 @@ public sealed class KickedReconnectTests
             WorldSeed = options.WorldSeed,
             TileSize = options.TileSize,
             Frequency = options.Frequency,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
         });
@@ -153,24 +154,33 @@ public sealed class KickedReconnectTests
             entered.Should().BeTrue();
 
             List<HudNotice> notices = [];
-            async Task RunAsync(int frames, float frameSeconds, Func<bool>? until)
+            async Task RunAsync(int frames, float frameSeconds)
             {
-                for (int i = 0; i < frames && until?.Invoke() != true; i++)
+                for (int i = 0; i < frames; i++)
                 {
-                    client.Update(frameSeconds, Vector2.Zero, sprint: false);
-                    world.StepFixedTick();
-                    client.DrainHudNotifications(notices);
+                    Frame(frameSeconds);
                     await Task.Delay(15).ConfigureAwait(true);
                 }
             }
 
-            await RunAsync(20, 1f / 30f, null).ConfigureAwait(true);
+            // What the server and the sockets still owe: frames run until it is there; the test asserts it afterwards.
+            async Task RunUntilAsync(float frameSeconds, Func<bool> until) =>
+                _ = await Eventually.HoldsAsync(until, () => Frame(frameSeconds), pauseMilliseconds: 15).ConfigureAwait(true);
+
+            void Frame(float frameSeconds)
+            {
+                client.Update(frameSeconds, Vector2.Zero, sprint: false);
+                world.StepFixedTick();
+                client.DrainHudNotifications(notices);
+            }
+
+            await RunAsync(20, 1f / 30f).ConfigureAwait(true);
             client.IsAuthenticated.Should().BeTrue();
             // A lone world has no presence fan-out; the host's directory is what puts a player on the roster.
             PlayerState state = world.Players.Values.Single();
             chat.Presence.OnPlayerEntered(state.Session.ConnectionId, id, "hero", state.Session.PlayerNetworkId);
 
-            await scenario(new LiveClient(client, RunAsync, notices, commands, authorization, auth, transports, state.Session.ConnectionId)).ConfigureAwait(true);
+            await scenario(new LiveClient(client, RunAsync, RunUntilAsync, notices, commands, authorization, auth, transports, world, state.Session.ConnectionId)).ConfigureAwait(true);
         }
         finally
         {
@@ -184,12 +194,14 @@ public sealed class KickedReconnectTests
 
     private sealed record LiveClient(
         MultiplayerSession Client,
-        Func<int, float, Func<bool>?, Task> RunAsync,
+        Func<int, float, Task> RunAsync,
+        Func<float, Func<bool>, Task> RunUntilAsync,
         List<HudNotice> Notices,
         CommandDispatcher Commands,
         RoleCommandAuthorization Authorization,
         AuthService Auth,
         SessionTransportRegistry Transports,
+        AuthoritativeWorld World,
         ulong ConnectionId);
 
     private static ushort FreeTcpPort()

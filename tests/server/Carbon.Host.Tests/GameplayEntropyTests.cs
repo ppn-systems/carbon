@@ -15,11 +15,10 @@ using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -237,7 +236,7 @@ public sealed class GameplayEntropyTests
             Entropy = entropy,
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
-        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Leaky", 1, default, world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Leaky", 1, default, world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
         EnterWorldOutcome entered = world.TryEnterWorld(7UL, hero);
         entered.Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();

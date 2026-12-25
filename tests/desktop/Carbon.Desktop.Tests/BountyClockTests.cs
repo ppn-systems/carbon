@@ -18,7 +18,7 @@ public sealed class BountyClockTests
     public void ClockOffset_MovesTheWorldsDay_NotTheBoardsDayOrHour()
     {
         ServerClock clock = new() { Time = 900.0 };
-        EnvironmentSession sky = new(clock, new Lock(), new FarmingSession(() => null, new SessionFeedback(new Lock())), () => true);
+        EnvironmentSession sky = new(clock, new Lock(), new FarmingSession(() => null, new SessionFeedback(new Lock()), static (_, _, _) => { }), () => true);
         BountyClock boards = new(clock, () => true);
         int? day = boards.Day;
         float? hour = boards.Hour;

@@ -24,7 +24,6 @@ using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
-using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
@@ -812,10 +811,8 @@ public sealed class RiftWorldTests
 
     private static void KillByHand(RiftWorldFixture f, Hero hero, ulong networkId, Entity monster)
     {
-        Vector2 position = f.Rift.Simulation.Entities.GetTransform(monster).Position;
         f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
-        f.Rift.Rewards.OnKilled(f.State(hero), networkId, position);
-        f.Rift.Simulation.DespawnEntity(monster);
+        f.Rift.Deaths.Die(monster);
     }
 
     private static async Task<(RiftWorldFixture, Hero[])> RunningAsync(RiftModifier modifier)

@@ -22,6 +22,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -39,7 +40,7 @@ public sealed class GuildVaultTests
     public async Task Withdraw_AMember_WaitsADay_ThenTakesFiveStacksPerDay_AcrossARestart(DatabaseProvider provider)
     {
         TestDatabase database;
-        GuildVaultFixture.Clock clock = new();
+        ManualClock clock = new(GuildVaultFixture.ClockStart);
         Guid bobId;
         using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(provider, time: clock).ConfigureAwait(true);
         {
@@ -386,7 +387,7 @@ public sealed class GuildVaultTests
     [OnEachProvider]
     public async Task DepositRestartWithdraw_KeepsEveryFieldOfTheItem_AndFreshnessDoesNotRun(DatabaseProvider provider)
     {
-        GuildVaultFixture.Clock clock = new();
+        ManualClock clock = new(GuildVaultFixture.ClockStart);
         Guid ann;
         ItemSlot sword;
         ItemSlot food;
@@ -609,17 +610,17 @@ public sealed class GuildVaultTests
         }
 
         _ = await TickedAsync(f, trade.SubmitTradeRespondAsync(Bob, f.NetworkIds[Ann], accept: true)).ConfigureAwait(true);
-        if (!f.World.DefaultWorld.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session))
+        if (!f.World.DefaultWorld.TradeTable.TryGet(Ann, out ActivePlayerTrade? session))
         {
             return;
         }
 
         _ = await TickedAsync(f, trade.SubmitTradeOfferAsync(Ann, session.Id, 1L, [0], [(ushort)f.Sword], [1])).ConfigureAwait(true);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Lock, session.Revision)).ConfigureAwait(true);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Lock, session.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Lock, session.Agreement.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Lock, session.Agreement.Revision)).ConfigureAwait(true);
         f.Step(120);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Confirm, session.Revision)).ConfigureAwait(true);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Confirm, session.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Confirm, session.Agreement.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Confirm, session.Agreement.Revision)).ConfigureAwait(true);
     }
 
     private static (int X, int Y) PlaceStorageChest(GuildVaultFixture f)

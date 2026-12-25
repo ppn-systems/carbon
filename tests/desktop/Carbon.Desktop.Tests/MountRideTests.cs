@@ -281,7 +281,7 @@ public sealed class MountRideTests
         Vector2 at = world.Simulation.Entities.GetTransform(state.Entity).Position;
         for (int i = 0; i < 50 && !world.StatusRules.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey); i++)
         {
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, at, 2f, default, null, 0f, 1);
+            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, at, 2f, null);
         }
     }
 
@@ -303,7 +303,7 @@ public sealed class MountRideTests
         {
             for (int x = FieldX - 40; x <= FieldX + 60; x++)
             {
-                world.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                world.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
     }

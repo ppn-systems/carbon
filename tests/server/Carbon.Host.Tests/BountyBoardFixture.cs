@@ -15,7 +15,6 @@ using Carbon.Primitives.Random;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;

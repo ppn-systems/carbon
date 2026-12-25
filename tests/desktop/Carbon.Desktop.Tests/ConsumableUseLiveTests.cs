@@ -20,6 +20,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Skills;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -45,7 +46,7 @@ public sealed class ConsumableUseLiveTests
 
             _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
 
-            (await hero.StepAsync(60, () => hero.Client.GetSkillRank(Whirlwind) == 2).ConfigureAwait(true))
+            (await hero.StepUntilAsync(() => hero.Client.GetSkillRank(Whirlwind) == 2).ConfigureAwait(true))
                 .Should().BeTrue("the server raises a learned skill (ADR-080)");
         }
     }
@@ -59,7 +60,7 @@ public sealed class ConsumableUseLiveTests
             Vector2 aim = hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
             _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
             hero.Client.GetSkillCooldown(ItemUseRules.PotionWaitId).Should().Be(ConsumableCooldown.PotionSeconds);
-            (await hero.StepAsync(25, () => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
+            (await hero.StepUntilAsync(() => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
 
             _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
 
@@ -79,9 +80,7 @@ public sealed class ConsumableUseLiveTests
             notices.Clear();
 
             _ = hero.Client.TrySkillTraining(0UL, Whirlwind, SkillTrainingOp.Cancel);
-            _ = await hero.StepAsync(
-                60,
-                () =>
+            _ = await hero.StepUntilAsync(() =>
                 {
                     hero.Client.DrainHudNotifications(notices);
                     return notices.Count > 0;
@@ -128,7 +127,7 @@ public sealed class ConsumableUseLiveTests
             {
                 for (int x = -3; x <= 3; x++)
                 {
-                    world.ChunkWorld!.SetTileAtWorld((int)MathF.Floor(at.X / 32f) + x, (int)MathF.Floor(at.Y / 32f) + y, deep);
+                    world.ChunkWorld!.LayTile((int)MathF.Floor(at.X / 32f) + x, (int)MathF.Floor(at.Y / 32f) + y, deep);
                 }
             }
 

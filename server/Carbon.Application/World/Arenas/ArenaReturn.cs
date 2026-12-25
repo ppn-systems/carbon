@@ -5,7 +5,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Arenas;
 
@@ -21,7 +20,6 @@ internal sealed class ArenaReturn
     private readonly Vector2 _homeSpawn;
     private readonly WorldTransferPurpose _purpose;
     private readonly Func<Guid, bool> _hasPlace;
-    private readonly ILogger? _logger;
 
     public ArenaReturn(
         IWorldJourneys journeys,
@@ -29,8 +27,7 @@ internal sealed class ArenaReturn
         string homeWorldId,
         Vector2 homeSpawn,
         WorldTransferPurpose purpose,
-        Func<Guid, bool> hasPlace,
-        ILogger? logger)
+        Func<Guid, bool> hasPlace)
     {
         _journeys = journeys;
         _arenaWorldId = arenaWorldId;
@@ -38,7 +35,6 @@ internal sealed class ArenaReturn
         _homeSpawn = homeSpawn;
         _purpose = purpose;
         _hasPlace = hasPlace;
-        _logger = logger;
     }
 
     /// <summary>Sends a character saved in the arena home, unless their run still has their place.</summary>
@@ -55,16 +51,8 @@ internal sealed class ArenaReturn
             return;
         }
 
-        try
-        {
-            _ = await _journeys
-                .TravelAsync(new WorldJourney(connectionId, _homeWorldId, _purpose) { Destination = _homeSpawn })
-                .ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The player has arrived; only the save failed, and the next flush retries it.
-            _logger?.LogWarning(ex, "Saving a player returned from world {WorldId} failed.", _arenaWorldId);
-        }
+        _ = await _journeys
+            .TravelAsync(new WorldJourney(connectionId, _homeWorldId, _purpose) { Destination = _homeSpawn })
+            .ConfigureAwait(false);
     }
 }

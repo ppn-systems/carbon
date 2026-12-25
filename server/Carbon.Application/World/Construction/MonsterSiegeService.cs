@@ -27,6 +27,7 @@ internal sealed class MonsterSiegeService
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
     private readonly CombatService _combat;
+    private readonly MonsterDeathService _deaths;
     private readonly IWorldClock _clock;
     private readonly Func<ulong> _bossNetworkId;
     private readonly ushort _tickRate;
@@ -42,6 +43,7 @@ internal sealed class MonsterSiegeService
         ConstructionService construction,
         DefenceGrounds defence,
         CombatService combat,
+        MonsterDeathService deaths,
         IWorldClock clock,
         Func<ulong> bossNetworkId,
         ushort tickRate,
@@ -53,6 +55,7 @@ internal sealed class MonsterSiegeService
         _construction = construction;
         _defence = defence;
         _combat = combat;
+        _deaths = deaths;
         _clock = clock;
         _bossNetworkId = bossNetworkId;
         _tickRate = tickRate;
@@ -142,15 +145,13 @@ internal sealed class MonsterSiegeService
             }
         }
 
+        // Not in the loop above: a death takes its actor out of the table.
         for (int i = 0; i < _killedByTrapScratch.Count; i++)
         {
-            ulong netId = _killedByTrapScratch[i];
-            if (_simulation.TryGetEntityByNetworkId(netId, out Entity deadEnt))
+            if (_simulation.TryGetEntityByNetworkId(_killedByTrapScratch[i], out Entity dead))
             {
-                _simulation.DespawnEntity(deadEnt);
+                _deaths.Die(dead);
             }
-
-            _ = _actorsByNetworkId.Remove(netId);
         }
     }
 }

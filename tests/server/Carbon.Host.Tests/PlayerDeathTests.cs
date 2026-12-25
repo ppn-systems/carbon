@@ -8,16 +8,15 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Application.World.Hosting;
 using Carbon.AI.Threat;
 using Carbon.AI.Components;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -39,7 +38,7 @@ public sealed class PlayerDeathTests
         // plays out identically on every run.
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            Time = new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
             Entropy = TestGameplayEntropy.Create(EntropyLabel),
         });
         EntitySpawnSnapshot mob = FindMonster(world, sink);
@@ -120,14 +119,14 @@ public sealed class PlayerDeathTests
         ref AiBrainComponent brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
         brain = brain with { State = AiState.Attack, TargetEntity = first };
 
-        ((IPlayerFates)world).DropAggro(first, at);
+        world.Aggro.Drop(first, at);
 
         threats.GetThreat(first).Should().Be(0f);
         threats.GetThreat(second).Should().Be(10f);
         brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
         (brain.State, brain.TargetEntity).Should().Be((AiState.Chase, second));
 
-        ((IPlayerFates)world).DropAggro(second, at);
+        world.Aggro.Drop(second, at);
 
         brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
         (brain.State, brain.TargetEntity).Should().Be((AiState.ReturnHome, Entity.Null));
@@ -192,7 +191,7 @@ public sealed class PlayerDeathTests
     {
         HealthComponent health = world.Simulation.Entities.GetHealth(victim);
         world.Simulation.Entities.SetHealth(victim, new HealthComponent(0f, health.Max));
-        ((IPlayerFates)world).DropAggro(victim, at);
+        world.Aggro.Drop(victim, at);
     }
 
     private static Entity Join(AuthoritativeWorld world, ulong connectionId, string name, Vector2 at)
@@ -229,9 +228,4 @@ public sealed class PlayerDeathTests
 
     private static CharacterRecord Character(string name) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

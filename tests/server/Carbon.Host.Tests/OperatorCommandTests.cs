@@ -29,7 +29,6 @@ using Carbon.Creatures.Components;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
 using FluentAssertions;
@@ -109,7 +108,7 @@ public sealed class OperatorCommandTests
     public async Task Kick_KeepsTheAccountOut_ByPasswordAndToken_ForSixtySeconds()
     {
         using Operator op = await Operator.CreateAsync().ConfigureAwait(true);
-        MovedClock clock = new();
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         using AuthService auth = new(op.Fixture.Database.Accounts, op.Fixture.Characters, new Pbkdf2PasswordHasher(), clock, rememberTokens: new InMemoryRememberTokenStore());
         AuthOutcome account = await auth.RegisterAsync("kicked", "password123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         RememberTokenIssue remembered = await auth.IssueRememberTokenAsync(account.AccountId).ConfigureAwait(true);
@@ -333,17 +332,10 @@ public sealed class OperatorCommandTests
             new(world.GetEnvironmentSnapshot().Weather, world.GetEnvironmentSnapshot().IsTimeFrozen);
     }
 
-    private sealed class MovedClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
-
     /// <summary>The console, or a player with a role, running commands against the shipped worlds.</summary>
     private sealed class Operator : IDisposable
     {
-        private readonly GuildWarFixture.Clock _clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
+        private readonly ManualClock _clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         private readonly RoleCommandAuthorization _authorization = new(RoleCatalog.CreateDefault());
         private readonly ChatParts _chat;
         private CommandDispatcher _dispatcher;
@@ -400,11 +392,11 @@ public sealed class OperatorCommandTests
                     ? CommandCaller.CreateConsole(compiled)
                     : new CommandCaller(9_999UL, Guid.NewGuid(), "Moderator", compiled);
             Task<CommandOutcome> pending = _dispatcher.ExecuteAsync(caller, command);
-            for (int i = 0; i < 400 && !pending.IsCompleted; i++)
-            {
-                await Task.Run(() => this.Step(1)).WaitAsync(s_limit).ConfigureAwait(true);
-                await Task.Delay(5).ConfigureAwait(true);
-            }
+            await Eventually.UntilAsync(
+                () => pending.IsCompleted,
+                "the command is answered",
+                () => Task.Run(() => this.Step(1)).WaitAsync(s_limit).GetAwaiter().GetResult(),
+                pauseMilliseconds: 5).ConfigureAwait(true);
 
             return await pending.WaitAsync(s_limit).ConfigureAwait(true);
         }

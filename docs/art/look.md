@@ -15,6 +15,10 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
 10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
 
+## Words
+
+One thing has one name on every screen: the catalogue's, in both languages ([quests.md](../quests.md#words)).
+
 ## Shared parts
 
 The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.
@@ -22,6 +26,12 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 ## Roofs
 
 A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
+
+## The balloon and the flight
+
+One painter (`BalloonPainter`) draws the airship balloon in cells, moored and in flight; only the size of a cell differs. A moored cell is the whole number of art pixels nearest 1.55 world units: whole pixels let its envelope stand between 57 and 96 world units across at any window size and zoom ([720p beside 900p](../screenshots/a-balloon-worth-boarding/dock_sizes.jpg)). Its burner is the one light; while it burns, the lower third of the envelope is a value brighter.
+
+The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is a film in cells of the window's grid. `FlightTimeline` alone says when and how far; each picture is painted by a class named after what it shows; still pictures are painted once, one a frame, behind the closed bank of clouds. Look at `balloon.png` and the `flight_*.png` pages from `tools/screenshots/filmstrip.sh` before changing one. Pairs from the first pass, before above and after below: [hub dock](../screenshots/a-balloon-worth-boarding/dock_hub.jpg), [overworld dock](../screenshots/a-balloon-worth-boarding/dock_overworld.jpg), [flight](../screenshots/a-balloon-worth-boarding/flight_en.jpg), [flight, Vietnamese](../screenshots/a-balloon-worth-boarding/flight_vi.jpg).
 
 ## Captures
 

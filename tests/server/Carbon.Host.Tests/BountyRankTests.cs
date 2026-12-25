@@ -42,7 +42,7 @@ public sealed class BountyRankTests
     [Fact]
     public void Hunt_IsACavernContract_ExactlyWhenItsSpeciesLivesThere()
     {
-        BountyService service = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Key(1UL), new Carbon.Infrastructure.Persistence.InMemory.InMemoryBountyStore(), s_policy);
+        BountyService service = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Key(1UL), new InMemoryBountyStore(), s_policy);
         BountyContractTemplate[] hunts = [.. Enumerable.Range(0, 200)
             .SelectMany(i => service.GetCharacterContracts(new Guid(i, 0, 0, new byte[8]), 1).Take((int)BountyTier.Platinum))];
 

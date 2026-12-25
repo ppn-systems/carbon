@@ -11,6 +11,7 @@ using Carbon.Application.Permissions;
 using Carbon.Host.Identity;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -28,7 +29,7 @@ public sealed class OwnerAccountProvisionerTests : IDisposable
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     private Task ProvisionAsync(string csv) =>
-        new OwnerAccountProvisioner(_accounts, _hasher, new OwnerPasswordFile(_directory), TimeProvider.System, _log)
+        new OwnerAccountProvisioner(_accounts, _hasher, new OwnerPasswordFile(_directory), new ManualClock(), _log)
             .ProvisionAsync(OwnerAccountList.Parse(csv));
 
     [Fact]

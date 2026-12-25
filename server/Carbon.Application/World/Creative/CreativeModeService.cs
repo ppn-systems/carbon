@@ -44,7 +44,7 @@ internal sealed class CreativeModeService : IGameModes
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
-    private readonly PlayerTradeService _playerTrade;
+    private readonly PlayerTradeTable _trades;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
@@ -64,7 +64,7 @@ internal sealed class CreativeModeService : IGameModes
         PlayerRegistry players,
         WorldSimulation simulation,
         WorldTables tables,
-        PlayerTradeService playerTrade,
+        PlayerTradeTable trades,
         OutboundTickBuffer outbound,
         IWorldOutboundSink outboundSink,
         PlayerStatsSnapshotBuilder statsSnapshots,
@@ -83,7 +83,7 @@ internal sealed class CreativeModeService : IGameModes
         _players = players;
         _simulation = simulation;
         _tables = tables;
-        _playerTrade = playerTrade;
+        _trades = trades;
         _outbound = outbound;
         _outboundSink = outboundSink;
         _statsSnapshots = statsSnapshots;
@@ -320,7 +320,7 @@ internal sealed class CreativeModeService : IGameModes
                 if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                     state.IsDead ||
                     !state.IsCreative ||
-                    _playerTrade.IsBagFrozen(connectionId))
+                    _trades.IsBagFrozen(connectionId))
                 {
                     return OpStatus.Forbidden;
                 }

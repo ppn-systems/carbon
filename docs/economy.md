@@ -82,7 +82,7 @@ The sheet is drawn from the art files as SVG, not captured from the client.
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):
-- **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (alchemy bench / Shrine Keeper). Reach: 5 tiles.
+- **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (Alchemy Bench / Shrine Keeper; the client names the station after the bench and adds the keeper only where a brew is blocked). Reach: 5 tiles.
 - **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts.
 - **Plain goods only**: ingredients, fees and materials are counted and taken from plain slots, those without a forge level, enchantment, gem or identity of their own (`ItemSlot.IsPlain`). The order of the slots does not matter.
@@ -164,4 +164,4 @@ The **Fortune Teller** (`id: 210`, `NpcCapabilities.LuckyWheel`) in Skyhaven San
 
 - **Favourites:** `Alt`+click an item in the bag to mark it with a star, saved per character on the client. Adding materials to the trade basket and storing matching items in a chest skip favourites; dropping, destroying or selling one by hand asks first.
 - **Pinned recipes:** pin up to 3 recipes in the crafting window to follow materials and fee under the quest tracker, with one notice when a recipe becomes craftable.
-- **Sources:** item tooltips and missing-material rows say where each raw material is found, never at what rate; clicking a crafted ingredient opens its recipe.
+- **Sources:** item tooltips and missing-material rows say where each raw material is found, never at what rate, and every material a monster drops names one to three species; clicking a crafted ingredient opens its recipe.
