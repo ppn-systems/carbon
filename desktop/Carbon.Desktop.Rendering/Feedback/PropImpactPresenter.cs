@@ -153,7 +153,9 @@ internal sealed class PropImpactPresenter
     private void FollowSwing(IWorldCombatView combat)
     {
         ActionState action = combat.CurrentAction;
-        float remaining = action.IsActive ? action.RemainingSeconds : combat.AttackSwingTimer;
+        // Pouring or reaching is no strike: a stranger's chop beside it is not the hero's (ADR-135).
+        float swinging = HeroAttackTiming.IsSwing(action.Kind, action.ComboStep) ? action.RemainingSeconds : 0f;
+        float remaining = action.IsActive ? swinging : combat.AttackSwingTimer;
         bool running = remaining > 0f;
         if (running && (!_running || action.Kind != _kind || action.ComboStep != _combo || remaining > _remaining + 1e-4f))
         {

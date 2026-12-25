@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Prediction.Remote;
@@ -21,7 +21,7 @@ internal static class EntitySnapshotApplier
     /// <param name="state">The entity built from the spawn.</param>
     /// <param name="latestServerTime">Newest server time seen, for the first interpolation snapshot.</param>
     /// <param name="remotes">Remote entities by network id.</param>
-    public static void ApplySpawn(RemoteEntityState state, double latestServerTime, ConcurrentDictionary<ulong, RemoteEntityState> remotes)
+    public static void ApplySpawn(RemoteEntityState state, double latestServerTime, Dictionary<ulong, RemoteEntityState> remotes)
     {
         _ = state.Interpolation.PushSnapshot(new TransformSnapshot(
             latestServerTime,
@@ -46,7 +46,7 @@ internal static class EntitySnapshotApplier
         double snapshotTime,
         ulong localNetworkId,
         LocalPlayerState local,
-        ConcurrentDictionary<ulong, RemoteEntityState> remotes)
+        Dictionary<ulong, RemoteEntityState> remotes)
     {
         ReadOnlySpan<ulong> networkIds = pkt.NetworkIds.Span;
         ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;

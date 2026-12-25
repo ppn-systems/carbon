@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
@@ -11,11 +12,9 @@ using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
-using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -39,7 +38,6 @@ internal sealed class PlayerDeathService
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
     private readonly OutboundTickBuffer _outbound;
     private readonly WorldTables _tables;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
@@ -48,22 +46,20 @@ internal sealed class PlayerDeathService
     private readonly EconomyService _commerce;
     private readonly CharacterProgressionService _progression;
     private readonly DuelService _duels;
-    private readonly WorldKind _worldKind;
-    private readonly bool _isTowerWorld;
     private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly SurvivalService _survival;
-    private readonly IPlayerFates _fates;
+    private readonly MonsterAggro _aggro;
+    private readonly PlayerRevival _revival;
     private readonly WarfieldService _war;
-    private readonly IArenaFallen _arenas;
+    private readonly ArenaFallen _arenas;
     private readonly PlayerProtection _protection;
 
     public PlayerDeathService(
         Lock gate,
         PlayerRegistry players,
         WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
         OutboundTickBuffer outbound,
         WorldTables tables,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
@@ -72,22 +68,20 @@ internal sealed class PlayerDeathService
         EconomyService commerce,
         CharacterProgressionService progression,
         DuelService duels,
-        WorldKind worldKind,
-        bool isTowerWorld,
         bool isRiftWorld,
         IWorldClock clock,
         ICharacterChanges characters,
         SurvivalService survival,
-        IPlayerFates fates,
+        MonsterAggro aggro,
+        PlayerRevival revival,
         WarfieldService war,
-        IArenaFallen arenas,
+        ArenaFallen arenas,
         PlayerProtection protection)
     {
         _protection = protection;
         _gate = gate;
         _players = players;
         _simulation = simulation;
-        _chunkWorld = chunkWorld;
         _outbound = outbound;
         _tables = tables;
         _actorsByNetworkId = actorsByNetworkId;
@@ -96,13 +90,12 @@ internal sealed class PlayerDeathService
         _commerce = commerce;
         _progression = progression;
         _duels = duels;
-        _worldKind = worldKind;
-        _isTowerWorld = isTowerWorld;
         _isRiftWorld = isRiftWorld;
         _clock = clock;
         _characters = characters;
         _survival = survival;
-        _fates = fates;
+        _aggro = aggro;
+        _revival = revival;
         _war = war;
         _arenas = arenas;
     }
@@ -159,7 +152,7 @@ internal sealed class PlayerDeathService
                 }
             }
 
-            this.RespawnLocked(state, teleportToSanctuary: mode == RespawnMode.Sanctuary);
+            _revival.Revive(state, teleportToSanctuary: mode == RespawnMode.Sanctuary);
 
             // ADR-124 D1: whoever stands up where they fell is left alone for a moment.
             if (mode == RespawnMode.InPlaceWithDiamond)
@@ -187,7 +180,7 @@ internal sealed class PlayerDeathService
     /// Kills a player: health stays at 0, movement and queued actions stop, monsters drop them as a target, the death
     /// penalty is dropped as gold piles at <paramref name="deathPos"/>, and the player is told who killed them.
     /// </summary>
-    public void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause)
+    public void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype = 0)
     {
         if (victim.IsDead)
         {
@@ -203,15 +196,8 @@ internal sealed class PlayerDeathService
 
         // ADR-084: a death that is not the duel's (an admin command) calls the duel off and restores first.
         _duels.CancelLocked(victim);
-        if (_isTowerWorld)
+        if (_arenas.TryTake(victim))
         {
-            _arenas.DieInTower(victim);
-            return;
-        }
-
-        if (_isRiftWorld)
-        {
-            _arenas.DieInRift(victim);
             return;
         }
 
@@ -239,15 +225,15 @@ internal sealed class PlayerDeathService
         victim.EatingSlot = -1;
         victim.Build.Clear();
         _survival.WakeLocked(victim);
-        _fates.DropAggro(victim.Entity, deathPos);
+        _aggro.Drop(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
 
-        ushort killerArchetype = 0;
-        if (cause == DeathCause.Monster && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorProfile killer))
+        // A shot names its shooter's species itself: the shooter may be dead by now.
+        if (cause == DeathCause.Monster && killerArchetype == 0 && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorProfile killer))
         {
             killerArchetype = killer.ArchetypeId;
         }
-        else if (cause == DeathCause.Monster)
+        else if (cause == DeathCause.Monster && killerArchetype == 0)
         {
             cause = DeathCause.Unknown;
         }
@@ -263,34 +249,5 @@ internal sealed class PlayerDeathService
 
         victim.IsStatsDirty = true;
         _characters.MarkDirty(victim, inventoryChanged: false);
-    }
-
-    /// <summary>Restores a dead player's health, mana, stamina and needs, optionally teleporting to the sanctuary spawn.</summary>
-    public void RespawnLocked(PlayerState state, bool teleportToSanctuary)
-    {
-        _simulation.Entities.SetHealth(state.Entity, new HealthComponent(state.Stats.MaxHealth, state.Stats.MaxHealth));
-        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-        if (teleportToSanctuary && _worldKind != WorldKind.Dungeon)
-        {
-            Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
-            _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));
-        }
-        if (_simulation.Entities.HasVelocity(state.Entity))
-        {
-            _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
-        }
-
-        if (_simulation.Entities.HasCollider(state.Entity))
-        {
-            Collider2D col = _simulation.Entities.GetCollider(state.Entity);
-            _simulation.Entities.SetCollider(state.Entity, col with { IsTrigger = false });
-        }
-
-        state.IsDead = false;
-        OxygenService.RefillBreath(state); // a full breath at the sanctuary
-        _survival.ResetNeedsAfterDeathLocked(state);
-        state.RefillVitals();
-        state.IsStatsDirty = true;
-        _characters.MarkDirty(state, inventoryChanged: false);
     }
 }

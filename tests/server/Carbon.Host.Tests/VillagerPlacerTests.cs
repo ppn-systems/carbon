@@ -8,6 +8,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -60,7 +61,7 @@ public sealed class VillagerPlacerTests
         {
             for (int dx = -5; dx <= 5; dx++)
             {
-                _chunks.SetTileAtWorld(CenterX + dx, CenterY + dy, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, !standable, 0));
+                _chunks.LayTile(CenterX + dx, CenterY + dy, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, !standable, 0));
             }
         }
 

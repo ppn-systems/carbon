@@ -15,7 +15,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -77,7 +76,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
-        bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
+        bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
         ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
             ? world.GetInventorySlot(world.SelectedHotbarSlot)
@@ -220,21 +219,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 _ = art.TryGetItem(shownId, out equipped);
             }
 
-            ItemSlot headSlot = world.GetInventorySlot(PlayerInventoryLayout.HeadSlot);
-            ItemSlot chestSlot = world.GetInventorySlot(PlayerInventoryLayout.ChestSlot);
-            ItemSlot legsSlot = world.GetInventorySlot(PlayerInventoryLayout.LegsSlot);
-            ItemSlot feetSlot = world.GetInventorySlot(PlayerInventoryLayout.FeetSlot);
-            EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
-            ArmorVfx armorFx = new(
-                ArmorLevel(in headSlot),
-                ArmorGlow(enchants, in headSlot),
-                ArmorLevel(in chestSlot),
-                ArmorGlow(enchants, in chestSlot),
-                ArmorLevel(in legsSlot),
-                ArmorGlow(enchants, in legsSlot),
-                ArmorLevel(in feetSlot),
-                ArmorGlow(enchants, in feetSlot));
-            VisualEquipmentLoadout loadout = new((ushort)headSlot.ItemId, (ushort)chestSlot.ItemId, (ushort)legsSlot.ItemId, (ushort)feetSlot.ItemId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
+            VisualEquipmentLoadout loadout = WornLoadout.Of(world, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
 
             ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
@@ -310,11 +295,4 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         MountPresenter.DrawFront(batch, in mounted);
         FishingPresenter.Draw(batch, art, in fishing, rodTip, entityPos);
     }
-
-    // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.
-    private static byte ArmorLevel(in ItemSlot slot) =>
-        slot.IsEmpty ? (byte)0 : slot.UpgradeLevel;
-
-    private static byte ArmorGlow(EnchantmentCatalog enchants, in ItemSlot slot) =>
-        slot.IsEmpty ? (byte)0 : enchants.GetGlow(slot.Enchantments).Pack();
 }

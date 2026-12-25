@@ -100,18 +100,19 @@ internal readonly struct WorldMapSidePanel
     /// <summary>Gets the cross that deletes the pin of a list row.</summary>
     public static RectangleF RowDelete(in RectangleF row) => new(row.Right - 28f, row.Y + 4f, 24f, 24f);
 
-    /// <summary>Lays the panel out for what <paramref name="archive"/> holds and <paramref name="state"/> has chosen.</summary>
-    public static WorldMapSidePanel For(in WorldMapLayout layout, ExploredMapArchive archive, WorldMapUiState state)
+    /// <summary>Lays the panel out for what <paramref name="pins"/> and <paramref name="way"/> hold and <paramref name="state"/> has chosen.</summary>
+    public static WorldMapSidePanel For(in WorldMapLayout layout, MapPins pins, WayMarker way, WorldMapUiState state)
     {
-        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentNullException.ThrowIfNull(pins);
+        ArgumentNullException.ThrowIfNull(way);
         ArgumentNullException.ThrowIfNull(state);
-        WorldMapInspectorKind kind = state.SelectedPinId != 0 && archive.FindPin(state.SelectedPinId) is not null ? WorldMapInspectorKind.Pin
-            : state.SelectedDeathMarker && archive.LastDeathTile.HasValue ? WorldMapInspectorKind.Death
+        WorldMapInspectorKind kind = state.SelectedPinId != 0 && pins.Find(state.SelectedPinId) is not null ? WorldMapInspectorKind.Pin
+            : state.SelectedDeathMarker && way.LastDeathTile.HasValue ? WorldMapInspectorKind.Death
             : WorldMapInspectorKind.None;
-        state.PinList.Resize(archive.Pins.Count + DeathRows(archive), state.PinList.Visible);
+        state.PinList.Resize(pins.Count + DeathRows(way), state.PinList.Visible);
         return new WorldMapSidePanel(in layout, kind, state.PinList);
     }
 
     /// <summary>Gets how many rows of the list come before the pins: the death marker's, when there is one.</summary>
-    public static int DeathRows(ExploredMapArchive archive) => archive.LastDeathTile.HasValue ? 1 : 0;
+    public static int DeathRows(WayMarker way) => way.LastDeathTile.HasValue ? 1 : 0;
 }

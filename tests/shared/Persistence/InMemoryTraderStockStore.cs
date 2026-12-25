@@ -1,0 +1,40 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+
+namespace Carbon.Testing.Persistence;
+
+/// <summary>In-memory <see cref="ITraderStockStore"/> of the tests.</summary>
+public sealed class InMemoryTraderStockStore : ITraderStockStore
+{
+    private readonly Dictionary<long, TraderStockRecord> _rows = new();
+    private readonly Lock _gate = new();
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<TraderStockRecord>>([.. _rows.Values]);
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sales);
+        lock (_gate)
+        {
+            foreach (TraderStockRecord row in sales)
+            {
+                _rows[row.TraderKey] = row;
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+}

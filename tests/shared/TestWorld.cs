@@ -10,7 +10,6 @@ using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props.Growth;

@@ -136,38 +136,49 @@ internal sealed class SeasonService
 
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
+            // A client that does not know its world yet is told by ShowLocked.
             PlayerState state = pair.Value;
-            if (state.ToldSeason == (int)season)
+            if (state.KnowsWorld && state.ToldSeason != (int)season)
             {
-                continue;
+                this.TellLocked(state, season, endsAt, tick);
             }
+        }
+    }
 
-            // A player who has just entered a world where nothing runs still needs no packet.
-            bool fresh = state.ToldSeason < 0;
-            state.ToldSeason = (int)season;
-            ulong connectionId = state.Session.ConnectionId;
-            Guid character = state.SourceCharacter.Id;
-            bool known = _switch.Told.TryGetValue(character, out (ulong ConnectionId, SeasonKind Season) told) &&
-                told.ConnectionId == connectionId;
-            if (!fresh || season != SeasonKind.None || (known && told.Season != SeasonKind.None))
-            {
-                _outbound.Pending.SeasonStatuses.Add(new OutboundSeasonStatus(connectionId, season, endsAt));
-            }
+    /// <summary>The player's client knows the world from now on: tells it what runs.</summary>
+    public void ShowLocked(PlayerState state, ulong tick)
+    {
+        SeasonKind season = this.Current(out long endsAt);
+        this.TellLocked(state, season, endsAt, tick);
+    }
 
-            if (known && told.Season == season)
-            {
-                continue;
-            }
+    private void TellLocked(PlayerState state, SeasonKind season, long endsAt, ulong tick)
+    {
+        // A player who has just entered a world where nothing runs still needs no packet.
+        bool fresh = state.ToldSeason < 0;
+        state.ToldSeason = (int)season;
+        ulong connectionId = state.Session.ConnectionId;
+        Guid character = state.SourceCharacter.Id;
+        bool known = _switch.Told.TryGetValue(character, out (ulong ConnectionId, SeasonKind Season) told) &&
+            told.ConnectionId == connectionId;
+        if (!fresh || season != SeasonKind.None || (known && told.Season != SeasonKind.None))
+        {
+            _outbound.Pending.SeasonStatuses.Add(new OutboundSeasonStatus(connectionId, season, endsAt));
+        }
 
-            _switch.Told[character] = (connectionId, season);
-            if (season != SeasonKind.None)
-            {
-                this.Notice(connectionId, SystemNoticeKind.SeasonRunning, season, tick);
-            }
-            else if (known)
-            {
-                this.Notice(connectionId, SystemNoticeKind.SeasonEnded, told.Season, tick);
-            }
+        if (known && told.Season == season)
+        {
+            return;
+        }
+
+        _switch.Told[character] = (connectionId, season);
+        if (season != SeasonKind.None)
+        {
+            this.Notice(connectionId, SystemNoticeKind.SeasonRunning, season, tick);
+        }
+        else if (known)
+        {
+            this.Notice(connectionId, SystemNoticeKind.SeasonEnded, told.Season, tick);
         }
     }
 

@@ -15,7 +15,6 @@ using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;

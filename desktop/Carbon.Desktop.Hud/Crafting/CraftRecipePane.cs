@@ -256,7 +256,7 @@ internal sealed class CraftRecipePane
 
     /// <summary>
     /// Gets what a missing ingredient's row says about where it comes from: its "Found" line, that a furnace smelts it, or
-    /// nothing for one crafted here. Built again only when the row's item, the tables or the language change.
+    /// nothing for one crafted here. What is made by hand says nothing, wherever else it drops. Built again only when the row's item, the tables or the language change.
     /// </summary>
     public string MissingSource(SyncedItemCatalog items, int row, uint itemId)
     {
@@ -278,6 +278,12 @@ internal sealed class CraftRecipePane
 
     private static string DescribeSource(ItemRules rules, uint itemId)
     {
+        // What anyone makes by hand is not hunted for: a click shows its recipe.
+        if (IsMadeByHand(rules, itemId))
+        {
+            return string.Empty;
+        }
+
         string found = rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) ? ItemSources.Line(entry.Code) : string.Empty;
         if (found.Length > 0)
         {
@@ -300,6 +306,20 @@ internal sealed class CraftRecipePane
         }
 
         return smelted ? GameText.Get("found.smelted") : string.Empty;
+    }
+
+    private static bool IsMadeByHand(ItemRules rules, uint itemId)
+    {
+        ReadOnlySpan<CraftingRecipe> recipes = rules.Recipes.All;
+        for (int i = 0; i < recipes.Length; i++)
+        {
+            if (recipes[i].Output.ItemId == itemId && recipes[i].Station == CraftingStation.None)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private ItemCellState OutputState(IWorldReadModel world, CraftingRecipe recipe) =>

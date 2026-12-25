@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
@@ -48,6 +49,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private readonly Dictionary<Guid, TreasureHunt> _hunts = [];
     private readonly Dictionary<Guid, TreasureSearch> _treasureSearches = [];
     private readonly Dictionary<Guid, Task> _treasureLoads = [];
+
     private readonly HashSet<Entity> _treasureGuards = [];
     private readonly List<Guid> _treasureScratch = new(4);
     private readonly TreasureHuntLedger _treasureLedger;
@@ -76,8 +78,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private readonly uint _targetLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
 
     public TreasureService(
         Lock gate,
@@ -104,8 +106,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         uint targetLayer,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
-        IPlayerDeeds deeds)
+        BagLocks bags,
+        PlayerDeeds deeds)
     {
         _gate = gate;
         _players = players;
@@ -269,7 +271,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private DeterministicRandom CreateTreasureRandomLocked(IGameplayEntropy entropy, ulong ownerId) =>
         entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Treasure, _clock.CurrentTick, ownerId, ++_treasureNonce);
 
-    /// <summary>Loads the entering character's hunt and shows its circle. Call outside the world lock.</summary>
+    /// <summary>Loads the entering character's hunt. Call outside the world lock.</summary>
     public void StartTreasureLoad(ulong connectionId, PlayerState state)
     {
         if (_worldKind != WorldKind.Overworld || state is null)
@@ -299,7 +301,12 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
                 {
                     TreasureHunt hunt = new(record);
                     _hunts[id] = hunt;
-                    this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Circle, hunt);
+
+                    // A client that does not know its world yet is shown it by ShowLocked.
+                    if (state.KnowsWorld)
+                    {
+                        this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Circle, hunt);
+                    }
                 }
 
                 // Only its own marker: the load of a newer visit may still be running.
@@ -320,12 +327,12 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         }
     }
 
-    /// <summary>Tells a connection that took over a player (ADR-124 D6) about the hunt under way.</summary>
-    public void ResendLocked(ulong connectionId, Guid characterId)
+    /// <summary>The player's client knows the world: shows it the circle of a hunt that is loaded.</summary>
+    public void ShowLocked(PlayerState state)
     {
-        if (_hunts.TryGetValue(characterId, out TreasureHunt? hunt))
+        if (_hunts.TryGetValue(state.SourceCharacter.Id, out TreasureHunt? hunt))
         {
-            this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Circle, hunt);
+            this.QueueTreasureStatusLocked(state.Session.ConnectionId, TreasureEvent.Circle, hunt);
         }
     }
 

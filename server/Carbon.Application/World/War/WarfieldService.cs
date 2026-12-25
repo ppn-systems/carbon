@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -39,11 +40,11 @@ internal sealed class WarfieldService
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly PlayerTradeService _playerTrade;
+    private readonly PlayerTradeTable _trades;
     private readonly GuildVaultWorldService _guildVault;
     private readonly CharacterPersistenceService _persistence;
     private readonly IWorldClock _clock;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly IBaseDefenders _defenders;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly PlayerProtection _protection;
@@ -62,11 +63,11 @@ internal sealed class WarfieldService
         OutboundTickBuffer outbound,
         TimeProvider time,
         ILogger logger,
-        PlayerTradeService playerTrade,
+        PlayerTradeTable trades,
         GuildVaultWorldService guildVault,
         CharacterPersistenceService persistence,
         IWorldClock clock,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         IBaseDefenders defenders,
         Func<ISystemNoticeService?> notices,
         PlayerProtection protection)
@@ -81,7 +82,7 @@ internal sealed class WarfieldService
         _outbound = outbound;
         _time = time;
         _logger = logger;
-        _playerTrade = playerTrade;
+        _trades = trades;
         _guildVault = guildVault;
         _persistence = persistence;
         _clock = clock;
@@ -151,7 +152,7 @@ internal sealed class WarfieldService
 
     private bool IsFreeForWarLocked(PlayerState state) =>
         !state.IsDead && !state.IsLingering && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
-        !_playerTrade.TryGetSession(state.Session.ConnectionId, out _) &&
+        !_trades.TryGet(state.Session.ConnectionId, out _) &&
         !_guildVault.IsBusy(state.Session.ConnectionId) &&
         !_persistence.IsHeld(state.SourceCharacter.Id) &&
         !_defenders.IsDefendingLocked(state);

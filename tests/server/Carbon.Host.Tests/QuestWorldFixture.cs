@@ -177,7 +177,7 @@ internal sealed class QuestWorldFixture
     public void SetTile(int x, int y, BiomeKind biome)
     {
         float elevation = biome == BiomeKind.ShallowWater ? WaterDepth.ToElevation(0.02f) : 0.5f;
-        this.World.Chunks.SetTileAtWorld(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
+        this.World.Chunks.LayTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
     }
 
     /// <summary>Steps onto a neighbouring tile of <paramref name="biome"/> and back.</summary>

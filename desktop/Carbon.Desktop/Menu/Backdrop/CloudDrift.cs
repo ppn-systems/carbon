@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -31,10 +32,10 @@ internal sealed class CloudDrift : IScenePart
             int x = left;
             for (int p = 0; p < puffs; p++)
             {
-                int half = SceneHash.Range(c, p, 8, 17);
-                int lift = SceneHash.Range(c, p + 9, 0, 2) - (p == puffs / 2 ? 2 : 0);
+                int half = CellHash.Range(c, p, 8, 17);
+                int lift = CellHash.Range(c, p + 9, 0, 2) - (p == puffs / 2 ? 2 : 0);
                 DrawPuff(canvas, x + half, y + lift, half, moonRight);
-                x += half + SceneHash.Range(c, p + 20, 3, 8);
+                x += half + CellHash.Range(c, p + 20, 3, 8);
             }
         }
     }

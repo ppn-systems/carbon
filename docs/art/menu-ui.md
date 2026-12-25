@@ -25,7 +25,7 @@ On a server, the Esc menu has an **Account** page ([ADR-127](../adr/ADR-127-chan
 ## 3. Backdrop, Motion & UI Scale
 
 8. **Title scene (`MenuBackdrop`, `desktop/Carbon.Desktop/Menu/Backdrop/`)**: every menu has one picture behind it, a camp on a lake shore at night, complete from the first frame without a server or a generated world. Its rules:
-   - **One grid.** A cell is `max(2, round(height / 240))` window pixels and every edge lies on it, also of the moon, the ridges and the smoke (`CellGrid`, `ICellCanvas`).
+   - **One grid.** A cell is `max(2, round(height / 240))` window pixels and every edge lies on it, also of the moon, the ridges and the smoke. The grid, the cell canvas, its shapes and dither, and the GPU pictures live in `desktop/Carbon.Desktop.Rendering/Cells/` (`CellGrid`, `ICellCanvas`, `CellSurfaces`); the flight between worlds uses them too.
    - **Back to front** (`TitleScene.Layers`, one class each): banded sky that is warm at dusk, stars and a shooting star, moon and clouds, snow range and darker range, two rows of pines with mist between, the lake with the moon's path, then the camp (tent, pack, sword, log, campfire, the player's hero) and the cottage (lit windows, lantern, waystone, smoke), fireflies and front grass.
    - **Catalog art** draws the figures and props, so a mod that replaces their art changes the camp. It is compiled on a worker; until then the picture shows without them.
    - **Calm middle.** Between 27 % and 73 % of the width, from the title to the last button, nothing is brighter than `#2A3550`.

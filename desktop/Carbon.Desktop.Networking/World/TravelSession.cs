@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
@@ -20,8 +21,10 @@ namespace Carbon.Desktop.Networking.World;
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="worldId">The world the player is in.</param>
 /// <param name="notify">Queues a notice for the HUD; called from any thread.</param>
-internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId, Action<HudNotice> notify)
+/// <param name="began">Starts the player's own act on a tile.</param>
+internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId, Action<HudNotice> notify, Action<PlayerAct, int, int> began)
 {
+    private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Func<string> _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
     private readonly Action<HudNotice> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
@@ -71,6 +74,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             return false;
         }
 
+        _began(PlayerAct.Kneel, tileX, tileY);
         _ = SendPrayAsync(session, tileX, tileY);
         return true;
     }

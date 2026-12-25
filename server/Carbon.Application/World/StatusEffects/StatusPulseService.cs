@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
 using Carbon.Application.World.Bouts;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Combat;
 
@@ -33,12 +32,11 @@ internal sealed class StatusPulseService
     private readonly OxygenService _oxygen;
     private readonly NeedsService _needs;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ICharacterChanges _characters;
-    private readonly IPlayerFates _fates;
+    private readonly PlayerDeathService _death;
     private readonly CombatService _hits;
     private readonly BoutService _bouts;
-    private readonly IMonsterPulses _monsters;
+    private readonly MonsterPulses _monsters;
 
     public StatusPulseService(
         PlayerRegistry players,
@@ -49,12 +47,11 @@ internal sealed class StatusPulseService
         OxygenService oxygen,
         NeedsService needs,
         OutboundTickBuffer outbound,
-        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ICharacterChanges characters,
-        IPlayerFates fates,
+        PlayerDeathService death,
         CombatService hits,
         BoutService bouts,
-        IMonsterPulses monsters)
+        MonsterPulses monsters)
     {
         _players = players;
         _simulation = simulation;
@@ -64,9 +61,8 @@ internal sealed class StatusPulseService
         _oxygen = oxygen;
         _needs = needs;
         _outbound = outbound;
-        _actorsByNetworkId = actorsByNetworkId;
         _characters = characters;
-        _fates = fates;
+        _death = death;
         _hits = hits;
         _bouts = bouts;
         _monsters = monsters;
@@ -125,7 +121,7 @@ internal sealed class StatusPulseService
                     // A lethal pulse (bleeding) enters the same dead state as a hit (ADR-031), which also clears every effect.
                     Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                     DeathCause cause = _oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
-                    _fates.Kill(state, attackerNetId, deathPos, cause);
+                    _death.KillPlayerLocked(state, attackerNetId, deathPos, cause);
                     _hits.QueueCombatHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
                 }
             }
@@ -153,16 +149,7 @@ internal sealed class StatusPulseService
 
                 if (killed)
                 {
-                    if (dotCaster is not null)
-                    {
-                        _monsters.Killed(dotCaster, monsterNet.NetworkId, mPos);
-                    }
-                    else if (_actorsByNetworkId.Remove(monsterNet.NetworkId, out NpcActorProfile meta))
-                    {
-                        _monsters.Died(meta.ArchetypeId, meta.HomePos); // ADR-126 D2
-                    }
-
-                    _simulation.DespawnEntity(pulse.Target);
+                    _monsters.Die(pulse.Target);
                 }
             }
         }

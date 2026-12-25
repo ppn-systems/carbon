@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -164,7 +165,6 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = 1337UL,
                 TileSize = 32f,
                 Frequency = 0.0008f,
-                TickRate = 30,
                 WebSocketPort = 0,
                 TcpPort = tcpPort,
                 UdpPort = udpPort,
@@ -176,7 +176,7 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = hostOptions.WorldSeed,
                 TileSize = hostOptions.TileSize,
                 Frequency = hostOptions.Frequency,
-                TickRate = hostOptions.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
@@ -467,10 +467,12 @@ public sealed class MultiplayerSessionTests
                 await Eventually.UntilAsync(
                     () => clientA.IsConnected && clientA.IsAuthenticated && clientA.IsUdpActive,
                     "the client reconnects, signs in again and restores UDP",
-                    () =>
+                    async () =>
                     {
                         clientA.Update(0.25, Vector2.Zero, sprint: false);
                         world.StepFixedTick();
+                        // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
+                        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
                     },
                     pauseMilliseconds: 35).ConfigureAwait(true);
 

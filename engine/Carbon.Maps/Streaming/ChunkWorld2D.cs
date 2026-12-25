@@ -335,7 +335,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <summary>
     /// Reads the terrain tile at a world tile coordinate WITHOUT loading or generating a chunk.
-    /// Resident chunks are read directly; otherwise the recorded delta or the pure seed sample is used.
+    /// Resident chunks are read directly; otherwise the pure seed sample is used.
     /// Allocation-free, intended for collision and navigation hot paths.
     /// </summary>
     /// <param name="worldTileX">World tile X.</param>
@@ -350,11 +350,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
         {
             return chunk.GetTile(lx, ly);
-        }
-
-        if (_deltas.TryGetTile(cx, cy, lx, ly, out MapTile edited))
-        {
-            return edited;
         }
 
         return _generator.SampleTile(worldTileX, worldTileY, _frequency);
@@ -416,25 +411,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
         Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
         return chunk.GetTile(lx, ly);
-    }
-
-    /// <summary>
-    /// Overwrites or updates the terrain tile at an arbitrary world tile coordinate.
-    /// </summary>
-    public void SetTileAtWorld(int worldTileX, int worldTileY, in MapTile tile)
-    {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
-
-        lock (_gate)
-        {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
-            chunk.SetTile(lx, ly, tile);
-            _deltas.GetOrAdd(cx, cy).SetTile(lx, ly, tile);
-        }
     }
 
     /// <summary>

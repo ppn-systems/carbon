@@ -138,6 +138,21 @@ public sealed class ContactAndPropImpactTests
         ((PropImpactEvent)LastOwn(scene.Sink)).TileX.Should().Be(scene.X + 1, "the tile above is aside the aim, three tiles away is out of reach");
     }
 
+    [Theory]
+    [InlineData(ActionAnimationKind.Pour)]
+    [InlineData(ActionAnimationKind.Reach)]
+    [InlineData(ActionAnimationKind.Hammer)]
+    public void Blow_OfOthersBesideAnActOfTheHero_IsNotTheHeros(ActionAnimationKind act)
+    {
+        Scene scene = new();
+        scene.Swing(Swing(act, 0.5f));
+        scene.Strike(scene.Tile(1, 0));
+
+        scene.Step(Dt);
+
+        scene.Sink.Received(1).OnPropImpact(in Arg.Any<PropImpactEvent>(), false);
+    }
+
     [Fact]
     public void Blow_OfOthers_ShowsItsNumberAtOnce_AndAWallShowsNone()
     {

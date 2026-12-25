@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.IO;
 using System.Net;
@@ -28,6 +29,7 @@ using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Abstractions.Networking;
 using Nalix.Hosting;
 
 namespace Carbon.Desktop.Tests.Live;
@@ -62,6 +64,15 @@ internal sealed class LiveServer : IAsyncDisposable
     public GameEconomy Economy { get; private set; } = null!;
 
     public ICharacterStore Characters => _characters;
+
+    /// <summary>Closes every connection from the server's side, as a lost line does.</summary>
+    public void DropConnections()
+    {
+        foreach (IConnection connection in _transports.ResolveHub()!.ListConnections())
+        {
+            _transports.DisconnectSession(_transports.ResolveLogicalConnectionId(connection), "test_drop");
+        }
+    }
 
     public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
 
@@ -133,7 +144,6 @@ internal sealed class LiveServer : IAsyncDisposable
             WorldSeed = 1337UL,
             TileSize = TileSize,
             Frequency = 0.0008f,
-            TickRate = 30,
             WebSocketPort = 0,
             TcpPort = this.TcpPort,
             UdpPort = FreeUdpPort(),
@@ -151,7 +161,7 @@ internal sealed class LiveServer : IAsyncDisposable
         this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
         {
             TileSize = TileSize,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
             CharacterStore = _characters,
             NeedsConfig = data.Needs,
@@ -174,7 +184,7 @@ internal sealed class LiveServer : IAsyncDisposable
             NameMask = nameMask,
             ClosedArrivalGround = true,
             // 12:30 and moving with the ticks: the countdowns of a scenario end, and no world event falls into it.
-            Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
+            Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
         ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);

@@ -8,6 +8,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
@@ -97,7 +98,7 @@ internal sealed class CodexItemUses
         {
             CodexText.At(spriteBatch, font, GameText.Get("codex.recipe_header"), column.X, column.Y, column.Width, UiPalette.TextWarm);
             CodexText.At(
-                spriteBatch, font, GameText.Get(StationKey(_recipe.Station)), column.X, column.Y + CodexCompendiumLayout.CaptionHeight,
+                spriteBatch, font, GameText.Get(CraftingStationNames.Key(_recipe.Station)), column.X, column.Y + CodexCompendiumLayout.CaptionHeight,
                 column.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
         }
 
@@ -244,15 +245,4 @@ internal sealed class CodexItemUses
 
         return null;
     }
-
-    private static string StationKey(CraftingStation station) => station switch
-    {
-        CraftingStation.None => "craft.station.hand",
-        CraftingStation.Workbench => "craft.station.workbench",
-        CraftingStation.Forge => "craft.station.forge",
-        CraftingStation.Stove => "craft.station.stove",
-        CraftingStation.Alchemy => "craft.station.shrine",
-        CraftingStation.Furnace => "craft.station.furnace",
-        _ => "craft.station.generic",
-    };
 }

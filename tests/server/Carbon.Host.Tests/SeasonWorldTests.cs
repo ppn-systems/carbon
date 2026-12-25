@@ -35,6 +35,21 @@ public sealed class SeasonWorldTests
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
     [Fact]
+    public void Status_WaitsUntilTheClientIsInItsWorld_AndComesOnce()
+    {
+        Fixture f = new("2026-12-23T12:00:00");
+        _ = f.Enter(Conn, shown: false);
+        f.Step(5 * 31); // the entry is still on its way: a save, or a reply not written yet
+        f.Sink.SeasonStatuses.Should().BeEmpty();
+
+        f.Show(Conn);
+        f.Step(5 * 31);
+        f.Show(Conn);
+
+        f.Sink.SeasonStatuses.Should().Equal((Conn, SeasonKind.Christmas, Unix("2027-01-03T00:00:00")));
+    }
+
+    [Fact]
     public void Keeper_ForPlayersAlreadyOnline_ComesAndGoesAtTheSecondInVietnamTime()
     {
         Fixture f = new("2026-12-19T23:59:59");
@@ -183,7 +198,7 @@ public sealed class SeasonWorldTests
             NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
             for (int i = 0; i < count; i++)
             {
-                f.Hub.TryDropSeasonTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
+                f.Hub.Seasons.TryDropTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
             }
         }
     }
@@ -324,7 +339,14 @@ public sealed class SeasonWorldTests
 
         public PlayerState Enter(ulong connection, params (int Slot, ItemSlot Item)[] items) => this.Enter(connection, "skyhaven", items);
 
-        public PlayerState Enter(ulong connection, string worldId, params (int Slot, ItemSlot Item)[] items)
+        public PlayerState Enter(ulong connection, bool shown) => this.Enter(connection, "skyhaven", shown, []);
+
+        public PlayerState Enter(ulong connection, string worldId, params (int Slot, ItemSlot Item)[] items) =>
+            this.Enter(connection, worldId, shown: true, items);
+
+        public void Show(ulong connection) => _directory.RefreshPlayerVisibility(connection);
+
+        private PlayerState Enter(ulong connection, string worldId, bool shown, (int Slot, ItemSlot Item)[] items)
         {
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((int slot, ItemSlot item) in items)
@@ -341,6 +363,11 @@ public sealed class SeasonWorldTests
                 Guid.NewGuid(), Guid.NewGuid(), $"Guest{connection}", 100UL, default, at.X, at.Y, 100f, 100f, 0,
                 InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch, WorldId: worldId);
             _directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
+            if (shown)
+            {
+                this.Show(connection); // As the sign-in handler does.
+            }
+
             world.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
             return state!;
         }

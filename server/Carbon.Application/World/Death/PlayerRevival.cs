@@ -1,0 +1,52 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Needs;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Water;
+using Carbon.Contracts.Common;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.Networking;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Death;
+
+/// <summary>Stands a fallen player up again, whole. Call under the world lock.</summary>
+internal sealed class PlayerRevival(
+    WorldSimulation simulation,
+    ChunkWorld2D chunkWorld,
+    WorldKind worldKind,
+    SurvivalService survival,
+    ICharacterChanges characters)
+{
+    /// <summary>Restores a dead player's health, mana, stamina and needs, optionally teleporting to the sanctuary spawn.</summary>
+    public void Revive(PlayerState state, bool teleportToSanctuary)
+    {
+        simulation.Entities.SetHealth(state.Entity, new HealthComponent(state.Stats.MaxHealth, state.Stats.MaxHealth));
+        simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+        if (teleportToSanctuary && worldKind != WorldKind.Dungeon)
+        {
+            Vector2 sanctuaryPos = chunkWorld.SpawnWorldPosition;
+            simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));
+        }
+        if (simulation.Entities.HasVelocity(state.Entity))
+        {
+            simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
+        }
+
+        if (simulation.Entities.HasCollider(state.Entity))
+        {
+            Collider2D col = simulation.Entities.GetCollider(state.Entity);
+            simulation.Entities.SetCollider(state.Entity, col with { IsTrigger = false });
+        }
+
+        state.IsDead = false;
+        OxygenService.RefillBreath(state); // a full breath at the sanctuary
+        survival.ResetNeedsAfterDeathLocked(state);
+        state.RefillVitals();
+        state.IsStatsDirty = true;
+        characters.MarkDirty(state, inventoryChanged: false);
+    }
+}

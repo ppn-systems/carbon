@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Quests;
-using Carbon.Application.Persistence;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -20,7 +18,6 @@ using Carbon.Abstractions.World;
 using Carbon.AI.Navigation;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Boats;
@@ -73,7 +70,6 @@ using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
-using Carbon.Progression.Achievements;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS.Components;
@@ -87,12 +83,10 @@ namespace Carbon.Application.World;
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
 public sealed partial class AuthoritativeWorld :
-    IWaystoneWorldEndpoint, IBagLocks,
-    IPlayerHitReactions, IPlayerDeeds, IMonsterBinding,
-    IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
-    ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
+    IWaystoneWorldEndpoint,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
+    IAuctionWorld, IMailWorld, IGuildVaultWorld,
+    ILingerHost
 {
     private readonly FastTravelService _fastTravel;
 
@@ -113,6 +107,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Persistence.WorldSaveService _saves;
 
     private readonly Combat.MonsterRewardService _rewards;
+    private readonly Combat.MonsterDeathService _deaths;
 
     private readonly Construction.MonsterSiegeService _siege;
 
@@ -223,8 +218,9 @@ public sealed partial class AuthoritativeWorld :
 
     internal Combat.MonsterRewardService Rewards => _rewards;
 
-    internal WorldBossService WorldBoss => _worldBoss;
+    internal Combat.MonsterDeathService Deaths => _deaths;
 
+    internal WorldBossService WorldBoss => _worldBoss;
 
     internal LuckyWheelService LuckyWheel => _luckyWheel;
 
@@ -246,41 +242,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
-    // What the features ask of the world.
-
-    void IPlayerHitReactions.OnHit(PlayerState state)
-    {
-        if (this.IsAboardLocked(state))
-        {
-            this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerHit);
-        }
-
-        this.UnsaddleOnHitLocked(state);
-        this.WakeLocked(state);
-        _survival.InterruptMealOnDamageLocked(state);
-    }
-
-    bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
-
-    bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
-
-    Task<List<Exception>?> IGatedSaves.SaveRowsGatedAsync(CancellationToken ct) => this.SaveRowsGatedAsync(ct);
-
-    void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
-        this.OnAchievementDeedLocked(state, deed, subject, amount);
-
-    void IPlayerDeeds.RecordQuestDeed(PlayerState state, PlayerDeed deed, uint target, int count) => this.OnPlayerDeedLocked(state, deed, target, count);
-
-    void IPlayerDeeds.ReachCounter(Guid characterId, AchievementCounter counter, uint value) => this.Achievements?.Reach(characterId, counter, value);
-
-    void IMonsterBinding.BindSpawnedMonsters() => _monsterSpawns.BindSpawned();
-
-    bool ISpawnedMonsterRules.IsBattleMonster(Entity monster) => _baseDefence.IsBattleMonsterLocked(monster);
-
-    bool ISpawnedMonsterRules.IsTreasureGuard(Entity monster) => this.IsTreasureGuardLocked(monster);
-
-    void ISpawnedMonsterRules.AnnounceBossSpawn(Vector2 position, string monsterId) => this.QueueBossSpawnNoticeLocked(position, monsterId);
-
     // Tower and the arenas it shares with the rifts.
 
     /// <summary>Gets whether this world is the challenge tower.</summary>
@@ -290,35 +251,18 @@ public sealed partial class AuthoritativeWorld :
 
     internal TowerService Towers => _tower;
 
+    internal TowerBests TowerBests => _towerBests;
+
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
-
-    private void AbandonTowerRunLocked(Guid characterId) => _tower.AbandonTowerRunLocked(characterId);
-
-    private void DieInTowerLocked(PlayerState victim) => _tower.DieInTowerLocked(victim);
-
-    private bool IsLeavingTowerLocked(PlayerState victim) => _tower.IsLeavingTowerLocked(victim);
-
-    private void StepTowerLocked() => _tower.StepTowerLocked();
-
-    private void FailPendingTowerPayments() => _tower.FailPendingTowerPayments();
-
-    private Task SaveTowerBestAsync(CancellationToken ct) => _tower.SaveTowerBestAsync(ct);
 
     private void DispatchTowerOutputs()
     {
         if (_arenas.Dispatch())
         {
-            _ = this.SaveTowerBestAsync(CancellationToken.None);
-            this.SaveRiftProgress();
+            _ = _towerBests.SaveAsync(CancellationToken.None);
+            _rift.SaveRiftProgress();
         }
     }
-
-    void IPlayerFates.Kill(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
-        this.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
-
-    void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
-
-    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
 
     // Rifts.
 
@@ -340,10 +284,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
 
-    private void AbandonRiftLocked(Guid characterId) => _rift.AbandonRiftLocked(characterId);
-
-    private void DieInRiftLocked(PlayerState victim) => _rift.DieInRiftLocked(victim);
-
     private void StepRiftLocked()
     {
         _rift.StepRiftLocked();
@@ -351,17 +291,9 @@ public sealed partial class AuthoritativeWorld :
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!_traits.IsArena && !_traits.IsWar)
         {
-            _riftPayouts.PayLocked(_players, this, _changes, _chat, _outbound, _clock.CurrentTick);
+            _riftPayouts.PayLocked(_players, _bagLocks, _changes, _chat, _outbound, _clock.CurrentTick);
         }
     }
-
-    private void OnRiftMonsterKilledLocked(Vector2 position) => _rift.OnRiftMonsterKilledLocked(position);
-
-    private void OnRiftMonsterHit(Entity attacker, float dealt) => _rift.OnRiftMonsterHit(attacker, dealt);
-
-    private void SaveRiftProgress() => _rift.SaveRiftProgress();
-
-    private Task SaveRiftProgressAsync(CancellationToken ct) => _rift.SaveRiftProgressAsync(ct);
 
     // Seasons.
 
@@ -382,11 +314,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Application.World.Seasons.SeasonService.TryExchange"/>
     public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
         _seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
-
-    internal void TryDropSeasonTokenLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        _seasons.TryDropTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
-
-    private bool IsHoldingFireworkLocked(PlayerState state, byte hotbarSlot) => _seasons.IsHoldingFireworkLocked(state, hotbarSlot);
 
     // Treasure maps.
 
@@ -415,28 +342,6 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>The crypt chest seeder, so a test can fill a chest without building a cavern.</summary>
     internal Caverns.CavernCryptCoordinator Crypts => _crypts;
 
-    private bool TryUseTreasureMapLocked(PlayerState state, uint itemId) => _treasure.TryUseTreasureMapLocked(state, itemId);
-
-    private void StartTreasureLoad(ulong connectionId, PlayerState state) => _treasure.StartTreasureLoad(connectionId, state);
-
-    private void LeaveTreasureLocked(Guid characterId) => _treasure.LeaveTreasureLocked(characterId);
-
-    private void StepTreasureLocked() => _treasure.StepTreasureLocked();
-
-    private bool IsTreasureGuardLocked(ulong monsterNetworkId) => _treasure.IsTreasureGuardLocked(monsterNetworkId);
-
-    private bool IsTreasureGuardLocked(Entity entity) => _treasure.IsTreasureGuardLocked(entity);
-
-    private bool TryTakeKilledGuardLocked(ulong monsterNetworkId) => _treasure.TryTakeKilledGuardLocked(monsterNetworkId);
-
-    private void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        _treasure.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
-
-    private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
-        _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);
-
-    private Task FlushTreasureAsync(CancellationToken ct) => _treasure.FlushTreasureAsync(ct);
-
     // Fishing.
 
     /// <inheritdoc/>
@@ -452,8 +357,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc cref="FishingService.TryFishingReel"/>
     public OpStatus TryFishingReel(ulong connectionId) => _fishing.TryFishingReel(connectionId);
-
-    private void StepFishingLocked() => _fishing.StepLocked();
 
     // Weather.
 
@@ -471,21 +374,11 @@ public sealed partial class AuthoritativeWorld :
 
     internal float DetectionScaleAt(Vector2 position) => _weather.DetectionScaleAt(position);
 
-    private void StepWeatherLocked() => _weather.StepWeatherLocked();
-
-    private void ExtinguishInRainLocked() => _weather.ExtinguishInRainLocked();
-
-    private void StepLightningLocked() => _weather.StepLightningLocked();
-
     // Lucky wheel.
 
     /// <inheritdoc/>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
         _luckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
-
-    private void DrainLuckyWheelSpinsLocked() => _luckyWheel.DrainSpinsLocked();
-
-    private void FailPendingLuckyWheelSpins() => _luckyWheel.FailPendingSpins();
 
     // Fast travel.
 
@@ -562,36 +455,7 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
-
-    private void DispatchHomeRecalls() => _fastTravel.Dispatch();
-
     // Replication: forwards for the partials that still call the world.
-
-    private (int Offset, int Count) AppendTileRecipientsLocked(int tileX, int tileY) => _area.AppendTileRecipients(tileX, tileY);
-
-    bool IKillClaims.TryTakeBlow(PlayerState attacker, ulong monsterNetworkId, float damage) =>
-        _worldBoss.TryRecordBlowLocked(attacker, monsterNetworkId, damage);
-
-    bool IKillClaims.IsUnpaid(ulong monsterNetworkId) => this.IsTreasureGuardLocked(monsterNetworkId);
-
-    bool IKillClaims.TryTakeKill(ulong monsterNetworkId) => this.TryTakeKilledGuardLocked(monsterNetworkId);
-
-    bool IKillClaims.TryTakeBossKill(ulong monsterNetworkId) => _worldBoss.TryTakeKilledLocked(monsterNetworkId);
-
-    void IKillClaims.ArenaKill(Vector2 position) => this.OnRiftMonsterKilledLocked(position);
-
-    PartyShare IKillSharing.Collect(PlayerState actor, Vector2 centre) => this.CollectPartyShareLocked(actor, centre);
-
-    void IKillSharing.Grant(PartyShare share, ulong basePoints, ushort monsterLevel) => this.GrantPartyRewardLocked(share, basePoints, monsterLevel);
-
-    void IKillSpoils.DropOnGround(Vector2 position, in ItemSlot item) => this.SpawnGroundLootLocked(position, in item);
-
-    void IKillSpoils.TryDropTreasureMap(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
-
-    void IKillSpoils.TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
-        this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
     private bool ApplyMonsterHitsFromScratchLocked(
         PlayerState attacker,
@@ -603,39 +467,6 @@ public sealed partial class AuthoritativeWorld :
         float knockbackSpeed,
         bool weaponStrike = false) =>
         _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
-
-    bool IMonsterBlowReactions.Spares(PlayerState victim) => this.IsLeavingTowerLocked(victim);
-
-    void IMonsterBlowReactions.Lands(PlayerState victim)
-    {
-        if (this.IsAboardLocked(victim))
-        {
-            this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
-        }
-
-        this.UnsaddleOnHitLocked(victim);
-        _survival.InterruptMealOnDamageLocked(victim);
-    }
-
-    void IMonsterBlowReactions.Struck(Entity attacker, float dealt) => this.OnRiftMonsterHit(attacker, dealt);
-
-    private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp) => _updates.StageStats(state, leveledUp);
-
-    private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos) => _updates.StageEquipment(state, worldPos);
-
-    private void QueueStatsSyncLocked(
-        PlayerState state,
-        ref PlayerStatsSnapshot immediateSync,
-        ref PostLockBuffer<CooldownEntry> cooldowns,
-        ref bool dispatchImmediate) =>
-        _updates.PrepareStats(state, ref immediateSync, ref cooldowns, ref dispatchImmediate);
-
-    private void DispatchImmediateStatsSync(
-        ulong connectionId,
-        bool dispatchImmediate,
-        in PlayerStatsSnapshot immediateSync,
-        ReadOnlySpan<CooldownEntry> cooldowns) =>
-        _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldowns);
 
     // Enchanting (ADR-052).
 
@@ -737,8 +568,6 @@ public sealed partial class AuthoritativeWorld :
     public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
         _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
-    private void SpawnGroundLootLocked(Vector2 worldPos, in ItemSlot item) => _groundLoot.Spawn(worldPos, in item);
-
     // A reward the bag had no room for stays its owner's while it lies there.
     private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
     {
@@ -746,8 +575,6 @@ public sealed partial class AuthoritativeWorld :
         LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
         _groundLoot.SpawnClaimed(worldPos, in item, in claim);
     }
-
-    private void QueueLootSpawnRefreshLocked(ulong lootNetId) => _replication.QueueSpawnRefresh(lootNetId);
 
     // Building, harvesting and chunk changes.
 
@@ -875,27 +702,12 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
 
-    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
-
-    private bool IsWithinInteractRangeLocked(Entity entity, int tileX, int tileY) => _reach.IsWithinRange(entity, tileX, tileY);
-
-    private void ProcessPlaceablePrimaryActionLocked(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
-        _building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
-
-    OpStatus ISaplingPlanting.PlantSapling(PlayerState state, int tileX, int tileY) => this.PlantSaplingLocked(state, tileX, tileY);
-
     // Codex (its boss achievements with it) and the contracts that name the event boss's kind (ADR-102).
     private void CountBossKindLocked(PlayerState state, ushort archetype)
     {
         _codex.RecordMonsterKillLocked(state, archetype);
         _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, this.TickRate)));
     }
-
-    bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
-        _worldBoss.IsGroundHeldLocked(tileX, tileY, type, rotation) || this.IsArrivalGround(tileX, tileY, type, rotation);
-
-    private bool IsArrivalGround(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
-        _arrivalGround?.IsClosed(tileX, tileY, type, rotation) == true;
 
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
@@ -972,19 +784,16 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
-
     // Dispatch: what the tick staged goes out, outside the world lock.
 
     private void DispatchPendingTickOutputs()
     {
         _outbound.Dispatch(_outboundSink);
-        _playerTrade.MirrorRequestsInChat(this.Notices);
-        this.MirrorDuelInvitesInChat();
-        this.DispatchGuildWar();
+        _invitations.Send(this.Notices);
+        _warfield.DispatchGuildWar();
         _worldBoss.Dispatch();
         _power.DispatchLevelChanges(this.Presence);
-        this.DispatchHomeRecalls();
+        _fastTravel.Dispatch();
         this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
@@ -1056,6 +865,18 @@ public sealed partial class AuthoritativeWorld :
             owner._projectileImpacts.TryHitPlayer(in projectile, segmentStart, segmentEnd);
     }
 
+    // Handed to a service that is built before the one that answers.
+    private void QueueLootSpawnRefreshLocked(ulong lootNetId) => _replication.QueueSpawnRefresh(lootNetId);
+
+    private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
+
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
+
+    private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
+        _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);
+
+    private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
+
     /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
     private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
     {
@@ -1063,32 +884,22 @@ public sealed partial class AuthoritativeWorld :
 
         public void MarkExchanged(PlayerState state) => owner._persistence.MarkExchanged(state.SourceCharacter.Id);
 
-        public void Wake(PlayerState state) => owner.WakeLocked(state);
+        public void Wake(PlayerState state) => owner._survival.WakeLocked(state);
 
         public void EndProtection(PlayerState state) => owner._protection.EndLocked(state);
 
-        public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+        public bool IsAboard(PlayerState state) => owner._boats.IsAboardLocked(state);
 
-        public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
+        public bool IsRiding(PlayerState state) => owner._mounts.IsRidingLocked(state);
 
         public float FireworkCooldownSeconds => owner._tables.Economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
 
-        public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
+        public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner._survival.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 
-        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
-            owner.ProcessPlaceablePrimaryActionLocked(state, attackerPos, activeSlot, archetype);
+        public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+            owner._building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
 
-        public void RecomputeDerivedStats(PlayerState state) => owner.RecomputeDerivedStatsLocked(state);
-
-        public void BroadcastEquipment(PlayerState state)
-        {
-            if (owner._simulation.Entities.HasTransform(state.Entity))
-            {
-                owner.EnqueueEquipmentBroadcastLocked(state, owner._simulation.Entities.GetTransform(state.Entity).Position);
-            }
-        }
-
-        public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
+        public bool TryRequestHomeRecall(PlayerState state) => owner._fastTravel.QueueHomeRecallLocked(state);
 
         public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
 
@@ -1102,7 +913,7 @@ public sealed partial class AuthoritativeWorld :
             if (owner._simulation.Entities.HasTransform(state.Entity))
             {
                 Vector2 pos = owner._simulation.Entities.GetTransform(state.Entity).Position;
-                owner.EnqueueEquipmentBroadcastLocked(state, pos);
+                owner._updates.StageEquipment(state, pos);
                 owner._combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
             }
 
@@ -1111,7 +922,7 @@ public sealed partial class AuthoritativeWorld :
 
         public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner._petTaming.TryUseTreatLocked(state, itemId);
 
-        public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
+        public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner._treasure.TryUseTreasureMapLocked(state, itemId);
 
         public bool IsTreasureMapOutOfPlace(uint itemId) => owner._treasure.IsMapOutOfPlace(itemId);
 
@@ -1139,26 +950,8 @@ public sealed partial class AuthoritativeWorld :
 
     // Prop regrowth.
 
-    /// <summary>
-    /// Plants the sapling in the player's active hotbar slot on a tile within build reach (ADR-040 D1). Synchronous form
-    /// for tests; players plant with the primary action while holding a sapling.
-    /// </summary>
-    /// <inheritdoc cref="PropRegrowthService.TryPlantSapling"/>
-    internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) =>
-        _traits.IsBuildingForbidden || this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
-            ? OpStatus.Forbidden
-            : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
-
-    private OpStatus PlantSaplingLocked(PlayerState state, int tileX, int tileY) =>
-        this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
-            ? OpStatus.Forbidden
-            : _propRegrowth.PlantSaplingLocked(state, tileX, tileY);
-
-    private void StepPropRegrowthLocked() => _propRegrowth.StepLocked();
-
-    private int StageTreesAroundLocked(int spawnX, int spawnY) => _propRegrowth.StageTreesAroundLocked(spawnX, spawnY);
-
-    private int PlantGroveLocked(int spawnX, int spawnY) => _propRegrowth.PlantGroveLocked(spawnX, spawnY);
+    /// <inheritdoc cref="Props.SaplingPlanting.TryPlantSapling"/>
+    internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) => _saplings.TryPlantSapling(connectionId, tileX, tileY);
 
     // Guild war.
 
@@ -1178,10 +971,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
     internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
-
-    private void AttachWarFighterLocked(PlayerState state) => _warfield.AttachWarFighterLocked(state);
-
-    private void DispatchGuildWar() => _warfield.DispatchGuildWar();
 
     // World boss.
 
@@ -1217,12 +1006,11 @@ public sealed partial class AuthoritativeWorld :
             HealthComponent hp = _simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            _deaths.NoteHurt(state, boss.NetworkId);
             _rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
-                Vector2 at = _simulation.Entities.GetTransform(target).Position;
-                _rewards.OnKilled(state, boss.NetworkId, at);
-                _simulation.DespawnEntity(target);
+                _deaths.Die(target);
             }
         }
     }
@@ -1256,8 +1044,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
     internal bool OwesCharacterSaves => _farming.OwesCharacterSaves;
-
-    private Task SaveHarvestBeforeHoldLockedAsync(Guid characterId) => _farming.SaveHarvestBeforeHoldLockedAsync(characterId);
 
     /// <summary>Gets the save started by the latest harvest.</summary>
     internal Task HarvestSave => _farming.HarvestSave;
@@ -1324,8 +1110,8 @@ public sealed partial class AuthoritativeWorld :
                         continue;
                     }
 
-                    _rewards.OnKilled(player, identity.NetworkId, _simulation.Entities.GetTransform(monster).Position);
-                    _simulation.DespawnEntity(monster);
+                    _deaths.NoteHurt(player, identity.NetworkId);
+                    _deaths.Die(monster);
                 }
             }
         }
@@ -1346,9 +1132,6 @@ public sealed partial class AuthoritativeWorld :
         get => _achievementRecorder.Ledger;
         set => _achievementRecorder.Ledger = value;
     }
-
-    private void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U) =>
-        _achievementRecorder.OnAchievementDeedLocked(state, deed, subject, amount);
 
     // Quests.
 
@@ -1374,37 +1157,13 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
     internal Task QuestBestRead => _questService.BestRead;
 
+    /// <summary>Gets the bests this world holds itself.</summary>
+    internal IStoredBests OwnBests => _storedBests;
+
     /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
     internal IStoredBests StoredBests
     {
         set => _questService.Bests = value;
-    }
-
-    async Task<int> IStoredBests.ReadBestAsync(QuestGoalKind kind, Guid characterId)
-    {
-        try
-        {
-            if (kind == QuestGoalKind.TowerFloor)
-            {
-                return _tower.HasStore
-                    ? (await _tower.LoadTowerProgressAsync(characterId, _tower.GetUnsavedTowerBest(characterId)).ConfigureAwait(false)).HighestFloor
-                    : 0;
-            }
-
-            if (_rift.RiftLedger is not { } ledger)
-            {
-                return 0;
-            }
-
-            await ledger.LoadAsync(characterId).ConfigureAwait(false);
-            return ledger.Get(characterId).BestTier;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The next entry reads again, and clearing the floor or tier reports it anyway.
-            _logger.StoreFailed(ex, "Quest best");
-            return 0;
-        }
     }
 
     /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>
@@ -1425,25 +1184,20 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="QuestService.TryTrackQuest"/>
     public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questService.TryTrackQuest(connectionId, tracked);
 
-    private void EnterQuestLocked(PlayerState state) => _questService.EnterQuestLocked(state);
-
-    private void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1) =>
-        _questService.OnPlayerDeedLocked(state, deed, target, count);
-
     // Construction reports no builder: the finished structure's owner is the player who did it.
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
     {
         _chests.OnStructureCompletedLocked(tileX, tileY, kind);
         if (_building.CurrentBuilder is { } builder)
         {
-            this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
+            _achievementRecorder.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
         }
 
         foreach (KeyValuePair<ulong, PlayerState> player in _players)
         {
             if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
             {
-                this.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
+                _questService.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;
             }
         }
@@ -1467,14 +1221,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _chat.TryChargeGoldAsync(connectionId, gold);
 
-    private void DrainFeeChargesLocked() => _chat.DrainFeeChargesLocked();
-
-    private void DrainNearbyLookupsLocked() => _chat.DrainNearbyLookupsLocked();
-
-    private void FailNearbyLookups() => _chat.FailNearbyLookups();
-
-    private void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId) => _chat.QueueBossSpawnNoticeLocked(position, monsterId);
-
     // Parties.
 
     internal IPartyRoster? Parties
@@ -1486,33 +1232,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="PartyRewards.TryReadPartyVitals"/>
     internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _partyRewards.TryReadPartyVitals(connectionId, out vitals);
 
-    private PartyShare CollectPartyShareLocked(PlayerState actor, Vector2 centre) => _partyRewards.CollectPartyShareLocked(actor, centre);
-
-    private void GrantPartyRewardLocked(PartyShare share, ulong basePoints, ushort monsterLevel) =>
-        _partyRewards.GrantPartyRewardLocked(share, basePoints, monsterLevel);
-
-    private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
-
-    // Boats.
-
-    private float HullSpeedLocked(PlayerState state) => _boats.HullSpeedLocked(state);
-
-    private bool IsAboardLocked(PlayerState state) => _boats.IsAboardLocked(state);
-
-    private void StepBoatWearLocked(PlayerState state, float dt) => _boats.StepBoatWearLocked(state, dt);
-
-    private void WearBoatLocked(PlayerState state, float loss) => _boats.WearBoatLocked(state, loss);
-
-    // Mounts.
-
-    private float MountSpeedLocked(PlayerState state) => _mounts.MountSpeedLocked(state);
-
-    private bool IsRidingLocked(PlayerState state) => _mounts.IsRidingLocked(state);
-
-    private void StepMountWearLocked(PlayerState state, float dt) => _mounts.StepMountWearLocked(state, dt);
-
-    private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
-
     // Survival.
 
     /// <inheritdoc/>
@@ -1521,23 +1240,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc cref="SurvivalService.TrySetResting"/>
     public OpStatus TrySetResting(ulong connectionId, bool rest) => _survival.TrySetResting(connectionId, rest);
-
-    private bool IsPlayerMovingLocked(PlayerState state) => _survival.IsPlayerMovingLocked(state);
-
-    private void PrepareNeedsForTickLocked(PlayerState state, bool isSprinting) => _survival.PrepareNeedsForTickLocked(state, isSprinting);
-
-    private bool TryBeginEatingActiveSlotLocked(PlayerState state, in ItemSlot activeSlot) =>
-        _survival.TryBeginEatingActiveSlotLocked(state, in activeSlot);
-
-    private void AdvanceFoodSpoilageLocked(float elapsedSeconds) => _survival.AdvanceFoodSpoilageLocked(elapsedSeconds);
-
-    private void ProcessSurvivalEventsLocked() => _survival.ProcessSurvivalEventsLocked();
-
-    private void WakeLocked(PlayerState state) => _survival.WakeLocked(state);
-
-    void IArenaFallen.DieInTower(PlayerState victim) => this.DieInTowerLocked(victim);
-
-    void IArenaFallen.DieInRift(PlayerState victim) => this.DieInRiftLocked(victim);
 
     // Death and respawn.
 
@@ -1551,31 +1253,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
 
-    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
-        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
-
-    private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
-
-    void IMonsterPulses.Died(ushort archetypeId, Vector2 home) => _crypts.OnMonsterDiedLocked(archetypeId, home);
-
-    void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
-    {
-        // The event boss counts its damage apart (ADR-102).
-        if (!_worldBoss.TryRecordPulseLocked(caster, monsterNetworkId, damage))
-        {
-            _rewards.OnDamaged(caster, monsterNetworkId, damage, killed);
-        }
-    }
-
-    void IMonsterPulses.Killed(PlayerState caster, ulong monsterNetworkId, Vector2 position) =>
-        _rewards.OnKilled(caster, monsterNetworkId, position);
-
-    // Status effects.
-
-    private void ProcessStatusPulsesLocked() => _statusPulses.ProcessStatusPulsesLocked();
-
-    private void QueueStatusEffectSyncLocked(PlayerState state) => _statusPulses.QueueStatusEffectSyncLocked(state);
-
     // Duels and bouts.
 
     /// <inheritdoc/>
@@ -1585,10 +1262,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
-
-    private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
-
-    private void MirrorDuelInvitesInChat() => _bouts.MirrorDuelInvitesInChat();
 
     // Water (ADR-032 D10–D12): the read side for tests and tools. The rules live in OxygenService.
 
@@ -1623,16 +1296,6 @@ public sealed partial class AuthoritativeWorld :
             oxygenSeconds = 0f;
             swimState = SwimState.Walking;
             return false;
-        }
-    }
-
-    void IWornGear.RecomputeDerivedStats(PlayerState state) => this.RecomputeDerivedStatsLocked(state);
-
-    void IWornGear.BroadcastEquipment(PlayerState state)
-    {
-        if (_simulation.Entities.HasTransform(state.Entity))
-        {
-            this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
         }
     }
 
@@ -1687,21 +1350,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="CreativeModeService.TrySetCreativeFlight"/>
     public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creative.TrySetCreativeFlight(connectionId, isFlying);
 
-    private void EnforceEntryGameModeLocked(ulong connectionId, PlayerState state) => _creative.EnforceEntryGameModeLocked(connectionId, state);
-
-    void IBoutExits.LeaveBout(PlayerState state)
-    {
-        _duels.CancelLocked(state);
-
-        // ADR-097: an admin act on a fighter sends them home first.
-        if (state.Bout is War.WarFighter fighter)
-        {
-            this.War!.LeaveLocked(fighter);
-        }
-    }
-
-    void IBoutExits.CancelDuel(PlayerState state) => _duels.CancelLocked(state);
-
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {
         lock (_gate)
@@ -1709,8 +1357,6 @@ public sealed partial class AuthoritativeWorld :
             return _players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
         }
     }
-
-    void IWorldPopulation.PopulateAround(Vector2 worldPos) => this.PopulateWorldContentAroundLocked(worldPos);
 
     // Admin commands.
 
@@ -1736,6 +1382,4 @@ public sealed partial class AuthoritativeWorld :
         string? worldId = null,
         CancellationToken ct = default) =>
         _admin.SubmitAdminActionAsync(request, worldId, ct);
-
-    private void FailPendingAdminActions() => _admin.FailPending();
 }

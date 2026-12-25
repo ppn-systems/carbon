@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Commerce;
 using Carbon.Economy.Trading;
-using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Xunit;
 
