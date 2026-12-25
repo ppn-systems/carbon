@@ -31,6 +31,16 @@ internal sealed class WaterSession
         }
     }
 
+    /// <summary>Forgets the character's oxygen; the server sends it again when it changes.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _oxygenSeconds = 0f;
+            _maxOxygenSeconds = 0f;
+        }
+    }
+
     /// <summary>Gets the water view at the local player's predicted position.</summary>
     /// <param name="world">The streaming world, or <see langword="null"/> before entering it.</param>
     /// <param name="position">The predicted position.</param>

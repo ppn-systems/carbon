@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Items.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
@@ -44,6 +41,7 @@ internal sealed class BuildingSession
 
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
+    private readonly LocalPlayerState _local;
     private readonly SyncedStructureCatalog _structures;
     private readonly SyncedItemCatalog _items;
     private readonly InventorySession _inventory;
@@ -58,6 +56,7 @@ internal sealed class BuildingSession
     public BuildingSession(
         ReplicatedWorld world,
         LocalAvatar avatar,
+        LocalPlayerState local,
         SyncedStructureCatalog structures,
         SyncedItemCatalog items,
         InventorySession inventory,
@@ -70,6 +69,7 @@ internal sealed class BuildingSession
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+        _local = local ?? throw new ArgumentNullException(nameof(local));
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
@@ -202,15 +202,7 @@ internal sealed class BuildingSession
             return false;
         }
 
-        bool equipped;
-        lock (_world.Gate)
-        {
-            // A kit in the hand is its own tool, as the server also holds.
-            equipped = IsKitInHand(_items.Rules, _inventory.Container.Slots, _inventory.SelectedSlot, structureType) ||
-                _items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier);
-        }
-
-        if (!equipped)
+        if (!this.MayPlace(structureType, def.ToolTier))
         {
             this.SayToolMissing();
             return false;
@@ -239,13 +231,7 @@ internal sealed class BuildingSession
             return false;
         }
 
-        bool equipped;
-        lock (_world.Gate)
-        {
-            equipped = _items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier);
-        }
-
-        if (!equipped)
+        if (!this.MayPlace(structureType, def.ToolTier))
         {
             this.SayToolMissing();
             return false;
@@ -418,12 +404,14 @@ internal sealed class BuildingSession
 
     // ADR-102 D7: the server refuses to build around the boss's spot without a word, so the reason is said here. A batch
     // that is only partly inside still goes out: the server places the rest.
-    /// <summary>Whether the active hotbar slot holds the kit of <paramref name="type"/>.</summary>
-    internal static bool IsKitInHand(ItemRules rules, ReadOnlySpan<ItemSlot> slots, int selected, StructureKind type) =>
-        selected >= 0 && selected < slots.Length && !slots[selected].IsEmpty &&
-        rules.Items.TryGet(slots[selected].ItemId, out ItemArchetype? held) &&
-        held.Category == ItemCategory.Placeable &&
-        held.PlaceableStructureType == (byte)type;
+    private bool MayPlace(StructureKind type, byte toolTier)
+    {
+        lock (_world.Gate)
+        {
+            return _items.Rules.CanPlaceStructure(
+                _inventory.Container.Slots, _inventory.SelectedSlot, type, toolTier, (_local.Traits & CharacterTraits.CreativeMode) != 0);
+        }
+    }
 
     private void SayToolMissing() => _feedback.Notify(HudNotice.Warning(GameText.Get("refusal.place.no_tool")));
 

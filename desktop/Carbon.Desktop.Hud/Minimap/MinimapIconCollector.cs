@@ -111,7 +111,7 @@ internal static class MinimapIconCollector
                         }
 
                         Vector2 p = view.Project(poi.TileX + 0.5f, poi.TileY + 0.5f);
-                        if (view.IsInside(p, EdgeInset))
+                        if (IsInsideCircle(in view, p, EdgeInset))
                         {
                             destination[count++] = new MinimapIcon(kind.Value, p);
                         }
@@ -181,7 +181,7 @@ internal static class MinimapIconCollector
             }
 
             Vector2 p = view.ProjectWorld(r.Position, tileSize);
-            if (view.IsInside(p, EdgeInset))
+            if (IsInsideCircle(in view, p, EdgeInset))
             {
                 destination[count++] = new MinimapIcon(Classify(in r, npcs), p, r.NetworkId != 0 && r.NetworkId == lockedTargetNetworkId);
             }

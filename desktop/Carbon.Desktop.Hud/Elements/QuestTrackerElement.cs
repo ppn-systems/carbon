@@ -12,11 +12,14 @@ internal sealed class QuestTrackerElement(HudColumn column) : HudElementView
 
     internal override HudElement Element => HudElement.QuestTracker;
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        QuestTrackerWidget.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, column.QuestTrackerTop(f.World, f.ViewportWidth));
+    internal override void Prepare(in HudStep step)
+    {
+        _widget.Prepare(step.World, step.Fonts!.Ui);
+        column.QuestHeight = _widget.Height;
+    }
 
-    internal override void DrawGeometry(in HudFrame f) =>
-        QuestTrackerWidget.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, column.QuestTrackerTop(f.World, f.ViewportWidth));
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
+        _widget.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, column.QuestTrackerTop(f.World, f.ViewportWidth));
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _widget.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, column.QuestTrackerTop(f.World, f.ViewportWidth));
