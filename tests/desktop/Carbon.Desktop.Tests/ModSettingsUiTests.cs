@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -300,11 +301,19 @@ public sealed class ModSettingsUiTests
             ],
             isConnected: false);
         LocalModListItem addon = state.LocalMods[0];
-        SettingsModsPage.ResolveDescriptionAndWarn(addon).IsWarning.Should().BeTrue();
+        Row(state, addon.Id).IsWarning.Should().BeTrue();
 
         state.EnableLocalById("lib").Should().BeTrue();
 
-        SettingsModsPage.ResolveDescriptionAndWarn(addon).Should().Be(("Adds", false, null));
+        Row(state, addon.Id).Should().Match<ModPackRow>(row => row.Description == "Adds" && !row.IsWarning && row.WarnBadge == null);
+    }
+
+    // The row the mod lists show for one pack.
+    private static ModPackRow Row(SettingsModState state, string id)
+    {
+        ModPackList packs = new(state);
+        packs.Sync(string.Empty);
+        return packs.Available.Concat(packs.Chosen).Single(row => row.Id == id);
     }
 
     [Fact]

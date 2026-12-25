@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
@@ -137,7 +138,15 @@ internal sealed class WorldModalInputRouter(
             return;
         }
 
-        SettingsModalAction act = hud.SettingsWindow.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
+        this.Apply(hud.SettingsWindow.HandleSettingsClick(mouseScreen, windowWidth, windowHeight));
+    }
+
+    /// <summary>Gives the Mods page of the pause menu its keys.</summary>
+    public void HandleModsPageKeys(IInputState input, int windowWidth, int windowHeight) =>
+        this.Apply(hud.SettingsWindow.UpdateModsPage(input, windowWidth, windowHeight));
+
+    private void Apply(SettingsModalAction act)
+    {
         if (act == SettingsModalAction.Resume)
         {
             hudState.ShowSettingsModal = false;

@@ -389,6 +389,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+            _modalRouter.HandleModsPageKeys(context.Input, context.WindowWidth, context.WindowHeight);
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
