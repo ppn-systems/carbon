@@ -27,6 +27,9 @@ public sealed class GuildWarScoreboard
     /// <summary>Gets whether a side reached the winning score.</summary>
     public bool IsDecided => _scores[0] >= GuildWarRules.TargetScore || _scores[1] >= GuildWarRules.TargetScore;
 
+    /// <summary>Gets the side ahead on score, or -1 on a tie.</summary>
+    public int Leader => _scores[0] > _scores[1] ? 0 : _scores[1] > _scores[0] ? 1 : -1;
+
     /// <summary>Gives a side the points of bringing an enemy down.</summary>
     public void AddDown(int side) => _scores[side] += GuildWarRules.DownPoints;
 

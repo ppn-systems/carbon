@@ -61,6 +61,8 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public AuthoritativeWorld World { get; private set; }
 
+    public IFarmPlotStore FarmPlots => _stores.FarmPlots;
+
     public RecordingOutboundSink Sink { get; private set; } = new();
 
     public GameEconomy Economy { get; }

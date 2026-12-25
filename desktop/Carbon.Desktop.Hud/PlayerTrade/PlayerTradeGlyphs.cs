@@ -101,6 +101,17 @@ public static class PlayerTradeGlyphs
             "####.####",
             ".........",
         ],
+        [ // Surrender
+            "#++++....",
+            "#########",
+            "#########",
+            "#...#####",
+            "#........",
+            "#........",
+            "#........",
+            "#........",
+            "###......",
+        ],
     ];
 
     /// <summary>Draws <paramref name="glyph"/> centred in <paramref name="rect"/>, outlined in dark.</summary>
