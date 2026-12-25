@@ -24,7 +24,7 @@ internal static class CraftingModalLayout
 
     private const float ListWidth = 300f;
     private const float ReadyWidth = 72f;
-    private const float SearchWidth = 144f;
+    private const float SearchWidth = 100f;
     private const float PinWidth = 72f;
     private const float CraftWidth = 140f;
     private const float StepperWidth = 144f;

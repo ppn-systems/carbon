@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -77,6 +78,18 @@ public sealed class MakingWindowTextTests
             string use = ItemSummary.Of(items, recipe.Output.ItemId, foods);
             FitsTwoLines(font, use, room, UiMetrics.CaptionScale).Should().BeTrue(use);
         }
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void RecipeCount_StandsBesideTheSearchBox(string code) => In(code, (font, _) =>
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        string count = new CraftingText().Count(999, 999);
+
+        font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width
+            .Should().BeLessThanOrEqualTo(CraftingModalLayout.GetCountRect(in layout).Width, count);
     });
 
     private static void In(string code, Action<BitmapFont, SyncedItemCatalog> check)

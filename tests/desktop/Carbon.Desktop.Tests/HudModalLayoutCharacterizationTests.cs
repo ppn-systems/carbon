@@ -26,7 +26,7 @@ public sealed class HudModalLayoutCharacterizationTests
 
         Expect(CraftingModalLayout.GetTabsRect(in small), 296f, 126f, 688f, 28f);
         Expect(CraftingModalLayout.GetReadyRect(in small), 296f, 162f, 72f, 28f);
-        Expect(CraftingModalLayout.GetSearchRect(in small), 376f, 162f, 144f, 28f);
+        Expect(CraftingModalLayout.GetSearchRect(in small), 376f, 162f, 100f, 28f);
         Expect(CraftingModalLayout.GetListCardRect(in small), 296f, 198f, 300f, 426f);
         Expect(CraftingModalLayout.GetRightPaneRect(in small), 604f, 162f, 380f, 462f);
         Expect(CraftingModalLayout.GetOutputIconRect(in small), 616f, 174f, 56f, 56f);
