@@ -29,7 +29,8 @@ public sealed class MailReplyTests : IDisposable
     private readonly HudOverlayRenderer _hud;
 
     public MailReplyTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
 
     public void Dispose()
     {

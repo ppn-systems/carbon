@@ -54,7 +54,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudSurface _surface;
     private readonly HudElementRegistry _elements = new();
     private readonly HudColumn _column;
-    private readonly WorldExplorationTracker _exploration = new();
+    private readonly WorldExplorationTracker _exploration;
     private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -86,18 +86,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// skin) are created on first use, from the thread that renders, so construction needs no GL context.
     /// </summary>
     /// <param name="device">OpenGL graphics device the HUD renders with.</param>
+    /// <param name="mapsDirectory">The folder of the player's maps; <see cref="string.Empty"/> stores nothing.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
     /// <param name="uiSettings">Optional HUD settings; loads persisted <c>settings.ini</c> when <see langword="null"/>.</param>
     public HudOverlayRenderer(
         IGraphicsDevice device,
+        string mapsDirectory,
         IVectorArtLibrary? artRepository = null,
         HudUiState? state = null,
         UiScaleState? uiScale = null,
         UiSettings? uiSettings = null)
     {
         ArgumentNullException.ThrowIfNull(device);
+        _exploration = new WorldExplorationTracker(mapsDirectory);
         this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
         GameText.UseKeys(this.Settings.Keys);
         bool ownsUi = uiScale is null;
@@ -325,7 +328,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Sets where the world is played, so each server and local world keeps its own explored map (ADR-116).</summary>
-    public string PlayPlace { set => _exploration.Archive.Place = value; }
+    public string PlayPlace { set => _exploration.Map.Place = value; }
 
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
     public InventoryDialogState InventoryDialog => this.InventoryTab.Widget.Dialog;
@@ -378,7 +381,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void InvalidateMinimapChunk(int chunkX, int chunkY)
     {
         _minimap.InvalidateChunk(chunkX, chunkY);
-        _exploration.Archive.InvalidateChunk(chunkX, chunkY);
+        _exploration.Map.Chunks.Invalidate(chunkX, chunkY);
     }
 
     /// <summary>Gets whether a chat offer still waits for an answer.</summary>
@@ -399,7 +402,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Gets the explored map (tests).</summary>
-    internal ExploredMapArchive Explored => _exploration.Archive;
+    internal ExploredMap Explored => _exploration.Map;
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>
@@ -755,7 +758,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         if (!_disposed)
         {
-            _exploration.Archive.TrySave(force: true);
+            _exploration.Map.TrySave(force: true);
             _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();

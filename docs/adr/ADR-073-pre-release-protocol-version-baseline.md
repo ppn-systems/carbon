@@ -3,7 +3,7 @@
 - **Date**: 2026-12-09
 - **Status**: Accepted
 - **Amends**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md), [ADR-039](ADR-039-no-save-compatibility-before-release.md), [ADR-052](ADR-052-enchanting.md), [ADR-053](ADR-053-smelting-furnace.md), [ADR-072](ADR-072-storage-chests-and-house-furnishing.md)
-- **Scope**: `contracts/Carbon.Contracts.Common/WireProtocol.cs`, `engine/Carbon.Maps/`, `engine/Carbon.Items/`, `engine/Carbon.Progression/`, `desktop/Carbon.Desktop.Hud/Minimap/ExploredMapArchive.cs`, `server/Carbon.Application/World/StatusEffects/StatusEffectService.cs`
+- **Scope**: `contracts/Carbon.Contracts.Common/WireProtocol.cs`, `engine/Carbon.Maps/`, `engine/Carbon.Items/`, `engine/Carbon.Progression/`, `desktop/Carbon.Desktop.Hud/Minimap/ExploredMapSnapshot.cs`, `server/Carbon.Application/World/StatusEffects/StatusEffectService.cs`
 
 ## Context
 
