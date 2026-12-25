@@ -58,7 +58,6 @@ internal sealed class MenuFlow : IDisposable
     private ModAssetRoots _localModAssets;
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
-    private int _pendingServerAssetsDirty;
     private readonly SharedVectorArt _vectorArt;
     private RaceCatalog? _shippedRaces;
 
@@ -425,12 +424,13 @@ internal sealed class MenuFlow : IDisposable
     /// <summary>Polls server-synced mod asset updates on the main thread and hot-reloads client assets (ADR-071).</summary>
     public bool PollModAssetRefresh()
     {
-        if (Interlocked.Exchange(ref _pendingServerAssetsDirty, 0) == 0)
+        // One exchange of the reference alone: nothing there means nothing new.
+        if (Interlocked.Exchange(ref _pendingServerAssets, null) is not { } next)
         {
             return false;
         }
 
-        _serverModAssets = Interlocked.Exchange(ref _pendingServerAssets, null) ?? SyncedServerModAssets.Empty;
+        _serverModAssets = next;
         // Signing in syncs a snapshot even with no mods; with no art overlay before or after, the art is unchanged.
         this.ApplyEffectiveModAssets(keepArtWithoutOverlays: true);
         return true;
@@ -443,11 +443,8 @@ internal sealed class MenuFlow : IDisposable
         this.ApplyEffectiveModAssets(keepArtWithoutOverlays: false);
     }
 
-    private void OnServerModAssetsChanged(SyncedServerModAssets next)
-    {
+    private void OnServerModAssetsChanged(SyncedServerModAssets next) =>
         _ = Interlocked.Exchange(ref _pendingServerAssets, next ?? SyncedServerModAssets.Empty);
-        Volatile.Write(ref _pendingServerAssetsDirty, 1);
-    }
 
     private void ApplyEffectiveModAssets(bool keepArtWithoutOverlays)
     {
