@@ -176,6 +176,14 @@ internal sealed class ChatPanelWidget
             return;
         }
 
+        if (command.Kind == ChatCommandKind.Send && command.Text.Length > ChatLimits.MaxTextLength)
+        {
+            this.UseChannel(command);
+            _state.LeaveWhisperTabFor(command.Channel);
+            _state.RefuseTooLong(typed);
+            return;
+        }
+
         _state.ScrollRows = 0;
         // A whisper is recalled with its command, so the up key cannot put its words on another channel or person.
         _state.History.Record(command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.Whisper

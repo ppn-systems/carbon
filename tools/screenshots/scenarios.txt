@@ -88,6 +88,7 @@ tiers_hover             | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=
 # --- chat panel (ADR-058, CARBON_UI_PREVIEW=chat|chat-idle: sample lines, input open / faded; visual only) ---
 chat_active        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat
 chat_idle          | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-idle
+chat_limit         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-limit
 # --- friends and guilds (ADR-060, CARBON_UI_PREVIEW=social|social-guild|social-none: sample friends and guild; visual only) ---
 social_friends     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social
 social_guild       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-guild
@@ -136,6 +137,7 @@ roof_stone_desert    | CARBON_DEBUG_SPAWN_POI=DesertVillage:OreExchange CARBON_D
 
 # --- village traders (ADR-025): spawn in front of the market stall and open the nearest trader ---
 trade_merchant     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_OPEN_TRADER=1
+trade_small        | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_OPEN_TRADER=1 CARBON_WINDOW_SIZE=960x540
 trade_desert       | CARBON_DEBUG_SPAWN_POI=DesertVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_OPEN_TRADER=1
 trade_blacksmith   | CARBON_DEBUG_SPAWN_POI=RiverVillage:Smithy CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,13,14,16 CARBON_DEBUG_WORN_GEAR=1 | CARBON_WEATHER=clear CARBON_OPEN_TRADER=1
 trade_basket       | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=7x12,37x30,3+4 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_OPEN_TRADER=1 CARBON_TRADE_PREVIEW=basket
@@ -262,6 +264,10 @@ pet_window         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_WORLD=overworld CARB
 # --- quest chain (ADR-107): the first quest's tracker line, the quest book, and the book beside the Elder ---
 quest_first        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 toast_column       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts
+toast_long         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts-long
+toast_long_small   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts-long CARBON_WINDOW_SIZE=960x540
+bounty_done        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=bounty-done
+column_pinned      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=pinned-column
 toast_mail         | CARBON_DEBUG_SPAWN_TILE=-5,3 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CHARACTER=linhlan CARBON_COMPANION_MAIL=send CARBON_UI_PREVIEW=toasts
 quest_book         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=quests
 quest_elder        | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=elder
@@ -328,6 +334,7 @@ social_offers      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 social_answer      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-answer
 war_offer          | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-offer
 party_confirm      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=party-confirm
+party_away         | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=party-away
 target_actions     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=70,66 CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=invite CARBON_CHARACTER=aria
 # --- crafting window and item tooltips (CARBON_CRAFTING_SEARCH selects a recipe; the Vietnamese names need --lang vi):
 #     at the Skyhaven blacksmith with materials, then away from any station; an accessory and worn-gear comparisons ---

@@ -100,7 +100,9 @@ public sealed class UiScaleTests : IDisposable
     [InlineData(1920, 1200, 1.5f)]
     [InlineData(2560, 1440, 2f)]
     [InlineData(3840, 2160, 2f)]
-    [InlineData(1024, 600, 1f)]
+    [InlineData(960, 540, 0.75f)]
+    [InlineData(1024, 600, 0.75f)]
+    [InlineData(1120, 630, 0.875f)]
     [InlineData(1440, 1080, 1f)]
     public void UiScaleFit_PicksTheLargestPresetWhoseCanvasFitsTheWindow(int width, int height, float expected) =>
         UiScale.Fit(width, height).Should().Be(expected);
