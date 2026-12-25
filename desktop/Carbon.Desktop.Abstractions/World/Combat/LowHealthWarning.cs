@@ -2,7 +2,10 @@
 
 namespace Carbon.Desktop.Abstractions.World.Combat;
 
-/// <summary>When the client warns of low health, and how fast; the red edge and the heartbeat share it.</summary>
+/// <summary>
+/// When the client warns of low health: the red edge, the health bar and the heartbeat all start and stop by it.
+/// <see cref="PeriodSeconds"/> is the heartbeat's alone; the edge and the bar beat at their own pace.
+/// </summary>
 public static class LowHealthWarning
 {
     /// <summary>The warning starts below this share of health.</summary>
@@ -26,6 +29,6 @@ public static class LowHealthWarning
         return wasActive ? fraction <= StopFraction : fraction < StartFraction;
     }
 
-    /// <summary>Seconds from one beat to the next.</summary>
+    /// <summary>Seconds from one heartbeat to the next.</summary>
     public static float PeriodSeconds(float fraction) => fraction < UrgentFraction ? 0.5f : 1f;
 }

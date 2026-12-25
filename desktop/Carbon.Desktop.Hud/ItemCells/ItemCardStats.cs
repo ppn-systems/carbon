@@ -14,14 +14,16 @@ using Carbon.Progression.Skills;
 namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>
-/// The stat rows of a card: one row per stat that is not zero, the value at the piece's forge level, and beside the piece
-/// it would replace the signed difference.
+/// The stat rows of a card: one row per stat that is not zero, the value at the piece's forge level, and beside another
+/// piece of the same slot the signed difference.
 /// </summary>
 internal static class ItemCardStats
 {
     private const string None = "–";
 
-    /// <summary>Appends the rows of <paramref name="item"/>, compared with <paramref name="worn"/> when that is not empty.</summary>
+    /// <summary>
+    /// Appends the rows of <paramref name="item"/>, compared with <paramref name="worn"/> when that is not empty.
+    /// </summary>
     public static void Append(
         ItemRules rules, ItemArchetype def, ItemCatalogEntry? entry, in ItemSlot item, in ItemSlot worn,
         DefinitionRegistry<ushort, SkillDefinition>? skills, ItemCardContent content)
@@ -38,7 +40,6 @@ internal static class ItemCardStats
         }
 
         content.Group();
-        content.Compares = other is not null;
         int from = content.Rows.Count;
         bool differs = false;
 
