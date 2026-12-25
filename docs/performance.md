@@ -45,7 +45,8 @@ Each scene prints one `[FrameStats]` line per 120 frames. Ignore the first line 
 
 `tools/screenshots/smoke.sh` draws the scenes of `smoke_scenes.txt` and `check_frame_stats.py` judges the last full
 window of each against [`frame-budgets.json`](../tools/screenshots/frame-budgets.json). A budget is the highest of five
-runs plus a fifth, rounded. A change that needs more spends less, or raises the number in the same pull request with the
+runs plus a fifth, rounded; a byte budget is never under 200, because a single event in a window adds up to about 150 B a
+frame. A change that needs more spends less, or raises the number in the same pull request with the
 reason. One more draw call does not cross a fifth: the whole-frame tests (`WorldFrameAllocationTests`,
 `HudFrameAllocationTests`) hold the exact draw-call ceiling and zero bytes for a still world and HUD.
 
