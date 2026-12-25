@@ -253,7 +253,7 @@ public sealed class ChatRecordingTests
             _state.BeginTyping();
             foreach (char c in text)
             {
-                _ = _state.AppendChar(c);
+                _ = _state.InputLine.Append(c);
             }
         }
 
@@ -268,7 +268,7 @@ public sealed class ChatRecordingTests
         public bool Click(Vector2 mouse) => _widget.HandleClick(_chat, mouse, 1280, 720);
 
         public string Standing() =>
-            $"typing={_state.IsTyping} input='{_state.Draft.Text}' channel={_state.Address.Channel} target='{_state.Address.WhisperTarget}' tab={_state.View.Tab}";
+            $"typing={_state.InputLine.IsTyping} input='{_state.Draft.Text}' channel={_state.Address.Channel} target='{_state.Address.WhisperTarget}' tab={_state.View.Tab}";
 
         public IEnumerable<string> History() => Enumerable.Range(0, _state.History.Count).Select(i => _state.History[i]);
 
@@ -276,7 +276,7 @@ public sealed class ChatRecordingTests
 
         public bool FeeFlashes() => _state.Fee.RefusalSeconds > 0f;
 
-        public int TooLong() => _state.TooLongRefusals;
+        public int TooLong() => _state.InputLine.TooLongRefusals;
 
         public bool MenuIsOpen() => _state.Menu.IsOpen;
 

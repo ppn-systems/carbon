@@ -79,7 +79,7 @@ public sealed class ChatPanelWidgetTests
         session.Sent.Should().Equal((ChatChannel.Whisper, "Bob", "hi there"), (ChatChannel.Whisper, "Bob", "again"));
         session.Blocks.Should().Equal(("Spammer", true));
         state.Address.Channel.Should().Be(ChatChannel.World);
-        state.IsTyping.Should().BeTrue("a bare channel switch keeps the input line open");
+        state.InputLine.IsTyping.Should().BeTrue("a bare channel switch keeps the input line open");
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class ChatPanelWidgetTests
 
         session.Sent.Should().BeEmpty();
         session.SentCommands.Should().Equal("/dance");
-        state.IsTyping.Should().BeFalse();
+        state.InputLine.IsTyping.Should().BeFalse();
 
         Type(state, "/w");
         widget.Submit(session, diamonds: 100);
@@ -116,7 +116,7 @@ public sealed class ChatPanelWidgetTests
         widget.Submit(session, diamonds: 1);
 
         session.Sent.Should().BeEmpty();
-        state.IsTyping.Should().BeTrue();
+        state.InputLine.IsTyping.Should().BeTrue();
         state.Draft.Text.Should().Be("/world selling ore");
         state.Fee.RefusalSeconds.Should().BeGreaterThan(0f);
         state.ShowsWorldFee.Should().BeTrue("the badge shows while typing on World");
@@ -162,7 +162,7 @@ public sealed class ChatPanelWidgetTests
         widget.Submit(session, diamonds: 100);
 
         session.Sent.Should().BeEmpty();
-        state.IsTyping.Should().BeTrue();
+        state.InputLine.IsTyping.Should().BeTrue();
         state.Draft.Text.Should().Be("my secret");
         widget.GetInputChannelLabel().Should().Be(GameText.Get("chat.channel.whisper_none"));
     }
@@ -184,7 +184,7 @@ public sealed class ChatPanelWidgetTests
         TypeOnTab(state, "/world hello");
         widget.Submit(session, diamonds: 100);
         state.BeginCommandTyping();
-        _ = state.Backspace();
+        _ = state.InputLine.Backspace();
         Append(state, "two");
         widget.Submit(session, diamonds: 100);
 
@@ -209,7 +209,7 @@ public sealed class ChatPanelWidgetTests
         TypeOnTab(state, command);
         widget.Submit(new RecordingChatSession(), diamonds: 100);
 
-        state.IsTyping.Should().BeTrue();
+        state.InputLine.IsTyping.Should().BeTrue();
         state.View.Tab.Should().Be(expected);
     }
 
@@ -320,7 +320,7 @@ public sealed class ChatPanelWidgetTests
 
         state.BeginTyping();
         _ = state.History.TryStepPrevious(state.Draft.Text, out string recalled);
-        state.SetInput(recalled);
+        state.InputLine.Replace(recalled);
         widget.Submit(session, diamonds: 100);
 
         session.Sent.Should().Equal((ChatChannel.Whisper, "Ann", "a secret"), (ChatChannel.Whisper, "Ann", "a secret"));
@@ -437,7 +437,7 @@ public sealed class ChatPanelWidgetTests
 
         _ = widget.HandleClick(session, new Vector2(50f, 200f + 2f + (24f * (entries - 0.5f))), 1280, 720);
 
-        state.IsTyping.Should().BeTrue();
+        state.InputLine.IsTyping.Should().BeTrue();
         state.Draft.Text.Should().Be("/report ann ");
         state.Menu.IsOpen.Should().BeFalse();
     }
@@ -482,12 +482,12 @@ public sealed class ChatPanelWidgetTests
 
     private static void TypeOnTab(ChatPanelState state, string text)
     {
-        if (!state.IsTyping)
+        if (!state.InputLine.IsTyping)
         {
             state.BeginTypingOnTab();
         }
 
-        _ = state.TakeInput();
+        _ = state.InputLine.Take();
         state.BeginTypingOnTab();
         Append(state, text);
     }
@@ -496,7 +496,7 @@ public sealed class ChatPanelWidgetTests
     {
         foreach (char c in text)
         {
-            _ = state.AppendChar(c);
+            _ = state.InputLine.Append(c);
         }
     }
 
@@ -505,7 +505,7 @@ public sealed class ChatPanelWidgetTests
         state.BeginTyping();
         foreach (char c in text)
         {
-            _ = state.AppendChar(c);
+            _ = state.InputLine.Append(c);
         }
     }
 

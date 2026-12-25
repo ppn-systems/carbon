@@ -185,15 +185,6 @@ internal sealed class ChatPanelWidget
         }
     }
 
-    /// <summary>Gets the box as drawn and hit now.</summary>
-    internal RectangleF BoxRect(int viewportWidth, int viewportHeight) => _box.Rect(viewportWidth, viewportHeight);
-
-    /// <summary>Gets the box where it comes to rest; rows are hit there.</summary>
-    internal RectangleF RestingBoxRect(int viewportWidth, int viewportHeight) => _box.RestingRect(viewportWidth, viewportHeight);
-
-    /// <summary>Rebuilds the wrapped rows when the log, tab, width, font or language changed.</summary>
-    internal void EnsureRows(BitmapFont font, float width) => _log.EnsureRows(font, width);
-
     /// <summary>Rebuilds the wrapped rows with an explicit measure (tests).</summary>
     internal void EnsureRows(ChatTextMeasure measure, float width, object? fontKey = null) => _log.EnsureRows(measure, width, fontKey);
 

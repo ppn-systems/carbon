@@ -237,7 +237,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Watch(0.6);
         this.Press(Key.Enter);
 
-        this.Hud.Chat.IsTyping.Should().BeFalse();
+        this.Hud.Chat.InputLine.IsTyping.Should().BeFalse();
         _session.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
     }
 
@@ -543,7 +543,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.Y);
 
-        this.Hud.Chat.IsTyping.Should().BeTrue();
+        this.Hud.Chat.InputLine.IsTyping.Should().BeTrue();
     }
 
     [Fact]
@@ -757,7 +757,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.Enter);
 
-        this.Hud.Chat.IsTyping.Should().BeTrue();
+        this.Hud.Chat.InputLine.IsTyping.Should().BeTrue();
         this.Hud.Chat.Address.Channel.Should().Be(ChatChannel.Whisper);
         this.Hud.Chat.Address.WhisperTarget.Should().Be("Ann");
     }
@@ -767,7 +767,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.Enter);
 
-        this.Hud.Chat.IsTyping.Should().BeFalse("only \"/\" opens the line there");
+        this.Hud.Chat.InputLine.IsTyping.Should().BeFalse("only \"/\" opens the line there");
     }
 
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>

@@ -37,7 +37,7 @@ internal sealed class ChatAutocompleteController
     internal bool IsActive(ChatPanelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return state.IsTyping && state.Draft.Text.StartsWith('/');
+        return state.InputLine.IsTyping && state.Draft.Text.StartsWith('/');
     }
 
     /// <summary>Updates the synced server command list.</summary>
@@ -54,7 +54,7 @@ internal sealed class ChatAutocompleteController
     internal void RefreshIfNeeded(ChatPanelState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (!state.IsTyping || !state.Draft.Text.StartsWith('/'))
+        if (!state.InputLine.IsTyping || !state.Draft.Text.StartsWith('/'))
         {
             _suggestions.Clear();
             _hint.Clear();
@@ -188,7 +188,7 @@ internal sealed class ChatAutocompleteController
         }
 
         string updated = CommandCompletion.Apply(state.Draft.Text, _suggestions[index]);
-        state.SetInput(updated);
+        state.InputLine.Replace(updated);
         state.History.ResetNavigation();
         _selectedIndex = 0;
         _scrollOffset = 0;

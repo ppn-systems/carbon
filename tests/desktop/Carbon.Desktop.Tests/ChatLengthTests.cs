@@ -55,8 +55,8 @@ public sealed class ChatLengthTests
 
         session.DidNotReceiveWithAnyArgs().TrySend(default, default!, default!);
         state.Draft.Text.Should().Be(long161);
-        state.IsTyping.Should().BeTrue();
-        state.TooLongRefusals.Should().Be(1);
+        state.InputLine.IsTyping.Should().BeTrue();
+        state.InputLine.TooLongRefusals.Should().Be(1);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class ChatLengthTests
     {
         foreach (char c in text)
         {
-            _ = state.AppendChar(c);
+            _ = state.InputLine.Append(c);
         }
     }
 }

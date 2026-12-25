@@ -59,7 +59,7 @@ internal sealed class ChatInput
 
         bool usedClick = input.LeftClickPressed && _hudState.IsVisible &&
             _chatPanel.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight);
-        if (chat.IsTyping)
+        if (chat.InputLine.IsTyping)
         {
             _chatPanel.HandleTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
             if (input.ConfirmPressed && !TrySubmitTrust(chat, _session))
@@ -94,7 +94,7 @@ internal sealed class ChatInput
             return false;
         }
 
-        string typed = chat.TakeInput();
+        string typed = chat.InputLine.Take();
         chat.View.ToNewest();
         chat.History.Record(typed);
         _ = session.TryUpdateBuildPermission(name, allow);

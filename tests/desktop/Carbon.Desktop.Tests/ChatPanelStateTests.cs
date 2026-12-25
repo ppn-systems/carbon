@@ -15,15 +15,26 @@ public sealed class ChatPanelStateTests
     public void Typing_EditsTheLineOnlyWhileItIsOpen()
     {
         ChatPanelState state = new();
-        state.AppendChar('a').Should().BeFalse("nothing is typed until the input line is open");
-        state.Backspace().Should().BeFalse();
-        state.SetInput("a");
+        state.InputLine.Append('a').Should().BeFalse("nothing is typed until the input line is open");
+        state.InputLine.Backspace().Should().BeFalse();
+        state.InputLine.Replace("a");
         state.Draft.Text.Should().BeEmpty();
 
         state.BeginTyping();
 
-        state.AppendChar('a').Should().BeTrue();
+        state.InputLine.Append('a').Should().BeTrue();
         state.Draft.Text.Should().Be("a");
+    }
+
+    [Fact]
+    public void Add_StartsTheTimeTheLineStandsOverTheWorld()
+    {
+        ChatPanelState state = new();
+        ChatLine line = new() { Channel = ChatChannel.World, SenderName = "Ann", Text = "hi" };
+
+        state.Add(line);
+
+        state.Box.LineAlpha(line).Should().Be(1f);
     }
 
     [Fact]
@@ -41,7 +52,7 @@ public sealed class ChatPanelStateTests
         state.BeginTyping();
         state.HasBox.Should().BeTrue("Enter opens it");
 
-        state.CancelTyping();
+        state.InputLine.Cancel();
         state.Menu.Open("Aria", default, 1UL);
         state.HasBox.Should().BeTrue("the name menu keeps it");
         state.Menu.Close();
@@ -58,7 +69,7 @@ public sealed class ChatPanelStateTests
         state.Step(ChatBox.EnterSeconds, hovered: false);
         state.Box.Open.Should().Be(1f);
 
-        state.CancelTyping();
+        state.InputLine.Cancel();
         state.ShowsBox.Should().BeTrue("it is still leaving");
         state.Step(ChatBox.LeaveSeconds, hovered: false);
         state.ShowsBox.Should().BeFalse();

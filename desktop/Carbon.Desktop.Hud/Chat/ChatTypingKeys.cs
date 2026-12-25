@@ -12,7 +12,7 @@ internal sealed class ChatTypingKeys(ChatPanelState state, ChatAutocompleteContr
 {
     public void Handle(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld)
     {
-        if (!state.IsTyping || (!upPressed && !downPressed && !tabPressed))
+        if (!state.InputLine.IsTyping || (!upPressed && !downPressed && !tabPressed))
         {
             return;
         }
@@ -25,12 +25,12 @@ internal sealed class ChatTypingKeys(ChatPanelState state, ChatAutocompleteContr
 
         if (upPressed && state.History.TryStepPrevious(state.Draft.Text, out string previous))
         {
-            state.SetInput(previous);
+            state.InputLine.Replace(previous);
             autocomplete.RefreshIfNeeded(state);
         }
         else if (downPressed && state.History.TryStepNext(out string next))
         {
-            state.SetInput(next);
+            state.InputLine.Replace(next);
             autocomplete.RefreshIfNeeded(state);
         }
     }

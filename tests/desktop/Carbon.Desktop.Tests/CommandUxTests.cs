@@ -350,7 +350,7 @@ public sealed class CommandUxTests
 
         ChatPanelState state = new();
         state.BeginCommandTyping();
-        state.SetInput("/tp ");
+        state.InputLine.Replace("/tp ");
         controller.RefreshIfNeeded(state);
 
         List<string> tokens = [];

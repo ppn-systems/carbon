@@ -254,7 +254,7 @@ public sealed class BottomBarsTests : IDisposable
 
         state.BeginTyping();
         state.Step(0.016f, hovered: false);
-        state.CancelTyping();
+        state.InputLine.Cancel();
         state.Step(1f, hovered: false);
 
         chip.Unread.Should().Be(0);
@@ -289,7 +289,7 @@ public sealed class BottomBarsTests : IDisposable
         widget.Quiet.DistanceOf(0).Should().Be(1, "the faded line under the offer leaves its gap");
         RectangleF buttons = widget.Quiet.GetRowRect(in panel, 0);
         state.Step(0.016f, hovered: true);
-        RectangleF log = ChatPanelLayout.GetLogRect(widget.RestingBoxRect(1280, 720));
+        RectangleF log = ChatPanelLayout.GetLogRect(ChatPanelLayout.GetBoxRect(in panel, widget.Rows.Count * 14f));
         RectangleF accept = ChatLogPainter.GetOfferButtonRect(in log, buttons.Y, accept: true);
         RecordingAnswers session = new();
         widget.HandleClick(session, new Vector2(accept.X + 5f, accept.Y + 5f), 1280, 720).Should().BeTrue();

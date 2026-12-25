@@ -18,6 +18,7 @@ public sealed class ChatPanelState
     {
         this.Offers = new ChatOffers(this.Log, time ?? TimeProvider.System);
         this.Menu = new ChatNameMenu(() => this.CanInviteToGuild);
+        this.InputLine = new ChatInputLine(this.Draft, this.History);
     }
 
     /// <summary>Gets the scrollback.</summary>
@@ -27,6 +28,8 @@ public sealed class ChatPanelState
     public ChatHistoryBuffer History { get; } = new();
 
     internal ChatDraft Draft { get; } = new();
+
+    internal ChatInputLine InputLine { get; }
 
     internal ChatAddress Address { get; } = new();
 
@@ -42,12 +45,6 @@ public sealed class ChatPanelState
 
     internal ChatAnswers Answers { get; } = new();
 
-    /// <summary>Gets whether the player is typing (the panel captures the keyboard).</summary>
-    public bool IsTyping { get; private set; }
-
-    /// <summary>Gets how often a message was too long to send; the HUD says why each time it grows.</summary>
-    public int TooLongRefusals { get; private set; }
-
     /// <summary>Gets or sets whether the player is in a guild (the Guild tab is dimmed otherwise; ADR-060).</summary>
     internal bool InGuild { get; set; }
 
@@ -58,15 +55,15 @@ public sealed class ChatPanelState
     /// Gets whether the box is wanted: the player types, hovers the chat or uses its menu. Otherwise only the newest lines
     /// stand over the world and clicks pass through.
     /// </summary>
-    public bool HasBox => this.IsTyping || this.Menu.IsOpen || this.Box.IsHovered;
+    public bool HasBox => this.InputLine.IsTyping || this.Menu.IsOpen || this.Box.IsHovered;
 
     /// <summary>Gets whether the box is drawn: wanted, or still leaving.</summary>
     public bool ShowsBox => this.HasBox || this.Box.Open > 0f;
 
     /// <summary>Gets whether the fee badge shows: the World fee is not zero and the World channel is in use.</summary>
-    public bool ShowsWorldFee => this.Fee.Diamonds > 0 && (this.IsTyping ? this.Address.Channel == ChatChannel.World : this.View.Tab == ChatTab.World);
+    public bool ShowsWorldFee => this.Fee.Diamonds > 0 && (this.InputLine.IsTyping ? this.Address.Channel == ChatChannel.World : this.View.Tab == ChatTab.World);
 
-    private bool HoldsPrivateDraft => this.IsTyping && this.Address.Channel == ChatChannel.Whisper && this.Draft.Text.Length > 0;
+    private bool HoldsPrivateDraft => this.InputLine.IsTyping && this.Address.Channel == ChatChannel.Whisper && this.Draft.Text.Length > 0;
 
     /// <summary>Advances the line ages, the offers, the fee's flash and the box.</summary>
     /// <param name="dt">Frame seconds.</param>
@@ -124,7 +121,7 @@ public sealed class ChatPanelState
         this.View.Show(tab);
         this.Log.MarkRead(tab);
 
-        this.Address.Follow(tab, this.IsTyping, this.HoldsPrivateDraft);
+        this.Address.Follow(tab, this.InputLine.IsTyping, this.HoldsPrivateDraft);
     }
 
     /// <summary>
@@ -145,7 +142,7 @@ public sealed class ChatPanelState
     public void BeginTyping()
     {
         this.Address.HoldReplyTarget();
-        this.IsTyping = true;
+        this.InputLine.Open();
         this.Menu.Close();
     }
 
@@ -157,7 +154,7 @@ public sealed class ChatPanelState
     {
         if (this.View.Tab == ChatTab.Whisper)
         {
-            this.Address.AimAtWhisper(this.IsTyping);
+            this.Address.AimAtWhisper(this.InputLine.IsTyping);
         }
 
         this.BeginTyping();
@@ -175,7 +172,7 @@ public sealed class ChatPanelState
     public void BeginReport(string name)
     {
         this.BeginCommandTyping();
-        this.SetInput($"/report {name} ");
+        this.InputLine.Replace($"/report {name} ");
     }
 
     /// <summary>Starts typing a whisper to <paramref name="name"/>.</summary>
@@ -186,7 +183,7 @@ public sealed class ChatPanelState
         string target = this.Address.WhisperTarget;
         if (this.HoldsPrivateDraft && target.Length > 0 && !string.Equals(target, name, StringComparison.OrdinalIgnoreCase))
         {
-            this.CancelTyping();
+            this.InputLine.Cancel();
         }
 
         this.Address.WhisperTo(name);
@@ -199,29 +196,12 @@ public sealed class ChatPanelState
         // Asking for guild chat is explicit, so a typed whisper is dropped rather than carried there.
         if (this.HoldsPrivateDraft)
         {
-            this.CancelTyping();
+            this.InputLine.Cancel();
         }
 
         this.SelectTab(ChatTab.Guild);
         this.Address.Use(ChatChannel.Guild);
         this.BeginTyping();
-    }
-
-    /// <summary>Appends a typed character to the open line.</summary>
-    /// <returns><see langword="true"/> when the input changed.</returns>
-    public bool AppendChar(char ch) => this.IsTyping && this.Edited(this.Draft.Append(ch));
-
-    /// <summary>Deletes the last typed letter of the open line.</summary>
-    /// <returns><see langword="true"/> when the input changed.</returns>
-    public bool Backspace() => this.IsTyping && this.Edited(this.Draft.RemoveLast());
-
-    /// <summary>Replaces the text of the open line without discarding active history navigation.</summary>
-    public void SetInput(string text)
-    {
-        if (this.IsTyping)
-        {
-            this.Draft.Replace(text);
-        }
     }
 
     /// <summary>Reopens the input line with <paramref name="text"/> (a line that was not sent).</summary>
@@ -236,34 +216,6 @@ public sealed class ChatPanelState
     public void RefuseTooLong(string typed)
     {
         this.RestoreInput(typed);
-        this.TooLongRefusals++;
-    }
-
-    /// <summary>Stops typing and drops the typed text.</summary>
-    public void CancelTyping()
-    {
-        this.IsTyping = false;
-        this.Draft.Clear();
-        this.History.ResetNavigation();
-    }
-
-    /// <summary>Takes the typed text and stops typing.</summary>
-    /// <returns>The text.</returns>
-    public string TakeInput()
-    {
-        string text = this.Draft.Text;
-        this.CancelTyping();
-        return text;
-    }
-
-    // An edit by hand ends the browsing of the history.
-    private bool Edited(bool changed)
-    {
-        if (changed)
-        {
-            this.History.ResetNavigation();
-        }
-
-        return changed;
+        this.InputLine.CountTooLong();
     }
 }

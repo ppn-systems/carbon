@@ -39,7 +39,7 @@ internal sealed class ChatInputBox
     /// <summary>Draws the channel pill, the caret and the fee icon.</summary>
     internal void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, in RectangleF panel)
     {
-        if (_state.IsTyping && panel.Width > 0f && panel.Height > 0f && _log.Font is { } font)
+        if (_state.InputLine.IsTyping && panel.Width > 0f && panel.Height > 0f && _log.Font is { } font)
         {
             RectangleF input = ChatPanelLayout.GetInputRect(in panel);
             float textX = input.X + 6f;
@@ -77,7 +77,7 @@ internal sealed class ChatInputBox
     /// <summary>Draws the input line while typing and the fee number.</summary>
     internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF panel, long diamonds)
     {
-        if (_state.IsTyping)
+        if (_state.InputLine.IsTyping)
         {
             this.DrawLine(spriteBatch, font, ChatPanelLayout.GetInputRect(in panel));
         }

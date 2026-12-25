@@ -52,7 +52,7 @@ internal sealed class ChatBoxView(ChatPanelState state, ChatLogPainter log)
         log.DrawSkin(spriteBatch, skin, in rows);
 
         RectangleF input = ChatPanelLayout.GetInputRect(in panel);
-        if (state.IsTyping)
+        if (state.InputLine.IsTyping)
         {
             skin.DrawFill(spriteBatch, in input, s_inputFill);
             skin.DrawFill(spriteBatch, new RectangleF(input.X, input.Bottom - 2f, input.Width, 2f), UiPalette.Ember);

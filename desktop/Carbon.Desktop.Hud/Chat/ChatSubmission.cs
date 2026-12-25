@@ -17,7 +17,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
     public void Submit(IChatSession session, long diamonds)
     {
         ArgumentNullException.ThrowIfNull(session);
-        string typed = state.TakeInput();
+        string typed = state.InputLine.Take();
         ChatAddress address = state.Address;
         ChatCommand command = ChatCommand.Parse(typed, address.Channel, address.WhisperTarget, address.TypingReplyTarget);
         if (this.Stays(in command, typed, diamonds))
