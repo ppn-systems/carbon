@@ -26,9 +26,7 @@ public static class TextRenderer
     /// <param name="position">Top-left placement coordinates.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier (default 1.0).</param>
-    /// <param name="depth">Render depth buffer value.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for depth sorting.</param>
-    /// <param name="layer">Rendering layer index.</param>
+    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -36,9 +34,7 @@ public static class TextRenderer
         Vector2 position,
         ColorRgba color,
         float scale = 1.0f,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
@@ -51,9 +47,7 @@ public static class TextRenderer
             position,
             color,
             scale,
-            depth,
-            footY,
-            layer);
+            footY);
     }
 
     /// <summary>
@@ -66,9 +60,7 @@ public static class TextRenderer
     /// <param name="options">Layout constraints and alignment.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="depth">Render depth buffer value.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for depth sorting.</param>
-    /// <param name="layer">Rendering layer index.</param>
+    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -77,9 +69,7 @@ public static class TextRenderer
         in TextLayoutOptions options,
         ColorRgba color,
         float scale = 1.0f,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
@@ -92,9 +82,7 @@ public static class TextRenderer
             position,
             color,
             scale,
-            depth,
-            footY,
-            layer);
+            footY);
     }
 
     /// <summary>
@@ -109,9 +97,7 @@ public static class TextRenderer
     /// <param name="outlineColor">Solid outline border color.</param>
     /// <param name="thickness">Outline pixel thickness (default 1).</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="depth">Render depth buffer value.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for depth sorting.</param>
-    /// <param name="layer">Rendering layer index.</param>
+    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawOutlinedString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -121,13 +107,11 @@ public static class TextRenderer
         ColorRgba outlineColor,
         int thickness = 1,
         float scale = 1.0f,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        StampOutline(spriteBatch, font, text, position, TextLayoutOptions.Default, outlineColor, OutlineOffset(font, thickness, scale), scale, depth, footY, layer);
+        StampOutline(spriteBatch, font, text, position, TextLayoutOptions.Default, outlineColor, OutlineOffset(font, thickness, scale), scale, footY);
 
         // Render foreground text on top
         TextLayoutEngine.LayoutAndDraw(
@@ -139,9 +123,7 @@ public static class TextRenderer
             position,
             textColor,
             scale,
-            depth,
-            footY,
-            layer);
+            footY);
     }
 
     /// <summary>
@@ -156,9 +138,7 @@ public static class TextRenderer
     /// <param name="outlineColor">Solid outline border color.</param>
     /// <param name="thickness">Outline pixel thickness (default 1).</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="depth">Render depth buffer value.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for depth sorting.</param>
-    /// <param name="layer">Rendering layer index.</param>
+    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawOutlinedString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -169,13 +149,11 @@ public static class TextRenderer
         ColorRgba outlineColor,
         int thickness = 1,
         float scale = 1.0f,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        StampOutline(spriteBatch, font, text, position, in options, outlineColor, OutlineOffset(font, thickness, scale), scale, depth, footY, layer);
+        StampOutline(spriteBatch, font, text, position, in options, outlineColor, OutlineOffset(font, thickness, scale), scale, footY);
 
         TextLayoutEngine.LayoutAndDraw(
             spriteBatch,
@@ -186,9 +164,7 @@ public static class TextRenderer
             position,
             textColor,
             scale,
-            depth,
-            footY,
-            layer);
+            footY);
     }
 
     /// <summary>
@@ -204,9 +180,7 @@ public static class TextRenderer
         ColorRgba outlineColor,
         float offset,
         float scale,
-        float depth,
-        float footY,
-        int layer)
+        float footY)
     {
         for (float radius = offset; radius > 0f; radius -= RingSpacing)
         {
@@ -225,9 +199,7 @@ public static class TextRenderer
                         position + (new Vector2(x, y) * (radius / steps)),
                         outlineColor,
                         scale,
-                        depth,
-                        footY,
-                        layer);
+                        footY);
                 }
             }
         }
