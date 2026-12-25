@@ -7,21 +7,21 @@ namespace Carbon.Desktop.Hud.Minimap.Land;
 /// <summary>Which sign says each kind of land.</summary>
 internal static class LandSignSet
 {
-    public static readonly LandSign Crown = new([".LL..", "LLLM.", "LMMMD", ".MDD.", "..D.."], 1.34f, 0.80f, 0.56f);
+    public static readonly LandSign Crown = new([".++..", "+++%.", "+%%%=", ".%==.", "..=.."], 1.34f, 0.80f, 0.56f);
 
-    public static readonly LandSign Pine = new(["..L..", ".LMD.", "..M..", ".LMD.", "LMMDD"], 0.86f, 0.70f, 0.54f);
+    public static readonly LandSign Pine = new(["..+..", ".+%=.", "..%..", ".+%=.", "+%%=="], 0.86f, 0.70f, 0.54f);
 
-    public static readonly LandSign Peak = new(["...W...", "..WWD..", "..LMD..", ".LLMDD.", "LLMMDDD"], 1.20f, 0.92f, 0.64f);
+    public static readonly LandSign Peak = new(["...*...", "..**=..", "..+%=..", ".++%==.", "++%%==="], 1.20f, 0.92f, 0.64f);
 
-    public static readonly LandSign Dune = new([".LLL..", "L...DD"], 1.14f, 1f, 0.82f);
+    public static readonly LandSign Dune = new([".+++..", "+...=="], 1.14f, 1f, 0.82f);
 
-    public static readonly LandSign Tuft = new(["L.L.D", ".LMD."], 1.17f, 1.07f, 0.86f);
+    public static readonly LandSign Tuft = new(["+.+.=", ".+%=."], 1.17f, 1.07f, 0.86f);
 
-    public static readonly LandSign Reed = new(["L.L..", "M.M.L", "D.D.M", "..DDD"], 1.22f, 0.78f, 0.62f);
+    public static readonly LandSign Reed = new(["+.+..", "%.%.+", "=.=.%", "..==="], 1.22f, 0.78f, 0.62f);
 
-    public static readonly LandSign Crag = new([".LL..", "LLMD.", "LMMDD", "MMDDD"], 1.30f, 0.94f, 0.66f);
+    public static readonly LandSign Crag = new([".++..", "++%=.", "+%%==", "%%==="], 1.30f, 0.94f, 0.66f);
 
-    public static readonly LandSign Wave = new([".LL..", "M..MM"], 1.24f, 1.12f, 1f);
+    public static readonly LandSign Wave = new([".++..", "%..%%"], 1.24f, 1.12f, 1f);
 
     /// <summary>Gets the sign of <paramref name="biome"/>; <see langword="null"/> for land that shows bare.</summary>
     public static LandSign? Of(BiomeKind biome) => biome switch

@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 internal static class WorldMapActorMarks
 {
     private const float FolkMinPixelsPerTile = 6f;
-    private const float FolkReachTiles = 24f;
+    private const float FolkSignTiles = 24f;
 
     public static void Add(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
     {
@@ -68,7 +68,7 @@ internal static class WorldMapActorMarks
         for (int i = 0; i < places.Count; i++)
         {
             MapLandmark place = places[i];
-            if (place.Type.IsVillage() && Vector2.DistanceSquared(tile, new Vector2(place.TileX + 0.5f, place.TileY + 0.5f)) <= FolkReachTiles * FolkReachTiles)
+            if (place.Type.IsVillage() && Vector2.DistanceSquared(tile, new Vector2(place.TileX + 0.5f, place.TileY + 0.5f)) <= FolkSignTiles * FolkSignTiles)
             {
                 return true;
             }

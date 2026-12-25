@@ -118,10 +118,10 @@ internal static class LandSigns
 
     private static bool NearShore(in ChunkGround ground, int x, int y)
     {
-        const int Reach = 5;
-        for (int ty = Math.Max(0, y - Reach); ty <= Math.Min(Size - 1, y + Reach); ty++)
+        const int BorderTiles = 5;
+        for (int ty = Math.Max(0, y - BorderTiles); ty <= Math.Min(Size - 1, y + BorderTiles); ty++)
         {
-            for (int tx = Math.Max(0, x - Reach); tx <= Math.Min(Size - 1, x + Reach); tx++)
+            for (int tx = Math.Max(0, x - BorderTiles); tx <= Math.Min(Size - 1, x + BorderTiles); tx++)
             {
                 if (!WaterWading.IsWater((BiomeKind)ground.Biomes[(ty * Size) + tx]))
                 {
@@ -151,9 +151,9 @@ internal static class LandSigns
                 ColorRgba ground = new(pixel[0], pixel[1], pixel[2], 255);
                 ColorRgba tone = cell switch
                 {
-                    'W' => s_snow,
-                    'L' => Tone(ground, sign.Light),
-                    'M' => Tone(ground, sign.Body),
+                    '*' => s_snow,
+                    '+' => Tone(ground, sign.Light),
+                    '%' => Tone(ground, sign.Body),
                     _ => Tone(ground, sign.Shade),
                 };
                 pixel[0] = tone.R;

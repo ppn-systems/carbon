@@ -30,17 +30,17 @@ internal static class LandmarkGlyphs
     // Two houses, the nearer and taller one on the left; R and r are roof light and shade, L and S the walls.
     private static readonly string[] s_village =
     [
-        "....OO..........",
-        "...OLBO.........",
-        "..OLBBSO........",
-        ".OLBBBBSO..OO...",
-        "OLBBBBBBSOOLBO..",
-        "OOOOOOOOOOLBBSO.",
-        ".OllllssOLBBBBSO",
-        ".OlOOlssOOOOOOOO",
-        ".OlOOlssOOllssO.",
-        ".OlOOlssOOlOssO.",
-        ".OOOOOOOOOOOOOO.",
+        "....@@..........",
+        "...@+%@.........",
+        "..@+%%=@........",
+        ".@+%%%%=@..@@...",
+        "@+%%%%%%=@@+%@..",
+        "@@@@@@@@@@+%%=@.",
+        ".@^^^^--@+%%%%=@",
+        ".@^@@^--@@@@@@@@",
+        ".@^@@^--@@^^--@.",
+        ".@^@@^--@@^@--@.",
+        ".@@@@@@@@@@@@@@.",
     ];
 
     /// <summary>Gets the roof colour of a village of <paramref name="kind"/>.</summary>

@@ -19,14 +19,14 @@ internal static class PartyMapMarkers
 
     private static readonly string[] s_shape =
     [
-        "..OOOO..",
-        ".OLLBBO.",
-        ".OLBBSO.",
-        "..OOOO..",
-        ".OOOOOO.",
-        "OLLBBBSO",
-        "OLBBBSSO",
-        "OOOOOOOO",
+        "..@@@@..",
+        ".@++%%@.",
+        ".@+%%=@.",
+        "..@@@@..",
+        ".@@@@@@.",
+        "@++%%%=@",
+        "@+%%%==@",
+        "@@@@@@@@",
     ];
 
     /// <summary>Gets whether member <paramref name="index"/> has a place on the local player's map.</summary>
