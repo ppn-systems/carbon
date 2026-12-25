@@ -8,7 +8,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
-using Carbon.Primitives.Hashing;
 
 namespace Carbon.Maps.Generators;
 
@@ -134,7 +133,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
             return tile;
         }
 
-        byte variant = (byte)(SpatialHash.Hash32(this.Seed, worldX, worldY, 0xCA7E41UL) & 0xFFU);
+        byte variant = CavernTileVariant.Of(this.Seed, worldX, worldY);
         return s_solidBedrock with { Variant = variant };
     }
 
@@ -165,7 +164,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
                 for (int lx = 0; lx < Chunk2D.Size; lx++)
                 {
                     int wx = baseTileX + lx;
-                    byte variant = (byte)(SpatialHash.Hash32(this.Seed, wx, wy, 0xCA7E41UL) & 0xFFU);
+                    byte variant = CavernTileVariant.Of(this.Seed, wx, wy);
                     chunk.SetTile(lx, ly, s_solidBedrock with { Variant = variant });
                 }
             }
@@ -185,7 +184,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
                 }
                 else
                 {
-                    byte variant = (byte)(SpatialHash.Hash32(this.Seed, wx, wy, 0xCA7E41UL) & 0xFFU);
+                    byte variant = CavernTileVariant.Of(this.Seed, wx, wy);
                     chunk.SetTile(lx, ly, s_solidBedrock with { Variant = variant });
                 }
             }
