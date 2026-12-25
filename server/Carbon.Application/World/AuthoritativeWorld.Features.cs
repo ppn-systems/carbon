@@ -114,6 +114,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Persistence.WorldSaveService _saves;
 
     private readonly Combat.MonsterRewardService _rewards;
+    private readonly Combat.MonsterDeathService _deaths;
 
     private readonly Construction.MonsterSiegeService _siege;
 
@@ -217,6 +218,8 @@ public sealed partial class AuthoritativeWorld :
 
     internal Combat.MonsterRewardService Rewards => _rewards;
 
+    internal Combat.MonsterDeathService Deaths => _deaths;
+
     internal WorldBossService WorldBoss => _worldBoss;
 
     internal PetService Pets => _pets;
@@ -308,8 +311,8 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    void IPlayerFates.Kill(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
-        this.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
+    void IPlayerFates.Kill(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype) =>
+        this.KillPlayerLocked(victim, killerNetworkId, deathPos, cause, killerArchetype);
 
     void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
 
@@ -1238,12 +1241,11 @@ public sealed partial class AuthoritativeWorld :
             HealthComponent hp = _simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            _deaths.NoteHurt(state, boss.NetworkId);
             _rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
-                Vector2 at = _simulation.Entities.GetTransform(target).Position;
-                _rewards.OnKilled(state, boss.NetworkId, at);
-                _simulation.DespawnEntity(target);
+                _deaths.Die(target);
             }
         }
     }
@@ -1345,8 +1347,8 @@ public sealed partial class AuthoritativeWorld :
                         continue;
                     }
 
-                    _rewards.OnKilled(player, identity.NetworkId, _simulation.Entities.GetTransform(monster).Position);
-                    _simulation.DespawnEntity(monster);
+                    _deaths.NoteHurt(player, identity.NetworkId);
+                    _deaths.Die(monster);
                 }
             }
         }
@@ -1572,15 +1574,15 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
 
-    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
-        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
+    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype = 0) =>
+        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause, killerArchetype);
 
     private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
 
-    void IMonsterPulses.Died(ushort archetypeId, Vector2 home) => _crypts.OnMonsterDiedLocked(archetypeId, home);
-
     void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
     {
+        _deaths.NoteHurt(caster, monsterNetworkId);
+
         // The event boss counts its damage apart (ADR-102).
         if (!_worldBoss.TryRecordPulseLocked(caster, monsterNetworkId, damage))
         {
@@ -1588,8 +1590,7 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    void IMonsterPulses.Killed(PlayerState caster, ulong monsterNetworkId, Vector2 position) =>
-        _rewards.OnKilled(caster, monsterNetworkId, position);
+    void IMonsterPulses.Die(Entity monster) => _deaths.Die(monster);
 
     // Status effects.
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -266,7 +267,7 @@ public sealed class RequestRejectionTests
                 WorldSeed = options.WorldSeed,
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
-                TickRate = options.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });

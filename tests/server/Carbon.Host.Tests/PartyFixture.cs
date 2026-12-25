@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Simulation.ECS;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -84,12 +85,13 @@ internal sealed class PartyFixture : IDisposable
         PlayerState player = this.Game.Player(attacker);
         Vector2 position = at ?? this.Game.Position(attacker);
         ulong netId = ++_nextMonster;
-        _ = world.Simulation.SpawnNetworkEntity(netId, position, 8f);
+        Entity monster = world.Simulation.SpawnNetworkEntity(netId, position, 8f);
         WorldProbe.Actors(world)[netId] =
             new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, reward);
         world.Rewards.OnDamaged(player, netId, 40f, false);
         world.Rewards.OnDamaged(player, netId, 60f, true);
-        world.Rewards.OnKilled(player, netId, position);
+        world.Deaths.NoteHurt(player, netId);
+        world.Deaths.Die(monster);
     }
 
     /// <summary>Owner and currency of every stack on the ground.</summary>

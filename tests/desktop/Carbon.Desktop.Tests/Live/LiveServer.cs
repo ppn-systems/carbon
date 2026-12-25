@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.IO;
 using System.Net;
@@ -122,7 +123,6 @@ internal sealed class LiveServer : IAsyncDisposable
             WorldSeed = 1337UL,
             TileSize = TileSize,
             Frequency = 0.0008f,
-            TickRate = 30,
             WebSocketPort = 0,
             TcpPort = this.TcpPort,
             UdpPort = FreeUdpPort(),
@@ -140,7 +140,7 @@ internal sealed class LiveServer : IAsyncDisposable
         this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
         {
             TileSize = TileSize,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
             CharacterStore = _characters,
             NeedsConfig = data.Needs,

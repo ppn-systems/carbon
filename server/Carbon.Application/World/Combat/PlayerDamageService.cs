@@ -17,10 +17,9 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
-using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
 using Carbon.Progression.Characters;
+using Carbon.Creatures.Scaling;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -43,6 +42,7 @@ internal sealed class PlayerDamageService
     private readonly MonsterHitStatuses _monsterHits;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
+    private readonly MonsterBlowReader _blows;
     private readonly ProjectileService _projectiles;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly uint _monsterLayer;
@@ -65,6 +65,7 @@ internal sealed class PlayerDamageService
         MonsterHitStatuses monsterHits,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
+        MonsterBlowReader blows,
         ProjectileService projectiles,
         ChunkWorld2D chunkWorld,
         uint monsterLayer,
@@ -83,6 +84,7 @@ internal sealed class PlayerDamageService
         _monsterHits = monsterHits;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
+        _blows = blows;
         _projectiles = projectiles;
         _chunkWorld = chunkWorld;
         _monsterLayer = monsterLayer;
@@ -119,10 +121,7 @@ internal sealed class PlayerDamageService
             victimNet.NetworkId,
             _simulation.Entities.GetTransform(victim).Position,
             damage,
-            this.ResolveDamageKind(attackerNet.NetworkId, kind),
-            prof?.ProcEffectKey,
-            prof?.ProcChance ?? 1f,
-            prof?.ProcLevel ?? 1);
+            _blows.Read(attacker, attackerNet.NetworkId, kind, prof));
         _reactions.Struck(attacker, dealt);
         return true;
     }
@@ -149,9 +148,7 @@ internal sealed class PlayerDamageService
             request.Damage,
             isCritical: false,
             request.LifetimeTicks,
-            prof?.ProcEffectKey,
-            prof?.ProcChance ?? 0f,
-            prof?.ProcLevel ?? 1);
+            blow: _blows.Read(request.Owner, ownerNet.NetworkId, AttackKind.Projectile, prof));
     }
 
     /// <summary>Hurts a player, or the entity that stands for one.</summary>
@@ -163,10 +160,7 @@ internal sealed class PlayerDamageService
         ulong targetNetId,
         Vector2 defPos,
         float rawDamage,
-        DamageKind kind = DamageKind.Physical,
-        string? attackProcEffectKey = null,
-        float attackProcChance = 1f,
-        byte attackProcLevel = 1)
+        MonsterBlow? blow)
     {
         if (!_simulation.Entities.IsAlive(targetEntity) ||
             !_simulation.Entities.HasHealth(targetEntity) ||
@@ -180,11 +174,10 @@ internal sealed class PlayerDamageService
         }
 
         float monsterDamage = rawDamage;
+        DamageKind kind = blow?.Kind ?? DamageKind.Physical;
         if (victim is not null)
         {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta)
-                ? attackerMeta.Level
-                : _progression.Config.GetEquivalentStage(victim.Power);
+            int attackerLevel = blow?.Level ?? _progression.Config.GetEquivalentStage(victim.Power);
             monsterDamage = _progression.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
             if (avoided)
             {
@@ -208,7 +201,7 @@ internal sealed class PlayerDamageService
         if (killed && victim is not null)
         {
             // ADR-031: the player stays dead where they fell until they ask to respawn.
-            _fates.Kill(victim, attackerNetId, defPos, DeathCause.Monster);
+            _fates.Kill(victim, attackerNetId, defPos, DeathCause.Monster, blow?.ArchetypeId ?? 0);
         }
         else if (killed)
         {
@@ -226,48 +219,30 @@ internal sealed class PlayerDamageService
         else
         {
             _simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile hitter) &&
-                _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
+            if (victim is not null && blow is { } landed)
             {
-                string? rareProcKey = null;
-                float rareProcChance = 0f;
-                byte rareProcLevel = 1;
-                if (_simulation.Entities.TryGetComponent(attackerEntity, out MonsterComponent hitterMonster))
-                {
-                    if (hitterMonster.AffixMask != 0)
-                    {
-                        this.ApplyChampionAffixes(attackerEntity, hitterMonster.AffixMask, monsterDamage, ref attackProcEffectKey, ref attackProcChance, ref attackProcLevel);
-                    }
-
-                    if ((hitterMonster.Traits & MonsterTraits.RareProc) != 0 &&
-                        _creatureCatalog.GetDefinition(hitterMonster.MonsterIndex).RareProc is { } rareProc)
-                    {
-                        rareProcKey = rareProc.EffectKey;
-                        rareProcChance = rareProc.HitChance;
-                        rareProcLevel = rareProc.Level;
-                    }
-                }
-
-                // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
+                // A shot can outlive whoever fired it: the effects still land, with nobody to name as their caster.
+                _ = _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity);
+                this.StealLife(attackerEntity, landed.AffixMask, monsterDamage);
                 _ = _monsterHits.OnMonsterHit(
                     targetEntity,
                     targetNetId,
                     attackerEntity,
                     attackerNetId,
-                    hitter.ArchetypeId,
+                    landed.ArchetypeId,
                     monsterDamage,
                     hp.Max,
                     _clock.CurrentTick,
-                    hitter.Level,
+                    landed.Level,
                     _creatures.Spawner.IsNight,
-                    MonsterRankPolicy.GetStatusProcLevelBonus(_creatures.Spawner.Ranks, hitter.Rank),
-                    attackProcEffectKey,
-                    attackProcChance,
-                    attackProcLevel,
+                    landed.ProcLevelBonus,
+                    landed.Attack.EffectKey,
+                    landed.Attack.Chance,
+                    landed.Attack.Level,
                     StatusDurationWard.Of(victim),
-                    rareProcKey,
-                    rareProcChance,
-                    rareProcLevel);
+                    landed.Rare.EffectKey,
+                    landed.Rare.Chance,
+                    landed.Rare.Level);
             }
 
             if (victim is not null && kind == DamageKind.Physical && monsterDamage > 0f)
@@ -280,12 +255,6 @@ internal sealed class PlayerDamageService
         _combat.QueueCombatHit(defPos, attackerNetId, targetNetId, monsterDamage, killed && victim is null ? hp.Max : nextHp, false, killed);
         return monsterDamage;
     }
-
-    /// <summary>Gets the kind of damage a monster's attack deals.</summary>
-    public DamageKind ResolveDamageKind(ulong attackerNetworkId, AttackKind kind) =>
-        _actorsByNetworkId.TryGetValue(attackerNetworkId, out NpcActorProfile meta)
-            ? _progression.ResolveMonsterDamageKind(meta.ArchetypeId, kind)
-            : DamageKind.Physical;
 
     /// <summary>
     /// Takes a player who is down out of the threat tables of the monsters around <paramref name="deathPos"/>. A monster
@@ -333,36 +302,27 @@ internal sealed class PlayerDamageService
         _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, whole, isCritical: false, knockbackSpeed: 0f, leavesOneHealth: true);
     }
 
-    /// <summary>
-    /// Server-only champion affixes on a monster hit: life steal heals the monster, and an affix proc stands in for an
-    /// attack that has no proc of its own.
-    /// </summary>
-    private void ApplyChampionAffixes(Entity attacker, byte affixMask, float dealt, ref string? procEffectKey, ref float procChance, ref byte procLevel)
+    /// <summary>Server-only champion affixes on a monster hit: life steal heals the monster, when it is still there.</summary>
+    private void StealLife(Entity attacker, byte affixMask, float dealt)
     {
+        if (affixMask == 0 || dealt <= 0f || !_simulation.Entities.IsAlive(attacker) || !_simulation.Entities.HasHealth(attacker))
+        {
+            return;
+        }
+
         IReadOnlyList<MonsterAffixConfig> affixes = _creatures.Spawner.Ranks.Affixes;
         for (int i = 0; i < affixes.Count; i++)
         {
-            if ((affixMask & (1 << i)) == 0)
+            if ((affixMask & (1 << i)) == 0 || affixes[i].LifeStealFraction <= 0f)
             {
                 continue;
             }
 
-            MonsterAffixConfig affix = affixes[i];
-            if (affix.LifeStealFraction > 0f && dealt > 0f && _simulation.Entities.HasHealth(attacker))
+            HealthComponent hp = _simulation.Entities.GetHealth(attacker);
+            if (!hp.IsDead && hp.Current < hp.Max)
             {
-                HealthComponent hp = _simulation.Entities.GetHealth(attacker);
-                if (!hp.IsDead && hp.Current < hp.Max)
-                {
-                    _simulation.Entities.SetHealth(attacker, new HealthComponent(MathF.Min(hp.Max, hp.Current + (dealt * affix.LifeStealFraction)), hp.Max));
-                    _simulation.MarkDirty(attacker, EntityDirtyMask.Health);
-                }
-            }
-
-            if (procEffectKey is null && affix.ProcEffectKey is not null)
-            {
-                procEffectKey = affix.ProcEffectKey;
-                procChance = affix.ProcChance;
-                procLevel = affix.ProcLevel;
+                _simulation.Entities.SetHealth(attacker, new HealthComponent(MathF.Min(hp.Max, hp.Current + (dealt * affixes[i].LifeStealFraction)), hp.Max));
+                _simulation.MarkDirty(attacker, EntityDirtyMask.Health);
             }
         }
     }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.IO;
 using System.Numerics;
@@ -81,7 +82,6 @@ internal sealed class LiveHero : IAsyncDisposable
             WorldSeed = 1337UL,
             TileSize = 32f,
             Frequency = 0.0008f,
-            TickRate = 30,
             WebSocketPort = 0,
             TcpPort = tcpPort,
             UdpPort = LiveServer.FreeUdpPort(),
@@ -97,7 +97,7 @@ internal sealed class LiveHero : IAsyncDisposable
             WorldSeed = options.WorldSeed,
             TileSize = options.TileSize,
             Frequency = options.Frequency,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
             Economy = GameEconomy.LoadFromDirectory(config),
