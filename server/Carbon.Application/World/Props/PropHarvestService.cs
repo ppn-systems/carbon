@@ -11,18 +11,17 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props.Growth;
+using Carbon.Items.Harvesting;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Props;
@@ -36,12 +35,6 @@ namespace Carbon.Application.World.Props;
 /// </summary>
 internal sealed class PropHarvestService
 {
-    /// <summary>Item code of the sapling a felled tree or a dug-up stump may drop (ADR-040 D1).</summary>
-    public const string SaplingCode = "sapling";
-
-    /// <summary>Item code of the rare find a Gatherer's Luck line rolls (ADR-052).</summary>
-    public const string ArcaneDustCode = "arcane_dust";
-
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
@@ -133,9 +126,10 @@ internal sealed class PropHarvestService
         if (state.IsCreative)
         {
             toolWear = null;
-            if (!_chunkWorld.TryDamagePropAt(tileX, tileY, 999999f, byte.MaxValue, respawnAtTick: 0UL, out MapProp creativeUpdated))
+            PropStrikeEvaluation creative = PropToolRule.Creative;
+            if (!_chunkWorld.TryDamagePropAt(tileX, tileY, creative.Damage, creative.EffectiveTier, respawnAtTick: 0UL, out MapProp creativeUpdated))
             {
-                return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), new PropStrikeEvaluation(999999f, byte.MaxValue, 0f, ToolStrikeOutcome.Optimal));
+                return new PropStrikeOutcome(false, existing, this.ChunkRevision(tileX, tileY), creative);
             }
 
             if (isTree && existing.GrowthStage == TreeGrowthStage.Mature && creativeUpdated.Destructibility.IsDestroyed)
@@ -147,24 +141,14 @@ internal sealed class PropHarvestService
             }
 
             _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
-            return new PropStrikeOutcome(
-                true,
-                creativeUpdated,
-                this.ChunkRevision(tileX, tileY),
-                new PropStrikeEvaluation(999999f, byte.MaxValue, 0f, ToolStrikeOutcome.Optimal));
+            return new PropStrikeOutcome(true, creativeUpdated, this.ChunkRevision(tileX, tileY), creative);
         }
 
         ItemRules rules = _tables.ItemRules;
 
         TreeGrowthRules trees = _treeRules();
-        ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
-        PropStrikeEvaluation eval = isTree && existing.GrowthStage == TreeGrowthStage.Stump
-            ? ToolUsagePolicy.EvaluateStumpDig(rules, in heldSlot, trees.DigBareHandDamage, trees.DigAxeEfficiency)
-            : ToolUsagePolicy.EvaluatePropStrike(
-                rules,
-                in heldSlot,
-                targetKind,
-                existing.Destructibility.HarvestTier);
+        ToolTargetKind targetKind = PropToolRule.TargetOf(existing.Category);
+        PropStrikeEvaluation eval = PropToolRule.Evaluate(rules, trees, in heldSlot, in existing);
 
         float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, in heldSlot, state.Progression, targetKind);
 
@@ -193,31 +177,15 @@ internal sealed class PropHarvestService
             this.Harvested?.Invoke(state);
         }
 
-        if (updated.Destructibility.IsDestroyed && isTree)
+        if (updated.Destructibility.IsDestroyed)
         {
-            updated = this.FellOrDigUp(state, tileX, tileY, in existing, in updated, rules, trees);
-            revision = this.ChunkRevision(tileX, tileY);
-        }
-        else if (updated.Destructibility.IsDestroyed)
-        {
-            PropHarvestTable harvest = _tables.PropHarvest;
-            ItemSlot drop = PropHarvestDropResolver.ResolveDrop(rules, harvest, updated.Type, out uint propXp);
-            if (!drop.IsEmpty)
+            if (isTree)
             {
-                drop = drop with { Quantity = this.BlessedQuantity(state, drop.Quantity, tileX, tileY) };
-                Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-                _groundLoot.Spawn(propDropPos, in drop, fromProp: true);
-                this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
-                ulong tick = _clock.CurrentTick;
-                DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
-                ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, updated.Type, bonusRandom.NextFloat());
-                if (!bonus.IsEmpty)
-                {
-                    _groundLoot.Spawn(propDropPos + new Vector2(6f, 4f), in bonus, fromProp: true);
-                }
+                updated = this.LeaveWhatStands(tileX, tileY, in existing, in updated, trees);
+                revision = this.ChunkRevision(tileX, tileY);
             }
 
-            _grantHarvestExperience(state, propXp > 0U ? propXp : 15U);
+            this.DropYield(state, rules, trees, new BrokenProp(existing.Type, existing.GrowthStage, tileX, tileY));
         }
 
         return new PropStrikeOutcome(true, updated, revision, eval);
@@ -231,29 +199,17 @@ internal sealed class PropHarvestService
     public bool HasStrikeTarget(PlayerState state, Vector2 attackerPos, Vector2 aimDir)
     {
         ArgumentNullException.ThrowIfNull(state);
-        int aimTx = (int)MathF.Floor(state.PendingAttackAim.X / _tileSize);
-        int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / _tileSize);
-        if (this.IsStrikeableProp(attackerPos, aimTx, aimTy))
+        Span<(int X, int Y)> tiles = stackalloc (int X, int Y)[ToolReach.SwingTileCount];
+        ToolReach.CollectSwingTiles(state.PendingAttackAim, attackerPos, aimDir, _tileSize, tiles);
+        for (int i = 0; i < tiles.Length; i++)
         {
-            return true;
-        }
-
-        Vector2 sideDir = new(-aimDir.Y, aimDir.X);
-        ReadOnlySpan<Vector2> probes =
-        [
-            attackerPos + (aimDir * 24f),
-            attackerPos + (((aimDir * 0.85f) + (sideDir * 0.52f)) * 24f),
-            attackerPos + (((aimDir * 0.85f) - (sideDir * 0.52f)) * 24f),
-        ];
-
-        for (int i = 0; i < probes.Length; i++)
-        {
-            if (this.IsStrikeableProp(attackerPos, (int)MathF.Floor(probes[i].X / _tileSize), (int)MathF.Floor(probes[i].Y / _tileSize)))
+            if (this.IsStrikeableProp(attackerPos, tiles[i].X, tiles[i].Y))
             {
                 return true;
             }
         }
 
+        (int aimTx, int aimTy) = tiles[0];
         return _chunkWorld.Buildings.TryGetStructure(aimTx, aimTy, out StructureTile structure) &&
             structure.Type != StructureKind.None &&
             _isInSight(state.Entity, aimTx, aimTy);
@@ -268,62 +224,36 @@ internal sealed class PropHarvestService
     public void SwingAtWorld(PlayerState state, Vector2 attackerPos, Vector2 aimDir, in ItemSlot heldSlot)
     {
         ArgumentNullException.ThrowIfNull(state);
-        int aimTx = (int)MathF.Floor(state.PendingAttackAim.X / _tileSize);
-        int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / _tileSize);
+        Span<(int X, int Y)> tiles = stackalloc (int X, int Y)[ToolReach.SwingTileCount];
+        ToolReach.CollectSwingTiles(state.PendingAttackAim, attackerPos, aimDir, _tileSize, tiles);
+        (int aimTx, int aimTy) = tiles[0];
 
         int blockedTx = 0;
         int blockedTy = 0;
         MapProp blockedProp = default;
         bool hasBlocked = false;
 
-        if (this.IsWithinHarvestRange(attackerPos, aimTx, aimTy))
+        // A prop that resists at the aim point ends the search: the probes are for an aim that met nothing.
+        for (int i = 0; i < tiles.Length && !hasBlocked; i++)
         {
-            if (this.TryStrikeAndQueue(state, aimTx, aimTy, in heldSlot, ref blockedProp))
+            (int wx, int wy) = tiles[i];
+            if (!this.IsWithinHarvestRange(attackerPos, wx, wy))
+            {
+                continue;
+            }
+
+            MapProp localBlocked = default;
+            if (this.TryStrikeAndQueue(state, wx, wy, in heldSlot, ref localBlocked))
             {
                 return;
             }
 
-            if (blockedProp.Type != MapPropKind.None)
+            if (localBlocked.Type != MapPropKind.None)
             {
-                blockedTx = aimTx;
-                blockedTy = aimTy;
+                blockedTx = wx;
+                blockedTy = wy;
+                blockedProp = localBlocked;
                 hasBlocked = true;
-            }
-        }
-
-        if (!hasBlocked)
-        {
-            Vector2 sideDir = new(-aimDir.Y, aimDir.X);
-            ReadOnlySpan<Vector2> probes =
-            [
-                attackerPos + (aimDir * 24f),
-                attackerPos + (((aimDir * 0.85f) + (sideDir * 0.52f)) * 24f),
-                attackerPos + (((aimDir * 0.85f) - (sideDir * 0.52f)) * 24f),
-            ];
-
-            for (int i = 0; i < probes.Length; i++)
-            {
-                int wx = (int)MathF.Floor(probes[i].X / _tileSize);
-                int wy = (int)MathF.Floor(probes[i].Y / _tileSize);
-                if (!this.IsWithinHarvestRange(attackerPos, wx, wy))
-                {
-                    continue;
-                }
-
-                MapProp localBlocked = default;
-                if (this.TryStrikeAndQueue(state, wx, wy, in heldSlot, ref localBlocked))
-                {
-                    return;
-                }
-
-                if (localBlocked.Type != MapPropKind.None)
-                {
-                    blockedTx = wx;
-                    blockedTy = wy;
-                    blockedProp = localBlocked;
-                    hasBlocked = true;
-                    break;
-                }
             }
         }
 
@@ -341,112 +271,33 @@ internal sealed class PropHarvestService
         }
     }
 
-    /// <summary>
-    /// A tree just broke (ADR-040 D1, amended). Only a felled mature tree leaves a stump that grows back. A stump dug up, a
-    /// young tree felled or a sapling cut clears the tile for good: destroyed at its stage, with no timer, so nothing
-    /// regrows and the tile can be built on or planted. Drops the stage's wood, a cut sapling comes back as its item, and
-    /// a mature tree or a stump may drop a sapling and a felled mature tree its harvest bonus (rolled on GameplayEntropy).
-    /// Grants experience.
-    /// </summary>
-    private MapProp FellOrDigUp(PlayerState state, int tileX, int tileY, in MapProp existing, in MapProp broken, ItemRules rules, TreeGrowthRules trees)
+    // A felled mature tree leaves a stump; a stump dug up or a smaller tree cut clears the tile.
+    private MapProp LeaveWhatStands(int tileX, int tileY, in MapProp existing, in MapProp broken, TreeGrowthRules trees)
     {
-        ulong tick = _clock.CurrentTick;
-        TreeGrowthStage stage = existing.GrowthStage;
-        bool leavesStump = stage == TreeGrowthStage.Mature;
-        PropDestructibility next = leavesStump ? trees.StateOf(existing.Type, TreeGrowthStage.Stump) : broken.Destructibility;
-        ulong growsAt = leavesStump ? tick + trees.StageTicks(TreeGrowthStage.Stump, _tickRate) : 0UL;
-        if (!_chunkWorld.TrySetTreeStageAt(tileX, tileY, leavesStump ? TreeGrowthStage.Stump : stage, next, growsAt, out MapProp after))
-        {
-            after = broken;
-        }
-
-        DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.SaplingDrop, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
-        int saplings = stage switch
-        {
-            TreeGrowthStage.Mature => random.NextBool(trees.MatureSaplingChance) ? 1 : 0,
-            TreeGrowthStage.Stump => random.NextBool(trees.StumpSaplingChance) ? 1 : 0,
-            TreeGrowthStage.Sapling => 1, // uprooted: the sapling comes back, so a misplaced one can be moved
-            TreeGrowthStage.Young => 0,
-            _ => 0,
-        };
-        Vector2 dropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        PropHarvestTable harvest = _tables.PropHarvest;
-        _ = harvest.TryGet(existing.Type, out PropHarvestRule rule);
-        this.SpawnDrop(rules, dropPos, rule.ItemCode, this.BlessedQuantity(state, trees.YieldOf(stage), tileX, tileY));
-        this.SpawnDrop(rules, dropPos + new Vector2(6f, 4f), SaplingCode, saplings);
-        if (trees.YieldOf(stage) > 0 && rule.ItemCode is not null && rules.ItemCatalog.TryGetByCode(rule.ItemCode, out ItemCatalogEntry? wood))
-        {
-            this.RollEnchantYield(state, rules, dropPos, wood.Id, tileX, tileY);
-        }
-
-        if (stage == TreeGrowthStage.Mature)
-        {
-            // A felled mature tree also rolls its harvest bonus (a palm's coconuts); drawn after the sapling roll.
-            ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, existing.Type, random.NextFloat());
-            if (!bonus.IsEmpty)
-            {
-                _groundLoot.Spawn(dropPos + new Vector2(-6f, 4f), in bonus, fromProp: true);
-            }
-        }
-
-        _ = PropHarvestDropResolver.ResolveDrop(rules, harvest, existing.Type, out uint propXp);
-        uint xp = stage == TreeGrowthStage.Mature ? (propXp > 0U ? propXp : 15U) : 3U;
-        _grantHarvestExperience(state, xp);
-        return after;
+        (TreeGrowthStage stage, PropDestructibility state, ulong growsAt) =
+            trees.AfterBreaking(existing.Type, existing.GrowthStage, broken.Destructibility, _clock.CurrentTick, _tickRate);
+        return _chunkWorld.TrySetTreeStageAt(tileX, tileY, stage, state, growsAt, out MapProp after) ? after : broken;
     }
 
-    /// <summary>
-    /// Rolls the harvester's yield lines (ADR-052) for a destroyed prop: Rich Yield drops one more
-    /// <paramref name="bonusItemId"/>, Gatherer's Luck drops one Arcane Dust. Rolled on the secret key (ADR-026).
-    /// </summary>
-    private void RollEnchantYield(PlayerState state, ItemRules rules, Vector2 position, uint bonusItemId, int tileX, int tileY)
+    private void DropYield(PlayerState state, ItemRules rules, TreeGrowthRules trees, BrokenProp prop)
     {
-        float bonus = state.Enchants.Fraction(EnchantEffect.BonusYieldChancePercent);
-        float rare = state.Enchants.Fraction(EnchantEffect.RareFindChancePercent);
-        if (bonus <= 0f && rare <= 0f)
-        {
-            return;
-        }
-
         ulong tick = _clock.CurrentTick;
-        DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(
-            GameplayDomain.EnchantYield, tick, state.Session.PlayerNetworkId, ((ulong)(uint)tileX << 32) | (uint)tileY);
-        if (bonusItemId != 0U && random.NextFloat() < bonus)
+        Harvester harvester = new(
+            state.Session.PlayerNetworkId,
+            state.Enchants.Fraction(EnchantEffect.BonusYieldChancePercent),
+            state.Enchants.Fraction(EnchantEffect.RareFindChancePercent),
+            this.YieldMultiplier(state));
+        Span<HarvestDrop> drops = stackalloc HarvestDrop[PropYield.MaxDrops];
+        HarvestYield yield = PropYield.Resolve(rules, _tables.PropHarvest, trees, in prop, in harvester, _entropy.KeyAt(tick), tick, drops);
+
+        Vector2 centre = new((prop.TileX + 0.5f) * _tileSize, (prop.TileY + 0.5f) * _tileSize);
+        for (int i = 0; i < yield.DropCount; i++)
         {
-            ItemSlot extra = new(bonusItemId, 1);
-            _groundLoot.Spawn(position + new Vector2(-6f, 4f), in extra, fromProp: true);
+            ItemSlot item = drops[i].Item;
+            _groundLoot.Spawn(centre + drops[i].Offset, in item, fromProp: true);
         }
 
-        if (random.NextFloat() < rare)
-        {
-            this.SpawnDrop(rules, position + new Vector2(0f, -6f), ArcaneDustCode, 1);
-        }
-    }
-
-    // A blessed harvest is worth more by a share: the whole part always, the rest by a secret roll.
-    private int BlessedQuantity(PlayerState state, int quantity, int tileX, int tileY)
-    {
-        float multiplier = this.YieldMultiplier(state);
-        if (multiplier <= 1f || quantity <= 0)
-        {
-            return quantity;
-        }
-
-        float extra = quantity * (multiplier - 1f);
-        int whole = (int)extra;
-        ulong tick = _clock.CurrentTick;
-        DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(
-            GameplayDomain.ShrineYield, tick, state.Session.PlayerNetworkId, ((ulong)(uint)tileX << 32) | (uint)tileY);
-        return quantity + whole + (random.NextFloat() < extra - whole ? 1 : 0);
-    }
-
-    private void SpawnDrop(ItemRules rules, Vector2 position, string? code, int quantity)
-    {
-        if (quantity > 0 && code is not null && rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
-        {
-            ItemSlot drop = new(item.Id, quantity);
-            _groundLoot.Spawn(position, in drop, fromProp: true);
-        }
+        _grantHarvestExperience(state, yield.Experience);
     }
 
     private bool IsStrikeableProp(Vector2 attackerPos, int tileX, int tileY) =>
@@ -455,11 +306,6 @@ internal sealed class PropHarvestService
         prop.Type != MapPropKind.None &&
         !prop.Destructibility.IsDestroyed &&
         prop.Destructibility.IsDestructible;
-
-    private static ToolTargetKind ToToolTargetKind(PropCategory category) =>
-        category == PropCategory.Mineral
-            ? ToolTargetKind.Mineral
-            : ToolTargetKind.Flora;
 
     /// <summary>
     /// Strikes the harvestable prop on the tile and replicates the result. Returns <see langword="false"/> when there was

@@ -13,6 +13,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
+using Carbon.Items.Harvesting;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -225,7 +226,7 @@ internal sealed class PropRegrowthService
 
         ushort slotIndex = state.Session.SelectedHotbarSlot;
         ItemSlot held = slotIndex < state.Inventory.Capacity ? state.Inventory.GetSlot(slotIndex) : ItemSlot.Empty;
-        if (held.IsEmpty || !_tables.ItemRules.ItemCatalog.TryGetByCode(PropHarvestService.SaplingCode, out ItemCatalogEntry? sapling) || held.ItemId != sapling.Id)
+        if (held.IsEmpty || !_tables.ItemRules.ItemCatalog.TryGetByCode(PropYield.SaplingCode, out ItemCatalogEntry? sapling) || held.ItemId != sapling.Id)
         {
             return OpStatus.NotFound;
         }
