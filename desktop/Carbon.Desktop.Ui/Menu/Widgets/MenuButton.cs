@@ -26,7 +26,6 @@ internal sealed class MenuButton
     public const float PressSeconds = 0.06f;
 
     private const float AppearRise = 10f;
-    private const float SelectedBarWidth = 3f;
 
     private float _time;
 
@@ -41,9 +40,6 @@ internal sealed class MenuButton
     public string Text { get; set; }
 
     public MenuButtonStyle Style { get; set; }
-
-    /// <summary>Gets or sets whether the button is the chosen one of a list: an ember bar down its left side.</summary>
-    public bool IsSelected { get; set; }
 
     /// <summary>
     /// Gets or sets how far the button has arrived, 0 (unseen, ten units low) to 1 (in place). Only the drawing
@@ -125,10 +121,6 @@ internal sealed class MenuButton
         }
 
         UiButton.DrawFace(spriteBatch, skin, in bounds, this.ResolveFill().WithAlphaFactor(this.Appear), press, live ? this.Appear : 0f);
-        if (this.IsSelected)
-        {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, SelectedBarWidth, bounds.Height), UiPalette.Ember.WithAlphaFactor(this.Appear));
-        }
     }
 
     /// <summary>Draws the focus ring and the busy spinner (vector pass, after the skins).</summary>
