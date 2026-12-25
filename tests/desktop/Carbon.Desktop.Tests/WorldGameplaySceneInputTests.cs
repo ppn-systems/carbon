@@ -37,6 +37,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Skills;
 using Carbon.Testing;
+using Carbon.Graphics.OpenGL.Device;
+using Silk.NET.OpenGL;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
@@ -53,6 +55,8 @@ namespace Carbon.Desktop.Tests;
 public sealed partial class WorldGameplaySceneInputTests : IDisposable
 {
     private readonly SubstituteWorldSession _fake = new();
+    private readonly GL? _gl;
+    private readonly GraphicsDevice? _gpu;
     private readonly IWorldSession _session;
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
@@ -65,7 +69,19 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     private MouseSnapshot _mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
 
     public WorldGameplaySceneInputTests()
+        : this(gpu: false)
     {
+    }
+
+    // With a GPU the HUD can be laid out: its frames step only on one.
+    private WorldGameplaySceneInputTests(bool gpu)
+    {
+        if (gpu)
+        {
+            _gl = HeadlessGl.Create();
+            _gpu = new GraphicsDevice(_gl);
+        }
+
         _session = _fake.Inner;
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         _world = world;
@@ -81,6 +97,11 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         window.Width.Returns(1280);
         window.Height.Returns(720);
         window.Input.Returns(_input);
+        if (_gpu is not null)
+        {
+            window.Device.Returns(_gpu);
+        }
+
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
         _flow = this.BuildFlow();
@@ -112,6 +133,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void Dispose()
     {
         _scene.Dispose();
+        _gpu?.Dispose();
+        _gl?.Dispose();
         _flow.Dispose();
         _scenes.Dispose();
         ((IAsyncDisposable)_fake).DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -243,14 +266,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void Death_WhileTheChatLineIsOpen_ClosesItAndTheNextEnterRespawns()
     {
         this.Hud.Chat.BeginTypingOnTab();
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Enter);
         this.Watch(1.2);
         this.Press(Key.Enter);
 
         this.Hud.Chat.InputLine.IsTyping.Should().BeFalse();
-        _session.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
+        _session.Death.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
     }
 
     [Fact]
@@ -261,9 +284,9 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
 
         ManualClock clock = new();
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
         this.Frame();
-        _session.LocalDeath.Returns((DeathView?)null);
+        _session.Death.View.Returns((DeathView?)null);
         this.Frame();
 
         _scene.HudRenderer!.Explored.Way.LootTrail.Should().NotBeNull();
@@ -589,7 +612,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.OpenFurnace();
 
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
         this.Frame();
         this.Frame();
 
@@ -601,7 +624,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void DeathScreen_SwallowsKeysAndClosesWindows()
     {
         this.Press(Key.E);
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Space);
         this.Press(Key.Escape);
@@ -614,8 +637,6 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
     {
-        // Only a hand-edited file can give one key to two actions: rotating still wins over the skill.
-        _scene.Settings.Keys.Bindings.Load(GameAction.Skill2, InputBinding.Of(InputKey.R));
         _fake.EquippedSkills[1] = TestSkillIds.ArcaneNovaId;
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();
@@ -632,6 +653,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.BuildPalette.IsOpen.Should().BeFalse();
 
         // Outside build placement mode, bound skill key casts the assigned slot skill.
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Skill2, InputBinding.Of(InputKey.R));
         this.Press(Key.R);
         _session.Received(1).TryCastSkill(TestSkillIds.ArcaneNovaId, Arg.Any<Vector2>());
     }

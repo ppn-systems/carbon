@@ -14,9 +14,11 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Tests.Live;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
@@ -30,7 +32,7 @@ namespace Carbon.Desktop.Tests;
 /// is slower than the client waits, and when the client is gone before the server is done.
 /// </summary>
 [Collection(LiveHostGroup.Name)]
-public sealed class WorldEntryAnswerTests
+public sealed partial class WorldEntryAnswerTests
 {
     // Far past the longest wait of the client, so reaching it means the wait has no end.
     private static readonly TimeSpan s_noEnd = TimeSpan.FromSeconds(30);
@@ -67,10 +69,10 @@ public sealed class WorldEntryAnswerTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        SessionTransport connection = new(null, (_, _) => { }, (_, _) => { }, () => true, () => false, CancellationToken.None);
+        ServerConnection connection = new(null, (_, _) => { }, (_, _) => { }, _ => { }, new ManualClock(), CancellationToken.None);
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         // Not signed in: the server refuses the request for its permission.
-        TcpSession tcp = await connection.EnsureTcpConnectedAsync("127.0.0.1", host.TcpPort, static () => { }, CancellationToken.None)
+        TcpSession tcp = await connection.OpenAsync("127.0.0.1", host.TcpPort, static () => { }, CancellationToken.None)
             .ConfigureAwait(true);
         RequestOptions options = RequestOptions.Default.WithTimeout(10_000).WithEncrypt(tcp.State.EncryptionEnabled);
         Stopwatch clock = Stopwatch.StartNew();

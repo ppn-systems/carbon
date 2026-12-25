@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
@@ -11,16 +12,20 @@ namespace Carbon.Application.World.Pets;
 /// <summary>A fetching pet picks up what lies near and belongs to its owner (ADR-104 D4). Call under the world lock.</summary>
 internal sealed class PetFetch
 {
-    private readonly List<ulong> _scratch = new(8);
-    private readonly GroundLootService _groundLoot;
+    private const int QueryBuffer = 32;
+
+    private readonly List<LocatedDrop> _near = new(QueryBuffer);
+    private readonly GroundLootBook _book;
     private readonly GroundLootPickupService _pickup;
+    private readonly IWorldClock _clock;
     private readonly float _tileSize;
     private readonly float _entityRadius;
 
-    public PetFetch(GroundLootService groundLoot, GroundLootPickupService pickup, float tileSize, float entityRadius)
+    public PetFetch(GroundLootBook book, GroundLootPickupService pickup, IWorldClock clock, float tileSize, float entityRadius)
     {
-        _groundLoot = groundLoot;
+        _book = book;
         _pickup = pickup;
+        _clock = clock;
         _tileSize = tileSize;
         _entityRadius = entityRadius;
     }
@@ -29,10 +34,14 @@ internal sealed class PetFetch
     {
         float radius = PetHabits.FetchTiles * _tileSize;
         float reach = radius + _entityRadius;
-        _groundLoot.CollectOwnedWithin(owner.Session.CharacterId, ownerPosition, radius, _scratch);
-        for (int i = 0; i < _scratch.Count; i++)
+        ulong now = _clock.CurrentTick;
+        _book.Near(ownerPosition, radius, QueryBuffer, _near);
+        for (int i = 0; i < _near.Count; i++)
         {
-            _ = _pickup.TryPickup(owner, _scratch[i], reach * reach);
+            if (_near[i].Drop.IsFetchableBy(owner.Session.CharacterId, now))
+            {
+                _ = _pickup.TryPickup(owner, _near[i].NetworkId, reach * reach);
+            }
         }
     }
 }

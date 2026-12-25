@@ -47,7 +47,13 @@ public readonly record struct MapProp(
     /// </summary>
     public Vector2 CollisionCenter => IsTree(this.Type)
         ? new Vector2(this.WorldPositionX, this.WorldPositionY + (12f * (this.Radius > 0.1f ? this.Radius / 24f : this.Scale)))
-        : this.WorldPosition;
+        : this.StandsOnOrigin ? new Vector2(this.WorldPositionX, this.WorldPositionY - (this.CollisionRadius * 0.5f)) : this.WorldPosition;
+
+    /// <summary>
+    /// Gets a value indicating whether the prop's art is drawn up from its origin (the cactus): its footprint is the
+    /// origin, and its collider and marks are lifted with the art.
+    /// </summary>
+    public bool StandsOnOrigin => this.Type != MapPropKind.None && SpecFor(this.Type).Anchor == FootprintAnchor.Origin;
 
     /// <summary>
     /// Gets a value indicating whether this prop acts as a physical collision obstacle on the ground.
@@ -59,20 +65,6 @@ public readonly record struct MapProp(
     /// Gets a value indicating whether this prop possesses an overhead leafy canopy or roof foliage.
     /// </summary>
     public bool HasCanopy => this.CanopyRadius > 0.001f && !this.Destructibility.IsDestroyed && this.IsFullStage;
-
-    /// <summary>
-    /// Gets the world coordinate center of the overhead canopy in 2.5D space.
-    /// </summary>
-    public Vector2 CanopyCenter => new(this.WorldPositionX, this.WorldPositionY + this.CanopyOffsetY);
-
-    /// <summary>
-    /// Evaluates whether an entity position is currently standing underneath the shade/canopy of this tree.
-    /// When true, rendering systems should fade the overhead foliage to transparent to reveal the player and the trunk underneath.
-    /// </summary>
-    /// <param name="entityPosition">World coordinate of the entity/player.</param>
-    /// <returns>True if the entity is under the canopy; otherwise false.</returns>
-    public bool IsUnderCanopy(Vector2 entityPosition) =>
-        this.HasCanopy && Vector2.DistanceSquared(entityPosition, this.CanopyCenter) <= (this.CanopyRadius * this.CanopyRadius);
 
     /// <summary>
     /// Gets the vertical anchor coordinate in world space used for 2.5D depth sorting (Layer 2).
@@ -112,7 +104,7 @@ public readonly record struct MapProp(
         new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 22f),      // 5: BirchTree
         new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 20f),      // 6: WillowTree
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 18f),      // 7: DeadTree
-        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 20f),      // 8: Cactus
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Origin, 0f),             // 8: Cactus
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 9: Bush
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 10: MushroomCluster
         new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 11: CopperVein

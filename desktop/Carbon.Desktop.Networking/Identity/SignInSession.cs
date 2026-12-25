@@ -14,6 +14,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Races;
 using Nalix.Abstractions.Primitives;
@@ -31,13 +32,13 @@ namespace Carbon.Desktop.Networking.Identity;
 /// <param name="connection">The session's connection, which also keeps the credentials for a reconnect.</param>
 /// <param name="onNewConnection">Drops the old world before a new connection is used.</param>
 /// <param name="lookChosen">Told the look of a character just created.</param>
-internal sealed class SignInSession(SessionTransport connection, Action onNewConnection, Action<CharacterLook> lookChosen) : SessionFeature
+internal sealed class SignInSession(ServerConnection connection, Action onNewConnection, Action<CharacterLook> lookChosen) : SessionFeature
 {
     // Longer than the server works on a sign-in or a registration (10 s, passwords hashed in a queue): a client that gives
     // up first tears the link down and never hears that the account now exists.
     private const int SignInTimeoutMs = 12_000;
 
-    private readonly SessionTransport _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+    private readonly ServerConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));
     private readonly Action _onNewConnection = onNewConnection ?? throw new ArgumentNullException(nameof(onNewConnection));
     private readonly Action<CharacterLook> _lookChosen = lookChosen ?? throw new ArgumentNullException(nameof(lookChosen));
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
@@ -58,9 +59,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
 
         string trimmedName = profileName?.Trim() ?? string.Empty;
+        TcpSession? used = null;
         try
         {
-            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.OpenAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            used = tcp;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using PacketScope<ProfileStatusRequest> lease = PacketFactory<ProfileStatusRequest>.Acquire();
@@ -94,7 +97,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await this.DropFailedConnectionAsync(ex).ConfigureAwait(false);
+            await this.DropFailedConnectionAsync(used, ex).ConfigureAwait(false);
             string message = ex is ServerBusyException ? ex.Message : GameText.Get("auth.server_unreachable");
             return new ProfileStatusOutcome(false, ProfileAvailability.Locked, message);
         }
@@ -118,17 +121,19 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             return new AuthenticationOutcome(AuthenticationStatus.CredentialsRequired);
         }
 
+        TcpSession? used = null;
         try
         {
-            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.OpenAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            used = tcp;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
-            using AuthResult result = await RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
+            using AuthResult result = await SignInRequests.WithPasswordAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {
-                _connection.IsSignedIn = true;
-                _connection.RememberPasswordSignIn(host.Trim(), tcpPort, username.Trim(), password);
+                _ = _connection.State.SignedIn();
+                _connection.SignIn.KeepPassword(host.Trim(), tcpPort, username.Trim(), password);
                 return new AuthenticationOutcome(AuthenticationStatus.SignedIn, result.AccountId);
             }
 
@@ -144,7 +149,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
+            return await this.FailedSignInAsync(used, ex).ConfigureAwait(false);
         }
     }
 
@@ -172,9 +177,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             return new AuthenticationOutcome(AuthenticationStatus.PasswordLength);
         }
 
+        TcpSession? used = null;
         try
         {
-            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.OpenAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            used = tcp;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
@@ -190,8 +197,8 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
 
             if (result.Status == AuthStatus.Ok)
             {
-                _connection.IsSignedIn = true;
-                _connection.RememberPasswordSignIn(host.Trim(), tcpPort, trimmedUser, password);
+                _ = _connection.State.SignedIn();
+                _connection.SignIn.KeepPassword(host.Trim(), tcpPort, trimmedUser, password);
                 return new AuthenticationOutcome(AuthenticationStatus.Registered, result.AccountId);
             }
 
@@ -207,7 +214,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
+            return await this.FailedSignInAsync(used, ex).ConfigureAwait(false);
         }
     }
 
@@ -228,16 +235,18 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             return new AuthenticationOutcome(AuthenticationStatus.InvalidCredentials);
         }
 
+        TcpSession? used = null;
         try
         {
-            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.OpenAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            used = tcp;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using AuthResult result = await RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
+            using AuthResult result = await SignInRequests.WithTokenAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
             {
-                _connection.IsSignedIn = true;
-                _connection.RememberTokenSignIn(host.Trim(), tcpPort, token);
+                _ = _connection.State.SignedIn();
+                _connection.SignIn.KeepToken(host.Trim(), tcpPort, token);
                 return new AuthenticationOutcome(AuthenticationStatus.SignedIn, result.AccountId);
             }
 
@@ -253,7 +262,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
+            return await this.FailedSignInAsync(used, ex).ConfigureAwait(false);
         }
     }
 
@@ -324,15 +333,8 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             return new PasswordChangeOutcome(code);
         }
 
-        // A typed sign-in reconnects with the password, a token one with its token, which the server has just revoked.
-        bool byPassword = _connection.LastPassword.Length > 0;
-        if (byPassword && newPassword.Length > 0)
-        {
-            _connection.RememberPasswordSignIn(_connection.ReconnectHost, _connection.ReconnectPort, _connection.LastUsername, newPassword);
-        }
-
-        bool byToken = !byPassword && !_connection.LastToken.IsZero;
-        if (!byToken && !string.Equals(rememberedUsername, _connection.LastUsername, StringComparison.OrdinalIgnoreCase))
+        TokenRenewal renewal = _connection.SignIn.PasswordChanged(newPassword, rememberedUsername);
+        if (renewal == TokenRenewal.None)
         {
             return new PasswordChangeOutcome(code);
         }
@@ -348,9 +350,9 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             await Console.Error.WriteLineAsync($"[Auth] No new remembered sign-in: {ex.Message}").ConfigureAwait(false);
         }
 
-        if (byToken && grant is { } issued)
+        if (renewal == TokenRenewal.ForReconnect && grant is { } issued)
         {
-            _connection.RememberTokenSignIn(_connection.ReconnectHost, _connection.ReconnectPort, issued.Token);
+            _connection.SignIn.ReplaceToken(issued.Token);
         }
 
         return new PasswordChangeOutcome(code, grant);
@@ -366,7 +368,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
 
         try
         {
-            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            TcpSession tcp = await _connection.OpenAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(3000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<RememberTokenRevoke> lease = PacketFactory<RememberTokenRevoke>.Acquire();
             lease.Value.Token = token;
@@ -490,34 +492,15 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         return new CharacterCreationOutcome(CharacterCreationStatus.Refused, reply.Status.ToString());
     }
 
-    internal static async Task<AuthResult> RequestPasswordSignInAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
+    // Drops the link the failed request used; a connect that failed left none. A server that said it is busy is not an
+    // error to log.
+    private async Task DropFailedConnectionAsync(TcpSession? used, Exception failure)
     {
-        using PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire();
-        lease.Value.Username = username;
-        lease.Value.Password = password;
-        lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
-    }
-
-    internal static async Task<AuthResult> RequestTokenSignInAsync(TcpSession tcp, RequestOptions reqOpts, Bytes32 token, CancellationToken ct)
-    {
-        using PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire();
-        lease.Value.Token = token;
-        lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        try
+        if (used is not null)
         {
-            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+            await _connection.DropAsync(used).ConfigureAwait(false);
         }
-        finally
-        {
-            lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
-        }
-    }
 
-    // Drops the connection that failed. A server that said it is busy is not an error to log.
-    private async Task DropFailedConnectionAsync(Exception failure)
-    {
-        await _connection.TearDownTransportsAsync().ConfigureAwait(false);
         if (failure is not ServerBusyException)
         {
             // The exception text names sockets and addresses: log it for developers, show the player plain words.
@@ -525,9 +508,9 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
     }
 
-    private async Task<AuthenticationOutcome> FailedSignInAsync(Exception failure)
+    private async Task<AuthenticationOutcome> FailedSignInAsync(TcpSession? used, Exception failure)
     {
-        await this.DropFailedConnectionAsync(failure).ConfigureAwait(false);
+        await this.DropFailedConnectionAsync(used, failure).ConfigureAwait(false);
         return failure is ServerBusyException busy
             ? new AuthenticationOutcome(AuthenticationStatus.ServerBusy, RetryAfter: busy.RetryAfter)
             : new AuthenticationOutcome(AuthenticationStatus.Unreachable);
@@ -542,7 +525,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
 
     public TcpSession RequireAuthenticatedTcpSession()
     {
-        if (_connection.Tcp is not { IsConnected: true } tcp || !_connection.IsSignedIn)
+        if (_connection.Tcp is not { IsConnected: true } tcp || !_connection.State.IsSignedIn)
         {
             throw new InvalidOperationException("Session must connect and authenticate before issuing world requests.");
         }
@@ -614,7 +597,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     {
         if (pkt.Kind == SystemNoticeKind.EnteredElsewhere)
         {
-            connection.Dismiss();
+            _ = connection.State.Dismiss();
         }
     }
 }

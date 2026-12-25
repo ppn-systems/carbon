@@ -49,7 +49,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-scenes-{Guid.NewGuid():N}");
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
     private readonly IServerProbe _probe = Substitute.For<IServerProbe>();
     private readonly List<IScene> _changes = [];
@@ -317,7 +317,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         listScene.IsConfirmingDelete.Should().BeTrue();
         _worlds.List().Should().ContainSingle("first click only asks confirmation");
 
-        this.Click(CenterOf(listScene.ConfirmDeleteButtonBounds));
+        this.Click(CenterOf(listScene.List.View.Question.ConfirmBounds(_flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight)));
         listScene.Update(_context, 0.016);
         listScene.IsConfirmingDelete.Should().BeFalse();
         _worlds.List().Should().BeEmpty("confirm delete deletes the world");
@@ -423,7 +423,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         browser.Update(_context, 0.016);
 
         browser.EnterAddMode();
-        browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer);
+        browser.Page.Should().BeSameAs(browser.Form);
+        browser.Page.Title.Should().Be(GameText.Get("multiplayer.add"));
         this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
         _flow.Servers.Servers.Should().HaveCount(2);
         _flow.Target.SelectedServer.Name.Should().Be("Friends");

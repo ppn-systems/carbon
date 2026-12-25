@@ -75,7 +75,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     /// <returns><see langword="true"/> when the click was used here.</returns>
     public bool HandleHudClick(in DesktopInputFrame input, int width, int height)
     {
-        if (!input.LeftClickPressed || _hud.State.GuildWar is not { } war)
+        if (!input.LeftClickPressed)
         {
             return false;
         }
@@ -83,6 +83,12 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
+        GuildWarView? war = _hud.State.GuildWar;
+        if (!GuildWarWidget.Covers(war, ui.CanvasWidth, mouse))
+        {
+            return false;
+        }
+
         GuildWarAction action = GuildWarWidget.ButtonAction(war);
         if (action != GuildWarAction.None && GuildWarWidget.ButtonRect(ui.CanvasWidth, war).Contains(mouse))
         {
@@ -97,13 +103,13 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
             return true;
         }
 
-        return GuildWarWidget.Rect(ui.CanvasWidth, war).Contains(mouse);
+        return true;
     }
 
-    // The server refuses a member's answer too; saying so here spares the trip. The flag is the rank that may invite.
+    // The server refuses a member's answer too; saying so here spares the trip.
     private void Press(GuildWarAction action)
     {
-        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.Chat.CanInviteToGuild)
+        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.CanAnswerGuildWar)
         {
             _hud.PushNotification(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
             return;

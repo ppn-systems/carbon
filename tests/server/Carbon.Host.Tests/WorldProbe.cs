@@ -31,6 +31,7 @@ using Carbon.Economy.Currency;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
@@ -116,7 +117,16 @@ internal static class WorldProbe
 
     public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Field<MountService>(world, "_mounts").MountSpeedLocked;
 
-    public static Action RiftStep(AuthoritativeWorld world) => Method<Action>(world, "StepRiftLocked");
+    public static Action RiftStep(AuthoritativeWorld world)
+    {
+        WorldStepAction rift = Step(world, "rift");
+        WorldStepAction payouts = Step(world, "rift-payouts");
+        return () =>
+        {
+            rift();
+            payouts();
+        };
+    }
 
     public static Task SaveRiftProgressAsync(AuthoritativeWorld world) =>
         Rift(world).SaveRiftProgressAsync(CancellationToken.None);
@@ -125,7 +135,7 @@ internal static class WorldProbe
     public static List<(Guid Owner, CurrencyKind Currency)> GroundStacks(AuthoritativeWorld world)
     {
         List<(Guid, CurrencyKind)> stacks = [];
-        foreach (object entry in Field<IDictionary>(world.GroundLoot, "_byNetworkId").Values)
+        foreach (object entry in Field<IDictionary>(world.LyingLoot, "_byNetworkId").Values)
         {
             Type type = entry.GetType();
             stacks.Add(((Guid)type.GetProperty("OwnerCharacterId")!.GetValue(entry)!, (CurrencyKind)type.GetProperty("Currency")!.GetValue(entry)!));
@@ -136,7 +146,7 @@ internal static class WorldProbe
 
     /// <summary>The network id of every stack on the ground.</summary>
     public static List<ulong> GroundStackIds(AuthoritativeWorld world) =>
-        [.. Field<IDictionary>(world.GroundLoot, "_byNetworkId").Keys.Cast<ulong>()];
+        [.. Field<IDictionary>(world.LyingLoot, "_byNetworkId").Keys.Cast<ulong>()];
 
     /// <summary>The world's network ids, to take the next one.</summary>
     public static NetworkIds Ids(AuthoritativeWorld world) => Field<NetworkIds>(world, "_ids");
@@ -154,7 +164,7 @@ internal static class WorldProbe
     /// <summary>A pile of monster gold that anyone may pick up, then the picker's own pickup.</summary>
     public static void DropAndPickUpGold(AuthoritativeWorld world, PlayerState picker, Vector2 at, long amount)
     {
-        IDictionary stacks = Field<IDictionary>(world.GroundLoot, "_byNetworkId");
+        IDictionary stacks = Field<IDictionary>(world.LyingLoot, "_byNetworkId");
         HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
         world.GroundLoot.SpawnCurrency(at, CurrencyKind.Gold, amount, new LootClaim(Guid.Empty, 0UL, 0UL, 3_000UL));
         ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
@@ -179,9 +189,18 @@ internal static class WorldProbe
         return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
     }
 
-    private static T Method<T>(AuthoritativeWorld world, string name)
-        where T : Delegate =>
-        typeof(AuthoritativeWorld).GetMethod(name, Private)!.CreateDelegate<T>(world);
-
     private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
+
+    private static WorldStepAction Step(AuthoritativeWorld world, string name)
+    {
+        foreach (WorldStep step in world.TickOrder.Locked)
+        {
+            if (step.Name == name)
+            {
+                return step.Run;
+            }
+        }
+
+        throw new ArgumentException($"The tick has no step {name}.", nameof(name));
+    }
 }

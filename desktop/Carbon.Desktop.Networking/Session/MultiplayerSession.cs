@@ -1,5 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Desktop.Abstractions.World.Rifts;
+using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Abstractions.World.Lightning;
+using Carbon.Desktop.Abstractions.World.Defence;
+using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Fishing;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -40,6 +53,7 @@ using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.GuildWars;
@@ -58,7 +72,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
-using Carbon.Progression.Achievements;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -72,8 +85,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
-    IAchievementSession
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 {
     private readonly DesktopOptions _options;
     private readonly GameConfigSession _gameData;
@@ -82,12 +94,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly LocalAvatar _avatar;
     private readonly SignInSession _signIn;
     private readonly ServerClock _clock = new();
-    private int _signedOutFlag;
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
     private readonly TreasureSession _treasure;
-    private readonly TreasureRequests _treasureRequests;
     private readonly DefenceSession _defence;
     private readonly FarmingSession _farming;
     private readonly QuestSession _quests;
@@ -99,7 +109,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly MailSession _mail;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
-    private readonly BountyClock _bountyClock;
     private readonly CodexSession _codex = new();
     private readonly PlayerTradeSession _playerTrade;
     private readonly DuelSession _duels;
@@ -128,7 +137,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly BuildingSession _building;
     private readonly LocomotionSession _locomotion;
     private readonly StationSession _stations;
-    private readonly AnvilSession _anvil;
+    private readonly ForgeSession _forge;
+    private readonly LuckyWheelSession _luckyWheel;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
     private readonly MovementSession _movement;
@@ -137,15 +147,54 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     internal ReplicatedWorld ReplicatedWorld => _world;
 
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
 
-    /// <summary>Gets the connection and the credentials it keeps for a reconnect (tests).</summary>
-    internal SessionTransport Connection => _connection;
+    /// <summary>Gets the connection (tests and tools).</summary>
+    internal ServerConnection Connection => _connection;
     private readonly Action _onConnectionLost;
-    private readonly Func<Task> _fullReconnect;
+    private readonly Func<Task> _reconnect;
     private readonly ReplicatedWorld _world = new();
     private readonly SessionFeatures _features;
     private int _disposedFlag;
+
+    /// <inheritdoc/>
+    public IFishingSession Fishing => _fishing;
+
+    /// <inheritdoc/>
+    public IFarmingSession Farming => _farming;
+
+    /// <inheritdoc/>
+    public ITreasureSession Treasure => _treasure;
+
+    /// <inheritdoc/>
+    public IDefenceSession Defence => _defence;
+
+    /// <inheritdoc/>
+    public ILightningSession Lightning => _lightning;
+
+    /// <inheritdoc/>
+    public IWorldBossSession WorldBoss => _worldBoss;
+
+    /// <inheritdoc/>
+    public IDeathSession Death => _death;
+
+    /// <inheritdoc/>
+    public IQuestSession Quests => _quests;
+
+    /// <inheritdoc/>
+    public ISeasonSession Season => _season;
+
+    /// <inheritdoc/>
+    public IPetSession Pets => _pets;
+
+    /// <inheritdoc/>
+    public ICodexSession Codex => _codex;
+
+    /// <inheritdoc/>
+    public IBountySession Bounties => _bounties;
+
+    /// <inheritdoc/>
+    public IAchievementSession Achievements => _achievements;
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -166,21 +215,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public IChestSession Storage => _chest;
 
     /// <inheritdoc/>
-    public BountyBoardView BountyBoard => _bounties.CurrentView;
-
-    /// <inheritdoc/>
-    public int? BountyClockDay => _bountyClock.Day;
-
-    /// <inheritdoc/>
-    public float? BountyClockHour => _bountyClock.Hour;
-
-    /// <inheritdoc/>
-    public IBountySession Bounties => _bounties;
-
-    /// <inheritdoc/>
-    public CodexView Codex => _codex.CurrentView;
-
-    /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
@@ -199,39 +233,22 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public ISocialSession Social => _social;
 
     /// <inheritdoc/>
-    public AchievementView Achievements => _achievements.View;
-
-    /// <inheritdoc/>
-    public AchievementCatalog AchievementCatalog => _gameData.Achievements.Current;
-
-    /// <inheritdoc/>
-    public string GetPlayerTitle(string playerName) => _achievements.GetTitle(playerName);
-
-    /// <inheritdoc/>
-    public void RefreshAchievements() => _achievements.RefreshAchievements();
-
-    /// <inheritdoc/>
-    public void SelectTitle(string titleId) => _achievements.SelectTitle(titleId);
-
-    /// <inheritdoc/>
-    public bool TryTakeEarnedAchievement(out string achievementId) => _achievements.TryTakeEarnedAchievement(out achievementId);
-
-    /// <inheritdoc/>
     public string GetGuildTag(string playerName) => _social.GetGuildTag(playerName);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
     /// <param name="options">Client runtime options.</param>
-    public MultiplayerSession(DesktopOptions options)
+    /// <param name="time">The clock of the connection's waits and deadlines; the machine's when omitted.</param>
+    public MultiplayerSession(DesktopOptions options, TimeProvider? time = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _connection = new SessionTransport(
+        _connection = new ServerConnection(
             options.ServerPublicKeyHex,
             (tcp, subscriptions) => _features!.Subscribe(tcp, subscriptions),
             (udp, subscriptions) => _features!.SubscribeDatagrams(udp, subscriptions),
-            () => this.IsReady,
-            () => Volatile.Read(ref _disposedFlag) != 0,
+            notice => _feedback!.Notify(notice),
+            time ?? TimeProvider.System,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
         _gameData = new GameConfigSession(options, _connection, catalog => _features!.OnConfigApplied(catalog));
@@ -255,15 +272,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             },
             id => _gameData.Items.Rules.GetMaxStackSize(id));
         void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
-        _treasure = new TreasureSession(Answer);
-        _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer, ActHere);
+        _treasure = new TreasureSession(Tcp, Answer, ActHere);
         _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
-        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
+        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey, () => this.IsReady && _connection.IsConnected);
         void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);
         void ActHere(PlayerAct act) => _ownActs!.Begin(act);
         void MendHere(PlayerAct act) => _ownActs!.Begin(act, mends: true);
         _farming = new FarmingSession(outbox, _feedback, ActAtTile);
-        _quests = new QuestSession(outbox, _gameData.Quests, _gameData.Npcs, _feedback);
+        _quests = new QuestSession(outbox, _gameData.Quests, _gameData.Npcs, _feedback, _world, _avatar);
         _season = new SeasonSession(Tcp, _gameData.Items);
         _repair = new RepairSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); }, MendHere);
         _playerTrade = new PlayerTradeSession(outbox);
@@ -276,17 +292,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _auction = new AuctionSession(outbox);
         _mail = new MailSession(outbox);
         _chest = new ChestSession(outbox, ActAtTile);
-        _bounties = new BountySession(outbox);
-        _bountyClock = new BountyClock(_clock, () => this.IsReady && _connection.IsConnected);
+        _bounties = new BountySession(outbox, new BountyClock(_clock, () => this.IsReady && _connection.IsConnected));
         _chat = new ChatSession(outbox);
-        _achievements = new AchievementSession(outbox);
+        _achievements = new AchievementSession(outbox, _gameData.Achievements);
         _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
-        _commands = new GameplayCommandSender(this);
+        _commands = new GameplayCommandSender(_connection.Sender);
         _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
         _ownActs = new OwnActs(_world, _avatar, _action, _inventory, _gameData.Items, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
-            () => this.LocalDeath is not null,
+            () => _death.View is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
         _movement = new MovementSession(
             _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
@@ -297,7 +312,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             (position, firework) => _season.AddFirework(position, firework),
             () =>
             {
-                if (_bounties.CurrentView.HasActiveContract)
+                if (_bounties.Board.HasActiveContract)
                 {
                     _ = _bounties.TryQuery();
                 }
@@ -312,29 +327,28 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _ownActs, _fishing,
+            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _statusEffects, _remotes, _action, _ownActs, _fishing,
             _connection, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
-        _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback, ActHere);
-        _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
-        _rift = new RiftSession(() => _connection.Tcp);
-        _travel = new TravelSession(() => _connection.Tcp, () => _world.Id, _feedback.Notify, ActAtTile);
+        _forge = new ForgeSession(() => _connection.Tcp, _world, _avatar, _local, _gameData.Items, _inventory, _feedback, ActHere);
+        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, _inventory);
+        _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
+        _rift = new RiftSession(() => outbox.Ready);
+        _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
+        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
-            _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
-            () => Volatile.Read(ref _disposedFlag) != 0,
-            () => Volatile.Write(ref _signedOutFlag, 1),
-            () => _features!.OnZoneLeft(),
-            _disposeCts.Token);
-        _fullReconnect = _entry.ReconnectAsync;
+            _remotes, _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
+            () => _features!.OnZoneLeft());
+        HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
+        _reconnect = () => _connection.Reconnect.RunAsync(hero);
         _lightning = new LightningSession(TimeProvider.System, _clock);
-        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
 
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
         // bounties and then the sign-in all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
-            _gameData, _refusals, _remotes, _inventory, _stats, statusEffects, _locomotion, _actions, _anvil, _zone, _building, _entry, _sky,
+            _gameData, _refusals, _remotes, _inventory, _stats, statusEffects, _locomotion, _actions, _forge, _luckyWheel, _zone, _building, _entry, _sky,
             _chat, _achievements, _bounties, _signIn, _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
@@ -368,11 +382,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
-
-    internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);
-
-    /// <summary>Moves every arrival by one frame of <paramref name="step"/> seconds, for a capture slower than real time.</summary>
-    internal void HoldArrivals(float step) => _remotes.HoldArrivals(step);
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
@@ -588,31 +597,28 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public ulong LockedTargetNetworkId => _remotes.LockedTargetNetworkId;
 
     /// <inheritdoc/>
-    public float ForgeFeedbackTimer => _anvil.Forge.FeedbackTimer;
+    public IForgeSession Forge => _forge;
 
     /// <inheritdoc/>
-    public EnhancementOutcome LastForgeOutcome => _anvil.Forge.LastOutcome;
+    public ILuckyWheelSession LuckyWheel => _luckyWheel;
 
     /// <inheritdoc/>
-    public byte LastForgeNewLevel => _anvil.Forge.LastNewLevel;
+    public IRiftSession Rift => _rift;
 
     /// <inheritdoc/>
-    public uint ForgeResultSerial => _anvil.Forge.ForgeResultSerial;
+    public ITowerSession Tower => _tower;
 
     /// <inheritdoc/>
-    public EnchantOutcomeView LastEnchantResult
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _anvil.Forge.LastEnchantResultLocked;
-            }
-        }
-    }
+    public ITravelSession Travel => _travel;
 
     /// <inheritdoc/>
-    public uint EnchantResultSerial => _anvil.Forge.EnchantResultSerial;
+    public bool LocalPlayerStaminaExhausted => _locomotion.Stamina.IsExhausted;
+
+    /// <inheritdoc/>
+    public float LocalPlayerStaminaFlash => _locomotion.Stamina.Flash;
+
+    /// <inheritdoc/>
+    public WaterView LocalWater => _locomotion.Water;
 
     /// <inheritdoc/>
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);
@@ -645,17 +651,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <summary>Gets the localized, player-facing connection state; never a transport name.</summary>
     internal string ConnectionLabel =>
-        !this.IsConnected
-            ? (_connection.IsTcpReconnectInFlight ? GameText.Get("net.status_reconnecting") : GameText.Get("net.status_offline"))
-            : GameText.Get("net.status_online");
+        GameText.Get(
+            this.LinkState == SessionLinkState.Reconnecting ? "net.status_reconnecting"
+            : this.IsConnected ? "net.status_online"
+            : "net.status_offline");
 
     /// <inheritdoc/>
-    public SessionLinkState LinkState =>
-        _connection.IsDismissed ? SessionLinkState.PlayedElsewhere
-        : Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
-        : this.IsConnected ? SessionLinkState.Online
-        : _connection.IsTcpReconnectInFlight ? SessionLinkState.Reconnecting
-        : SessionLinkState.Offline;
+    public SessionLinkState LinkState => _connection.LinkState;
 
     /// <inheritdoc/>
     public ulong WorldSeed => _world.Seed;
@@ -727,14 +729,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _zone.RequestChangedStructureChunks();
     }
 
-    private void MonitorConnectionHealth(float frameDt)
+    private void StepConnection()
     {
-        if (!this.IsReady)
+        if (this.IsReady)
         {
-            return;
+            _connection.Step(_avatar.CharacterId != Guid.Empty, _onConnectionLost, _reconnect);
         }
-
-        _connection.MonitorHealth(frameDt, _avatar.CharacterId != Guid.Empty, _onConnectionLost, _fullReconnect);
     }
 
     private void OnConnectionLost()
@@ -771,14 +771,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         this.DrainWorldInbox();
 
         float fdt = (float)dt;
-        this.MonitorConnectionHealth(fdt);
+        this.StepConnection();
 
         _statusEffects.Tick(fdt);
 
         lock (_world.Gate)
         {
             _action.TickTimers(fdt);
-            _anvil.Forge.TickLocked(fdt);
+            _forge.TickLocked(fdt);
             _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
                 ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
             _inventory.AgePerishableSlotsLocked(fdt);
@@ -796,29 +796,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         }
     }
 
-    /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
-    internal async Task DropUdpTransportForTestingAsync()
-    {
-        await _connection.TearDownUdpAsync().ConfigureAwait(false);
-        _connection.ScheduleUdpReconnect(1.5f);
-    }
-
-    /// <summary>Tears down both TCP and UDP transports while keeping local world state alive to verify full OFFLINE recovery.</summary>
-    internal async Task DropAllTransportsForTestingAsync()
-    {
-        await _connection.AcquireConnectGateAsync().ConfigureAwait(false);
-        try
-        {
-            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-            _connection.IsSignedIn = false;
-            _connection.ScheduleTcpReconnect(0.5f);
-        }
-        finally
-        {
-            _connection.ReleaseConnectGate();
-        }
-    }
-
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
@@ -827,27 +804,21 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             return;
         }
 
-        _connection.DisableAutoReconnect();
         _avatar.CharacterId = Guid.Empty;
-        _connection.ForgetCredentials();
         await _disposeCts.CancelAsync().ConfigureAwait(false);
 
-        await _connection.AcquireConnectGateAsync().ConfigureAwait(false);
-        try
-        {
-            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-            this.ClearWorldState();
-            _gameData.Config.DiscardPendingManifest();
-            _gameData.ModAssets.DiscardPendingManifest();
-        }
-        finally
-        {
-            _connection.ReleaseConnectGate();
-        }
-
+        await _connection.ShutDownAsync(this.ForgetWorld).ConfigureAwait(false);
         await _connection.DisposeAsync().ConfigureAwait(false);
         _zone.Dispose();
         _disposeCts.Dispose();
+    }
+
+    // Runs while nothing can use the closed links.
+    private void ForgetWorld()
+    {
+        this.ClearWorldState();
+        _gameData.Config.DiscardPendingManifest();
+        _gameData.ModAssets.DiscardPendingManifest();
     }
 
     private void ClearWorldState()

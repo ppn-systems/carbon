@@ -1,7 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Hydrology;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
@@ -16,9 +22,6 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class AmbientLifeTests
 {
-    private static readonly Vector2 s_min = new(1000f, 2000f);
-    private static readonly Vector2 s_max = new(1640f, 2360f);
-
     [Fact]
     public void DayActivity_ClearNoon_IsFull_NightAndStormAreEmpty()
     {
@@ -28,54 +31,152 @@ public sealed class AmbientLifeTests
     }
 
     [Fact]
-    public void TryGetBird_OverAnHour_FlocksComeAndGo()
+    public void FlocksIn_AStillViewer_SeesAboutOneGroupAMinute()
     {
-        // Over an hour, a slot carries a flock across the view for a minority of the time: some cycles stay empty.
-        int framesWithBirds = 0;
-        const int Frames = 36000;
-        for (int f = 0; f < Frames; f++)
+        RectangleF view = new(1000f, 2000f, 656f, 369f);
+        Span<Flock> flocks = stackalloc Flock[4];
+        List<int> seen = [];
+        for (int frame = 0; frame < 6000; frame++)
         {
-            framesWithBirds += AmbientLife.TryGetBird(0, 0, f * 0.1f, s_min, s_max, out _) ? 1 : 0;
+            int count = AmbientLife.FlocksIn(in view, frame * 0.1f, flocks);
+            for (int i = 0; i < count; i++)
+            {
+                if (!seen.Contains(flocks[i].Number))
+                {
+                    seen.Add(flocks[i].Number);
+                }
+            }
         }
 
-        float share = framesWithBirds / (float)Frames;
-        share.Should().BeGreaterThan(0.15f, "a flock crosses now and then");
-        share.Should().BeLessThan(0.5f, "but the sky is not always full");
+        // Ten minutes over a view that lies in one band and at times in two.
+        seen.Count.Should().BeInRange(8, 22);
     }
 
     [Fact]
-    public void TryGetBird_InFlight_MovesAlongItsHeadingAndShadowsBelow()
+    public void FlocksIn_AFlock_CrossesEastwardInAGroupOfThreeToFive()
     {
-        (int slot, float t) = FindFlight();
+        (Flock first, float time) = FindFlock();
+        RectangleF view = new(1000f, 2000f, 656f, 369f);
+        Span<Flock> flocks = stackalloc Flock[4];
+        int count = AmbientLife.FlocksIn(in view, time + 1f, flocks);
 
-        AmbientLife.TryGetBird(slot, 0, t, s_min, s_max, out AmbientLife.Bird a).Should().BeTrue();
-        AmbientLife.TryGetBird(slot, 0, t + 1f, s_min, s_max, out AmbientLife.Bird b).Should().BeTrue();
-
-        Vector2.Dot(b.Position - a.Position, a.Heading).Should().BeGreaterThan(20f, "birds fly forward");
-        a.Shadow.Y.Should().BeGreaterThan(a.Position.Y, "a high bird's shadow falls below it on the ground");
+        first.Birds.Should().BeInRange(3, AmbientLife.MaxBirds);
+        Flock later = flocks[..count].ToArray().Single(f => f.Number == first.Number);
+        later.Leader.X.Should().BeApproximately(first.Leader.X + AmbientLife.GlidePerSecond, 0.5f);
     }
 
     [Fact]
-    public void TryGetBird_Flock_FliesInFormationBehindTheLeader()
+    public void Birds_do_not_fly_under_water_or_in_a_cave()
     {
-        (int slot, float t) = FindFlight();
-        AmbientLife.TryGetBird(slot, 0, t, s_min, s_max, out AmbientLife.Bird leader).Should().BeTrue();
+        AmbientLife.Seen(WorldKind.Overworld, SwimState.Diving).Should().BeFalse();
+        AmbientLife.Seen(WorldKind.Dungeon, default).Should().BeFalse();
+        AmbientLife.Seen(WorldKind.TownHub, default).Should().BeFalse("a town in the sky has flocks of its own");
+        AmbientLife.Seen(WorldKind.Overworld, default).Should().BeTrue();
+        AmbientLife.Flies(BiomeKind.Cavern).Should().BeFalse();
+        AmbientLife.Flies(BiomeKind.FrozenTundra).Should().BeFalse();
+        AmbientLife.Flies(BiomeKind.LushPlains).Should().BeTrue();
+        AmbientLife.Flies(BiomeKind.BeachSand).Should().BeTrue();
+        AmbientLife.Flies(BiomeKind.Savanna).Should().BeTrue();
+        AmbientLife.Flies(null).Should().BeFalse();
+    }
 
-        for (int i = 1; i < AmbientLife.BirdsPerFlock; i++)
+    [Theory]
+    [InlineData(false, false, 0f, true)]
+    [InlineData(true, false, 0f, false)]
+    [InlineData(false, true, 0f, false)]
+    public void Draw_BirdsKeepAwayAtNightAndWithReducedMotion(bool night, bool reduceMotion, float rain, bool expected)
+    {
+        using GeometryCapture capture = new();
+        LandBirdPainter birds = new();
+        (_, float time) = FindFlock();
+        SkyFrame sky = new(time, night ? 1f : 0f, 0f, rain, 0f, 0f, default, 0f, 0, true, false, reduceMotion, FlockShare: 1f);
+        RectangleF view = new(1000f, 2000f, 656f, 369f);
+
+        int vertices = capture.Draw(batch => birds.Draw(batch, in sky, in view)).Count;
+
+        (vertices > 0).Should().Be(expected);
+        Span<Flock> flocks = stackalloc Flock[4];
+        vertices.Should().BeLessThanOrEqualTo(160 * AmbientLife.FlocksIn(in view, time, flocks), "a group holds 160 vertices at most");
+    }
+
+    [Fact]
+    public void PlaceOf_TheFollowers_FlyBehindTheirLeader()
+    {
+        (Flock flock, float time) = FindFlock();
+        Vector2 leader = AmbientLife.PlaceOf(in flock, 0, time);
+
+        for (int bird = 1; bird < flock.Birds; bird++)
         {
-            AmbientLife.TryGetBird(slot, i, t, s_min, s_max, out AmbientLife.Bird follower).Should().BeTrue();
-            Vector2.Dot(follower.Position - leader.Position, leader.Heading).Should().BeLessThan(0f, $"bird {i} trails the leader");
-            Vector2.Distance(follower.Position, leader.Position).Should().BeLessThan(60f, "the flock stays together");
+            Vector2 follower = AmbientLife.PlaceOf(in flock, bird, time);
+            follower.X.Should().BeLessThan(leader.X, $"bird {bird} trails a flock that flies east");
+            Vector2.Distance(follower, leader).Should().BeLessThan(60f, "the flock stays together");
         }
     }
 
     [Fact]
-    public void TryGetBird_EveryFrame_AllocatesNothing()
+    public void DrawShadows_TheShadowOfABird_LiesFourTilesSouthEast()
+    {
+        using GeometryCapture capture = new();
+        LandBirdPainter birds = new();
+        (_, float time) = FindFlock();
+        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: 1f);
+        RectangleF view = new(900f, 1900f, 900f, 600f);
+
+        IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> flying = capture.Draw(batch => birds.Draw(batch, in sky, in view));
+        List<Vector2> thrown = [.. capture.Draw(batch => birds.DrawShadows(batch, in sky, in view, 32f)).Select(v => v.Position)];
+
+        Vector2 offset = AmbientLife.ShadowOffset(32f);
+        offset.X.Should().Be(offset.Y).And.BeApproximately(4f * 32f / MathF.Sqrt(2f), 0.5f);
+        flying.Should().NotBeEmpty();
+        flying.Should().OnlyContain(v => thrown.Any(s => Vector2.Distance(s, v.Position + offset) < 2f));
+    }
+
+    [Theory]
+    [InlineData(1f, true)]
+    [InlineData(0.5f, true)]
+    [InlineData(0f, false)]
+    public void Draw_AFlock_FadesWithTheShareOfItsLand(float share, bool expected)
+    {
+        using GeometryCapture capture = new();
+        LandBirdPainter birds = new();
+        (_, float time) = FindFlock();
+        SkyFrame sky = new(time, 0f, 0f, 0f, 0f, 0f, default, 0f, 0, true, false, false, FlockShare: share);
+        RectangleF view = new(1000f, 2000f, 656f, 369f);
+
+        IReadOnlyList<Carbon.Graphics.Batching.Vertices.VertexColor> vertices = capture.Draw(batch => birds.Draw(batch, in sky, in view));
+
+        (vertices.Count > 0).Should().Be(expected);
+        if (expected)
+        {
+            vertices.Max(v => (byte)(v.Color >> 24)).Should().BeCloseTo((byte)(255 * 0.95f * share), 2);
+        }
+    }
+
+    [Fact]
+    public void SkyTint_NoonSunsetMidnight_BlueWarmCoolAndWraps()
+    {
+        ColorRgba noon = AmbientAnimator.SkyTint(12f);
+        ColorRgba sunset = AmbientAnimator.SkyTint(18.5f);
+        ColorRgba midnight = AmbientAnimator.SkyTint(0f);
+
+        noon.B.Should().BeGreaterThan(noon.R, "open water reflects a blue noon sky");
+        sunset.R.Should().BeGreaterThan(sunset.B, "the sea turns gold at sunset");
+        midnight.B.Should().BeGreaterThan(midnight.R);
+        (midnight.R + midnight.G + midnight.B).Should().BeLessThan(noon.R + noon.G + noon.B, "night water is darker");
+        AmbientAnimator.SkyTint(24f + 12f).Should().Be(noon);
+    }
+
+    [Fact]
+    public void FlocksIn_EveryFrame_AllocatesNothing()
     {
         AllocationResult window = AllocationProbe.Measure(3000, warmupIterations: 3000, i =>
-            _ = AmbientLife.TryGetBird(i % AmbientLife.FlockSlots, i % AmbientLife.BirdsPerFlock, i * 0.05f, s_min, s_max, out _));
+        {
+            Span<Flock> flocks = stackalloc Flock[4];
+            RectangleF view = new(1000f, 2000f, 656f, 369f);
+            _ = AmbientLife.FlocksIn(in view, i * 0.05f, flocks);
+        });
 
-        window.Bytes.Should().Be(0, $"every bird is placed every frame ({window})");
+        window.Bytes.Should().Be(0, $"every flock is placed every frame ({window})");
     }
 
     [Fact]
@@ -94,35 +195,23 @@ public sealed class AmbientLifeTests
         (atmosphere.Clock.AnimationTime - before).Should().BeApproximately(1f, 1e-3f, "a second of online frames moves the flocks a second on");
     }
 
-    // A flock slot and a time at which its leader has been flying for a while and keeps flying for 1 s more.
-    private static (int Slot, float Time) FindFlight()
+    // A flock and a time at which its leader is well inside the view.
+    private static (Flock Flock, float Time) FindFlock()
     {
-        for (int slot = 0; slot < AmbientLife.FlockSlots; slot++)
+        RectangleF view = new(1000f, 2000f, 656f, 369f);
+        Span<Flock> flocks = stackalloc Flock[4];
+        for (float time = 0f; time < 600f; time += 0.5f)
         {
-            for (float t = 0f; t < 600f; t += 0.5f)
+            int count = AmbientLife.FlocksIn(in view, time, flocks);
+            for (int i = 0; i < count; i++)
             {
-                if (AmbientLife.TryGetBird(slot, 0, t, s_min, s_max, out _) &&
-                    AmbientLife.TryGetBird(slot, 0, t + 1f, s_min, s_max, out _))
+                if (flocks[i].Leader.X is > 1200f and < 1500f && flocks[i].Leader.Y is > 2000f and < 2369f)
                 {
-                    return (slot, t);
+                    return (flocks[i], time);
                 }
             }
         }
 
-        throw new InvalidOperationException("no flock found");
-    }
-
-    [Fact]
-    public void SkyTint_NoonSunsetMidnight_BlueWarmCoolAndWraps()
-    {
-        ColorRgba noon = AmbientAnimator.SkyTint(12f);
-        ColorRgba sunset = AmbientAnimator.SkyTint(18.5f);
-        ColorRgba midnight = AmbientAnimator.SkyTint(0f);
-
-        noon.B.Should().BeGreaterThan(noon.R, "open water reflects a blue noon sky");
-        sunset.R.Should().BeGreaterThan(sunset.B, "the sea turns gold at sunset");
-        midnight.B.Should().BeGreaterThan(midnight.R);
-        (midnight.R + midnight.G + midnight.B).Should().BeLessThan(noon.R + noon.G + noon.B, "night water is darker");
-        AmbientAnimator.SkyTint(24f + 12f).Should().Be(noon);
+        throw new InvalidOperationException("no flock crossed in ten minutes");
     }
 }

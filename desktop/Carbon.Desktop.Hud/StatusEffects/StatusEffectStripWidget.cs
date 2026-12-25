@@ -180,7 +180,7 @@ internal sealed class StatusEffectStripWidget
         ArgumentNullException.ThrowIfNull(world);
         if (_count > 0)
         {
-            RectangleF strip = HudColumnLayout.GetStatusStripRect(viewportWidth, this.ShowMinimap, this.Rows, this.ColumnInset);
+            RectangleF strip = StatusEffectStripLayout.Plate(_count, viewportWidth, this.ShowMinimap, this.ColumnInset);
             HudPlate.Draw(spriteBatch, skin, in strip);
         }
 
@@ -275,6 +275,6 @@ internal sealed class StatusEffectStripWidget
             : _tooltip.Format("status_effects.tooltip_untimed", new TextArg("name", name));
         _tooltipAccent = def.Category == StatusCategory.Buff ? StatusEffectIconPainter.BuffColor : StatusEffectIconPainter.DebuffColor;
         float width = font.MeasureString(_tooltipText, TextLayoutOptions.Default, 1f).Width + TooltipTextInset + UiMetrics.Space2;
-        _tooltipBox = StatusEffectStripLayout.Tooltip(width, _hovered, viewportWidth, this.ShowMinimap, this.ColumnInset);
+        _tooltipBox = StatusEffectStripLayout.Tooltip(width, _hovered, _count, viewportWidth, this.ShowMinimap, this.ColumnInset);
     }
 }

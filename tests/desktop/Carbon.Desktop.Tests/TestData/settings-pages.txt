@@ -536,7 +536,7 @@ click [646,411,214,40] None page=Menu  now: saved: window:
 click [420,465,440,42] ReturnToTitle page=Menu  now: saved: window:
 click [832,203,30,30] Resume page=Menu  now: saved: window:
 == world Audio solo=True run=False
-stops [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
+stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
 skin 87 DFD62C37F44716AB
 shapes 8 9F4523829F4F4D96
 text 999 5AD7D4E0A9DF129C
@@ -638,7 +638,7 @@ click [216,578,250,40] SettingChanged page=Controls  now: saved: window:
 click [510,578,260,40] SettingChanged page=Menu  now: saved: window:
 click [1042,92,30,30] SettingChanged page=Menu  now: saved: window:
 == world Audio solo=False run=False
-stops [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
+stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
 skin 87 DFD62C37F44716AB
 shapes 8 9F4523829F4F4D96
 text 999 5AD7D4E0A9DF129C

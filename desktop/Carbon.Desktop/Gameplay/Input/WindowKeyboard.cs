@@ -35,7 +35,7 @@ internal sealed class WindowKeyboard
             };
         }
 
-        bool windowOpen = state.HasActiveModal || session.LocalDeath is not null;
+        bool windowOpen = state.HasActiveModal || session.Death.View is not null;
         if (!windowOpen || input.LeftClickPressed || input.RightClickPressed || input.ScrollSlotDelta != 0)
         {
             hud.Input.ClearFocus();
@@ -52,6 +52,12 @@ internal sealed class WindowKeyboard
         {
             hud.Input.MoveFocus(session, input.ShiftHeld, windowWidth, windowHeight);
             return input with { ChatTabPressed = false, CycleTargetPressed = false };
+        }
+
+        // A slider takes its value from the pointer or from Left and Right; Enter has none to give it.
+        if (input.ConfirmPressed && hud.Input.IsFocusOnSlider)
+        {
+            return input with { ConfirmPressed = false };
         }
 
         if (input.ConfirmPressed &&

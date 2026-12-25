@@ -8,9 +8,9 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Fishing;
 
@@ -41,9 +41,8 @@ internal sealed class CatchBag(
         }
 
         // ADR-083 D7: a full bag drops the fish at the fisher's feet, reserved like kill loot.
-        GameEconomy economy = tables.Economy!;
         LootClaim claim = LootClaim.FromRules(
-            economy.Config.GroundLoot,
+            tables.GroundLoot,
             state.SourceCharacter.Id,
             state.Session.PlayerNetworkId,
             clock.CurrentTick,

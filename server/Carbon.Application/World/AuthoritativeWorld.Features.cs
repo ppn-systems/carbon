@@ -7,7 +7,6 @@ using System.Threading;
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Admin;
@@ -65,6 +64,7 @@ using Carbon.Maps.Weather;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World;
 
@@ -75,8 +75,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
-    IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    ILingerHost
+    IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
     private readonly FastTravelService _fastTravel;
     private readonly TravelRules _travel;
@@ -198,8 +197,6 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly MountService _mounts;
 
-    private const float SpoilageStepSeconds = 1f;
-
     private readonly SurvivalService _survival;
 
     private readonly PlayerDeathService _death;
@@ -208,7 +205,11 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly BoutService _bouts;
 
-    private readonly CreativeModeService _creative;
+    private readonly CreativeModes _creativeModes;
+
+    private readonly CreativeHand _creativeHand;
+
+    private readonly CreativeFlight _creativeFlight;
 
     private readonly WorldAdminService _admin;
 
@@ -256,9 +257,12 @@ public sealed partial class AuthoritativeWorld :
 
     internal GroundLootService GroundLoot => _groundLoot;
 
+    /// <summary>Gets what lies on the ground.</summary>
+    internal GroundLootBook LyingLoot => _lyingLoot;
+
     internal DefenceGrounds Defence => _defence;
 
-    internal CreativeModeService Creative => _creative;
+    internal CreativeModes CreativeModes => _creativeModes;
 
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
@@ -274,15 +278,6 @@ public sealed partial class AuthoritativeWorld :
     internal TowerBests TowerBests => _towerBests;
 
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
-
-    private void DispatchTowerOutputs()
-    {
-        if (_arenas.Dispatch())
-        {
-            _ = _towerBests.SaveAsync(CancellationToken.None);
-            _rift.SaveRiftProgress();
-        }
-    }
 
     // Rifts.
 
@@ -303,17 +298,6 @@ public sealed partial class AuthoritativeWorld :
     internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _rift.BeginRift(zone, partyId, arrived);
 
     internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
-
-    private void StepRiftLocked()
-    {
-        _rift.StepRiftLocked();
-
-        // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
-        if (!_traits.IsArena && !_traits.IsWar)
-        {
-            _riftPayouts.PayLocked(_players, _bagLocks, _changes, _chat, _outbound, _clock.CurrentTick);
-        }
-    }
 
     // Seasons.
 
@@ -349,7 +333,7 @@ public sealed partial class AuthoritativeWorld :
     {
         get
         {
-            foreach (GroundLootEntry entry in _groundLoot.Entries)
+            foreach (GroundDrop entry in _lyingLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }
@@ -796,20 +780,6 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    // Dispatch: what the tick staged goes out, outside the world lock.
-
-    private void DispatchPendingTickOutputs()
-    {
-        _outbound.Dispatch(_outboundSink);
-        _invitations.Send(this.Notices);
-        _warfield.DispatchGuildWar();
-        _worldBoss.Dispatch();
-        _power.DispatchLevelChanges(this.Presence);
-        _fastTravel.Dispatch();
-        this.DispatchTowerOutputs();
-        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
-    }
-
     // Pets.
 
     /// <inheritdoc/>
@@ -1192,14 +1162,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Creative mode.
 
-    /// <inheritdoc cref="CreativeModeService.ConfigureAccessPolicy"/>
-    public void ConfigureAccessPolicy(
-        bool singleplayerMode,
-        GameMode singleplayerDefaultGameMode,
-        ISingleplayerCheatsOverride? cheatsOverride,
-        IConnectionRoleTracker? roleTracker) =>
-        _creative.ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
-
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
         ulong connectionId,
@@ -1227,19 +1189,19 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
-        _creative.EnforceSingleplayerGameModePolicy(allowCheats, defaultMode, requestedMode);
+        _creativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
 
-    /// <inheritdoc cref="CreativeModeService.TryCreativeSpawnItem"/>
+    /// <inheritdoc cref="CreativeHand.TryDo"/>
     public OpStatus TryCreativeSpawnItem(
         ulong connectionId,
         ushort itemId,
         ushort quantity,
         ushort targetSlot,
         CreativeInventoryOp operation) =>
-        _creative.TryCreativeSpawnItem(connectionId, itemId, quantity, targetSlot, operation);
+        _creativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
 
-    /// <inheritdoc cref="CreativeModeService.TrySetCreativeFlight"/>
-    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creative.TrySetCreativeFlight(connectionId, isFlying);
+    /// <inheritdoc cref="CreativeFlight.TrySet"/>
+    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creativeFlight.TrySet(connectionId, isFlying);
 
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {

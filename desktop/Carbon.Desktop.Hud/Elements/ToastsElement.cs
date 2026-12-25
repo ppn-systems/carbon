@@ -14,6 +14,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
 
     private TrainingWatch? _training;
     private ChatRefusalWatch? _chatRefusals;
+    private PetResultWatch? _petResults;
     private ITopBanner[] _banners = [];
 
     internal override HudElement Element => HudElement.Toasts;
@@ -21,12 +22,20 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     /// <summary>Sets the top-centre cards the toasts start under while one shows.</summary>
     internal void MakeRoomFor(params ITopBanner[] banners) => _banners = banners;
 
-    internal override void Step(in HudStep step)
+    /// <summary>
+    /// Ages the notices and tells the new ones; once a frame, with the HUD hidden too, so that none shows long after its
+    /// time.
+    /// </summary>
+    internal void Age(IWorldReadModel world, float frameDt)
     {
-        (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(step.World);
-        (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
         this.Feed.ReduceMotion = surface.Settings.Display.ReduceMotion;
-        this.Feed.Step(step.FrameDt);
+        this.Feed.Step(frameDt);
+        if (world.IsReady)
+        {
+            (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(world);
+            (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
+            (_petResults ??= new PetResultWatch(this.Feed)).Step(world);
+        }
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
@@ -52,7 +61,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     internal (float RightEdge, float Top) Anchor(IWorldReadModel world, int viewportWidth)
     {
         HudUiState state = surface.State;
-        bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.LocalDeath) is not null;
+        bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.Death.View) is not null;
         return covered
             ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset))
             : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));

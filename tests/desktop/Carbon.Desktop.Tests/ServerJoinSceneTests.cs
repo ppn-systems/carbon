@@ -39,7 +39,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
     private readonly string _settingsPath;
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly List<IScene> _changes = [];
     private readonly SceneContext _context;
     private readonly FileRememberedAccountStore _accounts;

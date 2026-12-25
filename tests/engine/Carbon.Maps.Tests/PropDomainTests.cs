@@ -60,14 +60,6 @@ public sealed class PropDomainTests
         Assert.True(oak.HasCanopy);
         Assert.Equal(8f, oak.CollisionRadius);
         Assert.Equal(42f, oak.CanopyRadius);
-
-        // Point directly under the canopy shade: (100, 85) -> distance to CanopyCenter(100, 78) is 7px <= 42px
-        Vector2 underCanopy = new(100f, 85f);
-        Assert.True(oak.IsUnderCanopy(underCanopy));
-
-        // Point outside the canopy: (100, 200) -> distance is 122px > 42px
-        Vector2 outside = new(100f, 200f);
-        Assert.False(oak.IsUnderCanopy(outside));
     }
 
     [Fact]
@@ -111,6 +103,15 @@ public sealed class PropDomainTests
         // Entity should be pushed out along Y axis to at least 15px distance from CollisionCenter
         float newDist = Vector2.Distance(trunkPos, testTree.CollisionCenter);
         Assert.True(newDist >= 14.99f);
+    }
+
+    [Fact]
+    public void A_cactus_drawn_above_its_origin_lifts_its_collider_with_it()
+    {
+        MapProp cactus = MapProp.Create(MapPropKind.Cactus, 3, 3, 100f, 100f, 20f, true, 0x166534FF, 0x78350FFF);
+
+        Assert.True(cactus.StandsOnOrigin);
+        Assert.Equal(new Vector2(100f, 100f - (cactus.CollisionRadius * 0.5f)), cactus.CollisionCenter);
     }
 
     [Fact]

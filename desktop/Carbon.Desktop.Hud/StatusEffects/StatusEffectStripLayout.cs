@@ -9,8 +9,8 @@ namespace Carbon.Desktop.Hud.StatusEffects;
 /// <summary>
 /// Screen rectangles of the top-right status strip (ADR-029 D10). The icons sit under the minimap and clock column
 /// (<see cref="HudColumnLayout.GetStatusStripRect"/>), right-aligned and no wider than it: <see cref="IconsPerRow"/> icons a
-/// row, wrapping onto up to <see cref="MaxRows"/> rows. The tooltip and details panel open to the left of the strip, so
-/// the minimap and clock stay visible.
+/// row, wrapping onto up to <see cref="MaxRows"/> rows. Their plate is only as wide as they are. The tooltip opens left of
+/// the plate and the details panel left of the column, so the minimap and clock stay visible.
 /// </summary>
 internal static class StatusEffectStripLayout
 {
@@ -29,8 +29,8 @@ internal static class StatusEffectStripLayout
     /// <summary>Height of the hover tooltip.</summary>
     public const float TooltipHeight = 26f;
 
-    /// <summary>Space between the strip's sides and the icons: five icons fill the column.</summary>
-    private const float Inset = 9f;
+    /// <summary>Space between the plate's sides and the icons: five icons fill the column.</summary>
+    private const float Inset = 4f;
 
     private const float PanelGap = 8f;
 
@@ -55,6 +55,19 @@ internal static class StatusEffectStripLayout
         int perRow = IconsPerRow(viewportWidth);
         int shown = Math.Min(Math.Max(0, count), perRow * MaxRows);
         return perRow == 0 ? 0 : (shown + perRow - 1) / perRow;
+    }
+
+    /// <summary>
+    /// Gets the plate behind <paramref name="count"/> icons: as wide as the longest row of them and no wider, at the right
+    /// edge of the column.
+    /// </summary>
+    public static RectangleF Plate(int count, int viewportWidth, bool showMinimap, float columnInset = 0f)
+    {
+        int rows = Rows(count, viewportWidth);
+        RectangleF column = HudColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, rows, columnInset);
+        int across = Math.Min(Math.Max(0, count), IconsPerRow(viewportWidth));
+        float width = across == 0 ? 0f : (across * IconSize) + ((across - 1) * Gap) + (Inset * 2f);
+        return new RectangleF(column.Right - width, column.Y, width, column.Height);
     }
 
     /// <summary>Gets the rectangle of icon <paramref name="index"/>: 0 is the rightmost of the first row, rows fill right to left.</summary>
@@ -86,14 +99,14 @@ internal static class StatusEffectStripLayout
     }
 
     /// <summary>
-    /// Gets the hover tooltip box: to the left of the strip, level with the hovered icon's row, so it never covers the
-    /// minimap, the clock or the other icons.
+    /// Gets the hover tooltip box: to the left of the plate of <paramref name="count"/> icons, level with the hovered
+    /// icon's row, so it never covers the minimap, the clock or the other icons.
     /// </summary>
-    public static RectangleF Tooltip(float width, int hoveredIndex, int viewportWidth, bool showMinimap, float columnInset = 0f)
+    public static RectangleF Tooltip(float width, int hoveredIndex, int count, int viewportWidth, bool showMinimap, float columnInset = 0f)
     {
         RectangleF icon = Icon(Math.Max(0, hoveredIndex), viewportWidth, showMinimap, columnInset);
-        RectangleF strip = HudColumnLayout.GetStatusStripRect(viewportWidth, showMinimap, 1, columnInset);
-        float x = MathF.Max(8f, strip.X - PanelGap - width);
+        RectangleF plate = Plate(count, viewportWidth, showMinimap, columnInset);
+        float x = MathF.Max(8f, plate.X - PanelGap - width);
         return new RectangleF(x, icon.Y + ((IconSize - TooltipHeight) * 0.5f), width, TooltipHeight);
     }
 

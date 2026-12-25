@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Hud;
 
@@ -81,6 +82,18 @@ public sealed class HudInput
         _focusRect = _focusTargets[_focusIndex];
         _pointerAtFocus = null;
         _pointerTookOver = false;
+    }
+
+    /// <summary>Whether the focus is on a slider, which Enter does not press.</summary>
+    internal bool IsFocusOnSlider => this.FocusedRect is not null && _focusTargets.IsSlider(_focusIndex);
+
+    /// <summary>Gives an editing key to the focused control; only a slider takes one.</summary>
+    internal void PressFocused(EditingKey key)
+    {
+        if (this.FocusedRect is not null)
+        {
+            _focusTargets.TakeKey(_focusIndex, key);
+        }
     }
 
     /// <summary>
@@ -172,7 +185,7 @@ public sealed class HudInput
             return 0;
         }
 
-        if (world.LocalDeath is not null)
+        if (world.Death.View is not null)
         {
             // No button takes the focus before the window stands: Enter would answer what is not shown.
             if (_surface.Death.IsWindowStanding)

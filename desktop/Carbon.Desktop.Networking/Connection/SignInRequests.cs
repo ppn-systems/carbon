@@ -1,0 +1,44 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.S2C;
+using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.Desktop.Networking.Connection;
+
+/// <summary>The two requests that sign in on an open link; the pooled request keeps no secret. Any thread calls them.</summary>
+internal static class SignInRequests
+{
+    /// <summary>Signs in with a user name and a password.</summary>
+    public static async Task<AuthResult> WithPasswordAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
+    {
+        using PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire();
+        lease.Value.Username = username;
+        lease.Value.Password = password;
+        lease.Value.ClientProtocolVersion = WireProtocol.Version;
+        return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Signs in with a remember-me token.</summary>
+    public static async Task<AuthResult> WithTokenAsync(TcpSession tcp, RequestOptions reqOpts, Bytes32 token, CancellationToken ct)
+    {
+        using PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire();
+        lease.Value.Token = token;
+        lease.Value.ClientProtocolVersion = WireProtocol.Version;
+        try
+        {
+            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
+        }
+    }
+}

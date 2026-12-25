@@ -16,6 +16,8 @@ internal sealed class HudColumnFit
 {
     private readonly float[] _fullHeights = new float[CharacterMarks.MaxPins];
     private readonly HudPinShape[] _shapes = new HudPinShape[CharacterMarks.MaxPins];
+    private readonly float[] _bountyHeights = new float[BountyBoardLayout.MaxSlots];
+    private readonly float[] _bountyTops = new float[BountyBoardLayout.MaxSlots];
     private int _pins;
     private int _bounties;
 
@@ -47,8 +49,21 @@ internal sealed class HudColumnFit
         fullHeights[.._pins].CopyTo(_fullHeights);
     }
 
-    /// <summary>Takes how many bounty rows there are.</summary>
-    public void SetBounties(int rows) => _bounties = rows;
+    /// <summary>Takes the height of each bounty row.</summary>
+    public void SetBounties(ReadOnlySpan<float> heights)
+    {
+        _bounties = Math.Min(heights.Length, _bountyHeights.Length);
+        heights[.._bounties].CopyTo(_bountyHeights);
+    }
+
+    /// <summary>Gets the top of the shown bounty row <paramref name="row"/>.</summary>
+    public float BountyRowTop(int row) => _bountyTops[row];
+
+    /// <summary>Gets the height of the bounty row <paramref name="row"/>.</summary>
+    public float BountyRowHeight(int row) => _bountyHeights[row];
+
+    /// <summary>Gets where the plate that says the contract waits starts.</summary>
+    public float WaitsTop { get; private set; }
 
     /// <summary>Gets how the pinned recipe <paramref name="index"/> shows.</summary>
     public HudPinShape Pin(int index) => _shapes[index];
@@ -83,22 +98,29 @@ internal sealed class HudColumnFit
         _shapes.AsSpan(shown).Clear();
         this.PinnedHeight = shown > 0 ? used : 0f;
         this.BountyTop = top + (shown > 0 ? used + HudColumnLayout.Gap : 0f);
-        const float Pitch = BountyTrackerWidget.CardHeight + HudColumnLayout.Gap;
-
         // Nothing shows under a card that is missing.
-        this.BountyRows = shown < _pins ? 0 : Math.Clamp((int)MathF.Floor((floor - this.BountyTop + HudColumnLayout.Gap) / Pitch), 0, _bounties);
-        this.WaitsShown = this.BountyRows > 0 && this.BountyRows == _bounties
-            && this.BountyTop + (this.BountyRows * Pitch) + BountyTrackerWidget.WaitsHeight <= floor;
-        this.More = _pins - shown + _bounties - this.BountyRows;
-        if (_bounties > 0 && this.BountyRows == _bounties && !this.WaitsShown)
+        int rows = 0;
+        float next = this.BountyTop;
+        while (shown >= _pins && rows < _bounties && next + _bountyHeights[rows] <= floor)
+        {
+            _bountyTops[rows] = next;
+            next += _bountyHeights[rows] + HudColumnLayout.Gap;
+            rows++;
+        }
+
+        this.BountyRows = rows;
+        this.WaitsTop = next;
+        this.WaitsShown = rows > 0 && rows == _bounties && next + BountyTrackerWidget.WaitsHeight <= floor;
+        this.More = _pins - shown + _bounties - rows;
+        if (_bounties > 0 && rows == _bounties && !this.WaitsShown)
         {
             this.More++;
         }
 
-        if (this.BountyRows > 0)
+        if (rows > 0)
         {
             this.NotePin = -1;
-            this.NoteTop = this.BountyTop + ((this.BountyRows - 1) * Pitch) + HudColumnMoreNote.Inset;
+            this.NoteTop = _bountyTops[rows - 1] + HudColumnMoreNote.Inset;
         }
     }
 }

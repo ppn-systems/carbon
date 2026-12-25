@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>
 /// Sends typed letters and editing keys, in the order they arrive, to the field of the window on top or
 /// the chat line, or starts a chat command on <c>/</c>; a held editing key repeats here for all of them.
-/// A window's field takes Backspace only.
+/// A window's field takes Backspace only. With nothing taking text the editing keys go to the focused control.
 /// </summary>
 internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudInput hudInput, UiSettings settings)
 {
@@ -32,7 +32,7 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
             _ = hudState.Chat.InputLine.Insert(ch);
         }
         // The typed '/' opens it too while the chat key is Slash, for layouts that put '/' on another key.
-        else if (ch == '/' && settings.Keys.Bindings[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.LocalDeath is null)
+        else if (ch == '/' && settings.Keys.Bindings[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.Death.View is null)
         {
             hudState.Chat.BeginCommandTyping();
         }
@@ -58,6 +58,10 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         else if (hudState.Chat.InputLine.IsTyping)
         {
             _ = hudState.Chat.InputLine.Press(press);
+        }
+        else
+        {
+            hudInput.PressFocused(press.Key);
         }
     }
 

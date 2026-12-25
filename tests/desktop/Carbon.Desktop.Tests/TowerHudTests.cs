@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -98,46 +99,48 @@ public sealed class TowerHudTests
     [InlineData("overworld", true)]
     public void LeavingSkyhaven_FliesTheAirship_ExceptIntoAnArena(string destination, bool flies)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
-        WorldExplorationTracker tracker = new(string.Empty);
-        tracker.TrackWorldTransition(world);
+        world.IsReady.Returns(true);
+        using TownFlight flight = new();
+        flight.Watch(world, shown: true);
 
         world.WorldId.Returns(destination);
         world.WorldKind.Returns(WorldKind.Overworld);
-        tracker.TrackWorldTransition(world);
+        flight.Watch(world, shown: true);
 
-        (tracker.AirshipFlightRemaining > 0f).Should().Be(flies);
+        (flight.Remaining > 0f).Should().Be(flies);
 
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
-        WorldExplorationTracker back = new(string.Empty);
+        using TownFlight back = new();
         world.WorldId.Returns(destination);
         world.WorldKind.Returns(WorldKind.Overworld);
-        back.TrackWorldTransition(world);
+        back.Watch(world, shown: true);
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
-        back.TrackWorldTransition(world);
+        back.Watch(world, shown: true);
 
-        (back.AirshipFlightRemaining > 0f).Should().Be(flies);
+        (back.Remaining > 0f).Should().Be(flies);
     }
 
     [Fact]
     public void AFlight_AfterALongFrame_StepsAtMostAFifteenthOfASecond()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
-        WorldExplorationTracker tracker = new(string.Empty);
-        tracker.TrackWorldTransition(world);
+        world.IsReady.Returns(true);
+        using TownFlight flight = new();
+        flight.Watch(world, shown: true);
         world.WorldId.Returns("overworld");
         world.WorldKind.Returns(WorldKind.Overworld);
-        tracker.TrackWorldTransition(world);
-        float whole = tracker.AirshipFlightRemaining;
+        flight.Watch(world, shown: true);
+        float whole = flight.Remaining;
 
-        tracker.StepCutscene(2f);
+        flight.Step(2f);
 
-        tracker.AirshipFlightRemaining.Should().BeApproximately(whole - (1f / 15f), 0.0001f);
+        flight.Remaining.Should().BeApproximately(whole - (1f / 15f), 0.0001f);
     }
 }

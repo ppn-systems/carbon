@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using FluentAssertions;
 using Xunit;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
@@ -132,7 +133,7 @@ public sealed class InteractionTargetingTests
                 session.Commands.Clear();
                 windows.Opened.Clear();
                 InteractionTarget target = interaction.Refresh();
-                InteractionPrompt? prompt = interaction.BuildPrompt(static p => p);
+                InteractionPrompt? prompt = interaction.BuildPrompt(static p => p, default);
                 bool acted = interaction.TryInteract(windows);
 
                 if (!target.Exists)
@@ -172,6 +173,28 @@ public sealed class InteractionTargetingTests
     }
 
     [Fact]
+    public void BuildPrompt_OverADrop_ClearsTheNameOverItAndTheHerosPlate()
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.PlayerPosition = TileCentre(12, 5, tile);
+        session.Remotes.Add(Loot(79UL, session.PlayerPosition - new Vector2(0f, 40f), locked: false));
+        InteractionController interaction = new(session);
+        interaction.Refresh();
+        Vector2 drop = session.Remotes[0].Position;
+        RectangleF hero = new(session.PlayerPosition.X - 11f, session.PlayerPosition.Y - 32f, 22f, 40f);
+        RectangleF plate = new(hero.X - 20f, hero.Y - 40f, 62f, 30f);
+        float nameTop = drop.Y - 34f;
+
+        InteractionPrompt prompt = interaction.BuildPrompt(static p => p, hero, id => id == 79UL ? nameTop : float.PositiveInfinity, plate)!.Value;
+        RectangleF placed = prompt.Place(70f, 22f);
+
+        prompt.Thing.Y.Should().Be(nameTop, "the thing on screen reaches up to its name");
+        (placed.Y + placed.Height).Should().BeLessThanOrEqualTo(nameTop);
+        placed.Overlaps(in hero).Should().BeFalse($"{placed}");
+        placed.Overlaps(in plate).Should().BeFalse($"{placed}");
+    }
+
+    [Fact]
     public void Refresh_NothingInRange_ShowsNoPromptAndEDoesNothing()
     {
         (RecordingWorldSession session, float tile) = NewWorld();
@@ -181,7 +204,7 @@ public sealed class InteractionTargetingTests
         InteractionController interaction = new(session);
 
         interaction.Refresh().Exists.Should().BeFalse();
-        interaction.BuildPrompt(static p => p).Should().BeNull();
+        interaction.BuildPrompt(static p => p, default).Should().BeNull();
         RecordingWindows windows = new();
         interaction.TryInteract(windows).Should().BeFalse();
         windows.Opened.Should().BeEmpty();

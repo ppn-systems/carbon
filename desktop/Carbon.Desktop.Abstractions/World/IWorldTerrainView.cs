@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Lightning;
+using Carbon.Desktop.Abstractions.World.Defence;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Fishing;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -60,27 +64,6 @@ public interface IWorldTerrainView
     /// <summary>Gets the local player in the water (ADR-032): swim state, depth and oxygen. Dry land when offline.</summary>
     WaterView LocalWater => default;
 
-    /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
-    FishingView LocalFishing => default;
-
-    /// <summary>Gets the farm plots the server has told of (ADR-103); none when offline.</summary>
-    Farming.FarmPlotStore? FarmPlots => null;
-
-    /// <summary>Gets the local player's base defence battle or its result (ADR-096); none when offline.</summary>
-    DefenceView LocalDefence => default;
-
-    /// <summary>Copies the lightning strikes on screen (ADR-091) and returns how many; none when offline.</summary>
-    int CopyLightning(System.Span<LightningView> destination) => 0;
-
-    /// <summary>Gets how many strikes have landed and where the latest did, for the sound of it.</summary>
-    (uint Count, Vector2 Position) LandedStrikes => default;
-
-    /// <summary>Gets the local player's treasure hunt (ADR-088); default when there is none.</summary>
-    TreasureView LocalTreasure => default;
-
-    /// <summary>Gets the scheduled world boss as this player sees it (ADR-102); default between turns.</summary>
-    WorldBossView WorldBoss => default;
-
     /// <summary>
     /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
     /// when running offline.
@@ -121,4 +104,22 @@ public interface IWorldTerrainView
     /// <param name="tileY">World tile Y.</param>
     /// <returns>Danger-zone tier index.</returns>
     byte GetZoneTier(int tileX, int tileY) => 0;
+
+    /// <summary>Gets the fishing feature.</summary>
+    IFishingSession Fishing { get; }
+
+    /// <summary>Gets the farming feature.</summary>
+    IFarmingSession Farming { get; }
+
+    /// <summary>Gets the treasure feature.</summary>
+    ITreasureSession Treasure { get; }
+
+    /// <summary>Gets the night attack feature.</summary>
+    IDefenceSession Defence { get; }
+
+    /// <summary>Gets the lightning feature.</summary>
+    ILightningSession Lightning { get; }
+
+    /// <summary>Gets the world boss feature.</summary>
+    IWorldBossSession WorldBoss { get; }
 }

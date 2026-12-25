@@ -52,7 +52,7 @@ public sealed class WorldSkyClockTests : IDisposable
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL));
         Vector2 forest = new(-48f * chunks.TileSize, -6f * chunks.TileSize);
         chunks.UpdateAroundPosition(forest, chunkRadius: 2);
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalPlayerInterpolatedPosition.Returns(forest);
         List<PointLight> lit = new();
         Vector2? first = null;
@@ -158,5 +158,5 @@ public sealed class WorldSkyClockTests : IDisposable
     }
 
     private static Vector2[] Shade(GeometryCapture capture, WorldSky atmosphere) =>
-        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Frame(rich: true), -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
+        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
 }

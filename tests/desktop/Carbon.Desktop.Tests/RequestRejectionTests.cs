@@ -1,5 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Networking.Player;
+using System.Reflection;
+using System.Collections.Generic;
 using Carbon.Simulation.Clock;
 using System;
 using System.Diagnostics;
@@ -20,6 +25,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -113,7 +119,7 @@ public sealed class RequestRejectionTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        SessionTransport connection = Transport();
+        ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "repair_tester").ConfigureAwait(true);
         string? notice = null;
@@ -140,22 +146,31 @@ public sealed class RequestRejectionTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        SessionTransport connection = Transport();
+        ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
-        OpStatus? last = null;
-        ForgeSession forge = new(() => tcp, new Lock(), (status, _, _, _, _) => last = status, (_, _) => { }, static _ => { });
+        MultiplayerSession client = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
+        ForgeSession forge = Forge(() => tcp, client);
+        string tooFast = GameText.Get(RequestRejections.TooFastKey);
+        List<HudNotice> notices = [];
         Stopwatch clock = new();
 
-        for (int i = 0; i < Attempts && last != OpStatus.RateLimited; i++)
+        for (int i = 0; i < Attempts && !notices.Exists(n => n.Text == tooFast); i++)
         {
-            last = null;
+            notices.Clear();
             clock.Restart();
             forge.SendUpgrade(0, 0, (ushort)(i + 1));
-            await Eventually.UntilAsync(() => last is not null, "the server answers the request").ConfigureAwait(true);
+            await Eventually.UntilAsync(
+                () =>
+                {
+                    client.DrainHudNotifications(notices);
+                    return notices.Count > 0;
+                },
+                "the server answers the request").ConfigureAwait(true);
         }
 
-        last.Should().Be(OpStatus.RateLimited);
+        notices.Should().Contain(n => n.Text == tooFast);
         clock.Elapsed.Should().BeLessThan(s_atOnce);
     }
 
@@ -182,21 +197,39 @@ public sealed class RequestRejectionTests
     {
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
-        int replies = 0;
-        ForgeSession forge = new(() => tcp, new Lock(), (_, _, _, _, _) => replies++, (_, _) => { }, static _ => { });
+        MultiplayerSession client = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
+        ForgeSession forge = Forge(() => tcp, client);
 
         forge.SendUpgrade(0, 0, 1);
 
         // Past the 4 s request timeout: the absence of a callback is the behaviour under test.
         await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
-        replies.Should().Be(0);
+        List<HudNotice> notices = [];
+        client.DrainHudNotifications(notices);
+        notices.Should().BeEmpty();
     }
 
-    private static SessionTransport Transport() => new(null, (_, _) => { }, (_, _) => { }, () => true, () => false, CancellationToken.None);
-
-    private static async Task<TcpSession> SignInAsync(SessionTransport connection, ushort port, string username)
+    // The forge of a client that is not signed in, sending over the test's own connection.
+    private static ForgeSession Forge(Func<TcpSession?> tcp, MultiplayerSession client)
     {
-        TcpSession tcp = await connection.EnsureTcpConnectedAsync("127.0.0.1", port, static () => { }, CancellationToken.None).ConfigureAwait(false);
+        T Part<T>(string field) => (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
+        return new ForgeSession(
+            tcp,
+            Part<ReplicatedWorld>("_world"),
+            Part<LocalAvatar>("_avatar"),
+            Part<LocalPlayerState>("_local"),
+            Part<GameConfigSession>("_gameData").Items,
+            Part<InventorySession>("_inventory"),
+            Part<SessionFeedback>("_feedback"),
+            static _ => { });
+    }
+
+    private static ServerConnection Transport() => new(null, (_, _) => { }, (_, _) => { }, _ => { }, new ManualClock(), CancellationToken.None);
+
+    private static async Task<TcpSession> SignInAsync(ServerConnection connection, ushort port, string username)
+    {
+        TcpSession tcp = await connection.OpenAsync("127.0.0.1", port, static () => { }, CancellationToken.None).ConfigureAwait(false);
         using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
         lease.Value.Username = username;
         lease.Value.Password = "password123";

@@ -58,7 +58,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly InvitationElement _invitations;
     private readonly DuelBannerElement _duelBanner;
     private readonly WorldExplorationTracker _exploration;
-    private readonly AirshipFlight _flight = new();
+    private readonly TownFlight _townFlight = new();
     private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -140,7 +140,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
         _ = _elements.Register(new WayArrowsElement(_surface));
-        _ = _elements.Register(new PetFrameElement(_surface, _toasts.Feed));
+        _ = _elements.Register(new PetFrameElement(_surface));
         _invitations = _elements.Register(new InvitationElement(_surface));
         _duelBanner = _elements.Register(new DuelBannerElement(_surface));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
@@ -424,6 +424,22 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the toasts on screen.</summary>
     internal ToastFeedWidget Toasts => _toasts.Feed;
 
+    /// <summary>
+    /// Returns the plate over the world that <paramref name="mouse"/>, in window pixels, is on. There is none while the HUD
+    /// is hidden or a window stands in its place.
+    /// </summary>
+    internal PlateKind PlateAt(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        _state.IsVisible && !_state.HasActiveModal && windowWidth > 0 && windowHeight > 0
+            ? _elements.HitPlate(HudComposition.MainHud, world, mouse, windowWidth, windowHeight)
+            : PlateKind.None;
+
+    /// <summary>Closes what a press beside it closes: the open effect details and the chat's name menu.</summary>
+    internal void CloseMenus()
+    {
+        _ = this.StatusStrip.CloseStatusEffectDetails();
+        _state.Chat.Menu.Close();
+    }
+
     /// <summary>Holds the realm breakthrough banner on screen for the current realm (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
     {
@@ -440,6 +456,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the bottom of the achievement banner, 0 while none is drawn (tests).</summary>
     internal float AchievementBannerBottom(IWorldReadModel world) => _achievement.GetVisibleBottom(world);
+
+    /// <summary>Gets whether the flight still covers the world, so that nothing reaches it or the HUD.</summary>
+    public bool FlightCoversWorld => _townFlight.CoversWorld;
 
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connection.State;
@@ -495,9 +514,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
     /// <summary>
-    /// Advances the HUD's per-frame model once, before <see cref="Render"/>: the animation clock, forge, toasts, exploration,
-    /// target frames, the trade clock, the column inset, the modal transition and the status strip / skill bar layout.
-    /// Does nothing while the HUD is hidden, the world is not ready or the window is empty (as <see cref="Render"/>).
+    /// Advances the HUD's per-frame model once, before <see cref="Render"/>. Hidden or not, it stamps the trade clock, binds
+    /// the character's marks, watches the flight and ages the notices. The rest (animation clock, forge, element clocks, target
+    /// frames, column inset, modal transition, layout) waits for a shown HUD, a ready world and a window that is not empty.
     /// </summary>
     /// <param name="world">The world read model.</param>
     /// <param name="windowWidth">Window width in pixels.</param>
@@ -531,6 +550,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _state.IsVisible = true;
         }
 
+        _townFlight.Watch(world, _state.IsVisible);
+        _toasts.Age(world, frameDt);
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
@@ -545,7 +566,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.ForgeWindow.Step(frameDt, world);
         HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
         _elements.Step(HudComposition.StepOrder, in step);
-        _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
@@ -578,7 +598,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             ChatPanelLayout.GetPanelRect(viewportWidth, _resources.UiScale.CanvasHeight).Y,
             shared ? _playerTarget.Count : 0,
             shared ? _state.Party?.Members.Count ?? 0 : 0,
-            PetFrameWidget.IsShown(world.Pets));
+            PetFrameWidget.IsShown(world.Pets.View));
     }
 
     /// <summary>Gets where the left column's frames stand this frame (drawing and hit testing).</summary>
@@ -587,8 +607,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     // Heights of the cards centred at the top, so none covers another.
     private void ArrangeTopStack(IWorldReadModel world, int viewportWidth, float frameDt)
     {
-        TowerView tower = world.Tower;
-        RiftView rift = world.Rift;
+        TowerView tower = world.Tower.View;
+        RiftView rift = world.Rift.View;
         BitmapFont font = _resources.ActiveHudFontSet.Ui;
         TopCards cards = new(
             War: WarCardOf(_state),
@@ -596,7 +616,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
             Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : this.RiftRunDisplay.CardOf(in rift),
-            Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
+            Defence: DefenceBannerWidget.CardOf(world.Defence.View),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth),
@@ -607,7 +627,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>
     /// Renders all screen-space RPG HUD widgets and active modals in strict 3-pass Z order. Call <see cref="Update"/> first
-    /// in the same frame; this only draws (and steps the airship cutscene after drawing its frame).
+    /// in the same frame; this only draws (and moves the flight on after drawing its frame).
     /// </summary>
     public void Render(
         IWorldReadModel world,
@@ -646,9 +666,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
 
+        _surface.LowHealth.Step(world, _animTime, _state.HasActiveModal, this.Settings.Display);
         _resources.GeometryBatch.Begin(screenProj);
         _vignette.DrawGeometry(
-            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.Display.ReduceFlashes);
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _surface.LowHealth.Alpha);
         _resources.GeometryBatch.End();
 
         HudWindowFrame windowFrame = new(
@@ -683,7 +704,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 BackgroundMouse = mouseScreenPos,
                 Death = down.Death,
                 RespawnWait = down.RiftWait,
-                RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
+                RespawnPending = _state.DeathPreview is null && world.Death.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
@@ -709,7 +730,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawElements(HudComposition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
-        if (_exploration.AirshipFlightRemaining > 0f)
+        if (_townFlight.Remaining > 0f)
         {
             FlightRequest flight = new(_resources.Device, _art, world, spriteBatch, _resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
             {
@@ -719,12 +740,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 Rain = rainIntensity,
                 Settings = new FlightSettings(this.Settings.Display.ReduceMotion, this.Settings.Display.ReduceFlashes, _surface.QualityInUse == GraphicsQuality.Low),
             };
-            _flight.Render(in flight, _exploration.AirshipFlightRemaining, _exploration.AirshipFlightAscending);
-            _exploration.StepCutscene(frameDt);
-            if (_exploration.AirshipFlightRemaining <= 0f)
-            {
-                _flight.Release();
-            }
+            _townFlight.Draw(in flight, frameDt);
         }
     }
 
@@ -787,7 +803,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();
-            _flight.Dispose();
+            _townFlight.Dispose();
             _resources.Dispose();
             _disposed = true;
             GC.SuppressFinalize(this);

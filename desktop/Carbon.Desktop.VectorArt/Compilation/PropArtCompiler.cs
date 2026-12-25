@@ -31,11 +31,17 @@ internal static class PropArtCompiler
             dto.IsIcy,
             dto.RareLastVariantChance,
             Light(dto),
-            PerPalette(dto, dto.GroundShapes, filePath),
+            [.. Bodies(dto, filePath).ConvertAll(body => PerPalette(dto, body, filePath))],
             [.. crowns.ConvertAll(crown => PerPalette(dto, crown, filePath))],
             PerPalette(dto, dto.RemnantShapes, filePath),
             new Vector2(dto.CrownAnchor.X, dto.CrownAnchor.Y));
     }
+
+    // The ground shapes and the other bodies of the prop.
+    private static List<List<CvgShapeDto>> Bodies(CvgPropBlueprintDto dto, string filePath) =>
+        dto.GroundVariants.Exists(static body => body.Count == 0)
+            ? throw new InvalidDataException($"Prop '{dto.Id}' has an empty ground variant in {filePath}")
+            : [dto.GroundShapes, .. dto.GroundVariants];
 
     // The canopy and its other shapes; none for a prop without a canopy.
     private static List<List<CvgShapeDto>> Crowns(CvgPropBlueprintDto dto, string filePath)

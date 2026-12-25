@@ -58,7 +58,7 @@ public sealed class MenuScreensTests : IDisposable
         IniDocument servers = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n[server.far]\nname = Far Shore\nhost = 127.0.0.2\nport = 57207\n");
         _flow = new MenuFlowBuilder
         {
-            Session = Substitute.For<IWorldSession>(),
+            Session = QuietWorld.For<IWorldSession>(),
             Options = new DesktopOptions(),
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),
@@ -237,14 +237,14 @@ public sealed class MenuScreensTests : IDisposable
         screen.Enter(_context);
 
         _probe.Calls.Should().Equal("Home Realm", "Far Shore");
-        screen.StatusOf(0).Should().Be(ServerStatus.Checking);
+        screen.Browser.StatusOf(0).Should().Be(ServerStatus.Checking);
 
         _probe.Complete("Home Realm", TimeSpan.FromMilliseconds(40));
         _probe.Complete("Far Shore", null);
         screen.Update(_context, 0.016);
 
-        screen.StatusOf(0).Should().Be(new ServerStatus(ServerHealth.Online, ConnectionQuality.Excellent));
-        screen.StatusOf(1).Health.Should().Be(ServerHealth.Unreachable);
+        screen.Browser.StatusOf(0).Should().Be(new ServerStatus(ServerHealth.Online, ConnectionQuality.Excellent));
+        screen.Browser.StatusOf(1).Health.Should().Be(ServerHealth.Unreachable);
         screen.Update(_context, 0.016);
         _probe.Calls.Should().HaveCount(2, "a server is checked once per visit, never on a timer");
     }

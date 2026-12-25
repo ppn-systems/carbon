@@ -176,7 +176,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             return;
         }
 
-        ReadOnlySpan<ushort> drops = frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId);
+        ReadOnlySpan<ushort> drops = frame.World.Codex.View.GetUnlockedDrops(chosen.ArchetypeId);
         CodexCellGrid grid = layout.Drops(Places(chosen, CodexMonsterKnowledge.Of(frame.World, chosen)), frame.State.DropScroll);
         for (int d = 0; grid.TryGet(d, drops.Length, out int index, out RectangleF cell); d++)
         {
@@ -312,7 +312,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
     private static int Places(MonsterDefinition monster, CodexMonsterKnowledge knows) => knows.Traits ? monster.PreferredBiomes.Count : 0;
 
     private static ReadOnlySpan<ushort> Drops(IWorldReadModel world, MonsterDefinition monster, CodexMonsterKnowledge knows) =>
-        knows.Drops ? world.Codex.GetUnlockedDrops(monster.ArchetypeId) : default;
+        knows.Drops ? world.Codex.View.GetUnlockedDrops(monster.ArchetypeId) : default;
 
     // Sizes the drop scroll of the chosen monster; another monster's drops start at their top.
     private CodexCellGrid FitDrops(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)

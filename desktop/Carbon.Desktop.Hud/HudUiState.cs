@@ -358,6 +358,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the guild war the local player's guild is in (ADR-097).</summary>
     public GuildWarView? GuildWar { get; set; }
 
+    /// <summary>Gets or sets whether the player's rank may answer a guild war, which the war panel's buttons ask (ADR-097).</summary>
+    public bool CanAnswerGuildWar { get; set; }
+
     /// <summary>Gets or sets the local player's party (ADR-101); null when in none.</summary>
     public PartyView? Party { get; set; }
 
@@ -510,6 +513,7 @@ public sealed class HudUiState
         bool open = this.HasActiveModal;
         if (open)
         {
+            this.Chat.Menu.Close(); // a window has the screen, however it opened: no menu stays behind it
             this.DisplayedModalKind = this.CurrentModalKind;
             if (this.Trader is not null)
             {

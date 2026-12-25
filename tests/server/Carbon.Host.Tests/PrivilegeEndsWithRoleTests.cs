@@ -16,7 +16,6 @@ using Carbon.Contracts.Social;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -80,8 +79,6 @@ public sealed class PrivilegeEndsWithRoleTests
         using TickAllocationHarness harness = TickAllocationHarness.Create(players: 1);
         AuthoritativeWorld world = harness.World;
         world.Players.TryGetByConnection(harness.Connections[0], out PlayerState? player).Should().BeTrue();
-        ISingleplayerCheatsOverride cheats = Substitute.For<ISingleplayerCheatsOverride>();
-        world.ConfigureAccessPolicy(singleplayerMode: true, GameMode.Survival, cheats, roleTracker: null);
         player!.IsGodMode = true;
 
         world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival).Should().Be(OpStatus.Ok);

@@ -66,13 +66,13 @@ internal sealed class PropChipColors(IVectorArtLibrary? art)
         _known[(byte)kind] = true;
         Span<ColorRgba> colours = _colours.AsSpan(first, Picks);
         colours.Fill(s_plain);
-        if (_art is null || !_art.TryGetProp((byte)kind, out CompiledPropArt? prop) || prop.GroundVariants.Length == 0)
+        if (_art is null || !_art.TryGetProp((byte)kind, out CompiledPropArt? prop) || prop.GroundBodies[0].Length == 0)
         {
             return;
         }
 
         Span<float> areas = stackalloc float[Picks];
-        Take(prop.GroundVariants[0], colours, areas);
+        Take(prop.GroundBodies[0][0], colours, areas);
         if (prop.HasCanopy && prop.CanopyCrowns.Length > 0)
         {
             Take(prop.CanopyCrowns[0][0], colours, areas);

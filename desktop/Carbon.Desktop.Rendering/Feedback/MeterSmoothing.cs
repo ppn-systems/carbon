@@ -56,28 +56,11 @@ internal static class MeterSmoothing
     /// <summary>Seconds the health bar shakes after a hit.</summary>
     internal const float HitShakeSeconds = 0.22f;
 
-    /// <summary>Seconds between two double beats of the low-health rim.</summary>
-    internal const float PulsePeriodSeconds = 1.1f;
-
     private const float HitShakePixels = 3f;
     private const float HitShakeCycles = 3f;
-    private const float BeatSeconds = 0.14f;
-    private const float BeatGapSeconds = 0.18f;
-    private const float BeatRest = 80f;
-    private const float BeatPeak = 230f;
 
     /// <summary>Sideways offset of the health bar <paramref name="age"/> seconds after a hit: three cycles that die away.</summary>
     internal static float HitShake(float age) => age is < 0f or >= HitShakeSeconds
         ? 0f
         : HitShakePixels * (1f - (age / HitShakeSeconds)) * MathF.Sin(MathF.Tau * HitShakeCycles * (age / HitShakeSeconds));
-
-    /// <summary>Alpha of the low-health rim at <paramref name="time"/>: a heartbeat of two bumps in every period.</summary>
-    internal static byte DoubleBeatAlpha(float time)
-    {
-        float phase = time - (MathF.Floor(time / PulsePeriodSeconds) * PulsePeriodSeconds);
-        float beat = MathF.Max(Bump(phase), Bump(phase - BeatGapSeconds));
-        return (byte)(BeatRest + ((BeatPeak - BeatRest) * beat));
-    }
-
-    private static float Bump(float t) => t is <= 0f or >= BeatSeconds ? 0f : MathF.Sin(MathF.PI * t / BeatSeconds);
 }

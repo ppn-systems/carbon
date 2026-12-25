@@ -25,7 +25,7 @@ public sealed class StatusEffectsElement : HudElementView
     internal override void Prepare(in HudStep step)
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.
-        _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.LocalDeath) is not null;
+        _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.Death.View) is not null;
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
         _strip.Prepare(step.World, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
     }
@@ -35,6 +35,9 @@ public sealed class StatusEffectsElement : HudElementView
     internal override void DrawGeometry(in HudFrame f) => _strip.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
+
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverStatusStrip(world, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Gets a value indicating whether the status effect details panel is open (ADR-029).</summary>
     public bool IsStatusEffectDetailsOpen => _strip.IsPanelOpen;
