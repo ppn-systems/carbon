@@ -8,18 +8,18 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-0 critical (0 not covered by a pending owner decision), 8 warnings.
+0 critical, 8 warnings.
 
-| Severity | Rule | Pending | Subject | Detail |
-| --- | --- | --- | --- | --- |
-| Warning | dead-material |  | bone_dust | 577 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material |  | bone | 732 obtained, 0.5 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material |  | copper_ore | 257 obtained, 2.7 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material |  | wyrm_scale | 1,309 obtained, 3.8 % used by crafts, upgrades, repairs and consumables |
-| Warning | pacing |  | stage 121 | 2.85 h after 10.77 h at stage 120 |
-| Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
-| Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
-| Warning | wheel-stake |  | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
+| Severity | Rule | Subject | Detail |
+| --- | --- | --- | --- |
+| Warning | dead-material | bone_dust | 577 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | bone | 732 obtained, 0.5 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | copper_ore | 257 obtained, 2.7 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material | wyrm_scale | 1,309 obtained, 3.8 % used by crafts, upgrades, repairs and consumables |
+| Warning | pacing | stage 121 | 2.85 h after 10.77 h at stage 120 |
+| Warning | wheel-stake | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
+| Warning | wheel-stake | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
+| Warning | wheel-stake | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
 

@@ -8,7 +8,7 @@ dotnet run --project tools/balance-sim/Carbon.BalanceSim -c Release -- --key 7  
 dotnet test tests/tools/Carbon.BalanceSim.Tests -c Release                       # CI: BalanceSim_StandardProfile_NoCriticalViolations_AndCoversAllTwelvePowerRealms
 ```
 
-The tool exits 1, and the CI test fails, on any critical violation that no pending owner decision covers (below).
+The tool exits 1, and the CI test fails, on any critical violation.
 
 ## What is real and what is assumed
 
@@ -89,6 +89,8 @@ The values are those of `balance-report.md`; regenerate both together.
 
 `ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
 
+`BalanceAnalysis` composes the report and sorts the violations. Each question has one class, whose `Measure` gives the rows and whose `Check` adds the violations: `PowerRealmModel` (with `EndgamePace`), `TierLadderModel`, `CombatBandModel`, `OutlierModel`, `MaterialUseModel`, `GearTimingModel`, `GoldInflationModel`, `PacingModel`, `BossBuildModel`, `UpgradeCostModel` and the reward models.
+
 ### Income sources
 
 `income-sources.csv` and the report list gold per hour and the share of hunting for each source, items at the best price a trader pays:
@@ -98,13 +100,6 @@ The values are those of `balance-report.md`; regenerate both together.
 - Fishing: the best rod, water, hour and biome, raw or cooked.
 - Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools mirror `BountyBoardPolicy`, pinned by `IncomeSourceTests`.
 - Lucky wheel: Diamonds have no gold price and count for nothing.
-
-### Pending owner decisions
-
-`BalanceAnalysis.PendingOwnerDecision` is **empty (`Count == 0`)**:
-
-- [ADR-056](../adr/ADR-056-leveling-vs-gear-grind-targets.md) was **superseded by [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)**, activating `gear-missed` and `tier-skip` as live CI guards.
-- [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md) closed **`#281`** (data-driven per-tier weapon strike wear in `repair.json` and restored natural `340–440` durability on Tier 5–6 weapons) and **`#285`** (unified band-averaged kill-gold income `GameEconomy.EstimateBandKillGoldPerHour` across `ForgeBalanceTests`, `EnchanterTests`, and `Carbon.BalanceSim`), activating `forge-grind` and `enchant-grind` as zero-exception CI guards.
 
 ## Post-ADR-080 balance & ecosystem updates
 
