@@ -6,20 +6,12 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>Farm plots in SQL (table <c>farm_plots</c>).</summary>
-public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
+public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
 {
-    /// <summary>Initializes a new instance of the <see cref="SqlFarmPlotStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlFarmPlotStore(SqlDatabase database)
-        : base(database)
-    {
-    }
-
     private const string LoadSql = """
         SELECT tile_x, tile_y, owner_id, crop, planted_at, grown_seconds, settled_at, watered_until
         FROM farm_plots
@@ -40,6 +32,13 @@ public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
         """;
 
     private const string DeleteSql = "DELETE FROM farm_plots WHERE world_id = @world AND tile_x = @x AND tile_y = @y;";
+
+    /// <summary>Initializes a new instance of the <see cref="SqlFarmPlotStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlFarmPlotStore(SqlDatabase database)
+        : base(database)
+    {
+    }
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default)
