@@ -18,7 +18,6 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 /// </summary>
 internal static class WorldMapSidebarRenderer
 {
-    private static readonly CachedText s_pinListHeader = new();
     public static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -122,6 +121,7 @@ internal static class WorldMapSidebarRenderer
         WorldMapUiState state,
         in WorldMapLayout layout,
         Vector2 mouseCanvas,
+        CachedText pinListHeader,
         out RectangleF cutRow)
     {
         ColorRgba outline = UiPalette.TextOutline;
@@ -160,7 +160,7 @@ internal static class WorldMapSidebarRenderer
             spriteBatch.DrawOutlinedString(font, emptyHint, new Vector2(layout.InspectorCard.X + 10f, layout.InspectorCard.Y + 38f), in wrap, UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
         }
 
-        string listHeader = s_pinListHeader.Format(
+        string listHeader = pinListHeader.Format(
             "world_map.pin_list_header",
             new TextArg("count", archive.Pins.Count),
             new TextArg("max", ExploredMapArchive.MaxPins));
