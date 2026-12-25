@@ -112,7 +112,7 @@ public readonly record struct MapProp(
         new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 22f),      // 5: BirchTree
         new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 20f),      // 6: WillowTree
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 18f),      // 7: DeadTree
-        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 20f),      // 8: Cactus
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Origin, 0f),             // 8: Cactus
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 9: Bush
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 10: MushroomCluster
         new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 11: CopperVein

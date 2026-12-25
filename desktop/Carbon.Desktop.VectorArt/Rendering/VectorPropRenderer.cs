@@ -19,6 +19,8 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class VectorPropRenderer
 {
     /// <summary>Drawn size of a young tree relative to the mature tree on the same tile (ADR-040 growth stage).</summary>
+    // Where the foot of a trunk lies under its origin, in world units: the height the notch marks are placed for.
+    private const float TrunkFoot = 19f;
     public const float YoungTreeScale = 0.6f;
 
     // Lean of a prop about to give way: none when whole, six degrees at no health.
@@ -83,8 +85,7 @@ internal static class VectorPropRenderer
         }
 
         uint h = Seed(in prop);
-        int variantIdx = propArt.SelectVariantIndex(h, out _);
-        CompiledVectorShape[] shapes = propArt.GroundVariants[variantIdx];
+        CompiledVectorShape[] shapes = propArt.GroundShapesOf(h);
 
         float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
         bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
@@ -143,7 +144,9 @@ internal static class VectorPropRenderer
         uint h = Seed(in prop);
         if (propArt.IsWoody)
         {
-            DrawAxeNotch(batch, in marks, 10f * scale, leanOffset, stage, h);
+            // A prop whose art stands higher than a trunk's (the cactus, foot at its origin) is notched higher.
+            float lift = MathF.Min(0f, (BaseOf(propArt.GroundShapesOf(h)) * scale) - TrunkFoot);
+            DrawAxeNotch(batch, in marks, 10f * scale, new Vector2(leanOffset, lift), stage, h);
         }
         else if (prop.Category == PropCategory.Mineral)
         {
@@ -186,7 +189,7 @@ internal static class VectorPropRenderer
         float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
         BonePose pose = BonePose.Identity;
         pose.TiltRadians = radians;
-        CompiledVectorShape[] ground = propArt.GroundVariants[variant];
+        CompiledVectorShape[] ground = propArt.GroundShapesOf(h);
         Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(ground) * scale));
 
         // The shadow under it does not turn with it.
@@ -247,8 +250,7 @@ internal static class VectorPropRenderer
         float lean = DamageLean(in prop);
         BonePose pose = BonePose.Identity;
         pose.TiltRadians = lean;
-        int variant = propArt.SelectVariantIndex(h, out _);
-        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundVariants[variant]) * trunkScale));
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundShapesOf(h)) * trunkScale));
         Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
         origin = SnapToArtPixel(origin, batch.MinLineThickness);
         for (int i = 0; i < shapes.Length; i++)
@@ -456,11 +458,11 @@ internal static class VectorPropRenderer
             color.WithAlpha((byte)(color.A * marks.Alpha / 255)));
     }
 
-    private static void DrawAxeNotch(GeometryBatch batch, in DamageMarks marks, float trunkWidth, float leanOffset, int stage, uint h)
+    private static void DrawAxeNotch(GeometryBatch batch, in DamageMarks marks, float trunkWidth, Vector2 shift, int stage, uint h)
     {
         float side = (h & 1u) == 0 ? 1f : -1f;
         float cell = marks.Cell;
-        Vector2 mouth = new((leanOffset * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), 4f);
+        Vector2 mouth = new((shift.X * 0.4f) + (side * trunkWidth * 0.48f) - (side > 0f ? cell : 0f), 4f + shift.Y);
         ColorRgba heartwood = new(226, 188, 138, 255);
         ColorRgba crease = new(78, 44, 22, 255);
         (int In, int Down)[] cells = s_notches[stage - 1];
@@ -475,7 +477,7 @@ internal static class VectorPropRenderer
         {
             float dx = side * (4f + (VectorArtHash.Hash01(h, 210 + i) * 10f));
             float dy = 13f + (VectorArtHash.Hash01(h, 220 + i) * 5f);
-            DrawCell(batch, in marks, new Vector2(dx, dy), heartwood);
+            DrawCell(batch, in marks, new Vector2(dx, dy + shift.Y), heartwood);
         }
     }
 

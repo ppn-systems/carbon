@@ -530,7 +530,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             ref readonly MapProp prop = ref standing[i].Prop;
             if (!prop.HasCanopy && GroundPass.CastsShadow(prop.Type))
             {
-                GroundPass.DrawPropShadow(_geometryBatch, in _sun, new Vector2(prop.WorldPositionX, prop.WorldPositionY + (prop.Radius * 0.45f)), prop.Radius);
+                GroundPass.DrawPropShadow(_geometryBatch, in _sun, GroundPass.ShadowFoot(in prop), prop.Radius);
             }
         }
 
