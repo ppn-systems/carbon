@@ -124,11 +124,11 @@ public sealed class ModSettingsUiTests
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.ModState.EnabledLocalCount.Should().Be(2);
 
-        // Done with dirty mod changes returns ModsChanged and clears dirty flag.
+        // Done goes back to the menu; the choices stay dirty for whoever writes them on leaving the page.
         modal.HandleClick(CenterOf(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.ModsChanged);
+            .Should().Be(SettingsModalAction.SettingChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Menu);
-        modal.ModState.IsDirty.Should().BeFalse();
+        modal.ModState.IsDirty.Should().BeTrue();
     }
 
     [Fact]
@@ -280,13 +280,11 @@ public sealed class ModSettingsUiTests
         LocalModListItem addon = state.LocalMods[0];
         addon.IsApiCompatible.Should().BeFalse();
         addon.MissingDependencies.Should().Equal("base_lib");
-        addon.HasWarning.Should().BeTrue();
 
         // Enabling base_lib clears missing dependency warning while keeping incompatible API warning.
         state.EnableLocalById("base_lib").Should().BeTrue();
         addon.MissingDependencies.Should().BeEmpty();
         addon.IsApiCompatible.Should().BeFalse();
-        addon.HasWarning.Should().BeTrue();
     }
 
     [Fact]
@@ -302,11 +300,12 @@ public sealed class ModSettingsUiTests
             ],
             isConnected: false);
         LocalModListItem addon = state.LocalMods[0];
-        Row(state, addon.Id).IsWarning.Should().BeTrue();
+        ModPackList packs = new(state);
+        Row(packs, addon.Id).IsWarning.Should().BeTrue();
 
         state.EnableLocalById("lib").Should().BeTrue();
 
-        Row(state, addon.Id).Should().Match<ModPackRow>(row => row.Description == "Adds" && !row.IsWarning && row.WarnBadge == null);
+        Row(packs, addon.Id).Should().Match<ModPackRow>(row => row.Description == "Adds" && !row.IsWarning && row.WarnBadge == null);
     }
 
     [Fact]
@@ -325,7 +324,8 @@ public sealed class ModSettingsUiTests
         IInputState input = Substitute.For<IInputState>();
         KeyboardSnapshot keyboard = new(new bool[512], new bool[512]);
         input.Keyboard.Returns(_ => keyboard);
-        input.Mouse.Returns(new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]));
+        MouseSnapshot mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
+        input.Mouse.Returns(_ => mouse);
         using IGameWindow window = Substitute.For<IGameWindow>();
         window.Width.Returns(1280);
         window.Height.Returns(720);
@@ -388,6 +388,17 @@ public sealed class ModSettingsUiTests
 
             left.Should().BeTrue();
             ModToggleStore.Read(mods).LoadOrder.Should().Equal("aaa", "bbb");
+
+            Press(Key.Tab, shift: true);
+            Press(Key.Tab, shift: true);
+            Press(Key.Tab, shift: true);
+            scene.Cursor.Column.Should().Be(ModPackColumn.Chosen);
+            bool[] button = new bool[8];
+            button[(int)MouseButton.Left] = true;
+            Vector2 search = new(640f, 70f);
+            mouse = new MouseSnapshot(search, search, Vector2.Zero, button, new bool[8]);
+            scene.Update(context, 0.016);
+            scene.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
         }
         finally
         {
@@ -396,10 +407,33 @@ public sealed class ModSettingsUiTests
         }
     }
 
-    // The row the mod lists show for one pack.
-    private static ModPackRow Row(SettingsModState state, string id)
+    [Fact]
+    public void ModPackCursor_WithALocalAndAServerRowOfOnePack_TellsThemApart()
     {
+        SettingsModState state = new();
+        state.SetForTesting(
+            "mods",
+            [new ServerModSummary("pack", "Pack", "1.0.0")],
+            [new LocalModListItem("pack", "Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false)],
+            isConnected: true);
         ModPackList packs = new(state);
+        packs.Sync(string.Empty);
+        ModPackCursor cursor = new(packs);
+
+        cursor.Enter(ModPackColumn.Chosen);
+        cursor.Move(1);
+        cursor.IsOn(packs.Chosen[0]).Should().BeFalse("the cursor is on the server's row");
+        cursor.IsOn(packs.Chosen[1]).Should().BeTrue();
+        cursor.Activate().Should().BeFalse("the server's pack is locked");
+        state.LocalMods[0].IsEnabled.Should().BeTrue();
+
+        cursor.Move(1);
+        cursor.IsOn(packs.Chosen[2]).Should().BeTrue("Down reaches the default pack");
+    }
+
+    // The row the mod lists show for one pack.
+    private static ModPackRow Row(ModPackList packs, string id)
+    {
         packs.Sync(string.Empty);
         return packs.Available.Concat(packs.Chosen).Single(row => row.Id == id);
     }

@@ -75,6 +75,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _ = Directory.CreateDirectory(Path.Combine(_modsDirectory, "mods.json"));
 
         this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)));
+        this.Frame(); // the choices are written once the page is gone
 
         this.Hud.ShowSettingsModal.Should().BeTrue();
         this.Toasts().Should().Contain(GameText.Get("settings.mods_save_failed"));
@@ -129,6 +130,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(activate); // aaa is chosen after bbb, so below it
         this.Press(Key.Tab); // Done, the stop after the Selected column
         this.Press(activate);
+        this.Frame(); // the choices are written once the page is gone
 
         this.Hud.ShowSettingsModal.Should().BeTrue("Done goes back to the game menu");
         ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("aaa", "bbb");

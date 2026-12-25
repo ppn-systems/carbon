@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
@@ -52,6 +51,7 @@ internal sealed class SettingsModsPage
     private readonly UiScrollBar _chosenBar = new();
     private ModPackList? _packs;
     private ModPackCursor? _cursor;
+    private ModPackColumnPainter? _columns;
 
     /// <summary>Gets the button the keys are on: <see cref="DoneStop"/>, <see cref="CloseStop"/> or <see cref="NoButton"/>.</summary>
     public int FocusedButton { get; private set; } = NoButton;
@@ -128,15 +128,9 @@ internal sealed class SettingsModsPage
             return ModsPageRequest.None;
         }
 
-        if (kb.IsKeyPressed(Key.Left) || kb.IsKeyPressed(Key.Right))
+        if (cursor.Arrows(in kb))
         {
-            cursor.Enter(kb.IsKeyPressed(Key.Left) ? ModPackColumn.Available : ModPackColumn.Chosen);
-            this.FocusedButton = cursor.Column == ModPackColumn.None ? this.FocusedButton : NoButton;
-        }
-
-        if (kb.IsKeyPressed(Key.Up) || kb.IsKeyPressed(Key.Down))
-        {
-            cursor.Move(kb.IsKeyPressed(Key.Down) ? 1 : -1);
+            this.FocusedButton = NoButton;
         }
 
         if (!kb.IsKeyPressed(Key.Enter) && !kb.IsKeyPressed(Key.KeypadEnter) && !kb.IsKeyPressed(Key.Space))
@@ -179,16 +173,16 @@ internal sealed class SettingsModsPage
 
         UiRowList available = this.Available(ox, oy, packs);
         UiRowList chosen = this.Chosen(ox, oy, packs);
-        this.DrawRows(spriteBatch, skin, available, packs.Available, pointer);
-        this.DrawRows(spriteBatch, skin, chosen, packs.Chosen, pointer);
+        _columns!.DrawSkin(spriteBatch, skin, available, packs.Available, pointer);
+        _columns.DrawSkin(spriteBatch, skin, chosen, packs.Chosen, pointer);
 
         RectangleF availableTrack = Track(availableFrame);
         RectangleF chosenTrack = Track(chosenFrame);
         _availableBar.Draw(spriteBatch, skin, in availableTrack, packs.AvailableRows, pointer);
         _chosenBar.Draw(spriteBatch, skin, in chosenTrack, packs.ChosenRows, pointer);
 
-        this.DrawIcons(spriteBatch, available, packs.Available, iconCache, device);
-        this.DrawIcons(spriteBatch, chosen, packs.Chosen, iconCache, device);
+        _columns.DrawIcons(spriteBatch, available, packs.Available, iconCache, device);
+        _columns.DrawIcons(spriteBatch, chosen, packs.Chosen, iconCache, device);
     }
 
     /// <summary>Draws the emblems, the arrows, the locks, the badges and the ring of the focused row.</summary>
@@ -205,8 +199,8 @@ internal sealed class SettingsModsPage
     {
         ModPackList packs = this.Packs(state);
         Vector2 pointer = mouseScreenPos ?? new Vector2(-1000f, -1000f);
-        this.DrawMarks(geometry, font, this.Available(ox, oy, packs), packs.Available, pointer, time, iconCache, device);
-        this.DrawMarks(geometry, font, this.Chosen(ox, oy, packs), packs.Chosen, pointer, time, iconCache, device);
+        _columns!.DrawMarks(geometry, font, this.Available(ox, oy, packs), packs.Available, pointer, time, iconCache, device);
+        _columns.DrawMarks(geometry, font, this.Chosen(ox, oy, packs), packs.Chosen, pointer, time, iconCache, device);
     }
 
     /// <summary>Draws the column headers, the packs' texts and what an empty column says.</summary>
@@ -240,8 +234,8 @@ internal sealed class SettingsModsPage
                 spriteBatch, font, packs.AvailableEmptyText, in empty, empty.Width - 16f, UiPalette.TextMuted, black, 0.82f);
         }
 
-        this.DrawRowTexts(spriteBatch, font, this.Available(ox, oy, packs), packs.Available);
-        this.DrawRowTexts(spriteBatch, font, this.Chosen(ox, oy, packs), packs.Chosen);
+        _columns!.DrawTexts(spriteBatch, font, this.Available(ox, oy, packs), packs.Available);
+        _columns.DrawTexts(spriteBatch, font, this.Chosen(ox, oy, packs), packs.Chosen);
     }
 
     private static RectangleF AvailableFrame(float ox, float oy) => new(ox + LeftColOffset, oy + ListOffsetY, ColW, ListH);
@@ -267,6 +261,7 @@ internal sealed class SettingsModsPage
         {
             _packs = new ModPackList(state);
             _cursor = new ModPackCursor(_packs);
+            _columns = new ModPackColumnPainter(_painter, _packs, _cursor);
         }
 
         _packs.Sync(string.Empty);
@@ -283,55 +278,5 @@ internal sealed class SettingsModsPage
     {
         RectangleF column = ChosenFrame(ox, oy);
         return _painter.Rows(in column, packs.ChosenRows);
-    }
-
-    private void DrawRows(SpriteBatch spriteBatch, NineSliceUiSkin skin, UiRowList rows, IReadOnlyList<ModPackRow> packs, Vector2 pointer)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            _painter.DrawSkin(spriteBatch, skin, in row, packs[i], row.Contains(pointer), _cursor!.IsOn(packs[i]));
-        }
-    }
-
-    private void DrawIcons(
-        SpriteBatch spriteBatch, UiRowList rows, IReadOnlyList<ModPackRow> packs, ModPackIconCache? icons, IGraphicsDevice? device)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            _painter.DrawIcon(spriteBatch, in row, packs[i], icons, device);
-        }
-    }
-
-    private void DrawMarks(
-        GeometryBatch geometry,
-        BitmapFont font,
-        UiRowList rows,
-        IReadOnlyList<ModPackRow> packs,
-        Vector2 pointer,
-        float time,
-        ModPackIconCache? icons,
-        IGraphicsDevice? device)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            bool focused = _cursor!.IsOn(packs[i]);
-            _painter.DrawGeometry(geometry, font, in row, packs[i], _packs!, pointer, focused, icons, device);
-            if (focused)
-            {
-                MenuButton.DrawFocusRing(geometry, in row, time);
-            }
-        }
-    }
-
-    private void DrawRowTexts(SpriteBatch spriteBatch, BitmapFont font, UiRowList rows, IReadOnlyList<ModPackRow> packs)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            _painter.DrawText(spriteBatch, font, in row, packs[i]);
-        }
     }
 }

@@ -170,10 +170,6 @@ internal sealed class WorldModalInputRouter(
         {
             applyZoomPreset(hud.Settings.CameraZoomPreset);
         }
-        else if (act == SettingsModalAction.ModsChanged)
-        {
-            this.SaveModChoices();
-        }
         else if (act == SettingsModalAction.LockedGameModeAttempt)
         {
             hud.PushNotification(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);

@@ -270,19 +270,12 @@ internal sealed class SettingsModalWidget
         };
     }
 
-    // Done, or the cross: back to the Game Menu, saying whether the pack choices need writing.
+    // Done, or the cross: back to the Game Menu.
     private SettingsModalAction CloseSubPage()
     {
         _capture.Cancel();
-        bool modsDirty = _page == SettingsPage.Mods && this.ModState.IsDirty;
         this.AccountForm.Clear();
         _page = SettingsPage.Menu;
-        if (modsDirty)
-        {
-            this.ModState.MarkSaved();
-            return SettingsModalAction.ModsChanged;
-        }
-
         return SettingsModalAction.SettingChanged;
     }
 

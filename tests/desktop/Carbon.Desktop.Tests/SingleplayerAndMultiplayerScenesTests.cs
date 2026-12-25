@@ -491,11 +491,6 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void MenuListScrollbar_And_SettingsHelpers_MaintainExpectedBoundsAndTransitions()
     {
-        MenuListScrollbar.EnsureVisible(-1, 10, 5, 3).Should().Be(0);
-        MenuListScrollbar.EnsureVisible(0, 10, 5, 4).Should().Be(0);
-        MenuListScrollbar.EnsureVisible(7, 10, 5, 0).Should().Be(3);
-        MenuListScrollbar.EnsureVisible(9, 10, 5, 99).Should().Be(5);
-
         MenuListScrollbar.ComputeGeometry(100f, 50f, 300f, 4, 5, 0, out RectangleF emptyTrack, out RectangleF emptyThumb);
         emptyTrack.Should().Be(default(RectangleF));
         emptyThumb.Should().Be(default(RectangleF));

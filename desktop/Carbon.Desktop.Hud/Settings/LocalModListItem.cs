@@ -83,7 +83,4 @@ public sealed class LocalModListItem
 
     /// <summary>Dependency IDs missing from active (for enabled packs) or installed/server packs.</summary>
     public IReadOnlyList<string> MissingDependencies { get; internal set; } = [];
-
-    /// <summary>Whether this pack has an API compatibility or missing-dependency warning.</summary>
-    public bool HasWarning => !this.IsApiCompatible || this.MissingDependencies.Count > 0;
 }

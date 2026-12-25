@@ -3,15 +3,20 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
 
 namespace Carbon.Desktop.Hud.Settings;
 
-/// <summary>The row of a mod picker the keys act on: its column and its pack, so it stays with a pack that moves.</summary>
+/// <summary>The row of a mod picker the keys act on: its column, its pack and where the pack comes from, so it
+/// stays with a pack that moves. A server's pack and a local one can share an id.</summary>
 internal sealed class ModPackCursor(ModPackList packs)
 {
     private const int Columns = 2;
 
     private string? _id;
+    private ModPackEmblemKind _kind;
 
     /// <summary>Gets the column the cursor is in.</summary>
     public ModPackColumn Column { get; private set; }
@@ -21,7 +26,7 @@ internal sealed class ModPackCursor(ModPackList packs)
     {
         ArgumentNullException.ThrowIfNull(row);
         return this.Column == (row.IsChosen ? ModPackColumn.Chosen : ModPackColumn.Available) &&
-            string.Equals(row.Id, _id, StringComparison.Ordinal);
+            this.IsSame(row);
     }
 
     /// <summary>Takes the cursor off both columns.</summary>
@@ -33,6 +38,7 @@ internal sealed class ModPackCursor(ModPackList packs)
         ArgumentNullException.ThrowIfNull(row);
         this.Column = row.IsChosen ? ModPackColumn.Chosen : ModPackColumn.Available;
         _id = row.Id;
+        _kind = row.Kind;
     }
 
     /// <summary>
@@ -90,6 +96,27 @@ internal sealed class ModPackCursor(ModPackList packs)
         _ = this.RangeOf(this.Column).Reveal(index);
     }
 
+    /// <summary>
+    /// Takes the four arrows: Left and Right change column, Up and Down move in it. Returns whether Left or Right left
+    /// the cursor in a column.
+    /// </summary>
+    public bool Arrows(in KeyboardSnapshot keyboard)
+    {
+        bool entered = false;
+        if (keyboard.IsKeyPressed(Key.Left) || keyboard.IsKeyPressed(Key.Right))
+        {
+            this.Enter(keyboard.IsKeyPressed(Key.Left) ? ModPackColumn.Available : ModPackColumn.Chosen);
+            entered = this.Column != ModPackColumn.None;
+        }
+
+        if (keyboard.IsKeyPressed(Key.Up) || keyboard.IsKeyPressed(Key.Down))
+        {
+            this.Move(keyboard.IsKeyPressed(Key.Down) ? 1 : -1);
+        }
+
+        return entered;
+    }
+
     /// <summary>Moves the pack under the cursor to the other column and goes with it; a locked pack stays.</summary>
     public bool Activate()
     {
@@ -116,7 +143,7 @@ internal sealed class ModPackCursor(ModPackList packs)
     {
         for (int i = 0; i < rows.Count; i++)
         {
-            if (string.Equals(rows[i].Id, _id, StringComparison.Ordinal))
+            if (this.IsSame(rows[i]))
             {
                 return i;
             }
@@ -124,6 +151,8 @@ internal sealed class ModPackCursor(ModPackList packs)
 
         return -1;
     }
+
+    private bool IsSame(ModPackRow row) => row.Kind == _kind && string.Equals(row.Id, _id, StringComparison.Ordinal);
 
     private IReadOnlyList<ModPackRow> RowsOf(ModPackColumn column) => column switch
     {

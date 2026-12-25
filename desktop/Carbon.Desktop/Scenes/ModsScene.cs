@@ -50,6 +50,7 @@ internal sealed class ModsScene : MenuScene
     private readonly ModPackList _packs;
     private readonly ModPackCursor _cursor;
     private readonly ModPackRowPainter _painter = new(ModPackRowStyle.Screen);
+    private readonly ModPackColumnPainter _columns;
     private readonly UiScrollBar _availableBar = new();
     private readonly UiScrollBar _chosenBar = new();
     private readonly CachedText _availHeaderText = new();
@@ -89,6 +90,7 @@ internal sealed class ModsScene : MenuScene
         _searchField.IsFocused = true;
         _packs = new ModPackList(_modState);
         _cursor = new ModPackCursor(_packs);
+        _columns = new ModPackColumnPainter(_painter, _packs, _cursor);
         this.AttachSounds(_openFolderButton, _refreshButton, _doneButton);
         this.ReloadMods();
         this.ShowLeftOut();
@@ -194,6 +196,10 @@ internal sealed class ModsScene : MenuScene
         {
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
             _button = NoStop;
+            if (_searchField.IsFocused)
+            {
+                _cursor.Clear();
+            }
         }
 
         _packs.Sync(_searchField.Text);
@@ -278,15 +284,9 @@ internal sealed class ModsScene : MenuScene
             return;
         }
 
-        if (kb.IsKeyPressed(Key.Left) || kb.IsKeyPressed(Key.Right))
+        if (_cursor.Arrows(in kb))
         {
-            _cursor.Enter(kb.IsKeyPressed(Key.Left) ? ModPackColumn.Available : ModPackColumn.Chosen);
-            _button = _cursor.Column == ModPackColumn.None ? _button : NoStop;
-        }
-
-        if (kb.IsKeyPressed(Key.Up) || kb.IsKeyPressed(Key.Down))
-        {
-            _cursor.Move(kb.IsKeyPressed(Key.Down) ? 1 : -1);
+            _button = NoStop;
         }
     }
 
@@ -327,8 +327,8 @@ internal sealed class ModsScene : MenuScene
         skin.DrawInset(spriteBatch, in _availableListRect, UiPalette.SlotFill, UiPalette.BorderSubtle);
         skin.DrawInset(spriteBatch, in _selectedListRect, UiPalette.SlotFill, UiPalette.BorderSubtle);
 
-        this.DrawRows(spriteBatch, skin, _availableList, _packs.Available);
-        this.DrawRows(spriteBatch, skin, _chosenList, _packs.Chosen);
+        _columns.DrawSkin(spriteBatch, skin, _availableList, _packs.Available, _lastMousePos);
+        _columns.DrawSkin(spriteBatch, skin, _chosenList, _packs.Chosen, _lastMousePos);
         _availableBar.Draw(spriteBatch, skin, in _availableScrollTrack, _packs.AvailableRows, _lastMousePos);
         _chosenBar.Draw(spriteBatch, skin, in _chosenScrollTrack, _packs.ChosenRows, _lastMousePos);
 
@@ -337,16 +337,16 @@ internal sealed class ModsScene : MenuScene
         _doneButton.DrawSkin(spriteBatch, skin);
 
         // Icons last, so SpriteBatch does not alternate atlas textures per row.
-        this.DrawIcons(spriteBatch, _availableList, _packs.Available);
-        this.DrawIcons(spriteBatch, _chosenList, _packs.Chosen);
+        _columns.DrawIcons(spriteBatch, _availableList, _packs.Available, _iconCache, _device);
+        _columns.DrawIcons(spriteBatch, _chosenList, _packs.Chosen, _iconCache, _device);
     }
 
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
         _searchField.DrawCursorGeometry(geometry, font);
-        this.DrawMarks(geometry, font, _availableList, _packs.Available);
-        this.DrawMarks(geometry, font, _chosenList, _packs.Chosen);
+        _columns.DrawMarks(geometry, font, _availableList, _packs.Available, _lastMousePos, this.Elapsed, _iconCache, _device);
+        _columns.DrawMarks(geometry, font, _chosenList, _packs.Chosen, _lastMousePos, this.Elapsed, _iconCache, _device);
         _openFolderButton.DrawOverlay(geometry);
         _refreshButton.DrawOverlay(geometry);
         _doneButton.DrawOverlay(geometry);
@@ -378,38 +378,6 @@ internal sealed class ModsScene : MenuScene
 
     private static RectangleF Track(RectangleF column) => new(column.Right - 10f, column.Y + 8f, UiScrollBar.Width, column.Height - 16f);
 
-    private void DrawRows(SpriteBatch spriteBatch, NineSliceUiSkin skin, UiRowList rows, IReadOnlyList<ModPackRow> packs)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            _painter.DrawSkin(spriteBatch, skin, in row, packs[i], row.Contains(_lastMousePos), _cursor.IsOn(packs[i]));
-        }
-    }
-
-    private void DrawIcons(SpriteBatch spriteBatch, UiRowList rows, IReadOnlyList<ModPackRow> packs)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            _painter.DrawIcon(spriteBatch, in row, packs[i], _iconCache, _device);
-        }
-    }
-
-    private void DrawMarks(GeometryBatch geometry, BitmapFont font, UiRowList rows, IReadOnlyList<ModPackRow> packs)
-    {
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            bool focused = _cursor.IsOn(packs[i]);
-            _painter.DrawGeometry(geometry, font, in row, packs[i], _packs, _lastMousePos, focused, _iconCache, _device);
-            if (focused)
-            {
-                MenuButton.DrawFocusRing(geometry, in row, this.Elapsed);
-            }
-        }
-    }
-
     private void DrawColumnTexts(
         SpriteBatch spriteBatch, BitmapFont font, UiRowList rows, IReadOnlyList<ModPackRow> packs, in RectangleF column, string emptyText)
     {
@@ -421,11 +389,7 @@ internal sealed class ModsScene : MenuScene
             return;
         }
 
-        for (int i = rows.Range.First; i < rows.Range.First + rows.Drawn; i++)
-        {
-            _ = rows.TryGetRect(i, out RectangleF row);
-            _painter.DrawText(spriteBatch, font, in row, packs[i]);
-        }
+        _columns.DrawTexts(spriteBatch, font, rows, packs);
     }
 
     private void HandleListClick(Vector2 mousePos)
