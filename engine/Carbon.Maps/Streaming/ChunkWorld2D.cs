@@ -38,6 +38,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly ConstructionLedger _construction;
     private readonly PropLookup _propLookup;
     private readonly PropStrikes _propStrikes;
+    private readonly PropStateReceiver _propStates;
     private readonly TreeTending _trees;
     private readonly PropRegrowth _regrowth;
     private readonly ChunkWorldWaterQueries _waterQueries;
@@ -148,7 +149,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _buildings = new BuildingGrid(generator.Structures, _deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged);
         _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged);
         _propLookup = new PropLookup(_gate, _streamer);
-        _propStrikes = new PropStrikes(_gate, _deltas, _streamer, _tileSize);
+        _propStrikes = new PropStrikes(_gate, _deltas, _streamer);
+        _propStates = new PropStateReceiver(_gate, _deltas, _streamer, _tileSize);
         _trees = new TreeTending(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
         _regrowth = new PropRegrowth(_gate, _deltas, _streamer, _buildings, _construction);
         _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
@@ -273,7 +275,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         TreeGrowthStage stage,
         out MapProp previous,
         out MapProp updated) =>
-        _propStrikes.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, stage, out previous, out updated);
+        _propStates.TrySetPropStateAt(worldTileX, worldTileY, currentDurability, isDestroyed, stage, out previous, out updated);
 
     /// <summary>
     /// Restores destroyed props whose respawn tick has been reached and grows due trees one stage (ADR-040 D1: stump,
