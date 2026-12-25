@@ -92,6 +92,7 @@ internal static class AnimationStateFilmstrip
         RenderHurt(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_hurt.bmp"));
         RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death.bmp"), boss: false);
         RenderDeath(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_death_boss.bmp"), boss: true);
+        PropFallFilmstrip.Render(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_fall.bmp"));
         RenderJump(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_jump.bmp"));
         RenderTransitions(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_transitions.bmp"));
         RenderLocomotion(window, geom, sprites, font, art, ortho, System.IO.Path.Combine(outputDir, "anim_locomotion.bmp"));

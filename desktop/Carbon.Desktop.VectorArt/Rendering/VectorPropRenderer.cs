@@ -91,7 +91,7 @@ internal static class VectorPropRenderer
         float sx = mirror ? -scale : scale;
         float sy = scale * scaleY;
 
-        float leanRad = ((VectorArtHash.Hash01(h, 1) - 0.5f) * 0.08f) + DamageLean(in prop);
+        float leanRad = (VectorArtHash.Hash01(h, 1) - 0.5f) * 0.08f;
 
         // Trampled low vegetation (FoliageTrample) leans about its base: the top moves by swayX, the roots stay put.
         // Trees, rocks and structures ignore swayX (caller passes 0); with swayX == 0 the lean is bit-identical to the untrampled draw.
@@ -105,12 +105,16 @@ internal static class VectorPropRenderer
             Dx = 0f,
             Dy = 0f,
             RotRad = leanRad,
+
+            // Tilt turns after mirroring, so trunk and crown go to the same side whichever way the art faces.
+            TiltRadians = DamageLean(in prop),
             ScaleX = 1f,
             ScaleY = 1f,
         };
 
         // Damaged, it leans about its foot, as its crown does; struck, a bush is pressed down to it.
-        Vector2 origin = AboutFoot(in prop, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(shapes) * scale));
+        Vector2 origin = AboutFoot(foot, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
 
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
         int first = underCanopyShade && prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
@@ -125,7 +129,7 @@ internal static class VectorPropRenderer
         {
             if (stage > 0)
             {
-                DrawAxeNotch(batch, origin, 10f * scale, leanRad * 26f, stage, h, cell);
+                DrawAxeNotch(batch, origin, 10f * scale, (leanRad + DamageLean(in prop)) * 26f, stage, h, cell);
             }
         }
         else if (prop.Category == PropCategory.Mineral)
@@ -175,13 +179,14 @@ internal static class VectorPropRenderer
         bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
         float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
         BonePose pose = BonePose.Identity;
-        pose.RotRad = radians;
+        pose.TiltRadians = radians;
         CompiledVectorShape[] ground = propArt.GroundVariants[variant];
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(ground) * scale));
 
         // The shadow under it does not turn with it.
         for (int i = IsContactShadow(ground) ? 1 : 0; i < ground.Length; i++)
         {
-            RigShapePainter.DrawShapeAt(batch, in ground[i], in pose, AboutFoot(in prop, prop.WorldPosition, radians, scaleY), mirror ? -scale : scale, scale * scaleY, 0f, alpha);
+            RigShapePainter.DrawShapeAt(batch, in ground[i], in pose, AboutFoot(foot, prop.WorldPosition, radians, scaleY), mirror ? -scale : scale, scale * scaleY, 0f, alpha);
         }
 
         if (!propArt.HasCanopy || !prop.IsFullStage)
@@ -191,7 +196,7 @@ internal static class VectorPropRenderer
 
         CompiledVectorShape[] crown = propArt.CanopyCrowns[propArt.SelectCrownIndex(h)][variant];
         float crownScale = scale * CanopyScale(in prop);
-        Vector2 origin = AboutFoot(in prop, prop.WorldPosition + CrownOffset(in prop, propArt, scale, crownScale, mirror), radians, scaleY);
+        Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, scale, crownScale, mirror), radians, scaleY);
         float tint = CanopyTint(in prop);
         for (int i = 0; i < crown.Length; i++)
         {
@@ -224,8 +229,10 @@ internal static class VectorPropRenderer
         float sy = scale;
         float lean = DamageLean(in prop);
         BonePose pose = BonePose.Identity;
-        pose.RotRad = lean;
-        Vector2 origin = AboutFoot(in prop, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
+        pose.TiltRadians = lean;
+        int variant = propArt.SelectVariantIndex(h, out _);
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundVariants[variant]) * trunkScale));
+        Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
         origin = SnapToArtPixel(origin, batch.MinLineThickness);
         for (int i = 0; i < shapes.Length; i++)
         {
@@ -378,12 +385,32 @@ internal static class VectorPropRenderer
         return h;
     }
 
-    // Where a point of a standing prop is once the whole of it is pressed and turned about where it meets the ground.
-    private static Vector2 AboutFoot(in MapProp prop, Vector2 point, float radians, float scaleY)
+    // How far below the prop's middle its art meets the ground, in design units; the shadow under it does not count.
+    private static float BaseOf(CompiledVectorShape[] shapes)
     {
-        Vector2 foot = new(prop.WorldPositionX, prop.GroundFootprintY);
-        return foot + RigTilt.Rotate((point - foot) * new Vector2(1f, scaleY), radians);
+        float lowest = 0f;
+        for (int i = IsContactShadow(shapes) ? 1 : 0; i < shapes.Length; i++)
+        {
+            ref readonly CompiledVectorShape shape = ref shapes[i];
+            if (shape.PolygonPoints is { } points)
+            {
+                foreach (Vector2 point in points)
+                {
+                    lowest = MathF.Max(lowest, point.Y);
+                }
+            }
+            else
+            {
+                lowest = MathF.Max(lowest, shape.Kind == VectorShapeKind.Capsule ? MathF.Max(shape.P0.Y, shape.P1.Y) : shape.P0.Y + (shape.Kind == VectorShapeKind.Ellipse ? shape.P1.Y : shape.P1.Y * 0.5f));
+            }
+        }
+
+        return lowest;
     }
+
+    // Where a point of a standing prop is once the whole of it is pressed and turned about where it meets the ground.
+    private static Vector2 AboutFoot(Vector2 foot, Vector2 point, float radians, float scaleY) =>
+        foot + RigTilt.Rotate((point - foot) * new Vector2(1f, scaleY), radians);
 
     // Where the crown's art hangs from the foot: its own small lean, and its anchor when it is scaled unlike the trunk.
     private static Vector2 CrownOffset(in MapProp prop, CompiledPropArt propArt, float trunkScale, float scale, bool mirror)

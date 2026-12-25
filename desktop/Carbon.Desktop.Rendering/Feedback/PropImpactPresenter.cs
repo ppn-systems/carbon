@@ -252,10 +252,10 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         switch (kind)
         {
             case PropFallKind.Rock:
-                feedback.Debris.SpawnRubble(prop.Type, prop.WorldPosition, wait + PropFallPose.EndSeconds(kind), _colors);
+                feedback.Debris.SpawnRubble(prop.Type, GroundOf(in prop), wait + PropFallPose.EndSeconds(kind), _colors);
                 break;
             case PropFallKind.Pressed:
-                feedback.Debris.SpawnCells(prop.WorldPosition, 8, _colors.Of(prop.Type, 0), _colors.Of(prop.Type, 1), wait, hash);
+                feedback.Debris.SpawnCells(GroundOf(in prop), 8, _colors.Of(prop.Type, 0), _colors.Of(prop.Type, 1), wait, hash);
                 break;
             case PropFallKind.Tree:
             case PropFallKind.YoungTree:
@@ -269,7 +269,7 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     {
         uint seed = unchecked((uint)((impact.TileX * 19349663) ^ (impact.TileY * 83492791)));
         MapPropKind kind = impact.Previous.Type;
-        feedback.Debris.SpawnCells(impact.Previous.WorldPosition, 3 + (int)(seed % 3U), _colors.Of(kind, 0), _colors.Of(kind, 1),
+        feedback.Debris.SpawnCells(GroundOf(impact.Previous), 3 + (int)(seed % 3U), _colors.Of(kind, 0), _colors.Of(kind, 1),
             PropStrikeMotion.CrownDelaySeconds, seed, height: -impact.Previous.CanopyOffsetY);
     }
 
@@ -282,14 +282,14 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
             float t = (CrackSeconds + (step * LeafStepSeconds)) * stretch;
             float radians = PropFallPose.Sample(kind, t, reduceMotion: false).Radians;
             float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? 0.6f : 1f);
-            Vector2 under = prop.WorldPosition + new Vector2(side * MathF.Sin(radians) * reach, 0f);
+            Vector2 under = GroundOf(in prop) + new Vector2(side * MathF.Sin(radians) * reach, 0f);
             feedback.Debris.SpawnCells(under, 1, _colors.Of(prop.Type, step), _colors.Of(prop.Type, 0), wait + t, hash + (uint)step, height: MathF.Cos(radians) * reach);
         }
     }
 
     private void Land(in FallingProp fallen, IWorldTerrainView terrain)
     {
-        Vector2 foot = fallen.Prop.WorldPosition;
+        Vector2 foot = GroundOf(fallen.Prop);
         Vector2 crown = foot + new Vector2(fallen.Side * FallenCrownUnits * (fallen.Kind == PropFallKind.YoungTree ? 0.6f : 1f), 0f);
         this.SoundSink?.OnTreeLanded(crown);
         if (_feel.ReduceMotion)
@@ -305,6 +305,9 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
             swing.AddTrauma(ThudTrauma);
         }
     }
+
+    // The ground line under a prop's middle, where its dust, chunks and leaves come down.
+    private static Vector2 GroundOf(in MapProp prop) => prop.WorldPosition + new Vector2(0f, prop.Radius * 0.5f);
 
     private static PropFallKind? KindOf(in MapProp prop)
     {
