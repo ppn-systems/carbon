@@ -50,7 +50,7 @@ internal sealed class StatusEffectService
         this.RefreshCachedDefinitions();
     }
 
-    /// <summary>Gives <paramref name="entity"/> its buffer (once, at world entry).</summary>
+    /// <summary>Gives <paramref name="entity"/> its buffer, or returns the one it has.</summary>
     public StatusEffectBuffer Attach(Entity entity) =>
         _simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(entity, static () => new StatusEffectBuffer());
 
@@ -82,11 +82,12 @@ internal sealed class StatusEffectService
         byte level = 1)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (!this.TryGetBuffer(target, out StatusEffectBuffer buffer))
+        if (!_simulation.Entities.IsAlive(target))
         {
             return false;
         }
 
+        StatusEffectBuffer buffer = this.Attach(target);
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
         StatusApplication application = new(definition, caster, source, sourceId, durationSeconds, stacks, level);
         bool changed = StatusApplicationRule.Apply(buffer, in application, this.Catalog, _tickRate);
@@ -154,6 +155,24 @@ internal sealed class StatusEffectService
             buffer.Clear();
             this.MarkIfLookChanged(entity, buffer, beforeVisual);
         }
+    }
+
+    /// <summary>Replaces the effects of <paramref name="entity"/> with ones it held before (a duel's end).</summary>
+    public void GiveBack(Entity entity, ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        if (!this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            if (effects.IsEmpty)
+            {
+                return;
+            }
+
+            buffer = this.Attach(entity);
+        }
+
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        buffer.Restore(effects);
+        this.MarkIfLookChanged(entity, buffer, beforeVisual);
     }
 
     /// <summary>Puts out every effect water removes (burning) while <paramref name="tier"/> is at least shallow (ADR-036 D9).</summary>

@@ -44,16 +44,7 @@ internal sealed class DuelHold(WorldSimulation simulation, StatusEffectService s
         state.CurrentMana = MathF.Min(fighter.Mana, state.Stats.MaxMana);
         state.Stamina.Sync(MathF.Min(fighter.Stamina, state.Stats.MaxStamina), fighter.Exhausted);
         state.LastCombatDamageTick = fighter.LastCombatDamageTick;
-        if (statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer))
-        {
-            buffer.Restore(fighter.Effects);
-        }
-        else if (!fighter.Effects.IsEmpty)
-        {
-            statusEffects.Attach(state.Entity).Restore(fighter.Effects);
-        }
-
-        simulation.MarkDirty(state.Entity, EntityDirtyMask.Custom);
+        statusEffects.GiveBack(state.Entity, fighter.Effects);
 
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;

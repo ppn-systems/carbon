@@ -22,6 +22,33 @@ public sealed class StatusEffectServiceTests
     private const ushort Stunned = 4;
 
     [Fact]
+    public void GiveBack_EffectsThatChangeTheLook_MarksTheBody()
+    {
+        StatusRig rig = new(entropyLabel: 1UL);
+        _ = rig.Service.Apply(rig.Player, "burning", StatusSource.None);
+        ActiveStatusEffect[] held = rig.Buffer.ActiveEffects.ToArray();
+        rig.Service.Clear(rig.Player);
+        rig.Simulation.ClearAllDirtyFlags();
+
+        rig.Service.GiveBack(rig.Player, held);
+
+        rig.Simulation.GetDirtyFlags(rig.Player).HasFlag(EntityDirtyMask.Custom).Should().BeTrue();
+        rig.Buffer.ActiveEffects.ToArray().Should().Equal(held);
+    }
+
+    [Fact]
+    public void Apply_ToAnEntityNoLongerAlive_IsRefused()
+    {
+        StatusRig rig = new(entropyLabel: 1UL);
+        Entity gone = rig.Simulation.SpawnEntity(System.Numerics.Vector2.Zero, radius: 4f);
+        rig.Simulation.DespawnEntity(gone);
+
+        rig.Service.Apply(gone, "burning", StatusSource.None).Should().BeFalse();
+
+        rig.Service.TryGetBuffer(gone, out _).Should().BeFalse();
+    }
+
+    [Fact]
     public void OnMonsterHit_FixedEntropy_SlimeProcsSlowOnThePinnedTicks()
     {
         List<ulong> procTicks = ProcTicks(entropyLabel: 7UL);

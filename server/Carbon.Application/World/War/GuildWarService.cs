@@ -462,13 +462,7 @@ internal sealed partial class GuildWarService
         state.IsStatsDirty = true;
     }
 
-    private void ClearEffects(PlayerState state)
-    {
-        if (_statusEffects.TryGetBuffer(state.Entity, out Carbon.Combat.Statuses.StatusEffectBuffer buffer))
-        {
-            buffer.Clear();
-        }
-    }
+    private void ClearEffects(PlayerState state) => _statusEffects.Clear(state.Entity);
 
     private void Stop(PlayerState state)
     {

@@ -84,7 +84,6 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
                     ((ulong)(uint)projectile.Entity.Id << 32) | (uint)monster.Id);
                 if (rng.NextFloat() < projectile.ProcChance)
                 {
-                    _ = _statusEffects.Attach(monster);
                     _ = _statusEffects.Apply(
                         monster,
                         procDef,
@@ -158,7 +157,6 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
                 ((ulong)(uint)projectile.Entity.Id << 32) | (uint)target.Id);
             if (rng.NextFloat() < projectile.ProcChance)
             {
-                _ = _statusEffects.Attach(target);
                 _ = _statusEffects.Apply(target, procDef, shooter.Entity, StatusSource.Skill, projectile.VisualArchetype, level: projectile.ProcLevel);
             }
         }
