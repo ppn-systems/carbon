@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -163,6 +164,7 @@ public sealed class WorldJourneyTests
             CharacterStore = characters,
             OutboundSink = new NullOutboundSink(),
             Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : TimeProvider.System,
+            RiftStore = new InMemoryRiftStore(),
             Logger = NullLogger.Instance,
         });
     }

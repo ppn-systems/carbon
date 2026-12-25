@@ -11,6 +11,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -143,6 +144,7 @@ public sealed class WorldDirectoryFaultTests
             Farming = farming ? FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))) : null,
             FarmingOdds = farming ? FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))) : null,
             FarmPlots = farming ? new MemoryFarmPlotStore() : null,
+            RiftStore = new InMemoryRiftStore(),
             Logger = NullLogger.Instance,
         });
     }
