@@ -328,6 +328,7 @@ internal static class ArtShowcaseRunner
             FishingFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             VillagerSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
+            PetSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));

@@ -86,6 +86,9 @@ public static class WorldActorCatalog
     /// <summary>Celestial Fortune Teller NPC archetype identifier (ADR-082).</summary>
     public const ushort FortuneTeller = 210;
 
+    /// <summary>Village elder NPC archetype identifier.</summary>
+    public const ushort Elder = 215;
+
     /// <summary>Auctioneer NPC archetype identifier (ADR-086).</summary>
     public const ushort Auctioneer = 211;
 
