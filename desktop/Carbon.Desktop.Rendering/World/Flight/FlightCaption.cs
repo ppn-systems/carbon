@@ -33,7 +33,7 @@ internal static class FlightCaption
         SpriteBatch sprites = request.Sprites;
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: request.Projection);
         HudPlate.Draw(sprites, request.Skin, in plate, opacity: shown);
-        NineSliceUiSkin.DrawCenteredText(sprites, request.Font, caption, plate, UiPalette.TextPrimary.WithAlpha(alpha), UiPalette.PlateGlass.WithAlpha(alpha), 1f);
+        UiText.DrawCenteredText(sprites, request.Font, caption, plate, UiPalette.TextPrimary.WithAlpha(alpha), UiPalette.PlateGlass.WithAlpha(alpha), 1f);
         sprites.End();
     }
 }

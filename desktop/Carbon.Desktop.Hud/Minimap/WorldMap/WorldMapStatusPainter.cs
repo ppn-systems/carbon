@@ -72,18 +72,18 @@ internal sealed class WorldMapStatusPainter
         if (under)
         {
             string readout = this.Readout(world, chunks, view.ScreenToTile(mouse), out _);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, fonts.Ui, readout, at, room, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
         else if (state.ArmedPinIcon is not null)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, fonts.Ui, GameText.Get("world_map.place_hint"), at, room, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
 
         int tiles = ScaleBarTiles(view.PixelsPerTile);
         RectangleF bar = ScaleBarRect(in layout, tiles * view.PixelsPerTile);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch,
             fonts.Numeric,
             _scaleText.Format("world_map.scale_bar", new TextArg("count", tiles)),

@@ -87,8 +87,8 @@ internal sealed class CatalogGrid(CreativeCatalogState catalog)
     public static void DrawHint(SpriteBatch spriteBatch, BitmapFont captionFont, in PlayerModalLayout layout)
     {
         RectangleF footer = CreativeCatalogLayout.GetFooterHintRect(in layout);
-        string hint = NineSliceUiSkin.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
-        NineSliceUiSkin.DrawCenteredText(
+        string hint = UiText.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
+        UiText.DrawCenteredText(
             spriteBatch, captionFont, hint, in footer, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 }

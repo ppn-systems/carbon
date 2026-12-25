@@ -154,7 +154,7 @@ internal sealed class RecipeRows
         if (_browser.List.Count == 0)
         {
             RectangleF card = GetListCardRect(in layout);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, fonts.Ui, GameText.Get("craft.no_recipes"), in card, card.Width - UiMetrics.Space4,
                 UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
         }

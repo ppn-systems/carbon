@@ -197,7 +197,7 @@ internal static class ChatAutocompleteOverlay
                 float maxHintW = popup.Right - hintX - PadX;
                 if (maxHintW >= 24f)
                 {
-                    ReadOnlySpan<char> shownHint = NineSliceUiSkin.TruncateToWidth(font, item.Hint.AsSpan(), maxHintW, scratch, out _, NativeScale);
+                    ReadOnlySpan<char> shownHint = UiText.TruncateToWidth(font, item.Hint.AsSpan(), maxHintW, scratch, out _, NativeScale);
                     spriteBatch.DrawString(
                         font,
                         shownHint,
@@ -248,7 +248,7 @@ internal static class ChatAutocompleteOverlay
             float width = font.MeasureString(part.Text, TextLayoutOptions.Default, NativeScale).Width;
             isCut = used + width > maxWidth;
             ReadOnlySpan<char> shown = isCut
-                ? NineSliceUiSkin.TruncateToWidth(font, part.Text.AsSpan(), maxWidth - used, scratch, out _, NativeScale)
+                ? UiText.TruncateToWidth(font, part.Text.AsSpan(), maxWidth - used, scratch, out _, NativeScale)
                 : part.Text;
             spriteBatch.DrawString(
                 font,

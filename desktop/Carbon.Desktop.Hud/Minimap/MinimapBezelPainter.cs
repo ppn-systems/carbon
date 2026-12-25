@@ -53,6 +53,6 @@ internal static class MinimapBezelPainter
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF map)
     {
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y + NorthBadgeInset - 9f, 18f, 18f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.85f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.85f);
     }
 }

@@ -81,6 +81,6 @@ internal sealed class TowerRunWidget
                 new TextArg("seconds", k.Phase == TowerPhase.Break ? k.Seconds.ToString(CultureInfo.InvariantCulture) : (k.Seconds % 60).ToString("00", CultureInfo.InvariantCulture))));
         spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         RectangleF leave = LeaveButton(viewportWidth, top);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "tower.leave_confirm" : "tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "tower.leave_confirm" : "tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
     }
 }

@@ -96,10 +96,10 @@ internal sealed class InventoryButtons
             (string word, _, bool enabled) = this.Describe(world, button);
             UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown, enabled);
             RectangleF at = UiButton.LabelRect(in rect, state);
-            NineSliceUiSkin.DrawCenteredText(
+            UiText.DrawCenteredText(
                 spriteBatch,
                 font,
-                NineSliceUiSkin.TruncateToWidth(font, GameText.Get(word), rect.Width - 8f, UiMetrics.BodyScale),
+                UiText.TruncateToWidth(font, GameText.Get(word), rect.Width - 8f, UiMetrics.BodyScale),
                 in at,
                 UiButton.TextColor(state),
                 UiPalette.TextOutline,

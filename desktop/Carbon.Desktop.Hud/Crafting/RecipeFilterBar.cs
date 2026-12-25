@@ -83,7 +83,7 @@ internal sealed class RecipeFilterBar(RecipeBrowser browser)
         UiTextField.DrawText(
             spriteBatch, skin, font, GetSearchRect(in layout), browser.SearchInput, GameText.Get("craft.search"), magnifier: true, clearable: true);
         RectangleF count = GetCountRect(in layout);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             font,
             _text.Count(browser.List.Count, total),

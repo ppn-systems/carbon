@@ -76,9 +76,9 @@ internal sealed class CodexItemDetail
         if (_card.Content.IsEmpty)
         {
             RectangleF cell = UnknownRect(frame);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, frame.Font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.TitleScale);
+            UiText.DrawCenteredTruncatedText(spriteBatch, frame.Font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.TitleScale);
             RectangleF name = new(frame.Layout.RightPane.X, cell.Bottom + UiMetrics.Space2, frame.Layout.RightPane.Width, 24f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, frame.Font, GameText.Get("codex.unknown_entry"), in name, name.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
             return;
         }
