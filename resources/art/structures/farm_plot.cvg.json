@@ -8,8 +8,6 @@
     1
   ],
   "palette": {
-    "border": "#8B5E34",
-    "edge": "#4A3120",
     "soil": "#6B4426",
     "furrow": "#4E3019",
     "ridge": "#8A5F3A"
@@ -17,69 +15,275 @@
   "shapes": [
     {
       "kind": "rect",
-      "x": 1,
-      "y": 1,
-      "w": 30,
-      "h": 30,
-      "color": "$border",
-      "outlineColor": "$edge",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "rect",
-      "x": 3,
-      "y": 3,
-      "w": 26,
-      "h": 26,
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 32,
       "color": "$soil"
     },
     {
       "kind": "rect",
-      "x": 4,
+      "x": 0,
+      "y": 3,
+      "w": 32,
+      "h": 4,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 7,
+      "w": 32,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 1,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 1,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 21,
+      "y": 1,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
       "y": 6,
-      "w": 24,
-      "h": 4,
-      "color": "$furrow"
-    },
-    {
-      "kind": "rect",
-      "x": 4,
-      "y": 10,
-      "w": 24,
-      "h": 1,
+      "w": 2.5,
+      "h": 2,
       "color": "$ridge"
     },
     {
       "kind": "rect",
-      "x": 4,
-      "y": 13,
-      "w": 24,
+      "x": 11,
+      "y": 7,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 18,
+      "y": 6,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 21,
+      "y": 7,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 27,
+      "y": 6,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 30,
+      "y": 7,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 14,
+      "w": 32,
       "h": 4,
       "color": "$furrow"
     },
     {
       "kind": "rect",
-      "x": 4,
+      "x": 0,
+      "y": 18,
+      "w": 32,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 12,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 17,
+      "y": 12,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 28,
+      "y": 12,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 1,
       "y": 17,
-      "w": 24,
-      "h": 1,
+      "w": 2.5,
+      "h": 2,
       "color": "$ridge"
     },
     {
       "kind": "rect",
       "x": 4,
-      "y": 20,
-      "w": 24,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 13,
+      "y": 17,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 16,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 23,
+      "y": 17,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 25,
+      "w": 32,
       "h": 4,
       "color": "$furrow"
     },
     {
       "kind": "rect",
-      "x": 4,
-      "y": 24,
-      "w": 24,
-      "h": 1,
+      "x": 0,
+      "y": 29,
+      "w": 32,
+      "h": 2,
       "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 23,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 15,
+      "y": 23,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 23,
+      "w": 3,
+      "h": 2,
+      "color": "$furrow"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 28,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 29,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 28,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 23,
+      "y": 29,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
+    },
+    {
+      "kind": "rect",
+      "x": 27,
+      "y": 28,
+      "w": 2.5,
+      "h": 2,
+      "color": "$ridge"
+    },
+    {
+      "kind": "rect",
+      "x": 30,
+      "y": 29,
+      "w": 2,
+      "h": 2,
+      "color": "$soil"
     }
   ],
   "openShapes": []

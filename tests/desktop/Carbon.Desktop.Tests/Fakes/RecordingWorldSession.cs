@@ -162,7 +162,9 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     // ---- Everything below is outside inventory input and deliberately unsupported. ----
     public bool IsConnected => Unused<bool>();
-    public float BuildReachTiles => Unused<float>();
+    public Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines { get; set; }
+
+    public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
@@ -225,6 +227,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) => Unused<Task<RememberTokenGrant?>>();
+    public Task<PasswordChangeOutcome> ChangePasswordAsync(string currentPassword, string newPassword, string? rememberedUsername, CancellationToken ct = default) => Unused<Task<PasswordChangeOutcome>>();
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task>();
     public Task LogoutAsync(CancellationToken ct = default) => Unused<Task>();
     public Task InitializeAsync(CancellationToken ct = default) => Unused<Task>();

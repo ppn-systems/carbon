@@ -71,16 +71,16 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs)
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchShrineStatusAsync(conn, phase, blessingId, day, tileXs, tileYs, _logger);
+            _ = DispatchShrineStatusAsync(conn, phase, blessingId, tileXs, tileYs, _logger);
         }
     }
 
     private static async Task DispatchShrineStatusAsync(
-        IConnection connection, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs, ILogger logger)
+        IConnection connection, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs, ILogger logger)
     {
         try
         {
@@ -88,7 +88,6 @@ internal sealed partial class WorldOutboundSink
             ShrineStatus packet = lease.Value;
             packet.Phase = phase;
             packet.BlessingId = blessingId;
-            packet.Day = day;
             packet.TileXs = tileXs;
             packet.TileYs = tileYs;
             await SendStreamAsync(connection, packet).ConfigureAwait(false);

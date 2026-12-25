@@ -11,6 +11,8 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Input;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Bounties;
 
@@ -62,7 +64,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
             _hud.State.Furnace is not null ||
             _hud.State.Chest is not null ||
             _hud.State.PlayerTrade is not null ||
-            !StationWindowReach.CanStillReach(_session, tx, ty))
+            !StationWindowReach.CanStillReach(_session, tx, ty, InteractionReach.Of(StructureKind.BountyBoard)))
         {
             _hud.State.ShowBountyBoardModal = false;
         }

@@ -72,10 +72,18 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
 | World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door toggles nearby; a place action; the nearest campfire within 7 tiles; rain above 0.15. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
-| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; consume action; world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
+| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
 | Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades over 3 s. |
 | Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |
+
+## What is used up
+
+| Used | Heard |
+| :--- | :--- |
+| A drink: any consumable tagged `potion` | `drink` |
+| A meal: any other item the client knows as food | `eat` |
+| A skill scroll, a treasure map, a taming treat | Nothing: no fitting cue ships. |
 
 ## Creature voices
 
