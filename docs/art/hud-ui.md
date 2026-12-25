@@ -114,6 +114,8 @@ The first windows on these rules, before and after, at 1280x720: [Vietnamese](hu
 
 The HUD frames, before and after, at 1280x720, are in [docs/screenshots/hud-frames](../screenshots/hud-frames/).
 
+The HUD read at a glance, before and after at 1280x720, is in [docs/screenshots/281-the-hud-at-a-glance](../screenshots/281-the-hud-at-a-glance/).
+
 ## Bottom of the screen
 
 The HUD under the world follows [look.md](look.md). One responsibility per type: `VitalsLayout` holds every rectangle of
