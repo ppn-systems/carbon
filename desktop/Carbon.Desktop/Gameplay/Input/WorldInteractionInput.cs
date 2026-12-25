@@ -51,7 +51,7 @@ internal sealed class WorldInteractionInput
         _skills = new SkillCasting(session);
         _striking = new Striking(session, hud, _pointer);
         _demolish = new DemolishPress(session);
-        _left = PressOrder.Left(session, hud, trade, windows, _skills, _striking);
+        _left = PressOrder.Left(session, hud, _pointer, trade, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);
         _middle = PressOrder.Middle(session, hud, _pointer);
     }
@@ -88,8 +88,7 @@ internal sealed class WorldInteractionInput
         float tileSize = _session.ChunkWorld.TileSize;
         WorldPress press = new(input, cursor, (int)MathF.Floor(cursor.X / tileSize), (int)MathF.Floor(cursor.Y / tileSize), width, height, _hud.State.IsVisible);
 
-        // Rotating takes this frame's skill key, so a key bound to both only rotates.
-        bool rotated = _building.TryRotate(input.RotateBlueprintPressed);
+        _building.Rotate(input.RotateBlueprintPressed);
         _building.EndDrag(in press);
         _building.Wheel(in press);
 
@@ -108,7 +107,7 @@ internal sealed class WorldInteractionInput
             _striking.Press(cursor);
         }
 
-        if (!rotated && input.SkillSlotPressed is byte slot)
+        if (input.SkillSlotPressed is byte slot)
         {
             _skills.CastSlot(slot, cursor);
         }
@@ -119,8 +118,7 @@ internal sealed class WorldInteractionInput
 
     private void HandleButtons(in WorldPress press)
     {
-        // The right button works on its own unless an action is bound to it.
-        bool rightPress = press.Input.RightClickPressed && !press.Input.RightButtonBound;
+        bool rightPress = press.Input.RightClickPressed;
         if (rightPress)
         {
             _ = _right.Offer(in press);

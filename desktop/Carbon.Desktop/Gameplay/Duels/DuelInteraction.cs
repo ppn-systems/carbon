@@ -153,7 +153,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
             return true;
         }
 
-        if (!state.DuelBoard.CanGiveUp)
+        if (!DuelBannerLayout.Covers(state.DuelBoard, canvasWidth, _hud.TopStack.Duel, mouse))
         {
             return false;
         }
@@ -162,10 +162,9 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         if (DuelBannerLayout.GiveUp(in banner).Contains(mouse))
         {
             this.Answer(DuelAction.Forfeit, duel);
-            return true;
         }
 
-        return banner.Contains(mouse);
+        return true;
     }
 
     // The card stays until the server says so; the chat line of an answered invitation goes at once.

@@ -78,6 +78,9 @@ public sealed class HotbarElement : HudElementView
     internal void DrawCard(in HudWindowFrame frame) =>
         _hotbar.DrawCard(in frame, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverHotbar(mouse, windowWidth, windowHeight) ? PlateKind.Slots : PlateKind.None;
+
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or between slots.</summary>
     public bool IsOverHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {

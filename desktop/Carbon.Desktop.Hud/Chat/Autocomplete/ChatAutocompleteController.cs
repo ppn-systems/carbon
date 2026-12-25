@@ -135,6 +135,10 @@ internal sealed class ChatAutocompleteController
         return false;
     }
 
+    /// <summary>Whether <paramref name="mouse"/> is on the popup as last drawn.</summary>
+    internal bool Covers(ChatPanelState state, in RectangleF panel, Vector2 mouse) =>
+        this.IsActive(state) && ChatAutocompleteOverlay.HitTest(in panel, _hint, _suggestions, _scrollOffset, mouse) != -1;
+
     /// <summary>Hit-tests a left click against the visible autocomplete popup and applies any clicked row.</summary>
     internal AutocompleteHitKind TryHandleClick(ChatPanelState state, in RectangleF panel, Vector2 mouse)
     {
