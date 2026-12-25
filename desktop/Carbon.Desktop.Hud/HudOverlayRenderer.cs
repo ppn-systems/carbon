@@ -452,6 +452,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Starts the Enchant tab's weaving effect after a request was sent.</summary>
     public void BeginEnchantPending() => _forgeModal.Enchanting.BeginPending();
 
+    /// <summary>Gets or sets a value indicating whether the forge window shows its gem sockets tab (ADR-093).</summary>
+    public bool ForgeSocketMode
+    {
+        get => _forgeModal.SocketMode;
+        set => _forgeModal.SocketMode = value;
+    }
+
     /// <summary>Gets or sets a value indicating whether the forge window shows its Enchant tab (ADR-052).</summary>
     public bool ForgeEnchantMode
     {

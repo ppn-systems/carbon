@@ -394,7 +394,8 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             // A catalog item sits in no inventory slot, so its card says nothing of being equipped.
-            ItemSlot preview = new(entry.Id, 1);
+            float durability = frame.World.Items.Rules.Items.TryGet(entry.Id, out ItemArchetype? def) ? def.MaxDurability : 0f;
+            ItemSlot preview = new(entry.Id, 1, Durability: durability);
             _card.Render(in frame, in preview, this.HoveredRect(mouse, in layout));
             return;
         }
