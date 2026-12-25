@@ -274,14 +274,18 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         bare[PlayerInventoryLayout.ChestSlot] = default;
         ItemCard alone = new();
         alone.Fill(items, null, in bare[0], 0, bare, -1);
-        string[] lines = [.. alone.Content.Rows.ToArray().Select(static r => r.Text)];
+        string[] lines = Lines(alone);
 
         card.Fill(items, null, in slots[PlayerInventoryLayout.ChestSlot], PlayerInventoryLayout.ChestSlot, slots, -1);
         card.Content.Compares.Should().BeFalse();
-        card.Content.Rows.ToArray().Select(static r => r.Text).Should().Equal(lines, "the worn piece is not set against itself");
+        Lines(card).Should().Equal(lines, "the worn piece is not set against itself");
 
         card.Fill(items, null, in slots[0], 0, slots, -1);
         card.Content.Compares.Should().BeFalse("a piece the same as the worn one has no column of differences");
+        Lines(card).Should().Equal(lines, "nothing says it is compared with the piece it is the same as");
+
+        // What a card says about the piece, but not how much of its set is worn: that is the only thing wearing it changes.
+        static string[] Lines(ItemCard of) => [.. of.Content.Rows.ToArray().Select(static r => r.Text).Where(static t => !t.Contains("/4)", StringComparison.Ordinal))];
     }
 
     [Fact]
