@@ -25,7 +25,10 @@ namespace Carbon.Desktop.Hud.ItemCells;
 /// <see langword="false"/> for a preview of an item nobody owns yet (creative catalog, lucky wheel), which compares armor
 /// only.
 /// </param>
-internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
+/// <param name="namesSources">
+/// <see langword="false"/> where the places an item is found stand beside the card as rows (the codex).
+/// </param>
+internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, bool namesSources = true)
 {
     private Key _key;
 
@@ -150,7 +153,7 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
             ItemCardDetails.Value(entry, in item, content);
         }
 
-        ItemCardDetails.UseAndSource(entry, def, content);
+        ItemCardDetails.UseAndSource(entry, def, content, namesSources);
         if ((key.Actions & ItemCardActions.QuickMove) != 0)
         {
             content.Action(GameText.Get("tooltip.action.shift_click"), GameText.Get("tooltip.action.move"));
