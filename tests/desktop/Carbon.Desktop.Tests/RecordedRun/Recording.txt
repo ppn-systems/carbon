@@ -1068,8 +1068,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 101
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.367 Power=900 ArrivalSeconds=Infinity }
+== cast 700 1
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.42 AttackAnimDuration=0.42 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SpinSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.367 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
@@ -1082,8 +1082,9 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.367 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.367 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=ImpactBlueLarge Position=(100 32) Scale=1.05 TintRgba=4294967295 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.433 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.353 AttackAnimDuration=0.42 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SpinSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.433 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
@@ -1096,8 +1097,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.433 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 102
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=1 JumpHeight=0.585 SpawnAgeSeconds=4.433 Power=900 ArrivalSeconds=Infinity }
+== cast 700 2
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.45 AttackAnimDuration=0.45 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=ArcaneWave Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.433 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
@@ -1110,8 +1111,10 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.433 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.433 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=ExplosionVoidLarge Position=(100 32) Rotation=0.405 Scale=1.05 TintRgba=4294967295 Unseen=True }
+vfx {ClipId=ChargeUpSmall Position=(100 32) Scale=0.85 TintRgba=4294967295 FollowEntityId=700 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=1 JumpHeight=0.585 SpawnAgeSeconds=4.5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.383 AttackAnimDuration=0.45 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=ArcaneWave Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
@@ -1124,8 +1127,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.5 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 103
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=2 JumpHeight=0.585 SpawnAgeSeconds=4.5 Power=900 ArrivalSeconds=Infinity }
+== cast 700 3
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.48 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SelfAura Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
@@ -1138,8 +1141,9 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.5 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.5 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=SpellHealLarge Position=(100 32) Scale=1.05 TintRgba=4294967295 FollowEntityId=700 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=2 JumpHeight=0.585 SpawnAgeSeconds=4.567 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.413 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SelfAura Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.567 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
@@ -1152,8 +1156,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.567 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 105
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=3 JumpHeight=0.585 SpawnAgeSeconds=4.567 Power=900 ArrivalSeconds=Infinity }
+== cast 700 5
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.32 AttackAnimDuration=0.32 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=ShadowDash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.567 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
@@ -1166,8 +1170,10 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.567 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.567 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=WarpDashLarge Position=(100 32) Rotation=0.405 Scale=0.787 TintRgba=4294967295 Unseen=True }
+vfx {ClipId=ImpactVioletLarge Position=(213.055 80.452) Rotation=0.405 Scale=1.05 TintRgba=4294967295 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=3 JumpHeight=0.585 SpawnAgeSeconds=4.633 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.253 AttackAnimDuration=0.32 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=ShadowDash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.633 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
@@ -1180,8 +1186,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.633 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 106
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=4 JumpHeight=0.585 SpawnAgeSeconds=4.633 Power=900 ArrivalSeconds=Infinity }
+== cast 700 6
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.3 AttackAnimDuration=0.3 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=VolleyShot Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.633 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
@@ -1194,8 +1200,9 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.633 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.633 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=SpellPoisonLarge Position=(100 32) Rotation=0.405 Scale=1.05 TintRgba=4294967295 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=4 JumpHeight=0.585 SpawnAgeSeconds=4.7 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.233 AttackAnimDuration=0.3 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=VolleyShot Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.7 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
@@ -1208,8 +1215,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.7 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 108
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=5 JumpHeight=0.585 SpawnAgeSeconds=4.7 Power=900 ArrivalSeconds=Infinity }
+== cast 700 8
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.38 AttackAnimDuration=0.38 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=LightningStrike Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.7 Power=900 ImpactDistance=76.158 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
@@ -1222,8 +1229,10 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.7 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.7 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=LightningStrikeLarge Position=(170 70) Scale=1.05 TintRgba=4294967295 }
+vfx {ClipId=ChargeUpSmall Position=(100 32) Scale=0.85 TintRgba=4294967295 FollowEntityId=700 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } ComboStep=5 JumpHeight=0.585 SpawnAgeSeconds=4.767 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.313 AttackAnimDuration=0.38 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=LightningStrike Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.767 Power=900 ImpactDistance=76.158 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
@@ -1236,8 +1245,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.767 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 700 109
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.767 Power=900 ArrivalSeconds=Infinity }
+== cast 700 9
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.48 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.767 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
@@ -1250,8 +1259,9 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.767 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.767 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
+vfx {ClipId=SpellDefenseLarge Position=(100 32) Scale=1.05 TintRgba=4294967295 FollowEntityId=700 Unseen=True }
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.833 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.413 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.833 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(1 0) AttackAnimDuration=0.42 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity ActItemId=1 }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
@@ -1265,7 +1275,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 211
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.293 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.833 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.413 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.833 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.894 -0.447) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 Level=3 ActiveActionKind=BowShot Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
@@ -1279,7 +1289,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.26 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.867 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.38 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.867 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.894 -0.447) AttackAnimRemaining=0.327 AttackAnimDuration=0.36 Level=3 ActiveActionKind=BowShot Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
@@ -1293,7 +1303,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 212
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.26 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.867 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.38 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.867 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.894 -0.447) AttackAnimRemaining=0.38 AttackAnimDuration=0.38 Level=3 ActiveActionKind=StaffCast Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
@@ -1307,7 +1317,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.867 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.227 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.347 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.894 -0.447) AttackAnimRemaining=0.347 AttackAnimDuration=0.38 Level=3 ActiveActionKind=StaffCast Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
@@ -1321,7 +1331,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 0
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.227 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.347 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
@@ -1334,8 +1344,8 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=0.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-== cast 9 101
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.227 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
+== cast 9 1
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.347 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
@@ -1349,7 +1359,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 == cast 701 251
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.227 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.347 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=4.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.36 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=4.9 Power=100 ArrivalSeconds=Infinity }
@@ -1364,7 +1374,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == 3 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.127 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.247 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.26 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
@@ -1379,7 +1389,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 802 Windup Spell
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.127 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.247 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.26 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(-1 0) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
@@ -1396,7 +1406,7 @@ vfx {ClipId=SymbolWarningSmall Position=(90 -56) Scale=0.95 TintRgba=4294967295 
 vfx {ClipId=ChargeUpSmall Position=(30 50) Scale=2 TintRgba=4294967295 DurationOverrideSeconds=0.4 CasterEntityId=802 }
 firework 2 (5 0)
 == phase 800 Windup Melee
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.127 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.247 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.26 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Windup Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 IsActive=True } SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5 Power=100 ArrivalSeconds=Infinity }
@@ -1411,7 +1421,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == 3 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.027 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.1 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.147 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.1 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.16 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Windup PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 IsActive=True } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
@@ -1426,7 +1436,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 802 Travel Spell
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.027 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.1 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.147 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.1 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.16 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Windup PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 IsActive=True } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
@@ -1441,7 +1451,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 800 Travel Melee
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.027 AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.1 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.147 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.1 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.16 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Travel Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 IsActive=True } SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.1 Power=100 ArrivalSeconds=Infinity }
@@ -1456,7 +1466,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == 3 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.2 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.047 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.2 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.06 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Travel PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 IsActive=True } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
@@ -1471,7 +1481,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 802 Active Spell
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.2 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.047 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.2 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.06 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Travel PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 IsActive=True } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
@@ -1487,7 +1497,7 @@ target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=ChargeUpSmall Position=(30 50) Rotation=0.927 Scale=2.087 TintRgba=4294967295 }
 firework 2 (5 0)
 == phase 800 Active Melee
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.2 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimRemaining=0.047 AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 ActiveActionKind=GuardAegis Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.2 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimRemaining=0.06 AttackAnimDuration=0.36 Level=3 ActiveActionKind=SwordSlash Attack={PhaseProgress=1 } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Active Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0 IsActive=True } SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.2 Power=100 ArrivalSeconds=Infinity }
@@ -1503,7 +1513,7 @@ target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=ChargeUpSmall Position=(69.2 17.6) Rotation=0.927 Scale=2.087 TintRgba=4294967295 }
 firework 2 (5 0)
 == 3 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.3 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.3 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Active PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.1 IsActive=True } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
@@ -1518,7 +1528,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 802 Recovery Spell
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.3 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.3 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Active PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.1 IsActive=True } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
@@ -1533,7 +1543,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 800 Recovery Melee
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.3 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.3 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Recovery Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.1 IsActive=True } SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.3 Power=100 ArrivalSeconds=Infinity }
@@ -1548,7 +1558,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == 3 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.4 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.4 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Recovery PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.2 IsActive=True } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
@@ -1563,7 +1573,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 802 None Spell
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.4 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.4 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Phase=Recovery PhaseProgress=0.25 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.2 IsActive=True } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
@@ -1578,7 +1588,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 800 None Melee
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.4 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.4 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.2 } SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.4 Power=100 ArrivalSeconds=Infinity }
@@ -1593,7 +1603,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == 3 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.3 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
@@ -1608,7 +1618,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 803 Windup Leap
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.3 } SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.5 Power=100 ArrivalSeconds=Infinity }
@@ -1625,7 +1635,7 @@ vfx {ClipId=SymbolWarningSmall Position=(120 -16) Scale=0.95 TintRgba=4294967295
 vfx {ClipId=ChargeUpSmall Position=(30 50) Scale=2 TintRgba=4294967295 DurationOverrideSeconds=0.4 CasterEntityId=803 }
 firework 2 (5 0)
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.567 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.567 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.367 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
@@ -1640,7 +1650,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 803 Active Leap
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.567 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.567 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.367 } SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.567 Power=100 ArrivalSeconds=Infinity }
@@ -1656,7 +1666,7 @@ target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=ChargeUpSmall Position=(30 50) Rotation=0.927 Scale=2.087 TintRgba=4294967295 }
 firework 2 (5 0)
 == 8 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.633 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
@@ -1671,7 +1681,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == phase 4242 Active Spell
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=50 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.633 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
@@ -1686,7 +1696,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == blow 701 on 800 for 7
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.16 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.633 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=80 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
@@ -1703,7 +1713,7 @@ impact {AttackerNetworkId=701 DefenderNetworkId=800 WorldPosition=(56 0) Damage=
 number {WorldPosition=(56 0) Amount=7 TargetNetworkId=800 }
 firework 2 (5 0)
 == blow 9 on 801 for 9
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.16 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.633 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
@@ -1720,7 +1730,7 @@ impact {AttackerNetworkId=9 DefenderNetworkId=801 WorldPosition=(70 20) Damage=9
 number {WorldPosition=(70 20) Amount=9 IsCritical=True TargetNetworkId=801 }
 firework 2 (5 0)
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
@@ -1735,7 +1745,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == blow 9 on 801 for 0
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
@@ -1751,7 +1761,7 @@ target 802 hp 77/130 flash 0 vignette 0
 number {WorldPosition=(70 20) Label=Miss TargetNetworkId=801 }
 firework 2 (5 0)
 == blow 700 on 700 for -12
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=120 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=120 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
@@ -1767,7 +1777,7 @@ target 802 hp 77/130 flash 0 vignette 0
 number {WorldPosition=(100 40) Amount=12 IsHeal=True TargetNetworkId=700 }
 firework 2 (5 0)
 == blow 801 on 700 for 4
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=104 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=104 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
@@ -1784,7 +1794,7 @@ impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damag
 number {WorldPosition=(100 40) Amount=4 StatusEffectId=1 StatusEffectLevel=2 TargetNetworkId=700 }
 firework 2 (5 0)
 == blow 801 on 700 for 40
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=43 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
@@ -1802,7 +1812,7 @@ impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damag
 number {WorldPosition=(100 40) Amount=40 StatusEffectId=4 StatusEffectLevel=1 TargetNetworkId=700 }
 firework 2 (5 0)
 == blow 901 on 800 for 3
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.16 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
@@ -1819,7 +1829,7 @@ impact {AttackerNetworkId=901 DefenderNetworkId=800 WorldPosition=(56 0) Damage=
 number {WorldPosition=(56 0) Amount=3 TargetNetworkId=800 }
 firework 2 (5 0)
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 HitFlashRemaining=0.093 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.967 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.093 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.967 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.767 } SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
@@ -1834,7 +1844,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 firework 2 (5 0)
 == blow 800 on 9 for 11
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 HitFlashRemaining=0.093 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.967 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.093 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.967 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 HitFlashRemaining=0.093 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.767 } SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
@@ -1851,7 +1861,7 @@ impact {AttackerNetworkId=800 DefenderNetworkId=9 Damage=11 DefenderMaxHealth=13
 number {Amount=11 IsLocalVictim=True TargetNetworkId=9 }
 firework 2 (5 0)
 == 5 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.933 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
@@ -1866,7 +1876,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 66/130 flash 0 vignette 0.283
 firework 2 (5 0)
 == blow 800 on 9 for 0
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.933 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
@@ -1882,7 +1892,7 @@ target 802 hp 66/130 flash 0 vignette 0.283
 number {Label=Miss IsLocalVictim=True TargetNetworkId=9 }
 firework 2 (5 0)
 == target the veteran
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.933 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=801 Kind=Monster Name= Position=(70 20) Radius=7 CurrentHealth=71 MaxHealth=80 ArchetypeId=101 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Veteran SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
@@ -1897,7 +1907,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 801 hp 66/130 flash 0 vignette 0.283
 firework 2 (5 0)
 == blow 9 on 801 for 80 killing
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.933 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=802 Kind=Monster Name= Position=(90 -30) Radius=7 CurrentHealth=200 MaxHealth=200 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Spell Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.933 } Rank=Elite SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
@@ -1914,7 +1924,7 @@ impact {AttackerNetworkId=9 DefenderNetworkId=801 WorldPosition=(70 20) Damage=8
 number {WorldPosition=(70 20) Amount=80 TargetNetworkId=801 }
 firework 2 (5 0)
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.167 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.167 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.967 } SpawnAgeSeconds=6.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=802 Kind=Monster Name= Position=(90 -30) Radius=7 CurrentHealth=200 MaxHealth=200 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Spell Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.967 } Rank=Elite SpawnAgeSeconds=6.167 Power=100 ArrivalSeconds=Infinity }
@@ -1929,7 +1939,7 @@ dying 801 0.033 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.25
 firework 2 (5 0)
 == despawn 801
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.167 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.167 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.967 } SpawnAgeSeconds=6.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=802 Kind=Monster Name= Position=(90 -30) Radius=7 CurrentHealth=200 MaxHealth=200 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Spell Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.967 } Rank=Elite SpawnAgeSeconds=6.167 Power=100 ArrivalSeconds=Infinity }
@@ -1944,7 +1954,7 @@ dying 801 0.033 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.25
 firework 2 (5 0)
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.2 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.2 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1 } SpawnAgeSeconds=6.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=802 Kind=Monster Name= Position=(90 -30) Radius=7 CurrentHealth=200 MaxHealth=200 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Spell Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1 } Rank=Elite SpawnAgeSeconds=6.2 Power=100 ArrivalSeconds=Infinity }
@@ -1959,7 +1969,7 @@ dying 801 0.067 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.217
 firework 2 (5 0)
 == despawn 802
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.2 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.2 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1 } SpawnAgeSeconds=6.2 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=803 Kind=Monster Name= Position=(120 10) Radius=7 CurrentHealth=300 MaxHealth=300 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Leap Phase=Active PhaseProgress=1 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.633 IsActive=True } Rank=Champion SpawnAgeSeconds=6.2 Power=100 ArrivalSeconds=Infinity }
@@ -1973,7 +1983,7 @@ dying 801 0.067 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.217
 firework 2 (5 0)
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.033 } SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=803 Kind=Monster Name= Position=(120 10) Radius=7 CurrentHealth=300 MaxHealth=300 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Leap Phase=Active PhaseProgress=1 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.667 IsActive=True } Rank=Champion SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
@@ -1987,7 +1997,7 @@ dying 801 0.1 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.183
 firework 2 (5 0)
 == blow 9 on 802 for 3
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.033 } SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=803 Kind=Monster Name= Position=(120 10) Radius=7 CurrentHealth=300 MaxHealth=300 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Leap Phase=Active PhaseProgress=1 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.667 IsActive=True } Rank=Champion SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
@@ -2003,7 +2013,7 @@ impact {AttackerNetworkId=9 DefenderNetworkId=802 WorldPosition=(90 -30) Damage=
 number {WorldPosition=(90 -30) Amount=3 TargetNetworkId=802 }
 firework 2 (5 0)
 == blow 9 on 802 for 90 killing
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.033 } SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=803 Kind=Monster Name= Position=(120 10) Radius=7 CurrentHealth=300 MaxHealth=300 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Leap Phase=Active PhaseProgress=1 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.667 IsActive=True } Rank=Champion SpawnAgeSeconds=6.233 Power=100 ArrivalSeconds=Infinity }
@@ -2020,7 +2030,7 @@ impact {AttackerNetworkId=9 DefenderNetworkId=802 WorldPosition=(90 -30) Damage=
 number {WorldPosition=(90 -30) Amount=90 TargetNetworkId=802 }
 firework 2 (5 0)
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.267 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.267 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.267 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.067 } SpawnAgeSeconds=6.267 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=803 Kind=Monster Name= Position=(120 10) Radius=7 CurrentHealth=300 MaxHealth=300 ArchetypeId=102 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={AttackKind=Leap Phase=Active PhaseProgress=1 Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=0.7 IsActive=True } Rank=Champion SpawnAgeSeconds=6.267 Power=100 ArrivalSeconds=Infinity }
@@ -2035,7 +2045,7 @@ dying 802 0.033 x (90 -30)
 target 0 hp 66/130 flash 0 vignette 0.15
 firework 2 (5 0)
 == blow 9 on 803 for 400 killing
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.267 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.267 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.267 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.067 } SpawnAgeSeconds=6.267 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth=600 MaxHealth=600 ArchetypeId=103 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Mythic SpawnAgeSeconds=6.267 Power=100 ArrivalSeconds=Infinity }
@@ -2052,7 +2062,7 @@ impact {AttackerNetworkId=9 DefenderNetworkId=803 WorldPosition=(120 10) Damage=
 number {WorldPosition=(120 10) Amount=400 TargetNetworkId=803 }
 firework 2 (5 0)
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.133 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth=600 MaxHealth=600 ArchetypeId=103 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Mythic SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
@@ -2067,7 +2077,7 @@ dying 803 0.067 x (120 10)
 target 0 hp 66/130 flash 0 vignette 0.083
 firework 2 (5 0)
 == the mythic is nearly gone
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.133 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=804 Kind=Monster Name= Position=(200 200) Radius=7 CurrentHealth=6 MaxHealth=600 ArchetypeId=103 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Mythic SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
@@ -2082,7 +2092,7 @@ dying 803 0.067 x (120 10)
 target 0 hp 66/130 flash 0 vignette 0.083
 firework 2 (5 0)
 == despawn 804
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.133 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=8.067 }
@@ -2097,7 +2107,7 @@ dying 804 0 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0.083
 firework 2 (5 0)
 == despawn 806
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.133 } SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.333 Power=100 ArrivalSeconds=8.067 }
@@ -2111,7 +2121,7 @@ dying 804 0 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0.083
 firework 2 (5 0)
 == 1 frames
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.367 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.367 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=90 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.167 } SpawnAgeSeconds=6.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.367 Power=100 ArrivalSeconds=8.1 }
@@ -2125,7 +2135,7 @@ dying 804 0.033 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0.05
 firework 2 (5 0)
 == blow 805 on 701 for 90 killing
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.367 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.367 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.16 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.167 } SpawnAgeSeconds=6.367 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.367 Power=100 ArrivalSeconds=8.1 }
@@ -2141,7 +2151,7 @@ impact {AttackerNetworkId=805 DefenderNetworkId=701 WorldPosition=(-60 30) Damag
 number {WorldPosition=(-60 30) Amount=90 TargetNetworkId=701 }
 firework 2 (5 0)
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.093 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.233 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=8.167 }
@@ -2155,7 +2165,7 @@ dying 804 0.1 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0
 firework 2 (5 0)
 == bo stands up where they fell
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.093 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.233 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=8.167 }
@@ -2169,7 +2179,7 @@ dying 804 0.1 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0
 firework 2 (5 0)
 == 2 frames
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.027 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.3 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=8.233 }
@@ -2183,7 +2193,7 @@ dying 804 0.167 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0
 firework 2 (5 0)
 == blow 805 on 9 for 80 killing
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.027 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.3 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=8.233 }
@@ -2200,7 +2210,7 @@ number {WorldPosition=(0 -20) IsCritical=True Label=SLAIN! }
 number {Amount=80 IsLocalVictim=True TargetNetworkId=9 }
 firework 2 (5 0)
 == 20 frames
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.967 } SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=8.9 }
@@ -2214,7 +2224,7 @@ dying 804 0.833 x (200 200)
 target 0 hp 0/130 flash 0 vignette 0
 firework 2 (5 0)
 == 90 frames
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=4.967 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=11.9 }
@@ -2224,7 +2234,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 0 hp 0/130 flash 0 vignette 0
 firework 2 (5 0)
 == target the boss
-view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.36 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=900 ArrivalSeconds=Infinity }
+view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=900 ArrivalSeconds=Infinity }
 view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=4.967 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=11.9 }

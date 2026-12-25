@@ -249,7 +249,7 @@ public sealed class RecordedRunTests
             TestSkillIds.IronAegisId,
         })
         {
-            this.Cast(Ann, AbilityInputEncoding.EncodeSkill(skill), s_annAt + new Vector2(70f, 30f), rank: 3);
+            this.Cast(Ann, (byte)skill, s_annAt + new Vector2(70f, 30f), rank: 3);
             this.Frames(2);
         }
 
@@ -258,7 +258,7 @@ public sealed class RecordedRunTests
         this.Cast(Bo, AbilityInputEncoding.EncodePlayerProjectileCast(2), new Vector2(-60f, 30f), rank: 1);
         this.Frames(1);
         this.Cast(Bo, 0, new Vector2(10f, 10f), rank: 1);
-        this.Cast(Hero, AbilityInputEncoding.EncodeSkill(1), new Vector2(10f, 10f), rank: 1);
+        this.Cast(Hero, 1, new Vector2(10f, 10f), rank: 1);
         this.Cast(Bo, AbilityInputEncoding.EncodeFireworkCast(2), new Vector2(5f, -64f), rank: 1);
         this.Frames(3);
     }
