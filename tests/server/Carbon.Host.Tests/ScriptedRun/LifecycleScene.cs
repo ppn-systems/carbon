@@ -69,7 +69,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         {
             for (int tx = x - 8; tx <= x + 8; tx++)
             {
-                wild.Chunks.SetTileAtWorld(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                wild.Chunks.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
 

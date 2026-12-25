@@ -322,7 +322,7 @@ public sealed class FairFightWorldTests
             {
                 for (int x = -8; x <= 8; x++)
                 {
-                    this.World.Chunks.SetTileAtWorld(_tileX + x, _tileY + y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+                    this.World.Chunks.LayTile(_tileX + x, _tileY + y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
                 }
             }
 

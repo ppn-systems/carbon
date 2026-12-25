@@ -51,12 +51,12 @@ public sealed class FireLightTests
     [InlineData(23f, MoonPhase.NewMoon, 32f)]
     public void Composite_PavingBesideACampfire_IsWarmAtDuskAndNight(float hour, MoonPhase moon, float lowest)
     {
-        Atmosphere atmosphere = At(hour, moon);
+        WorldSky atmosphere = At(hour, moon);
         StationLights.TryGet(StructureKind.Campfire, out StationLight fire).Should().BeTrue();
-        float k = fire.Intensity * MathF.Pow(atmosphere.Gloom, 1.1f);
+        float k = fire.Intensity * MathF.Pow(atmosphere.Scene.Gloom, 1.1f);
         Vector3 colour = new(fire.Color.R / 255f, fire.Color.G / 255f, fire.Color.B / 255f);
-        Vector3 ambient = atmosphere.SceneAmbient;
-        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, 0f, atmosphere.EffectiveMoonIllumination, 0f);
+        Vector3 ambient = atmosphere.Scene.SceneAmbient;
+        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Clock.Hour, 0f, atmosphere.Scene.Light.Moon, 0f);
 
         foreach (float distance in new[] { 25f, 30f })
         {
@@ -74,10 +74,10 @@ public sealed class FireLightTests
     [InlineData(23f, false)]
     public void Composite_AFlame_KeepsItsColoursAtEveryHourAndInRain(float hour, bool rain)
     {
-        Atmosphere atmosphere = new(hour, 1440f, forcedRain: rain);
+        WorldSky atmosphere = new(hour, 1440f, forcedRain: rain);
         atmosphere.Update(10f);
-        Vector3 ambient = atmosphere.SceneAmbient;
-        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, atmosphere.Rain, atmosphere.EffectiveMoonIllumination, 0f);
+        Vector3 ambient = atmosphere.Scene.SceneAmbient;
+        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Clock.Hour, atmosphere.Scene.Light.Rain, atmosphere.Scene.Light.Moon, 0f);
 
         foreach (ColorRgba colour in FlamePalette.Colors)
         {
@@ -118,9 +118,9 @@ public sealed class FireLightTests
     [InlineData(23f)]
     public void Composite_AnUnlitPixel_IsGradedAsBefore(float hour)
     {
-        Atmosphere atmosphere = At(hour, MoonPhase.FullMoon);
-        Vector3 ambient = atmosphere.SceneAmbient;
-        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, 0f, atmosphere.EffectiveMoonIllumination, 0f);
+        WorldSky atmosphere = At(hour, MoonPhase.FullMoon);
+        Vector3 ambient = atmosphere.Scene.SceneAmbient;
+        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Clock.Hour, 0f, atmosphere.Scene.Light.Moon, 0f);
 
         Vector3 now = Composite(s_paving, ambient, ambient, in grade, stepBack: true);
         Vector3 before = Composite(s_paving, ambient, ambient, in grade, stepBack: false);
@@ -152,7 +152,7 @@ public sealed class FireLightTests
             one.Should().BeApproximately(two, 2f / 255f, $"at {d} of the radius");
         }
 
-        (byte alpha, bool ring) = Atmosphere.QuadOf(new PointLight(Vector2.Zero, 100f, new ColorRgba(255, 255, 255), 1f), 1f, share);
+        (byte alpha, bool ring) = LampQuads.QuadOf(new PointLight(Vector2.Zero, 100f, new ColorRgba(255, 255, 255), 1f), 1f, share);
         alpha.Should().Be((byte)(255f * share));
         ring.Should().BeFalse();
     }
@@ -217,8 +217,8 @@ public sealed class FireLightTests
         WorldActorRenderer actors = new(art, new LootDropTracker());
         ImpactPresenter impact = new();
         ImpactFeelOptions feel = ImpactFeelOptions.Default with { ReduceFlashes = reduceFlashes };
-        Atmosphere atmosphere = At(23f, MoonPhase.FullMoon);
-        atmosphere.ReduceFlashes = reduceFlashes;
+        WorldSky atmosphere = At(23f, MoonPhase.FullMoon);
+        atmosphere.Feel = new ImpactFeelOptions(ReduceFlashes: reduceFlashes);
         PlayerLightProfile profile = new(210f, new ColorRgba(255, 184, 108), 0.86f, Flicker: true, HasNightVision: false);
         List<PointLight> others = [];
         List<PointLight> own = [];
@@ -227,7 +227,7 @@ public sealed class FireLightTests
             float time = frame / 60f;
             _ = capture.Draw(b => actors.DrawRemoteEntity(b, session, in session.RemoteEntities.ToArray()[0], impact, feel, others, time, plain: false, isNight: true));
             atmosphere.Update(1f / 60f);
-            atmosphere.CollectPlayerLantern(own, Vector2.Zero, in profile);
+            HeroLantern.Collect(own, Vector2.Zero, in profile, coreless: false, atmosphere.Frame(rich: true));
         }
 
         (others.Select(l => l.Radius).Distinct().Count() == 1).Should().Be(steady, "the other player's torch");
@@ -308,19 +308,19 @@ public sealed class FireLightTests
         ChunkWorld2D world = Loaded();
         session.ReplicatedWorld.ChunkWorld = world;
         world.Buildings.ForcePlaceStructure(3, 3, StructureKind.Campfire);
-        Atmosphere atmosphere = At(23f, MoonPhase.FullMoon);
+        WorldSky atmosphere = At(23f, MoonPhase.FullMoon);
         using GeometryCapture capture = new();
         List<PointLight> lights = [];
 
         IReadOnlyList<VertexColor> ground = capture.Draw(
-            b => atmosphere.DrawGroundLife(b, session, world, TileSize, lights, rich: true, 0f, 0f, 320f, 200f));
-        IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.DrawOverlay(b, 0f, 0f, 320f, 200f, Vector2.Zero));
+            b => atmosphere.Ground.Draw(b, session, world, TileSize, lights, atmosphere.Frame(rich: true), 0f, 0f, 320f, 200f));
+        IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.Overhead.Draw(b, atmosphere.Frame(rich: true), 0f, 0f, 320f, 200f));
 
-        ground.Should().Contain(v => IsFlame(v), "DrawGroundLife draws the flames");
+        ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
         overlay.Should().NotContain(v => IsFlame(v));
         string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
         string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"), CancellationToken.None);
-        hub.IndexOf("_actors.Draw", StringComparison.Ordinal).Should().BeGreaterThan(hub.IndexOf(".DrawGroundLife(", StringComparison.Ordinal));
+        hub.IndexOf("_actors.Draw", StringComparison.Ordinal).Should().BeGreaterThan(hub.IndexOf("_sky.Ground.Draw(", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -505,10 +505,10 @@ public sealed class FireLightTests
         }
     }
 
-    private static Atmosphere At(float hour, MoonPhase moon)
+    private static WorldSky At(float hour, MoonPhase moon)
     {
-        Atmosphere atmosphere = new(hour, 1440f, forcedRain: false);
-        atmosphere.SyncLunarAndEvent(moon, NightEventKind.None, NightEventPhase.None);
+        WorldSky atmosphere = new(hour, 1440f, forcedRain: false);
+        atmosphere.Report.Hear(new ServerSky(Moon: moon));
         atmosphere.Update(0f);
         return atmosphere;
     }

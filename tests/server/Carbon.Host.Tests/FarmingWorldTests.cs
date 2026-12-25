@@ -755,7 +755,7 @@ public sealed partial class FarmingWorldTests
         }
 
         public void SetTile(int x, int y, BiomeKind biome) =>
-            this.World.Chunks.SetTileAtWorld(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
+            this.World.Chunks.LayTile(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
 
         public void MoveTo(ulong connection, int tileX, int tileY)
         {

@@ -24,27 +24,17 @@ internal sealed class CraftingText
     public string Title(string itemName, int quantity) =>
         _title.Format("craft.output", new TextArg("item", itemName), new TextArg("count", quantity));
 
-    public static string StationKey(CraftingStation station) => station switch
-    {
-        CraftingStation.None => "craft.station.hand",
-        CraftingStation.Workbench => "craft.station.workbench",
-        CraftingStation.Forge => "craft.station.forge",
-        CraftingStation.Stove => "craft.station.stove",
-        CraftingStation.Alchemy => "craft.station.shrine",
-        CraftingStation.Furnace => "craft.station.furnace",
-        _ => "craft.station.generic",
-    };
-
     public string Owned(int owned) => _owned.Format("craft.owned", new TextArg("owned", owned));
 
     public string Station(CraftingStation station, bool inReach) =>
         station == CraftingStation.None
-            ? GameText.Get(StationKey(station))
-            : _station.Format(inReach ? "craft.station.in_reach" : "craft.station.out_of_reach", new TextArg("station", GameText.Get(StationKey(station))));
+            ? GameText.Get(CraftingStationNames.Key(station))
+            : _station.Format(inReach ? "craft.station.in_reach" : "craft.station.out_of_reach", new TextArg("station", GameText.Get(CraftingStationNames.Key(station))));
 
     public string Reason(CraftBlock block, CraftingStation station) => block switch
     {
-        CraftBlock.Station => _reason.Format("craft.blocked.station", new TextArg("station", GameText.Get(StationKey(station)))),
+        CraftBlock.Station when station == CraftingStation.Alchemy => GameText.Get("craft.blocked.alchemy"),
+        CraftBlock.Station => _reason.Format("craft.blocked.station", new TextArg("station", GameText.Get(CraftingStationNames.Key(station)))),
         CraftBlock.Materials => GameText.Get("craft.blocked.materials"),
         CraftBlock.Gold => GameText.Get("craft.blocked.gold"),
         CraftBlock.Room => GameText.Get("craft.blocked.room"),

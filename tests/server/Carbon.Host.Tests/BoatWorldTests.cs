@@ -254,7 +254,7 @@ public sealed class BoatWorldTests
         {
             for (int x = LakeX - 30; x <= LakeX + 30; x++)
             {
-                world.Chunks.SetTileAtWorld(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
+                world.Chunks.LayTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, false, 0));
             }
         }
 

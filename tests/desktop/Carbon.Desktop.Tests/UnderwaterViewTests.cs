@@ -111,24 +111,24 @@ public sealed class UnderwaterViewTests
     [InlineData(MoonPhase.NewMoon, true)]
     public void ShownLuminance_AtEveryHour_FallsWithDepthAndTheLightNeverGoesUnderTheFloor(MoonPhase moon, bool nightVision)
     {
-        Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
-        atmosphere.SyncLunarAndEvent(moon, NightEventKind.None, NightEventPhase.None);
-        atmosphere.SetNightVision(nightVision);
+        WorldSky atmosphere = new(12f, 600f, forcedRain: false);
+        atmosphere.Report.Hear(new ServerSky(Moon: moon));
+        atmosphere.Scene.NightVisionActive = nightVision;
         for (int hour = 0; hour < 24; hour++)
         {
-            atmosphere.SyncToHour(hour);
-            atmosphere.SetWorldKind(WorldKind.Dungeon); // snaps the next overworld frame to its hour
-            atmosphere.SetWorldKind(WorldKind.Overworld);
+            atmosphere.Clock.SyncTo(hour);
+            atmosphere.Enter(WorldKind.Dungeon); // snaps the next overworld frame to its hour
+            atmosphere.Enter(WorldKind.Overworld);
             atmosphere.Update(0f);
-            float night = Atmosphere.NightDepthAt(hour);
+            float night = SkyLightRule.NightDepthAt(hour);
             float previousCentre = float.MaxValue;
             float previousEdge = float.MaxValue;
             float topCentre = 0f;
             for (float depth = WaterDepth.DeepFrom; depth <= WaterDepth.MaxDepth; depth += 0.01f)
             {
                 WaterView water = Diving(depth);
-                atmosphere.Depth = DepthLight.For(in water);
-                Vector3 light = atmosphere.SceneAmbient;
+                atmosphere.Scene.Depth = DepthLight.For(in water);
+                Vector3 light = atmosphere.Scene.SceneAmbient;
                 UnderwaterLook look = UnderwaterLook.For(in water, night);
 
                 // The bed of the deep as the terrain draws it, under the water laid over it.
@@ -194,30 +194,30 @@ public sealed class UnderwaterViewTests
     [Fact]
     public void SceneAmbient_DivingAtNoon_IsTakenDownRedFirstAndNightVisionHoldsItsFloor()
     {
-        Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
+        WorldSky atmosphere = new(12f, 600f, forcedRain: false);
         atmosphere.Update(0f);
-        Vector3 above = atmosphere.SceneAmbient;
+        Vector3 above = atmosphere.Scene.SceneAmbient;
 
-        atmosphere.Depth = DepthLight.For(Diving(WaterDepth.MaxDepth));
-        Vector3 floor = atmosphere.SceneAmbient;
+        atmosphere.Scene.Depth = DepthLight.For(Diving(WaterDepth.MaxDepth));
+        Vector3 floor = atmosphere.Scene.SceneAmbient;
 
         floor.X.Should().BeApproximately(above.X * 0.24f, 0.001f);
         floor.Y.Should().BeApproximately(above.Y * 0.42f, 0.001f);
         floor.Z.Should().BeApproximately(above.Z * 0.56f, 0.001f);
-        atmosphere.Gloom.Should().Be(1f, "lamps show on the abyss floor even at noon");
+        atmosphere.Scene.Gloom.Should().Be(1f, "lamps show on the abyss floor even at noon");
 
-        atmosphere.SetNightVision(true);
+        atmosphere.Scene.NightVisionActive = true;
 
-        atmosphere.SceneAmbient.Should().Be(Vector3.Max(floor, new Vector3(0.52f)));
+        atmosphere.Scene.SceneAmbient.Should().Be(Vector3.Max(floor, new Vector3(0.52f)));
     }
 
     [Fact]
     public void Gloom_DryAtNoon_IsZeroSoNoLampShows()
     {
-        Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
+        WorldSky atmosphere = new(12f, 600f, forcedRain: false);
         atmosphere.Update(0f);
 
-        atmosphere.Gloom.Should().Be(0f);
+        atmosphere.Scene.Gloom.Should().Be(0f);
     }
 
     [Theory]

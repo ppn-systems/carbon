@@ -8,7 +8,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.Host.Tests;
 
 /// <summary>Picks a monster a test can walk up to and fight.</summary>
-internal static class TestGround
+internal static class FightableMonster
 {
     private const float TileSize = 32f;
 

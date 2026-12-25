@@ -32,7 +32,6 @@ internal sealed class MapMutationApplier
     private readonly List<(int X, int Y)> _roomTiles = new(64);
     private readonly List<(int X, int Y)> _roomTilesAfter = new(64);
     private readonly List<TileChange> _changes = new(32);
-    private readonly MapTile[] _tilesBefore = new MapTile[Chunk2D.Size * Chunk2D.Size];
     private readonly List<PropImpactEvent> _propImpactEvents;
     private readonly List<CombatFeedbackEvent> _combatEvents;
     private readonly List<HudNotice> _hudNotifications;
@@ -163,9 +162,6 @@ internal sealed class MapMutationApplier
         }
     }
 
-    // The baker shades the ground from the tiles this far around it.
-    private const int GroundMeshSpan = 2;
-
     /// <summary>
     /// Imports the delta that answers a structure push. The push already applied what it named, so only the tiles that
     /// differ from the client's world queue their chunks: the picture equals a full rebuild without baking the rest.
@@ -179,11 +175,10 @@ internal sealed class MapMutationApplier
         _changes.Clear();
         _roomTiles.Clear();
         _roomTilesAfter.Clear();
-        for (int index = 0; index < _tilesBefore.Length; index++)
+        for (int index = 0; index < Chunk2D.Size * Chunk2D.Size; index++)
         {
             int x = baseX + (index % Chunk2D.Size);
             int y = baseY + (index / Chunk2D.Size);
-            _tilesBefore[index] = world.PeekTileAtWorld(x, y);
 
             bool had = world.Buildings.TryGetStructure(x, y, out StructureTile before) && before.IsOccupied;
             bool has = delta.Structures.TryGetValue(index, out StructureTile after) && after.IsOccupied;
@@ -243,17 +238,6 @@ internal sealed class MapMutationApplier
         foreach ((int x, int y) in _roomTilesAfter)
         {
             this.QueueMeshesAround(x, y, 1);
-        }
-
-        for (int index = 0; index < _tilesBefore.Length; index++)
-        {
-            int x = baseX + (index % Chunk2D.Size);
-            int y = baseY + (index / Chunk2D.Size);
-            if (world.PeekTileAtWorld(x, y) != _tilesBefore[index])
-            {
-                this.QueueMapAround(x, y);
-                this.QueueMeshesAround(x, y, GroundMeshSpan);
-            }
         }
     }
 

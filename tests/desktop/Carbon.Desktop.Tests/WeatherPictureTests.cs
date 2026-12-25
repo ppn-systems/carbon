@@ -30,12 +30,12 @@ public sealed class WeatherPictureTests
     [Fact]
     public void Gloom_RainAtNoon_LightsNoLamp_AndThunderDoesWithoutTheSoundsOfTheNight()
     {
-        Atmosphere rain = At(12f, WeatherKind.Rain, 0.7f);
-        Atmosphere thunder = At(12f, WeatherKind.Thunder, 1f);
+        WorldSky rain = At(12f, WeatherKind.Rain, 0.7f);
+        WorldSky thunder = At(12f, WeatherKind.Thunder, 1f);
 
-        rain.Gloom.Should().BeLessThan(0.02f);
-        thunder.Gloom.Should().BeGreaterThanOrEqualTo(0.02f);
-        thunder.Night.Should().BeLessThanOrEqualTo(0.5f, "the sounds of the night start above 0.5");
+        rain.Scene.Gloom.Should().BeLessThan(0.02f);
+        thunder.Scene.Gloom.Should().BeGreaterThanOrEqualTo(0.02f);
+        thunder.Scene.Light.Night.Should().BeLessThanOrEqualTo(0.5f, "the sounds of the night start above 0.5");
     }
 
     [Theory]
@@ -45,54 +45,54 @@ public sealed class WeatherPictureTests
     [InlineData(23f, false, true)]
     public void Night_UnderRain_IsTheNightOfTheHour(float hour, bool bloodMoon, bool nightVision)
     {
-        Atmosphere clear = At(hour, WeatherKind.Clear, 0f, bloodMoon, nightVision);
-        Atmosphere rain = At(hour, WeatherKind.Rain, 0.7f, bloodMoon, nightVision);
+        WorldSky clear = At(hour, WeatherKind.Clear, 0f, bloodMoon, nightVision);
+        WorldSky rain = At(hour, WeatherKind.Rain, 0.7f, bloodMoon, nightVision);
 
-        rain.Night.Should().BeApproximately(clear.Night, 1e-4f);
+        rain.Scene.Light.Night.Should().BeApproximately(clear.Scene.Light.Night, 1e-4f);
     }
 
     [Fact]
     public void NullFromTheSession_KeepsTheSkyOfTheFrameBefore()
     {
-        Atmosphere atmosphere = At(12f, WeatherKind.Thunder, 0.7f);
-        float gloom = atmosphere.Gloom;
-        atmosphere.SyncWeather(null, null);
+        WorldSky atmosphere = At(12f, WeatherKind.Thunder, 0.7f);
+        float gloom = atmosphere.Scene.Gloom;
+        atmosphere.Report.Hear(new ServerSky(Weather: null, RainIntensity: null));
         atmosphere.Update(0f);
         for (int frame = 0; frame < 600; frame++)
         {
             atmosphere.Update(1f / 600f);
         }
 
-        atmosphere.Gloom.Should().BeApproximately(gloom, 0.01f, "the storm is still overhead");
-        atmosphere.SyncLunarAndEvent(MoonPhase.NewMoon, NightEventKind.BloodMoon, NightEventPhase.Active);
+        atmosphere.Scene.Gloom.Should().BeApproximately(gloom, 0.01f, "the storm is still overhead");
+        atmosphere.Report.Hear(new ServerSky(Moon: MoonPhase.NewMoon, NightEvent: NightEventKind.BloodMoon, NightEventPhase: NightEventPhase.Active));
         atmosphere.Update(0f);
 
-        atmosphere.SyncWeather(null, null);
-        atmosphere.SyncLunarAndEvent(null, NightEventKind.None, NightEventPhase.None);
+        atmosphere.Report.Hear(new ServerSky(Weather: null, RainIntensity: null));
+        atmosphere.Report.Hear(new ServerSky(Moon: null));
         for (int frame = 0; frame < 600; frame++)
         {
             atmosphere.Update(1f / 60f);
         }
 
-        atmosphere.Rain.Should().BeApproximately(0.7f, 1e-3f);
-        atmosphere.MoonPhase.Should().Be(MoonPhase.NewMoon);
-        atmosphere.NightEvent.Should().Be(NightEventKind.BloodMoon);
+        atmosphere.Scene.Light.Rain.Should().BeApproximately(0.7f, 1e-3f);
+        atmosphere.Report.Moon.Should().Be(MoonPhase.NewMoon);
+        atmosphere.Report.NightEvent.Should().Be(NightEventKind.BloodMoon);
     }
 
     [Fact]
     public void BeforeTheServerSpeaks_TheSkyIsClear_AndAForcedRainIsTheServersRain()
     {
-        Atmosphere quiet = new(12f, 1440f, forcedRain: null);
+        WorldSky quiet = new(12f, 1440f, forcedRain: null);
         for (int frame = 0; frame < 3600; frame++)
         {
             quiet.Update(1f);
         }
 
-        Atmosphere forced = new(12f, 1440f, forcedRain: true);
+        WorldSky forced = new(12f, 1440f, forcedRain: true);
         forced.Update(0f);
 
-        quiet.Rain.Should().Be(0f);
-        forced.Rain.Should().BeApproximately(0.7f, 1e-6f);
+        quiet.Scene.Light.Rain.Should().Be(0f);
+        forced.Scene.Light.Rain.Should().BeApproximately(0.7f, 1e-6f);
     }
 
     [Fact]
@@ -259,8 +259,8 @@ public sealed class WeatherPictureTests
 
         for (int frame = 0; frame < 180; frame++)
         {
-            snow.Advance(1f / 60f, World(tundra), tundra);
-            rain.Advance(1f / 60f, World(Vector2.Zero), Vector2.Zero);
+            snow.AdvanceTo((frame + 1) / 60f, World(tundra), tundra);
+            rain.AdvanceTo((frame + 1) / 60f, World(Vector2.Zero), Vector2.Zero);
         }
 
         snow.SnowShare.Should().Be(1f);
@@ -293,7 +293,7 @@ public sealed class WeatherPictureTests
             world.Buildings.ForcePlaceStructure(i % 10, i / 10, (i % 2) == 0 ? StructureKind.Campfire : StructureKind.StandingTorch);
         }
 
-        Atmosphere atmosphere = At(23f, WeatherKind.Rain, 0.7f);
+        WorldSky atmosphere = At(23f, WeatherKind.Rain, 0.7f);
         StationFires fires = new();
         PillarLampRenderer lamps = new();
         RainSplashes splashes = new();
@@ -313,13 +313,13 @@ public sealed class WeatherPictureTests
             }
 
             batch.Begin();
-            atmosphere.DrawCloudShadows(batch, -100f, -100f, 540f, 260f);
-            FireScene scene = new(i / 60f, 1.5f, atmosphere.Rain, true, false, false, true);
-            splashes.Draw(batch, world, in view, atmosphere.Rain, i / 60f);
+            SkyShadows.Draw(batch, atmosphere.Frame(rich: true), -100f, -100f, 540f, 260f);
+            FireScene scene = new(i / 60f, 1.5f, atmosphere.Scene.Light.Rain, true, false, false, true);
+            splashes.Draw(batch, world, in view, atmosphere.Scene.Light.Rain, i / 60f);
             fires.Draw(batch, world, lights, in view, in scene);
-            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Gloom);
-            atmosphere.DrawOverlay(batch, -100f, -100f, 540f, 260f, Vector2.Zero);
-            snow.Draw(batch, in view, atmosphere.Rain, i / 60f, false, SnowField.Flakes);
+            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Scene.Gloom);
+            atmosphere.Overhead.Draw(batch, atmosphere.Frame(rich: true), -100f, -100f, 540f, 260f);
+            snow.Draw(batch, in view, atmosphere.Scene.Light.Rain, i / 60f, false, SnowField.Flakes);
             batch.End();
         }
 
@@ -355,15 +355,14 @@ public sealed class WeatherPictureTests
         throw new InvalidOperationException($"no {biome} near the origin");
     }
 
-    private static Atmosphere At(float hour, WeatherKind weather, float rain, bool bloodMoon = false, bool nightVision = false)
+    private static WorldSky At(float hour, WeatherKind weather, float rain, bool bloodMoon = false, bool nightVision = false)
     {
-        Atmosphere atmosphere = new(hour, 1440f, forcedRain: null);
-        atmosphere.SetNightVision(nightVision);
-        atmosphere.SyncWeather(weather, rain);
-        atmosphere.SyncLunarAndEvent(
-            MoonPhase.FullMoon,
-            bloodMoon ? NightEventKind.BloodMoon : NightEventKind.None,
-            bloodMoon ? NightEventPhase.Active : NightEventPhase.None);
+        WorldSky atmosphere = new(hour, 1440f, forcedRain: null);
+        atmosphere.Scene.NightVisionActive = nightVision;
+        atmosphere.Report.Hear(new ServerSky(Weather: weather, RainIntensity: rain));
+        atmosphere.Report.Hear(new ServerSky(Moon: MoonPhase.FullMoon,
+            NightEvent: bloodMoon ? NightEventKind.BloodMoon : NightEventKind.None,
+            NightEventPhase: bloodMoon ? NightEventPhase.Active : NightEventPhase.None));
         atmosphere.Update(0f);
         return atmosphere;
     }

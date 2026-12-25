@@ -177,7 +177,7 @@ public sealed class MountWorldTests
     {
         ChunkWorldFor(out Carbon.Maps.Streaming.ChunkWorld2D map);
         Vector2 at = new(FieldX * Tile, FieldY * Tile);
-        map.SetTileAtWorld(FieldX, FieldY, new MapTile(WaterDepth.BiomeFor(tier), 0.1f, 0.5f, 0.5f, false, 0));
+        map.LayTile(FieldX, FieldY, new MapTile(WaterDepth.BiomeFor(tier), 0.1f, 0.5f, 0.5f, false, 0));
 
         MountRules.AllowsRiding(map, WorldKind.Overworld, "procedural", at).Should().BeFalse();
     }
@@ -191,7 +191,7 @@ public sealed class MountWorldTests
     public void CavernsDungeonsTheTowerAndTheWarField_AllowNoMount(WorldKind kind, string generator, bool allowed)
     {
         ChunkWorldFor(out Carbon.Maps.Streaming.ChunkWorld2D map);
-        map.SetTileAtWorld(FieldX, FieldY, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        map.LayTile(FieldX, FieldY, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
 
         MountRules.AllowsRiding(map, kind, generator, new Vector2(FieldX * Tile, FieldY * Tile)).Should().Be(allowed);
     }
@@ -324,7 +324,7 @@ public sealed class MountWorldTests
         {
             for (int x = FieldX - 30; x <= FieldX + 30; x++)
             {
-                world.Chunks.SetTileAtWorld(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
+                world.Chunks.LayTile(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
                 if (ground == Ground.Road)
                 {
                     world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.StoneFloor);

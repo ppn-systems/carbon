@@ -18,6 +18,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -482,7 +483,7 @@ public sealed class StructureQuadRecordTests
     }
 
     private static void Paint(ChunkWorld2D world, int x, int y, BiomeKind biome) =>
-        world.SetTileAtWorld(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
+        world.LayTile(x, y, new MapTile(biome, 0.5f, 0.5f, 0.5f, false, 0));
 
     private static void Place(ChunkWorld2D world, int x, int y, StructureKind kind) => world.Buildings.ForcePlaceStructure(x, y, kind);
 

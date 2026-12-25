@@ -59,8 +59,8 @@ public sealed class BiomeAndHitRendererTests
         BiomeLocator.TryFind(generator, BiomeKind.VolcanicAshland, 0, 0, 4000, out int tx, out int ty).Should().BeTrue();
         ChunkWorld2D chunkWorld = new(generator);
         using WorldSceneRenderer renderer = Renderer(Substitute.For<IVectorArtLibrary>());
-        renderer.Atmosphere.SyncToHour(12f);
-        renderer.Atmosphere.Update(0f);
+        renderer.Sky.Clock.SyncTo(12f);
+        renderer.Sky.Update(0f);
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
         world.WorldKind.Returns(WorldKind.Overworld);
         world.LocalPlayerInterpolatedPosition.Returns(new Vector2(tx + 0.5f, ty + 0.5f) * chunkWorld.TileSize);
@@ -69,13 +69,13 @@ public sealed class BiomeAndHitRendererTests
 
         Vector3 tint = BiomeMoods.At(BiomeMoodGroup.Ashland, 12f, 0f).AmbientTint;
         tint.Should().NotBe(Vector3.One);
-        renderer.Atmosphere.SceneAmbient.Should().Be(renderer.Atmosphere.Ambient * tint);
+        renderer.Sky.Scene.SceneAmbient.Should().Be(renderer.Sky.Scene.Light.Ambient * tint);
 
         IWorldTerrainView other = Substitute.For<IWorldTerrainView>();
         other.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(7UL)));
         renderer.EnsureWorldBound(other);
 
-        renderer.Atmosphere.SceneAmbient.Should().Be(renderer.Atmosphere.Ambient);
+        renderer.Sky.Scene.SceneAmbient.Should().Be(renderer.Sky.Scene.Light.Ambient);
     }
 
     private static WorldSceneRenderer Renderer(IVectorArtLibrary art) =>
