@@ -8,7 +8,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
 - [challenge-tower.md](challenge-tower.md) — Thirty solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
 - [rifts.md](rifts.md) — Timed party runs with random rules and a daily gold reward ([ADR-106](adr/ADR-106-party-rifts.md)).
-- [quests.md](quests.md) — The 25-quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md)).
+- [quests.md](quests.md) — The 55-quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md), [ADR-121](adr/ADR-121-quest-chapters-6-to-10.md)).
 - [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
 - [world-boss.md](world-boss.md) — The boss every two hours: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md)).
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
@@ -22,7 +22,6 @@ Active design specifications, architecture decision records, balance reports, an
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
 - [gem-sockets.md](gem-sockets.md) — Sockets on weapons and armour, five gems in three levels, forge actions ([ADR-093](adr/ADR-093-gem-sockets.md)).
 - [monsters.md](monsters.md) — Land, water, and cavern creatures (`101..145`), world/crypt bosses, 4-phase attack timelines, and open-ended `1..65,535` scaling.
-- [travel-and-shrines.md](travel-and-shrines.md) — Choosing a waystone destination, crypt chest refills and ancient shrine blessings ([ADR-126](adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md)).
 - [monster-ai.md](monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [survival-needs.md](survival-needs.md) — Hunger, food spoilage, rest/beds, mood modifiers, and starvation rules.
 - [building.md](building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.

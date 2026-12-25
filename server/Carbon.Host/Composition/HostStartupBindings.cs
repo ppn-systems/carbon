@@ -20,6 +20,8 @@ using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Nalix.Abstractions.Middleware;
+using Nalix.Abstractions.Networking.Packets;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
@@ -49,7 +51,8 @@ internal static class HostStartupBindings
         IAuctionService? auction,
         IPartyService? party = null,
         IMailService? mail = null,
-        IPasswordChangeService? passwords = null)
+        IPasswordChangeService? passwords = null,
+        IPacketMiddleware<IPacket>? probe = null)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords))
@@ -64,6 +67,10 @@ internal static class HostStartupBindings
                      .WithMiddleware(new TimeoutMiddleware())
                      .WithErrorHandling((ex, opcode) =>
                          logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
+                if (probe is not null)
+                {
+                    _ = o.WithMiddleware(probe);
+                }
             });
 
         if (chat is not null)
@@ -88,11 +95,6 @@ internal static class HostStartupBindings
         if (party is not null)
         {
             builder = builder.MapHandlers(() => new PartyHandlers(party, transportRegistry));
-        }
-
-        if (mail is not null)
-        {
-            builder = builder.MapHandlers(() => new MailHandlers(mail, transportRegistry));
         }
 
         if (auction is not null)
