@@ -367,7 +367,6 @@ internal sealed class WorldLoadingScene : MenuScene
         {
             this.Flow.IsSingleplayer = true;
             this.Flow.ActiveLocalWorld = updatedWorld;
-            this.Flow.SelectedServer = new GameServer(_world.Id, updatedWorld.Name, endpoint.Host, endpoint.TcpPort);
             _phaseCode = (int)LoadingPhase.Finalizing;
         }
         else if (!outcome.Canceled)
