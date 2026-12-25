@@ -47,11 +47,11 @@ internal enum HudElement : byte
     /// <summary>The player target frame at the top left (ADR-059).</summary>
     PlayerTargetFrame,
 
-    /// <summary>The trade request notice on the minimap column (ADR-059).</summary>
-    TradeInvite,
+    /// <summary>The invitation cards above the minimap: trade (ADR-059), duel (ADR-084) and party (ADR-101).</summary>
+    Invitations,
 
-    /// <summary>The duel notice and countdown (ADR-084).</summary>
-    DuelNotice,
+    /// <summary>The banner of a running duel at the top centre, its calls and its ending (ADR-084).</summary>
+    DuelBanner,
 
     /// <summary>The active pet's frame at the top left (ADR-104).</summary>
     PetFrame,

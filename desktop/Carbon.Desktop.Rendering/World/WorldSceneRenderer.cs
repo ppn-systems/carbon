@@ -36,6 +36,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
@@ -277,11 +278,31 @@ public sealed partial class WorldSceneRenderer : IDisposable
             // Stains, light and haze belong to the ground of the world left behind.
             _impact.Stains.Clear();
             _propImpacts.Clear();
+            this.DuelRing.Clear();
+            this.WarFlags.Clear();
             _moodField.Reset();
             _mood = BiomeMood.Neutral;
             _sky.Scene.AmbientTint = _mood.AmbientTint;
             this.InvalidateAll();
         }
+    }
+
+    /// <summary>Gets the ring of a running duel on the ground (ADR-084).</summary>
+    public DuelRingPresenter DuelRing { get; } = new();
+
+    /// <summary>Gets the flags of the guild war arena on the ground (ADR-097).</summary>
+    public WarFlagPresenter WarFlags { get; } = new();
+
+    private void DrawArenas(float tileSize, float frameDt)
+    {
+        bool plain = this.Quality == GraphicsQuality.Low;
+        this.DuelRing.Draw(_geometryBatch, _animTime, frameDt, this.Feel, plain);
+        if (!plain)
+        {
+            this.DuelRing.AppendLights(_lights, _sky.Scene.Light.Night);
+        }
+
+        this.WarFlags.Draw(_geometryBatch, tileSize, _animTime, frameDt, _frameWindStrength, this.Feel, plain);
     }
 
     /// <summary>Queries whether the player is currently standing inside a landmark building interior.</summary>
@@ -546,8 +567,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aim.TileX, aim.TileY);
         }
 
-        this.DrawDuelRing(); // on the ground, under everything that stands
-        this.DrawWarFlags(tileSize);
+        this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
@@ -566,6 +586,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         this.DrawYSortedPass(world, tileSize, trample);
+        _actors.DrawActCells(_geometryBatch); // over what is worked and who works it
 
         _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 
