@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Silk.NET.OpenGL;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -40,6 +39,7 @@ using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Sky;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -66,7 +66,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private string? _gpuRenderer;
     private GraphicsQuality? _qualityChoice;
     private PostPassPlan _plan = PostPassPlan.For(GraphicsQuality.Low);
-    private readonly Atmosphere _atmosphere;
+    private readonly WorldSky _sky;
     private IVectorArtLibrary? _art;
     private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
@@ -81,7 +81,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly ConstructionSiteRenderer _constructionSites = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
     private SpriteVfxLibrary? _vfxLibrary;
-    private RoofRenderer? _roofs;
+    private Houses? _houses;
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
     private readonly TownSky _townSky = new();
@@ -134,9 +134,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _overlays = new WorldEntityOverlayRenderer(_loot);
         _ground = new GroundPass(_loot);
         _actors = new WorldActorRenderer(_art, _loot);
-        _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
+        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
-        _lighting = new WorldLightingPass(device, _atmosphere, _lights);
+        _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
         _impact.Targets = _impactTargets;
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art, _loot);
         this.RefreshQuality();
@@ -176,16 +176,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
     internal PostPassPlan Plan => _plan;
 
     /// <summary>Gets the current in-game hour <c>[0..24)</c> from the atmospheric cycle.</summary>
-    public float TimeOfDayHour => _atmosphere.Hour;
+    public float TimeOfDayHour => _sky.Clock.Hour;
 
     /// <summary>Gets the current night darkness factor <c>[0..1]</c> from the atmospheric cycle.</summary>
-    public float NightFactor => _atmosphere.Night;
+    public float NightFactor => _sky.Scene.Light.Night;
 
     /// <summary>Gets how far into the night it is, 0 by day and 1 at midnight, whatever the moon.</summary>
-    public float NightDepth => _atmosphere.NightDepth;
+    public float NightDepth => _sky.Scene.Light.NightDepth;
 
     /// <summary>Gets the current rain intensity <c>[0..1]</c> from the atmospheric cycle.</summary>
-    public float RainIntensity => _atmosphere.Rain;
+    public float RainIntensity => _sky.Scene.Light.Rain;
 
     /// <summary>Gets the declarative vector-art repository shared with HUD widgets.</summary>
     public IVectorArtLibrary? VectorArt => _art;
@@ -226,15 +226,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
         set
         {
             _feel = value;
-            _atmosphere.ReduceFlashes = value.ReduceFlashes;
-            _atmosphere.ReduceMotion = value.ReduceMotion;
+            _sky.Feel = value;
             _effects.ReduceMotion = value.ReduceMotion;
-            _roofs?.ReduceMotion = value.ReduceMotion;
+            _houses?.Renderer.ReduceMotion = value.ReduceMotion;
         }
     }
 
     /// <summary>Gets the sky, weather and ambient light (tests).</summary>
-    internal Atmosphere Atmosphere => _atmosphere;
+    internal WorldSky Sky => _sky;
 
     /// <summary>Gets the hit presentation (tests).</summary>
     internal ImpactPresenter Impact => _impact;
@@ -259,13 +258,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        if (_roofs is null
+        if (_houses is null
             || _boundSeed != world.WorldSeed
             || !ReferenceEquals(_boundChunkWorld, world.ChunkWorld)
             || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator) { ReduceMotion = this.Feel.ReduceMotion };
+            _houses = new Houses(world.ChunkWorld.TileSize, world.ChunkWorld.Generator);
+            _houses.Renderer.ReduceMotion = this.Feel.ReduceMotion;
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
@@ -275,7 +275,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _propImpacts.Clear();
             _moodField.Reset();
             _mood = BiomeMood.Neutral;
-            _atmosphere.AmbientTint = _mood.AmbientTint;
+            _sky.Scene.AmbientTint = _mood.AmbientTint;
             this.InvalidateAll();
         }
     }
@@ -283,15 +283,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Queries whether the player is currently standing inside a landmark building interior.</summary>
     public bool TryGetBuildingAt(Vector2 playerWorld, out RectangleF room)
     {
-        // Rooms of the building grid (village buildings, shrines, player builds) from the roof renderer's last refresh.
-        if (_roofs is not null)
+        // Rooms of the building grid (village buildings, shrines, player builds) from the houses last surveyed.
+        if (_houses is not null)
         {
             if (_boundChunkWorld is not null)
             {
-                _roofs.Refresh(_boundChunkWorld.Buildings, playerWorld.X - 320f, playerWorld.Y - 320f, playerWorld.X + 320f, playerWorld.Y + 320f);
+                _houses.Survey.Refresh(_boundChunkWorld.Buildings, playerWorld.X - 320f, playerWorld.Y - 320f, playerWorld.X + 320f, playerWorld.Y + 320f);
             }
 
-            if (_roofs.TryGetRoomAt(_boundChunkWorld?.Buildings, playerWorld, out room))
+            if (_houses.Place.TryGetBuildingBounds(_boundChunkWorld?.Buildings, playerWorld, out room))
             {
                 return true;
             }
@@ -367,18 +367,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.EnsureWorldBound(world);
         _animTime += frameDt;
         PlayerLightProfile playerLightProfile = PlayerLightResolver.Resolve(world, world);
-        _atmosphere.SetWorldKind(world.WorldKind);
-        _atmosphere.SetNightVision(playerLightProfile.HasNightVision);
+        _sky.Enter(world.WorldKind);
+        _sky.Scene.NightVisionActive = playerLightProfile.HasNightVision;
         WaterView water = world.LocalWater;
-        _atmosphere.Depth = DepthLight.For(in water);
-        AdvanceAtmosphere(
-            _atmosphere,
-            world.AuthoritativeTimeHour,
-            world.AuthoritativeWeather,
-            world.AuthoritativeRainIntensity,
-            world.AuthoritativeMoonPhase,
-            world.AuthoritativeNightEvent,
-            world.AuthoritativeNightEventPhase,
+        _sky.Scene.Depth = DepthLight.For(in water);
+        _sky.Advance(
+            new ServerSky(
+                world.AuthoritativeTimeHour,
+                world.AuthoritativeWeather,
+                world.AuthoritativeRainIntensity,
+                world.AuthoritativeMoonPhase,
+                world.AuthoritativeNightEvent,
+                world.AuthoritativeNightEventPhase),
             frameDt,
             timeScale);
         _lights.Clear();
@@ -434,20 +434,29 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawTerrainPass(chunkWorld, in viewProj, tileSize, minX, maxX, minY, maxY);
 
+        bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
+        if (!isDungeon)
+        {
+            // No rain falls in a cave: the look at the biome waits for the way out.
+            _sky.Precipitation.AdvanceTo(_sky.Clock.AnimationTime, chunkWorld, new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f));
+        }
+
+        SkyFrame skyFrame = _sky.Frame(this.Quality != GraphicsQuality.Low);
+
         // Pass 2..4: Ambient ripples, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
         _geometryBatch.Begin(viewProj);
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
             _townSky.DrawBelow(_geometryBatch, chunkWorld, new SkyView(
-                new RectangleF(minX, minY, maxX - minX, maxY - minY), cameraPos, _animTime, _atmosphere.Hour, _atmosphere.Night, _atmosphere.Rain,
+                new RectangleF(minX, minY, maxX - minX, maxY - minY), cameraPos, _animTime, _sky.Clock.Hour, skyFrame.Night, skyFrame.Rain,
                 tileSize, _geometryBatch.MinLineThickness > 0f ? _geometryBatch.MinLineThickness : SkyView.DefaultCell,
                 this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion));
         }
 
         // Under the ripples and the waterfalls, which lie on the water.
-        WaterBody.Draw(_geometryBatch, in water, _atmosphere.NightDepth, _atmosphere.NightVisionActive, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
+        WaterBody.Draw(_geometryBatch, in water, _sky.Scene.Light.NightDepth, _sky.Scene.NightVisionActive, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
 
-        ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour, _atmosphere.BloodMoonStrength);
+        ColorRgba sky = AmbientAnimator.SkyTint(_sky.Clock.Hour, _sky.Scene.Light.BloodMoon);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
@@ -460,10 +469,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
-        bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
         if (!isDungeon)
         {
-            _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
+            SkyShadows.Draw(_geometryBatch, in skyFrame, minX, minY, maxX, maxY);
         }
 
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them. The haze goes
@@ -473,7 +481,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), _mood.HazeColor, _mood.HazeDensity);
         }
 
-        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
+        _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, minX, minY, maxX, maxY);
 
         _impact.Stains.Draw(_geometryBatch);
 
@@ -495,8 +503,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
         _sun = isDungeon
             ? default
-            : SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
-        _frameWindStrength = WindField.Strength(_animTime, _atmosphere.Rain);
+            : SunShadow.At(_sky.Clock.Hour, _sky.Scene.Light.Rain, _sky.Scene.Light.Moon);
+        _frameWindStrength = WindField.Strength(_animTime, _sky.Scene.Light.Rain);
         _townSky.Advance(_frameWindStrength, frameDt);
         Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
@@ -539,7 +547,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
-        this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
+        this.DrawHouseShadows(chunkWorld, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
@@ -552,12 +560,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
-        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _atmosphere.Gloom > 0.02f);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
+        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
-        this.DrawWeatherOverlay(cameraRig, minX, minY, maxX, maxY, playerPos, isDungeon);
+        this.DrawWeatherOverlay(cameraRig, in skyFrame, minX, minY, maxX, maxY, isDungeon);
 
         _geometryBatch.End();
 
@@ -567,19 +575,19 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        _lighting.Draw(_geometryBatch, in _plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale, in _mood);
+        _lighting.Draw(_geometryBatch, in _plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale, in _mood, in skyFrame);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
             _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
         }
 
-        if (cameraRig.InteriorBlend > 0.005f && _roofs is not null)
+        if (cameraRig.InteriorBlend > 0.005f && _houses is not null)
         {
             float minLine = _geometryBatch.MinLineThickness;
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(viewProj);
-            _roofs.DrawExteriorMask(_geometryBatch, chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
+            _houses.Mask.Draw(_geometryBatch, chunkWorld.Buildings, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
             _geometryBatch.End();
             _geometryBatch.MinLineThickness = minLine;
         }
@@ -609,8 +617,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         // The depth of the night counts too: night vision lifts the darkness, not the hour.
-        _mood = _moodField.Current(_atmosphere.Hour, MathF.Max(_atmosphere.Night, _atmosphere.NightDepth));
-        _atmosphere.AmbientTint = _mood.AmbientTint;
+        _mood = _moodField.Current(_sky.Clock.Hour, MathF.Max(_sky.Scene.Light.Night, _sky.Scene.Light.NightDepth));
+        _sky.Scene.AmbientTint = _mood.AmbientTint;
     }
 
     internal void UpdateImpact(IWorldReadModel world, RectangleF view, float frameDt)
@@ -629,7 +637,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         (uint landed, Vector2 strike) = world.LandedStrikes;
         float trauma = _lightningImpulse.Step(frameDt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, this.Feel.ReduceFlashes);
-        _atmosphere.StrikeBoost = _lightningImpulse.Boost;
+        _sky.Scene.StrikeBoost = _lightningImpulse.Boost;
         if (trauma > 0f && this.Feel.ScreenShake)
         {
             _impact.AddTrauma(trauma);
@@ -665,7 +673,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         // Pass 1: Static cached terrain VBO chunks
         _terrainRenderer.DrawSpecks = this.Quality != GraphicsQuality.Low;
-        _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _atmosphere.Rain), _geometryBatch.MinLineThickness);
+        _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _sky.Scene.Light.Rain), _geometryBatch.MinLineThickness);
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
@@ -689,7 +697,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
         Span<Entity> entities = CollectionsMarshal.AsSpan(_groundEntities);
         Span<RemoteEntityView> remotes = CollectionsMarshal.AsSpan(_groundRemotes);
-        bool isNight = world.AuthoritativeIsNight ?? (_atmosphere.Night > 0.4f);
+        bool isNight = world.AuthoritativeIsNight ?? (_sky.Scene.Light.Night > 0.4f);
         for (int i = 0; i < groundKeys.Length; i++)
         {
             ref readonly GroundSortKey key = ref groundKeys[i];
@@ -745,18 +753,23 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float interiorBlend, float minX, float minY, float maxX, float maxY)
     {
-        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.DrawShadows(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
+        if (_houses is null)
+        {
+            return;
+        }
+
+        _houses.Survey.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _houses.Place.Follow(chunkWorld.Buildings, playerPos, interiorBlend);
+        _houses.Renderer.DrawShadows(_geometryBatch, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
     }
 
     private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
     {
         // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
-        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _atmosphere.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
-        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime, _atmosphere.Night);
+        _houses?.Renderer.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
+        _houses?.Lights.Collect(_lights, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night);
     }
 
     private void DrawCanopies(Vector2 playerPos)
@@ -776,7 +789,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
                 Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
                 uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
-                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain, _frameWindStrength);
+                FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _sky.Scene.Light.Rain, _frameWindStrength);
             }
         }
     }
@@ -799,10 +812,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? overlayFont = fontSet?.Ui ?? font;
         if (spriteBatch is not null && overlayFont is not null)
         {
-            RoofRenderer? maskRoofs = cameraRig.InteriorBlend > 0.5f ? _roofs : null;
-            int activeBuilding = maskRoofs is not null
-                ? maskRoofs.ActiveOrFadingBuilding(chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend)
-                : -1;
+            HousesInView? maskHouses = cameraRig.InteriorBlend > 0.5f ? _houses?.InView : null;
+            int activeBuilding = maskHouses is not null ? _houses!.Place.ActiveOrFading : -1;
             Matrix4x4 screenProj = ScreenProjection.TopLeft(viewportWidth, viewportHeight);
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
@@ -819,11 +830,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 viewportWidth,
                 viewportHeight,
                 _animTime,
-                _atmosphere.DarknessFactor,
+                _sky.Scene.Light.Darkness,
                 lightSpan,
                 showRealmTitles,
                 chunkWorld.Buildings,
-                maskRoofs,
+                maskHouses,
                 activeBuilding,
                 this.Feel,
                 showCombatNumbers,
@@ -841,53 +852,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 showCombatNumbers,
                 fontSet,
                 chunkWorld.Buildings,
-                maskRoofs,
+                maskHouses,
                 activeBuilding);
             _placementGhost.DrawText(spriteBatch, overlayFont, cameraRig, tileSize);
             _constructionSites.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();
-        }
-    }
-
-    /// <summary>
-    /// One frame of the atmosphere clocks. Offline the local day cycle runs at <paramref name="timeScale"/>. Online the
-    /// server owns the hour (and the weather clock stays put, as before), but the animation clock still advances by
-    /// real frame time, so rain falls, clouds drift and fireflies move.
-    /// </summary>
-    internal static void AdvanceAtmosphere(Atmosphere atmosphere, float? authoritativeHour, float frameDt, float timeScale) =>
-        AdvanceAtmosphere(atmosphere, authoritativeHour, null, null, frameDt, timeScale);
-
-    internal static void AdvanceAtmosphere(
-        Atmosphere atmosphere,
-        float? authoritativeHour,
-        WeatherKind? authoritativeWeather,
-        float? authoritativeRainIntensity,
-        float frameDt,
-        float timeScale) =>
-        AdvanceAtmosphere(atmosphere, authoritativeHour, authoritativeWeather, authoritativeRainIntensity, null, NightEventKind.None, NightEventPhase.None, frameDt, timeScale);
-
-    internal static void AdvanceAtmosphere(
-        Atmosphere atmosphere,
-        float? authoritativeHour,
-        WeatherKind? authoritativeWeather,
-        float? authoritativeRainIntensity,
-        MoonPhase? authoritativeMoonPhase,
-        NightEventKind authoritativeNightEvent,
-        NightEventPhase authoritativeNightEventPhase,
-        float frameDt,
-        float timeScale)
-    {
-        atmosphere.SyncWeather(authoritativeWeather, authoritativeRainIntensity);
-        atmosphere.SyncLunarAndEvent(authoritativeMoonPhase, authoritativeNightEvent, authoritativeNightEventPhase);
-        if (authoritativeHour is float hour)
-        {
-            atmosphere.SyncToHour(hour);
-            atmosphere.Update(0f);
-            atmosphere.Animate(frameDt);
-        }
-        else
-        {
-            atmosphere.Update(frameDt * timeScale);
         }
     }
 
@@ -943,11 +912,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
-    private void DrawWeatherOverlay(CameraRig2D cameraRig, float minX, float minY, float maxX, float maxY, Vector2 playerPos, bool isDungeon)
+    private void DrawWeatherOverlay(CameraRig2D cameraRig, in SkyFrame sky, float minX, float minY, float maxX, float maxY, bool isDungeon)
     {
         if (!isDungeon && cameraRig.InteriorBlend < 0.5f)
         {
-            _atmosphere.DrawOverlay(_geometryBatch, minX, minY, maxX, maxY, playerPos);
+            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY);
         }
 
         if (cameraRig.InteriorBlend > 0.01f)
