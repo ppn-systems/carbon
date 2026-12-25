@@ -462,7 +462,7 @@ internal sealed class RemoteEntitySession
         double snapshotTime = pkt.ServerTick / (double)_clock.TickRate;
         lock (_world.Gate)
         {
-            _clock.Time = Math.Max(_clock.Time, snapshotTime);
+            _clock.Advance(snapshotTime);
             _correction.Set(pkt.LastProcessedClientTick, new Vector2(pkt.SelfPositionX, pkt.SelfPositionY));
 
             EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local, _world.RemoteEntities);

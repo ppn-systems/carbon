@@ -43,9 +43,17 @@ internal static class SettingsModsPage
 
     private static readonly ColorRgba s_headerStripFill = new(14, 19, 29, 232);
     private static readonly ColorRgba s_selectedRowFill = new(27, 36, 52, 245);
-    private static readonly CachedText s_availHeaderText = new();
-    private static readonly CachedText s_selHeaderText = new();
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LocalModListItem, ItemTextCache> s_itemTextCache = new();
+
+    /// <summary>The page's own texts: one set per window that draws it.</summary>
+    internal sealed class TextCache
+    {
+        public CachedText AvailableHeader { get; } = new();
+
+        public CachedText SelectedHeader { get; } = new();
+
+        public CachedLabel<(string Version, int LocaleVersion)> Version { get; } = new();
+    }
 
     private sealed class ItemTextCache
     {
@@ -454,9 +462,11 @@ internal static class SettingsModsPage
         float ox,
         float oy,
         ColorRgba black,
-        ref BadgeWidthCache badgeCache)
+        ref BadgeWidthCache badgeCache,
+        TextCache texts)
     {
         ArgumentNullException.ThrowIfNull(modState);
+        ArgumentNullException.ThrowIfNull(texts);
 
         int availTotal = CountAvailable(modState);
         int selTotal = CountSelected(modState);
@@ -466,7 +476,7 @@ internal static class SettingsModsPage
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            s_availHeaderText.Format("settings.mods_available_header", new TextArg("count", availTotal)),
+            texts.AvailableHeader.Format("settings.mods_available_header", new TextArg("count", availTotal)),
             in availHeader,
             UiPalette.TextWarm,
             black,
@@ -474,7 +484,7 @@ internal static class SettingsModsPage
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,
             font,
-            s_selHeaderText.Format("settings.mods_selected_header", new TextArg("count", selTotal)),
+            texts.SelectedHeader.Format("settings.mods_selected_header", new TextArg("count", selTotal)),
             in selHeader,
             UiPalette.TextWarm,
             black,
@@ -511,6 +521,7 @@ internal static class SettingsModsPage
                     font,
                     black,
                     ref badgeCache,
+                    texts,
                     in rowRect,
                     item.Name,
                     item.Version,
@@ -542,6 +553,7 @@ internal static class SettingsModsPage
                 font,
                 black,
                 ref badgeCache,
+                texts,
                 in rowRect,
                 entry.Name,
                 entry.Version,
@@ -560,6 +572,7 @@ internal static class SettingsModsPage
         BitmapFont font,
         ColorRgba black,
         ref BadgeWidthCache badgeCache,
+        TextCache texts,
         in RectangleF rowRect,
         string name,
         string version,
@@ -575,7 +588,7 @@ internal static class SettingsModsPage
         float rightEdge = rowRect.Right - (kind == ModPackEmblemKind.Local ? 10f : 28f);
         string verText = string.IsNullOrWhiteSpace(version)
             ? string.Empty
-            : GetVersionText(version);
+            : GetVersionText(texts, version);
         float verWidth = string.IsNullOrEmpty(verText) ? 0f : font.MeasureString(verText, TextLayoutOptions.Default, 0.76f).Width;
 
         float nameMaxW = MathF.Max(48f, rightEdge - textX - (verWidth > 0f ? verWidth + 8f : 0f));
@@ -815,10 +828,8 @@ internal static class SettingsModsPage
         return total;
     }
 
-    private static readonly CachedLabel<(string Version, int LocaleVersion)> s_versionLabel = new();
-
-    private static string GetVersionText(string version) =>
-        s_versionLabel.Get((version, GameText.Current.Version), static k => GameText.Format("settings.mods_version", new TextArg("version", k.Version)));
+    private static string GetVersionText(TextCache texts, string version) =>
+        texts.Version.Get((version, GameText.Current.Version), static k => GameText.Format("settings.mods_version", new TextArg("version", k.Version)));
 
     internal static string? ResolveWarnBadge(LocalModListItem item)
     {

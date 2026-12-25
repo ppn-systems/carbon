@@ -16,7 +16,8 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>Puts away a window opened at a station or an NPC once the player walks away, and follows the rift (ADR-106).</summary>
 internal sealed class WindowReach(IWorldSession session, HudUiState hudState, DesktopOptions options)
 {
-    private uint _riftPrompt;
+    // What the session counted before the world was shown is old news; only a later prompt opens the window.
+    private uint _riftPrompt = session.Rift.Prompt;
 
     public void Update()
     {
