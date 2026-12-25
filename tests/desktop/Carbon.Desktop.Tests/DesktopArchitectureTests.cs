@@ -35,8 +35,6 @@ public sealed class DesktopArchitectureTests
     // Windows that still draw their own item boxes; a window leaves this list when it takes the parts.
     private static readonly string[] s_cellsStillToMove =
     [
-        "Codex/CodexBestiaryPage.cs",
-        "Codex/CodexCompendiumPage.cs",
         "Crafting/CraftingModalWidget.cs",
         "Crafting/EnchantingPanel.cs",
         "Crafting/ForgeAnvilModalWidget.cs",

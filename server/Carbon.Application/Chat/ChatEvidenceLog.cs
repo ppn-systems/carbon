@@ -12,7 +12,7 @@ namespace Carbon.Application.Chat;
 
 /// <summary>
 /// What <c>/report</c> may show: the last lines of each player, kept in memory while they are online and for
-/// <see cref="Retention"/> after they leave. <see cref="ChatService"/> says who entered, who left and what was sent.
+/// <see cref="Retention"/> after they leave. <see cref="ChatPresence"/> says who entered and who left, <see cref="ChatRouter"/> what was sent.
 /// Runs on network threads and never on the tick.
 /// </summary>
 public sealed class ChatEvidenceLog : IChatEvidence

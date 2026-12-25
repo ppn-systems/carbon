@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -217,9 +216,9 @@ public sealed class SettingsAccountForm
         }
 
         RectangleF change = GetAccountChangeRect(ox, oy);
-        bool hoverChange = mouse.HasValue && change.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in change, hoverChange ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
-        DrawButton(spriteBatch, skin, GetAccountSignOutOthersRect(ox, oy), mouse);
+        RectangleF others = GetAccountSignOutOthersRect(ox, oy);
+        UiButton.Draw(spriteBatch, skin, in change, UiButtonKind.Primary, UiButton.Resolve(in change, mouse, pointerDown: false, !this.IsBusy));
+        UiButton.Draw(spriteBatch, skin, in others, UiButtonKind.Secondary, UiButton.Resolve(in others, mouse, pointerDown: false, !this.IsBusy));
     }
 
     internal void DrawGeometry(GeometryBatch geometry, BitmapFont font)
@@ -242,13 +241,11 @@ public sealed class SettingsAccountForm
 
         RectangleF change = GetAccountChangeRect(ox, oy);
         RectangleF others = GetAccountSignOutOthersRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
-            spriteBatch, font, GameText.Get("account.change_password"), in change, change.Width - 16f, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
-            spriteBatch, font, GameText.Get("account.sign_out_others"), in others, others.Width - 16f, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("account.change_password"), in change, UiButton.Resolve(in change, null, pointerDown: false, !this.IsBusy));
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("account.sign_out_others"), in others, UiButton.Resolve(in others, null, pointerDown: false, !this.IsBusy));
         RectangleF status = GetAccountStatusRect(ox, oy);
         NineSliceUiSkin.DrawCenteredTruncatedText(
-            spriteBatch, font, GameText.Get(this.StatusKey), in status, status.Width, this.IsError ? MenuPalette.ErrorText : UiPalette.TextMuted,
+            spriteBatch, font, GameText.Get(this.StatusKey), in status, status.Width, this.IsError ? UiPalette.DangerText : UiPalette.TextMuted,
             UiPalette.TextOutline, 1f);
     }
 
@@ -287,11 +284,5 @@ public sealed class SettingsAccountForm
         {
             _fields[i].Bounds = GetAccountFieldRect(ox, oy, i);
         }
-    }
-
-    private static void DrawButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouse)
-    {
-        bool hover = mouse.HasValue && rect.Contains(mouse.Value);
-        skin.DrawButton(spriteBatch, in rect, hover ? UiPalette.SlotHoverFill : UiPalette.CardFill, hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
     }
 }

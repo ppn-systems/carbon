@@ -125,6 +125,7 @@ public sealed class PlayerTradeWorldTests
         RecordingNotices notices = new() { World = f.World };
         _ = notices.Blocked.Add((blocker, blocked));
         f.World.Notices = notices;
+        f.World.BlockList = notices;
         await f.EnterAsync(ConnA, "Alice", 0).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
 

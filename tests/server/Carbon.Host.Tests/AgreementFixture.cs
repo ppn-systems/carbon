@@ -10,7 +10,6 @@ using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
@@ -36,7 +35,7 @@ internal sealed class AgreementFixture
             GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
             Creatures = TestCreatures.WithoutWanderers(),
         });
-        this.World.Notices = this.Blocks;
+        this.World.BlockList = this.Blocks;
         this.Enter(Alice, "Alice");
         this.Enter(Bob, "Bob");
         this.Enter(Carol, "Carol");
@@ -108,21 +107,11 @@ internal sealed class AgreementFixture
         this.Step(2);
     }
 
-    internal sealed class BlockList : ISystemNoticeService, IChatBlockList
+    internal sealed class BlockList : IChatBlockList
     {
         public HashSet<(ulong Connection, string Name)> Blocked { get; } = [];
 
         public bool IsBlocking(ulong connectionId, string name) => this.Blocked.Contains((connectionId, name));
-
-        public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args)
-        {
-        }
-
-        public void Announce(string text)
-        {
-        }
-
-        public uint Offer(ulong connectionId, SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args) => 1U;
     }
 
     private sealed class WarBout(PlayerState state) : BoutFighter(state)

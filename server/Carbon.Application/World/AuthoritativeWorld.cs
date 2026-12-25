@@ -469,7 +469,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
         PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
-        PlayerBlocks blocks = new(() => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
+        PlayerBlocks blocks = new(() => this.BlockList);
         PlayerTradeTable trades = _tradeTable = new PlayerTradeTable(this.TickRate);
         TradePairCheck tradePair = new(proximity, _persistence, _players);
         PlayerTradeAnnouncer tradeAnnouncer = new(_players, _outbound, _clock, this.TickRate);
@@ -1054,6 +1054,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets or sets the chat system-line API that mirrors trade requests in chat (ADR-058 D9, ADR-059 D10).</summary>
     public Carbon.Abstractions.Chat.ISystemNoticeService? Notices { get; set; }
+
+    /// <summary>Gets or sets the chat block lists; without them nobody blocks anybody.</summary>
+    public Carbon.Abstractions.Chat.IChatBlockList? BlockList { get; set; }
 
     /// <summary>Test seam: the players in this world.</summary>
     internal PlayerRegistry Players => _players;
