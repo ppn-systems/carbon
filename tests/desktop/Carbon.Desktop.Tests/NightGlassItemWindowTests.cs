@@ -70,11 +70,11 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void PlayerTradeCloseCross_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = PlayerTradeLayout.Origin(Width, Height);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH));
+        PlayerTradeLayout layout = PlayerTradeLayout.For(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(layout.Window);
 
-        PlayerTradeLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(PlayerTradeTarget.Cancel);
-        PlayerTradeLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(PlayerTradeTarget.Cancel);
+        layout.HitTest(Center(drawn), out _).Should().Be(PlayerTradeTarget.Cancel);
+        layout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), out _).Should().Be(PlayerTradeTarget.Cancel);
     }
 
     [Fact]
@@ -146,18 +146,18 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [InlineData(1024, 600)]
     public void PlayerTradeTooltip_NeverCoversThePartnersOfferOrItsAnchor(int width, int height)
     {
-        (float ox, float oy) = PlayerTradeLayout.Origin(width, height);
-        RectangleF partner = PlayerTradeLayout.OfferCard(ox, oy, mine: false);
+        PlayerTradeLayout layout = PlayerTradeLayout.For(width, height);
+        RectangleF partner = layout.OfferCard(mine: false);
         List<RectangleF> anchors = [];
         for (int i = 0; i < 9; i++)
         {
-            anchors.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: true, i));
-            anchors.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: false, i));
+            anchors.Add(layout.Offer(mine: true).SlotRect(i));
+            anchors.Add(layout.Offer(mine: false).SlotRect(i));
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            anchors.Add(PlayerTradeLayout.BagRect(ox, oy, i));
+            anchors.Add(layout.Bag.SlotRect(i));
         }
 
         foreach (RectangleF anchor in anchors)

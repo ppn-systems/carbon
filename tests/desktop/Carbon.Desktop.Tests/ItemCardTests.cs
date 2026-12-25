@@ -192,12 +192,12 @@ public sealed class ItemCardTests
                     new GuildVaultContents(2, 54, 0L, 0L, 1L, 5, new ItemSlot[54], []), world, 1280, 720, out item, out _, out slot);
                 break;
             case Window.PlayerTrade:
-                (float tx, float ty) = PlayerTradeLayout.Origin(1280, 720);
+                PlayerTradeLayout layout = PlayerTradeLayout.For(1280, 720);
                 PlayerTradeView offer = new(1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, default, false, false, false, false, 0L, 0L, [], []);
                 Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
                 world.CopyInventorySlots(bag);
-                found = PlayerTradeModalWidget.TryGetHoveredItem(
-                    offer, bag, tx, ty, Center(PlayerTradeLayout.BagRect(tx, ty, 0)), out item, out slot);
+                found = PlayerTradeModalWidget.TryGetHovered(
+                    offer, bag, in layout, Center(layout.Bag.SlotRect(0)), out item, out slot, out _);
                 break;
             case Window.Auction:
             case Window.Mail:
@@ -249,15 +249,15 @@ public sealed class ItemCardTests
                 found = MailTooltip.TryGetHovered(mail, view, 1280, 720, Center(MailLayout.DetailSlot(mx, my, 0)), out item, out _);
                 break;
             case Window.PlayerTrade:
-                (float tx, float ty) = PlayerTradeLayout.Origin(1280, 720);
+                PlayerTradeLayout layout = PlayerTradeLayout.For(1280, 720);
 
                 // The partner's offer sits in their slot 0: it says nothing about mine, where the held weapon is.
                 PlayerTradeView offer = new(
                     1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, default, false, false, false, false, 0L, 0L, [], [new PlayerTradeLineView(0, hovered)]);
                 Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
                 world.CopyInventorySlots(bag);
-                found = PlayerTradeModalWidget.TryGetHoveredItem(
-                    offer, bag, tx, ty, Center(PlayerTradeLayout.OfferRect(tx, ty, mine: false, 0)), out item, out slot);
+                found = PlayerTradeModalWidget.TryGetHovered(
+                    offer, bag, in layout, Center(layout.Offer(mine: false).SlotRect(0)), out item, out slot, out _);
                 break;
             default:
                 break;

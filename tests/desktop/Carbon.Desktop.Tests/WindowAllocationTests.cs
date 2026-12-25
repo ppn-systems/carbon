@@ -7,6 +7,8 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Windows;
@@ -306,6 +308,26 @@ public sealed class WindowAllocationTests : IDisposable
             HudWindowFrame frame = new(
                 _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, vault, view, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void PlayerTradeWindow_AllocatesNothing_WithAPartnerItemHoveredAndTheCountdownRunning()
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot item = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        PlayerTradeView trade = new(
+            1U, PlayerTradePhase.Locked, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch.AddSeconds(3), true, true, false, false, 250L, 1_000_000L,
+            [new PlayerTradeLineView(0, item)], [new PlayerTradeLineView(0, item)]);
+        PlayerTradeModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        Vector2 pointer = PlayerTradeLayout.For(Width, Height).Offer(mine: false).SlotRect(0).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, trade, DateTimeOffset.UnixEpoch, pointerDown: false);
         }).Should().Be(0L);
     }
 

@@ -248,7 +248,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
 
         bool right = input.RightClickPressed && !input.LeftClickPressed;
         (Vector2 mouse, int canvasWidth, int canvasHeight) = this.ToCanvas(input.MouseScreenPosition, width, height);
-        PlayerTradeTarget target = PlayerTradeLayout.HitTest(mouse, canvasWidth, canvasHeight, out int index);
+        PlayerTradeTarget target = PlayerTradeLayout.For(canvasWidth, canvasHeight).HitTest(mouse, out int index);
         IPlayerTradeSession session = _session.PlayerTrade;
         switch (target)
         {
