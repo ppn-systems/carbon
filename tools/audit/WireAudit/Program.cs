@@ -26,7 +26,7 @@ namespace WireAudit;
 internal static class Program
 {
     private static readonly string[] s_sourceRoots = ["contracts", "engine", "graphics", "server", "desktop", "wasm"];
-    private static readonly string[] s_receiveMethods = ["On", "RequestAsync", "StreamAsync"];
+    private static readonly string[] s_receiveMethods = ["On", "RequestAsync", "StreamAsync", "StreamAnsweredAsync"];
     private static readonly string[] s_collectionWriters = ["Add", "AddRange", "Insert", "Fill", "CopyFrom"];
     private static readonly string[] s_resetMembers = ["ResetForPool", "Reset", "Clear", "Dispose"];
 
