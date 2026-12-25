@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -9,6 +8,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.Bosses;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -21,7 +21,7 @@ public sealed class WorldBossClientTests
     [Fact]
     public void Status_IsKeptUntilItGoesQuiet()
     {
-        Clock clock = new();
+        ManualClock clock = new();
         WorldBossSession session = new(species => species == 7 ? "monster.glacial_titan.name" : null, clock);
         using WorldBossStatus pkt = new()
         {
@@ -90,12 +90,5 @@ public sealed class WorldBossClientTests
         {
             text.Should().Contain("121").And.Contain("-45").And.Contain("10");
         }
-    }
-
-    private sealed class Clock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch.AddDays(1);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
     }
 }

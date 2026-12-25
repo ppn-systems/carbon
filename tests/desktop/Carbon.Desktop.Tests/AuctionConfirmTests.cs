@@ -16,6 +16,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using NSubstitute;
 using FluentAssertions;
 using Carbon.Desktop.Abstractions.World;
@@ -58,7 +59,7 @@ public sealed class AuctionConfirmTests : IDisposable
 
         this.Click(layout.Cancel(0));
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Click(layout.Cancel(0));
 
         _session.Inner.Auction.Received(1).TryCancel(7UL);
@@ -114,7 +115,7 @@ public sealed class AuctionConfirmTests : IDisposable
         RectangleF sell = AuctionLayout.For(Width, Height).Sell;
 
         this.Click(sell);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Click(sell);
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);

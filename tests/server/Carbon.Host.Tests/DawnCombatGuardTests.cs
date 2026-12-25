@@ -18,11 +18,11 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -64,7 +64,7 @@ public sealed class DawnCombatGuardTests
             // A scout in the frontier (seed 1337, chunk 8, inland: the chunk-6 coast now spawns water creatures, ADR-032 D14)
             // finds a monster; a fighter then enters right next to it armed with the starter sword in slot 2.
             Vector2 frontier = new(((8 * 32) + 16) * 32f, 16f * 32f);
-            CharacterRecord scout = new(Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, frontier.X, frontier.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+            CharacterRecord scout = new(Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, frontier.X, frontier.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
             world.TryEnterWorld(ScoutConnection, scout).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             EntitySpawnSnapshot mob = sink.Spawns.Find(s => s.ConnectionId == ScoutConnection && s.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, s.Snapshot)).Snapshot;

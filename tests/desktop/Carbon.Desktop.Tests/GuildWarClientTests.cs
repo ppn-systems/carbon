@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -30,7 +31,7 @@ public sealed class GuildWarClientTests
     [Fact]
     public void Status_ShowsTheWar_ARefusalLeavesIt_AndItGoesStaleByItself()
     {
-        Clock clock = new();
+        ManualClock clock = new();
         GuildWarSession session = new(static () => null, clock);
         using GuildWarStatus fighting = new()
         {
@@ -106,11 +107,4 @@ public sealed class GuildWarClientTests
     [InlineData(2.1d, "0:03")]
     [InlineData(-1d, "0:00")]
     public void Clock_ShowsAWholeFight(double seconds, string shown) => MatchClock.Format(TimeSpan.FromSeconds(seconds)).Should().Be(shown);
-
-    private sealed class Clock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 6, 10, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
 }
