@@ -36,7 +36,7 @@ public sealed class WorldMapReadoutTests : IDisposable
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(9001UL), TileSize);
         Vector2 origin = new(16f * TileSize, 16f * TileSize);
         chunks.UpdateAroundPosition(origin, chunkRadius: 2, evictionRadius: 4);
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(9001UL, "Aria");
         archive.RecordAroundPlayer(chunks, null, origin, 0f, exploreRadiusChunks: 1);
         IWorldTerrainView world = Substitute.For<IWorldTerrainView>();
@@ -45,10 +45,10 @@ public sealed class WorldMapReadoutTests : IDisposable
         state.CenterOnTile(16f, 16f);
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
         Vector2 mouse = new(layout.MapViewport.X + (layout.MapViewport.Width * 0.5f), layout.MapViewport.Y + (layout.MapViewport.Height * 0.5f));
-        WorldMapModalWidget.TryGetTile(mouse, archive, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
-        archive.TryGetExploredBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
+        WorldMapModalWidget.TryGetTile(mouse, archive.Pins, archive.Way, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
+        archive.Chunks.TryGetBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
 
-        string readout = new WorldMapStatusPainter().Readout(world, archive, (tileX, tileY), out bool explored);
+        string readout = new WorldMapStatusPainter().Readout(world, archive.Chunks, (tileX, tileY), out bool explored);
 
         explored.Should().BeTrue();
         readout.Should().Contain(GameText.Get(GameText.BiomeKey(biome)));

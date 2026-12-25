@@ -101,7 +101,7 @@ public sealed class TowerHudTests
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
-        WorldExplorationTracker tracker = new();
+        WorldExplorationTracker tracker = new(string.Empty);
         tracker.TrackWorldTransition(world);
 
         world.WorldId.Returns(destination);
@@ -112,7 +112,7 @@ public sealed class TowerHudTests
 
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
-        WorldExplorationTracker back = new();
+        WorldExplorationTracker back = new(string.Empty);
         world.WorldId.Returns(destination);
         world.WorldKind.Returns(WorldKind.Overworld);
         back.TrackWorldTransition(world);
