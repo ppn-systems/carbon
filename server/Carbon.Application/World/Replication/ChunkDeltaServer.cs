@@ -27,7 +27,7 @@ internal sealed class ChunkDeltaServer
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly SettlementNpcSpawner _settlements;
+    private readonly VillageSiteBuilder _villages;
     private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly ILogger _logger;
@@ -42,7 +42,7 @@ internal sealed class ChunkDeltaServer
         PlayerRegistry players,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        SettlementNpcSpawner settlements,
+        VillageSiteBuilder villages,
         Carbon.Maps.Caverns.CavePortalStreamer cavePortals,
         WorldPersistenceFlusher flusher,
         ILogger logger,
@@ -55,7 +55,7 @@ internal sealed class ChunkDeltaServer
         _players = players;
         _simulation = simulation;
         _chunkWorld = chunkWorld;
-        _settlements = settlements;
+        _villages = villages;
         _cavePortals = cavePortals;
         _flusher = flusher;
         _logger = logger;
@@ -135,7 +135,7 @@ internal sealed class ChunkDeltaServer
     private bool TryGetReadyChunkDeltaLocked(int chunkX, int chunkY, uint knownRevision, out ChunkDelta? delta)
     {
         // A village chunk is never served before its buildings and cave portals exist (ADR-025, ADR-076).
-        _settlements.EnsureVillageBuilt(chunkX, chunkY);
+        _villages.EnsureBuilt(chunkX, chunkY);
         _ = _cavePortals.EnsureCellForChunk(chunkX, chunkY, _flusher.DirtyChunks);
         if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? found) &&
             found is not null &&

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Treasure;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -56,9 +57,8 @@ internal sealed class WeatherService : IRain
     private readonly uint _strikeLayers;
     private readonly IWorldClock _clock;
     private readonly AreaOfInterest _viewers;
-    private readonly IPlayerHitReactions _hits;
     private readonly WorldBossService _boss;
-    private readonly ISpawnedMonsterRules _spawned;
+    private readonly TreasureService _treasure;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
 
@@ -80,11 +80,10 @@ internal sealed class WeatherService : IRain
         uint strikeLayers,
         IWorldClock clock,
         AreaOfInterest viewers,
-        IPlayerHitReactions hits,
         WorldBossService boss,
-        ISpawnedMonsterRules spawned)
+        TreasureService treasure)
     {
-        _spawned = spawned;
+        _treasure = treasure;
         _weatherRules = weatherRules;
         _players = players;
         _simulation = simulation;
@@ -102,7 +101,6 @@ internal sealed class WeatherService : IRain
         _strikeLayers = strikeLayers;
         _clock = clock;
         _viewers = viewers;
-        _hits = hits;
         _boss = boss;
     }
 
@@ -181,7 +179,7 @@ internal sealed class WeatherService : IRain
     }
 
     // Lands the strikes that are due, then, in a storm, warns of the next ones.
-    public void StepLightningLocked()
+    public void StepLightningLocked(MonsterBlowReactions blows)
     {
         for (int i = _pendingStrikes.Count - 1; i >= 0; i--)
         {
@@ -189,7 +187,7 @@ internal sealed class WeatherService : IRain
             {
                 Vector2 position = _pendingStrikes[i].Position;
                 _pendingStrikes.RemoveAt(i);
-                this.LandStrikeLocked(position);
+                this.LandStrikeLocked(position, blows);
             }
         }
 
@@ -268,7 +266,7 @@ internal sealed class WeatherService : IRain
     // ADR-091 D4: a share of maximum health to players and monsters in the ring and under the open sky. A player is left
     // with 1 HP at least, and so is a treasure guard, whose hunt would take its death for a fight that was left. Another
     // monster that dies pays nothing, and structures are not touched.
-    private void LandStrikeLocked(Vector2 position)
+    private void LandStrikeLocked(Vector2 position, MonsterBlowReactions blows)
     {
         if (_weatherRules is null)
         {
@@ -296,11 +294,11 @@ internal sealed class WeatherService : IRain
             float damage = hp.Max * _weatherRules.LightningDamageFraction;
             if (_players.TryGetByEntity(_simulation, target, out PlayerState? state))
             {
-                this.StrikePlayerLocked(state, at, hp, damage);
+                this.StrikePlayerLocked(state, at, hp, damage, blows);
             }
             else if (hp.Current > 0f && _simulation.TryGetNetworkIdentity(target, out NetworkIdentity monster))
             {
-                float floor = _spawned.IsTreasureGuard(target) ? MathF.Min(1f, hp.Current) : 0f;
+                float floor = _treasure.IsTreasureGuardLocked(target) ? MathF.Min(1f, hp.Current) : 0f;
                 float left = MathF.Max(floor, hp.Current - damage);
                 _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
                 _simulation.MarkDirty(target, Carbon.Simulation.Networking.EntityDirtyMask.Health);
@@ -314,7 +312,7 @@ internal sealed class WeatherService : IRain
         }
     }
 
-    private void StrikePlayerLocked(PlayerState state, Vector2 at, HealthComponent hp, float damage)
+    private void StrikePlayerLocked(PlayerState state, Vector2 at, HealthComponent hp, float damage, MonsterBlowReactions blows)
     {
         // ADR-084: nothing but the opponent affects a fighter, the sky included.
         if (state.Bout is not null || state.IsDead || state.IsGodMode || state.IsCreative || state.IsProtected(_clock.CurrentTick) || hp.Current <= 1f || damage <= 0f)
@@ -328,7 +326,7 @@ internal sealed class WeatherService : IRain
         state.LastCombatDamageTick = _clock.CurrentTick;
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;
-        _hits.OnHit(state);
+        blows.OnHit(state);
         _combat.QueueCombatHit(at, 0UL, state.Session.PlayerNetworkId, hp.Current - left, left, false, false);
     }
 }

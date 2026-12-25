@@ -18,6 +18,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
@@ -26,8 +30,9 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// Another hero sees nothing of the last one. Every session of the client is named here: with what it holds of a
-/// character, which a sign-out has to empty, or with why it holds nothing of one. A new session is in neither list and
-/// fails <see cref="EverySessionOfTheClient_IsNamed"/>.
+/// character and which events empty it, or with why it holds nothing of one. A sign-out empties all of them; a lost
+/// connection, a zone change and a new config empty exactly the ones marked. A new session is in neither list and fails
+/// <see cref="EverySessionOfTheClient_IsNamed"/>.
 /// </summary>
 public sealed class CharacterChangeTests : IAsyncDisposable
 {
@@ -41,6 +46,22 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["first"] };
                 Feed(c, "_achievements", "OnNotice", notice);
+            }),
+        ["ActionSession"] = new(
+            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._combo._started")),
+            static c =>
+            {
+                Set(c, "_action.Action", ActionState.None with { DurationSeconds = 1f, RemainingSeconds = 1f });
+                Set(c, "_action.HitFlashTimer", 0.16f);
+                Set(c, "_action.VignetteTimer", 0.5f);
+                Invoke(Get(c, "_action")!, "NextComboStep", default(ActionAnimationKind));
+            }),
+        ["AnvilSession"] = new(
+            static c => (c.IsLuckyWheelSpinPending, c.ForgeFeedbackTimer),
+            static c =>
+            {
+                Set(c, "_anvil.LuckyWheel._pendingFlag", 1);
+                Set(c, "_anvil.Forge.FeedbackTimer", 0.6f);
             }),
         ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
         ["BountySession"] = new(
@@ -79,6 +100,13 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using DuelStatus status = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
                 Feed(c, "_duels", "OnStatus", status);
+            }),
+        ["EnvironmentSession"] = new(
+            static c => Get(c, "_sky._state"),
+            static c =>
+            {
+                using WorldEnvironmentSync sync = new();
+                c.Feature<EnvironmentSession>().OnWorldEnvironmentSync(sync);
             }),
         ["FarmingSession"] = new(
             static c => Get(c, "_farming.Plots._plots.Count"),
@@ -165,6 +193,23 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 using FriendList friends = new() { Names = ["Lan"] };
                 Feed(c, "_social", "OnFriendList", friends);
             }),
+        ["StatusEffectSession"] = new(
+            static c => c.LocalStatusEffects.Count,
+            static c =>
+            {
+                using StatusEffectSync sync = new()
+                {
+                    EffectIds = new ushort[] { 1 },
+                    Stacks = new byte[] { 1 },
+                    RemainingMs = new uint[] { 30_000U },
+                    DurationMs = new uint[] { 30_000U },
+                    Magnitudes = new float[] { 1f },
+                    SourceKinds = new byte[] { 0 },
+                    SourceIds = new ushort[] { 0 },
+                    Levels = new byte[] { 1 },
+                };
+                c.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
+            }),
         ["TowerSession"] = new(
             static c => c.Tower.Phase,
             static c =>
@@ -206,11 +251,8 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     // Why a session is not in the table above.
     private static readonly Dictionary<string, string> s_holdsNothingOfACharacter = new(StringComparer.Ordinal)
     {
-        ["ActionSession"] = "sends the actions; the action state is its own object",
-        ["AnvilSession"] = "owns the forge and the lucky wheel, which are named",
         ["BuildingSession"] = "markers and rooms of the world",
         ["ConstructionSession"] = "markers of the world",
-        ["EnvironmentSession"] = "the sky of the world",
         ["ForgeSession"] = "the last answer, read only when its serial moves; a cleared one would read as a result",
         ["GameConfigSession"] = "the server's config",
         ["GrowthSession"] = "sends requests",
@@ -227,7 +269,59 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["ZoneWorldSession"] = "the world itself",
     };
 
-    public static TheoryData<string> Sessions => [.. s_holdings.Keys];
+    // What empties each entry above besides a sign-out, which empties all of them. A session that is not listed here keeps
+    // what it holds over a lost connection, a zone change and a new config.
+    private static readonly Dictionary<string, ClearedBy> s_clearedBy = new(StringComparer.Ordinal)
+    {
+        ["AchievementSession"] = ClearedBy.ConnectionLost,
+        ["ActionSession"] = ClearedBy.ConnectionLost,
+        ["AnvilSession"] = ClearedBy.ConnectionLost,
+        ["AuctionSession"] = ClearedBy.ConnectionLost,
+        ["BountySession"] = ClearedBy.ConnectionLost,
+        ["ChestSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["CodexSession"] = ClearedBy.ConnectionLost,
+        ["DeathSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["DefenceSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["DuelSession"] = ClearedBy.ConnectionLost,
+        ["EnvironmentSession"] = ClearedBy.ConnectionLost,
+        ["FarmingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["FishingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["FurnaceSession"] = ClearedBy.ConnectionLost,
+        ["GuildVaultSession"] = ClearedBy.ConnectionLost,
+        ["GuildWarSession"] = ClearedBy.ConnectionLost,
+        ["LightningSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["PartySession"] = ClearedBy.ConnectionLost,
+        ["PetSession"] = ClearedBy.ConnectionLost,
+        ["PlayerTradeSession"] = ClearedBy.ConnectionLost,
+        ["QuestSession"] = ClearedBy.ConnectionLost,
+        ["RiftSession"] = ClearedBy.ConnectionLost,
+        ["SeasonSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["SocialSession"] = ClearedBy.ConnectionLost,
+        ["StatusEffectSession"] = ClearedBy.ConnectionLost,
+        ["TowerSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["TraderSession"] = ClearedBy.ConnectionLost,
+        ["TravelSession"] = ClearedBy.ConnectionLost,
+        ["TreasureSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+        ["WaterSession"] = ClearedBy.ConnectionLost,
+        ["WorldBossSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
+    };
+
+    public static TheoryData<string, ClearedBy> Events
+    {
+        get
+        {
+            TheoryData<string, ClearedBy> data = [];
+            foreach (string session in s_holdings.Keys)
+            {
+                data.Add(session, ClearedBy.WorldLeft);
+                data.Add(session, ClearedBy.ConnectionLost);
+                data.Add(session, ClearedBy.ZoneLeft);
+                data.Add(session, ClearedBy.ConfigApplied);
+            }
+
+            return data;
+        }
+    }
 
     public ValueTask DisposeAsync()
     {
@@ -250,20 +344,59 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     }
 
     [Theory]
-    [MemberData(nameof(Sessions))]
-    public async Task SignOut_EmptiesWhatTheSessionHeld(string session)
+    [MemberData(nameof(Events))]
+    public async Task Event_EmptiesExactlyWhatTheTableSays(string session, ClearedBy happened)
     {
         Holding holding = s_holdings[session];
+        bool cleared = happened == ClearedBy.WorldLeft || (s_clearedBy.GetValueOrDefault(session) & happened) != 0;
         MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
+            client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
             object? fresh = holding.Read(client);
             holding.Fill(client);
             holding.Read(client).Should().NotBeEquivalentTo(fresh, "the test has to fill it first");
+            object? filled = holding.Read(client);
 
-            await client.LogoutAsync().ConfigureAwait(true);
+            await RaiseAsync(client, happened).ConfigureAwait(true);
 
-            holding.Read(client).Should().BeEquivalentTo(fresh);
+            holding.Read(client).Should().BeEquivalentTo(cleared ? fresh : filled);
+        }
+    }
+
+    private static async Task RaiseAsync(MultiplayerSession client, ClearedBy happened)
+    {
+        switch (happened)
+        {
+            case ClearedBy.WorldLeft:
+                await client.LogoutAsync().ConfigureAwait(true);
+                break;
+            case ClearedBy.ConnectionLost:
+                Invoke(client, "OnConnectionLost");
+                break;
+            case ClearedBy.ZoneLeft:
+                using (WorldZoneTransfer transfer = new()
+                {
+                    PlayerNetworkId = 10UL,
+                    WorldId = "cave_1",
+                    WorldKind = WorldKind.Dungeon,
+                    GeneratorKind = "cavern",
+                    WorldSeed = 1337UL,
+                    Frequency = 0.02f,
+                })
+                {
+                    Invoke(Get(client, "_entry")!, "OnWorldZoneTransfer", transfer);
+                }
+
+                // The frame applies the move: the world of the next zone is built then.
+                client.ReplicatedWorld.Drain(client);
+                break;
+            case ClearedBy.ConfigApplied:
+                client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(2, SyncedStructureCatalogTests.ShippedJson()));
+                break;
+            case ClearedBy.None:
+            default:
+                throw new ArgumentOutOfRangeException(nameof(happened), happened, "not an event");
         }
     }
 
@@ -309,6 +442,17 @@ public sealed class CharacterChangeTests : IAsyncDisposable
 
     private static void Invoke(object target, string method, params object[] arguments) =>
         _ = target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(target, arguments);
+
+    /// <summary>What a session's view can be emptied by.</summary>
+    [Flags]
+    public enum ClearedBy
+    {
+        None = 0,
+        WorldLeft = 1,
+        ConnectionLost = 2,
+        ZoneLeft = 4,
+        ConfigApplied = 8,
+    }
 
     private sealed record Holding(Func<MultiplayerSession, object?> Read, Action<MultiplayerSession> Fill);
 }

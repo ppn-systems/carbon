@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Application.World.Hosting;
 using Carbon.AI.Threat;
 using Carbon.AI.Components;
 using Carbon.Application.World;
@@ -120,14 +119,14 @@ public sealed class PlayerDeathTests
         ref AiBrainComponent brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
         brain = brain with { State = AiState.Attack, TargetEntity = first };
 
-        ((IPlayerFates)world).DropAggro(first, at);
+        world.Aggro.Drop(first, at);
 
         threats.GetThreat(first).Should().Be(0f);
         threats.GetThreat(second).Should().Be(10f);
         brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
         (brain.State, brain.TargetEntity).Should().Be((AiState.Chase, second));
 
-        ((IPlayerFates)world).DropAggro(second, at);
+        world.Aggro.Drop(second, at);
 
         brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
         (brain.State, brain.TargetEntity).Should().Be((AiState.ReturnHome, Entity.Null));
@@ -192,7 +191,7 @@ public sealed class PlayerDeathTests
     {
         HealthComponent health = world.Simulation.Entities.GetHealth(victim);
         world.Simulation.Entities.SetHealth(victim, new HealthComponent(0f, health.Max));
-        ((IPlayerFates)world).DropAggro(victim, at);
+        world.Aggro.Drop(victim, at);
     }
 
     private static Entity Join(AuthoritativeWorld world, ulong connectionId, string name, Vector2 at)

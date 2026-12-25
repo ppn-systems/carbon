@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Entropy;
@@ -23,7 +24,7 @@ internal sealed class PetTaming
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly GameplayEntropy _entropy;
     private readonly IWorldClock _clock;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly ICharacterChanges _changes;
     private readonly bool _isArenaWorld;
 
@@ -35,7 +36,7 @@ internal sealed class PetTaming
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         GameplayEntropy entropy,
         IWorldClock clock,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         ICharacterChanges changes,
         bool isArenaWorld)
     {

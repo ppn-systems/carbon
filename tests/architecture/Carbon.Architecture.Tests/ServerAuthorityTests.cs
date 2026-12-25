@@ -114,9 +114,9 @@ public sealed partial class ServerAuthorityTests
     public void Desktop_ShouldBuildWorldGeneratorsOnlyWithTheSyncedStructureCatalog()
     {
         // Villages are sized by structures.json footprints: the client's generator must take the synced catalog
-        // (MultiplayerSession.CreateWorldGenerator), or its villages drift from the server's.
+        // (ZoneWorldSession.CreateWorldGenerator), or its villages drift from the server's.
         List<string> violations = [.. DesktopSources().Where(s => ExplicitWorldGeneratorRegex().IsMatch(s.Text)).Select(s => s.Path)];
-        Violations.ShouldBeEmpty(violations, "build the client's ProceduralWorldGenerator through MultiplayerSession.CreateWorldGenerator");
+        Violations.ShouldBeEmpty(violations, "build the client's ProceduralWorldGenerator through ZoneWorldSession.CreateWorldGenerator");
     }
 
     [Fact]

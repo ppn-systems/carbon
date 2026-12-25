@@ -12,6 +12,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Economy;
 using Carbon.Maps.Farming;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -28,7 +29,7 @@ public sealed class ScheduledRainTests
     [InlineData(WeatherKind.Clear, true)]
     public void Plots_UnderASetWeather_AreWateredByTheSchedule(WeatherKind shown, bool rains)
     {
-        FarmingSession farming = new(() => null, new SessionFeedback(new Lock()), static (_, _, _) => { });
+        FarmingSession farming = new(Outbox.Offline, new SessionFeedback(new Lock()), static (_, _, _) => { });
         EnvironmentSession sky = new(new ServerClock(), new Lock(), farming, () => true);
         using WorldEnvironmentSync packet = new() { Weather = shown, ScheduleRains = rains };
 

@@ -4,11 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Config.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Worlds;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Configuration;
 
@@ -16,7 +19,7 @@ namespace Carbon.Desktop.Networking.Configuration;
 /// The gameplay tables and mod assets of the current server (ADR-014): downloads them, applies a verified catalog to the
 /// synced catalogs and then publishes it.
 /// </summary>
-internal sealed class GameConfigSession
+internal sealed class GameConfigSession : SessionFeature
 {
     private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
     private readonly Action<ConfigCatalog> _applyToFeatures;
@@ -164,4 +167,16 @@ internal sealed class GameConfigSession
         ids.Sort(StringComparer.OrdinalIgnoreCase);
         return ids.Count == 0 ? [] : [.. ids];
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        this.Config.ResetForNewConnection();
+        this.ModAssets.ResetForNewConnection();
+        subscriptions.Add(tcp.On<ConfigManifest>(this.Config.OnConfigManifest));
+        subscriptions.Add(tcp.On<ModAssetManifest>(this.ModAssets.OnAssetManifest));
+    }
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.ModAssets.ClearSessionAssets();
 }
