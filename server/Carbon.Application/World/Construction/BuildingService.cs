@@ -204,15 +204,18 @@ internal sealed class BuildingService
                 }
             }
 
-            // What did not fit is said, though the rest of the drag was taken.
-            if (noRoom.Code != BuildOutcomeCode.Ok)
+            if (placedCount == 0)
             {
-                return ConstructionService.ToOutcome(noRoom, 0);
+                return ConstructionService.ToOutcome(firstFailure.Code == BuildOutcomeCode.Ok ? BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument) : firstFailure, 0);
             }
 
-            return placedCount > 0
-                ? new WorldMutationOutcome(OpStatus.Ok, lastRevision)
-                : ConstructionService.ToOutcome(firstFailure.Code == BuildOutcomeCode.Ok ? BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument) : firstFailure, 0);
+            // What did not fit is said, though the rest of the drag was taken and the order stands.
+            if (noRoom.Code != BuildOutcomeCode.Ok)
+            {
+                _construction.Refuse(state.Session.ConnectionId, noRoom.Code);
+            }
+
+            return new WorldMutationOutcome(OpStatus.Ok, lastRevision);
         }
     }
 
