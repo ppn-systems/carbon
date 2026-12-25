@@ -281,7 +281,7 @@ public sealed class ReportCommandTests
 
         public List<(ulong To, SystemNoticeKind Kind, string Args)> Notices => this.Sink.Notices;
 
-        public ManualTime Time { get; } = new();
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 
         public RecordingLogger Logger { get; } = new();
 
@@ -344,15 +344,6 @@ public sealed class ReportCommandTests
         public void SendBlockedList(ulong connectionId, string[] names)
         {
         }
-    }
-
-    private sealed class ManualTime : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 
     private sealed class RecordingLogger : ILogger

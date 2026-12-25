@@ -7,12 +7,13 @@ using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using FluentAssertions;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 
 /// <summary>Steps the worlds of a scene on the script's clock and moves its players about.</summary>
-internal sealed class ScriptStage(ScriptClock clock, Action tick, Func<bool>? hasWaitingWork = null, Action? answered = null)
+internal sealed class ScriptStage(ManualClock clock, Action tick, Func<bool>? hasWaitingWork = null, Action? answered = null)
 {
     public static PlayerState State(AuthoritativeWorld world, ulong connection)
     {
@@ -72,7 +73,7 @@ internal sealed class ScriptStage(ScriptClock clock, Action tick, Func<bool>? ha
 
     private void Tick()
     {
-        clock.Tick();
+        clock.Advance(TestWorld.TickStep);
         tick();
     }
 }
