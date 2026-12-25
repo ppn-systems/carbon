@@ -75,11 +75,13 @@ internal sealed class RecipeFilterBar(RecipeBrowser browser)
         for (int i = 0; i < CraftingText.TabKeys.Length; i++)
         {
             UiTabStrip.DrawText(
-                spriteBatch, font, GameText.Get(CraftingText.TabKeys[i]), GetTabsRect(in layout), i, CraftingText.TabKeys.Length, i == (int)browser.Category);
+                spriteBatch, font, GameText.Get(CraftingText.TabKeys[i]), GetTabsRect(in layout),
+                i, CraftingText.TabKeys.Length, i == (int)browser.Category);
         }
 
         UiCheckBox.DrawText(spriteBatch, font, GameText.Get("craft.ready"), GetReadyRect(in layout), browser.ReadyOnly);
-        UiTextField.DrawText(spriteBatch, skin, font, GetSearchRect(in layout), browser.SearchInput, GameText.Get("craft.search"), magnifier: true, clearable: true);
+        UiTextField.DrawText(
+            spriteBatch, skin, font, GetSearchRect(in layout), browser.SearchInput, GameText.Get("craft.search"), magnifier: true, clearable: true);
         RectangleF count = GetCountRect(in layout);
         NineSliceUiSkin.DrawCenteredTruncatedText(
             spriteBatch,

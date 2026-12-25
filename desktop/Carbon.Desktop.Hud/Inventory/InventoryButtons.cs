@@ -76,7 +76,8 @@ internal sealed class InventoryButtons
             RectangleF rect = Rect(in page, button);
             (_, bool lit, bool enabled) = this.Describe(world, button);
             UiButton.Draw(
-                spriteBatch, skin, in rect, lit ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in rect, mouse, pointerDown, enabled));
+                spriteBatch, skin, in rect, lit ? UiButtonKind.Primary : UiButtonKind.Secondary,
+                UiButton.Resolve(in rect, mouse, pointerDown, enabled));
         }
     }
 

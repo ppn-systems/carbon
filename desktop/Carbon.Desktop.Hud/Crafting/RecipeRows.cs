@@ -121,7 +121,8 @@ internal sealed class RecipeRows
     {
         foreach (ShownRecipe row in this.Shown(in layout, world))
         {
-            ItemCell.DrawText(spriteBatch, skin, fonts, ItemRow.CellRect(row.Rect), ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId));
+            ItemCell.DrawText(
+                spriteBatch, skin, fonts, ItemRow.CellRect(row.Rect), ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId));
         }
     }
 
@@ -154,7 +155,8 @@ internal sealed class RecipeRows
         {
             RectangleF card = GetListCardRect(in layout);
             NineSliceUiSkin.DrawCenteredTruncatedText(
-                spriteBatch, fonts.Ui, GameText.Get("craft.no_recipes"), in card, card.Width - UiMetrics.Space4, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+                spriteBatch, fonts.Ui, GameText.Get("craft.no_recipes"), in card, card.Width - UiMetrics.Space4,
+                UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
         }
     }
 

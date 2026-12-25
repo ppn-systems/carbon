@@ -195,7 +195,8 @@ internal sealed class RecipeBrowser
             CraftingCategory.Weapons => def.Category == ItemCategory.Weapon,
             CraftingCategory.Armor => def.Category == ItemCategory.Armor,
             CraftingCategory.Tools => def.Category == ItemCategory.Tool,
-            CraftingCategory.Build => def.Category == ItemCategory.Placeable || (def.Category == ItemCategory.Tool && (def.Capabilities & ToolCapabilities.Build) != 0),
+            CraftingCategory.Build => def.Category == ItemCategory.Placeable ||
+                (def.Category == ItemCategory.Tool && (def.Capabilities & ToolCapabilities.Build) != 0),
             CraftingCategory.Potions => def.Category == ItemCategory.Consumable,
             CraftingCategory.All or _ => true,
         };

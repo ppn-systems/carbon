@@ -201,7 +201,8 @@ internal sealed class CraftingModalWidget
         this.Browser.Refresh(world);
         _rows.DrawCellText(spriteBatch, skin, fonts, world, in layout);
         UiWindowFrame.DrawTitle(
-            spriteBatch, fonts.Ui, GameText.Get(TitleKey), layout.ContentX, layout.Oy, GetCountRect(in layout).X - layout.ContentX - UiMetrics.Space2);
+            spriteBatch, fonts.Ui, GameText.Get(TitleKey),
+            layout.ContentX, layout.Oy, GetCountRect(in layout).X - layout.ContentX - UiMetrics.Space2);
         _filters.DrawText(spriteBatch, skin, fonts.Ui, in layout, RecipeBrowser.Total(world.Items.Rules));
         _rows.DrawText(spriteBatch, skin, fonts, world, in layout);
 
