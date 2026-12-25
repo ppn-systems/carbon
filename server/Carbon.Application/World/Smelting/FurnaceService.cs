@@ -383,27 +383,8 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         ushort itemId = (ushort)source.ItemId;
-        bool accepted = slot switch
-        {
-            FurnaceSlot.Input => table.TryGetByInput(itemId, out _),
-            FurnaceSlot.Fuel => table.AcceptsAsFuel(itemId),
-            FurnaceSlot.Output => false,
-            _ => false,
-        };
-        if (!accepted)
-        {
-            return OpStatus.Conflict;
-        }
-
-        ushort heldId = slot == FurnaceSlot.Input ? furnace.InputItemId : furnace.FuelItemId;
-        ushort heldCount = slot == FurnaceSlot.Input ? furnace.InputCount : furnace.FuelCount;
-        if (heldCount > 0 && heldId != itemId)
-        {
-            return OpStatus.Conflict;
-        }
-
-        int room = Math.Min(rules.GetMaxStackSize(itemId), ushort.MaxValue) - heldCount;
-        int moved = Math.Min(Math.Min(quantity == 0 ? source.Quantity : quantity, source.Quantity), room);
+        int offered = Math.Min(quantity == 0 ? source.Quantity : quantity, source.Quantity);
+        int moved = FurnaceSlots.Put(ref furnace, slot, itemId, offered, rules.GetMaxStackSize(itemId), table);
         if (moved <= 0)
         {
             return OpStatus.Conflict;
@@ -411,29 +392,12 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
         int left = source.Quantity - moved;
         bag.SetSlot(bagSlot, left > 0 ? source with { Quantity = left } : ItemSlot.Empty);
-        if (slot == FurnaceSlot.Input)
-        {
-            furnace.InputItemId = itemId;
-            furnace.InputCount = (ushort)(heldCount + moved);
-        }
-        else
-        {
-            furnace.FuelItemId = itemId;
-            furnace.FuelCount = (ushort)(heldCount + moved);
-        }
-
         return OpStatus.Ok;
     }
 
     private static OpStatus TakeInto(InventoryContainer bag, ref FurnaceState furnace, FurnaceSlot slot, ushort quantity, ushort expectedItemId, ItemRules rules)
     {
-        (ushort itemId, ushort count) = slot switch
-        {
-            FurnaceSlot.Input => (furnace.InputItemId, furnace.InputCount),
-            FurnaceSlot.Fuel => (furnace.FuelItemId, furnace.FuelCount),
-            FurnaceSlot.Output => (furnace.OutputItemId, furnace.OutputCount),
-            _ => ((ushort)0, (ushort)0),
-        };
+        (ushort itemId, ushort count) = FurnaceSlots.Held(in furnace, slot);
         if (count == 0 || (expectedItemId != 0 && itemId != expectedItemId))
         {
             return OpStatus.Conflict;
@@ -448,25 +412,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return OpStatus.Conflict;
         }
 
-        ushort left = (ushort)(count - moved);
-        ushort leftId = left > 0 ? itemId : (ushort)0;
-        switch (slot)
-        {
-            case FurnaceSlot.Input:
-                furnace.InputCount = left;
-                furnace.InputItemId = leftId;
-                break;
-            case FurnaceSlot.Fuel:
-                furnace.FuelCount = left;
-                furnace.FuelItemId = leftId;
-                break;
-            case FurnaceSlot.Output:
-            default:
-                furnace.OutputCount = left;
-                furnace.OutputItemId = leftId;
-                break;
-        }
-
+        FurnaceSlots.Take(ref furnace, slot, moved);
         return OpStatus.Ok;
     }
 
@@ -572,10 +518,11 @@ internal sealed class FurnaceService : IWorldSmeltingService
             }
 
             Vector2 at = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-            this.Spill(at, furnace.InputItemId, furnace.InputCount);
-            this.Spill(at + new Vector2(6f, 0f), furnace.FuelItemId, furnace.FuelCount);
-            this.Spill(at + new Vector2(-6f, 4f), furnace.OutputItemId, furnace.OutputCount);
-            delta.Contents.SetFurnace(localX, localY, default);
+            FurnaceContents contents = FurnaceSlots.EmptyOut(ref furnace);
+            this.Spill(at, contents.Input);
+            this.Spill(at + new Vector2(6f, 0f), contents.Fuel);
+            this.Spill(at + new Vector2(-6f, 4f), contents.Output);
+            delta.Contents.SetFurnace(localX, localY, in furnace);
             _markChunkDirty(tileX, tileY);
         }
     }
@@ -597,11 +544,10 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
     }
 
-    private void Spill(Vector2 at, ushort itemId, ushort count)
+    private void Spill(Vector2 at, in ItemSlot stack)
     {
-        if (count > 0 && itemId != 0)
+        if (!stack.IsEmpty)
         {
-            ItemSlot stack = new(itemId, count);
             _groundLoot.Spawn(at, in stack);
         }
     }

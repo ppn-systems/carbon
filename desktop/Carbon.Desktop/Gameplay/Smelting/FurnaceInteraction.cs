@@ -193,14 +193,13 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         (ushort heldId, ushort heldCount) = slot == FurnaceSlot.Input
             ? (furnace.InputItemId, furnace.InputCount)
             : (furnace.FuelItemId, furnace.FuelCount);
-        if (heldCount == 0)
+        return FurnaceSlots.Fit(heldId, heldCount, itemId, maxStack) switch
         {
-            return null;
-        }
-
-        return heldId != itemId ? "furnace.error.slot_taken"
-            : heldCount >= maxStack ? "furnace.error.slot_full"
-            : null;
+            FurnaceFit.Taken => "furnace.error.slot_taken",
+            FurnaceFit.Full => "furnace.error.slot_full",
+            FurnaceFit.Fits => null,
+            _ => null,
+        };
     }
 
     // Loads a bag stack: into the slot it was dropped on, or (a click) the slot it belongs in.
@@ -215,25 +214,15 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
 
         ItemSlot item = bag[bagSlot];
         SmeltingTable table = _session.Items.Rules.RecipeCatalog.Smelting;
-        bool smeltable = table.TryGetByInput(item.ItemId, out _);
-        bool fuel = table.AcceptsAsFuel(item.ItemId);
-        FurnaceSlot? slot;
-        string refusal;
-        if (dropped == FurnaceSlot.Input)
+        FurnaceSlot? slot = dropped is FurnaceSlot wanted
+            ? (FurnaceSlots.Accepts(wanted, item.ItemId, table) ? wanted : null)
+            : FurnaceSlots.SlotFor(item.ItemId, table);
+        string refusal = dropped switch
         {
-            slot = smeltable ? FurnaceSlot.Input : null;
-            refusal = "furnace.error.not_smeltable";
-        }
-        else if (dropped == FurnaceSlot.Fuel)
-        {
-            slot = fuel ? FurnaceSlot.Fuel : null;
-            refusal = "furnace.error.not_fuel";
-        }
-        else
-        {
-            slot = smeltable ? FurnaceSlot.Input : fuel ? FurnaceSlot.Fuel : null;
-            refusal = "furnace.error.not_usable";
-        }
+            FurnaceSlot.Input => "furnace.error.not_smeltable",
+            FurnaceSlot.Fuel => "furnace.error.not_fuel",
+            _ => "furnace.error.not_usable",
+        };
 
         if (slot is not FurnaceSlot target)
         {
