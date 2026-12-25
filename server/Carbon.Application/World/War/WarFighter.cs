@@ -33,14 +33,14 @@ internal sealed class WarFighter(GuildWarMatch match, int side, PlayerState stat
     public ulong ReturnAskedTick { get; set; }
 
     /// <inheritdoc/>
-    public override bool IsFighting => this.Match.Phase == GuildWarPhase.Fighting && this.DownUntilTick == 0UL && !this.Leaving;
+    public override bool IsFighting => this.Match.War.Phase == GuildWarPhase.Fighting && this.DownUntilTick == 0UL && !this.Leaving;
 
     /// <inheritdoc/>
     public override bool IsImmobile => !this.IsFighting;
 
     // The high bit keeps war bouts apart from duel ids, which tie projectiles the same way.
     /// <inheritdoc/>
-    public override uint BoutId => this.Match.Id | 0x8000_0000U;
+    public override uint BoutId => this.Match.War.Id | 0x8000_0000U;
 
     /// <inheritdoc/>
     public override int OpponentCount => this.Match.Sides[1 - this.Side].Count;
