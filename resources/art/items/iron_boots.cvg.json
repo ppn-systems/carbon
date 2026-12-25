@@ -532,6 +532,7 @@
   "armorVisual": {
     "primaryColor": "#94A3B8",
     "secondaryColor": "#64748B",
-    "trimColor": "#E2E8F0"
+    "trimColor": "#E2E8F0",
+    "style": "sabaton"
   }
 }

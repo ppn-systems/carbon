@@ -26,6 +26,7 @@ using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
+using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
@@ -564,7 +565,7 @@ public sealed class RiftWorldTests
             sleep++;
         }
 
-        state.Quest = new CharacterQuest(sleep, Accepted: true, Progress: 0, Hidden: false);
+        state.Quest = QuestWorldFixture.QuestAt(sleep);
 
         Invoke(f.WorldOf(party[0]), "OnAchievementDeedLocked", state, AchievementDeed.TradeCompleted, 0U, 1U);
         Invoke(f.WorldOf(party[0]), "OnPlayerDeedLocked", state, PlayerDeed.Sleep, 0U, 1);
@@ -575,6 +576,36 @@ public sealed class RiftWorldTests
         pets.IsPetHiddenLocked(state).Should().BeTrue();
         state.Quest.Progress.Should().Be(0);
         (await probe.CountAsync(id, AchievementCounter.Trades)).Should().Be(0U);
+    }
+
+    [Fact]
+    public async Task Clear_IsTheOneThingInsideARiftThatCountsForAQuest()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh");
+        await f.StartAsync(party);
+        f.State(party[0]).Quest = QuestWorldFixture.QuestAt("together_rift_one");
+        f.State(party[1]).Quest = QuestWorldFixture.QuestAt("together_rift_five");
+
+        f.Win();
+
+        f.State(party[0]).Quest.Progress.Should().Be(1L);
+        f.State(party[1]).Quest.Progress.Should().Be(1L, "the tier reached, out of five");
+    }
+
+    [Fact]
+    public async Task StoredBestTier_CountsAtOnceWhenTheQuestIsTaken()
+    {
+        InMemoryRiftStore store = new();
+        using RiftWorldFixture f = new(store);
+        Hero hero = f.Join("An");
+        await store.SaveAsync(hero.Record.Id, new RiftProgressRecord(7, 0, 0)).ConfigureAwait(true);
+        f.State(hero).Quest = QuestWorldFixture.QuestAt("together_rift_five", accepted: false);
+
+        f.Town.TryAcceptQuest(hero.Connection).Should().Be(OpStatus.Ok);
+        await f.Town.QuestBestRead.ConfigureAwait(true);
+
+        f.State(hero).Quest.Progress.Should().Be(5L);
     }
 
     private static void Invoke(AuthoritativeWorld world, string method, params object[] args) =>

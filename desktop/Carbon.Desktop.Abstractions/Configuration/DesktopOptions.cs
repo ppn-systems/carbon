@@ -13,9 +13,6 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// </summary>
 public sealed class DesktopOptions
 {
-    /// <summary>Gets or sets the offline deterministic world generation seed.</summary>
-    public ulong Seed { get; init; } = 1337UL;
-
     /// <summary>Gets or sets the physical tile dimension in world units.</summary>
     public float TileSize { get; init; } = 32f;
 
@@ -312,9 +309,6 @@ public sealed class DesktopOptions
     {
         Func<string, string?> get = readEnv ?? Environment.GetEnvironmentVariable;
 
-        ulong seed = ulong.TryParse(get("CARBON_SEED"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong parsedSeed)
-            ? parsedSeed
-            : 1337UL;
 
         int? focusX = null;
         int? focusY = null;
@@ -395,7 +389,6 @@ public sealed class DesktopOptions
 
         return new DesktopOptions
         {
-            Seed = seed,
             FocusTileX = focusX,
             FocusTileY = focusY,
             FocusBiome = focusBiome,

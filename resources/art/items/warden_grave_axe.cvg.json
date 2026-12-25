@@ -5,6 +5,7 @@
   "displayName": "Warden's Grave Axe",
   "tier": 5,
   "categoryLabel": "Heavy Weapon",
+  "heldRest": "shoulder",
   "accentColor": "#A5B4FC",
   "gripX": -4.8,
   "gripY": 4.8,

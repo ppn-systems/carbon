@@ -123,6 +123,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.PetCommand => new(_handlers.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
         WorldCommandKind.QuestAccept => new(_handlers.TryAcceptQuest(command.ConnectionId), 0),
         WorldCommandKind.QuestTurnIn => new(_handlers.TryTurnInQuest(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX), 0),
+        WorldCommandKind.QuestSkip => new(_handlers.TrySkipQuest(command.ConnectionId), 0),
         WorldCommandKind.QuestTrack => new(_handlers.TryTrackQuest(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.SeasonExchange => new(
             _handlers.TrySeasonExchange(

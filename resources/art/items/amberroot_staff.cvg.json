@@ -5,6 +5,7 @@
   "displayName": "Amberroot Staff",
   "tier": 5,
   "categoryLabel": "Mage Staff",
+  "heldRest": "staff",
   "accentColor": "#F59E0B",
   "gripX": -2.5,
   "gripY": 2.5,

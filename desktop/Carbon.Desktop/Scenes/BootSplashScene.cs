@@ -41,6 +41,7 @@ internal sealed class BootSplashScene : GameScene
     private GeometryBatch? _geometry;
     private float _elapsed;
     private bool _finished;
+    private bool _shown;
 
     public BootSplashScene(MenuFlow flow, Func<string, string?>? readEnv = null)
         : base(nameof(BootSplashScene))
@@ -120,6 +121,13 @@ internal sealed class BootSplashScene : GameScene
             return;
         }
 
+        // The title's pictures are painted behind the splash, after its first frame, so the title appears on time.
+        if (_shown && _flow.Backdrop.CanPrepare)
+        {
+            _flow.Backdrop.Render(context.Device, _geometry, width, height);
+        }
+
+        _shown = true;
         context.Device.SetClearColor(new Vector4(s_splashBg.R / 255f, s_splashBg.G / 255f, s_splashBg.B / 255f, 1f));
         context.Device.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
@@ -145,7 +153,7 @@ internal sealed class BootSplashScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = UiPalette.TextOutline;
-        BitmapFont displayFont = _flow.Ui.FontSet?.DisplayTitle ?? _flow.Ui.GetFont(GameFontRole.Display) ?? font;
+        BitmapFont displayFont = _flow.Ui.FontSet?.Wordmark ?? font;
         string title = GameText.Get("login.title");
         TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, 3.2f);
         Vector2 titlePos = new(MathF.Floor((cw - titleMeasure.Width) * 0.5f), MathF.Floor((ch * 0.36f) - (titleMeasure.Height * 0.5f)));

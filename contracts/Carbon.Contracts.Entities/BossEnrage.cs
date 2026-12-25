@@ -3,7 +3,7 @@
 namespace Carbon.Contracts.Entities;
 
 /// <summary>
-/// Boss enrage threshold shared by the server brain (faster, harder-hitting boss) and the client (enrage aura).
+/// Boss enrage threshold shared by the server brain (faster, harder-hitting boss) and the client (its rage look).
 /// Derived from replicated health, so it needs no wire field.
 /// </summary>
 public static class BossEnrage

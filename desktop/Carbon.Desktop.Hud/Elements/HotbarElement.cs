@@ -3,6 +3,8 @@
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -30,18 +32,19 @@ public sealed class HotbarElement : HudElementView
     internal override HudElement Element => HudElement.Hotbar;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _hotbar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
+        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(_surface.Settings));
+        UiSettings settings = _surface.Settings;
+        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings), extras: settings.EffectiveGraphicsQuality != GraphicsQuality.Low, reduceMotion: settings.ReduceMotion, reduceFlashes: settings.ReduceFlashes);
         if (!_surface.State.IsBuildPaletteShown)
         {
             DrawPotionCooldown(in f);
         }
     }
 
-    // The same dim and falling veil as a skill's cooldown, over every slot the wait holds back.
+    // The same veil as a skill's cooldown, over every slot the wait holds back.
     private static void DrawPotionCooldown(in HudFrame f)
     {
         float remaining = f.World.GetSkillCooldown(ItemUseRules.PotionWaitId);
@@ -59,21 +62,13 @@ public sealed class HotbarElement : HudElementView
             }
 
             RectangleF slot = SlotRect(i, f.World.SelectedHotbarSlot, f.ViewportWidth, f.ViewportHeight);
-            float inner = slot.Height - 4f;
-            f.Geometry.FillRectangle(new RectangleF(slot.X + 2f, slot.Y + 2f, inner, inner), UiPalette.CooldownDim);
-            f.Geometry.FillRectangle(new RectangleF(slot.X + 2f, slot.Bottom - 2f - (inner * share), inner, inner * share), UiPalette.CooldownVeil);
+            CooldownSweep.Draw(f.Geometry, new RectangleF(slot.X + 1f, slot.Y + 1f, slot.Width - 2f, slot.Height - 2f), share, UiPalette.CooldownVeil, UiPalette.CooldownHand);
         }
     }
 
-    /// <summary>Gets where the hotbar widget draws slot <paramref name="index"/>; the selected slot sits 3 px higher.</summary>
-    internal static RectangleF SlotRect(int index, int selected, int viewportWidth, int viewportHeight)
-    {
-        const float Gap = 5f;
-        float total = (PlayerInventoryLayout.HotbarCount * HotbarWidget.SlotSize) + ((PlayerInventoryLayout.HotbarCount - 1) * Gap);
-        float x = MathF.Floor((viewportWidth - total) * 0.5f) + (index * (HotbarWidget.SlotSize + Gap));
-        float y = viewportHeight - HotbarWidget.SlotSize - 16f - (index == selected ? 3f : 0f);
-        return new RectangleF(x, y, HotbarWidget.SlotSize, HotbarWidget.SlotSize);
-    }
+    /// <summary>Gets where the hotbar widget draws slot <paramref name="index"/>; the selected slot sits higher.</summary>
+    internal static RectangleF SlotRect(int index, int selected, int viewportWidth, int viewportHeight) =>
+        HotbarWidget.SlotRect(index, selected, viewportWidth, viewportHeight);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _hotbar.DrawText(spriteBatch, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, _hoveredSlot, hideHotbarSlots: _surface.State.IsBuildPaletteShown);

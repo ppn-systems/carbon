@@ -884,6 +884,7 @@ internal sealed class WorldBossService : IEventBoss
         _deeds.RecordDeed(state, AchievementDeed.MonsterKilled, claim.Archetype);
         _deeds.RecordDeed(state, AchievementDeed.WorldBossWon);
         _deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);
+        _deeds.RecordQuestDeed(state, PlayerDeed.WorldBoss, claim.Archetype);
         this.CountedAsKind?.Invoke(state, claim.Archetype);
         _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
 

@@ -3,6 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Builds on**: [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md), [ADR-079](ADR-079-codex-bestiary-and-cosmetic-wardrobe.md)
+- **Amended by**: [ADR-121](ADR-121-quest-chapters-6-to-10.md) (D1, D3, D5, D7, D8)
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
 
 ## Context

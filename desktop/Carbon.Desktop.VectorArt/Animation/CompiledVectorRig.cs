@@ -113,6 +113,25 @@ public sealed class CompiledVectorRig
     /// <summary>Ordered vector primitives composing the rig.</summary>
     public CompiledVectorShape[] Shapes { get; }
 
+    /// <summary>Gets the highest point the head, headgear, body and cape draw, in rig units (negative is up).</summary>
+    public float DrawnTop { get; init; }
+
+    /// <summary>Gets the look of the second boss phase, or <see langword="null"/> when the rig looks the same.</summary>
+    public RigPhaseArt? SecondPhaseArt { get; init; }
+
+    /// <summary>Gets the look of an enraged boss, or <see langword="null"/> when the rig looks the same.</summary>
+    public RigPhaseArt? RageArt { get; init; }
+
+    /// <summary>Gets the look of <paramref name="phase"/>, or <see langword="null"/> when it is the calm one.</summary>
+    /// <param name="phase">Visual phase.</param>
+    /// <returns>The phase's own shapes and eye colour.</returns>
+    public RigPhaseArt? ArtFor(RigPhase phase) => phase switch
+    {
+        RigPhase.Second => this.SecondPhaseArt,
+        RigPhase.Rage => this.RageArt,
+        RigPhase.Calm or _ => null,
+    };
+
     /// <summary>Gets a value indicating whether the art catalog marks this monster rig as an elite variant.</summary>
     public bool IsElite { get; init; }
 
@@ -145,6 +164,9 @@ public sealed class CompiledVectorRig
 
     /// <summary>Gets the rig-local anchors for night eye-glow and the elite crown.</summary>
     public RigMarkers Markers { get; init; } = RigMarkers.Empty;
+
+    /// <summary>Gets the lights the creature carries on its body (<c>lights</c>); empty when unset.</summary>
+    public CompiledRigLight[] Lights { get; init; } = [];
 
     /// <summary>Available animation clip names.</summary>
     internal IEnumerable<string> ClipNames => _animations.Keys;

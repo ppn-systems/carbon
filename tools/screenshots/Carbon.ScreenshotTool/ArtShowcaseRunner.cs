@@ -319,6 +319,7 @@ internal static class ArtShowcaseRunner
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
+            HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));
 
             // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).
             window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));

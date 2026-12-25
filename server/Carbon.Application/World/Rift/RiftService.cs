@@ -17,6 +17,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -821,6 +822,7 @@ internal sealed class RiftService
 
             ledger.Release(member.CharacterId);
             _grounds.RequestProgressSave();
+            _deeds.RecordQuestDeed(state, PlayerDeed.RiftTier, 0U, run.Tier);
             long paid = 0L;
             RiftClear clear;
             if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))

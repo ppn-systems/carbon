@@ -16,8 +16,8 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// Pins the held-item pose (hand, item centre, rotation, scale) for every branch of the pose step. The values were
-/// recorded from <c>VectorRigRenderer.ComputeHeldItemPose</c> before the step moved out of the renderer, so a change
-/// here is a visible change to every drawn weapon.
+/// recorded from the step itself (rest poses of prompt 144), so a change here is a visible change to every drawn
+/// weapon.
 /// </summary>
 public sealed class EquippedItemPoseTests
 {
@@ -28,17 +28,17 @@ public sealed class EquippedItemPoseTests
 
     public static TheoryData<string, float, float, float, float, float, float> Golden => new()
     {
-        { "rest_east", 103.83634f, 194.71976f, 104.695114f, 191.83803f, -0.49577183f, 0.47249997f },
-        { "rest_west_mirrored", 96.16366f, 194.71976f, 96.19485f, 197.72656f, 2.345821f, 0.47249997f },
-        { "swing_timer_only", 104.261925f, 195.44975f, 101.50918f, 196.65982f, 3.5128303f, 0.47249997f },
-        { "slash_wrist_curve", 105.1325f, 194.52205f, 106.19093f, 197.33658f, 1.9964948f, 0.47249997f },
-        { "slash_backhand_north", 104.7245f, 193.25f, 106.60588f, 195.59569f, 1.6802009f, 0.47249997f },
-        { "bow_before_release", 106.118484f, 194.12305f, 109.124054f, 194.21477f, 0.8159045f, 0.47249997f },
-        { "bow_after_release", 103.61581f, 194.72144f, 106.62138f, 194.8131f, 0.8158863f, 0.47249997f },
-        { "spin_even", 103.83634f, 194.71976f, 104.695114f, 191.83803f, -0.49577183f, 0.47249997f },
-        { "spin_odd", 96.16366f, 194.71976f, 96.19485f, 197.72656f, 2.345821f, 0.47249997f },
-        { "punch_holding_item", 104.92242f, 194.57698f, 106.18919f, 192.2017f, -0.29545236f, 0.42299998f },
-        { "staff_cast", 105.40297f, 194.7094f, 106.24696f, 196.15105f, 1.8265536f, 0.47249997f },
+        { "rest_east", 101.536667f, 194.521866f, 102.948357f, 191.866867f, -0.296706021f, 0.472499967f },
+        { "rest_west_mirrored", 98.4633331f, 194.521866f, 97.0516434f, 191.866867f, 5.00909472f, 0.472499967f },
+        { "swing_timer_only", 104.261925f, 195.449753f, 101.509178f, 196.659821f, 3.51283026f, 0.472499967f },
+        { "slash_wrist_curve", 102.864052f, 194.889038f, 103.922485f, 197.703568f, 1.99649477f, 0.472499967f },
+        { "slash_backhand_north", 104.724503f, 193.25f, 106.605881f, 195.595703f, 1.68020105f, 0.472499967f },
+        { "bow_before_release", 104.031532f, 194.937805f, 107.037102f, 195.029526f, 0.815904498f, 0.472499967f },
+        { "bow_after_release", 101.331093f, 194.429749f, 104.33667f, 194.521408f, 0.815886319f, 0.472499967f },
+        { "spin_even", 101.536667f, 194.521866f, 102.948357f, 191.866867f, -0.296706021f, 0.472499967f },
+        { "spin_odd", 98.4633331f, 194.521866f, 97.0516434f, 191.866867f, 5.00909472f, 0.472499967f },
+        { "punch_holding_item", 102.634384f, 194.850739f, 103.901161f, 192.475464f, -0.295452356f, 0.422999978f },
+        { "staff_cast", 105.402969f, 194.709396f, 106.246964f, 196.151047f, 1.82655358f, 0.472499967f },
     };
 
     [Theory]
@@ -52,7 +52,7 @@ public sealed class EquippedItemPoseTests
         ActionState action = EquippedItemPoseCases.Action(kind, item, combo, progress);
         BonePose arm = EquippedItemPoseCases.Arm(in action);
 
-        HeldItemPose pose = EquippedItemPose.Compute(rig, itemArt!, new Vector2(100f, 200f), dir, 0.5f, mirror, in arm, in action, swing, 1.1f, 0.9f);
+        HeldItemPose pose = EquippedItemPose.Compute(rig, itemArt!, new Vector2(100f, 200f), dir, 0.5f, mirror, in arm, in action, swing, HeldRest.Weight(in action), 1.1f, 0.9f);
 
         pose.Hand.X.Should().BeApproximately(handX, Tolerance, name);
         pose.Hand.Y.Should().BeApproximately(handY, Tolerance, name);
