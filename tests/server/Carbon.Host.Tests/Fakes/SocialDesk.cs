@@ -30,7 +30,7 @@ internal sealed class SocialDesk
     public SocialDesk(ISocialStore? store = null, IChatModerationStore? moderation = null, IGuildVaultStore? vault = null)
     {
         this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, () => 1UL, this.Time);
-        this.Social = new SocialService(
+        this.Social = new SocialParts(
             new SocialRules(),
             this.Sink,
             this.Chat.Notices,
@@ -48,7 +48,7 @@ internal sealed class SocialDesk
 
     public ChatParts Chat { get; }
 
-    public SocialService Social { get; }
+    public SocialParts Social { get; }
 
     public Guid Id(ulong connection) => _players[connection].Id;
 
@@ -64,13 +64,13 @@ internal sealed class SocialDesk
     {
         (Guid id, string name) = _players[connection];
         this.Chat.Presence.OnPlayerEntered(connection, id, name, 100UL + connection);
-        this.Social.OnPlayerEntered(connection, id, name, 100UL + connection);
+        this.Social.Presence.OnPlayerEntered(connection, id, name, 100UL + connection);
     }
 
     public void Leave(ulong connection)
     {
         this.Chat.Presence.OnPlayerLeft(connection);
-        this.Social.OnPlayerLeft(connection);
+        this.Social.Presence.OnPlayerLeft(connection);
     }
 
     public void Reenter(ulong connection)
@@ -82,7 +82,7 @@ internal sealed class SocialDesk
     /// <summary>Asks and accepts; the friendship is written as far as the store lets it.</summary>
     public void Befriend(ulong a, ulong b)
     {
-        _ = this.Social.FriendAsync(a, FriendAction.Request, _players[b].Name).AsTask();
+        _ = this.Social.Requests.FriendAsync(a, FriendAction.Request, _players[b].Name).AsTask();
         uint offer = this.Sink.Notices.Last(n => n.Kind == SystemNoticeKind.FriendInvite && n.Connection == b).NoticeId;
         this.Chat.Answers.Answer(b, offer, accept: true);
     }

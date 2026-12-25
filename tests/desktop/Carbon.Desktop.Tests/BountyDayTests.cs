@@ -23,15 +23,15 @@ public sealed class BountyDayTests
         RecordingWorldSession session = NewSession();
         AbandonConfirm confirm = new();
 
-        confirm.Press(session.Bounties, session.BountyBoard.PendingAbandonSlot, 0, (3, 4), 10.0).Should().BeFalse();
-        session.BountyBoard.PendingAbandonSlot.Should().Be(0);
-        confirm.Press(session.Bounties, session.BountyBoard.PendingAbandonSlot, 0, (3, 4), 10.1).Should().BeFalse("a double click is one press");
+        confirm.Press(session.Bounties, session.Bounties.Board.PendingAbandonSlot, 0, (3, 4), 10.0).Should().BeFalse();
+        session.Bounties.Board.PendingAbandonSlot.Should().Be(0);
+        confirm.Press(session.Bounties, session.Bounties.Board.PendingAbandonSlot, 0, (3, 4), 10.1).Should().BeFalse("a double click is one press");
         session.Commands.Should().BeEmpty();
 
-        confirm.Press(session.Bounties, session.BountyBoard.PendingAbandonSlot, 0, (3, 4), 11.0).Should().BeTrue();
+        confirm.Press(session.Bounties, session.Bounties.Board.PendingAbandonSlot, 0, (3, 4), 11.0).Should().BeTrue();
 
         session.Commands.Should().Equal("Abandon(0)");
-        session.BountyBoard.PendingAbandonSlot.Should().BeNull();
+        session.Bounties.Board.PendingAbandonSlot.Should().BeNull();
     }
 
     [Theory]

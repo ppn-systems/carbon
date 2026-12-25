@@ -61,20 +61,6 @@ public readonly record struct MapProp(
     public bool HasCanopy => this.CanopyRadius > 0.001f && !this.Destructibility.IsDestroyed && this.IsFullStage;
 
     /// <summary>
-    /// Gets the world coordinate center of the overhead canopy in 2.5D space.
-    /// </summary>
-    public Vector2 CanopyCenter => new(this.WorldPositionX, this.WorldPositionY + this.CanopyOffsetY);
-
-    /// <summary>
-    /// Evaluates whether an entity position is currently standing underneath the shade/canopy of this tree.
-    /// When true, rendering systems should fade the overhead foliage to transparent to reveal the player and the trunk underneath.
-    /// </summary>
-    /// <param name="entityPosition">World coordinate of the entity/player.</param>
-    /// <returns>True if the entity is under the canopy; otherwise false.</returns>
-    public bool IsUnderCanopy(Vector2 entityPosition) =>
-        this.HasCanopy && Vector2.DistanceSquared(entityPosition, this.CanopyCenter) <= (this.CanopyRadius * this.CanopyRadius);
-
-    /// <summary>
     /// Gets the vertical anchor coordinate in world space used for 2.5D depth sorting (Layer 2).
     /// Represents the bottom-most ground contact footprint where the prop anchors into the terrain.
     /// In top-down / 2.5D rendering, objects with smaller footprints are drawn earlier (north/back),

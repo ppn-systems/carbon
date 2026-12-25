@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Defence;
 using System;
 using System.Threading;
 using Carbon.Contracts.Items;
@@ -19,7 +20,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 /// <param name="notify">Shows the notice for a status that is not a running battle.</param>
 /// <param name="clock">Milliseconds clock; the process tick count when omitted.</param>
-internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long>? clock = null) : SessionFeature
+internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long>? clock = null) : SessionFeature, IDefenceSession
 {
     /// <summary>A running battle pushes every second; a view this old means the player is no longer part of it.</summary>
     internal const long ActiveStaleMilliseconds = 5_000;

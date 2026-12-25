@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;
 using FluentAssertions;
@@ -30,7 +31,7 @@ public sealed class HudUiStateRulesTests : IDisposable
 
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
-    private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
+    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
 
     // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
     public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,

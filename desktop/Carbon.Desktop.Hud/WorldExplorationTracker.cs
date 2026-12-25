@@ -75,7 +75,7 @@ internal sealed class WorldExplorationTracker
     // The spot is taken at the first sight of the death: the respawn moves the player before the screen closes.
     internal void FollowDeath(IWorldReadModel world)
     {
-        if (world.LocalDeath is DeathView death)
+        if (world.Death.View is DeathView death)
         {
             if (!_dead)
             {

@@ -9,8 +9,6 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -199,15 +197,10 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
         int mine = Math.Min(pkt.MyLineCount, count);
         PlayerTradeLineView[] myLines = new PlayerTradeLineView[mine];
         PlayerTradeLineView[] theirLines = new PlayerTradeLineView[count - mine];
+        ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
         for (int i = 0; i < count; i++)
         {
-            ItemSlot item = new(
-                pkt.ItemIds![i],
-                pkt.Quantities![i],
-                Durability: At(pkt.Durabilities, i),
-                UpgradeLevel: At(pkt.UpgradeLevels, i),
-                Enchantments: new ItemEnchantments(At(pkt.EnchantLines, i), At(pkt.EnchantCounts, i)),
-                Sockets: new ItemSockets(At(pkt.Sockets, i)));
+            ItemSlot item = columns.Read(i, pkt.ItemIds![i], pkt.Quantities![i]);
             PlayerTradeLineView line = new(pkt.BagSlots![i], item);
             if (i < mine)
             {
@@ -237,9 +230,6 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             theirLines,
             pkt.Result);
     }
-
-    private static T At<T>(T[]? column, int i)
-        where T : struct => column is not null && i < column.Length ? column[i] : default;
 
     private void DropInvite(ulong requesterNetworkId)
     {

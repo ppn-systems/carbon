@@ -40,7 +40,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// inventory command it receives, in order. Members input code has no business touching throw, so a test fails
 /// loudly if a controller starts reaching into networking, rendering state or the simulation.
 /// </summary>
-internal sealed class RecordingWorldSession : IWorldSession
+internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Carbon.Desktop.Abstractions.World.IDeathSession
 {
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -89,10 +89,15 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => this.Record($"Destroy({slotIndex},{quantity})");
 
-    public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0) => this.Record($"Upgrade({slotIndex},{protectionItemId})");
 
     /// <summary>Gets or sets the death the death screen reads (ADR-031); <see langword="null"/> while alive.</summary>
     public DeathView? LocalDeath { get; set; }
+
+    DeathView? Carbon.Desktop.Abstractions.World.IDeathSession.View => this.LocalDeath;
+
+    bool Carbon.Desktop.Abstractions.World.IDeathSession.IsRespawnPending => false;
+
+    public Carbon.Desktop.Abstractions.World.IDeathSession Death => this;
 
     /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>
     public Func<RespawnMode, bool>? RespawnHandler { get; set; }
@@ -145,6 +150,20 @@ internal sealed class RecordingWorldSession : IWorldSession
     /// <summary>Gets or sets the farm plots (null: no farming).</summary>
     public FarmPlotStore? FarmPlots { get; set; }
 
+    FarmPlotStore? IFarmingSession.Plots => this.FarmPlots;
+
+    public IFarmingSession Farming => this;
+
+    public Carbon.Desktop.Abstractions.World.Fishing.IFishingSession Fishing => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession Treasure => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Defence.IDefenceSession Defence => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
+
     public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
 
     public int? AuthoritativeDayNumber { get; set; }
@@ -168,6 +187,8 @@ internal sealed class RecordingWorldSession : IWorldSession
     // ---- Everything below is outside inventory input and deliberately unsupported. ----
     public bool IsConnected => Unused<bool>();
     public Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines { get; set; }
+
+    public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => new RecordingTravel(this);
 
     public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
@@ -213,13 +234,39 @@ internal sealed class RecordingWorldSession : IWorldSession
     public ActionState CurrentAction => this.World is null ? Unused<ActionState>() : default;
     public ulong WorldSeed => Unused<ulong>();
     public ulong LockedTargetNetworkId => Unused<ulong>();
-    public float ForgeFeedbackTimer => Unused<float>();
     public bool LastForgeSucceeded => Unused<bool>();
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
     public float GetSkillCooldown(ushort skillId) => Unused<float>();
     public uint GetAttributePoints(PrimaryAttributeId attribute) => Unused<uint>();
     public byte GetSkillRank(ushort skillId) => Unused<byte>();
+    public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => new RecordingForge(this);
+
+    public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
+
+    public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
+
+    public System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        System.Threading.Tasks.Task.CompletedTask;
+
+    public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
+    {
+        modifiedChunk = default;
+        return false;
+    }
+
+    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
+
+    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
+
+    public string GetGuildTag(string playerName) => string.Empty;
+
+    public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
     public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();
@@ -261,6 +308,16 @@ internal sealed class RecordingWorldSession : IWorldSession
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
     public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => this.Chests ?? Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
+    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
+
     public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => new RecordingBounties(this);
     public global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession Duels => Unused<global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession>();
 
@@ -297,6 +354,12 @@ internal sealed class RecordingWorldSession : IWorldSession
 
         public bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Abandon({slotIndex})");
 
+        public BountyBoardView Board => owner.BountyBoard;
+
+        public int? ClockDay => owner.BountyClockDay;
+
+        public float? ClockHour => null;
+
         public void AskAbandon(byte? slotIndex) => owner.BountyBoard = owner.BountyBoard with { PendingAbandonSlot = slotIndex };
     }
 
@@ -315,5 +378,37 @@ internal sealed class RecordingWorldSession : IWorldSession
         public bool TryRepair(ushort slotIndex) => throw NotUsed();
 
         public void Close() => throw NotUsed();
+    }
+
+    private sealed class RecordingTravel(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession
+    {
+        public global::Carbon.Desktop.Abstractions.World.Travel.WaystoneView Waystones => default;
+
+        public global::Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines => owner.Shrines;
+
+        public bool TrySendWaystoneCommand(global::Carbon.Contracts.Maps.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+
+        public bool TryPray(int tileX, int tileY) => false;
+    }
+
+    private sealed class RecordingForge(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession
+    {
+        public float FeedbackTimer => Unused<float>();
+
+        public global::Carbon.Contracts.Common.EnhancementOutcome LastOutcome => global::Carbon.Contracts.Common.EnhancementOutcome.None;
+
+        public byte LastNewLevel => 0;
+
+        public uint ForgeResultSerial => 0U;
+
+        public global::Carbon.Desktop.Abstractions.World.EnchantOutcomeView LastEnchantResult => default;
+
+        public uint EnchantResultSerial => 0U;
+
+        public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0) => owner.Record($"Upgrade({slotIndex},{protectionItemId})");
+
+        public bool TryEnchant(ushort slotIndex, global::Carbon.Contracts.Common.EnchantAction action, ushort scrollItemId, byte lineIndex) => false;
+
+        public bool TrySocket(global::Carbon.Contracts.Common.SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) => false;
     }
 }
