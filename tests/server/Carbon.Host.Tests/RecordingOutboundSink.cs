@@ -5,7 +5,6 @@ using Carbon.Contracts.Items;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -14,6 +13,7 @@ using Carbon.Progression.Characters;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Progression.Quests;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Serialization;
 

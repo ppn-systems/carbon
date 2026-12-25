@@ -2,7 +2,6 @@
 
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
 using System.Collections;
@@ -15,6 +14,7 @@ using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Host.Tests;
 

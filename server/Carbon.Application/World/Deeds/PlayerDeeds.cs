@@ -4,6 +4,7 @@ using System;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Deeds;
 

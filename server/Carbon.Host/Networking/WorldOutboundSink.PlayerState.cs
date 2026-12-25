@@ -2,7 +2,6 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -16,6 +15,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Carbon.Host.Networking.Columns;
 using Carbon.Handlers.Items;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Host.Networking;
 

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Abstractions.Persistence;
 

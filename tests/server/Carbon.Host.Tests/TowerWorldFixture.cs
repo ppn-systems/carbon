@@ -21,6 +21,7 @@ using Carbon.Items.Tower;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

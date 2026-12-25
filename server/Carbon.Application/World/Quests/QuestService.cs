@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
@@ -114,14 +113,10 @@ internal sealed class QuestService
                 return OpStatus.Forbidden;
             }
 
-            if (state.Quest.Completed >= _quests.Catalog.Count)
+            QuestVerdict verdict = QuestChainRules.MayAccept(_quests.Catalog, state.Quest);
+            if (verdict != QuestVerdict.Allowed)
             {
-                return OpStatus.NotFound;
-            }
-
-            if (state.Quest.Accepted)
-            {
-                return OpStatus.Conflict;
+                return verdict == QuestVerdict.ChainOver ? OpStatus.NotFound : OpStatus.Conflict;
             }
 
             this.AcceptQuestLocked(state);
@@ -145,24 +140,21 @@ internal sealed class QuestService
             }
 
             int index = state.Quest.Completed;
-            if (index >= _quests.Catalog.Count || !state.Quest.Accepted)
+            bool besideNpc = !QuestChainRules.IsOver(_quests.Catalog, index) &&
+                this.IsBesideNpcLocked(state, npcNetworkId, (ushort)_quests.TargetOf(index));
+            QuestVerdict verdict = QuestChainRules.MayTurnIn(_quests.Catalog, state.Quest, besideNpc);
+            if (verdict != QuestVerdict.Allowed)
             {
-                return OpStatus.NotFound;
+                return verdict switch
+                {
+                    QuestVerdict.NotAccepted => OpStatus.NotFound,
+                    QuestVerdict.NotBesideNpc => OpStatus.OutOfRange,
+                    QuestVerdict.Allowed or QuestVerdict.ChainOver or QuestVerdict.AlreadyAccepted or QuestVerdict.NotSkippable or
+                    QuestVerdict.GoalNotMet or _ => OpStatus.Conflict,
+                };
             }
 
             QuestDefinition quest = _quests.Catalog[index];
-            if (quest.Kind == QuestGoalKind.Talk)
-            {
-                if (!this.IsBesideNpcLocked(state, npcNetworkId, (ushort)_quests.TargetOf(index)))
-                {
-                    return OpStatus.OutOfRange;
-                }
-            }
-            else if (state.Quest.Progress < quest.Count)
-            {
-                return OpStatus.Conflict;
-            }
-
             if (!WalletRoom.Fits(state, quest.Gold, 0L))
             {
                 WalletRoom.Tell(_notices, state, quest.Gold, 0L);
@@ -186,7 +178,7 @@ internal sealed class QuestService
             }
 
             // From here nothing can fail: the quest is closed first, so no hook below can see it open again.
-            state.Quest = this.Offered(index + 1, state.Quest.Hidden);
+            state.Quest = state.Quest.PassOn(_quests.Catalog);
             draft.CommitTo(state.Inventory);
             _mutationSlotScratch.Clear();
             InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
@@ -216,18 +208,13 @@ internal sealed class QuestService
                 return OpStatus.Forbidden;
             }
 
-            int index = state.Quest.Completed;
-            if (index >= _quests.Catalog.Count)
+            QuestVerdict verdict = QuestChainRules.MaySkip(_quests.Catalog, state.Quest);
+            if (verdict != QuestVerdict.Allowed)
             {
-                return OpStatus.NotFound;
+                return verdict == QuestVerdict.ChainOver ? OpStatus.NotFound : OpStatus.Invalid;
             }
 
-            if (!_quests.Catalog[index].CanSkip)
-            {
-                return OpStatus.Invalid;
-            }
-
-            state.Quest = this.Offered(index + 1, state.Quest.Hidden);
+            state.Quest = state.Quest.PassOn(_quests.Catalog);
             this.QueueQuestStatusLocked(state);
             _persistence.MarkDirty(state, inventoryChanged: false);
             return OpStatus.Ok;
@@ -244,7 +231,7 @@ internal sealed class QuestService
                 return OpStatus.Forbidden;
             }
 
-            state.Quest = state.Quest with { Hidden = !tracked };
+            state.Quest = state.Quest.Track(tracked);
             this.QueueQuestStatusLocked(state);
             _persistence.MarkDirty(state, inventoryChanged: false);
             return OpStatus.Ok;
@@ -266,36 +253,27 @@ internal sealed class QuestService
         }
     }
 
-    // ADR-121 D5: the saved id says where the character is. A quest that is gone is started anew at the saved count.
     private void PlaceByIdLocked(PlayerState state)
     {
-        CharacterQuest saved = state.Quest;
-        int index = _quests.Catalog.IndexOf(saved.QuestId);
-        CharacterQuest placed = index >= 0
-            ? saved with { Completed = index }
-            : this.Offered(Math.Min(saved.Completed, _quests.Catalog.Count), saved.Hidden);
-        if (placed != saved)
+        CharacterQuest placed = state.Quest.FoundIn(_quests.Catalog);
+        if (placed != state.Quest)
         {
             state.Quest = placed;
             _persistence.MarkDirty(state, inventoryChanged: false);
         }
     }
 
-    // The quest at a place of the chain, not yet accepted; past the end there is no id.
-    private CharacterQuest Offered(int index, bool hidden) =>
-        new(index, Accepted: false, Progress: 0L, hidden, index < _quests.Catalog.Count ? _quests.Catalog[index].Id : null);
-
     // The bests are read from their owners off the tick.
     private void ReadStoredBestLocked(PlayerState state)
     {
         int index = state.Quest.Completed;
-        if (!state.Quest.Accepted || state.IsCreative || index >= _quests.Catalog.Count)
+        if (!state.Quest.Accepted || state.IsCreative || QuestChainRules.IsOver(_quests.Catalog, index))
         {
             return;
         }
 
         QuestDefinition quest = _quests.Catalog[index];
-        if (quest.Kind is QuestGoalKind.TowerFloor or QuestGoalKind.RiftTier)
+        if (QuestGoalRules.HasStoredBest(quest.Kind))
         {
             Guid characterId = state.SourceCharacter.Id;
             this.BestRead = Task.Run(() => this.ApplyStoredBestAsync(characterId, quest));
@@ -321,7 +299,7 @@ internal sealed class QuestService
 
     private void AcceptQuestLocked(PlayerState state)
     {
-        state.Quest = state.Quest with { Accepted = true, Progress = 0L, QuestId = _quests.Catalog[state.Quest.Completed].Id };
+        state.Quest = state.Quest.Accept(_quests.Catalog);
         this.QueueQuestStatusLocked(state);
         _persistence.MarkDirty(state, inventoryChanged: false);
 
@@ -349,35 +327,15 @@ internal sealed class QuestService
     {
         int index = state.Quest.Completed;
         // ADR-106 D6: nothing done inside a rift counts, except clearing its tier (ADR-121 D2).
-        if (!state.Quest.Accepted || state.IsCreative || (_isRiftWorld && deed != PlayerDeed.RiftTier) || index >= _quests.Catalog.Count)
+        if (!state.Quest.Accepted || state.IsCreative || (_isRiftWorld && deed != PlayerDeed.RiftTier) || QuestChainRules.IsOver(_quests.Catalog, index))
         {
             return;
         }
 
-        uint wanted = _quests.TargetOf(index);
-        bool counts = _quests.Catalog[index].Kind switch
+        QuestGoalKind kind = _quests.Catalog[index].Kind;
+        if (QuestGoalRules.Counts(kind, deed, target, _quests.TargetOf(index), _quests.IsBoss(target)))
         {
-            QuestGoalKind.Kill => deed == PlayerDeed.Kill && target == wanted,
-            QuestGoalKind.Boss => deed == PlayerDeed.Kill && (wanted == 0U ? _quests.IsBoss(target) : target == wanted),
-            QuestGoalKind.Craft => deed == PlayerDeed.Craft && target == wanted,
-            QuestGoalKind.Build => deed == PlayerDeed.Build && target == wanted,
-            QuestGoalKind.Reach => deed == PlayerDeed.Reach && target == wanted,
-            QuestGoalKind.Sleep => deed == PlayerDeed.Sleep,
-            QuestGoalKind.Fish => deed == PlayerDeed.Fish,
-            QuestGoalKind.Enhance => deed == PlayerDeed.Enhance,
-            QuestGoalKind.TowerFloor => deed == PlayerDeed.TowerFloor,
-            QuestGoalKind.RiftTier => deed == PlayerDeed.RiftTier,
-            QuestGoalKind.WorldBoss => deed == PlayerDeed.WorldBoss,
-            QuestGoalKind.Socket => deed == PlayerDeed.Socket,
-            QuestGoalKind.Harvest => deed == PlayerDeed.Harvest,
-            QuestGoalKind.Tame => deed == PlayerDeed.Tame,
-            QuestGoalKind.None or QuestGoalKind.Gather or QuestGoalKind.Talk or QuestGoalKind.Realm => false,
-            _ => false,
-        };
-        if (counts)
-        {
-            // A floor or a tier is a height reached, not one more of something.
-            this.AdvanceQuestLocked(state, deed is PlayerDeed.TowerFloor or PlayerDeed.RiftTier ? count : state.Quest.Progress + count);
+            this.AdvanceQuestLocked(state, QuestGoalRules.ProgressAfter(kind, state.Quest.Progress, count));
         }
     }
 
@@ -385,30 +343,19 @@ internal sealed class QuestService
     public void RefreshQuestLocked(PlayerState state)
     {
         int index = state.Quest.Completed;
-        if (!state.Quest.Accepted || state.IsCreative || index >= _quests.Catalog.Count)
+        if (!state.Quest.Accepted || state.IsCreative || QuestChainRules.IsOver(_quests.Catalog, index))
         {
             return;
         }
 
-        QuestDefinition quest = _quests.Catalog[index];
-        if (quest.Kind == QuestGoalKind.Realm)
+        QuestGoalSource source = QuestGoalRules.SourceOf(_quests.Catalog[index].Kind);
+        if (source == QuestGoalSource.Level)
         {
             this.AdvanceQuestLocked(state, _progression.Config.GetEquivalentStage(state.Power));
         }
-        else if (quest.Kind == QuestGoalKind.Gather)
+        else if (source == QuestGoalSource.Items)
         {
-            uint itemId = _quests.TargetOf(index);
-            long held = 0L;
-            ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (slots[i].ItemId == itemId)
-                {
-                    held += slots[i].Quantity;
-                }
-            }
-
-            this.AdvanceQuestLocked(state, held);
+            this.AdvanceQuestLocked(state, QuestGoalRules.Held(state.Inventory.Slots, _quests.TargetOf(index)));
         }
     }
 
@@ -416,17 +363,16 @@ internal sealed class QuestService
     private void AdvanceQuestLocked(PlayerState state, long progress)
     {
         int index = state.Quest.Completed;
-        int count = _quests.Catalog[index].Count;
-        long next = Math.Min(progress, count);
-        if (next <= state.Quest.Progress)
+        CharacterQuest next = state.Quest.Advance(progress, _quests.Catalog[index].Count, out bool ready);
+        if (next == state.Quest)
         {
             return;
         }
 
-        state.Quest = state.Quest with { Progress = next };
+        state.Quest = next;
         this.QueueQuestStatusLocked(state);
         _persistence.MarkDirty(state, inventoryChanged: false);
-        if (next == count)
+        if (ready)
         {
             _notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
         }

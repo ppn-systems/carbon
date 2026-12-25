@@ -28,6 +28,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 

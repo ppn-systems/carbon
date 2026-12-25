@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Replication.Messages;
 

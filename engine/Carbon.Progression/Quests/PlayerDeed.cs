@@ -1,12 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Quests;
+namespace Carbon.Progression.Quests;
 
 /// <summary>
-/// Something a player just did, reported where its success is decided (<c>AuthoritativeWorld.OnPlayerDeedLocked</c>).
-/// The target is what it was done to.
+/// Something a player just did, reported where its success is decided. The target is what it was done to.
 /// </summary>
-internal enum PlayerDeed : byte
+public enum PlayerDeed : byte
 {
     /// <summary>A monster was killed; the target is its archetype id.</summary>
     Kill,

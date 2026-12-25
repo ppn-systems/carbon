@@ -71,6 +71,7 @@ using Carbon.Maps.Weather;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Quests;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
