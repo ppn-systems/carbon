@@ -3,7 +3,6 @@
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
@@ -49,19 +48,16 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly FurnaceReach _reach;
     private readonly FurnaceTiles _tiles;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
-    private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly BurningFurnaces _burning;
-    private readonly HashSet<long> _stocked = new(64);
     private readonly FurnaceWatchers _watchers;
     private readonly FurnaceChanges _changes;
-    private readonly List<long> _sweepScratch = new(16);
+    private readonly FurnaceSpill _spill;
     private readonly List<long> _litScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
 
@@ -98,15 +94,14 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _tiles = new FurnaceTiles(_chunkWorld);
         _reach = new FurnaceReach(_players, simulation, _chunkWorld, permissions, _tiles, tileSize);
-        _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-        _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
         _burning = new BurningFurnaces(_chunkWorld, onLitChanged);
         _watchers = new FurnaceWatchers(_reach, _tiles, _players, _burning, _tables, _outbound, _tickRate);
         _changes = new FurnaceChanges(_watchers, markChunkDirty);
+        _spill = new FurnaceSpill(_tiles, _chunkWorld, groundLoot, tileSize, markChunkDirty);
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
@@ -153,7 +148,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     public void RebuildLocked()
     {
         _burning.Clear();
-        _stocked.Clear();
+        _spill.Clear();
         SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         for (int d = 0; d < deltas.Length; d++)
@@ -164,7 +159,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
                 long key = FurnaceTiles.Key(tileX, tileY);
-                _ = _stocked.Add(key);
+                _spill.Stock(key);
                 if (FurnaceSmelter.CanProgress(kvp.Value, table))
                 {
                     _burning.Activate(key, kvp.Value);
@@ -209,7 +204,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
         delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in state);
         long key = FurnaceTiles.Key(tileX, tileY);
-        _ = _stocked.Add(key);
+        _spill.Stock(key);
         if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
         {
             _burning.Activate(key, in state);
@@ -265,7 +260,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
         if (tick % SweepIntervalTicks == 0)
         {
-            this.SweepDemolishedLocked();
+            _spill.SweepLocked();
             _watchers.DismissGone();
         }
     }
@@ -312,11 +307,11 @@ internal sealed class FurnaceService : IWorldSmeltingService
         long key = FurnaceTiles.Key(tileX, tileY);
         if (furnace.IsEmpty)
         {
-            _ = _stocked.Remove(key);
+            _spill.Empty(key);
         }
         else
         {
-            _ = _stocked.Add(key);
+            _spill.Stock(key);
         }
 
         if (FurnaceSmelter.CanProgress(in furnace, table))
@@ -412,53 +407,6 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
 
         return new WorldMutationOutcome(status, 0);
-    }
-
-    private void SweepDemolishedLocked()
-    {
-        _sweepScratch.Clear();
-        foreach (long key in _stocked)
-        {
-            (int tileX, int tileY) = FurnaceTiles.Tile(key);
-            if (!_tiles.Stands(tileX, tileY))
-            {
-                _sweepScratch.Add(key);
-            }
-        }
-
-        for (int i = 0; i < _sweepScratch.Count; i++)
-        {
-            long key = _sweepScratch[i];
-            _ = _stocked.Remove(key);
-            (int tileX, int tileY) = FurnaceTiles.Tile(key);
-            if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
-            {
-                continue;
-            }
-
-            int localX = Chunk2D.ToLocalCoord(tileX);
-            int localY = Chunk2D.ToLocalCoord(tileY);
-            if (!delta.Contents.TryGetFurnace(localX, localY, out FurnaceState furnace))
-            {
-                continue;
-            }
-
-            Vector2 at = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-            FurnaceContents contents = FurnaceSlots.EmptyOut(ref furnace);
-            this.Spill(at, contents.Input);
-            this.Spill(at + new Vector2(6f, 0f), contents.Fuel);
-            this.Spill(at + new Vector2(-6f, 4f), contents.Output);
-            delta.Contents.SetFurnace(localX, localY, in furnace);
-            _markChunkDirty(tileX, tileY);
-        }
-    }
-
-    private void Spill(Vector2 at, in ItemSlot stack)
-    {
-        if (!stack.IsEmpty)
-        {
-            _groundLoot.Spawn(at, in stack);
-        }
     }
 
     // The command queue carries a target as TileX in the low and TileY in the high 32 bits.
