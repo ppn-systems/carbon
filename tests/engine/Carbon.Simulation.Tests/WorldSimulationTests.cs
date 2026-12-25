@@ -94,7 +94,7 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void WorldSimulation_Raycast_HitsSolidTile()
+    public void WorldPhysics_Raycast_HitsSolidTile()
     {
         WorldSimulation world = new();
         TileObstacleGrid grid = new(10, 10, 32f);
@@ -102,7 +102,7 @@ public sealed class WorldSimulationTests
         world.WorldPhysics = grid;
 
         Ray2D ray = new(new Vector2(0f, 16f), new Vector2(1f, 0f), 100f);
-        bool hasHit = world.Raycast(ray, out RaycastHit2D hit);
+        bool hasHit = world.WorldPhysics.Raycast(ray, out RaycastHit2D hit);
 
         hasHit.Should().BeTrue();
         hit.HasHit.Should().BeTrue();
@@ -314,7 +314,7 @@ public sealed class WorldSimulationTests
         Entity behindWall = world.SpawnEntity(new Vector2(180f, 16f), radius: 8f);
 
         Ray2D wallRay = new(new Vector2(80f, 16f), Vector2.UnitX, 200f);
-        world.Raycast(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
+        world.WorldPhysics.Raycast(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
         wallHit.Point.X.Should().BeApproximately(128f, 0.05f);
 
         Span<Entity> overlaps = stackalloc Entity[8];

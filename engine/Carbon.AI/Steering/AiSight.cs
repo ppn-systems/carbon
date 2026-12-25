@@ -33,7 +33,7 @@ internal sealed class AiSight
         }
 
         Ray2D ray = new(from, delta / dist, dist);
-        return !world.Raycast(in ray, out _);
+        return world.WorldPhysics?.Raycast(in ray, out _) != true;
     }
 
     public bool HasNavigationClearance(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to, float entityRadius)
@@ -53,7 +53,7 @@ internal sealed class AiSight
 
         Vector2 dir = delta / dist;
         Ray2D center = new(from, dir, dist);
-        if (world.Raycast(in center, out _))
+        if (world.WorldPhysics?.Raycast(in center, out _) == true)
         {
             return false;
         }
@@ -61,13 +61,13 @@ internal sealed class AiSight
         float shoulder = MathF.Min(MathF.Max(entityRadius * 0.85f, 3f), 9f);
         Vector2 perp = new(-dir.Y * shoulder, dir.X * shoulder);
         Ray2D left = new(from + perp, dir, dist);
-        if (world.Raycast(in left, out _))
+        if (world.WorldPhysics?.Raycast(in left, out _) == true)
         {
             return false;
         }
 
         Ray2D right = new(from - perp, dir, dist);
-        return !world.Raycast(in right, out _);
+        return world.WorldPhysics?.Raycast(in right, out _) != true;
     }
 
     private bool HasWaterClearance(in AiActorTerrain terrain, Vector2 from, Vector2 to, float dist)

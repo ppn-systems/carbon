@@ -849,7 +849,7 @@ public sealed partial class AuthoritativeWorld :
         private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
         {
             Ray2D probe = new(point, Vector2.UnitX, 0.01f);
-            return world.Raycast(in probe, out _);
+            return world.WorldPhysics?.Raycast(in probe, out _) == true;
         }
     }
 
