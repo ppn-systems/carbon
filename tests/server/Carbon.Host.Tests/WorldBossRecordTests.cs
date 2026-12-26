@@ -26,8 +26,8 @@ public sealed class WorldBossRecordTests(ITestOutputHelper output)
         {
             f.At(-600, turn);
             f.Settle();
-            f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Announced, $"turn {turn}");
-            tiles.Add($"{(int)MathF.Floor(f.World.WorldBoss.WorldBossSpot.X / 32f)},{(int)MathF.Floor(f.World.WorldBoss.WorldBossSpot.Y / 32f)}");
+            f.World.BossFight.Phase.Should().Be(WorldBossPhase.Announced, $"turn {turn}");
+            tiles.Add($"{(int)MathF.Floor(f.World.BossFight.Spot.X / 32f)},{(int)MathF.Floor(f.World.BossFight.Spot.Y / 32f)}");
         }
 
         output.WriteLine(string.Join(";", tiles));

@@ -21,7 +21,7 @@ internal sealed class TrapBites(
     CombatService combat,
     StructureStrikes strikes,
     DefenceGrounds grounds,
-    WorldBossService worldBoss,
+    WorldBossFight worldBoss,
     MonsterDeathService deaths)
 {
     private const float TrapWear = 1_000f;

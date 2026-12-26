@@ -57,7 +57,7 @@ internal sealed class WeatherService : IRain
     private readonly uint _strikeLayers;
     private readonly IWorldClock _clock;
     private readonly AreaOfInterest _viewers;
-    private readonly WorldBossService _boss;
+    private readonly WorldBossFight _boss;
     private readonly TreasureGuards _treasureGuards;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
@@ -80,7 +80,7 @@ internal sealed class WeatherService : IRain
         uint strikeLayers,
         IWorldClock clock,
         AreaOfInterest viewers,
-        WorldBossService boss,
+        WorldBossFight boss,
         TreasureGuards treasureGuards)
     {
         _treasureGuards = treasureGuards;

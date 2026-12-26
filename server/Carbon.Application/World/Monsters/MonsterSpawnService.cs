@@ -56,7 +56,7 @@ internal sealed class MonsterSpawnService
     private readonly WorldTables _tables;
     private readonly NetworkIds _ids;
     private readonly IWorldClock _clock;
-    private readonly WorldBossService _eventBoss;
+    private readonly WorldBossFight _eventBoss;
     private readonly SpawnedMonsterRules _rules;
     private readonly bool _isArenaWorld;
     private readonly float _tileSize;
@@ -80,7 +80,7 @@ internal sealed class MonsterSpawnService
         WorldTables tables,
         NetworkIds ids,
         IWorldClock clock,
-        WorldBossService eventBoss,
+        WorldBossFight eventBoss,
         SpawnedMonsterRules rules,
         bool isArenaWorld,
         float tileSize,
