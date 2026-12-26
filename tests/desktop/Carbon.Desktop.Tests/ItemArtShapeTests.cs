@@ -31,6 +31,28 @@ public sealed class ItemArtShapeTests
         "roc_galeforce_bow", "scroll_whirlwind", "star_lantern", "stormcaller_bow", "wolf_pelt", "yule_log",
     ];
 
+    // The box of README rule 5: fill inside ten units of the middle, the long side at least 87 % of it, and an icon that is
+    // not held centred within half a unit.
+    private const float BoxHalf = 10f;
+    private const float ShortestSide = 17.4f;
+    private const float FarthestOffCentre = 0.5f;
+    private const float Rounding = 0.001f;
+
+    // Files that were off their box before prompt 310. This list may only get shorter.
+    private static readonly string[] s_offTheBox =
+    [
+        "abyss_angler", "antidote_tonic", "arcane_dust", "arcane_staff", "baked_potato", "banh_day", "carrot_seed",
+        "cavern_mushroom_stew", "crab_shell", "crystal_rod", "crystal_staff", "deep_grouper", "demon_cleaver", "demon_horn",
+        "farmhouse_stew", "gold_ingot", "gold_ore", "hand_torch", "hemostatic_salve", "hoe", "iron_axe", "iron_rod",
+        "matriarch_gland", "meat_pie", "minnow", "moon_eel", "moonflower", "moonflower_seed", "moth_dust", "mud_carp",
+        "night_vision_potion", "orc_tusk", "panther_claw", "potato_seed", "pumpkin", "pumpkin_cake", "pumpkin_seed",
+        "rift_shard", "river_perch", "sail_boat", "scroll_arcane_focus", "scroll_axe_mastery", "scroll_blade_mastery",
+        "scroll_bow_mastery", "scroll_pickaxe_mastery", "scroll_unarmed_mastery", "scroll_whirlwind", "shaman_staff",
+        "silk_thread", "silver_herring", "silverthorn_ingot", "spiced_hunter_roast", "stone_axe", "stone_pickaxe", "taming_bait",
+        "tempest_cleaver", "tempest_plume", "tomato", "war_horn", "watering_can", "wheat_seed", "wolf_pelt", "wood_axe",
+        "wood_rod", "yule_log",
+    ];
+
     // Where the far end of each weapon drawn again by prompt 310 lay from the grip before: the distance in design units
     // and the angle in degrees. Sparkles and the trail follow that point.
     private static readonly (string Id, float Reach, float Angle)[] s_farEndBefore =
@@ -128,6 +150,14 @@ public sealed class ItemArtShapeTests
     }
 
     [Fact]
+    public void An_icon_fills_its_box_and_sits_in_the_middle()
+    {
+        string[] off = [.. Directory.GetFiles(ItemDirectory(), "*.cvg.json").Where(IsOffTheBox).Select(Id).Order(StringComparer.Ordinal)];
+
+        off.Should().BeEquivalentTo(s_offTheBox, "a drawing keeps to its box; a file brought back into it leaves the list");
+    }
+
+    [Fact]
     public void Every_ring_and_cord_has_a_dark_edge()
     {
         List<string> bare = [];
@@ -170,6 +200,27 @@ public sealed class ItemArtShapeTests
             string[] outlines = [.. shapes.EnumerateArray().Where(s => s.TryGetProperty("outlineColor", out _)).Select(s => s.GetProperty("outlineColor").GetString()!)];
             outlines.Should().NotBeEmpty(id).And.OnlyContain(c => c == "#0F172A", id);
         }
+    }
+
+    // Measured over everything the icon shows: a rod's line and float are drawn on the icon only.
+    private static bool IsOffTheBox(string file)
+    {
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
+        ItemArtBounds bounds = ItemArtBounds.Measure(doc.RootElement.GetProperty("shapes"));
+        if (doc.RootElement.TryGetProperty("iconShapes", out JsonElement iconOnly))
+        {
+            ItemArtBounds icon = ItemArtBounds.Measure(iconOnly);
+            bounds = new ItemArtBounds(
+                MathF.Min(bounds.MinX, icon.MinX), MathF.Min(bounds.MinY, icon.MinY),
+                MathF.Max(bounds.MaxX, icon.MaxX), MathF.Max(bounds.MaxY, icon.MaxY));
+        }
+
+        bool held = doc.RootElement.TryGetProperty("heldVisible", out JsonElement visible) && visible.GetBoolean();
+        float offCentre = MathF.Max(MathF.Abs(bounds.MinX + bounds.MaxX), MathF.Abs(bounds.MinY + bounds.MaxY)) * 0.5f;
+        return MathF.Max(bounds.Width, bounds.Height) < ShortestSide - Rounding
+            || MathF.Min(bounds.MinX, bounds.MinY) < -BoxHalf - Rounding
+            || MathF.Max(bounds.MaxX, bounds.MaxY) > BoxHalf + Rounding
+            || (!held && offCentre > FarthestOffCentre + Rounding);
     }
 
     private static JsonElement[] Shapes(string file)

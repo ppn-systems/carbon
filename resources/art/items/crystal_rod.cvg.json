@@ -301,39 +301,6 @@
         ]
       ],
       "color": "#CFFAFE"
-    },
-    {
-      "kind": "line",
-      "bone": "root",
-      "facing": "any",
-      "x": 6.4,
-      "y": -4.4,
-      "x2": 6.4,
-      "y2": -1.6,
-      "thickness": 0.3,
-      "color": "#8D9AAE"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": 6.4,
-      "y": 0.2,
-      "rx": 1.7,
-      "ry": 2.1,
-      "color": "#EF4444",
-      "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": 6.4,
-      "y": -0.8,
-      "rx": 1.2,
-      "ry": 0.9,
-      "color": "#F8FAFC"
     }
   ],
   "iconShapes": [

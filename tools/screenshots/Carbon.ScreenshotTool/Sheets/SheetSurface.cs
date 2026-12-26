@@ -45,8 +45,6 @@ internal sealed class SheetSurface : IDisposable
     /// <summary>Gets the game's fonts; whoever loaded them disposes them, never a sheet.</summary>
     public GameFontSet Fonts { get; }
 
-    public BitmapFont Font => this.Fonts.Ui;
-
     public VectorArtLibrary Art { get; }
 
     public ItemRules Items { get; }
@@ -75,12 +73,12 @@ internal sealed class SheetSurface : IDisposable
 
     /// <summary>Writes a label with a black outline; the sprite batch is already begun.</summary>
     public void Label(string text, Vector2 at, ColorRgba colour, float scale) =>
-        this.Sprites.DrawOutlinedString(this.Font, text, at, colour, SheetColours.Black, scale);
+        this.Sprites.DrawOutlinedString(this.Fonts.Ui, text, at, colour, SheetColours.Black, scale);
 
     /// <summary>Writes a label centred on <paramref name="centreX"/>.</summary>
     public void CentredLabel(string text, float centreX, float y, ColorRgba colour, float scale)
     {
-        float width = this.Font.MeasureString(text, scale: scale).Width;
+        float width = this.Fonts.Ui.MeasureString(text, scale: scale).Width;
         this.Label(text, new Vector2(centreX - (width * 0.5f), y), colour, scale);
     }
 
