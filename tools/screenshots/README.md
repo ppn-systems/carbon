@@ -168,6 +168,9 @@ world scale x2, with the same clip mapping, rig renderer and swing VFX as the wo
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare
 attack animation before and after (`docs/art/combat-animation.md`). `duel_ring_film.png` steps the duel's ring from the countdown to its end and a war flag through a change of hands. `SKIP_BUILD=1` reuses the last Release build.
 
+`stall_facings.png` shows the market stall in its four facings, placed above and as a placement ghost below, which a scripted
+session cannot hold turned.
+
 The airship's pages: `balloon.png` shows the balloon moored and flying, with and without the burner and in solid black;
 `flight_bank_*.png` the closing clouds at 0, 60, 120 and 250 ms; `flight_<night_up|night_down|dusk_down|rain_up>_NN.png`
 film the flight at hours and in weather a scripted session cannot reach, every 200 ms, with nobody aboard. The hero in the

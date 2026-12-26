@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 internal sealed class LanternGlassPainter
 {
     // How far south of its glass the foot of a pillar is, in tiles.
-    private const float FootBelowGlass = 0.75f;
+    private const float FootBelowGlass = 1f - StallLampLayout.GlassDepth;
 
     /// <summary>The colour of a lit pane.</summary>
     internal static readonly ColorRgba Pane = new(0xFF, 0xC6, 0x6B);
