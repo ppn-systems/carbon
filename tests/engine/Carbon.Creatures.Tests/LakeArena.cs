@@ -40,7 +40,7 @@ internal sealed class LakeArena
     public LakeArena()
     {
         this.Map = CreateLake();
-        this.World = new WorldSimulation(tickRate: 30) { WorldPhysics = this.Map };
+        this.World = new WorldSimulation(tickRate: 30) { WorldPhysics = this.Map.Physics };
         _systems = CreatureSystems.Register(
             this.World,
             this.Catalog,
@@ -92,7 +92,7 @@ internal sealed class LakeArena
         (int X, float Depth)[] columns = [(6, 0.010f), (7, 0.030f), (8, 0.070f), (9, 0.150f), (10, 0.150f), (11, 0.250f), (12, 0.250f)];
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         _ = chunk.Props.RemoveAll(static _ => true);
         for (int y = 0; y < Chunk2D.Size; y++)
         {

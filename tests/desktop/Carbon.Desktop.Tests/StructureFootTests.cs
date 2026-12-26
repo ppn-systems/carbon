@@ -27,7 +27,7 @@ public sealed class StructureFootTests
     public void A_door_tile_has_a_floor()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
-        _ = world.GetOrCreateChunk(0, 0);
+        _ = world.Chunks.GetOrCreate(0, 0);
         for (int y = 4; y <= 8; y++)
         {
             for (int x = 4; x <= 8; x++)

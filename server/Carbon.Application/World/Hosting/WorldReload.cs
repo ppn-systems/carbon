@@ -70,7 +70,7 @@ internal sealed class WorldReload(
 
         if (snapshot.Water is not null)
         {
-            chunkWorld.WaterRules = snapshot.Water;
+            chunkWorld.Water.Rules = snapshot.Water;
         }
 
         if (snapshot.PropRegrowth is not null)

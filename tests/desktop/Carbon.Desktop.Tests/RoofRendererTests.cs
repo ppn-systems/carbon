@@ -343,7 +343,7 @@ public sealed class RoofRendererTests
     public void Roofs_and_lamps_allocate_nothing_in_a_frame()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
-        _ = world.GetOrCreateChunk(0, 0);
+        _ = world.Chunks.GetOrCreate(0, 0);
         BuildingGrid grid = world.Buildings;
         Box(grid, 10, 10, 18, 14);
         Place(grid, StructureKind.WoodDoor, 14, 14);

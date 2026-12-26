@@ -19,7 +19,7 @@ public sealed class ChunkWorld2DTests
         Assert.True(world.SpawnWorldPosition.X != 0f || world.SpawnWorldPosition.Y != 0f);
 
         (int sx, int sy) = world.SpawnTile;
-        MapTile spawnTile = world.GetTileAtWorld(sx, sy);
+        MapTile spawnTile = world.Chunks.LoadTile(sx, sy);
         Assert.False(spawnTile.IsSolid);
     }
 
@@ -33,7 +33,7 @@ public sealed class ChunkWorld2DTests
         world.UpdateAroundPosition(playerPos, chunkRadius: 2, evictionRadius: 5);
 
         // 2 radius -> (2*2 + 1)^2 = 5^2 = 25 chunks
-        Assert.True(world.LoadedChunkCount >= 25);
+        Assert.True(world.Chunks.ActiveCount >= 25);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class ChunkWorld2DTests
 
         // Load at (0, 0)
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
-        int initialCount = world.LoadedChunkCount;
+        int initialCount = world.Chunks.ActiveCount;
         Assert.True(initialCount >= 25);
 
         // Teleport far away to (100000, 100000)
@@ -52,8 +52,8 @@ public sealed class ChunkWorld2DTests
         world.UpdateAroundPosition(farPos, chunkRadius: 2, evictionRadius: 4);
 
         // Old chunks at (0, 0) must be evicted and pushed into the pool
-        Assert.True(world.LoadedChunkCount <= 35);
-        Assert.True(world.PooledChunkCount > 0);
+        Assert.True(world.Chunks.ActiveCount <= 35);
+        Assert.True(world.Chunks.PooledCount > 0);
     }
 
     [Fact]

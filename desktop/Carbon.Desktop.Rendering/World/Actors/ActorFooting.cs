@@ -94,7 +94,7 @@ internal readonly record struct ActorFooting(
             ? RestMode.None
             : world.Needs.RestMode;
         Vector2 foot = new(position.X, position.Y + radius);
-        footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest) { OnWaterTile = world.ChunkWorld.GetWaterTierAt(position) != WaterDepthTier.Dry };
+        footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest) { OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(position) != WaterDepthTier.Dry };
         return true;
     }
 
@@ -116,7 +116,7 @@ internal readonly record struct ActorFooting(
             ? MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
         Vector2 foot = new(remote.Position.X, remote.Position.Y + radius);
-        return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, remote.EquippedWeaponId) : null, wade, mount, RestMode.None) { OnWaterTile = world.ChunkWorld.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry };
+        return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, remote.EquippedWeaponId) : null, wade, mount, RestMode.None) { OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry };
     }
 
     /// <summary>The rig a replicated actor is drawn with, and the colours of a player's look.</summary>

@@ -127,7 +127,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         this.Enter(new Vector2(16f, 16f));
         (_x, _y) = this.FindHardStone();
         this.Enter(this.Stone);
-        _session.ChunkWorld.TryGetPropAt(_x, _y, out MapProp prop).Should().BeTrue();
+        _session.ChunkWorld.Props.TryGetPropAt(_x, _y, out MapProp prop).Should().BeTrue();
         _full = prop.Destructibility.CurrentDurability;
         using (InventorySlotChanged held = new()
         {
@@ -163,7 +163,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         {
             for (int x = 4; x < 400; x++)
             {
-                if (_session.ChunkWorld.TryGetPropAt(x, y, out MapProp prop) &&
+                if (_session.ChunkWorld.Props.TryGetPropAt(x, y, out MapProp prop) &&
                     prop.Category == PropCategory.Mineral && prop.Destructibility.HarvestTier >= 2)
                 {
                     return (x, y);

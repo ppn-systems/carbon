@@ -104,7 +104,7 @@ public sealed class LostBatchTests
             EntityPicture picture = new(this.Simulation, defaultRadius: 7f, _ => SpawnIdentity.Unknown with { Kind = EntityKind.Monster });
             _changes = new TickChanges(this.Simulation, picture);
             ShotSides sides = new(
-                new ProjectileService(this.Simulation, new ChunkWorld2D(new ProceduralWorldGenerator(1UL), 32f), WorldLayers.Monster, new NetworkIds(1000UL)),
+                new ProjectileService(this.Simulation, new ChunkWorld2D(new ProceduralWorldGenerator(1UL), 32f).Physics, WorldLayers.Monster, new NetworkIds(1000UL)),
                 new PlayerRegistry());
             _replication = new AoiReplicator(this.Simulation, _outbound, new SpatialAoiTracker(768f), picture, _changes, sides);
             _observer = this.Simulation.SpawnNetworkEntity(Observer, Vector2.Zero, 7f);

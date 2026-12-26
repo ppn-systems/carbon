@@ -73,7 +73,7 @@ public sealed class VillagePopulationTests
         h.Actors.Count.Should().Be(actorsOut, "the way back passes only sites already populated");
 
         // ALLOC-7: an evicted chunk leaves the set; the 35 columns of 5 passed are not all kept.
-        h.Population.PopulatedChunkCount.Should().BeLessThanOrEqualTo(h.Chunks.LoadedChunkCount);
+        h.Population.PopulatedChunkCount.Should().BeLessThanOrEqualTo(h.Chunks.Chunks.ActiveCount);
     }
 
     [Fact]

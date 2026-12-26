@@ -43,7 +43,7 @@ internal sealed class WorldSceneTelemetry
         Action<int, int>? onChunkChanged = null)
     {
         ChunkWorld2D chunkWorld = terrain.ChunkWorld;
-        MapTile currentTile = chunkWorld.GetTileAtWorld(ptx, pty);
+        MapTile currentTile = chunkWorld.Chunks.LoadTile(ptx, pty);
 
         if (currentTile.Biome != _lastBiome)
         {
@@ -89,7 +89,7 @@ internal sealed class WorldSceneTelemetry
         if (chunkX != _lastChunk.X || chunkY != _lastChunk.Y)
         {
             _lastChunk = (chunkX, chunkY);
-            Console.WriteLine($"[ChunkStream] Chunk ({chunkX}, {chunkY}) | Active: {chunkWorld.LoadedChunkCount} | Pooled: {chunkWorld.PooledChunkCount}");
+            Console.WriteLine($"[ChunkStream] Chunk ({chunkX}, {chunkY}) | Active: {chunkWorld.Chunks.ActiveCount} | Pooled: {chunkWorld.Chunks.PooledCount}");
             onChunkChanged?.Invoke(chunkX, chunkY);
         }
     }

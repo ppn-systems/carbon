@@ -73,7 +73,7 @@ public sealed class MountRideTests
             InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch));
         server.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
 
-        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
+        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
         ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;
@@ -207,7 +207,7 @@ public sealed class MountRideTests
         needs = ref server.Simulation.Entities.GetComponent<NeedsComponent>(state.Entity);
         needs.MoveSpeedScale.Should().BeLessThan(1f, "{0} slows", name);
 
-        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
+        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
         ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;

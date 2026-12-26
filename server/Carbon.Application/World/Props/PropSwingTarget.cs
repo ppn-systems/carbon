@@ -40,7 +40,7 @@ internal sealed class PropSwingTarget
 
     /// <summary>Gets the prop on the tile when it stands and can be destroyed.</summary>
     public bool TryGetStandingProp(int tileX, int tileY, out MapProp prop) =>
-        _chunkWorld.TryGetPropAt(tileX, tileY, out prop) &&
+        _chunkWorld.Props.TryGetPropAt(tileX, tileY, out prop) &&
         prop.Type != MapPropKind.None &&
         !prop.Destructibility.IsDestroyed &&
         prop.Destructibility.IsDestructible;

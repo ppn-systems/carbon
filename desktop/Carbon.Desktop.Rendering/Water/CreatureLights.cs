@@ -70,7 +70,7 @@ internal static class CreatureLights
                 continue;
             }
 
-            if (creature.Rank == MonsterRank.Boss && creature.Kind == EntityKind.Monster && terrain.GetWaterDepthAt(creature.Position) >= WaterDepth.AbyssFrom)
+            if (creature.Rank == MonsterRank.Boss && creature.Kind == EntityKind.Monster && terrain.Water.GetWaterDepthAt(creature.Position) >= WaterDepth.AbyssFrom)
             {
                 float body = ActorClipResolver.DrawnHeight(rig, in creature);
                 Vector2 behind = creature.Position + new Vector2(-body * 0.45f, creature.Radius - (body * 0.95f));

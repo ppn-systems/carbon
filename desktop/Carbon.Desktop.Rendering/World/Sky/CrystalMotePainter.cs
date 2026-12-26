@@ -26,7 +26,7 @@ internal static class CrystalMotePainter
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(lights);
         RectangleF bounds = view.Bounds;
-        foreach (Chunk2D chunk in world.ActiveChunks)
+        foreach (Chunk2D chunk in world.Chunks.Active)
         {
             chunk.GetBounds(view.TileSize, out float minX, out float minY, out float maxX, out float maxY);
             if (maxX + Margin < bounds.X || minX - Margin > bounds.X + bounds.Width || maxY + Margin < bounds.Y || minY - Margin > bounds.Y + bounds.Height)

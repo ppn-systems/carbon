@@ -34,7 +34,7 @@ internal static class SeaBedPainter
             for (int x = (int)MathF.Floor(view.X / size) - 1; x <= (int)MathF.Floor(view.Right / size) + 1; x++)
             {
                 SeaBedLight light = SeaBedLight.Of(x, y, tile, feel.Still ? 0f : time);
-                if (world.GetWaterDepthAt(light.At) < WaterDepth.MediumFrom)
+                if (world.Water.GetWaterDepthAt(light.At) < WaterDepth.MediumFrom)
                 {
                     continue;
                 }

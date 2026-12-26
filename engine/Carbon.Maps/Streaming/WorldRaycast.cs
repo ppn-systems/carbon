@@ -16,13 +16,13 @@ internal sealed class WorldRaycast
 {
     private const int MaxSteps = 512;
 
-    private readonly ChunkWorld2D _world;
+    private readonly ChunkStreamer _chunks;
     private readonly float _tileSize;
 
-    public WorldRaycast(ChunkWorld2D world)
+    public WorldRaycast(ChunkStreamer chunks, float tileSize)
     {
-        _world = world;
-        _tileSize = world.TileSize;
+        _chunks = chunks;
+        _tileSize = tileSize;
     }
 
     /// <summary>Gets the first thing a ray hits. Allocation-free.</summary>
@@ -132,7 +132,7 @@ internal sealed class WorldRaycast
         float maxX = MathF.Max(ray.Origin.X, end.X) + NearbyTrunks.Margin;
         float minY = MathF.Min(ray.Origin.Y, end.Y) - NearbyTrunks.Margin;
         float maxY = MathF.Max(ray.Origin.Y, end.Y) + NearbyTrunks.Margin;
-        NearbyTrunks near = new(_world, new Vector2(minX, minY), new Vector2(maxX, maxY));
+        NearbyTrunks near = new(_chunks, _tileSize, new Vector2(minX, minY), new Vector2(maxX, maxY));
         while (near.TryNext(out ReadOnlySpan<PropCircle> trunks))
         {
             for (int i = 0; i < trunks.Length; i++)

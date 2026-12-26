@@ -99,7 +99,7 @@ internal static class WaterBody
         float tile = world.TileSize;
         for (int i = 0; i < deep.Length; i++)
         {
-            deep[i] = world.GetWaterDepthAt(new Vector2((firstX + i + 0.5f) * tile, (y + 0.5f) * tile)) >= WaterDepth.DeepFrom;
+            deep[i] = world.Water.GetWaterDepthAt(new Vector2((firstX + i + 0.5f) * tile, (y + 0.5f) * tile)) >= WaterDepth.DeepFrom;
         }
     }
 

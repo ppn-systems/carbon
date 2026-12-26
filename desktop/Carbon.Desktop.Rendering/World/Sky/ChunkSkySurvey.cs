@@ -26,7 +26,7 @@ internal static class ChunkSkySurvey
 
     /// <summary>Returns whether tile (x, y) of <paramref name="world"/> is open sky.</summary>
     public static bool IsOpen(ChunkWorld2D world, int x, int y) =>
-        world.PeekTileAtWorld(x, y).Biome == BiomeKind.SkyAbyss && !StructureNeighbours.HasBridgeOrFloor(world, x, y);
+        world.Ground.PeekTile(x, y).Biome == BiomeKind.SkyAbyss && !StructureNeighbours.HasBridgeOrFloor(world, x, y);
 
     /// <summary>Fills <paramref name="sky"/> with chunk (chunkX, chunkY) of <paramref name="world"/>.</summary>
     public static void Survey(ChunkSky sky, ChunkWorld2D world, int chunkX, int chunkY)
@@ -48,7 +48,7 @@ internal static class ChunkSkySurvey
                     shape = rim.Shape;
                 }
 
-                BiomeKind biome = world.PeekTileAtWorld(baseX + lx, baseY + ly).Biome;
+                BiomeKind biome = world.Ground.PeekTile(baseX + lx, baseY + ly).Biome;
                 int packed = ((int)shape << BiomeBits) | ((int)biome & BiomeMask);
                 if (biome == BiomeKind.SkyAbyss && StructureNeighbours.HasBridgeOrFloor(world, baseX + lx, baseY + ly))
                 {

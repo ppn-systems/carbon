@@ -37,7 +37,7 @@ public sealed class ServerFeatureCostTests
     {
         CountingGenerator generator = new(new ProceduralWorldGenerator(1337UL));
         ChunkWorld2D chunks = new(generator, 32f, 0.0008f);
-        WorldSimulation simulation = new(30) { WorldPhysics = chunks };
+        WorldSimulation simulation = new(30) { WorldPhysics = chunks.Physics };
         simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody()));
         Dictionary<ulong, NpcActorProfile> actors = [];
         VillagerRest rest = new(simulation, chunks, 32f);

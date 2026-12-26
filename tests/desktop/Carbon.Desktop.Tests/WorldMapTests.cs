@@ -50,7 +50,7 @@ public sealed class WorldMapTests
             // Walking far away evicts old chunks from ChunkWorld2D, but archive keeps them.
             Vector2 far = new(2000f * TileSize, 2000f * TileSize);
             world.UpdateAroundPosition(far, chunkRadius: 1, evictionRadius: 2);
-            world.TryGetChunk(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
+            world.Chunks.TryGet(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
             archive.Chunks.IsExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
 
             MapPinEntry? pin = archive.Pins.Add(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);

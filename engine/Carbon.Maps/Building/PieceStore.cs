@@ -9,8 +9,9 @@ using Carbon.Maps.Data;
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// The pieces of a world by tile, how many there are, and the cells that ever held one. Only a
-/// <see cref="BuildingGrid"/> writes it; the joints, the roofs and the decks read it. Zero heap allocations in queries.
+/// The pieces of a world by tile, how many there are, and the cells that ever held one. A
+/// <see cref="BuildingGrid"/> writes it, and so does <see cref="ChunkBuildingImport"/> when a delta is applied; the
+/// joints, the roofs and the decks read it. Zero heap allocations in queries.
 /// </summary>
 internal sealed class PieceStore
 {
@@ -34,6 +35,10 @@ internal sealed class PieceStore
 
         return _pieces.TryGetValue((worldTileX, worldTileY), out piece);
     }
+
+    /// <summary>Gets whether the piece on the tile bars the way.</summary>
+    public bool IsSolidAt(int worldTileX, int worldTileY) =>
+        this.TryGet(worldTileX, worldTileY, out StructureTile piece) && piece.IsSolid;
 
     /// <summary>Gets whether the piece on the tile is a wall or a door that still stands.</summary>
     public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) =>

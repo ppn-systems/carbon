@@ -188,7 +188,7 @@ internal sealed class BoatsFilmstrip : IShowcaseSheet
         {
             for (int x = -SeaMargin; x <= SeaReach; x++)
             {
-                world.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))
+                world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))
                     .SetTile(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in water);
             }
         }

@@ -48,7 +48,7 @@ internal sealed class BoatService
 
     public bool IsAboardLocked(PlayerState state) =>
         _simulation.Entities.HasTransform(state.Entity) &&
-        MovementSystem.IsAfloat(this.HullSpeedLocked(state), _simulation.Entities.GetTransform(state.Entity).Position, _chunkWorld);
+        MovementSystem.IsAfloat(this.HullSpeedLocked(state), _simulation.Entities.GetTransform(state.Entity).Position, _chunkWorld.Physics);
 
     // One tick under way: every full minute of sailing wears the boat.
     public void StepBoatWearLocked(PlayerState state, float dt)
@@ -57,7 +57,7 @@ internal sealed class BoatService
         if (state.BoatMovingSeconds >= BoatWearPeriodSeconds)
         {
             state.BoatMovingSeconds -= BoatWearPeriodSeconds;
-            this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerMinute);
+            this.WearBoatLocked(state, _chunkWorld.Water.Rules.BoatWearPerMinute);
         }
     }
 

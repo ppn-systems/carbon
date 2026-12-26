@@ -69,7 +69,7 @@ public sealed class TreeGrowthTests
         (int x, int y, MapProp mature) = FindTree(world);
         TreeGrowthRules trees = s_rules.Trees;
         FellToStump(world, x, y, mature, atTick: 0UL);
-        Assert.True(world.TryGetPropAt(x, y, out MapProp stump));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp stump));
         Assert.Equal(TreeGrowthStage.Stump, stump.GrowthStage);
         Assert.True(stump.HasCollision, "a felled stump keeps its base collider so players cannot walk onto it");
         Assert.True(stump.CollisionCenter.Y > stump.WorldPositionY, "tree trunk/stump collider aligns with its visual ground base");
@@ -84,13 +84,13 @@ public sealed class TreeGrowthTests
         Assert.Equal(TreeGrowthStage.Sapling, StageAt(world, x, y));
         Assert.Equal(0, Grow(world, saplingEnd - 1));
         Assert.Equal(1, Grow(world, saplingEnd));
-        Assert.True(world.TryGetPropAt(x, y, out MapProp young));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp young));
         Assert.Equal(TreeGrowthStage.Young, young.GrowthStage);
         Assert.Equal(MathF.Round(mature.Destructibility.MaxDurability * trees.Young.Durability), young.Destructibility.MaxDurability);
         Assert.True(young.HasCollision, "a young tree has a trunk");
         Assert.Equal(1, Grow(world, youngEnd));
 
-        Assert.True(world.TryGetPropAt(x, y, out MapProp regrown));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp regrown));
         Assert.Equal(mature, regrown);
         Assert.Equal(0, Grow(world, ulong.MaxValue));
     }
@@ -105,7 +105,7 @@ public sealed class TreeGrowthTests
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped));
-        Assert.False(world.TryGetChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _), "the chunk is not loaded");
+        Assert.False(world.Chunks.TryGet(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out _), "the chunk is not loaded");
         Assert.Equal(1, Grow(world, s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate)));
 
         Assert.Equal(TreeGrowthStage.Sapling, StageAt(world, x, y));
@@ -134,7 +134,7 @@ public sealed class TreeGrowthTests
         (int x, int y, MapProp mature) = FindTree(world);
         FellToStump(world, x, y, mature, atTick: 0UL);
 
-        Assert.True(world.TryDamagePropAt(x, y, 5f, byte.MaxValue, respawnAtTick: 0UL, out MapProp hit));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, 5f, byte.MaxValue, respawnAtTick: 0UL, out MapProp hit));
         Assert.Equal(TreeGrowthStage.Stump, hit.GrowthStage);
         Assert.Equal(1, Grow(world, s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate)));
 
@@ -147,15 +147,15 @@ public sealed class TreeGrowthTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, MapProp mature) = FindTree(world);
         FellToStump(world, x, y, mature, atTick: 0UL);
-        Assert.True(world.HasGrowingTreeAt(x, y), "an undug stump blocks building");
+        Assert.True(world.Props.HasGrowingTreeAt(x, y), "an undug stump blocks building");
 
-        Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp dug));
-        Assert.True(world.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp dug));
+        Assert.True(world.PropEdits.Trees.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
 
         Assert.Equal(0, Grow(world, ulong.MaxValue));
-        Assert.True(world.TryGetPropAt(x, y, out MapProp after));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp after));
         Assert.True(after.Destructibility.IsDestroyed, "a dug-up stump is gone for good");
-        Assert.False(world.HasGrowingTreeAt(x, y), "the cleared tile can be built on");
+        Assert.False(world.Props.HasGrowingTreeAt(x, y), "the cleared tile can be built on");
     }
 
     [Fact]
@@ -169,10 +169,10 @@ public sealed class TreeGrowthTests
         ulong due = s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate);
         ulong retry = s_rules.BlockedRetryTicks(TickRate);
 
-        Assert.Equal(0, world.ProcessPropRespawns(due, s_rules, TickRate, null, IsWatched, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(due, s_rules, TickRate, null, IsWatched, null));
         watching = false;
-        Assert.Equal(0, world.ProcessPropRespawns(due + retry - 1, s_rules, TickRate, null, IsWatched, null));
-        Assert.Equal(1, world.ProcessPropRespawns(due + retry, s_rules, TickRate, null, IsWatched, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(due + retry - 1, s_rules, TickRate, null, IsWatched, null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(due + retry, s_rules, TickRate, null, IsWatched, null));
         Assert.Equal(TreeGrowthStage.Sapling, StageAt(world, x, y));
     }
 
@@ -189,7 +189,7 @@ public sealed class TreeGrowthTests
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
         client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped));
 
-        Assert.True(client.TryGetPropAt(x, y, out MapProp seen));
+        Assert.True(client.Props.TryGetPropAt(x, y, out MapProp seen));
         Assert.Equal(TreeGrowthStage.Stump, seen.GrowthStage);
         Assert.False(seen.Destructibility.IsDestroyed);
     }
@@ -204,12 +204,12 @@ public sealed class TreeGrowthTests
         Func<int, int, bool> nobody = Nobody;
         FellToStump(world, x, y, mature, atTick: 0UL);
         ulong stumpEnd = s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate);
-        Assert.Equal(1, world.ProcessPropRespawns(stumpEnd, s_rules, TickRate, nobody, nobody, changed));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(stumpEnd, s_rules, TickRate, nobody, nobody, changed));
 
         ulong saplingEnd = stumpEnd + s_rules.Trees.StageTicks(TreeGrowthStage.Sapling, TickRate);
         changed.Clear();
         AllocationWindow open = AllocationProbe.Start();
-        int grown = world.ProcessPropRespawns(saplingEnd, s_rules, TickRate, nobody, nobody, changed);
+        int grown = world.PropEdits.Regrowth.ProcessPropRespawns(saplingEnd, s_rules, TickRate, nobody, nobody, changed);
         AllocationResult window = open.Stop(1);
 
         Assert.Equal(1, grown);
@@ -217,15 +217,15 @@ public sealed class TreeGrowthTests
         Assert.True(window.Bytes == 0, window.ToString());
     }
 
-    private static int Grow(ChunkWorld2D world, ulong tick) => world.ProcessPropRespawns(tick, s_rules, TickRate, null, null, null);
+    private static int Grow(ChunkWorld2D world, ulong tick) => world.PropEdits.Regrowth.ProcessPropRespawns(tick, s_rules, TickRate, null, null, null);
 
     private static TreeGrowthStage StageAt(ChunkWorld2D world, int x, int y) =>
-        world.TryGetPropAt(x, y, out MapProp prop) ? prop.GrowthStage : throw new InvalidOperationException("no prop");
+        world.Props.TryGetPropAt(x, y, out MapProp prop) ? prop.GrowthStage : throw new InvalidOperationException("no prop");
 
     private static void FellToStump(ChunkWorld2D world, int x, int y, MapProp mature, ulong atTick)
     {
         TreeGrowthRules trees = s_rules.Trees;
-        Assert.True(world.TrySetTreeStageAt(
+        Assert.True(world.PropEdits.Trees.TrySetTreeStageAt(
             x,
             y,
             TreeGrowthStage.Stump,
@@ -240,7 +240,7 @@ public sealed class TreeGrowthTests
         {
             for (int cx = -3; cx <= 3; cx++)
             {
-                foreach (MapProp prop in world.GetOrCreateChunk(cx, cy).Props)
+                foreach (MapProp prop in world.Chunks.GetOrCreate(cx, cy).Props)
                 {
                     if (MapProp.IsTree(prop.Type))
                     {

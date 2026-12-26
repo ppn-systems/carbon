@@ -37,7 +37,7 @@ public sealed class ShorelineFoamTests
         BiomeLocator.TryFind(generator, BiomeKind.ShallowWater, sx, sy, 2400, out int wx, out int wy).Should().BeTrue();
         Vector2 pos = new((wx + 0.5f) * world.TileSize, (wy + 0.5f) * world.TileSize);
         world.UpdateAroundPosition(pos, chunkRadius: 1, evictionRadius: 400);
-        world.TryGetChunk(Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), out Chunk2D? chunk).Should().BeTrue();
         ChunkGeometryBaker baker = new();
 
         baker.Bake(new ChunkMeshBuilder(), chunk!, world, art);
@@ -52,7 +52,7 @@ public sealed class ShorelineFoamTests
 
             // Across the edge in the direction the foam runs is land.
             Vector2 beyond = middle + (edge.ToLand * 3f);
-            WaterWading.IsWater(world.GetTileAtWorld(Tile(beyond.X), Tile(beyond.Y)).Biome)
+            WaterWading.IsWater(world.Chunks.LoadTile(Tile(beyond.X), Tile(beyond.Y)).Biome)
                 .Should().BeFalse($"the wave at {middle} must roll toward land");
         }
 

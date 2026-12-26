@@ -341,7 +341,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             int chunkX = Chunk2D.ToChunkCoord(_x);
             int chunkY = Chunk2D.ToChunkCoord(_y);
             this.Client.ChunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? delta).Should().BeTrue();
-            this.Client.ChunkWorld.TryGetChunk(chunkX, chunkY, out Chunk2D? chunk).Should().BeTrue();
+            this.Client.ChunkWorld.Chunks.TryGet(chunkX, chunkY, out Chunk2D? chunk).Should().BeTrue();
             return (delta!, chunk!);
         }
 
@@ -404,10 +404,10 @@ public sealed class WorldChangesWhileAwayLiveTests
             world.Records.TryGetRecord(tile.X, tile.Y, out StructureRecord record) ? record.ToString() : "none";
 
         private static float Durability(ChunkWorld2D world, (int X, int Y) tile) =>
-            world.TryGetPropAt(tile.X, tile.Y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
+            world.Props.TryGetPropAt(tile.X, tile.Y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
 
         private static string Tree(ChunkWorld2D world, (int X, int Y) tile) =>
-            world.TryGetPropAt(tile.X, tile.Y, out MapProp prop)
+            world.Props.TryGetPropAt(tile.X, tile.Y, out MapProp prop)
                 ? $"{prop.Destructibility.IsDestroyed}/{prop.GrowthStage}"
                 : "none";
 
@@ -446,7 +446,7 @@ public sealed class WorldChangesWhileAwayLiveTests
                     {
                         for (int dx = -1; dx <= 3 && open; dx++)
                         {
-                            open = !world.Chunks.TryGetPropAt(spot.X + dx, spot.Y + dy, out _);
+                            open = !world.Chunks.Props.TryGetPropAt(spot.X + dx, spot.Y + dy, out _);
                         }
                     }
 
@@ -468,7 +468,7 @@ public sealed class WorldChangesWhileAwayLiveTests
                 for (int x = 4; x < Chunk2D.Size - 4; x++)
                 {
                     (int X, int Y) tile = ((chunkX * Chunk2D.Size) + x, (chunkY * Chunk2D.Size) + y);
-                    if (Math.Abs(tile.X - _x) > 3 && this.World.Chunks.TryGetPropAt(tile.X, tile.Y, out MapProp prop) && MapProp.IsTree(prop.Type))
+                    if (Math.Abs(tile.X - _x) > 3 && this.World.Chunks.Props.TryGetPropAt(tile.X, tile.Y, out MapProp prop) && MapProp.IsTree(prop.Type))
                     {
                         return tile;
                     }

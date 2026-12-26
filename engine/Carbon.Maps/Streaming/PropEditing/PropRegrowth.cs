@@ -3,9 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Maps.Building;
-using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
@@ -13,29 +10,42 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming.PropEditing;
 
 /// <summary>Brings felled and mined props back, and grows trees, when their tick has come (ADR-040 D1).</summary>
-internal sealed class PropRegrowth
+public sealed class PropRegrowth
 {
     private readonly Lock _gate;
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
-    private readonly BuildingGrid _buildings;
-    private readonly SiteBook _sites;
+    private readonly TakenGround _taken;
     private readonly List<int> _respawnKeysScratch = [];
 
-    public PropRegrowth(
+    internal PropRegrowth(
         Lock gate,
         ChunkDeltaStore deltas,
         ChunkStreamer streamer,
-        BuildingGrid buildings,
-        SiteBook sites)
+        TakenGround taken)
     {
         _gate = gate;
         _deltas = deltas;
         _streamer = streamer;
-        _buildings = buildings;
-        _sites = sites;
+        _taken = taken;
     }
 
+    /// <summary>
+    /// Restores destroyed props whose respawn tick has been reached and grows due trees one stage (ADR-040 D1: stump,
+    /// sapling, young, mature), optionally collecting each changed prop for replication. A prop never comes back or grows
+    /// inside a structure, on a construction site, or on a tile <paramref name="isTileBlocked"/> reports (e.g. a player
+    /// stands there). A tree also waits while <paramref name="isTileWatched"/> reports a player nearby, so a stage never
+    /// changes in front of them. A prop that waits tries again after the rules' blocked retry delay. Allocation-free once
+    /// the destination has capacity: a resident chunk is changed in place, and a chunk that is not resident applies the
+    /// delta when it next loads.
+    /// </summary>
+    /// <param name="currentTick">Current simulation tick.</param>
+    /// <param name="rules">Regrowth rules: stage durations and durabilities, retry delay.</param>
+    /// <param name="tickRate">World ticks per second.</param>
+    /// <param name="isTileBlocked">Optional check of a world tile (X, Y) the caller knows is occupied.</param>
+    /// <param name="isTileWatched">Optional check of whether a player is close enough to a world tile to see a tree grow.</param>
+    /// <param name="respawnedProps">Optional destination for the changed props: tile, chunk revision, durability and stage.</param>
+    /// <returns>The total number of props respawned or grown.</returns>
     public int ProcessPropRespawns(
         ulong currentTick,
         PropRegrowthRules rules,
@@ -44,9 +54,9 @@ internal sealed class PropRegrowth
         Func<int, int, bool>? isTileWatched,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
+        ArgumentNullException.ThrowIfNull(rules);
         int respawned = 0;
         ulong retryAt = currentTick + rules.BlockedRetryTicks(tickRate);
-        ArgumentNullException.ThrowIfNull(rules);
         lock (_gate)
         {
             ReadOnlySpan<ChunkDelta> all = _deltas.All;
@@ -130,8 +140,7 @@ internal sealed class PropRegrowth
         int tx = baseTx + lx;
         int ty = baseTy + ly;
         TreeGrowth growth = delta.Props.GrowthAt(key);
-        if ((_buildings.TryGetStructure(tx, ty, out StructureTile structure) && structure.IsOccupied) ||
-            _sites.IsReserved(tx, ty) ||
+        if (_taken.IsTaken(tx, ty) ||
             (isTileBlocked is not null && isTileBlocked(tx, ty)) ||
             (growth.Stage != TreeGrowthStage.Mature && isTileWatched is not null && isTileWatched(tx, ty)))
         {

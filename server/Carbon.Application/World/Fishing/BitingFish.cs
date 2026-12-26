@@ -25,6 +25,6 @@ internal sealed class BitingFish(
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
         DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         int hour = (int)environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate) % 24;
-        return table.RollFish(chunkWorld.GetWaterTierAt(line.TileX, line.TileY), hour, line.Biome, rod.Rank, ref random);
+        return table.RollFish(chunkWorld.Water.GetWaterTierAt(line.TileX, line.TileY), hour, line.Biome, rod.Rank, ref random);
     }
 }

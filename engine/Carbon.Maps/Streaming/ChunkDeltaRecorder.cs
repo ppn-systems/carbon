@@ -4,7 +4,8 @@ using System.Threading;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Streaming.Changes;
+
+using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Maps.Streaming;
 
@@ -37,7 +38,7 @@ internal sealed class ChunkDeltaRecorder
                 delta.Buildings.SetStructure(lx, ly, in structure);
                 if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
                 {
-                    BuildingChanges.TakePropBeneath(chunk, lx, ly);
+                    PropsBeneath.Take(chunk, lx, ly);
                 }
             }
             else

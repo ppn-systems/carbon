@@ -251,7 +251,7 @@ public sealed class TownSkyTests
     {
         int tileX = (int)MathF.Floor(x / TileSize);
         int tileY = (int)MathF.Floor(y / TileSize);
-        return world.PeekTileAtWorld(tileX, tileY).Biome == BiomeKind.SkyAbyss
+        return world.Ground.PeekTile(tileX, tileY).Biome == BiomeKind.SkyAbyss
             || (SkyRim.TryAt(world, tileX, tileY, out RimTile rim) && rim.Shape != RimShape.Straight && y >= rim.LipAt(x, TileSize) - Cell);
     }
 

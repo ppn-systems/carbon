@@ -9,14 +9,14 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming.PropEditing;
 
 /// <summary>Takes over the server's word on the state of a prop, as a client is told it, and records it.</summary>
-internal sealed class PropStateReceiver
+public sealed class PropStateReceiver
 {
     private readonly Lock _gate;
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
     private readonly float _tileSize;
 
-    public PropStateReceiver(
+    internal PropStateReceiver(
         Lock gate,
         ChunkDeltaStore deltas,
         ChunkStreamer streamer,
@@ -28,6 +28,18 @@ internal sealed class PropStateReceiver
         _tileSize = tileSize;
     }
 
+    /// <summary>
+    /// Synchronizes an authoritative prop state at a world tile on the client, including its tree growth stage (ADR-040).
+    /// A stage change resets the durability scale to the new stage's durability.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="currentDurability">Authoritative remaining durability.</param>
+    /// <param name="isDestroyed">Whether the prop is destroyed.</param>
+    /// <param name="stage">The tree growth stage (mature for every other prop).</param>
+    /// <param name="previous">Prop snapshot prior to applying this state update.</param>
+    /// <param name="updated">Updated prop snapshot.</param>
+    /// <returns><see langword="true"/> if a matching prop exists on the tile; otherwise <see langword="false"/>.</returns>
     public bool TrySetPropStateAt(
         int worldTileX,
         int worldTileY,
@@ -37,13 +49,12 @@ internal sealed class PropStateReceiver
         out MapProp previous,
         out MapProp updated)
     {
-        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
+        ChunkTile at = ChunkTile.Of(worldTileX, worldTileY);
+        (int cx, int cy, int lx, int ly) = at;
 
         lock (_gate)
         {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.Props.FindIndexAt(lx, ly);
+            int index = _streamer.FindPropLocked(in at, out Chunk2D chunk);
             if (index < 0)
             {
                 if (isDestroyed ||

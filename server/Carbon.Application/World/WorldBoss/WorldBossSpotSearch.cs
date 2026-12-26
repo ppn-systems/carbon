@@ -198,7 +198,7 @@ internal sealed class WorldBossSpotSearch(ChunkWorld2D chunkWorld, GameplayEntro
                     continue;
                 }
 
-                MapTile ground = chunkWorld.PeekTileAtWorld(tx + dx, ty + dy);
+                MapTile ground = chunkWorld.Ground.PeekTile(tx + dx, ty + dy);
                 if (ground.IsSolid || ground.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
                 {
                     return false;
@@ -222,8 +222,8 @@ internal sealed class WorldBossSpotSearch(ChunkWorld2D chunkWorld, GameplayEntro
                     continue;
                 }
 
-                _ = chunkWorld.GetTileAtWorld(tx + dx, ty + dy);
-                if (chunkWorld.HasSolidPropAt(tx + dx, ty + dy))
+                _ = chunkWorld.Chunks.LoadTile(tx + dx, ty + dy);
+                if (chunkWorld.Props.HasSolidPropAt(tx + dx, ty + dy))
                 {
                     return false;
                 }

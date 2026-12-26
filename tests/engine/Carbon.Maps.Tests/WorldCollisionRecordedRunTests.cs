@@ -72,16 +72,16 @@ public sealed class WorldCollisionRecordedRunTests
         AllocationResult result = AllocationProbe.Measure(iterations: 4000, warmupIterations: 4000, i =>
         {
             Vector2 position = sites[i % sites.Count];
-            _ = world.ResolveCircleCollision(ref position, s_radii[i % s_radii.Length], s_masks[i % s_masks.Length], out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, s_radii[i % s_radii.Length], s_masks[i % s_masks.Length], out _);
             Ray2D ray = new(sites[i % sites.Count], i % 2 == 0 ? direction : -direction, 200f);
-            _ = world.RaycastWay(in ray, uint.MaxValue, out _);
-            _ = world.RaycastSight(in ray, out _);
+            _ = world.Physics.RaycastWay(in ray, uint.MaxValue, out _);
+            _ = world.Physics.RaycastSight(in ray, out _);
         });
 
         result.Bytes.Should().Be(0, result.ToString());
     }
 
-    private static (ChunkWorld2D World, List<Vector2> Sites) Build(string name) => name switch
+    internal static (ChunkWorld2D World, List<Vector2> Sites) Build(string name) => name switch
     {
         "open-12345" => OpenWorld(12345UL),
         "open-777" => OpenWorld(777UL),
@@ -96,8 +96,8 @@ public sealed class WorldCollisionRecordedRunTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(seed), TileSize);
         (int sx, int sy) = world.SpawnTile;
-        (int wx, int wy) = Nearest(world, sx, sy, (x, y) => world.PeekTileAtWorld(x, y).Biome == Biomes.BiomeKind.DeepOcean);
-        (int cliffX, int cliffY) = Nearest(world, sx, sy, (x, y) => world.PeekTileAtWorld(x, y).HeightLevel > world.PeekTileAtWorld(x, y + 1).HeightLevel);
+        (int wx, int wy) = Nearest(world, sx, sy, (x, y) => world.Ground.PeekTile(x, y).Biome == Biomes.BiomeKind.DeepOcean);
+        (int cliffX, int cliffY) = Nearest(world, sx, sy, (x, y) => world.Ground.PeekTile(x, y).HeightLevel > world.Ground.PeekTile(x, y + 1).HeightLevel);
 
         List<Vector2> sites = [];
         foreach ((int cx, int cy) in new[] { (sx, sy), (wx, wy), (cliffX, cliffY) })
@@ -167,7 +167,7 @@ public sealed class WorldCollisionRecordedRunTests
             _ = world.Buildings.SetDoorState(left, top + 7, DoorState.Open, out _);
             world.Buildings.ForcePlaceStructure(left + 8, top + 2, StructureKind.RoofPillar);
 
-            (int waterX, int waterY) = Nearest(world, poi.TileX, poi.TileY, (x, y) => WaterWading.IsWater(world.PeekTileAtWorld(x, y).Biome));
+            (int waterX, int waterY) = Nearest(world, poi.TileX, poi.TileY, (x, y) => WaterWading.IsWater(world.Ground.PeekTile(x, y).Biome));
             Load(world, waterX, waterY);
             for (int i = 0; i < 8; i++)
             {
@@ -230,9 +230,9 @@ public sealed class WorldCollisionRecordedRunTests
         {
             for (int x = centreX - half; x <= centreX + half; x++)
             {
-                MapTile tile = world.PeekTileAtWorld(x, y);
-                MapTile south = world.PeekTileAtWorld(x, y + 1);
-                MapTile east = world.PeekTileAtWorld(x + 1, y);
+                MapTile tile = world.Ground.PeekTile(x, y);
+                MapTile south = world.Ground.PeekTile(x, y + 1);
+                MapTile east = world.Ground.PeekTile(x + 1, y);
                 Vector2 at = new((x + 0.5f) * TileSize, (y + 0.5f) * TileSize);
 
                 if (tile.IsSolid != south.IsSolid || tile.IsSolid != east.IsSolid)
@@ -255,7 +255,7 @@ public sealed class WorldCollisionRecordedRunTests
                     kinds[3].Add(at);
                 }
 
-                if (world.HasSolidPropAt(x, y))
+                if (world.Props.HasSolidPropAt(x, y))
                 {
                     kinds[4].Add(at);
                 }
@@ -306,7 +306,7 @@ public sealed class WorldCollisionRecordedRunTests
                                 velocity = this.Direction() * (60f + (_random.NextSingle() * 240f));
                             }
 
-                            _ = MovementSystem.StepSingle(ref position, ref velocity, drag: 0f, in collider, hasCollider: true, Dt, world);
+                            _ = MovementSystem.StepSingle(ref position, ref velocity, drag: 0f, in collider, hasCollider: true, Dt, world.Physics);
                             _walks = Add(Add(_walks, position), velocity);
                         }
                     }
@@ -330,10 +330,10 @@ public sealed class WorldCollisionRecordedRunTests
                             position = new Vector2(MathF.Round(position.X / 16f) * 16f, MathF.Round(position.Y / 16f) * 16f);
                         }
 
-                        bool pushed = world.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
+                        bool pushed = world.Physics.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
                         this.Pushed += pushed ? 1 : 0;
                         _pushes = Add(Add(Add(_pushes, pushed ? 1 : 0), position), normal);
-                        _surface = Add(_surface, world.SampleSurfaceHeightLevel(position));
+                        _surface = Add(_surface, world.Surface.HeightLevelAt(position));
                     }
 
                     this.PushOnTrunks(mask, radius);
@@ -348,7 +348,7 @@ public sealed class WorldCollisionRecordedRunTests
                 float length = i % 97 == 0 ? float.PositiveInfinity : 8f + (_random.NextSingle() * 400f);
                 Vector2 direction = i % 11 == 0 ? Vector2.UnitX : (i % 13 == 0 ? -Vector2.UnitY : this.Direction());
                 Ray2D ray = new(this.Near(), direction, length);
-                bool hit = world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D found);
+                bool hit = world.Physics.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D found);
                 this.Hits += hit ? 1 : 0;
                 _rays = Add(_rays, hit ? 1 : 0);
                 if (hit)
@@ -364,7 +364,7 @@ public sealed class WorldCollisionRecordedRunTests
             for (int i = 0; i < sites.Count; i += 3)
             {
                 Vector2 site = sites[i];
-                if (!world.TryGetChunk(Chunk2D.ToChunkCoord((int)MathF.Floor(site.X / TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(site.Y / TileSize)), out Chunk2D? chunk) ||
+                if (!world.Chunks.TryGet(Chunk2D.ToChunkCoord((int)MathF.Floor(site.X / TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(site.Y / TileSize)), out Chunk2D? chunk) ||
                     chunk is null || chunk.Props.SolidCircles.Length == 0)
                 {
                     continue;
@@ -374,7 +374,7 @@ public sealed class WorldCollisionRecordedRunTests
                 foreach (Vector2 start in new[] { trunk.Center, trunk.Center + (this.Direction() * trunk.Radius) })
                 {
                     Vector2 position = start;
-                    bool pushed = world.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
+                    bool pushed = world.Physics.ResolveCircleCollision(ref position, radius, mask, out Vector2 normal);
                     _pushes = Add(Add(Add(_pushes, pushed ? 1 : 0), position), normal);
                 }
             }

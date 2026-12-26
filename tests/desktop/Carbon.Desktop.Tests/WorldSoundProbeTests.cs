@@ -293,7 +293,7 @@ public sealed class WorldSoundProbeTests : IDisposable
         for (int x = 0; x < 20000; x += 8)
         {
             this.StandAt(x, HeroY);
-            if (_world.GetTileAtWorld(x, HeroY).Biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks)
+            if (_world.Chunks.LoadTile(x, HeroY).Biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks)
             {
                 return;
             }
@@ -307,7 +307,7 @@ public sealed class WorldSoundProbeTests : IDisposable
         for (int x = 0; x < 2000; x++)
         {
             this.StandAt(x, HeroY);
-            if (_world.FloatsHull(_hero))
+            if (_world.Physics.FloatsHull(_hero))
             {
                 return;
             }
