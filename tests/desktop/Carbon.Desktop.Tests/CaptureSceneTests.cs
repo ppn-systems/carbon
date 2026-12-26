@@ -32,7 +32,7 @@ public sealed class CaptureSceneTests
     private static TheoryData<string, string> Knobs(string knob)
     {
         TheoryData<string, string> data = [];
-        foreach ((string name, string client) in Scenarios())
+        foreach ((string name, _, string client) in Scenarios())
         {
             foreach (string word in client.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -69,6 +69,17 @@ public sealed class CaptureSceneTests
         List<string> names = [.. Scenarios().Select(s => s.Name)];
 
         names.Should().OnlyHaveUniqueItems().And.OnlyContain(n => n.Length <= 18);
+    }
+
+    [Fact]
+    public void Scenarios_Words_AreNotTheSameForTwoNames()
+    {
+        IEnumerable<string> twins = Scenarios()
+            .GroupBy(s => (Words(s.Server), Words(s.Client)))
+            .Where(group => group.Count() > 1)
+            .Select(group => string.Join(" and ", group.Select(s => s.Name)));
+
+        twins.Should().BeEmpty("two names for one picture tell a reader nothing");
     }
 
     [Theory]
@@ -150,7 +161,10 @@ public sealed class CaptureSceneTests
     private static string? Missing(DesktopOptions options) =>
         SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false);
 
-    private static IEnumerable<(string Name, string Client)> Scenarios()
+    private static string Words(string env) =>
+        string.Join(' ', env.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
+
+    private static IEnumerable<(string Name, string Server, string Client)> Scenarios()
     {
         string dir = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(dir, "tools", "screenshots", "scenarios.txt")))
@@ -165,7 +179,7 @@ public sealed class CaptureSceneTests
             if (line.Length > 0)
             {
                 string[] parts = line.Split('|');
-                yield return (parts[0].Trim(), parts.Length > 2 ? parts[2].Trim() : string.Empty);
+                yield return (parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : string.Empty, parts.Length > 2 ? parts[2].Trim() : string.Empty);
             }
         }
     }

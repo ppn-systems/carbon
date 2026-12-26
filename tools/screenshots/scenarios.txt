@@ -28,7 +28,7 @@ shallow_water      | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HO
 
 # --- time of day and weather at spawn ---
 spawn_day          | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear
-spawn_dusk         | CARBON_DEBUG_START_HOUR=19.2 | CARBON_WEATHER=clear
+spawn_dusk         | CARBON_DEBUG_START_HOUR=18.5 | CARBON_WEATHER=clear
 spawn_night        | CARBON_DEBUG_START_HOUR=23   | CARBON_WEATHER=clear
 spawn_rain         | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=rain
 forest_night       | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
@@ -228,11 +228,6 @@ enchant_panel      | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 C
 enchant_hover      | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=260x6,261x2,262x1,263x2,264x2 | CARBON_WEATHER=clear CARBON_ENCHANT_PREVIEW=3 CARBON_CAPTURE_MOUSE=664,250
 enchant_tooltip    | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=260x6,261x2,262x1,263x2,264x2 | CARBON_WEATHER=clear CARBON_ENCHANT_PREVIEW=3:tooltip
 gems_tab           | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=388x4,391x2,394x1,21x1 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=gems
-# --- interact prompt: one "E" prompt over the nearest thing E acts on (a house door from its front step, the stall merchant) ---
-interact_door      | CARBON_DEBUG_SPAWN_POI=RiverVillage:House CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
-interact_trade     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
-# --- hero name and skin (ADR-074): the profile screen; new characters have no class and arrive empty-handed (ADR-030) ---
-char_creator       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile
 # --- menus: the start screen, the join gate of a new and of a registered name (ADR-075), the server list ---
 menu_start_out     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=start
 menu_login         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login
@@ -363,8 +358,7 @@ pet_shakes         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_BIOME=ShallowWater C
 pet_fight          | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=20 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=petfight CARBON_AUTO_ATTACK=1.2
 pet_window         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=pets
 
-# --- quest chain (ADR-107): the first quest's tracker line, the quest book, and the book beside the Elder ---
-quest_first        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+# --- quest chain (ADR-107): the quest book, and the book beside the Elder (the first quest's tracker line is on spawn_day) ---
 toast_column       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts
 toast_long         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts-long
 toast_long_small   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts-long CARBON_WINDOW_SIZE=960x540
