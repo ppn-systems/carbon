@@ -36,9 +36,10 @@ internal sealed class GroundSky(Wilds wilds)
     /// anything stands on it).
     /// </summary>
     public void Draw(
-        GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, float tileSize, List<PointLight> lights, in SkyFrame sky,
-        in ViewBounds view, RoofOpacity? roofs = null)
+        GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, List<PointLight> lights, in SkyFrame sky, in ViewBounds view,
+        RoofOpacity? roofs = null)
     {
+        float tileSize = chunkWorld.TileSize;
         RectangleF seen = view.Rect;
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
