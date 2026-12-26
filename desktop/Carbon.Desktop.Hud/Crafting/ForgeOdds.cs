@@ -4,7 +4,7 @@ using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>The chance of each outcome of one attempt, in <see cref="EnhancementTable.WeightTotal"/>ths.</summary>
+/// <summary>The chance of each outcome of one attempt, in <see cref="EnhancementStep.WeightTotal"/>ths.</summary>
 internal readonly record struct ForgeOdds(int Success, int NoChange, int Downgrade, int Destroy)
 {
     public const int Outcomes = 4;

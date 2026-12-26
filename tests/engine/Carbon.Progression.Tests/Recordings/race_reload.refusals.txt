@@ -1,0 +1,5 @@
+races[0].id = 9 => InvalidDataException: races.json removes race 1 ('human'), which characters may use.
+races[0].bodies[1] - => InvalidDataException: races.json removes body type 1 ('female') of race 'human'.
+races[0].options[3] - => InvalidDataException: races.json removes appearance options from race 'human'.
+races[0].options[0].code = "other" => InvalidDataException: races.json moves or shrinks option 'hair_style' of race 'human'.
+races[0].options[0].choices[3] - => InvalidDataException: races.json moves or shrinks option 'hair_style' of race 'human'.

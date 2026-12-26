@@ -38,7 +38,7 @@ internal static class EnhancePlanner
             : PickedScroll(table, step, choice);
         bool carried = picked is { } scroll && (heldScrollId is not null || InventoryContainer.CountItem(slots, scroll.ItemId) > 0);
         uint scrollId = picked?.ItemId ?? 0U;
-        ForgeOdds odds = ForgeOdds.Of(EnhancementTable.GetOdds(step, carried ? picked : null));
+        ForgeOdds odds = ForgeOdds.Of(step.GetOdds(carried ? picked : null));
 
         bool wearOnly = ItemEnhancementPolicy.TryGetWearOnly(rules, item.ItemId, out ItemArchetype? gear) && gear is not null;
         long now = wearOnly

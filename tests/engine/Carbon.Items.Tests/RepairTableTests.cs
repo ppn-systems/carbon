@@ -98,7 +98,7 @@ public sealed class RepairTableTests
         quote.StepsNeeded.Should().Be(5);
         quote.GetMaterial(0).Should().Be(new RecipeIngredient(Id("mana_crystal"), 2));
         quote.GoldFee.Should().Be(45);
-        quote.RequiredStationTier.Should().Be(Table.BlacksmithTier);
+        quote.RequiredStationTier.Should().Be(Table.Stations.Blacksmith);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class RepairTableTests
         ArgumentNullException.ThrowIfNull(find);
         s_shippedJson.Should().Contain(find);
 
-        Action load = () => RepairTable.LoadFromJson(s_shippedJson.Replace(find, replace, StringComparison.Ordinal), s_rules.ItemCatalog, s_rules.Enhancement);
+        Action load = () => RepairCompiler.LoadFromJson(s_shippedJson.Replace(find, replace, StringComparison.Ordinal), s_rules.ItemCatalog, s_rules.Enhancement);
 
         load.Should().Throw<InvalidDataException>().WithMessage($"*'{code}'*");
     }
@@ -215,7 +215,7 @@ public sealed class RepairTableTests
         int at = s_shippedJson.IndexOf(find, StringComparison.Ordinal);
         string broken = string.Concat(s_shippedJson.AsSpan(0, at), replace, s_shippedJson.AsSpan(at + find.Length));
 
-        Action load = () => RepairTable.LoadFromJson(broken, s_rules.ItemCatalog, s_rules.Enhancement);
+        Action load = () => RepairCompiler.LoadFromJson(broken, s_rules.ItemCatalog, s_rules.Enhancement);
 
         load.Should().Throw<InvalidDataException>(because);
     }
@@ -230,23 +230,23 @@ public sealed class RepairTableTests
     [InlineData(0f, 0f, DurabilityBand.Healthy)]
     public void GetDurabilityBand_ShippedShares_SplitAt25And10Percent(float durability, float max, DurabilityBand expected)
     {
-        Table.WarningLowPercent.Should().Be(25);
-        Table.WarningCriticalPercent.Should().Be(10);
+        Table.Bands.LowPercent.Should().Be(25);
+        Table.Bands.CriticalPercent.Should().Be(10);
 
-        Table.GetDurabilityBand(durability, max).Should().Be(expected, "repair.json → durabilityWarning is 25 % / 10 % (ADR-035)");
+        Table.Bands.Of(durability, max).Should().Be(expected, "repair.json → durabilityWarning is 25 % / 10 % (ADR-035)");
     }
 
     [Fact]
     public void GetCombatStrikeWear_ShippedTable_ScalesByWeaponTierAndClampsTools()
     {
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 0).Should().BeApproximately(1.5f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 1).Should().BeApproximately(0.3f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 2).Should().BeApproximately(0.12f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 3).Should().BeApproximately(0.05f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 4).Should().BeApproximately(0.05f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 5).Should().BeApproximately(0.01f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 6).Should().BeApproximately(0.01f, 1e-6f);
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Weapon, 99).Should().BeApproximately(0.01f, 1e-6f, "tiers above the table clamp to the highest defined tier");
-        Table.GetCombatStrikeWear(Definitions.ItemCategory.Tool, 3).Should().BeApproximately(2.2f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 0).Should().BeApproximately(1.5f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 1).Should().BeApproximately(0.3f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 2).Should().BeApproximately(0.12f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 3).Should().BeApproximately(0.05f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 4).Should().BeApproximately(0.05f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 5).Should().BeApproximately(0.01f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 6).Should().BeApproximately(0.01f, 1e-6f);
+        Table.Wear.Of(Definitions.ItemCategory.Weapon, 99).Should().BeApproximately(0.01f, 1e-6f, "tiers above the table clamp to the highest defined tier");
+        Table.Wear.Of(Definitions.ItemCategory.Tool, 3).Should().BeApproximately(2.2f, 1e-6f);
     }
 }

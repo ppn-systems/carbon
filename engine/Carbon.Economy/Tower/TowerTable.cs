@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Tower;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Tower;
 
@@ -68,16 +68,7 @@ public sealed class TowerTable
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         ArgumentNullException.ThrowIfNull(items);
 
-        TowerDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.TowerDocument)
-                ?? throw new InvalidDataException("tower.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"tower.json is not valid: {ex.Message}", ex);
-        }
+        TowerDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.TowerDocument, "tower.json");
 
         Require(document.Version == 1, "version must be 1");
         Require(document.FloorSeconds > 0 && document.BreakSeconds >= 0 && document.ReconnectSeconds > 0, "times must be positive");

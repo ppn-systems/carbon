@@ -8,14 +8,14 @@ namespace Carbon.Creatures.Definitions;
 public sealed class MonsterBaseStats
 {
     /// <summary>Gets the base maximum health.</summary>
-    public float Hp { get; set; }
+    public float Hp { get; init; }
 
     /// <summary>Gets the base damage per hit (multiplied by each attack's damage multiplier).</summary>
-    public float Damage { get; set; }
+    public float Damage { get; init; }
 
     /// <summary>Gets the base armor, applied as <see cref="Combat.Stats.StatKind.Defense"/> mitigation.</summary>
-    public float Armor { get; set; }
+    public float Armor { get; init; }
 
     /// <summary>Gets the base movement speed in world units per second.</summary>
-    public float Speed { get; set; }
+    public float Speed { get; init; }
 }

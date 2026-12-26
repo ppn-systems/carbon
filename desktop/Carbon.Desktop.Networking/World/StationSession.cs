@@ -84,9 +84,9 @@ internal sealed class StationSession
                 {
                     if (s.Kind == EntityKind.Npc &&
                         (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                        Vector2.DistanceSquared(playerPos, s.Position) <= table.BlacksmithReach * table.BlacksmithReach)
+                        Vector2.DistanceSquared(playerPos, s.Position) <= table.Stations.BlacksmithReach * table.Stations.BlacksmithReach)
                     {
-                        return table.BlacksmithTier;
+                        return table.Stations.Blacksmith;
                     }
                 }
 
@@ -96,15 +96,15 @@ internal sealed class StationSession
             int ptx = (int)MathF.Floor(playerPos.X / _avatar.TileSize);
             int pty = (int)MathF.Floor(playerPos.Y / _avatar.TileSize);
             int best = 0;
-            int reach = table.StationReachTiles;
+            int reach = table.Stations.StationReachTiles;
             for (int dy = -reach; dy <= reach; dy++)
             {
                 for (int dx = -reach; dx <= reach; dx++)
                 {
                     if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
                     {
-                        int tier = st.Type == StructureKind.ForgeAnvil ? table.ForgeAnvilTier
-                            : st.Type == StructureKind.Workbench ? table.WorkbenchTier
+                        int tier = st.Type == StructureKind.ForgeAnvil ? table.Stations.ForgeAnvil
+                            : st.Type == StructureKind.Workbench ? table.Stations.Workbench
                             : 0;
                         best = Math.Max(best, tier);
                     }

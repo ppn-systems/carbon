@@ -118,7 +118,7 @@ public sealed class ForgeWorkTests : IDisposable
             ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
             foreach (EnhancementProtection? protection in table.Protections.ToArray().Where(p => p.AppliesTo(step!)).Cast<EnhancementProtection?>().Prepend(null))
             {
-                (int Success, int NoChange, int Downgrade, int Destroy) rolled = EnhancementTable.GetOdds(step!, protection);
+                (int Success, int NoChange, int Downgrade, int Destroy) rolled = step!.GetOdds(protection);
                 int count = EnhanceChances.OutcomeLines(ForgeOdds.Of(rolled), lines);
 
                 int[] others = [rolled.NoChange, rolled.Downgrade, rolled.Destroy];

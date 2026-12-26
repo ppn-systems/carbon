@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.LuckyWheel;
 
@@ -119,17 +119,9 @@ public sealed class LuckyWheelTable
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        LuckyWheelDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.LuckyWheelDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"lucky_wheel.json is malformed: {ex.Message}", ex);
-        }
+        LuckyWheelDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.LuckyWheelDocument, "lucky_wheel.json");
 
-        return Compile(document ?? throw new InvalidDataException("lucky_wheel.json is empty."), items);
+        return Compile(document, items);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/> against <paramref name="items"/>.</summary>

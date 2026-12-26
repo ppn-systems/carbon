@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Common;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Seasons;
 
@@ -43,16 +43,7 @@ public sealed class SeasonCalendar
     /// <exception cref="InvalidDataException">Thrown when the document is malformed, or two events overlap.</exception>
     public static SeasonCalendar LoadFromJson(string json)
     {
-        SeasonCalendarDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, SeasonJsonContext.Default.SeasonCalendarDocument)
-                ?? throw new InvalidDataException("seasons.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"seasons.json is malformed: {ex.Message}", ex);
-        }
+        SeasonCalendarDocument document = RuleDocumentReader.Read(json, SeasonJsonContext.Default.SeasonCalendarDocument, "seasons.json");
 
         if (document.TokenDropChance is not (> 0f and <= 1f) || document.TokenLevelGap < 0 || document.Events.Count == 0)
         {

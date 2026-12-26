@@ -5,11 +5,11 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Text.Json;
 using Carbon.Economy.Config;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Loot;
 
@@ -53,17 +53,9 @@ public sealed class LootCatalog
     public static LootCatalog LoadFromJson(string json, ItemCatalog items, EconomyConfig config)
     {
         ArgumentNullException.ThrowIfNull(json);
-        LootTableDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.LootTableDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"loot.json is malformed: {ex.Message}", ex);
-        }
+        LootTableDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.LootTableDocument, "loot.json");
 
-        return Compile(document?.Tables ?? throw new InvalidDataException("loot.json is empty."), items, config);
+        return Compile(document.Tables ?? throw new InvalidDataException("loot.json is empty."), items, config);
     }
 
     /// <summary>

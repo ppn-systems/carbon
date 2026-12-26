@@ -906,8 +906,8 @@ public sealed partial class FarmingWorldTests
         // No wandering monsters: only the hunt matters here.
         private static Carbon.Creatures.CreatureContent QuietCreatures()
         {
-            Carbon.Creatures.CreatureContent creatures = Carbon.Creatures.CreatureContent.LoadDefault();
-            creatures.Spawning.PlayerBudget = 0;
+            Carbon.Creatures.CreatureContent loaded = Carbon.Creatures.CreatureContent.LoadDefault();
+            Carbon.Creatures.CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
             return creatures;
         }
 

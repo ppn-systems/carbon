@@ -64,7 +64,7 @@ internal sealed class ForgeOddsBar
         float before = 0f;
         for (int i = 0; i < ForgeOdds.Outcomes; i++)
         {
-            float end = !_shown ? before + odds[i] : i < _ends.Length ? _ends[i].Value : EnhancementTable.WeightTotal;
+            float end = !_shown ? before + odds[i] : i < _ends.Length ? _ends[i].Value : EnhancementStep.WeightTotal;
             RectangleF part = Part(in bar, before, end);
             if (part.Width > 0f)
             {
@@ -77,8 +77,8 @@ internal sealed class ForgeOddsBar
 
     private static RectangleF Part(in RectangleF bar, float from, float to)
     {
-        float left = MathF.Round(bar.Width * from / EnhancementTable.WeightTotal);
-        float right = MathF.Round(bar.Width * to / EnhancementTable.WeightTotal);
+        float left = MathF.Round(bar.Width * from / EnhancementStep.WeightTotal);
+        float right = MathF.Round(bar.Width * to / EnhancementStep.WeightTotal);
         return new RectangleF(bar.X + left, bar.Y, MathF.Max(0f, right - left), bar.Height);
     }
 }
