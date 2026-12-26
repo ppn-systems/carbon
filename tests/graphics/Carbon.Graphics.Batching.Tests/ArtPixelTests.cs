@@ -133,4 +133,21 @@ public sealed class ArtPixelTests : System.IDisposable
     }
 
     private static List<HeadlessGl.Draw> Draws(System.Action frame) => [.. HeadlessGl.CaptureDraws(frame).OfType<HeadlessGl.Draw>()];
+
+    [Fact]
+    public void BoundsSince_AMark_IsTheBoxAroundWhatCameAfterIt_AndDiscardSinceTakesThatBack()
+    {
+        using GeometryBatch batch = new(_device);
+        batch.Begin();
+        batch.FillRectangle(new RectangleF(0f, 0f, 4f, 4f), ColorRgba.White);
+        int mark = batch.BeginVeil();
+        batch.FillRectangle(new RectangleF(10f, 20f, 30f, 40f), ColorRgba.White);
+
+        batch.BoundsSince(mark).Should().Be(new RectangleF(10f, 20f, 30f, 40f));
+
+        batch.DiscardSince(mark);
+        batch.PendingVertices.Length.Should().Be(4);
+        batch.PendingIndices.Length.Should().Be(6);
+        batch.End();
+    }
 }

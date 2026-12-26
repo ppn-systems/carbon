@@ -64,10 +64,16 @@ public sealed partial class PixelInterfaceTests
     [InlineData("VectorRigRenderer.Draw(batch, rig, at);")]
     [InlineData("GearIcon.Draw(batch, item, at, 18f);")]
     [InlineData("ShapeListPainter.Draw(batch, shapes, at, 1f);")]
+    [InlineData("VectorRigRenderer\n            .DrawEntityRig(batch, rig, at);")]
+    [InlineData("ShapePainter.Paint(batch, in shape, in at, in ink);")]
+    [InlineData("HeldItemRenderer.Draw(batch, in hand, in arm);")]
+    [InlineData("FaceRenderer.Draw(batch, at);")]
+    [InlineData("RigOverlayPainter.DrawBehind(batch, rig, at);")]
+    [InlineData("HairRenderer.DrawOver(batch, rig, at);")]
     public void TheGuard_FindsADirectDraw(string line) => DrawsPastTheGrid(line).Should().BeTrue();
 
     private static bool DrawsPastTheGrid(string text) => DirectDraw().IsMatch(text);
 
-    [GeneratedRegex(@"\b(VectorRigRenderer|VectorPropRenderer|GearIcon|ItemShapePainter|ShapeListPainter)\.\w*Draw\w*\(")]
+    [GeneratedRegex(@"\b(VectorRigRenderer|VectorPropRenderer|GearIcon|ItemShapePainter|ShapeListPainter|ShapePainter|HeldItemRenderer|FaceRenderer|RigOverlayPainter|HairRenderer)\s*\.\s*(Draw|Paint|\w+Draw|\w+Paint)\w*\s*\(")]
     private static partial Regex DirectDraw();
 }

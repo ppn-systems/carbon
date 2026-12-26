@@ -138,7 +138,7 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
 
 The title row holds four square signs of pixel glyphs beside the cross, in this order: Potential (flame), skills (open book), a gap, quick stack (arrow into a chest), sort (falling bars). No words: a pointer or the keyboard's focus opens a tip with the name, one line of what it does and, where there is one, what waits or why it cannot be used. Something to spend or a skill in training lights a small dot on its sign and adds a line to its tip, so colour is never the only mark.
 
-The hero's card, top to bottom: name; `SM` power and `TN` Potential by the rule of the player frame (`FittedAmount`), `TN` green when it pays for a price; gold and diamonds; six rows (health, attack, armour, magic resistance, critical, dodge) with the words, writers and tips of `SheetValues`. The figure takes the larger share of its card, with weapon and hat inside.
+The hero's card, top to bottom: name; `SM` power and `TN` Potential by the rule of the player frame (`FittedAmount`), `TN` green when it pays for a price; gold and diamonds; six rows (health, attack, armour, magic resistance, critical, dodge) with the words, writers and tips of `SheetValues`. The figure takes the larger share of its card; with a long thing in hand or a tall hat it stands smaller, so that all of it stays inside the well.
 
 ## The character sheet
 

@@ -29,6 +29,7 @@ internal sealed class InventoryModalWidget
     private readonly BagSigns _signs = new();
     private readonly BagSignTips _signTips = new();
     private readonly InventoryHeroCard _hero = new();
+    private readonly HeroFigure _figure = new();
     private readonly CarriedStack _carried;
 
     public InventoryModalWidget(HudUiState state, InventoryTab tab)
@@ -129,7 +130,7 @@ internal sealed class InventoryModalWidget
         if (page.ShowsBag)
         {
             RectangleF doll = InventoryModalLayout.GetPaperDollRect(in layout);
-            HeroFigure.Draw(batch, world, art, in doll, animTime);
+            _figure.Draw(batch, world, art, in doll, animTime);
         }
 
         RectangleF window = page.Window;

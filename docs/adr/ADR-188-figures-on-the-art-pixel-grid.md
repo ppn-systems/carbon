@@ -19,7 +19,8 @@ and lines are read, not looked at, and must stay sharp.
 - **D2 — A low-resolution pass inside the batch.** While a scope is open, `GeometryBatch` gathers its triangles in a
   second buffer. At the flush they are drawn into a transparent render target of `window / cell` pixels and laid back
   over the window with nearest sampling and premultiplied alpha. It costs at most two more draw calls a flush and no
-  managed allocations.
+  managed allocations. Inside a scope a figure is drawn
+  with the full shapes and the overlays of the pixel look, as in the world, and that is part of the measured cost.
 - **D3 — Laid over the sharp shapes.** The art layer is composited after the batch's own shapes. An overlay that must
   stay above a figure (a sweep, a chevron, a mark, a wash) is drawn inside the same scope, so it is pixelated with it.
 - **D4 — Outlines stay closed.** Inside a scope, the minimum line thickness is one art pixel (ADR-051 D6), so an outline
