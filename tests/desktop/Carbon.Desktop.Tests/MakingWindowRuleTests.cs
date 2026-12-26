@@ -83,7 +83,7 @@ public sealed class MakingWindowRuleTests : IDisposable
             _world.Inventory[9 + i] = new ItemSlot(sword, 1, InstanceId: (ulong)(i + 1), Durability: 20f);
         }
 
-        window.Open(RepairVenue.Station);
+        window.Begin(RepairVenue.Station);
         (float x, float y) = RepairLayout.Origin(1280, 720);
         _ = window.HandleClick(RepairLayout.ItemRowRect(x, y, 0).Center, _world, 1280, 720);
 

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using FluentAssertions;
+using NSubstitute;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.VectorArt;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Hud;
 using Xunit;
@@ -91,14 +94,17 @@ public sealed class ModalTransitionTests
     public void DisplayedRepair_AfterCloseWhileAnimating_KeepsSnapshotOpen()
     {
         HudUiState state = new();
-        state.Repair.Open(RepairVenue.Station);
-        state.StepModalTransition(0.05f);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        hud.RepairWindow.Open(RepairVenue.Station);
+        state.Windows.Step(0.05f);
 
-        state.Repair.Close();
+        state.Windows.Close(hud.RepairWindow);
+        state.Windows.Step(0.01f);
 
-        state.Repair.IsOpen.Should().BeFalse();
-        state.ModalTransition.IsVisible.Should().BeTrue();
-        state.DisplayedRepair.IsOpen.Should().BeTrue();
+        hud.RepairWindow.IsOpen.Should().BeFalse();
+        state.Windows.Transition.IsVisible.Should().BeTrue();
+        state.Windows.Displayed.Should().BeSameAs(hud.RepairWindow);
     }
 
     [Fact]

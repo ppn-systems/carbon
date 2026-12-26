@@ -410,6 +410,11 @@ public sealed partial class MenuScreensRecordTests : IDisposable
             calls.Add($"host start[{call.Arg<LocalWorldEntry>().Id}]");
             return Gated(held == Held.Host, new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET"), call.Arg<CancellationToken>(), gate);
         });
+        stage.Session.LogoutAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            calls.Add("logout");
+            return Task.CompletedTask;
+        });
         stage.Host.StopAsync().Returns(_ =>
         {
             calls.Add("host stop");

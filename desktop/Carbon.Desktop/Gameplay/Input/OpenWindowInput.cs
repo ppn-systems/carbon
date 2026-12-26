@@ -10,6 +10,7 @@ using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Scenes;
 
@@ -43,65 +44,50 @@ internal sealed class OpenWindowInput(
             return false;
         }
 
-        if (hudState.ShowPlayerModal)
+        switch (hudState.Windows.Current)
         {
-            modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight);
-        }
-        else if (hudState.ShowForgeModal)
-        {
-            modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
-        }
-        else if (hudState.Trader is not null)
-        {
-            trade.HandleWindowInput(input, windowWidth, windowHeight);
-        }
-        else if (hudState.Repair.IsOpen)
-        {
-            repair.HandleWindowInput(input, windowWidth, windowHeight);
-        }
-        else if (hudState.Furnace is not null)
-        {
-            furnace.HandleWindowInput(input, windowWidth, windowHeight);
-        }
-        else if (hudState.Chest is not null)
-        {
-            chest.HandleWindowInput(input, windowWidth, windowHeight);
-        }
-        else if (hudState.GuildVault is not null)
-        {
-            guildVault.HandleWindowInput(input, windowWidth, windowHeight);
-        }
-        else if (hudState.Auction is not null)
-        {
-            auction.HandleWindowInput(in input, windowWidth, windowHeight);
-        }
-        else if (hudState.Mail is not null)
-        {
-            mail.HandleWindowInput(in input, windowWidth, windowHeight);
-        }
-        else if (hudState.ShowBountyBoardModal)
-        {
-            bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
-        }
-        else if (hudInput.RouteWindowClick(session, session, session.Trading, session.Social, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight, input.ShiftHeld))
-        {
-            // A pointer-only window is open: it has had the click.
-        }
-        else if (!hudState.IsSingleplayer && hudState.PlayerTrade is not null)
-        {
-            playerTrade.HandleWindowInput(in input, windowWidth, windowHeight);
-        }
-        else if (hudState.ShowWorldMapModal)
-        {
-            modalRouter.HandleWorldMapModalInput(in input, windowWidth, windowHeight);
-        }
-        else if (!hudState.IsSingleplayer && hudState.ShowSocialModal)
-        {
-            modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
-        }
-        else
-        {
-            return false;
+            case PlayerWindow:
+                modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight);
+                break;
+            case ForgeWindow:
+                modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
+                break;
+            case TradeWindow:
+                trade.HandleWindowInput(input, windowWidth, windowHeight);
+                break;
+            case RepairWindow:
+                repair.HandleWindowInput(input, windowWidth, windowHeight);
+                break;
+            case FurnaceWindow:
+                furnace.HandleWindowInput(input, windowWidth, windowHeight);
+                break;
+            case ChestWindow:
+                chest.HandleWindowInput(input, windowWidth, windowHeight);
+                break;
+            case GuildVaultWindow:
+                guildVault.HandleWindowInput(input, windowWidth, windowHeight);
+                break;
+            case AuctionWindow:
+                auction.HandleWindowInput(in input, windowWidth, windowHeight);
+                break;
+            case MailWindow:
+                mail.HandleWindowInput(in input, windowWidth, windowHeight);
+                break;
+            case BountyBoardWindow:
+                bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
+                break;
+            case PlayerTradeWindow when !hudState.IsSingleplayer:
+                playerTrade.HandleWindowInput(in input, windowWidth, windowHeight);
+                break;
+            case WorldMapWindow:
+                modalRouter.HandleWorldMapModalInput(in input, windowWidth, windowHeight);
+                break;
+            case SocialWindow when !hudState.IsSingleplayer:
+                modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
+                break;
+            default:
+                // A pointer-only window has the click; with no window the input is the world's.
+                return hudInput.RouteWindowClick(session, session, session.Trading, session.Social, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight, input.ShiftHeld);
         }
 
         return true;

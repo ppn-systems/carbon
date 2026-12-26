@@ -58,7 +58,7 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
         using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
-        Open(hud.State, window);
+        Open(hud, window);
 
         void Frame()
         {
@@ -93,20 +93,20 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         _ = draws.Should().BeLessThanOrEqualTo(drawCeiling);
     }
 
-    private static void Open(HudUiState state, Window window)
+    private static void Open(HudOverlayRenderer hud, Window window)
     {
         switch (window)
         {
             case Window.Bag:
-                state.ShowPlayerModal = true;
+                hud.State.Windows.Open(hud.PlayerWindow);
                 break;
             case Window.Trader:
-                state.Trader = new TraderView(
-                    2UL, default, 1L, DateTimeOffset.UtcNow.AddHours(1), [2, 3, 4], [10, 20, 30], [5, 5, 5], [5, 4, 3], [2, 3], [1, 2], CanRepair: true);
+                hud.TradeWindow.Show(new TraderView(
+                    2UL, default, 1L, DateTimeOffset.UtcNow.AddHours(1), [2, 3, 4], [10, 20, 30], [5, 5, 5], [5, 4, 3], [2, 3], [1, 2], CanRepair: true));
                 break;
             case Window.PlayerTrade:
-                state.PlayerTrade = new PlayerTradeView(
-                    1U, PlayerTradePhase.Open, 1UL, "Ally", 1U, DateTimeOffset.UtcNow, false, false, false, false, 100L, 200L, [], []);
+                hud.PlayerTradeWindow.Show(new PlayerTradeView(
+                    1U, PlayerTradePhase.Open, 1UL, "Ally", 1U, DateTimeOffset.UtcNow, false, false, false, false, 100L, 200L, [], []));
                 break;
             case Window.None:
             default:

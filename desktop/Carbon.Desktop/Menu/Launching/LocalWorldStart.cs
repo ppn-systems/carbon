@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Menu.Launching;
 
 /// <summary>
 /// One start of a local world (ADR-064): the host, the sign-in and the hero, in that order. A start that ends without a
-/// world, cancelled or failed, stops the host once and names the failure.
+/// world, cancelled or failed, signs out of a host it signed in to, stops the host once and names the failure.
 /// </summary>
 /// <param name="host">The sidecar that serves the world.</param>
 /// <param name="lastPlayed">Marks the world as the last one played.</param>
@@ -35,6 +35,7 @@ internal sealed class LocalWorldStart(
     private Task<LocalStartOutcome>? _run;
     private volatile int _phase;
     private bool _taken;
+    private bool _mayBeSignedIn;
     private bool _disposed;
 
     public LocalStartPhase Phase => (LocalStartPhase)_phase;
@@ -138,6 +139,11 @@ internal sealed class LocalWorldStart(
 
         if (outcome.World is null)
         {
+            if (_mayBeSignedIn)
+            {
+                await this.SignOutAsync().ConfigureAwait(false);
+            }
+
             _ = await host.StopAsync().ConfigureAwait(false);
         }
 
@@ -151,15 +157,31 @@ internal sealed class LocalWorldStart(
         LocalWorldEntry marked = lastPlayed.Put(world);
         _phase = (int)LocalStartPhase.SigningIn;
 
+        // Until the host answers, a sign-in that is cut off may have been accepted.
+        _mayBeSignedIn = true;
         AuthenticationOutcome auth = await session.LoginAsync(endpoint.Host, endpoint.TcpPort, endpoint.Username, endpoint.Secret, ct).ConfigureAwait(false);
         if (!auth.Succeeded)
         {
+            _mayBeSignedIn = false;
             return LocalStartOutcome.Failed(SignInWording.Of(in auth));
         }
 
         _phase = (int)LocalStartPhase.EnteringWorld;
         WorldEntryOutcome entry = await hero.EnterAsync(heroes.Profile.Name, ct).ConfigureAwait(false);
         return entry.Succeeded ? LocalStartOutcome.Entered(marked) : LocalStartOutcome.Failed(entry.Message);
+    }
+
+    // Before the host stops: the session would keep the account's secret and stay signed in to a host that is gone.
+    private async Task SignOutAsync()
+    {
+        try
+        {
+            await session.LogoutAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await Console.Error.WriteLineAsync($"[Singleplayer] Could not sign out of the local world: {ex.Message}").ConfigureAwait(false);
+        }
     }
 
     private async Task<string> NameAsync(Exception failure)

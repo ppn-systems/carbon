@@ -88,8 +88,8 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void CraftingCloseCross_Click_ClosesTheWindow()
     {
-        _state.ShowPlayerModal = true;
-        _state.ActivePlayerTab = PlayerModalTab.Crafting;
+        _hud.State.Windows.Open(_hud.PlayerWindow);
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
 
@@ -101,7 +101,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         _hud.Input.DeliverClick(in pointer).Should().BeTrue();
 
         controller.ReceivedCalls().Should().BeEmpty();
-        _state.ShowPlayerModal.Should().BeFalse();
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]

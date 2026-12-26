@@ -71,7 +71,7 @@ internal sealed class ChatInput
         {
             chat.BeginTypingOnTab();
         }
-        else if (input.ChatPressed && !_hudState.HasActiveModal && !_hudState.IsCapturingText && _session.Death.View is null)
+        else if (input.ChatPressed && !_hudState.Windows.HasOpen && !_hudState.IsCapturingText && _session.Death.View is null)
         {
             chat.BeginCommandTyping();
         }
@@ -81,7 +81,7 @@ internal sealed class ChatInput
 
     // Elsewhere only "/" opens the input line; the Whisper tab also takes Enter, to answer.
     private bool OpensOnEnter(ChatPanelState chat) =>
-        chat.View.Tab == ChatTab.Whisper && !_hudState.HasActiveModal && !_hudState.IsCapturingText;
+        chat.View.Tab == ChatTab.Whisper && !_hudState.Windows.HasOpen && !_hudState.IsCapturingText;
 
     /// <summary>
     /// Sends the line when it is <c>/trust</c> or <c>/untrust</c>: a building request, which the chat panel cannot send.

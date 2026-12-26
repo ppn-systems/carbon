@@ -173,7 +173,7 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
     {
         this.Press(FakeInventoryHud.OutsideModal);
 
-        _hud.ShowPlayerModal.Should().BeFalse();
+        _hud.IsPlayerWindowOpen.Should().BeFalse();
         _session.Commands.Should().BeEmpty();
     }
 

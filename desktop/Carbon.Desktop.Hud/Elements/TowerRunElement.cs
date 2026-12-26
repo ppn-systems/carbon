@@ -21,8 +21,6 @@ public sealed class TowerRunElement : HudElementView
     private readonly TowerRunWidget _widget = new();
     private readonly LeaveConfirm _leave = new();
 
-    internal override HudElement Element => HudElement.TowerRun;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         TowerView run = RunCardFold.IsFolded(f.World) ? default : f.World.Tower.View;
@@ -49,7 +47,7 @@ public sealed class TowerRunElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.View.IsRunning || RunCardFold.IsFolded(world) || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !world.Tower.View.IsRunning || RunCardFold.IsFolded(world) || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }

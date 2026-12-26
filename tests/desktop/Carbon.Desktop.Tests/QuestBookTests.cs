@@ -134,9 +134,10 @@ public sealed class QuestBookTests : System.IDisposable
     public void TalkQuest_BesideACharacter_TheButtonAgreesWithTheServer(ulong npc, bool turnsIn)
     {
         IWorldSession world = BesideTalkers();
-        HudUiState state = new() { QuestNpcNetworkId = npc };
+        HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
+        hud.QuestWindow.Open(npc);
         IGameplayController controller = Substitute.For<IGameplayController>();
         HudPointer pointer = Pointer(world, QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center, controller);
 
