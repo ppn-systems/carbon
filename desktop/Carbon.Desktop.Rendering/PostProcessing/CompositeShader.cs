@@ -7,6 +7,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
+using Carbon.Graphics.OpenGL.Textures;
 using Silk.NET.OpenGL;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
@@ -15,8 +16,7 @@ namespace Carbon.Desktop.Rendering.PostProcessing;
 
 /// <summary>
 /// The program of the composite pass (ADR-041): its text, its inputs and the full-screen triangle it is drawn with. It
-/// writes <c>grade(scene × light) + bloom</c>, vignetted and dithered. The scene is read from texture unit 0 and the
-/// light map, which stores half the light, from unit 1.
+/// writes <c>grade(scene × light) + bloom</c>, vignetted and dithered; the light map stores half the light.
 /// </summary>
 internal sealed class CompositeShader : IDisposable
 {
@@ -137,6 +137,10 @@ internal sealed class CompositeShader : IDisposable
     // this source is already only the overbright light, so it can be stronger).
     private const float BloomStrength = 0.3f;
 
+    // The texture units the program reads its two pictures from.
+    private const int SceneUnit = 0;
+    private const int LightUnit = 1;
+
     private readonly IGraphicsDevice _device;
     private readonly GlShader _shader;
     private readonly VertexArray _emptyVao;
@@ -161,8 +165,8 @@ internal sealed class CompositeShader : IDisposable
         _shader = new GlShader(device.Gl, device.StateCache, VertexSource, FragmentSource);
         _emptyVao = new VertexArray(device.Gl, device.StateCache);
         _shader.Bind();
-        _shader.SetUniform(_shader.GetUniformLocation("uScene"), 0);
-        _shader.SetUniform(_shader.GetUniformLocation("uLight"), 1);
+        _shader.SetUniform(_shader.GetUniformLocation("uScene"), SceneUnit);
+        _shader.SetUniform(_shader.GetUniformLocation("uLight"), LightUnit);
         _uViewport = _shader.GetUniformLocation("uViewport");
         _uLightTexel = _shader.GetUniformLocation("uLightTexel");
         _uLift = _shader.GetUniformLocation("uLift");
@@ -206,9 +210,16 @@ internal sealed class CompositeShader : IDisposable
         _shader.SetUniform(_uHasLightMap, hasLightMap ? 1 : 0);
     }
 
-    /// <summary>Draws the full-screen triangle into the bound target, over whatever is there.</summary>
-    public void Draw()
+    /// <summary>
+    /// Binds the scene and the light map to the units the program reads them from and draws the full-screen triangle
+    /// into the bound target, over whatever is there.
+    /// </summary>
+    /// <param name="scene">The picture of the world.</param>
+    /// <param name="lightMap">The light map, or <see langword="null"/> when no light populated it this frame.</param>
+    public void Draw(Texture2D scene, Texture2D? lightMap)
     {
+        scene.Bind(SceneUnit);
+        lightMap?.Bind(LightUnit);
         _device.StateCache.SetBlendState(BlendState.Opaque);
         _emptyVao.Bind();
         _device.DrawArrays(PrimitiveType.Triangles, 0, 3);

@@ -95,13 +95,7 @@ internal sealed class WorldPostPipeline : IDisposable
 
         RenderTarget2D light = _targets.Light;
         _composite.Use(in plan, in grade, ambient, hasLightMap, target, new Vector2(light.Width, light.Height), graded is not null ? 1f : scale);
-        _targets.Scene.Texture.Bind(0);
-        if (hasLightMap)
-        {
-            light.Texture.Bind(1);
-        }
-
-        _composite.Draw();
+        _composite.Draw(_targets.Scene.Texture, hasLightMap ? light.Texture : null);
 
         if (graded is not null)
         {
