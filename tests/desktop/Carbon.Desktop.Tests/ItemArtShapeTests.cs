@@ -17,14 +17,11 @@ public sealed class ItemArtShapeTests
     [
         "ancient_treasure_map old_treasure_map silver_treasure_map",
         "beast_pelt boar_hide gnoll_hide lurker_hide shade_pelt",
-        "carrot_seed moonflower_seed potato_seed pumpkin_seed tomato_seed wheat_seed",
         "chitin_greaves crystal_leggings stormscale_legguards",
         "chitin_plate reaver_shell siren_scale",
-        "copper_ingot gold_ingot iron_ingot steel_ingot",
         "crystal_pickaxe emberite_pickaxe silverthorn_pickaxe",
         "crystal_treads stormscale_striders wildhide_boots",
         "djinn_ember ember_shard",
-        "gold_ore iron_ore",
         "hound_fang wolf_fang",
         "hydra_fang matriarch_gland",
         "mothwing_pendant stormeye_pendant",
@@ -32,7 +29,6 @@ public sealed class ItemArtShapeTests
         "pumpkin_soup tomato_soup",
         "rootwarden_heart warchief_banner",
         "salamander_scale wyrm_scale",
-        "scroll_arcane_focus scroll_axe_mastery scroll_blade_mastery scroll_bow_mastery scroll_pickaxe_mastery scroll_unarmed_mastery scroll_whirlwind",
         "wolf_pelt yeti_fur",
     ];
 
