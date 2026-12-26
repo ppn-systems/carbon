@@ -25,6 +25,9 @@ public sealed class ForgeEnhancementVfx
     /// <summary>Seconds the outcome effect lasts.</summary>
     public const float OutcomeDuration = 1.6f;
 
+    /// <summary>Seconds into a success at which its new level stands.</summary>
+    public const float NewLevelSeconds = 0.3f;
+
     private readonly SmithTimeline<EnhancementOutcome> _timeline = new(OutcomeDuration);
     private readonly StageItem _item = new();
     private readonly StageItem _turned = new();
@@ -46,8 +49,11 @@ public sealed class ForgeEnhancementVfx
     /// <summary>Gets the outcome being played, or <see cref="EnhancementOutcome.None"/>.</summary>
     public EnhancementOutcome PlayingOutcome => _timeline.Phase == SmithPhase.Resolved ? _timeline.Result : EnhancementOutcome.None;
 
+    /// <summary>Gets the seconds the outcome has been playing, 0 while none plays.</summary>
+    public float OutcomeSeconds => this.PlayingOutcome == EnhancementOutcome.None ? 0f : _timeline.Time;
+
     /// <summary>Gets whether a success has turned far enough for its new level to stand on the stage.</summary>
-    public bool ShowsNewLevel => this.PlayingOutcome == EnhancementOutcome.Success && _timeline.Time >= 0.3f;
+    public bool ShowsNewLevel => this.PlayingOutcome == EnhancementOutcome.Success && _timeline.Time >= NewLevelSeconds;
 
     /// <summary>Starts the charge-up when the client sends an attempt.</summary>
     public void BeginCharge()

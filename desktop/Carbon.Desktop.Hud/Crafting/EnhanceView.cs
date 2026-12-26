@@ -1,396 +1,85 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
-using Carbon.Items.Enhancement;
-using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
-using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>
-/// Draws the enhance tab: the stage with the anvil, the level step, the odds, the materials, the protection scrolls and
-/// the forge button, with why it is off beside it.
-/// </summary>
+/// <summary>Puts the enhance tab together: the anvil's stage, the notes beside it and what stands under it.</summary>
 internal sealed class EnhanceView
 {
-    private readonly EnhancePanel _panel;
-    private readonly ForgeEnhancementVfx _vfx;
-    private readonly ForgeOddsBar _oddsBar = new();
-    private readonly CachedText _name = new();
-    private readonly CachedLabel<int> _levelNow = new();
-    private readonly CachedLabel<int> _stageLevel = new();
-    private readonly CachedLabel<int> _levelNext = new();
-    private readonly CachedLabel<int> _powerNow = new();
-    private readonly CachedLabel<int> _powerNext = new();
-    private readonly CachedText _durability = new();
-    private readonly CachedText _outcome = new();
-    private readonly CachedText _button = new();
-    private readonly CachedText _maxLevel = new();
-    private readonly CachedLabel<(int Have, int Need, int Language)>[] _counts = CachedLabel<(int Have, int Need, int Language)>.Rows(MaxMaterialRows);
-    private readonly CachedText[] _scrollChoices = CachedText.CreateArray(4);
-    private uint _lastItemId;
+    private readonly ForgeWork _work;
+    private readonly EnhanceStageView _stage;
+    private readonly EnhanceNotesView _notes;
+    private readonly EnhanceFootView _foot;
 
-    public EnhanceView(EnhancePanel panel, ForgeEnhancementVfx vfx)
+    public EnhanceView(ForgeEnhancementVfx vfx, ForgeWork work)
     {
-        _panel = panel;
-        _vfx = vfx;
+        _work = work;
+        _stage = new EnhanceStageView(vfx);
+        _notes = new EnhanceNotesView(vfx, work);
+        _foot = new EnhanceFootView(vfx);
     }
 
-    public void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        IWorldInventoryView inventory,
-        IWorldEconomyView economy,
-        ReadOnlySpan<ItemSlot> slots,
-        in ItemSlot item,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown)
+    public void Forget() => _foot.Forget();
+
+    public void Step(float dt, EnhancePlan plan, bool reduceMotion) => _foot.Step(dt, plan, reduceMotion);
+
+    public void DrawSkin(in ForgeFrame frame, EnhancePlan plan, int choice)
     {
-        ArgumentNullException.ThrowIfNull(inventory);
-        UiSurface.DrawCard(spriteBatch, skin, GetStageRect(ox, oy));
-        if (!ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in item, out EnhancementStep? step))
+        RectangleF stage = ForgeAnvilLayout.GetStageRect(frame.Forge.Ox, frame.Forge.Oy);
+        UiSurface.DrawCard(frame.Window.SpriteBatch, frame.Window.Skin, in stage);
+        _stage.DrawSkin(in frame);
+        if (this.ShowsFoot(plan))
         {
-            return;
-        }
-
-        EnhancementTable table = inventory.Items.Rules.Enhancement;
-        (int, int, int, int) odds = _panel.Odds(table, step, slots);
-        ForgeOddsBar.Draw(spriteBatch, skin, GetOddsBarRect(ox, oy), in odds);
-        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-        for (int i = 0; i < materials.Length && i < MaxMaterialRows; i++)
-        {
-            RectangleF row = GetMaterialRect(ox, oy, i);
-            ItemRow.Draw(spriteBatch, skin, in row, ItemCellState.OfStack(inventory.Items.Rules, materials[i].ItemId), mouse is { } over && row.Contains(over), chosen: false);
-        }
-
-        if (step.IsRisky)
-        {
-            for (int i = -1; i < table.Protections.Length; i++)
-            {
-                RectangleF chip = GetProtectionRect(ox, oy, i, table.Protections.Length);
-                bool can = EnhancePanel.CanPickProtection(table, step, slots, i);
-                UiChip.Draw(spriteBatch, skin, in chip, on: i == _panel.ProtectionChoice, hover: can && mouse is { } over && chip.Contains(over));
-            }
-        }
-
-        RectangleF button = GetForgeButtonRect(ox, oy);
-        UiButton.Draw(spriteBatch, skin, in button, UiButtonKind.Primary, UiButton.Resolve(in button, mouse, pointerDown, _panel.CanForge(table, economy, slots, step)));
-    }
-
-    public void DrawGeometry(
-        GeometryBatch batch,
-        IWorldInventoryView world,
-        IVectorArtLibrary? art,
-        in ItemSlot item,
-        float ox,
-        float oy,
-        float time,
-        GraphicsQuality quality,
-        in StageStyle style)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        if (!_vfx.IsActive && !item.IsEmpty)
-        {
-            _lastItemId = item.ItemId;
-        }
-
-        uint shown = _vfx.IsActive && _lastItemId != 0U ? _lastItemId : item.ItemId;
-        CompiledItemVectorArt? itemArt = null;
-        _ = shown != 0U && art is not null && art.TryGetItem(shown, out itemArt);
-        _vfx.Draw(
-            batch,
-            new SmithStageFrame(
-                GetStageRect(ox, oy),
-                itemArt,
-                ItemEnhancementPolicy.GetUpgradeLevel(in item),
-                world.Items.Rules.Enchantments.GetGlow(item.Enchantments),
-                time,
-                style));
-
-        if (!ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in item, out EnhancementStep? step))
-        {
-            return;
-        }
-
-        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-        for (int i = 0; i < materials.Length && i < MaxMaterialRows; i++)
-        {
-            ItemRow.DrawIcon(batch, art, GetMaterialRect(ox, oy, i), ItemCellState.OfStack(world.Items.Rules, materials[i].ItemId), time, quality);
-        }
-
-        EnhancementTable table = world.Items.Rules.Enhancement;
-        for (int i = 0; step.IsRisky && art is not null && i < table.Protections.Length; i++)
-        {
-            RectangleF chip = GetProtectionRect(ox, oy, i, table.Protections.Length);
-            if (art.TryGetItem(table.Protections[i].ItemId, out CompiledItemVectorArt? scroll))
-            {
-                GearIcon.Draw(batch, scroll, new Vector2(chip.X + MathF.Floor(chip.Width * 0.5f) - 14f, chip.Y + (chip.Height * 0.5f)), 18f, 0, default, time, quality);
-            }
+            _foot.DrawSkin(in frame, plan, choice);
         }
     }
 
-    public void DrawText(
-        SpriteBatch spriteBatch,
-        UiGlyphQueue signs,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        IWorldInventoryView inventory,
-        IWorldEconomyView economy,
-        ReadOnlySpan<ItemSlot> slots,
-        in ItemSlot item,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown)
+    public void DrawGeometry(in ForgeFrame frame, EnhancePlan plan)
     {
-        ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(economy);
-        BitmapFont font = fonts.Ui;
-        this.DrawOutcome(spriteBatch, font, economy, item.IsEmpty ? (byte)0 : ItemEnhancementPolicy.GetUpgradeLevel(in item), ox, oy);
-        if (item.IsEmpty)
+        ItemSlot item = frame.Forge.Item;
+        _stage.DrawGeometry(in frame, in item);
+        if (this.ShowsFoot(plan))
         {
-            _ = TwoLineText.Draw(spriteBatch, font, GameText.Get("forge.no_gear"), InfoRect(ox, oy, 0f, 40f), UiPalette.TextMuted, scale: UiMetrics.BodyScale);
-            return;
+            _foot.DrawGeometry(in frame, plan);
         }
+    }
 
-        ItemRules rules = inventory.Items.Rules;
-        byte level = ItemEnhancementPolicy.GetUpgradeLevel(in item);
-        string name = inventory.Items.GetDisplayName(item.ItemId);
-        if (level > 0)
-        {
-            name = _name.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", level));
-        }
-
-        _ = TwoLineText.Draw(spriteBatch, font, name, InfoRect(ox, oy, 0f, 40f), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
-        if (!ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step))
+    public void DrawText(in ForgeFrame frame, UiGlyphQueue signs, EnhancePlan plan, int choice)
+    {
+        ItemSlot item = frame.Forge.Item;
+        _stage.DrawText(in frame, in item);
+        if (_work.Broken.IsEmpty && item.IsEmpty)
         {
             _ = TwoLineText.Draw(
-                spriteBatch,
-                font,
-                _maxLevel.Format("forge.max_level", new TextArg("level", rules.Enhancement.MaxLevel)),
-                InfoRect(ox, oy, 46f, 40f),
-                UiPalette.TextWarm,
+                frame.Window.SpriteBatch,
+                frame.Window.Font,
+                GameText.Get("forge.no_gear"),
+                ForgeAnvilLayout.GetNoteRect(frame.Forge.Ox, frame.Forge.Oy, 0f, 40f),
+                UiPalette.TextMuted,
                 scale: UiMetrics.BodyScale);
             return;
         }
 
-        this.DrawStep(spriteBatch, signs, skin, font, rules, item.ItemId, level, ox, oy);
-        (int Success, int NoChange, int Downgrade, int Destroy) odds = _panel.Odds(rules.Enhancement, step, slots);
-        string risk = GameText.Get(odds.Destroy > 0 ? "forge.risk.break" : odds.Downgrade > 0 ? "forge.risk.drop" : "forge.risk.safe");
-        ColorRgba riskColor = odds.Destroy > 0 ? ForgeOutcomeStyle.Destroy : odds.Downgrade > 0 ? ForgeOutcomeStyle.Downgrade : ForgeOutcomeStyle.Success;
-        _ = TwoLineText.Draw(spriteBatch, font, risk, InfoRect(ox, oy, 90f, 30f), riskColor);
-        _oddsBar.DrawText(spriteBatch, font, ox, oy, in odds);
-        this.DrawMaterials(spriteBatch, signs, skin, font, inventory, slots, step, ox, oy);
-        this.DrawChoices(spriteBatch, font, rules.Enhancement, slots, step, ox, oy);
-        this.DrawFoot(spriteBatch, signs, skin, font, rules, economy, slots, step, level, ox, oy, mouse, pointerDown);
+        _notes.Draw(in frame, signs, plan, in item);
+        if (this.ShowsFoot(plan))
+        {
+            _foot.DrawText(in frame, signs, plan, choice);
+        }
     }
 
-    /// <summary>Gets the material or protection scroll under <paramref name="mouse"/>, for its card.</summary>
-    public bool TryGetHovered(Vector2 mouse, ItemRules rules, in ItemSlot item, float ox, float oy, out uint itemId, out RectangleF anchor)
+    public bool TryHover(Vector2 mouse, in ForgeContext context, EnhancePlan plan, out ItemSlot item, out RectangleF anchor)
     {
-        ArgumentNullException.ThrowIfNull(rules);
-        itemId = 0U;
+        item = ItemSlot.Empty;
         anchor = default;
-        if (!ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step))
-        {
-            return false;
-        }
-
-        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-        for (int i = 0; i < materials.Length && i < MaxMaterialRows; i++)
-        {
-            anchor = GetMaterialRect(ox, oy, i);
-            if (anchor.Contains(mouse))
-            {
-                itemId = materials[i].ItemId;
-                return true;
-            }
-        }
-
-        ReadOnlySpan<EnhancementProtection> protections = rules.Enhancement.Protections;
-        for (int i = 0; step.IsRisky && i < protections.Length; i++)
-        {
-            anchor = GetProtectionRect(ox, oy, i, protections.Length);
-            if (anchor.Contains(mouse))
-            {
-                itemId = protections[i].ItemId;
-                return true;
-            }
-        }
-
-        return false;
+        return this.ShowsFoot(plan) && _foot.TryHover(mouse, in context, plan, out item, out anchor);
     }
 
-    private static RectangleF InfoRect(float ox, float oy, float top, float height) =>
-        new(ox + InfoX, GetStageRect(ox, oy).Y + top, InfoWidth, height);
-
-    // "+8 -> +9" with a pixel arrow, and under it what the step is worth.
-    private void DrawStep(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, ItemRules rules, uint itemId, byte level, float ox, float oy)
-    {
-        float y = GetStageRect(ox, oy).Y + 44f;
-        this.DrawArrowed(spriteBatch, signs, skin, font, _levelNow.Get(level, static l => $"+{l}"), _levelNext.Get(level + 1, static l => $"+{l}"), ox + InfoX, y, UiMetrics.TitleScale, UiPalette.TextWarm);
-        if (ItemEnhancementPolicy.TryGetWearOnly(rules, itemId, out ItemArchetype? gear) && gear is not null)
-        {
-            string wear = _durability.Format(
-                "forge.durability_step",
-                new TextArg("now", (long)MathF.Round(ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, gear, level))),
-                new TextArg("next", (long)MathF.Round(ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, gear, (byte)(level + 1)))));
-            _ = TwoLineText.Draw(spriteBatch, font, wear, InfoRect(ox, oy, 68f, 30f), UiPalette.TextMuted);
-            return;
-        }
-
-        int now = (int)(ItemEnhancementPolicy.GetStatMultiplier(rules, level) * 100);
-        int next = (int)(ItemEnhancementPolicy.GetStatMultiplier(rules, (byte)(level + 1)) * 100);
-        this.DrawArrowed(spriteBatch, signs, skin, font, _powerNow.Get(now, static p => $"{p}%"), _powerNext.Get(next, static p => $"{p}%"), ox + InfoX, y + 24f, UiMetrics.BodyScale, UiPalette.TextMuted);
-    }
-
-    private void DrawArrowed(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, string from, string to, float x, float y, float scale, ColorRgba color)
-    {
-        spriteBatch.DrawOutlinedString(font, from, new Vector2(x, y), color, UiPalette.TextOutline, scale);
-        float side = UiPixelGlyphs.Side(skin.PixelScale);
-        float arrow = x + font.MeasureString(from, TextLayoutOptions.Default, scale).Width + UiMetrics.Space1;
-        signs.Add(
-            UiPixelGlyph.ArrowRight,
-            new Vector2(MathF.Floor(arrow + (side * 0.5f)), MathF.Floor(y + (font.LineHeight * scale * 0.5f))),
-            UiPalette.TextMuted);
-        spriteBatch.DrawOutlinedString(font, to, new Vector2(MathF.Floor(arrow + side + UiMetrics.Space1), y), color, UiPalette.TextOutline, scale);
-    }
-
-    private void DrawMaterials(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy)
-    {
-        uint scrollItemId = _panel.PickedScroll(inventory.Items.Rules.Enhancement, step)?.ItemId ?? 0U;
-        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-        for (int i = 0; i < materials.Length && i < MaxMaterialRows; i++)
-        {
-            int have = InventoryContainer.CountItem(slots, materials[i].ItemId);
-            int need = ItemEnhancementPolicy.NeededQuantity(materials[i], scrollItemId);
-            MaterialRow.DrawText(
-                spriteBatch,
-                signs,
-                skin,
-                font,
-                GetMaterialRect(ox, oy, i),
-                inventory.Items.GetDisplayName(materials[i].ItemId),
-                _counts[i].Get((have, need, GameText.Current.Version), static k => $"{GameText.Numbers.Quantity(k.Have)}/{GameText.Numbers.Quantity(k.Need)}"),
-                have >= need);
-        }
-    }
-
-    // The "no scroll" chip plus one per protection scroll, each with the count carried.
-    private void DrawChoices(SpriteBatch spriteBatch, BitmapFont font, EnhancementTable table, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy)
-    {
-        for (int i = -1; step.IsRisky && i < table.Protections.Length; i++)
-        {
-            RectangleF chip = GetProtectionRect(ox, oy, i, table.Protections.Length);
-            string label = i < 0
-                ? GameText.Get("forge.scroll.none")
-                : _scrollChoices[i].Format("forge.scroll.choice", new TextArg("count", InventoryContainer.CountItem(slots, table.Protections[i].ItemId)));
-            // The scroll's picture and its count stand together in the middle of the chip.
-            float half = MathF.Floor(chip.Width * 0.5f);
-            RectangleF text = i < 0 ? chip : new RectangleF(chip.X + half - 4f, chip.Y, 32f, chip.Height);
-            ColorRgba color = !EnhancePanel.CanPickProtection(table, step, slots, i) ? UiPalette.TextDisabled
-                : i == _panel.ProtectionChoice ? UiPalette.TextPrimary
-                : UiPalette.TextMuted;
-            UiText.DrawCenteredTruncatedText(spriteBatch, font, label, in text, text.Width - UiMetrics.Space1, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
-        }
-    }
-
-    private void DrawFoot(
-        SpriteBatch spriteBatch,
-        UiGlyphQueue signs,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        ItemRules rules,
-        IWorldEconomyView economy,
-        ReadOnlySpan<ItemSlot> slots,
-        EnhancementStep step,
-        byte level,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        RectangleF fee = GetFeeRect(ox, oy);
-        bool affordable = economy.LocalPlayerGold >= step.Gold;
-        Vector2 at = new(MathF.Floor(fee.Right - MoneyText.Measure(skin, font, step.Gold)), fee.Y + (fee.Height * 0.5f));
-        MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
-        MoneyText.DrawText(spriteBatch, skin, font, step.Gold, at, diamond: false, affordable);
-        if (_panel.Reason(rules.Enhancement, economy, slots, step) is { } reason)
-        {
-            _ = TwoLineText.Draw(spriteBatch, font, GameText.Get(reason), GetReasonRect(ox, oy), UiPalette.DangerText, centered: true);
-        }
-
-        RectangleF button = GetForgeButtonRect(ox, oy);
-        string action = _vfx.IsActive && _vfx.PlayingOutcome == EnhancementOutcome.None
-            ? GameText.Get("forge.forging")
-            : _button.Format("forge.button", new TextArg("level", level + 1));
-        UiButtonState state = _vfx.IsActive
-            ? UiButtonState.Normal
-            : UiButton.Resolve(in button, mouse, pointerDown, _panel.CanForge(rules.Enhancement, economy, slots, step));
-        UiButton.DrawLabel(spriteBatch, font, action, in button, state);
-    }
-
-    // The caption of the outcome being played or just received, under the stage's notes.
-    private void DrawOutcome(SpriteBatch spriteBatch, BitmapFont font, IWorldEconomyView economy, byte level, float ox, float oy)
-    {
-        EnhancementOutcome shown = _vfx.PlayingOutcome != EnhancementOutcome.None
-            ? _vfx.PlayingOutcome
-            : economy.Forge.FeedbackTimer > 0f && !_vfx.IsActive ? economy.Forge.LastOutcome : EnhancementOutcome.None;
-        if (shown == EnhancementOutcome.None)
-        {
-            return;
-        }
-
-        byte shownLevel = economy.Forge.LastNewLevel;
-        if (_vfx.IsPreview)
-        {
-            // A preview has no server result: label it with the level the chosen item would reach.
-            shownLevel = ForgeEnhancementVfx.LevelAfter(shown, level);
-        }
-
-        _ = TwoLineText.Draw(
-            spriteBatch,
-            font,
-            ForgeOutcomeStyle.DescribeOutcome(_outcome, shown, shownLevel),
-            InfoRect(ox, oy, 120f, 30f),
-            ForgeOutcomeStyle.OutcomeTextColor(shown));
-        if (_vfx.ShowsNewLevel)
-        {
-            this.DrawStageLevel(spriteBatch, font, shownLevel, GetStageRect(ox, oy));
-        }
-    }
-
-    // The new level standing over the item on the stage.
-    private void DrawStageLevel(SpriteBatch spriteBatch, BitmapFont font, byte level, RectangleF stage)
-    {
-        string text = _stageLevel.Get(level, static l => $"+{l}");
-        float width = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.TitleScale).Width;
-        Vector2 at = new(MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)), stage.Y + UiMetrics.Space2);
-        spriteBatch.DrawOutlinedString(font, text, at, ForgeOutcomeStyle.OutcomeTextColor(EnhancementOutcome.Success), UiPalette.TextOutline, UiMetrics.TitleScale);
-    }
+    private bool ShowsFoot(EnhancePlan plan) => plan.Step is not null && _work.Broken.IsEmpty;
 }

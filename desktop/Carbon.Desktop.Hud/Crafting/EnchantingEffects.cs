@@ -25,6 +25,7 @@ internal sealed class EnchantingEffects
     private const float LightSeconds = 0.4f;
     private const float LightAlpha = 90f;
     private const float FlashShare = 0.35f;
+    private const float RuneRadius = 86f;
 
     private static readonly ColorRgba s_light = new(176, 104, 226, 255);
 
@@ -96,11 +97,11 @@ internal sealed class EnchantingEffects
         if (_answer.Succeeded)
         {
             ColorRgba aura = glow.Lines > 0 ? EnchantAuraStyles.GetColour(glow.Kind, _time) : EnchantGlint.Violet;
-            EnchantAura.DrawBurst(batch, center, aura, 2f, 60f, 1f - k);
+            EnchantAura.DrawBurst(batch, center, aura, 3f, 100f, 1f - k);
             return;
         }
 
-        float radius = 14f + ((1f - k) * 46f);
+        float radius = 26f + ((1f - k) * 70f);
         for (int i = 0; i < 10; i++)
         {
             float angle = (i * MathF.Tau / 10f) + 0.3f;
@@ -114,9 +115,9 @@ internal sealed class EnchantingEffects
     {
         bool weaving = this.IsPending;
         float time = reduceMotion || quality == GraphicsQuality.Low ? 0f : _time;
-        float radius = weaving ? 46f + (2f * MathF.Sin(time * 9f)) : 48f;
+        float radius = weaving ? RuneRadius - 4f + (3f * MathF.Sin(time * 9f)) : RuneRadius;
         int runes = quality == GraphicsQuality.Low ? 4 : 8;
-        const float Px = 3f;
+        const float Px = 4f;
         for (int i = 0; i < runes; i++)
         {
             float angle = (time * (weaving ? 4.2f : 0.6f)) + (i * MathF.Tau / runes);
