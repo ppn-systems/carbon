@@ -67,17 +67,23 @@ internal sealed class LookRowControls(LookRows rows)
         }
     }
 
-    /// <summary>Enables the rows that have something to choose and marks row <paramref name="focused"/>.</summary>
-    public void Mark(int focused)
+    /// <summary>Enables the rows that have something to choose.</summary>
+    public void Enable()
     {
         for (int row = 0; row < LookRows.Capacity; row++)
         {
             _pickers[row].IsEnabled = rows.Choices(row) > 1;
-            _pickers[row].IsFocused = focused == row;
         }
+    }
 
-        _toggle.IsEnabled = true;
-        _toggle.IsFocused = focused == LookRows.Body;
+    /// <summary>Puts the focus mark on <paramref name="row"/> or takes it off.</summary>
+    public void Mark(int row, bool focused)
+    {
+        _pickers[row].IsFocused = focused;
+        if (row == LookRows.Body)
+        {
+            _toggle.IsFocused = focused;
+        }
     }
 
     /// <summary>Takes the pointer and steps the rows it clicks.</summary>

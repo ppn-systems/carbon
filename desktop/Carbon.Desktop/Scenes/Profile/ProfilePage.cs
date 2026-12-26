@@ -36,12 +36,9 @@ internal sealed class ProfilePage : IMenuPage
     private readonly LookRowControls _controls;
     private readonly ProfileName _name;
     private readonly CharacterStagePreview _stage;
-    private readonly MenuButton _randomizeButton = new(GameText.Get("character.randomize"), MenuButtonStyle.Secondary);
-    private readonly MenuButton _saveButton = new(GameText.Get("profile.save"), MenuButtonStyle.Primary);
-    private readonly MenuButton _cancelButton = new(GameText.Get("profile.cancel"), MenuButtonStyle.Secondary);
+    private readonly ProfileControls _buttons;
     private RectangleF _stageCard;
     private RectangleF _formCard;
-    private int _pickerFocus = -1;
 
     public ProfilePage(
         HeroStore heroes,
@@ -61,10 +58,7 @@ internal sealed class ProfilePage : IMenuPage
         _rows = new LookRows(_races, _appearance);
         _controls = new LookRowControls(_rows);
         _name = new ProfileName(heroes);
-        _stage.AttachSounds(button => button.Sounds = sounds);
-        _randomizeButton.Sounds = sounds;
-        _saveButton.Sounds = sounds;
-        _cancelButton.Sounds = sounds;
+        _buttons = new ProfileControls(_name, _rows, _controls, _stage, sounds);
     }
 
     /// <summary>Gets the configured hero look (tests).</summary>
@@ -77,10 +71,10 @@ internal sealed class ProfilePage : IMenuPage
     internal int TurnIndex => _stage.TurnIndex;
 
     /// <summary>Gets the Save button bounds (tests).</summary>
-    internal RectangleF SaveButtonBounds => _saveButton.Bounds;
+    internal RectangleF SaveButtonBounds => _buttons.Save.Bounds;
 
     /// <summary>Gets the Cancel button bounds (tests).</summary>
-    internal RectangleF CancelButtonBounds => _cancelButton.Bounds;
+    internal RectangleF CancelButtonBounds => _buttons.Cancel.Bounds;
 
     /// <summary>Gets the Turn Right button bounds (tests).</summary>
     internal RectangleF TurnRightButtonBounds => _stage.TurnRightBounds;
@@ -104,9 +98,7 @@ internal sealed class ProfilePage : IMenuPage
     public void Open()
     {
         _stage.RefreshLabels();
-        _randomizeButton.Text = GameText.Get("character.randomize");
-        _saveButton.Text = GameText.Get("profile.save");
-        _cancelButton.Text = GameText.Get("profile.cancel");
+        _buttons.RefreshLabels();
         _name.Open();
         _controls.Follow();
     }
@@ -129,7 +121,7 @@ internal sealed class ProfilePage : IMenuPage
         _formCard = new RectangleF(startX + leftW + gapX, cardY, rightW, cardH);
 
         _stage.Layout(in _stageCard);
-        _randomizeButton.Bounds = new RectangleF(_stageCard.X + 14f, _stageCard.Bottom - 44f, _stageCard.Width - 28f, 32f);
+        _buttons.Randomize.Bounds = new RectangleF(_stageCard.X + 14f, _stageCard.Bottom - 44f, _stageCard.Width - 28f, 32f);
 
         _name.Field.Bounds = new RectangleF(_formCard.X + 20f, _formCard.Y + 42f, _formCard.Width - 40f, 38f);
         _controls.Layout(_formCard.X + 20f, _formCard.Y + 124f, _formCard.Width - 40f);
@@ -138,10 +130,10 @@ internal sealed class ProfilePage : IMenuPage
         const float footerBtnW = 220f;
         float footerY = bandBottom + 24f;
         float footerStartX = MathF.Floor((width - ((footerBtnW * 2f) + footerGap)) * 0.5f);
-        _saveButton.Bounds = new RectangleF(footerStartX, footerY, footerBtnW, 40f);
-        _cancelButton.Bounds = new RectangleF(footerStartX + footerBtnW + footerGap, footerY, footerBtnW, 40f);
+        _buttons.Save.Bounds = new RectangleF(footerStartX, footerY, footerBtnW, 40f);
+        _buttons.Cancel.Bounds = new RectangleF(footerStartX + footerBtnW + footerGap, footerY, footerBtnW, 40f);
 
-        return new RectangleF(startX, bandTop, totalW, _saveButton.Bounds.Bottom - bandTop);
+        return new RectangleF(startX, bandTop, totalW, _buttons.Save.Bounds.Bottom - bandTop);
     }
 
     /// <inheritdoc/>
@@ -156,65 +148,48 @@ internal sealed class ProfilePage : IMenuPage
         _name.Advance(dt);
         _stage.Advance(dt);
 
-        if (kb.IsKeyPressed(Key.Escape) || _cancelButton.Update(mousePos, leftDown, leftPressed, dt))
+        if (kb.IsKeyPressed(Key.Escape) || _buttons.ClickCancel(in frame))
         {
             return MenuStep.To(_returnFactory);
         }
 
         _name.Field.Update(dt, mousePos, leftPressed);
-        _controls.Mark(_pickerFocus);
+        _controls.Enable();
         if (frame.Wheel != 0f && _controls.OptionsBounds.Contains(mousePos))
         {
             _rows.Scroll(frame.Wheel > 0f ? -1 : 1);
         }
 
-        if (kb.IsKeyPressed(Key.Tab) && _rows.Count > 0)
+        _buttons.Move(in kb, frame.Shift, nameClicked: leftPressed && _name.Field.Bounds.Contains(mousePos));
+        if (!_name.Field.IsFocused)
         {
-            bool back = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
-            int count = _rows.Count + 1;
-            int at = _pickerFocus < 0 ? _rows.Count : _pickerFocus;
-            at = (((at + (back ? -1 : 1)) % count) + count) % count;
-            _pickerFocus = at == _rows.Count ? -1 : at;
-            _name.Field.IsFocused = _pickerFocus < 0;
+            _stage.TurnByKeys(kb.IsKeyPressed(Key.Q), kb.IsKeyPressed(Key.E));
         }
-
-        if (leftPressed && _name.Field.Bounds.Contains(mousePos))
-        {
-            _pickerFocus = -1;
-        }
-
-        if (_pickerFocus >= 0)
-        {
-            int keyStep = kb.IsKeyPressed(Key.Left) ? -1 : (kb.IsKeyPressed(Key.Right) ? 1 : 0);
-            if (keyStep != 0 && _rows.Choices(_pickerFocus) > 1)
-            {
-                _rows.Step(_pickerFocus, keyStep);
-            }
-        }
-
-        _stage.Update(
-            mousePos,
-            leftDown,
-            leftPressed,
-            dt,
-            allowKeyboardTurn: !_name.Field.IsFocused,
-            kb.IsKeyPressed(Key.Q),
-            kb.IsKeyPressed(Key.E));
 
         _controls.Update(mousePos, leftDown, leftPressed, dt);
+        ProfileStop? pressed = _buttons.Update(in frame);
+        if (pressed == ProfileStop.Cancel)
+        {
+            return MenuStep.To(_returnFactory);
+        }
 
-        if (_randomizeButton.Update(mousePos, leftDown, leftPressed, dt))
+        if (pressed == ProfileStop.TurnLeft)
+        {
+            _stage.Turn(-1);
+        }
+        else if (pressed == ProfileStop.TurnRight)
+        {
+            _stage.Turn(1);
+        }
+        else if (pressed == ProfileStop.Randomize)
         {
             _appearance.Randomize(Random.Shared);
         }
 
-        bool enterKey = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        if (_saveButton.Update(mousePos, leftDown, leftPressed, dt) || (enterKey && _name.Field.IsFocused))
+        bool saving = pressed == ProfileStop.Save || (frame.Enter && _name.Field.IsFocused);
+        if (saving && _name.TrySave(_appearance.Look))
         {
-            if (_name.TrySave(_appearance.Look))
-            {
-                return MenuStep.To(_returnFactory);
-            }
+            return MenuStep.To(_returnFactory);
         }
 
         _name.Judge();
@@ -234,26 +209,26 @@ internal sealed class ProfilePage : IMenuPage
         skin.DrawCard(spriteBatch, in _stageCard, UiPalette.BorderSubtle, bodyAlpha: 234);
         skin.DrawCard(spriteBatch, in _formCard, UiPalette.BorderSubtle, bodyAlpha: 234);
         _stage.DrawSkins(spriteBatch, skin);
-        _randomizeButton.DrawSkin(spriteBatch, skin);
+        _buttons.Randomize.DrawSkin(spriteBatch, skin);
         _name.Field.DrawSkin(spriteBatch, skin);
 
         _controls.DrawSkins(spriteBatch, skin);
 
-        _saveButton.DrawSkin(spriteBatch, skin);
-        _cancelButton.DrawSkin(spriteBatch, skin);
+        _buttons.Save.DrawSkin(spriteBatch, skin);
+        _buttons.Cancel.DrawSkin(spriteBatch, skin);
     }
 
     /// <inheritdoc/>
     public void DrawGeometry(GeometryBatch geometry, BitmapFont font, in MenuCanvas canvas)
     {
         _stage.DrawGeometry(geometry, in _stageCard, _art.Value, _races, _appearance.Look, canvas.Time);
-        _randomizeButton.DrawOverlay(geometry);
+        _buttons.Randomize.DrawOverlay(geometry);
         _name.Field.DrawCursorGeometry(geometry, font);
 
         _controls.DrawOverlays(geometry);
 
-        _saveButton.DrawOverlay(geometry);
-        _cancelButton.DrawOverlay(geometry);
+        _buttons.Save.DrawOverlay(geometry);
+        _buttons.Cancel.DrawOverlay(geometry);
     }
 
     /// <inheritdoc/>
@@ -261,13 +236,13 @@ internal sealed class ProfilePage : IMenuPage
     {
         ColorRgba black = UiPalette.TextOutline;
         _stage.DrawTexts(spriteBatch, font, in _stageCard);
-        _randomizeButton.DrawText(spriteBatch, font);
+        _buttons.Randomize.DrawText(spriteBatch, font);
         _name.Field.DrawText(spriteBatch, font);
 
         spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, _formCard.Y + 102f), UiPalette.TextWarm, black, 1, 1f);
         _controls.DrawTexts(spriteBatch, font);
 
-        _saveButton.DrawText(spriteBatch, font);
-        _cancelButton.DrawText(spriteBatch, font);
+        _buttons.Save.DrawText(spriteBatch, font);
+        _buttons.Cancel.DrawText(spriteBatch, font);
     }
 }

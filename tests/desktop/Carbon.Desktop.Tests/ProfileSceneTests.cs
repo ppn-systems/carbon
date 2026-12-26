@@ -154,6 +154,66 @@ public sealed class ProfileSceneTests : IDisposable
     }
 
     [Fact]
+    public void ProfileScene_TabReachesEveryButton_AndEnterPressesIt()
+    {
+        // Counted backwards from the name: the last stop is Cancel, then Save, Randomize, Turn Right and Turn Left.
+        using ProfileScene cancel = this.OpenAndTabBack(1);
+        this.Press(cancel, Key.Enter);
+        _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
+        File.Exists(SettingsFiles.HeroPathBeside(_settingsPath)).Should().BeFalse();
+
+        _changes.Clear();
+        using ProfileScene save = this.OpenAndTabBack(2);
+        save.Page.NameField.Text = "kestrel";
+        this.Press(save, Key.Enter);
+        _changes.Should().ContainSingle();
+        SettingsFiles.Heroes(_settingsPath).Profile.Name.Should().Be("kestrel");
+
+        using ProfileScene randomize = this.OpenAndTabBack(3);
+        CharacterLook before = randomize.Page.Look;
+        for (int i = 0; i < 20 && randomize.Page.Look == before; i++)
+        {
+            this.Press(randomize, Key.Space);
+        }
+
+        randomize.Page.Look.Should().NotBe(before);
+
+        using ProfileScene right = this.OpenAndTabBack(4);
+        int turn = right.Page.TurnIndex;
+        this.Press(right, Key.Enter);
+        int turnedRight = right.Page.TurnIndex;
+        turnedRight.Should().NotBe(turn);
+
+        using ProfileScene left = this.OpenAndTabBack(5);
+        this.Press(left, Key.Enter);
+        left.Page.TurnIndex.Should().NotBe(turn).And.NotBe(turnedRight);
+    }
+
+    private ProfileScene OpenAndTabBack(int presses)
+    {
+        this.ClearInput();
+        ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);
+        scene.Enter(_context);
+        scene.Update(_context, 0.016);
+        for (int i = 0; i < presses; i++)
+        {
+            this.Press(scene, Key.Tab, shift: true);
+        }
+
+        return scene;
+    }
+
+    private void Press(ProfileScene scene, Key key, bool shift = false)
+    {
+        bool[] down = new bool[512];
+        down[(int)key] = true;
+        down[(int)Key.ShiftLeft] = shift;
+        _keyboard = new KeyboardSnapshot(down, new bool[512]);
+        scene.Update(_context, 0.016);
+        this.ClearInput();
+    }
+
+    [Fact]
     public async Task EnterAsync_CreatesWhenEmpty_AndSyncsLookWhenExisting()
     {
         HeroStore heroes = _flow.Files.Heroes;

@@ -22,7 +22,7 @@ internal sealed class MenuListView(int visibleRows, float rowHeight, float rowPi
     private readonly UiScrollBar _scrollBar = new();
     private readonly MenuRowPointer _rowPointer = new();
     private readonly MenuDeleteQuestion _question = new();
-    private DoubleClickTracker _clicks;
+    private DoubleClickTracker<int> _clicks;
     private UiRowList _list;
     private RectangleF _scrollTrack;
     private Vector2 _pointer;

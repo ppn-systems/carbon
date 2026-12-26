@@ -16,15 +16,12 @@ namespace Carbon.Desktop.Scenes.Mods;
 /// <summary>The two columns of the Mods screen, available and chosen, under the pointer and drawn pass by pass.</summary>
 internal sealed class ModPackBoard : IDisposable
 {
-    private const float DoubleClickSeconds = 0.35f;
-
     private readonly Action _moved;
     private readonly ModPackIconCache _icons = new();
     private readonly ModPackRowPainter _painter = new(ModPackRowStyle.Screen);
     private readonly ModPackColumnPainter _available;
     private readonly ModPackColumnPainter _chosen;
-    private string? _lastClickedId;
-    private float _lastClickTime = -10f;
+    private DoubleClickTracker<(string Id, ModPackEmblemKind Kind)> _clicks;
 
     /// <summary>Lists the packs of <paramref name="state"/> and says <paramref name="moved"/> when a click moves one.</summary>
     public ModPackBoard(SettingsModState state, Action moved)
@@ -129,6 +126,9 @@ internal sealed class ModPackBoard : IDisposable
 
     public void Dispose() => _icons.Dispose();
 
+    /// <summary>What a second click must hit again: a server's pack and a local one can share an id.</summary>
+    internal static (string Id, ModPackEmblemKind Kind) KeyOf(ModPackRow pack) => (pack.Id, pack.Kind);
+
     private void Click(Vector2 pointer, float time)
     {
         if (_available.Rows.TryHit(pointer, out int index))
@@ -136,7 +136,7 @@ internal sealed class ModPackBoard : IDisposable
             _ = _available.Rows.TryGetRect(index, out RectangleF row);
             ModPackRow pack = this.Packs.Available[index];
             this.Cursor.Put(pack);
-            bool doubleClicked = this.IsDoubleClick(pack.Id, time);
+            bool doubleClicked = _clicks.Click(KeyOf(pack), time);
             if ((_painter.Emblem(in row).Contains(pointer) || doubleClicked) && this.Cursor.Activate())
             {
                 _moved();
@@ -157,7 +157,7 @@ internal sealed class ModPackBoard : IDisposable
         RectangleF emblem = _painter.Emblem(in chosenRow);
         SelectedEmblemAction arrow = ModPackEmblemRenderer.HitTestSelectedEmblem(
             in emblem, pointer, this.Packs.CanMoveUp(chosen.Id), this.Packs.CanMoveDown(chosen.Id));
-        bool twice = this.IsDoubleClick(chosen.Id, time);
+        bool twice = _clicks.Click(KeyOf(chosen), time);
         bool changed = arrow is SelectedEmblemAction.MoveLeft || (arrow == SelectedEmblemAction.None && twice)
             ? this.Cursor.Activate()
             : this.Packs.Press(chosen.Id, arrow);
@@ -165,13 +165,5 @@ internal sealed class ModPackBoard : IDisposable
         {
             _moved();
         }
-    }
-
-    private bool IsDoubleClick(string id, float time)
-    {
-        bool twice = string.Equals(_lastClickedId, id, StringComparison.Ordinal) && (time - _lastClickTime) < DoubleClickSeconds;
-        _lastClickedId = id;
-        _lastClickTime = time;
-        return twice;
     }
 }

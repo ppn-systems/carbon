@@ -29,21 +29,13 @@ namespace Carbon.Desktop.Scenes.Mods;
 /// </summary>
 internal sealed class ModsPage : IMenuPage, IDisposable
 {
-    // Tab order: the search box, the two columns, then the footer as it reads.
-    private const int SearchStop = 0;
-    private const int AvailableStop = 1;
-    private const int ChosenStop = 2;
-    private const int OpenFolderStop = 3;
-    private const int RefreshStop = 4;
-    private const int DoneStop = 5;
-    private const int NoStop = -1;
-
     private readonly Func<GameScene> _back;
     private readonly ModPackChoice _choice;
     private readonly PackFolder _folder;
     private readonly ModPackBoard _board;
     private readonly IUiSoundSink? _sounds;
     private readonly Action<MenuStatus> _status;
+    private readonly ModsControls _controls;
 
     private readonly MenuTextField _searchField = new(
         string.Empty,
@@ -52,11 +44,6 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         isPassword: false,
         maxLength: 48);
 
-    private readonly MenuButton _openFolderButton = new(GameText.Get("settings.mods_open_folder"), MenuButtonStyle.Secondary);
-    private readonly MenuButton _refreshButton = new(GameText.Get("settings.mods_refresh"), MenuButtonStyle.Secondary);
-    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.Primary);
-
-    private int _button = NoStop;
     private float _elapsed;
     private Vector2 _lastMousePos = new(-1000f, -1000f);
 
@@ -75,9 +62,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         _back = back ?? throw new ArgumentNullException(nameof(back));
         _searchField.IsFocused = true;
         _board = new ModPackBoard(_choice.State, this.PlayClickSound);
-        _openFolderButton.Sounds = sounds;
-        _refreshButton.Sounds = sounds;
-        _doneButton.Sounds = sounds;
+        _controls = new ModsControls(_searchField, _board.Packs, _board.Cursor, sounds);
         _choice.Load();
         _board.Relist(_searchField.Text);
         _choice.SayLeftOut();
@@ -93,7 +78,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     /// <summary>Gets the two columns (for tests).</summary>
     internal ModPackBoard Board => _board;
 
-    internal RectangleF DoneButtonBounds => _doneButton.Bounds;
+    internal RectangleF DoneButtonBounds => _controls.DoneBounds;
 
     /// <inheritdoc/>
     public string Title => GameText.Get("settings.mods_title");
@@ -119,17 +104,9 @@ internal sealed class ModsPage : IMenuPage, IDisposable
 
         _board.Layout(leftX, rightX, colW, bandTop, bandBottom);
 
-        float btnY = bandBottom + 24f;
-        float btnH = 40f;
-        float openW = 228f;
-        float refreshW = 148f;
-        float doneW = 236f;
-
-        _openFolderButton.Bounds = new RectangleF(leftX, btnY, openW, btnH);
-        _refreshButton.Bounds = new RectangleF(leftX + openW + 12f, btnY, refreshW, btnH);
-        _doneButton.Bounds = new RectangleF(sideMargin + totalW - doneW, btnY, doneW, btnH);
-
-        return new RectangleF(sideMargin, 14f, totalW, btnY + btnH - 14f);
+        float buttonsTop = bandBottom + 24f;
+        _controls.Layout(leftX, sideMargin + totalW, buttonsTop);
+        return new RectangleF(sideMargin, 14f, totalW, buttonsTop + 40f - 14f);
     }
 
     /// <inheritdoc/>
@@ -147,7 +124,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         if (leftPressed)
         {
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
-            _button = NoStop;
+            _controls.LeaveButtons();
             if (_searchField.IsFocused)
             {
                 _board.Cursor.Clear();
@@ -157,26 +134,23 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         _board.Packs.Sync(_searchField.Text);
         _board.Scroll(mousePos, frame.Wheel);
 
-        this.MoveFocus(kb);
-        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        bool activate = !_searchField.IsFocused && (enter || kb.IsKeyPressed(Key.Space));
-        _openFolderButton.IsFocused = _button == OpenFolderStop;
-        _refreshButton.IsFocused = _button == RefreshStop;
-        _doneButton.IsFocused = _button == DoneStop;
-
-        if (this.Pressed(_openFolderButton, OpenFolderStop, activate, mousePos, leftDown, leftPressed, dt))
+        _controls.Move(in kb, frame.Shift);
+        bool enter = frame.Enter;
+        bool activate = !_searchField.IsFocused && frame.Activate;
+        ModsStop? pressed = _controls.Update(in frame, activate);
+        if (pressed == ModsStop.OpenFolder)
         {
             _status(_folder.Open());
             return default;
         }
 
-        if (this.Pressed(_refreshButton, RefreshStop, activate, mousePos, leftDown, leftPressed, dt))
+        if (pressed == ModsStop.Refresh)
         {
             this.RefreshMods();
             return default;
         }
 
-        if (this.Pressed(_doneButton, DoneStop, activate, mousePos, leftDown, leftPressed, dt) || kb.IsKeyPressed(Key.Escape))
+        if (pressed == ModsStop.Done || kb.IsKeyPressed(Key.Escape))
         {
             return this.PersistAndReturn();
         }
@@ -192,48 +166,13 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         }
 
         // Enter with nothing focused leaves, as Done does.
-        if (enter && activate && _button == NoStop)
+        if (enter && activate && !_controls.OnButton)
         {
             return this.PersistAndReturn();
         }
 
         _board.Point(mousePos, leftPressed, leftDown, _elapsed);
         return default;
-    }
-
-    // Tab walks the ring; in a column Up and Down move and Left and Right change column. The search box keeps its own keys.
-    private void MoveFocus(KeyboardSnapshot kb)
-    {
-        if (kb.IsKeyPressed(Key.Tab))
-        {
-            int current = _searchField.IsFocused ? SearchStop : _board.Cursor.Column switch
-            {
-                ModPackColumn.Available => AvailableStop,
-                ModPackColumn.Chosen => ChosenStop,
-                ModPackColumn.None or _ => _button,
-            };
-            int stop = _board.Cursor.Tab(current, kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight), before: 1, after: 3);
-            _searchField.IsFocused = stop == SearchStop;
-            _button = stop >= OpenFolderStop ? stop : NoStop;
-            return;
-        }
-
-        if (_searchField.IsFocused)
-        {
-            return;
-        }
-
-        if (_board.Cursor.Arrows(in kb))
-        {
-            _button = NoStop;
-        }
-    }
-
-    // A click or Enter/Space on the focused button; the button is updated either way, so its animation runs.
-    private bool Pressed(MenuButton button, int stop, bool activate, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
-    {
-        bool clicked = button.Update(mousePos, leftDown, leftPressed, dt);
-        return clicked || (activate && _button == stop);
     }
 
     /// <inheritdoc/>
@@ -260,9 +199,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     {
         _searchField.DrawSkin(spriteBatch, skin);
         _board.DrawSkins(spriteBatch, skin, _lastMousePos);
-        _openFolderButton.DrawSkin(spriteBatch, skin);
-        _refreshButton.DrawSkin(spriteBatch, skin);
-        _doneButton.DrawSkin(spriteBatch, skin);
+        _controls.DrawSkins(spriteBatch, skin);
         _board.DrawIcons(spriteBatch);
     }
 
@@ -271,9 +208,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     {
         _searchField.DrawCursorGeometry(geometry, font);
         _board.DrawMarks(geometry, font, _lastMousePos, canvas.Time);
-        _openFolderButton.DrawOverlay(geometry);
-        _refreshButton.DrawOverlay(geometry);
-        _doneButton.DrawOverlay(geometry);
+        _controls.DrawOverlays(geometry);
     }
 
     /// <inheritdoc/>
@@ -282,9 +217,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         _searchField.DrawText(spriteBatch, font);
         _board.DrawTexts(spriteBatch, font);
 
-        _openFolderButton.DrawText(spriteBatch, font);
-        _refreshButton.DrawText(spriteBatch, font);
-        _doneButton.DrawText(spriteBatch, font);
+        _controls.DrawTexts(spriteBatch, font);
     }
 
     private void PlayClickSound() => _sounds?.Click();

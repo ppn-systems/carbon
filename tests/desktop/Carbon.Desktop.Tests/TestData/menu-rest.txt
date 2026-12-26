@@ -94,7 +94,7 @@ focus 3: draws=27 vertices=16400 82AF93273EFA65E8
 focus 4: draws=27 vertices=16400 DE8EA479FCE9A43E
 focus 5: draws=27 vertices=16400 40FDD87653426906
 focus 6: draws=27 vertices=16400 A80FBE05A4F5C153
-focus 7: draws=27 vertices=16404 20ECF25D9C29C07F
+focus 7: draws=27 vertices=16400 A34B877B1BFA2573
 name refused: draws=27 vertices=16203 0F34FED9F8467840
 character refused: draws=27 vertices=16995 A2018BD6AD48DE1D
 six options scrolled: draws=27 vertices=16654 900352784432DA21
@@ -108,7 +108,7 @@ focus 3: draws=27 vertices=16724 7CF48B4A253E35D8
 focus 4: draws=27 vertices=16724 98B3C3C1A1B7E14B
 focus 5: draws=27 vertices=16724 2F658FBC2D948923
 focus 6: draws=27 vertices=16724 A12BF5004CFF2BA6
-focus 7: draws=27 vertices=16728 86F0DA50FAFD5D05
+focus 7: draws=27 vertices=16724 E3914398E968BA51
 name refused: draws=27 vertices=16491 741E60D609EC9F04
 character refused: draws=27 vertices=17247 6CF9784FA9F353C7
 six options scrolled: draws=27 vertices=16690 905A84FF63A60E4F
@@ -122,7 +122,7 @@ focus 3: draws=27 vertices=16780 DBCEFD6A8C903EC1
 focus 4: draws=27 vertices=16780 3EE24EF31AB29E9F
 focus 5: draws=27 vertices=16780 59A6CBEDA1C9ABB6
 focus 6: draws=27 vertices=16780 8F8DF47F98B00FC8
-focus 7: draws=27 vertices=16784 08F7E466E9E31B98
+focus 7: draws=27 vertices=16780 BCE7601B6BD165CD
 name refused: draws=27 vertices=16547 6F19FD15EE078BBB
 character refused: draws=27 vertices=17303 26B094396FCB60A6
 six options scrolled: draws=27 vertices=16746 E19144306A4E2556
@@ -136,7 +136,7 @@ focus 3: draws=27 vertices=16456 DC08E570EAE6939D
 focus 4: draws=27 vertices=16456 20E8EC84C20BAFB0
 focus 5: draws=27 vertices=16456 5C4456B00F249F75
 focus 6: draws=27 vertices=16456 6105A42011F3A8E8
-focus 7: draws=27 vertices=16460 8247E936A3A17846
+focus 7: draws=27 vertices=16456 669B6EE84BD1D8F5
 name refused: draws=27 vertices=16259 04FC4F5921A665DD
 character refused: draws=27 vertices=17051 E188A3FF5537E3BD
 six options scrolled: draws=27 vertices=16710 9E88AA501B846378

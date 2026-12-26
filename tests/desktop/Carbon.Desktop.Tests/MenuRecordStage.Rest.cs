@@ -14,6 +14,8 @@ using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Mods;
+using Carbon.Desktop.Scenes.Profile;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Progression.Races;
@@ -156,8 +158,11 @@ internal sealed partial class MenuRecordStage
             _ = state.Append(look.GetOption(i));
         }
 
-        int row = (int)Read(profile.Page, "_pickerFocus")!;
-        string focus = profile.Page.NameField.IsFocused ? "name" : row < 0 ? "-" : $"row{row.ToString(CultureInfo.InvariantCulture)}";
+        ProfileStop stop = (ProfileStop)Read(Read(Read(profile.Page, "_buttons")!, "_ring")!, "Current")!;
+        string focus = profile.Page.NameField.IsFocused ? "name"
+            : stop == ProfileStop.Name ? "-"
+            : stop is >= ProfileStop.Race and <= ProfileStop.Option3 ? $"row{(stop - ProfileStop.Race).ToString(CultureInfo.InvariantCulture)}"
+            : stop.ToString();
         _ = state.Append(CultureInfo.InvariantCulture, $" focus={focus} turn={profile.Page.TurnIndex} scroll={(int)Read(Read(profile.Page, "_rows")!, "<Scrolled>k__BackingField")!}")
             .Append(CultureInfo.InvariantCulture, $" saved='{this.Flow.Files.Heroes.Profile.Name}'/{this.Flow.Files.Heroes.Profile.Look.RaceId}/{this.Flow.Files.Heroes.Profile.Look.BodyType}/")
             .Append(string.Concat(Enumerable.Range(0, this.Flow.Files.Heroes.Profile.Look.OptionCount).Select(this.Flow.Files.Heroes.Profile.Look.GetOption)));
@@ -166,10 +171,10 @@ internal sealed partial class MenuRecordStage
     private void AppendMods(StringBuilder state, ModsScene mods)
     {
         MenuTextField search = (MenuTextField)Read(mods.Page, "_searchField")!;
-        int button = (int)Read(mods.Page, "_button")!;
+        ModsStop button = (ModsStop)Read(Read(Read(mods.Page, "_controls")!, "_ring")!, "Current")!;
         string focus = search.IsFocused ? "search"
             : mods.Page.Board.Cursor.Column != ModPackColumn.None ? Cursor(mods)
-            : button switch { 3 => "open-folder", 4 => "refresh", 5 => "done", _ => "-" };
+            : button switch { ModsStop.OpenFolder => "open-folder", ModsStop.Refresh => "refresh", ModsStop.Done => "done", ModsStop.None or ModsStop.Search or ModsStop.Available or ModsStop.Chosen or _ => "-" };
         string toggles = Path.Combine(_dir, "mods", ModDiscovery.ToggleFileName);
         _ = state.Append("focus=").Append(focus)
             .Append(" search='").Append(search.Text).Append('\'')
