@@ -18,6 +18,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// </summary>
 public sealed class ChunkTerrainRenderer : IDisposable
 {
+    private const int ReportEvery = 64;
+
     /// <summary>A stretch of coast its foam breaks on.</summary>
     /// <param name="Centre">Tile centre in world pixels.</param>
     /// <param name="Seed">Stable per-spot seed.</param>
@@ -98,6 +100,10 @@ public sealed class ChunkTerrainRenderer : IDisposable
             _meshes.Put(bake.Key, _baker.Bake(chunk!, world));
             _queue.Forget(bake.Key);
             _statistics.Record(bake.Reason, Stopwatch.GetTimestamp() - start, _baker.VertexCount);
+            if (_statistics.Count % ReportEvery == 0)
+            {
+                this.Report();
+            }
         }
     }
 
@@ -198,10 +204,21 @@ public sealed class ChunkTerrainRenderer : IDisposable
     {
         if (!_disposed)
         {
-            _statistics.Report();
+            this.Report();
             _meshes.Dispose();
             _pass.Dispose();
             _disposed = true;
+        }
+    }
+
+    // The log line of what the bakes cost, every 64 bakes and at the end.
+    private void Report()
+    {
+        if (_statistics.Count >= 2)
+        {
+            Console.WriteLine(
+                $"[Terrain] {_statistics.Count} chunks baked: {_statistics.AverageMilliseconds:F2} ms and " +
+                $"{_statistics.Vertices / _statistics.Count} vertices per chunk on average");
         }
     }
 

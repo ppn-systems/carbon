@@ -1,17 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Diagnostics;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
-/// <summary>
-/// What the bakes cost, reported every 64 bakes and at the end. The first bake (JIT warm-up) is left out of the time.
-/// </summary>
+/// <summary>What the bakes cost. The first bake (JIT warm-up) is left out of the time.</summary>
 internal sealed class ChunkBakeStatistics
 {
-    private const int ReportEvery = 64;
-
     private long _ticks;
 
     /// <summary>Gets the chunks baked.</summary>
@@ -37,21 +32,6 @@ internal sealed class ChunkBakeStatistics
         if (++this.Count > 1)
         {
             _ticks += ticks;
-        }
-
-        if (this.Count % ReportEvery == 0)
-        {
-            this.Report();
-        }
-    }
-
-    /// <summary>Writes the averages to the console.</summary>
-    public void Report()
-    {
-        if (this.Count >= 2)
-        {
-            Console.WriteLine(
-                $"[Terrain] {this.Count} chunks baked: {this.AverageMilliseconds:F2} ms and {this.Vertices / this.Count} vertices per chunk on average");
         }
     }
 }
