@@ -54,7 +54,7 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
     public void Discovery_APackOffByItsManifestButNamedInTheOrder_IsOn()
     {
         this.WriteMod("mod_off", "Off Pack", loadOrder: 10);
-        string manifest = Path.Combine(_root, "mod_off", ModDiscovery.ManifestFileName);
+        string manifest = Path.Combine(_root, "mod_off", ModPackFormat.ManifestFileName);
         File.WriteAllText(manifest, """{"id":"mod_off","name":"Off Pack","version":"1.0.0","enabled":false}""");
         ModDiscovery.Discover(_root).Should().BeEmpty("nobody chose it");
 

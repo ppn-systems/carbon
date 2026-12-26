@@ -70,12 +70,12 @@ public sealed partial class ModDiscoveryRecordingTests : IDisposable
     private static void Manifest(string mods, string folder, string json)
     {
         string directory = Directory.CreateDirectory(Path.Combine(mods, folder)).FullName;
-        File.WriteAllText(Path.Combine(directory, ModDiscovery.ManifestFileName), json);
+        File.WriteAllText(Path.Combine(directory, ModPackFormat.ManifestFileName), json);
     }
 
     private static void Pack(string mods, string id, params string[] dependencies) => Manifest(mods, id, Json(id, true, dependencies));
 
-    private static void Toggle(string mods, string json) => File.WriteAllText(Path.Combine(mods, ModDiscovery.ToggleFileName), json);
+    private static void Toggle(string mods, string json) => File.WriteAllText(Path.Combine(mods, ModPackFormat.ToggleFileName), json);
 
     private static void Archive(string mods, string file, string entry, string text)
     {
