@@ -5,7 +5,6 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Crafting;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Networking.Crafting;
@@ -15,16 +14,13 @@ namespace Carbon.Desktop.Networking.Crafting;
 /// <param name="checks">What is worth asking.</param>
 /// <param name="requests">The asking.</param>
 /// <param name="results">The answers.</param>
-/// <param name="numbers">The numbers of item requests.</param>
-internal sealed class ForgeSession(
-    PacketOutbox outbox, AnvilChecks checks, AnvilRequests requests, ForgeResults results, ItemRequestNumbers numbers)
+internal sealed class ForgeSession(PacketOutbox outbox, AnvilChecks checks, AnvilRequests requests, ForgeResults results)
     : SessionFeature, IForgeSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly AnvilChecks _checks = checks ?? throw new ArgumentNullException(nameof(checks));
     private readonly AnvilRequests _requests = requests ?? throw new ArgumentNullException(nameof(requests));
     private readonly ForgeResults _results = results ?? throw new ArgumentNullException(nameof(results));
-    private readonly ItemRequestNumbers _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
 
     /// <inheritdoc/>
     public float FeedbackTimer => _results.FeedbackTimer;
@@ -52,7 +48,7 @@ internal sealed class ForgeSession(
             return false;
         }
 
-        _requests.SendUpgrade(slotIndex, protectionItemId, _numbers.Next());
+        _requests.SendUpgrade(slotIndex, protectionItemId);
         return true;
     }
 
@@ -64,7 +60,7 @@ internal sealed class ForgeSession(
             return false;
         }
 
-        _requests.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex, _numbers.Next());
+        _requests.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex);
         return true;
     }
 
@@ -77,7 +73,7 @@ internal sealed class ForgeSession(
             return false;
         }
 
-        _requests.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _numbers.Next());
+        _requests.SendSocket(action, slotIndex, socketIndex, gemSlotIndex);
         return true;
     }
 }

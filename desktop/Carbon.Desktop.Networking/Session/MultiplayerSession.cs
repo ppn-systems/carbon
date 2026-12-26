@@ -364,9 +364,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _forge = new ForgeSession(
             outbox,
             new AnvilChecks(_gameData.Items, _bag, _local.Purse, _feedback),
-            new AnvilRequests(outbox, _forgeResults, forgeNotices, ActHere),
-            _forgeResults,
-            itemNumbers);
+            new AnvilRequests(outbox, _forgeResults, forgeNotices, itemNumbers, ActHere),
+            _forgeResults);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, itemNumbers);
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);

@@ -161,7 +161,7 @@ public sealed class RequestRejectionTests
         {
             notices.Clear();
             clock.Restart();
-            forge.SendUpgrade(0, 0, (ushort)(i + 1));
+            forge.SendUpgrade(0, 0);
             await Eventually.UntilAsync(
                 () =>
                 {
@@ -202,7 +202,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
         AnvilRequests forge = Forge(() => tcp, client);
 
-        forge.SendUpgrade(0, 0, 1);
+        forge.SendUpgrade(0, 0);
 
         // Past the 4 s request timeout: the absence of a callback is the behaviour under test.
         await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
@@ -220,6 +220,7 @@ public sealed class RequestRejectionTests
             new PacketOutbox(tcp, static () => false),
             new ForgeResults(Part<InventoryBag>("_bag"), notices),
             notices,
+            new ItemRequestNumbers(),
             static _ => { });
     }
 

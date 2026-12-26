@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -23,17 +24,21 @@ namespace Carbon.Desktop.Networking.Crafting;
 /// <param name="outbox">Where requests are sent from.</param>
 /// <param name="results">Takes the answers.</param>
 /// <param name="notices">What is told about a socketing refused.</param>
+/// <param name="numbers">The numbers of item requests.</param>
 /// <param name="began">Starts the player's own act where they stand.</param>
-internal sealed class AnvilRequests(PacketOutbox outbox, ForgeResults results, ForgeNotices notices, Action<PlayerAct> began)
+internal sealed class AnvilRequests(
+    PacketOutbox outbox, ForgeResults results, ForgeNotices notices, ItemRequestNumbers numbers, Action<PlayerAct> began)
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly ForgeResults _results = results ?? throw new ArgumentNullException(nameof(results));
     private readonly ForgeNotices _notices = notices ?? throw new ArgumentNullException(nameof(notices));
+    private readonly ItemRequestNumbers _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
     private readonly Action<PlayerAct> _began = began ?? throw new ArgumentNullException(nameof(began));
 
     /// <summary>Sends an upgrade request; the reply is recorded when it arrives.</summary>
-    public void SendUpgrade(ushort slotIndex, ushort protectionItemId, ushort seq)
+    public void SendUpgrade(ushort slotIndex, ushort protectionItemId)
     {
+        ushort seq = _numbers.Next();
         _began(PlayerAct.Hammer);
         _ = this.AskAsync<UpgradeInventoryItem>(
             async (tcp, request, options) =>
@@ -49,8 +54,9 @@ internal sealed class AnvilRequests(PacketOutbox outbox, ForgeResults results, F
     }
 
     /// <summary>Sends an enchant request; the reply is recorded when it arrives.</summary>
-    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq)
+    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
+        ushort seq = _numbers.Next();
         _began(PlayerAct.Reach);
         _ = this.AskAsync<EnchantItemRequest>(
             async (tcp, request, options) =>
@@ -70,8 +76,9 @@ internal sealed class AnvilRequests(PacketOutbox outbox, ForgeResults results, F
     }
 
     /// <summary>Sends one socket action; a refusal is told, the slots arrive on their own.</summary>
-    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex, ushort seq)
+    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
     {
+        ushort seq = _numbers.Next();
         _began(PlayerAct.Reach);
         _ = this.AskAsync<SocketItemRequest>(
             async (tcp, request, options) =>
