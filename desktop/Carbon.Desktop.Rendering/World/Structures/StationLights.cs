@@ -19,6 +19,7 @@ internal static class StationLights
     private const float LampFlicker = 0.03f;
 
     private static readonly ColorRgba s_fire = new(0xFF, 0xBC, 0x44);
+    private static readonly ColorRgba s_lantern = new(0xFF, 0xB7, 0x66);
     private static readonly ColorRgba s_waystone = new(0x6F, 0xC8, 0xFF);
     private static readonly ColorRgba s_star = new(0xFF, 0x6A, 0x5A);
     private static readonly ColorRgba s_pumpkin = new(0xFF, 0x9A, 0x3C);
@@ -40,11 +41,11 @@ internal static class StationLights
 
     private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);
 
-    /// <summary>
-    /// Gets the light of a stall's lantern, which hangs on a pillar and has no tile offset of its own: a fire's colour,
-    /// wider and softer, because two campfires and a lamp often meet.
-    /// </summary>
-    public static StationLight StallLamp => new(default, 140f, 0.55f, s_fire, LampFlicker);
+    /// <summary>Gets the light at the glass of one lantern.</summary>
+    public static StationLight StallLamp => new(default, 112f, 0.55f, s_lantern, LampFlicker);
+
+    /// <summary>Gets the one light two lanterns of a stall share where the picture is plain.</summary>
+    public static StationLight PairLamp => new(default, 140f, 0.55f, s_lantern, LampFlicker);
 
     /// <summary>Gets the kinds that give light.</summary>
     public static ReadOnlySpan<StructureKind> Kinds => s_kinds;

@@ -73,27 +73,27 @@ public sealed class StructureQuadRecordTests
         ["ghost MetalDoor West"] = "2728 649068C86551C827",
         ["floor WoodFloor"] = "14976 08877A4D63760DA3",
         ["floor PlankDeck"] = "18432 62466D20DA973949",
-        ["floor StoneFloor"] = "12288 86B85F0860C6FEB4",
-        ["paving on LushPlains"] = "218432 2ED3DE19814D5FCC",
-        ["paving on MistySwamp"] = "221572 C640522BF5E519A5",
-        ["paving on DuneDesert"] = "45144 CD1D6D489E70D7B3",
-        ["paving edges"] = "58104 7357C84B4068AC2B",
+        ["floor StoneFloor"] = "13440 819EF5BD39CACD9E",
+        ["paving on LushPlains"] = "217580 176D0B537EE4E00C",
+        ["paving on MistySwamp"] = "217456 BB99F6CF4CADF133",
+        ["paving on DuneDesert"] = "45576 C3CE00462B42C5AD",
+        ["paving edges"] = "60048 0192D8B178BEF865",
         ["bridge sides"] = "73408 62BBCDA647326EA1",
         ["bridge runs"] = "6088 D9187227C7F58638",
         ["bridge under buildings"] = "1160 68C7722CD35166C5",
         ["double chest"] = "104 6995491E28D43DFD",
-        ["contact shade"] = "32 7973722D57C669A3",
-        ["tile wall"] = "5004 9B466539E4615C01",
-        ["tile door"] = "4124 F0C0B06CCF50F1B5",
-        ["tile open door"] = "3796 CCFEFD4F5D72E4EE",
+        ["contact shade"] = "32 1E2758DF0FD7813D",
+        ["tile wall"] = "5004 6E2E4F06AB631329",
+        ["tile door"] = "4124 776FA8EE8C7B264C",
+        ["tile open door"] = "3796 E48448994EC7F636",
         ["tile floor"] = "2028 1F0BC1CF9841F787",
-        ["tile pillar"] = "3264 BC005A735F75386D",
-        ["tile station"] = "3176 FCAEE4DFE5913796",
-        ["tile furniture"] = "3176 DA8A02CB2DEBEF46",
-        ["tile rug"] = "3092 977BFFB6D365046B",
-        ["tile chest"] = "3292 79CB8DDFCCE97DFA",
-        ["tile balloon"] = "2976 526C68157697B07C",
-        ["tile ruin"] = "3064 B905CB7ECF7474C6",
+        ["tile pillar"] = "3264 5CC47E7FB61D5575",
+        ["tile station"] = "3176 5C26DF7254D9EA9B",
+        ["tile furniture"] = "3176 9E532430B1BB0685",
+        ["tile rug"] = "3092 EC12B87A829A6372",
+        ["tile chest"] = "3292 2B10700F1C8AA61D",
+        ["tile balloon"] = "2976 53A811D1E568FDBF",
+        ["tile ruin"] = "3064 71D8AF867B613B64",
     };
 
     [Fact]
@@ -456,8 +456,11 @@ public sealed class StructureQuadRecordTests
     private static void BakeDoubleChestHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half) =>
         DoubleChestBaker.BakeHalf(builder, x, y, s, half);
 
-    private static void BakeContactShade(ChunkMeshBuilder builder, float x, float y, float s, int wide, int high) =>
-        ContactShadeBaker.Bake(builder, x, y, s, wide, high);
+    private static void BakeContactShade(ChunkMeshBuilder builder, float x, float y, float s, int wide, int high)
+    {
+        ContactShadeBaker.Foot foot = ContactShadeBaker.Whole(x, y, s, wide, high);
+        ContactShadeBaker.Bake(builder, in foot, s);
+    }
 
     private static ChunkMeshBuilder Bake(ChunkWorld2D world, IVectorArtLibrary art, int x, int y)
     {

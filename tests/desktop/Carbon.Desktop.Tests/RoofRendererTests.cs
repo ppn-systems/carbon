@@ -1,7 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
@@ -47,38 +53,94 @@ public sealed class RoofRendererTests
     }
 
     [Fact]
-    public void RoofAlphaAt_PlayerOnTheDoorstep_ShowsTheInteriorThroughAFadedRoof()
+    public void A_roof_is_opaque_from_the_street()
     {
         (Houses houses, float tile) = NewVillage();
 
-        float doorstep = AlphaAt(houses, 12, 12, Centre(12, 15, tile));
-
-        doorstep.Should().BeGreaterThan(0f).And.BeLessThan(0.5f, "right outside the door the roof is mostly see-through");
+        AlphaAt(houses, 12, 12, Centre(12, 16, tile)).Should().Be(1f, "the street shows no furniture");
+        AlphaAt(houses, 12, 12, Centre(12, 15, tile)).Should().Be(1f, "a hero before the front is drawn over the house, not under it");
+        AlphaAt(houses, 12, 12, Centre(8, 12, tile)).Should().Be(1f, "beside the house nothing covers the hero");
     }
 
     [Fact]
-    public void RoofAlphaAt_WalkingAway_FadesInMonotonicallyAndIsOpaqueFarAway()
+    public void A_roof_over_the_hero_shows_him_at_35_percent()
     {
         (Houses houses, float tile) = NewVillage();
-        float previous = 0f;
 
-        for (float y = 14.6f; y <= 24f; y += 0.25f)
-        {
-            float alpha = AlphaAt(houses, 12, 12, new Vector2(12.5f * tile, y * tile));
-            alpha.Should().BeGreaterThanOrEqualTo(previous, $"walking away at row {y} never makes the roof more see-through");
-            previous = alpha;
-        }
+        float north = AlphaAt(houses, 12, 12, new Vector2(12.5f * tile, (10f * tile) - 8f));
 
-        previous.Should().Be(1f, "a roof far from the player is drawn in full");
+        north.Should().Be(RoofOpacity.OverHero, "the roof reaches up over a hero behind the house");
+        AlphaAt(houses, 23, 12, new Vector2(12.5f * tile, (10f * tile) - 8f)).Should().Be(1f, "the neighbour's roof covers nothing of him");
     }
 
     [Fact]
-    public void FadeFor_IsZeroInsideAndRisesFromNearAlphaToOpaque()
+    public void Follow_TheRoofGoesThereInItsTime_AndJumpsWithReducedMotion()
     {
-        RoofOpacity.FadeFor(inside: true, 0f).Should().Be(0f);
-        RoofOpacity.FadeFor(inside: false, 0f).Should().Be(RoofOpacity.NearAlpha);
-        RoofOpacity.FadeFor(inside: false, RoofOpacity.FadeStartTiles).Should().Be(1f);
-        RoofOpacity.FadeFor(inside: false, RoofOpacity.FadeStartTiles * 0.5f).Should().BeInRange(RoofOpacity.NearAlpha, 1f);
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        Vector2 street = Centre(12, 17, tile);
+        Vector2 inside = Centre(12, 12, tile);
+        Step(houses, grid, street, RoofFade.Seconds, reduceMotion: false);
+
+        Step(houses, grid, inside, RoofFade.Seconds * 0.5f, reduceMotion: false);
+        houses.Opacity.OfTile(12, 12).Should().BeInRange(0.4f, 0.6f, "half the time gone, half the way");
+        Step(houses, grid, inside, RoofFade.Seconds * 0.5f, reduceMotion: false);
+        houses.Opacity.OfTile(12, 12).Should().Be(0f);
+
+        Step(houses, grid, street, 0f, reduceMotion: true);
+        houses.Opacity.OfTile(12, 12).Should().Be(1f);
+    }
+
+    [Fact]
+    public void No_light_of_a_room_passes_a_closed_roof()
+    {
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid(smithy: true);
+        Step(houses, grid, Centre(12, 17, tile), 0f, reduceMotion: true);
+        List<PointLight> closed = [];
+
+        houses.Lights.Collect(closed, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
+
+        closed.Should().OnlyContain(l => l.Radius == 72f || l.Radius == 44f, "only doors shine through a closed house by day");
+
+        Step(houses, grid, Centre(23, 12, tile), 0f, reduceMotion: true);
+        List<PointLight> open = [];
+        houses.Lights.Collect(open, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
+        open.Should().Contain(l => l.Radius > 100f, "the forge of the house the hero stands in burns");
+    }
+
+    [Fact]
+    public void A_villager_before_a_front_is_drawn_over_it()
+    {
+        (Houses houses, float tile) = NewVillage();
+        List<HouseLayer> layers = [];
+
+        houses.Renderer.CollectLayers(layers, 0f, 0f, 40f * tile, 30f * tile);
+
+        float justSouth = (15f * tile) + 2f;
+        float behind = (10f * tile) - 4f;
+        layers.Should().Contain(l => !l.IsRoof).And.Contain(l => l.IsRoof);
+        layers.Should().OnlyContain(l => l.FootY < justSouth, "who stands south of the front is drawn over front and roof");
+        layers.Should().OnlyContain(l => l.FootY > behind, "who stands behind the house is drawn under it");
+        layers.Where(l => !l.IsRoof).Should().OnlyContain(
+            front => layers.Any(roof => roof.IsRoof && roof.Room == front.Room && roof.FootY > front.FootY),
+            "a front lies under its roof");
+    }
+
+    [Fact]
+    public void The_yard_seen_from_inside_is_dim_and_not_black()
+    {
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        houses.Place.Follow(grid, Centre(12, 12, tile), 1f);
+        using GeometryCapture capture = new();
+        RectangleF view = new(0f, 0f, 40f * tile, 30f * tile);
+
+        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => houses.Mask.Draw(batch, grid, 1f, in view, stepped: true));
+        IReadOnlyList<VertexColor> low = capture.Draw(batch => houses.Mask.Draw(batch, grid, 1f, in view, stepped: false));
+
+        static uint Dusk(byte alpha) => new ColorRgba(0x0F, 0x17, 0x2A, alpha).PackedValue;
+        drawn.Select(v => v.Color).Distinct().Should().BeEquivalentTo([Dusk(142), Dusk(150)]);
+        low.Select(v => v.Color).Distinct().Should().Equal(Dusk(150));
+        (142f / 150f).Should().BeGreaterThan(0.9f, "no bright edge round the house: at most a tenth lighter");
+        drawn.Count.Should().BeLessThanOrEqualTo(1200);
     }
 
     // Village lights at night (ADR-041): every room glows softly, light spills out of front doors, and a smithy's stove
@@ -86,10 +148,11 @@ public sealed class RoofRendererTests
     [Fact]
     public void CollectLights_RoomsInView_GlowAndSpillLightOutOfTheFrontDoor()
     {
-        (Houses houses, float tile) = NewVillage();
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        Step(houses, grid, Centre(23, 12, tile), 0f, reduceMotion: true);
         List<PointLight> lights = new();
 
-        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
+        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
 
         Vector2 eastRoom = Centre(23, 12, tile);
         lights.Should().Contain(l => Vector2.Distance(l.Position, eastRoom) < tile, "the east house's room glows from its centre");
@@ -105,7 +168,7 @@ public sealed class RoofRendererTests
         (Houses houses, float tile) = NewVillage();
         List<PointLight> lights = new();
 
-        houses.Lights.Collect(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f, night: 0f);
+        houses.Lights.Collect(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f, night: 0f, steady: true);
 
         lights.Should().BeEmpty("rooms far outside the view light nothing on screen");
     }
@@ -113,10 +176,11 @@ public sealed class RoofRendererTests
     [Fact]
     public void CollectLights_SmithyWithStove_BurnsAForgeFire()
     {
-        (Houses houses, float tile) = NewVillage(smithy: true);
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid(smithy: true);
+        Step(houses, grid, Centre(23, 12, tile), 0f, reduceMotion: true);
         List<PointLight> lights = new();
 
-        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
+        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
 
         Vector2 stove = Centre(24, 11, tile);
         lights.Should().Contain(
@@ -231,7 +295,7 @@ public sealed class RoofRendererTests
         using GeometryCapture capture = new();
 
         IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
-            houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
+            RoofDrawing.DrawAll(houses, batch, grid, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
 
         float top = 10f * tile;
         float span = high * tile;
@@ -262,7 +326,7 @@ public sealed class RoofRendererTests
         using GeometryCapture capture = new();
 
         IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
-            houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
+            RoofDrawing.DrawAll(houses, batch, grid, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
 
         for (int row = 16; row < 27; row += 2)
         {
@@ -272,6 +336,57 @@ public sealed class RoofRendererTests
         }
 
         vertices.Count.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4);
+    }
+
+    [Fact]
+    public void Roofs_and_lamps_allocate_nothing_in_a_frame()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _ = world.GetOrCreateChunk(0, 0);
+        BuildingGrid grid = world.Buildings;
+        Box(grid, 10, 10, 18, 14);
+        Place(grid, StructureKind.WoodDoor, 14, 14);
+        Place(grid, StructureKind.Stove, 11, 11);
+        Place(grid, StructureKind.ForgeAnvil, 12, 11);
+        grid.ForcePlaceStructure(9, 16, StructureKind.RoofPillar);
+        grid.ForcePlaceStructure(13, 16, StructureKind.RoofPillar);
+        float tile = world.TileSize;
+        Houses houses = new(tile, world.Generator);
+        houses.Survey.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
+        PillarLampRenderer lamps = new();
+        List<HouseLayer> layers = new(64);
+        List<PointLight> lights = new(64);
+        RectangleF view = new(0f, 0f, 30f * tile, 20f * tile);
+        using GeometryCapture capture = new();
+        GeometryBatch batch = capture.Batch;
+        SunShadow.State sun = SunShadow.At(10f, 0f);
+
+        void Frame(int i)
+        {
+            // The hero walks in and out of the house, so roofs fade both ways while the frames are counted.
+            Vector2 player = Centre(14, i % 120 < 60 ? 12 : 18, tile);
+            Step(houses, grid, player, 1f / 60f, reduceMotion: false);
+            lights.Clear();
+            layers.Clear();
+            batch.Begin();
+            houses.Renderer.DrawShadows(batch, view.X, view.Y, view.Right, view.Bottom, in sun);
+            houses.Lights.Collect(lights, view.X, view.Y, view.Right, view.Bottom, i / 60f, 1f, steady: false);
+            houses.Renderer.CollectLayers(layers, view.X, view.Y, view.Right, view.Bottom);
+            foreach (HouseLayer layer in CollectionsMarshal.AsSpan(layers))
+            {
+                houses.Renderer.DrawLayer(batch, grid, in layer, i / 60f, 1f, in sun);
+            }
+
+            FireScene scene = new(i / 60f, 1.5f, 0f, true, false, false, true);
+            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true);
+            lamps.Glass.Draw(batch, Matrix4x4.Identity, 1280, 720, new RectangleF(player.X - 11f, player.Y - 38f, 22f, 45f), []);
+            houses.Mask.Draw(batch, grid, 1f, in view, stepped: true);
+            batch.End();
+        }
+
+        AllocationResult result = AllocationProbe.Measure(600, warmupIterations: 600, Frame);
+
+        result.Bytes.Should().Be(0, result.ToString());
     }
 
     private static (Houses Houses, float TileSize) NewVillage(bool smithy = false)
@@ -308,8 +423,15 @@ public sealed class RoofRendererTests
     // The roof over a tile for a hero standing at a position, as the next frame would draw it.
     private static float AlphaAt(Houses houses, int tileX, int tileY, Vector2 player)
     {
-        houses.Place.Follow(new BuildingGrid(s_structures), player, 0f);
-        return houses.Opacity.OfTile(tileX, tileY, player);
+        Step(houses, new BuildingGrid(s_structures), player, 0f, reduceMotion: true);
+        return houses.Opacity.OfTile(tileX, tileY);
+    }
+
+    // One frame of a hero standing at a position.
+    private static void Step(Houses houses, BuildingGrid grid, Vector2 player, float dt, bool reduceMotion)
+    {
+        houses.Place.Follow(grid, player, 0f);
+        houses.Opacity.Follow(new RectangleF(player.X - 11f, player.Y - 29f, 22f, 36f), dt, reduceMotion);
     }
 
     private static void Box(BuildingGrid grid, int x0, int y0, int x1, int y1)

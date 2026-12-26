@@ -12,6 +12,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
@@ -48,7 +49,7 @@ internal sealed class ActContactEffects(IVectorArtLibrary? art)
     public void Update(float dt) => this.Cells.Update(dt);
 
     /// <summary>Draws the cells.</summary>
-    public void Draw(GeometryBatch batch) => this.Cells.Draw(batch);
+    public void Draw(GeometryBatch batch, RoofCover? cover) => this.Cells.Draw(batch, cover);
 
     private (ColorRgba Hit, ColorRgba Shade) ColoursAt(ChunkWorld2D world, Vector2 at)
     {
