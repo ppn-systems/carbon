@@ -86,7 +86,7 @@ internal sealed class PlayerTradeCaptureAutomation(IWorldSession session, HudOve
             _offeredSession = open.SessionId;
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             session.CopyInventorySlots(bag);
-            _draft.Start(bag, session.LocalPlayerGold, 0L, []);
+            _ = _draft.Start(bag, session.LocalPlayerGold, 0L, []);
             for (int i = 0; i < PlayerInventoryLayout.BagLimit && _draft.Lines.Length < LinesOffered; i++)
             {
                 _ = _draft.TryPut(i, int.MaxValue);
