@@ -1,0 +1,398 @@
+== a blueprint
+marker 40 5 WoodWall Blueprint 0
+tile 40 5: bare site WoodWall Blueprint
+cosiness 0
+meshes 1,0
+preview 40 5: BlockedByConstructionSite 1x1
+preview 41 5: Ok 1x1
+preview 16 16: BlockedByEntity 1x1
+== a frame
+marker 40 5 WoodWall Frame 0.5
+tile 40 5: bare site WoodWall Frame
+cosiness 0
+== a frame with more work
+marker 40 5 WoodWall Frame 0.75
+tile 40 5: bare site WoodWall Frame
+cosiness 0
+== a piece placed over the frame
+marker 40 5 WoodWall Frame 0.75
+tile 40 5: WoodWall Closed site WoodWall Frame
+cosiness 0
+maps 1,0
+meshes 1,-1 1,0
+tiles 1,0
+== its site is gone
+tile 40 5: WoodWall Closed
+cosiness 0
+meshes 1,0
+== it is being taken down
+marker 40 5 WoodWall Complete 0.4 down
+tile 40 5: WoodWall Closed
+cosiness 0
+== it is gone
+tile 40 5: bare
+cosiness 0
+maps 1,0
+meshes 1,-1 1,0
+tiles 1,0
+== a wall's site at the corner of a chunk
+marker 63 31 StoneWall Blueprint 0
+tile 40 5: bare
+cosiness 0
+meshes 1,0 2,0 1,1 2,1
+== told that no site stands there
+tile 40 5: bare
+cosiness 0
+meshes 1,0 2,0 1,1 2,1
+== a site no wall turns towards
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+cosiness 0
+== a door placed in the middle
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: WoodDoor Closed
+cosiness 0
+maps 1,0
+meshes 1,0
+tiles 1,0
+== the door hit in the middle
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: WoodDoor Closed
+cosiness 0
+impact 48 16 None Structure dealt 10 left 1/100 tier 0 WoodDoor Wood
+== the door repaired in the middle
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: WoodDoor Closed
+cosiness 0
+maps 1,0
+== the door opened in the middle
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: WoodDoor Open
+cosiness 0
+maps 1,0
+meshes 1,0
+tiles 1,0
+== the tile marked open to the sky in the middle
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: WoodDoor Open open to sky
+cosiness 0
+maps 1,0 1,0
+meshes 1,0
+tiles 1,0
+== the door gone in the middle, the mark stays
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare open to sky
+cosiness 0
+maps 1,0
+meshes 1,0
+tiles 1,0
+== the mark gone in the middle
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+cosiness 0
+maps 1,0 1,0
+meshes 1,0
+tiles 1,0
+== a door placed at an edge
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: WoodDoor Closed
+cosiness 0
+maps 2,0 1,0
+meshes 1,0 2,0
+tiles 2,0
+== the door hit at an edge
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: WoodDoor Closed
+cosiness 0
+impact 64 16 None Structure dealt 10 left 1/100 tier 0 WoodDoor Wood
+== the door repaired at an edge
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: WoodDoor Closed
+cosiness 0
+maps 2,0 1,0
+== the door opened at an edge
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: WoodDoor Open
+cosiness 0
+maps 2,0 1,0
+meshes 1,0 2,0
+tiles 2,0
+== the tile marked open to the sky at an edge
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: WoodDoor Open open to sky
+cosiness 0
+maps 1,0 2,0 2,0 1,0
+meshes 1,0 2,0
+tiles 2,0
+== the door gone at an edge, the mark stays
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare open to sky
+cosiness 0
+maps 2,0 1,0
+meshes 1,0 2,0
+tiles 2,0
+== the mark gone at an edge
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+cosiness 0
+maps 1,0 2,0 2,0 1,0
+meshes 1,0 2,0
+tiles 2,0
+== a door placed at a corner
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: WoodDoor Closed
+cosiness 0
+maps 2,0 3,0 2,1
+meshes 2,0 3,0 2,1 3,1
+tiles 2,0
+== the door hit at a corner
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: WoodDoor Closed
+cosiness 0
+impact 95 31 None Structure dealt 10 left 1/100 tier 0 WoodDoor Wood
+== the door repaired at a corner
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: WoodDoor Closed
+cosiness 0
+maps 2,0 3,0 2,1
+== the door opened at a corner
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: WoodDoor Open
+cosiness 0
+maps 2,0 3,0 2,1
+meshes 2,0 3,0 2,1 3,1
+tiles 2,0
+== the tile marked open to the sky at a corner
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: WoodDoor Open open to sky
+cosiness 0
+maps 2,0 3,0 2,1 3,1 2,0 3,0 2,1
+meshes 2,0 3,0 2,1 3,1
+tiles 2,0
+== the door gone at a corner, the mark stays
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: bare open to sky
+cosiness 0
+maps 2,0 3,0 2,1
+meshes 2,0 3,0 2,1 3,1
+tiles 2,0
+== the mark gone at a corner
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: bare
+cosiness 0
+maps 2,0 3,0 2,1 3,1 2,0 3,0 2,1
+meshes 2,0 3,0 2,1 3,1
+tiles 2,0
+== a support of a roof
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: bare
+tile 52 20: RoofPillar Closed
+cosiness 0
+maps 1,0
+meshes 1,0
+tiles 1,0
+== the support hit
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: bare
+tile 52 20: RoofPillar Closed
+cosiness 0
+impact 52 20 None Structure dealt 10 left 1/100 tier 0 RoofPillar Wood
+== the support destroyed
+marker 44 8 Campfire Blueprint 0
+tile 40 5: bare
+tile 48 16: bare
+tile 64 16: bare
+tile 95 31: bare
+tile 52 20: bare
+cosiness 0
+maps 1,0
+meshes 1,0
+tiles 1,0
+impact 52 20 None Structure dealt 10 left 0/100 tier 0 destroyed RoofPillar Wood
+== a tree hit with a sword
+tile -90 -90: bare prop OakTree 615 Mature
+cosiness 0
+impact -90 -90 OakTree Flora dealt 5 left 615/620 tier 1 None Wood
+notice Warning Sword dulled on wood (-dur)! Equip an axe
+== the tree felled
+tile -90 -90: bare prop OakTree 0 Stump
+cosiness 0
+maps -3,-3
+impact -90 -90 OakTree Flora dealt 615 left 0/1 tier 0 destroyed None Wood
+notice Warning Sword dulled on wood (-dur)! Equip an axe
+== a sapling
+tile -90 -90: bare prop OakTree 620 Sapling
+cosiness 0
+== the tree grown again
+tile -90 -90: bare prop OakTree 620 Mature
+cosiness 0
+maps -3,-3
+== a stone hit with a weak tool, near
+tile -16 18: bare prop IronVein 1250 Mature
+cosiness 0
+impact -16 18 IronVein Mineral dealt 0 left 1250/1250 tier 2 blocked None Wood
+notice Warning Need Tier 2 Tool!
+number Need Tier 2 Tool! 0 at -501.2672 594.7265
+== the same, far
+cosiness 0
+impact -16 18 IronVein Mineral dealt 0 left 1250/1250 tier 2 blocked None Wood
+== the stone broken
+cosiness 0
+impact -16 18 IronVein Mineral dealt 1250 left 0/1250 tier 2 destroyed None Wood
+== a room and a site come with their chunk
+marker 20 70 WoodWall Blueprint 0
+tile 4 69: WoodWall Closed
+tile 4 70: WoodWall Closed
+tile 4 71: WoodWall Closed
+tile 5 69: WoodWall Closed
+tile 5 71: WoodWall Closed
+tile 6 69: WoodWall Closed
+tile 6 70: WoodWall Closed
+tile 6 71: WoodWall Closed
+tile 5 70: Campfire Closed
+tile 20 70: bare site WoodWall Blueprint
+cosiness 0
+maps 0,2
+meshes 0,2 -1,1 0,1 -1,2
+tiles 0,2
+== the room is opened and the site is gone
+tile 4 69: WoodWall Closed
+tile 4 70: WoodWall Closed
+tile 4 71: WoodWall Closed
+tile 5 69: WoodWall Closed
+tile 5 71: WoodWall Closed
+tile 6 69: WoodWall Closed
+tile 6 70: bare
+tile 6 71: WoodWall Closed
+tile 5 70: Campfire Closed
+tile 20 70: bare
+cosiness 0
+maps 0,2
+meshes 0,2 -1,1 0,1 -1,2
+tiles 0,2
+== the room is closed again
+tile 4 69: WoodWall Closed
+tile 4 70: WoodWall Closed
+tile 4 71: WoodWall Closed
+tile 5 69: WoodWall Closed
+tile 5 71: WoodWall Closed
+tile 6 69: WoodWall Closed
+tile 6 70: WoodWall Closed
+tile 6 71: WoodWall Closed
+tile 5 70: Campfire Closed
+tile 20 70: bare
+cosiness 0
+maps 0,2
+meshes -1,1 0,1 -1,2 0,2
+tiles 0,2
+== a long bridge across two chunks
+tile 4 69: WoodWall Closed
+tile 4 70: WoodWall Closed
+tile 4 71: WoodWall Closed
+tile 5 69: WoodWall Closed
+tile 5 71: WoodWall Closed
+tile 6 69: WoodWall Closed
+tile 6 70: WoodWall Closed
+tile 6 71: WoodWall Closed
+tile 5 70: Campfire Closed
+tile 20 70: bare
+tile 31 80: WoodBridge Closed
+tile 32 80: WoodBridge Closed
+cosiness 0
+maps 0,2 1,2
+meshes -1,1 0,1 1,1 -1,2 0,2 1,2 -1,3 0,3 1,3 2,1 2,2 2,3
+tiles 0,2 1,2
+== a chest at a corner
+tile 4 69: WoodWall Closed
+tile 4 70: WoodWall Closed
+tile 4 71: WoodWall Closed
+tile 5 69: WoodWall Closed
+tile 5 71: WoodWall Closed
+tile 6 69: WoodWall Closed
+tile 6 70: WoodWall Closed
+tile 6 71: WoodWall Closed
+tile 5 70: Campfire Closed
+tile 20 70: bare
+tile 31 80: WoodBridge Closed
+tile 32 80: WoodBridge Closed
+tile 31 95: WoodChest Closed
+cosiness 0
+maps 0,2 1,2 0,3 1,3
+meshes -1,1 0,1 1,1 -1,2 0,2 1,2 -1,3 0,3 1,3
+tiles 0,2
+== the same chunk once more
+tile 4 69: WoodWall Closed
+tile 4 70: WoodWall Closed
+tile 4 71: WoodWall Closed
+tile 5 69: WoodWall Closed
+tile 5 71: WoodWall Closed
+tile 6 69: WoodWall Closed
+tile 6 70: WoodWall Closed
+tile 6 71: WoodWall Closed
+tile 5 70: Campfire Closed
+tile 20 70: bare
+tile 31 80: WoodBridge Closed
+tile 32 80: WoodBridge Closed
+tile 31 95: WoodChest Closed
+cosiness 0
+maps 0,2
+demolish True
+place False
+batch False
+door False
+repair False
+uninstall False
+roof False
+trust False
+== every request without a link
+tile 48 16: bare
+cosiness 0
+chunks 1,0
