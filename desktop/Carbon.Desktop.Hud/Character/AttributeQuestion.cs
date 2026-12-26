@@ -23,7 +23,7 @@ internal sealed class AttributeQuestion
 
     private readonly SpendDialog _dialog = new(hasStepper: true);
     private readonly CachedLabel<(PrimaryAttributeId Attribute, ProgressionConfig Config, int Steps, int Version)> _gain = new();
-    private readonly CachedLabel<(ulong Cost, int Version)> _price = new();
+    private readonly CachedLabel<(ulong Cost, bool Short, ulong Have, int Version)> _price = new();
     private readonly CachedLabel<(int Steps, int Language)> _amount = new();
     private PrimaryAttributeId _attribute;
     private int _steps = 1;
@@ -134,14 +134,17 @@ internal sealed class AttributeQuestion
         return block is null ? "+" + GameText.Numbers.Quantity(steps) : StatText.Gain(block, (uint)steps);
     }
 
-    private (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
+    internal (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
     {
         _steps = Math.Clamp(_steps, 1, limit);
         ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(world.GetAttributePoints(_attribute), (uint)_steps);
         bool affordable = world.LocalPlayerPotential >= cost;
+        // A price that cannot be paid says so in words: a dialog has no cross, and muting alone is colour.
         string price = _price.Get(
-            (cost, GameText.Current.Version),
-            static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
+            (cost, !affordable, affordable ? 0UL : world.LocalPlayerPotential, GameText.Current.Version),
+            static k => k.Short
+                ? GameText.Format("character.tn_short", new TextArg("tn", k.Cost), new TextArg("have", k.Have))
+                : GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
         string gain = _gain.Get(
             (_attribute, cfg, _steps, GameText.Current.Version),
             static k => FormatGain(k.Attribute, k.Config, k.Steps));

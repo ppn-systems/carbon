@@ -27,7 +27,6 @@ internal sealed class AttributeList
     private const float CrossSide = 8f;
 
     private static readonly int s_count = CharacterStatsPreview.Attributes.Length;
-    private static readonly ColorRgba s_gauge = new(198, 168, 104, 255);
 
     private readonly CachedLabel<(PrimaryAttributeId Attribute, uint Points, uint Max, bool Previewing, int Version)>[] _names =
         CachedLabel<(PrimaryAttributeId Attribute, uint Points, uint Max, bool Previewing, int Version)>.Rows(s_count);
@@ -73,7 +72,7 @@ internal sealed class AttributeList
             if (offer.Max > 0U)
             {
                 RectangleF gauge = new(box.X + UiMetrics.Space2, box.Bottom - 3f, plus.X - box.X - (UiMetrics.Space2 * 2f), 2f);
-                UiGauge.Draw(spriteBatch, skin, in gauge, (float)offer.Points / offer.Max, s_gauge);
+                UiGauge.Draw(spriteBatch, skin, in gauge, (float)offer.Points / offer.Max, UiPalette.XpFill);
             }
 
             if (offer.Open)

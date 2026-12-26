@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
@@ -119,27 +118,21 @@ internal sealed class SheetTips
         text += "\n" + (k.Points == 0U
             ? GameText.Get("stat.tip_spent_none")
             : GameText.Format("stat.tip_spent", new TextArg("points", k.Points), new TextArg("gain", StatText.Gain(block, k.Points))));
-        uint max = k.Config.AttributeSteps.GetEffectiveMaxSteps(attribute, k.Power);
-        if (max == 0U)
+        AttributeSteps steps = k.Config.AttributeSteps;
+        uint max = steps.GetEffectiveMaxSteps(attribute, k.Power);
+
+        // Asked as if every step were taken, so it names the next realm while some are still free.
+        if (max == 0U || steps.ResolveRequiredRealmForMoreSteps(attribute, max, k.Power) is not { } realm)
         {
             return text;
         }
 
-        IReadOnlyList<PowerRealmTierConfig> tiers = k.Config.PowerRealms.Tiers;
-        for (int i = 0; i < tiers.Count; i++)
-        {
-            uint further = k.Config.AttributeSteps.GetEffectiveMaxSteps(attribute, tiers[i].MinPower);
-            if (tiers[i].MinPower > k.Power && (further > max || further == 0U))
-            {
-                return text + "\n" + GameText.Format(
-                    "stat.tip_realm",
-                    new TextArg("realm", GameText.PowerRealmName(tiers[i].Code)),
-                    new TextArg("sm", tiers[i].MinPower),
-                    new TextArg("max", further));
-            }
-        }
-
-        return text;
+        uint further = steps.GetEffectiveMaxSteps(attribute, realm.MinPower);
+        return text + "\n" + GameText.Format(
+            further == 0U ? "stat.tip_realm_unlimited" : "stat.tip_realm",
+            new TextArg("realm", GameText.PowerRealmName(realm.Code)),
+            new TextArg("sm", realm.MinPower),
+            new TextArg("max", further));
     }
 
     private readonly record struct Key(

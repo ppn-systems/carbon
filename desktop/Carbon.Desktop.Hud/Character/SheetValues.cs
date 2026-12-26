@@ -12,10 +12,10 @@ internal static class SheetValues
     /// <summary>Gets the values, group by group.</summary>
     public static ImmutableArray<SheetValue> All { get; } =
     [
-        new(SheetGroup.Survival, "stat.max_hp", static r => StatText.Whole(r.Stats.MaxHealth), static r => Pool(
-            "stat.tip_max_hp", r.Stats.MaxHealth, r.Config.HealthRegenMaxHealthFraction)),
-        new(SheetGroup.Survival, "stat.max_mp", static r => StatText.Whole(r.Stats.MaxMana), static r => Pool(
-            "stat.tip_max_mp", r.Stats.MaxMana, r.Config.ManaRegenMaxManaFraction)),
+        new(SheetGroup.Survival, "stat.max_hp", static r => StatText.Whole(r.Stats.MaxHealth), static r => Say(
+            "stat.tip_max_hp", StatText.Whole(r.Stats.MaxHealth))),
+        new(SheetGroup.Survival, "stat.max_mp", static r => StatText.Whole(r.Stats.MaxMana), static r => Say(
+            "stat.tip_max_mp", StatText.Whole(r.Stats.MaxMana))),
         new(SheetGroup.Survival, "stat.stamina", static r => StatText.Whole(r.Stats.MaxStamina), static r => Say(
             "stat.tip_stamina", StatText.Whole(r.Stats.MaxStamina))),
         new(SheetGroup.Survival, "stat.hp_regen", static r => StatText.PerSecond(r.Stats.HealthRegenPerSecond), static r => Say(
@@ -58,11 +58,6 @@ internal static class SheetValues
 
     private static string Capped(string key, string value, string cap) =>
         GameText.Format(key, new TextArg("value", value), new TextArg("cap", cap));
-
-    private static string Pool(string key, float value, float regenFraction) => GameText.Format(
-        key,
-        new TextArg("value", StatText.Whole(value)),
-        new TextArg("regen", GameText.Numbers.Fraction(value * regenFraction, 1)));
 
     private static string Reducing(string key, float rating, MitigationCurve curve, int level) => GameText.Format(
         key,
