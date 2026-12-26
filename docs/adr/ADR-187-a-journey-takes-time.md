@@ -20,10 +20,15 @@ A waystone, the recall scroll and the balloon moved their traveller at once. The
 - **D7.** One pure rule says which place a journey into the town remembers: from the overworld the stone or balloon used, or where one stood with the scroll; from the caverns the surface entrance already stored; from any other world nothing changes. The balloon down sets the traveller on the free tile nearest to it, or else beside the spawn's balloon.
 - **D8.** Arriving in Skyhaven by any of the three puts the traveller beside the balloon's dock, facing the town. New characters and signing in keep the plaza.
 - **D9.** A waystone costs two `stone_core` more.
-- **D10** (part 2). The balloon can be built in the overworld; the world's two balloons stay protected by ownership.
-- **D11** (part 2). It needs a flat, dry, open 3 x 3, outside villages, 48 tiles from any other balloon, one a character.
-- **D12** (part 2). Anyone may board it; only its owner or a holder of the house right takes it down. Everybody returns to the balloon they boarded.
-- **D13** (part 2). A balloon a player owns or has boarded is marked on their map.
+- **D10** (part 2). A moored balloon is a rare landmark of the overworld, placed by the generator from the public seed by cells of its own, whatever villages do, and the same in every order of chunk generation. Two balloons, the spawn's counted, stand at least 600 tiles apart. Players never build one.
+- **D11** (part 2). It stands on a flat, dry 3 x 3 pad under open sky, outside every village, where one can walk. A cell tries a fixed number of hashed places; with none fit it has no balloon. Its version of the generator is raised.
+- **D12** (part 2). The world owns it like the spawn's balloon (ADR-136): nobody takes it down, builds on its pad or walls it in, and nothing harms it. Anyone boards it with the preparation of D1, and comes back from Skyhaven to the balloon boarded.
+- **D13** (part 2). It shows on the world map and minimap only once the player has seen it.
+
+## Alternatives considered
+
+- **Balloons that players build.** The first wording of prompt 350; the owner replaced it before part 2 began.
+- **A balloon in every village, or in one village of four.** Also the owner's, and replaced by landmarks that depend on no village.
 
 ## Consequences
 
