@@ -181,20 +181,17 @@ internal sealed class MovementSession
         bool canSprint = _locomotion.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
         this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
         bool isCreativeFlying = _local.Growth.IsCreativeFlying;
-        float baseMoveSpeed = isCreativeFlying
-            ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-            : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
         // As the server: hunger, tiredness and food poisoning slow everyone but a creative player.
         float needsScale = _local.Growth.IsCreative
             ? 1f
             : NeedsSystem.SpeedScale(_gameData.Foods.Needs, (HungerState)_local.Needs.HungerState, (RestState)_local.Needs.RestState, _local.Needs.FoodPoisoned);
         float speed = movementLocked
             ? 0f
-            : baseMoveSpeed
-                * moveSpeedMultiplier
-                * needsScale
-                * statusMoveScale;
-        float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * mountSpeed * moveSpeedMultiplier * needsScale * statusMoveScale;
+            : HeroPace.Speed(isCreativeFlying, canSprint, mountSpeed: 0f, moveSpeedMultiplier, needsScale, statusMoveScale);
+        // The speed in the saddle, which a replay takes up again when the saddle does; none without a mount.
+        float rideSpeed = movementLocked || mountSpeed <= 0f
+            ? 0f
+            : HeroPace.Speed(flying: false, sprinting: false, mountSpeed, moveSpeedMultiplier, needsScale, statusMoveScale);
         float commandSpeed = riding ? rideSpeed : speed;
 
         _local.Vitals.RegenerateMana(fdt, manaRegenPerSecond);
