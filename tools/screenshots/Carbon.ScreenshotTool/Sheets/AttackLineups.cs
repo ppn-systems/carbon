@@ -6,12 +6,17 @@ using System.IO;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>One row of an attack timeline: an attack with its telegraph as the server announces it.</summary>
 internal readonly record struct AttackRow(
-    ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngle, string Label, float Damage, VfxClipId? Impact);
+    ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngle, string Label, float Damage, VfxClipId? Impact)
+{
+    /// <summary>Gets the way this row strikes, as the client reads it from the announcement.</summary>
+    public BlowWay Way => new AttackPhaseView(this.Kind, AttackPhase.Windup, 0f, default, default, this.Radius, this.HalfAngle, this.Shape).Way;
+}
 
 /// <summary>
 /// The rows of the attack timeline pages: one row for each way each named monster strikes, read from
@@ -38,7 +43,7 @@ internal static class AttackLineups
         MonsterCatalog catalog = MonsterCatalog.FromJson(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "resources", "config", "monsters.json")));
         List<AttackRow> rows = [];
-        HashSet<(AttackKind, AttackAreaShape, bool, bool)> seen = [];
+        HashSet<(BlowWay, AttackAreaShape, bool)> seen = [];
         foreach (string id in ids)
         {
             ushort index = catalog.GetIndex(id);
@@ -49,23 +54,23 @@ internal static class AttackLineups
             {
                 AttackProfile profile = catalog.AttackProfiles[first + a];
                 AttackPhaseChangedEvent blow = AnnouncedBlow.Of(in profile);
-                bool allRound = blow.HalfAngleRadians >= MathF.PI - 0.01f && blow.Kind == AttackKind.Melee;
-                if (!seen.Add((blow.Kind, blow.Shape, allRound, profile.ProjectileCount > 1)))
+                AttackRow row = new(def.ArchetypeId, blow.Kind, blow.Shape, blow.AreaRadius, blow.HalfAngleRadians, string.Empty,
+                    profile.DamageMultiplier, profile.VisualVfxId == 0 ? null : (VfxClipId)profile.VisualVfxId);
+                if (!seen.Add((row.Way, row.Shape, profile.ProjectileCount > 1)))
                 {
                     continue;
                 }
 
-                string way = (blow.Kind, allRound) switch
+                string way = row.Way switch
                 {
-                    (AttackKind.Melee, true) => "Slam",
-                    (AttackKind.Melee, false) => "Swing",
-                    (AttackKind.Projectile, _) => profile.ProjectileCount > 1 ? "Volley" : "Shot",
-                    (AttackKind.Spell, _) => blow.Shape == AttackAreaShape.Cone ? "Cone spell" : "Marked spell",
-                    _ => "Leap",
+                    BlowWay.Shot => profile.ProjectileCount > 1 ? "Volley" : "Shot",
+                    BlowWay.Spell => row.Shape == AttackAreaShape.Cone ? "Cone spell" : "Marked spell",
+                    BlowWay.Swing => "Swing",
+                    BlowWay.Slam => "Slam",
+                    BlowWay.Leap => "Leap",
+                    _ => row.Way.ToString(),
                 };
-                VfxClipId? impact = profile.VisualVfxId == 0 ? null : (VfxClipId)profile.VisualVfxId;
-                rows.Add(new AttackRow(def.ArchetypeId, blow.Kind, blow.Shape, blow.AreaRadius, blow.HalfAngleRadians,
-                    $"{def.DisplayName} - {way}", profile.DamageMultiplier, impact));
+                rows.Add(row with { Label = $"{def.DisplayName} - {way}" });
             }
         }
 

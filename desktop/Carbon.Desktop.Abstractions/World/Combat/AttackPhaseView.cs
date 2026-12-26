@@ -46,6 +46,16 @@ public readonly record struct AttackPhaseView(
     /// </summary>
     public bool IsSlam => this.AttackKind == AttackKind.Melee && this.HalfAngleRadians >= AllRound;
 
+    /// <summary>Gets the way this attack strikes, which names its pose.</summary>
+    public BlowWay Way => this.AttackKind switch
+    {
+        AttackKind.Melee => this.IsSlam ? BlowWay.Slam : BlowWay.Swing,
+        AttackKind.Projectile => BlowWay.Shot,
+        AttackKind.Spell => BlowWay.Spell,
+        AttackKind.Leap => BlowWay.Leap,
+        _ => BlowWay.Swing,
+    };
+
     /// <summary>Gets whether this shot is a fan, which reaches <see cref="HalfAngleRadians"/> to each side.</summary>
     public bool IsVolley => this.AttackKind == AttackKind.Projectile && this.HalfAngleRadians > 0f;
 }

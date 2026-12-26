@@ -84,7 +84,7 @@ internal sealed class AttackPhaseSheet(string[] ids, string title, string file, 
             return;
         }
 
-        string clip = MonsterAttackAnimator.ResolveClip(rig, attack.Kind);
+        string clip = MonsterAttackAnimator.ResolveClip(rig, attack.Way);
         AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks : AttackPhaseMarks.Default;
         float radius = AttackImpacts.SheetRadius(in attack, rig);
         for (int col = 0; col < AttackTimeline.Samples.Length; col++)
@@ -123,7 +123,7 @@ internal sealed class AttackPhaseSheet(string[] ids, string title, string file, 
         {
             AttackRow attack = rows[row];
             string clip = surface.Art.TryGetMonster(attack.ArchetypeId, out CompiledVectorRig? rig)
-                ? MonsterAttackAnimator.ResolveClip(rig, attack.Kind)
+                ? MonsterAttackAnimator.ResolveClip(rig, attack.Way)
                 : "-";
             float y = AttackTimeline.FirstRowY + (row * AttackTimeline.RowHeight) + 36f;
             surface.Label(attack.Label, new Vector2(16f, y), SheetColours.White, 0.8f);

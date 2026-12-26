@@ -46,12 +46,12 @@ internal static class BossCells
                 break;
             case 4:
                 {
-                    string clip = MonsterAttackAnimator.ResolveClip(rig, boss.Kind);
-                    AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks
-                        : AttackPhaseMarks.Default;
                     Vector2 target = SignatureTarget(foot, boss.Kind, radius);
                     AttackPhaseView view = new(boss.Kind, AttackPhase.Windup, 0.85f, target, Vector2.UnitX, radius,
                         boss.HalfAngleDeg * (MathF.PI / 180f), boss.Shape);
+                    string clip = MonsterAttackAnimator.ResolveClip(rig, view.Way);
+                    AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks
+                        : AttackPhaseMarks.Default;
                     AttackTelegraphRenderer.Draw(geom, foot, view, 1.3f);
                     VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, clip, MonsterAttackAnimator.ToClipTime(AttackPhase.Active,
                         0.2f, in marks),

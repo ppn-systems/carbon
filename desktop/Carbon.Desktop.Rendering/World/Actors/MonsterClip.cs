@@ -31,8 +31,8 @@ internal readonly record struct MonsterClip(string Clip, float Time, bool IsNorm
     {
         if (monster.Attack.IsActive)
         {
-            // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
-            string attackClip = MonsterAttackAnimator.ResolveClip(rig, monster.Attack.AttackKind);
+            // Server-authoritative phase timeline (ADR-013): a clip for the way it strikes, beats aligned to phase markers.
+            string attackClip = MonsterAttackAnimator.ResolveClip(rig, monster.Attack.Way);
             AttackPhaseMarks marks = rig.TryGetAnimation(attackClip, out CompiledVectorAnimation? animation)
                 ? animation.PhaseMarks
                 : AttackPhaseMarks.Default;

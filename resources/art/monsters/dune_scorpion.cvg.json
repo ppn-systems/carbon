@@ -1849,33 +1849,35 @@
           "t": 0.45,
           "bones": {
             "body": {
-              "dx": -1.0,
-              "rotDeg": -3.0
+              "dx": -2.5,
+              "rotDeg": -9
             },
             "head": {
-              "dx": -1.0
+              "dx": -2.5
             },
             "headgear": {
-              "dx": -1.0
+              "dx": -2.5
             },
             "tail": {
-              "dx": -1.0,
-              "rotDeg": 22.0,
-              "dy": -1.5
+              "dx": 3,
+              "dy": -5,
+              "rotDeg": -34
             },
             "legLeft": {
-              "dx": -1.0
+              "dx": -1
             },
             "legRight": {
-              "dx": -1.0
+              "dx": -1
             },
             "armBack": {
-              "dx": -1.0,
-              "rotDeg": 22.0
+              "dx": -3,
+              "dy": 1.5,
+              "rotDeg": 34
             },
             "armFront": {
-              "dx": -1.0,
-              "rotDeg": 26.0
+              "dx": -3,
+              "dy": 1.5,
+              "rotDeg": 40
             }
           }
         },
