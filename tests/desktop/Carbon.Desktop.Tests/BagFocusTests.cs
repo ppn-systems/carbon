@@ -39,7 +39,7 @@ public sealed class BagFocusTests : IDisposable
     }
 
     [Fact]
-    public void TheBagPage_RingsPotentialsSkillsSortQuickStackAndClose()
+    public void TheBagPage_RingsItsSignsInReadingOrderThenTheCross()
     {
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
 
@@ -74,8 +74,8 @@ public sealed class BagFocusTests : IDisposable
     [
         InventoryModalLayout.GetCharacterDetailsButtonRect(in layout),
         InventoryModalLayout.GetSkillsButtonRect(in layout),
-        InventoryModalLayout.GetSortButtonRect(in layout),
         InventoryModalLayout.GetQuickStackButtonRect(in layout),
+        InventoryModalLayout.GetSortButtonRect(in layout),
         UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale),
     ];
 
