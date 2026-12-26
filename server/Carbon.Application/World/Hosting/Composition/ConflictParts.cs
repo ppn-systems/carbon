@@ -39,20 +39,19 @@ internal sealed class ConflictParts
             claims, built.Arena.PartyRewards, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Dependencies.WorldId, built.Ground.Traits.IsArena);
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
         this.Hurters = hurters;
-        this.Deaths = new Combat.MonsterDeathService(
+        this.Deaths = new Combat.MonsterDeath(
             built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.Rewards);
         built.Character.LateDeaths.Set(this.Deaths);
-        StatusEffects.MonsterPulses pulses = new(built.Environment.BossFight, hurters, this.Rewards, this.Deaths);
         this.StatusPulses = new StatusEffects.StatusPulseService(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.NeedsStatuses, new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
-            built.Hand.Oxygen, built.Character.Needs, built.Ground.Outbound, built.Character.Changes, this.Death, built.Character.Combat, this.Bouts, pulses);
+            built.Hand.Oxygen, built.Character.Needs, built.Ground.Outbound, built.Character.Changes, this.Death, built.Character.Combat, this.Bouts, this.Deaths);
     }
 
     internal BoutService Bouts { get; }
 
     internal PlayerDeathService Death { get; }
 
-    internal Combat.MonsterDeathService Deaths { get; }
+    internal Combat.MonsterDeath Deaths { get; }
 
     internal Combat.RecentHurters Hurters { get; }
 

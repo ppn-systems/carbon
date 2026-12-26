@@ -41,7 +41,7 @@ internal static class WorldSeams
 
         internal Application.World.Combat.MonsterRewardService Rewards => world.Features.Rewards;
 
-        internal Application.World.Combat.MonsterDeathService Deaths => world.Features.Deaths;
+        internal Application.World.Combat.MonsterDeath Deaths => world.Features.Deaths;
 
         internal Application.World.Combat.RecentHurters Hurters => world.Features.Hurters;
 

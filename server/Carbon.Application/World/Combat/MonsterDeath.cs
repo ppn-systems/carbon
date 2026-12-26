@@ -11,11 +11,12 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Combat;
 
 /// <summary>
-/// What the death of a monster is and who is credited with it. Every death goes through <see cref="Die"/>, whatever
+/// The one door for a hurt and for a dead monster. A blow comes through <see cref="OnHurt"/>, a damage pulse through
+/// <see cref="OnPulse"/>, and every death goes through <see cref="Die"/>, whatever
 /// killed the monster: a blow, a shot, a pulse, a trap. What is only taken away (despawn, weather, taming, the end of a
 /// hunt) does not die and does not come here. Call under the world lock.
 /// </summary>
-internal sealed class MonsterDeathService
+internal sealed class MonsterDeath
 {
     private readonly WorldSimulation _simulation;
     private readonly RecentHurters _hurters;
@@ -23,8 +24,8 @@ internal sealed class MonsterDeathService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly MonsterRewardService _rewards;
 
-    /// <summary>Initializes a new instance of the <see cref="MonsterDeathService"/> class.</summary>
-    public MonsterDeathService(
+    /// <summary>Initializes a new instance of the <see cref="MonsterDeath"/> class.</summary>
+    public MonsterDeath(
         WorldSimulation simulation,
         RecentHurters hurters,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
@@ -43,6 +44,18 @@ internal sealed class MonsterDeathService
     {
         _hurters.Note(attacker, monsterNetworkId);
         _rewards.OnDamaged(attacker, monsterNetworkId, effectiveDamage, isKilled);
+    }
+
+    /// <summary>A damage pulse of <paramref name="caster"/> that took health.</summary>
+    public void OnPulse(PlayerState caster, ulong monsterNetworkId, float damage, bool isKilled)
+    {
+        _hurters.Note(caster, monsterNetworkId);
+
+        // The event boss counts a pulse's damage apart: it is no blow, and the pet hears nothing of it (ADR-102).
+        if (!_claims.TryTakePulse(caster, monsterNetworkId, damage))
+        {
+            _rewards.OnDamaged(caster, monsterNetworkId, damage, isKilled);
+        }
     }
 
     /// <summary>
