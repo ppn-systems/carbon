@@ -29,7 +29,7 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(CraftingModalLayout.GetSearchRect(in small), 376f, 162f, 220f, 28f);
         Expect(CraftingModalLayout.GetListCardRect(in small), 296f, 198f, 300f, 426f);
         Expect(CraftingModalLayout.GetRightPaneRect(in small), 604f, 162f, 380f, 462f);
-        Expect(CraftingModalLayout.GetOutputIconRect(in small), 616f, 174f, 56f, 56f);
+        Expect(CraftingModalLayout.GetStageRect(in small), 616f, 174f, 96f, 96f);
         Expect(CraftingModalLayout.GetIngredientRect(in small, 0), 616f, 278f, 356f, 24f);
         Expect(CraftingModalLayout.GetStepperRect(in small), 616f, 552f, 144f, 28f);
         Expect(CraftingModalLayout.GetCraftButtonRect(in small), 832f, 584f, 140f, 32f);
