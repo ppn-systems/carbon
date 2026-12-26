@@ -374,11 +374,9 @@
   music music_boss
 ## it leaves and returns
   music music_temperate_day
-  play combat_boss_roar 0.27 +0.15
   music music_boss
 ## two wounded bosses, the nearer changes
   play combat_boss_roar 0.20 +0.36
-  play combat_boss_roar 0.27 +0.15
 ## it dies after it is gone
   music music_temperate_day
   play combat_hit 0.23 +0.28

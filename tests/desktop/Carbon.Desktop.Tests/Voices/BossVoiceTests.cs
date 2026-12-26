@@ -39,6 +39,50 @@ public sealed class BossVoiceTests
         _stage.Heard().Should().Equal("boss_roar");
     }
 
+    [Fact]
+    public void Settle_ABossThatLeavesAndReturns_RoarsOnce()
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, Boss(400f));
+        _ = _stage.Heard();
+
+        Frame(voice);
+        Frame(voice, Boss(400f));
+
+        _stage.Heard().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Settle_TheNearerOfTwoChanging_RoarsOnceForEach()
+    {
+        BossVoice voice = new(_stage.Audio);
+        RemoteEntityView first = Boss(400f);
+        RemoteEntityView second = first with { NetworkId = 78, Position = new Vector2(200f, 0f) };
+        Frame(voice, first, second);
+        int both = _stage.Heard().Length;
+        Frame(voice, first with { Position = new Vector2(300f, 0f) }, second);
+        both += _stage.Heard().Length;
+
+        Frame(voice, first, second);
+        Frame(voice, first with { Position = new Vector2(300f, 0f) }, second);
+
+        both.Should().Be(2);
+        _stage.Heard().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Forget_AfterAJourney_TheBossRoarsAnew()
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, Boss(400f));
+        _ = _stage.Heard();
+
+        voice.Forget();
+        Frame(voice, Boss(400f));
+
+        _stage.Heard().Should().Equal("boss_roar");
+    }
+
     private static void Frame(BossVoice voice, params RemoteEntityView[] seen)
     {
         voice.Look();

@@ -9,8 +9,8 @@ using Carbon.Desktop.Abstractions.World.Bosses;
 namespace Carbon.Desktop.Audio;
 
 /// <summary>
-/// The boss (ADR-134): it roars at its turning points, and the nearest wounded one within reach is engaged. Allocation-free
-/// after construction.
+/// The boss (ADR-134): it roars at its entrance, or else at its first wound, and at each new phase; the nearest wounded one
+/// within reach is engaged. Who has roared is remembered until the world changes. Allocation-free after construction.
 /// </summary>
 internal sealed class BossVoice(GameAudio audio)
 {
@@ -20,7 +20,7 @@ internal sealed class BossVoice(GameAudio audio)
     // The blow that kills a boss is presented after the boss has left view, so it is remembered for a moment.
     private const float MemorySeconds = 3f;
     private const float RoarWindowSeconds = 0.5f;
-    private const int Remembered = 8;
+    private const int Remembered = 32;
 
     private readonly BossPhaseWatch _phases = new();
     private readonly ulong[] _roared = new ulong[Remembered];
@@ -71,8 +71,9 @@ internal sealed class BossVoice(GameAudio audio)
     public void Settle()
     {
         // A boss seen arriving has roared already; one that was there all along roars at its first wound.
-        if (_nearest != 0 && _nearest != _engaged && !_nearestArrived)
+        if (_nearest != 0 && !_nearestArrived && !this.HasRoared(_nearest))
         {
+            this.Remember(_nearest);
             audio.PlayAt(AudioCueIds.BossRoar, _nearestPosition);
         }
 
@@ -103,17 +104,25 @@ internal sealed class BossVoice(GameAudio audio)
     {
         _engaged = 0;
         _fallen = 0;
+        Array.Clear(_roared);
+    }
+
+    private bool HasRoared(ulong networkId) => Array.IndexOf(_roared, networkId) >= 0;
+
+    private void Remember(ulong networkId)
+    {
+        _roared[_next] = networkId;
+        _next = (_next + 1) % Remembered;
     }
 
     private void HearTurningPoint(in RemoteEntityView boss, bool near)
     {
         bool passed = _phases.Passes(boss.NetworkId, boss.CurrentHealth, boss.MaxHealth, out bool rage);
         bool enters = boss.ArrivalSeconds >= ArrivalBeats.RoarSeconds && boss.ArrivalSeconds < ArrivalBeats.RoarSeconds + RoarWindowSeconds &&
-            Array.IndexOf(_roared, boss.NetworkId) < 0;
-        if (enters)
+            !this.HasRoared(boss.NetworkId);
+        if (near && enters)
         {
-            _roared[_next] = boss.NetworkId;
-            _next = (_next + 1) % Remembered;
+            this.Remember(boss.NetworkId);
         }
 
         if (near && (enters || passed))
