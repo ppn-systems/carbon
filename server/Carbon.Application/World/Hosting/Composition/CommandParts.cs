@@ -66,6 +66,7 @@ internal sealed class CommandParts
             new Construction.PlayerMaterialSource(built.Creature.Construction, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.Outbound, built.Character.Changes, built.Station.Chests, built.Character.BagLocks), built.Dependencies.TileSize, built.Dependencies.TickRate,
             built.Ground.Traits.IsBuildingForbidden, built.Ground.ChunkWorld.Buildings);
         this.StructureCompletion = new Construction.StructureCompletion(built.Station.Chests, this.Building, built.Creature.Construction, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
+        built.Settlement.LateStructureCompletion.Set(this.StructureCompletion);
         this.Harvest = new Props.PropHarvestCommandService(
             built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Character.Updates,
             built.Ground.Tables, built.Hand.Vehicles, built.Dependencies.TickRate, built.Ground.Traits.IsBuildingForbidden);
