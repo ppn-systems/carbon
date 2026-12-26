@@ -295,10 +295,10 @@ public sealed class FurnaceWorldTests
 
             status.Should().Be(OpStatus.Ok);
             probe.Marks.Should().Be(1);
-            probe.StoredOutput.Should().Be(0, "the store comes first");
-            probe.Burned.Should().BeTrue("then the burning flag");
-            probe.Door.Should().Be(DoorState.Open, "then the light");
-            probe.SlotsStaged.Should().BeGreaterThan(slots, "then the bag slots");
+            probe.StoredOutput.Should().Be(0, "the store stands before the save mark");
+            probe.Burned.Should().BeTrue("the burning flag stands before the save mark");
+            probe.Door.Should().Be(DoorState.Open, "the light stands before the save mark");
+            probe.SlotsStaged.Should().BeGreaterThan(slots, "the bag slots stand before the save mark");
             probe.StatusesAtMark.Should().Be(statuses, "the viewer and the status come after the save mark");
             staged.StructureChanges.Count.Should().BeGreaterThan(lights);
             staged.FurnaceStatuses.Count.Should().Be(statuses + 1, "the viewer is set before the status is made");

@@ -62,7 +62,7 @@ internal sealed class ChestWindows(
     /// <summary>Stops sending chest updates to a player: a closed window or a player leaving the world.</summary>
     public void Remove(ulong connectionId) => _ = _viewers.Remove(connectionId);
 
-    /// <summary>Gets whether another player, who may still have its contents, has the chest of the tile open.</summary>
+    /// <summary>Gets whether another player, who could use it now, has the chest of the tile open.</summary>
     public bool IsOpenByAnother(ulong connectionId, int tileX, int tileY)
     {
         if (_viewers.Count == 0)
@@ -79,7 +79,7 @@ internal sealed class ChestWindows(
             if (viewer.Key != connectionId && (viewer.Value == self || viewer.Value == first || viewer.Value == second))
             {
                 (int openX, int openY) = TileKey.Unpack(viewer.Value);
-                if (this.HoldsRight(viewer.Key, openX, openY))
+                if (_access.Resolve(viewer.Key, openX, openY, out _, out _) == OpStatus.Ok)
                 {
                     return true;
                 }
