@@ -19,6 +19,9 @@ internal static class SheetColours
     /// <summary>The page most films are drawn on.</summary>
     public static readonly Vector4 Page = new(0.07f, 0.09f, 0.12f, 1.0f);
 
+    /// <summary>The deep water the water creatures are drawn over.</summary>
+    public static readonly Vector4 DeepWater = new(0.03f, 0.12f, 0.18f, 1.0f);
+
     /// <summary>The open water of the boat and fishing pages.</summary>
     public static readonly Vector4 Water = new(0.22f, 0.52f, 0.64f, 1.0f);
 }

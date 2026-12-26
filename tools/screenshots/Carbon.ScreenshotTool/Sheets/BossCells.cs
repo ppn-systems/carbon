@@ -21,7 +21,7 @@ internal static class BossCells
 
     public static readonly string[] Columns = ["IDLE S", "IDLE E", "IDLE N", "WALK", "SIGNATURE", "HURT", "DEATH", "ENRAGED"];
 
-    public static float SheetRadius(in BossEntry boss) => MathF.Min(68f, boss.Radius * RigScale * 0.5f);
+    public static float SheetRadius(in BossEntry boss) => MathF.Min(68f, boss.Blow.Radius * RigScale * 0.5f);
 
     public static Vector2 SignatureTarget(Vector2 foot, AttackKind kind, float radius) =>
         kind == AttackKind.Spell ? foot + new Vector2(MathF.Min(40f, radius * 0.5f), -30f) : foot + new Vector2(radius, -10f);
@@ -46,12 +46,12 @@ internal static class BossCells
                 break;
             case 4:
                 {
-                    string clip = MonsterAttackAnimator.ResolveClip(rig, boss.Kind);
+                    string clip = MonsterAttackAnimator.ResolveClip(rig, boss.Blow.Kind);
                     AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim) ? anim.PhaseMarks
                         : AttackPhaseMarks.Default;
-                    Vector2 target = SignatureTarget(foot, boss.Kind, radius);
-                    AttackPhaseView view = new(boss.Kind, AttackPhase.Windup, 0.85f, target, Vector2.UnitX, radius,
-                        boss.HalfAngleDeg * (MathF.PI / 180f), boss.Shape);
+                    Vector2 target = SignatureTarget(foot, boss.Blow.Kind, radius);
+                    AttackPhaseView view = new(boss.Blow.Kind, AttackPhase.Windup, 0.85f, target, Vector2.UnitX, radius,
+                        boss.Blow.HalfAngleDeg * (MathF.PI / 180f), boss.Blow.Shape);
                     AttackTelegraphRenderer.Draw(geom, foot, view, 1.3f);
                     VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.East, clip, MonsterAttackAnimator.ToClipTime(AttackPhase.Active,
                         0.2f, in marks),
