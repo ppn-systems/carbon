@@ -5,7 +5,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
@@ -147,9 +146,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         }
 
         CharacterLook look = races.DefaultLook();
-        BodyTypeDefinition? body = bodyCode is null
-            ? null
-            : races.Races[0].Bodies.FirstOrDefault(b => string.Equals(b.Code, bodyCode, StringComparison.OrdinalIgnoreCase));
+        BodyTypeDefinition? body = bodyCode is null ? null : FindBody(races.Races[0], bodyCode);
         if (body is null)
         {
             return look;
@@ -158,5 +155,18 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         Span<byte> options = stackalloc byte[look.OptionCount];
         look.CopyOptionsTo(options);
         return new CharacterLook(look.RaceId, body.Id, options);
+    }
+
+    private static BodyTypeDefinition? FindBody(RaceDefinition race, string code)
+    {
+        foreach (BodyTypeDefinition body in race.Bodies)
+        {
+            if (string.Equals(body.Code, code, StringComparison.OrdinalIgnoreCase))
+            {
+                return body;
+            }
+        }
+
+        return null;
     }
 }
