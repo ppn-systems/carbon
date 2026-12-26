@@ -67,7 +67,7 @@ public sealed class SkillWaitsJoinTests
     [Fact]
     public void Forget_AfterAPredictedCast_EndsItsGrace()
     {
-        LocalPlayerState hero = new();
+        LocalPlayerState hero = new(new Lock());
         hero.Waits.Predict(Cast, 5f, 0.5f);
 
         hero.Waits.Forget();
