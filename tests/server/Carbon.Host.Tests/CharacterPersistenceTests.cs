@@ -277,7 +277,9 @@ public sealed class CharacterPersistenceTests
         _ = h.Saves.Discard(player.SourceCharacter.Id);
         h.Saves.Requeue(failed);
 
-        h.Saves.PendingCount.Should().Be(0, "a record handed on is no longer this world's to write");
+        HashSet<Guid> unsaved = [];
+        h.Saves.AddUnsaved(h.Players.Values, unsaved);
+        unsaved.Should().BeEmpty("a record handed on is no longer this world's to write");
         h.Exchanges.OwesExchange(player.SourceCharacter.Id).Should().BeFalse();
         List<CharacterRecord> retry = [];
         h.Saves.CollectBatch(h.Players.Values, retry);

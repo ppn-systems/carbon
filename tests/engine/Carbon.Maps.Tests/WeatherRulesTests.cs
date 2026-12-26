@@ -50,6 +50,27 @@ public sealed class WeatherRulesTests
     }
 
     [Theory]
+    [InlineData(0f, 22.5f)]
+    [InlineData(0.25f, 33.75f)]
+    [InlineData(0.5f, 45f)]
+    [InlineData(0.75f, 56.25f)]
+    public void StrikeIntervalSeconds_ADraw_IsHalfToOneAndAHalfTimesTheMean(float draw, float seconds) =>
+        WeatherRules.LoadFromJson(Shipped).StrikeIntervalSeconds(draw).Should().Be(seconds);
+
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(0.25f, 1.5f)]
+    [InlineData(1f, 3f)]
+    public void StrikeDistanceTiles_ADraw_SpreadsStrikesEvenlyOverTheCircle(float draw, float tiles) =>
+        WeatherRules.LoadFromJson(Shipped).StrikeDistanceTiles(draw).Should().Be(tiles);
+
+    [Theory]
+    [InlineData(100f, 15f)]
+    [InlineData(0f, 0f)]
+    public void StrikeDamage_AMaximumOfHealth_TakesItsShare(float maxHealth, float damage) =>
+        WeatherRules.LoadFromJson(Shipped).StrikeDamage(maxHealth).Should().BeApproximately(damage, 0.0001f);
+
+    [Theory]
     [InlineData("\"thunderPercent\": 10", "\"thunderPercent\": 40", "thunderPercent")]
     [InlineData("\"periodSeconds\": 600", "\"periodSeconds\": 0", "periodSeconds")]
     [InlineData("\"rainFishingWaitMultiplier\": 0.8", "\"rainFishingWaitMultiplier\": 0", "rainFishingWaitMultiplier")]

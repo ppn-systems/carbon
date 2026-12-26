@@ -60,9 +60,9 @@ internal sealed class InventoryService
         Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc,
         GroundLootService groundLoot,
         Action<PlayerState> markInventoryDirty,
-        ushort tickRate = 30)
+        ushort tickRate)
     {
-        _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
+        _tickRate = tickRate;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));

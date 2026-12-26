@@ -72,6 +72,12 @@ internal sealed class UiStepper
         };
     }
 
+    /// <summary>Gets whether the minus button can be pressed.</summary>
+    public static bool CanLower(int value, int minimum) => value > minimum;
+
+    /// <summary>Gets whether the plus and Max buttons can be pressed.</summary>
+    public static bool CanRaise(int value, int maximum) => value < maximum;
+
     /// <summary>Draws the buttons in a skin pass; a button at its limit is disabled.</summary>
     public static void Draw(
         SpriteBatch spriteBatch,
@@ -85,12 +91,12 @@ internal sealed class UiStepper
         bool pointerDown,
         float alpha = 1f)
     {
-        DrawButton(spriteBatch, skin, MinusRect(in bounds), UiPixelGlyph.Minus, value > minimum, mouse, pointerDown, alpha);
-        DrawButton(spriteBatch, skin, PlusRect(in bounds, hasMax), UiPixelGlyph.Plus, value < maximum, mouse, pointerDown, alpha);
+        DrawButton(spriteBatch, skin, MinusRect(in bounds), UiPixelGlyph.Minus, CanLower(value, minimum), mouse, pointerDown, alpha);
+        DrawButton(spriteBatch, skin, PlusRect(in bounds, hasMax), UiPixelGlyph.Plus, CanRaise(value, maximum), mouse, pointerDown, alpha);
         if (hasMax)
         {
             RectangleF max = MaxRect(in bounds);
-            UiButtonState state = UiButton.Resolve(in max, mouse, pointerDown, value < maximum);
+            UiButtonState state = UiButton.Resolve(in max, mouse, pointerDown, CanRaise(value, maximum));
             UiButton.Draw(spriteBatch, skin, in max, UiButtonKind.Secondary, state);
         }
     }

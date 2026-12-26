@@ -29,29 +29,43 @@ internal sealed class ConflictParts
             new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, this.Bouts, built.Character.Combat),
             built.Character.Changes);
 
-        Combat.KillClaims claims = new(built.Environment.BossFight, built.Treasure.TreasureGuards);
-        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.Seasons);
-        this.Rewards = new Combat.MonsterRewardService(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables, built.Ground.PartyShare,
-            built.Settlement.BountyKills, built.Character.Codex, built.Ground.LifecycleEvents, () => built.Ground.Shared.LifecycleObserver.OrNull is not null, built.Creature.MonsterIdByArchetype, built.Ground.Clock, built.Character.Power, built.Character.PlayerDeeds, built.Character.Changes,
-            claims, built.Arena.PartyRewards, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Dependencies.WorldId, built.Ground.Traits.IsArena);
-        this.Deaths = new Combat.MonsterDeathService(
-            built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Treasure.TreasureGuards.TryTakeKilledLocked, built.Environment.BossEnd.TryTakeKilledLocked,
-            this.Rewards, built.Ground.Traits.IsArena, position => built.Arena.Rift.Effects?.MonsterKilled(position), built.Treasure.Crypts.OnMonsterDiedLocked);
+        Combat.KillClaims claims = new(
+            built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.Crypts, built.Arena.Rift.Effects,
+            built.Ground.Traits.IsArena);
+        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.TokenDrop);
+        Combat.KillPower killPower = new(
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Power, built.Arena.PartyNearby);
+        Combat.KillAnnouncement announcement = new(
+            built.Ground.LifecycleEvents, built.Ground.Shared.LifecycleObserver, built.Character.ProgressionService, built.Creature.Creatures,
+            built.Ground.Environment, built.Creature.MonsterIdByArchetype, built.Dependencies.WorldId);
+        Combat.KillCredit credit = new(
+            built.Settlement.BountyKills, built.Character.Codex, built.Character.PlayerDeeds, built.Character.Changes);
+        Combat.WornPieceDrop wornPiece = new(built.Character.Commerce, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables);
+        Combat.KillLoot loot = new(
+            built.Character.Commerce, built.Character.ProgressionService, built.Ground.Environment, built.Creature.Creatures, wornPiece, spoils);
+        this.HitPay = new Combat.HitPay(built.Ground.ActorsByNetworkId, claims, built.Pet.PetAttention, built.Pet.TameClaims, killPower);
+        this.KillPay = new Combat.KillPay(built.Arena.PartyNearby, loot, built.Pet.PetGrowth, killPower, announcement, credit);
+        Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
+        this.Hurters = hurters;
+        this.Deaths = new Combat.MonsterDeath(
+            built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.HitPay, this.KillPay);
         built.Character.LateDeaths.Set(this.Deaths);
-        StatusEffects.MonsterPulses pulses = new(built.Environment.BossFight, this.Rewards, this.Deaths);
         this.StatusPulses = new StatusEffects.StatusPulseService(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.NeedsStatuses, new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
-            built.Hand.Oxygen, built.Character.Needs, built.Ground.Outbound, built.Character.Changes, this.Death, built.Character.Combat, this.Bouts, pulses);
+            built.Hand.Oxygen, built.Character.Needs, built.Ground.Outbound, built.Character.Changes, this.Death, built.Character.Combat, this.Bouts, this.Deaths);
     }
 
     internal BoutService Bouts { get; }
 
     internal PlayerDeathService Death { get; }
 
-    internal Combat.MonsterDeathService Deaths { get; }
+    internal Combat.MonsterDeath Deaths { get; }
 
-    internal Combat.MonsterRewardService Rewards { get; }
+    internal Combat.RecentHurters Hurters { get; }
+
+    internal Combat.HitPay HitPay { get; }
+
+    internal Combat.KillPay KillPay { get; }
 
     internal StatusPulseService StatusPulses { get; }
 

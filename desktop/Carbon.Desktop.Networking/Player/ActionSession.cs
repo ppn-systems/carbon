@@ -409,7 +409,7 @@ internal sealed class ActionSession : SessionFeature
 
         _acts.BeginAimed(PlayerAct.Swing, bestProp.WorldPosition - pos);
 
-        _avatar.HarvestTarget = (bestWx, bestWy);
+        _avatar.RecordHarvest(bestWx, bestWy, Stopwatch.GetElapsedTime(0).TotalSeconds);
         _ = _commands.SendPropHarvestAsync(bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
         return true;

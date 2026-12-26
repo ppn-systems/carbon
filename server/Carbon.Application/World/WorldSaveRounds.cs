@@ -28,21 +28,6 @@ public sealed class WorldSaveRounds
     /// <summary>Gets or sets who is told how every save of the worlds ended.</summary>
     public IFlushObserver? Observer { get; set; }
 
-    /// <summary>Gets how many character saves are queued and not yet written, over every world.</summary>
-    public int PendingCount
-    {
-        get
-        {
-            int count = 0;
-            for (int i = 0; i < _worlds.Count; i++)
-            {
-                count += _worlds[i].PendingSaveCount;
-            }
-
-            return count;
-        }
-    }
-
     /// <summary>Saves every world. The periodic flush, the save command and the last flush of a shutdown never run side by side.</summary>
     public Task FlushAsync(CancellationToken ct) => _turns.RunAsync(this.FlushObservedAsync, ct);
 

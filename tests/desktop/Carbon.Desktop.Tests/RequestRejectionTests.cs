@@ -289,8 +289,6 @@ public sealed class RequestRejectionTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sink, d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,

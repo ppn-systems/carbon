@@ -458,6 +458,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
                 _avatar.VisualOffset = Vector2.Zero;
             })
             .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
+            .Locked("harvest", Partings.SignOut | Partings.Journey, _avatar.ForgetHarvest)
             .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
             .Locked("waits", Partings.Entry | Partings.Return, _local.Waits.Forget)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))

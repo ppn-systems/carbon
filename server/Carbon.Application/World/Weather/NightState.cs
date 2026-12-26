@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Maps;
 using Carbon.Creatures;
 
 namespace Carbon.Application.World.Weather;
@@ -17,17 +16,13 @@ internal sealed class NightState(
     string worldId,
     Func<bool> hasObserver)
 {
-    /// <summary>Gets whether a blood moon is running now.</summary>
-    public bool IsBloodMoon =>
-        environment.ActiveNightEvent == NightEventKind.BloodMoon && environment.NightEventPhase == NightEventPhase.Active;
-
     /// <summary>Gets whether it is night, as the monsters see it.</summary>
     public bool IsNight => creatures.Spawner.IsNight;
 
     /// <summary>Hands the hour and the moon to the monsters and records a change of day, night or moon.</summary>
     public void StepLocked()
     {
-        bool isBloodMoonActive = this.IsBloodMoon;
+        bool isBloodMoonActive = environment.IsBloodMoon;
         creatures.Spawner.TimeOfDayHours = environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate);
         creatures.Spawner.IsBloodMoon = isBloodMoonActive;
         creatures.Ai.IsNight = creatures.Spawner.IsNight;

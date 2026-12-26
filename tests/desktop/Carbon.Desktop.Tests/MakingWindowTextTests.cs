@@ -132,7 +132,7 @@ public sealed class MakingWindowTextTests
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         float head = CraftingModalLayout.GetRightPaneRect(in layout).Right - UiMetrics.CardInset
-            - CraftingModalLayout.GetOutputIconRect(in layout).Right - UiMetrics.Space2;
+            - CraftingModalLayout.GetStageRect(in layout).Right - UiMetrics.Space2;
         // The row's note ends where ItemRow cuts it: 14 units from the row's end, inside its 4 unit insets.
         float note = CraftingModalLayout.GetListBounds(in layout).Width - 14f - 8f - ItemCell.Small - UiMetrics.Space2;
         float codex = new CodexCompendiumLayout(CodexModalLayout.Compute(1280, 720)).UsesColumn.Width;
@@ -143,19 +143,32 @@ public sealed class MakingWindowTextTests
         foreach (CraftingStation station in Enum.GetValues<CraftingStation>())
         {
             string name = GameText.Get(CraftingStationNames.Key(station));
-            string tracked = PinnedTrackerWidget.MetaLine(name, fee);
+            string tracked = PinnedCards.MetaLine(name, fee);
             Width(font, tracked, PinnedTrackerWidget.TextScale).Should().BeLessThanOrEqualTo(PinnedTrackerWidget.TextWidth, tracked);
             Width(font, name, UiMetrics.CaptionScale).Should().BeLessThanOrEqualTo(codex, name);
-            foreach (bool inReach in (bool[])[true, false])
-            {
-                string said = text.Station(station, inReach);
-                Width(font, said, UiMetrics.BodyScale).Should().BeLessThanOrEqualTo(head, said);
-            }
+            // The station shares its line with how many are owned.
+            Width(font, name, UiMetrics.BodyScale).Should().BeLessThanOrEqualTo(head - UiMetrics.Space1 - Width(font, text.Owned(999), UiMetrics.BodyScale), name);
 
             string needs = GameText.Format("craft.need_station", new TextArg("station", name));
             Width(font, needs, UiMetrics.CaptionScale).Should().BeLessThanOrEqualTo(note, needs);
             string blocked = text.Reason(CraftBlock.Station, station);
             FitsTwoLines(font, blocked, CraftingModalLayout.GetReasonRect(in layout).Width, UiMetrics.BodyScale).Should().BeTrue(blocked);
+        }
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void TheName_OfWhatARecipeMakes_IsWholeInTheHead(string code) => In(code, (font, items) =>
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        float room = CraftingModalLayout.GetUseRect(in layout).Width;
+        CraftingText text = new();
+
+        foreach (CraftingRecipe recipe in items.Rules.Recipes.All.ToArray())
+        {
+            string title = text.Title(items.GetDisplayName(recipe.Output.ItemId), recipe.Output.Quantity);
+            Width(font, title, CraftHeadView.TitleScale(font, title, room)).Should().BeLessThanOrEqualTo(room + 0.5f, title);
         }
     });
 
