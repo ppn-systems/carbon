@@ -57,7 +57,7 @@ public sealed class TrustCommandTests
     {
         string expected = GameText.Format(key, new TextArg("name", "Bo"));
 
-        BuildingSession.TrustAnswer(status, "Bo", allow: true).Text.Should().Be(expected);
+        BuildPermissionRequest.Answer(status, "Bo", allow: true).Text.Should().Be(expected);
     }
 
     private static RecordingWorldSession NewSession() => new();

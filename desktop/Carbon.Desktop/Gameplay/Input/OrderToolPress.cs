@@ -13,16 +13,16 @@ internal sealed class OrderToolPress(IWorldSession session, BuildPaletteState pa
         switch (palette.ToolMode)
         {
             case BuildToolMode.Demolish:
-                _ = session.TryDemolishStructure(press.Cursor, out _);
+                _ = session.Building.TryDemolishStructure(press.Cursor);
                 return true;
             case BuildToolMode.Repair:
-                _ = session.TryRepairStructure(press.TileX, press.TileY);
+                _ = session.Building.TryRepairStructure(press.TileX, press.TileY);
                 return true;
             case BuildToolMode.Uninstall:
-                _ = session.TryUninstallStructure(press.TileX, press.TileY);
+                _ = session.Building.TryUninstallStructure(press.TileX, press.TileY);
                 return true;
             case BuildToolMode.NoRoof:
-                _ = session.TryToggleNoRoof(press.TileX, press.TileY, !session.ChunkWorld.Buildings.Roofs.IsNoRoofAt(press.TileX, press.TileY));
+                _ = session.Building.TryToggleNoRoof(press.TileX, press.TileY, !session.ChunkWorld.Buildings.Roofs.IsNoRoofAt(press.TileX, press.TileY));
                 return true;
             case BuildToolMode.None:
             case BuildToolMode.Place:
