@@ -500,7 +500,7 @@ public sealed class NearbyStorageTests
             int y = this.Y + dy;
             this.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodChest);
             StoredItemSlot[] slots = [.. items.Select(i => new StoredItemSlot((ushort)i.Item, i.Quantity, 0UL, 0f, 0, 0f, 0UL, 0))];
-            this.World.Chests.SeedLootIfEmptyLocked(x, y, slots);
+            this.World.ChestContents.SeedLootIfEmptyLocked(x, y, slots);
         }
 
         public void PutSlot(int dx, int dy, int slot, StoredItemSlot item)
@@ -513,7 +513,7 @@ public sealed class NearbyStorageTests
             delta.Contents.SetChest(localX, localY, chest);
 
             // Stocks the chest for the server, as a transfer would.
-            this.World.Chests.RebuildLocked();
+            this.World.ChestContents.RebuildLocked();
         }
 
         public int InChest(int dx, int dy, uint item) =>

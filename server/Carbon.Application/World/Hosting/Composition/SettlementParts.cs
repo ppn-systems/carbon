@@ -20,7 +20,7 @@ internal sealed class SettlementParts
         this.Defence = new DefenceGrounds(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Ground.Flusher.MarkTileDirty, built.Dependencies.StructureCatalog.Rules.Defence);
         VillageMaterializer villages = new(built.Ground.ChunkWorld, VillageBuildingCatalog.LoadEmbedded(built.Dependencies.StructureCatalog), built.Dependencies.StructureCatalog);
         this.VillageSites = new VillageSiteBuilder(
-            built.Ground.ChunkWorld, villages, built.Ground.Flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => built.Station.Chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+            built.Ground.ChunkWorld, villages, built.Ground.Flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => built.Station.VillageChests.SeedLocked(tx, ty, role, sx, sy, seeded));
         this.VillagerRest = new VillagerRest(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
         this.VillagerSpawner = new VillagerSpawner(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Ids, built.Ground.Npcs, this.VillagerRest, built.Dependencies.TileSize, new VillagerBody(AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Npc, built.Dependencies.TickRate));

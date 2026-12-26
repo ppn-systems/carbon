@@ -49,7 +49,7 @@ public sealed class AiDeckSightTests
     private static (WorldSimulation World, Entity Mob, Entity Prey) Scene(byte bankHeight, int preyColumn, int startRow, bool chasing)
     {
         ChunkWorld2D ground = new(new ProceduralWorldGenerator(42UL), tileSize: Tile);
-        _ = ground.GetOrCreateChunk(0, 0).RemoveProps(static _ => true);
+        _ = ground.GetOrCreateChunk(0, 0).Props.RemoveAll(static _ => true);
         for (int y = 0; y <= 16; y++)
         {
             for (int x = 0; x <= 16; x++)

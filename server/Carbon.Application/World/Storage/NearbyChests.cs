@@ -1,21 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
-using Carbon.Contracts.Common;
 using Carbon.Economy.Vendor;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
-using Carbon.Items.Storage;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
-using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -24,10 +16,17 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Storage;
 
 /// <summary>
-/// The chests a player draws from without opening them, for crafting, building and quick stack (ADR-123). Runs under the
-/// world lock.
+/// Which chests a player draws from without opening them, for crafting, building and quick stack (ADR-123). Never a crypt
+/// chest, a village or faction chest, the guild chest or one another player has open. Call under the world lock.
 /// </summary>
-internal sealed class NearbyChests
+internal sealed class NearbyChests(
+    ChestContents contents,
+    ChestWindows windows,
+    ChestAccess access,
+    WorldSimulation simulation,
+    ChunkWorld2D chunkWorld,
+    BagLocks bagLocks,
+    float tileSize)
 {
     /// <summary>Tiles on either axis at which any chest is in reach.</summary>
     public const int NearbyTiles = 8;
@@ -40,51 +39,30 @@ internal sealed class NearbyChests
         : a.TileX != b.TileX ? a.TileX.CompareTo(b.TileX)
         : a.TileY.CompareTo(b.TileY);
 
-    private readonly IChestAccess _access;
-    private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
-    private readonly float _tileSize;
-    private readonly WorldTables _tables;
-    private readonly BagReplicator _replicator;
-    private readonly Action<PlayerState> _markInventoryDirty;
-    private readonly Func<ulong, bool> _isBagFrozen;
+    private readonly ChestContents _contents = contents ?? throw new ArgumentNullException(nameof(contents));
+    private readonly ChestWindows _windows = windows ?? throw new ArgumentNullException(nameof(windows));
+    private readonly ChestAccess _access = access ?? throw new ArgumentNullException(nameof(access));
+    private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+    private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
+    private readonly BagLocks _bagLocks = bagLocks ?? throw new ArgumentNullException(nameof(bagLocks));
     private readonly Dictionary<long, bool> _storerooms = new(32);
-    private readonly List<ReachedChest> _quickStackReach = new(32);
     private int _storeroomRevision = -1;
 
-    /// <summary>Initializes a new instance of the <see cref="NearbyChests"/> class.</summary>
-    public NearbyChests(
-        IChestAccess access,
-        LivingPlayers living,
-        WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
-        float tileSize,
-        WorldTables tables,
-        BagReplicator replicator,
-        Action<PlayerState> markInventoryDirty,
-        Func<ulong, bool> isBagFrozen)
+    /// <summary>Gets the tile the player stands on.</summary>
+    public (int X, int Y) TileOfLocked(PlayerState state)
     {
-        _access = access;
-        _living = living;
-        _simulation = simulation;
-        _chunkWorld = chunkWorld;
-        _tileSize = tileSize;
-        _tables = tables;
-        _replicator = replicator;
-        _markInventoryDirty = markInventoryDirty;
-        _isBagFrozen = isBagFrozen;
+        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
+        return ((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
     }
 
     /// <summary>
     /// Gets the tile a Storeroom chest is measured from at a crafting station: the nearest built station in the player's
-    /// reach, else the player's tile. Call under the world lock.
+    /// reach, else the player's tile.
     /// </summary>
     public (int X, int Y) StationAnchorLocked(PlayerState state)
     {
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        int px = (int)MathF.Floor(position.X / _tileSize);
-        int py = (int)MathF.Floor(position.Y / _tileSize);
+        (int px, int py) = this.TileOfLocked(state);
         (int X, int Y) best = (px, py);
         int bestDistance = int.MaxValue;
         for (int dy = -StationReach.StructureTiles; dy <= StationReach.StructureTiles; dy++)
@@ -96,7 +74,7 @@ internal sealed class NearbyChests
                     _chunkWorld.Buildings.TryGetStructure(px + dx, py + dy, out StructureTile tile) &&
                     !tile.IsDestroyed &&
                     CraftingVenueRule.StationOf(tile.Type) != CraftingStation.None &&
-                    StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, px + dx, py + dy, StationReach.StructureTiles))
+                    StationReach.CanReachTile(_chunkWorld.Buildings, position, tileSize, px + dx, py + dy, StationReach.StructureTiles))
                 {
                     best = (px + dx, py + dy);
                     bestDistance = distance;
@@ -120,22 +98,21 @@ internal sealed class NearbyChests
         buffer.Clear();
         ChestReach reach = new(state, buffer);
         ulong connectionId = state.Session.ConnectionId;
-        if (_access.StockedCount == 0 || state.IsDead || !_simulation.Entities.HasTransform(state.Entity) || _isBagFrozen(connectionId))
+        if (_contents.StockedCount == 0 || state.IsDead || !_simulation.Entities.HasTransform(state.Entity) || _bagLocks.IsBagLocked(connectionId))
         {
             return reach;
         }
 
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        int px = (int)MathF.Floor(position.X / _tileSize);
-        int py = (int)MathF.Floor(position.Y / _tileSize);
+        (int px, int py) = this.TileOfLocked(state);
         ulong actorId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
-        HashSet<long>.Enumerator stocked = _access.Stocked();
+        HashSet<long>.Enumerator stocked = _contents.Stocked();
         while (stocked.MoveNext())
         {
             (int tileX, int tileY) = TileKey.Unpack(stocked.Current);
             bool near = Math.Max(Math.Abs(tileX - px), Math.Abs(tileY - py)) <= NearbyTiles;
             if ((!near && Math.Max(Math.Abs(tileX - anchorX), Math.Abs(tileY - anchorY)) > StoreroomTiles) ||
-                !_access.MayDrawFrom(connectionId, actorId, tileX, tileY) ||
+                !_access.MayDrawFrom(actorId, tileX, tileY) ||
+                _windows.IsOpenByAnother(connectionId, tileX, tileY) ||
                 (!near && !this.IsInStoreroom(tileX, tileY)))
             {
                 continue;
@@ -149,188 +126,6 @@ internal sealed class NearbyChests
         buffer.Sort(s_nearestFirst);
         return reach;
     }
-
-    /// <summary>Gets how many plain units of the item the chests found hold.</summary>
-    public int CountLocked(in ChestReach reach, uint itemId)
-    {
-        ItemRules rules = _tables.ItemRules;
-        long total = 0;
-        for (int c = 0; c < reach.Chests.Count; c++)
-        {
-            if (this.TryGetContents(reach.Chests[c].TileX, reach.Chests[c].TileY, out ChestState? chest))
-            {
-                ReadOnlySpan<StoredItemSlot> slots = chest!.Slots;
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    if (slots[i].ItemId == itemId && IsPlain(in slots[i], rules))
-                    {
-                        total += slots[i].Quantity;
-                    }
-                }
-            }
-        }
-
-        return (int)Math.Min(total, int.MaxValue);
-    }
-
-    /// <summary>Adds the plain units of every item in the chests found to <paramref name="totals"/>.</summary>
-    public void AddTotalsLocked(in ChestReach reach, Dictionary<ushort, long> totals)
-    {
-        ItemRules rules = _tables.ItemRules;
-        for (int c = 0; c < reach.Chests.Count; c++)
-        {
-            if (!this.TryGetContents(reach.Chests[c].TileX, reach.Chests[c].TileY, out ChestState? chest))
-            {
-                continue;
-            }
-
-            ReadOnlySpan<StoredItemSlot> slots = chest!.Slots;
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (IsPlain(in slots[i], rules))
-                {
-                    totals[slots[i].ItemId] = totals.GetValueOrDefault(slots[i].ItemId) + slots[i].Quantity;
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Removes up to <paramref name="quantity"/> plain units of the item from the chests found, nearest first, and marks
-    /// their player as having exchanged with a chunk, so both are saved together.
-    /// </summary>
-    /// <returns>Units removed.</returns>
-    public int TakeLocked(in ChestReach reach, uint itemId, int quantity)
-    {
-        ItemRules rules = _tables.ItemRules;
-        int left = quantity;
-        for (int c = 0; c < reach.Chests.Count && left > 0; c++)
-        {
-            int tileX = reach.Chests[c].TileX;
-            int tileY = reach.Chests[c].TileY;
-            if (!_access.TryGetHalves(tileX, tileY, out ChestHalves halves))
-            {
-                continue;
-            }
-
-            bool second = halves.Pair.IsDouble && tileX == halves.Pair.SecondaryX && tileY == halves.Pair.SecondaryY;
-            ChestState? chest = second ? halves.Secondary : halves.Primary;
-            ChestState? working = null;
-            for (int i = 0; chest is not null && i < ChestState.SlotCount && left > 0; i++)
-            {
-                StoredItemSlot slot = chest.GetSlot(i);
-                if (slot.ItemId != itemId || !IsPlain(in slot, rules))
-                {
-                    continue;
-                }
-
-                working ??= chest.Clone();
-                int taken = Math.Min(left, slot.Quantity);
-                left -= taken;
-                working.SetSlot(i, slot.Quantity > taken ? slot with { Quantity = slot.Quantity - taken } : StoredItemSlot.Empty);
-            }
-
-            if (working is not null)
-            {
-                _access.Store(in halves, second ? null : working, second ? working : null);
-            }
-        }
-
-        if (left < quantity)
-        {
-            _markInventoryDirty(reach.Owner);
-        }
-
-        return quantity - left;
-    }
-
-    /// <summary>
-    /// Moves every bag stack outside the hotbar and <paramref name="excludedSlots"/> into the chests in reach that already
-    /// hold its item (synchronous form for the tick and tests). Call under the world lock.
-    /// </summary>
-    public OpStatus QuickStackLocked(ulong connectionId, ulong excludedSlots, out int moved)
-    {
-        moved = 0;
-        if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 position) || _isBagFrozen(connectionId))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        ChestReach reach = this.FindLocked(state, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize), _quickStackReach);
-
-        ItemRules rules = _tables.ItemRules;
-        InventoryContainer bag = state.Inventory;
-        Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
-        bag.Slots.CopyTo(before);
-        int limit = Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity);
-        for (int c = 0; c < reach.Chests.Count; c++)
-        {
-            if (!_access.TryGetHalves(reach.Chests[c].TileX, reach.Chests[c].TileY, out ChestHalves halves))
-            {
-                continue;
-            }
-
-            // A double chest is one chest: an item in either half takes the stack into both, an empty half included.
-            ChestState primary = halves.Primary?.Clone() ?? new ChestState();
-            ChestState? secondary = halves.Pair.IsDouble ? halves.Secondary?.Clone() ?? new ChestState() : null;
-            int movedHere = 0;
-            for (int slot = PlayerInventoryLayout.HotbarCount; slot < limit; slot++)
-            {
-                ItemSlot stack = bag.GetSlot(slot);
-                if (stack.IsEmpty || (excludedSlots & (1UL << slot)) != 0 || !(Holds(primary, stack.ItemId) || Holds(secondary, stack.ItemId)))
-                {
-                    continue;
-                }
-
-                if (ChestSlotRules.PutFrom(bag, primary, secondary, halves.Pair.Capacity, byte.MaxValue, (ushort)slot, 0, 0, rules) == OpStatus.Ok)
-                {
-                    movedHere += stack.Quantity - bag.GetSlot(slot).Quantity;
-                }
-            }
-
-            if (movedHere == 0)
-            {
-                continue;
-            }
-
-            moved += movedHere;
-            _access.Store(in halves, primary, secondary);
-        }
-
-        if (moved > 0)
-        {
-            _ = _replicator.Stage(state, before);
-
-            _markInventoryDirty(state);
-        }
-
-        return OpStatus.Ok;
-    }
-
-    private static bool Holds(ChestState? chest, uint itemId)
-    {
-        if (chest is null)
-        {
-            return false;
-        }
-
-        ReadOnlySpan<StoredItemSlot> slots = chest.Slots;
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (!slots[i].IsEmpty && slots[i].ItemId == itemId)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // Plain goods without durability loss: nothing a craft would destroy without saying so.
-    private static bool IsPlain(in StoredItemSlot slot, ItemRules rules) =>
-        !slot.IsEmpty &&
-        slot.IsPlain &&
-        (!rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f || slot.Durability >= def.MaxDurability);
 
     // Classifying floods the room, so it is kept until something is built or removed.
     private bool IsInStoreroom(int tileX, int tileY)
@@ -350,14 +145,5 @@ internal sealed class NearbyChests
         }
 
         return storeroom;
-    }
-
-    private bool TryGetContents(int tileX, int tileY, out ChestState? chest)
-    {
-        chest = null;
-        return _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) &&
-               delta is not null &&
-               delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out chest) &&
-               chest is not null;
     }
 }

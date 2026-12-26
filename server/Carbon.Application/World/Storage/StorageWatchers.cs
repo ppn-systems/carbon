@@ -19,7 +19,7 @@ internal sealed class StorageWatchers
     /// <summary>The most items one totals push lists.</summary>
     public const int MaxStorageEntries = 256;
 
-    private readonly NearbyChests _nearby;
+    private readonly NearbyGoods _goods;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly float _tileSize;
@@ -29,11 +29,10 @@ internal sealed class StorageWatchers
     private readonly Dictionary<ulong, StorageWatcher> _watchers = new(8);
     private readonly Dictionary<ushort, long> _totals = new(64);
     private readonly List<(ushort ItemId, int Total)> _sorted = new(64);
-    private readonly List<ReachedChest> _reach = new(32);
 
     /// <summary>Initializes a new instance of the <see cref="StorageWatchers"/> class.</summary>
     public StorageWatchers(
-        NearbyChests nearby,
+        NearbyGoods goods,
         PlayerRegistry players,
         WorldSimulation simulation,
         float tileSize,
@@ -41,7 +40,7 @@ internal sealed class StorageWatchers
         OutboundTickBuffer outbound,
         IWorldClock clock)
     {
-        _nearby = nearby;
+        _goods = goods;
         _players = players;
         _simulation = simulation;
         _tileSize = tileSize;
@@ -140,11 +139,10 @@ internal sealed class StorageWatchers
 
         // A building window measures Storeroom chests from the player: the site is not chosen yet.
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        (int anchorX, int anchorY) = purpose == StorageWatchPurpose.Building
-            ? ((int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize))
-            : _nearby.StationAnchorLocked(state);
-        ChestReach reach = _nearby.FindLocked(state, anchorX, anchorY, _reach);
-        _nearby.AddTotalsLocked(in reach, _totals);
+        ChestReach reach = purpose == StorageWatchPurpose.Building
+            ? _goods.SearchFromSiteLocked(state, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize))
+            : _goods.SearchFromStationLocked(state);
+        _goods.AddTotalsLocked(in reach, _totals);
 
         foreach (KeyValuePair<ushort, long> total in _totals)
         {
