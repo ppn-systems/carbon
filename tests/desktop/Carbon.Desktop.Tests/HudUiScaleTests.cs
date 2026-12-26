@@ -292,13 +292,13 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public void HudSteadyFrame_ScaleAndHitTests_AllocateNothing()
+    public async Task HudSteadyFrame_ScaleAndHitTests_AllocateNothing()
     {
+        RecordingWorldSession session = new();
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         _ui.EnsureFonts(() => new ScaledFontCache(FakeFont));
         this.Open("inventory");
         Vector2 slot = _hud.GetInventorySlotCenter(7, 1920, 1080);
-
-        IWorldSession session = QuietWorld.For<IWorldSession>();
 
         AllocationResult window = AllocationProbe.Measure(1000, warmupIterations: 1000, i =>
         {
