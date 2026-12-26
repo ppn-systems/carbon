@@ -42,11 +42,11 @@ internal sealed class WorldArrival(
     public Guid Hero => _avatar.CharacterId;
 
     /// <summary>Puts the hero of the answer into its world now.</summary>
-    public void Arrive(CharacterEnterWorld enter, Guid characterId, string name)
+    public void Arrive(CharacterEnterWorld enter, Guid characterId, string name, SessionPartings partings)
     {
         lock (_world.Gate)
         {
-            this.TakeLocked(enter);
+            this.TakeLocked(enter, partings);
             _avatar.CharacterId = characterId;
             _avatar.CharacterName = name;
             _zone.InitializeZoneWorldLocked(
@@ -60,11 +60,11 @@ internal sealed class WorldArrival(
     }
 
     /// <summary>Takes a hero that is back: its world is built or kept by the frame.</summary>
-    public void Return(CharacterEnterWorld enter)
+    public void Return(CharacterEnterWorld enter, SessionPartings partings)
     {
         lock (_world.Gate)
         {
-            this.TakeLocked(enter);
+            this.TakeLocked(enter, partings);
 
             // The world swap runs on the main thread, before the chunk deltas requested next (same FIFO inbox), so the
             // renderer never sees ChunkWorld2D/WorldSimulation replaced mid-frame (audit TS-2). Only plain values are
@@ -111,12 +111,11 @@ internal sealed class WorldArrival(
         }
     }
 
-    private void TakeLocked(CharacterEnterWorld enter)
+    private void TakeLocked(CharacterEnterWorld enter, SessionPartings partings)
     {
         _world.Entities.ForgetAllButTheFigures(enter.PlayerNetworkId);
         _ = _world.AdvanceGeneration();
-        _zone.ResetRequests();
-        _world.Changed.Clear();
+        partings.RunLocked(new Departure(Partings.Answer));
         _movement.RestartLocked(enter.CurrentStamina);
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _avatar.VisualOffset = Vector2.Zero;

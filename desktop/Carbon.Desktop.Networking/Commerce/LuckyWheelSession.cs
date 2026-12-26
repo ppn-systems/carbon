@@ -55,9 +55,6 @@ internal sealed class LuckyWheelSession(
         }
     }
 
-    /// <summary>Clears any pending flag on disconnect or zone transfer.</summary>
-    public void ResetLocked() => _ = Interlocked.Exchange(ref _pendingFlag, 0);
-
     /// <inheritdoc/>
     public bool TrySpin(ulong npcNetworkId, byte spinCount)
     {
@@ -87,12 +84,12 @@ internal sealed class LuckyWheelSession(
         return true;
     }
 
-    /// <summary>Lets go of a spin still waited for.</summary>
+    /// <summary>Lets go of a spin still waited for, when the hero parts from the world.</summary>
     public void Forget()
     {
         lock (_world.Gate)
         {
-            this.ResetLocked();
+            _ = Interlocked.Exchange(ref _pendingFlag, 0);
         }
     }
 

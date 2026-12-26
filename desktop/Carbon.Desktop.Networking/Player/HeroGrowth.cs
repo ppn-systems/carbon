@@ -16,9 +16,12 @@ internal sealed class HeroGrowth
 {
     private CharacterLook _look;
 
-    public HeroArchetypeClass Class { get; private set; } = HeroArchetypeClass.Vanguard;
+    /// <summary>Initializes a hero the server has said nothing of.</summary>
+    public HeroGrowth() => this.Reset();
 
-    public CharacterTraits Traits { get; private set; } = CharacterTraits.None;
+    public HeroArchetypeClass Class { get; private set; }
+
+    public CharacterTraits Traits { get; private set; }
 
     /// <summary>Gets whether the hero builds and moves freely.</summary>
     public bool IsCreative => (this.Traits & CharacterTraits.CreativeMode) != 0;

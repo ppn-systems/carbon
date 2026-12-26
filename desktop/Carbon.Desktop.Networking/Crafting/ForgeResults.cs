@@ -60,15 +60,12 @@ internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
         }
     }
 
-    /// <summary>Clears the pulse when the hero parts from the world; outcome, level and serials stay. The caller holds the world lock.</summary>
-    public void ResetLocked() => this.FeedbackTimer = 0f;
-
-    /// <summary>Clears the pulse, taking the lock.</summary>
+    /// <summary>Clears the pulse when the hero parts from the world; outcome, level and serials stay.</summary>
     public void Forget()
     {
         lock (_bag.Gate)
         {
-            this.ResetLocked();
+            this.FeedbackTimer = 0f;
         }
     }
 

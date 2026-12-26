@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Configuration.Catalog;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -167,8 +166,7 @@ internal sealed class LocomotionSession : SessionFeature
 
     /// <summary>Gets the water at the predicted position; dry while flying or aboard.</summary>
     public WaterView Water =>
-        (_local.Growth.Traits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
-        (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying) || this.IsAboardLocked()
+        _local.Growth.IsCreativeFlying || this.IsAboardLocked()
             ? default
             : this.Oxygen.ViewAt(_world.ChunkWorld, _avatar.Position);
 

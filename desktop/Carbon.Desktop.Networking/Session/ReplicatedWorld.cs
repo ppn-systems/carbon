@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Generators;
 using System.Collections.Concurrent;
 using System.Threading;
 using Carbon.Contracts.Common;
@@ -26,11 +27,8 @@ internal sealed class ReplicatedWorld
     /// <summary>Advances the world-generation counter so stale background chunk deltas are ignored.</summary>
     public int AdvanceGeneration() => Interlocked.Increment(ref _generation);
 
-    /// <summary>The name a world and its generator have when the server gives none.</summary>
-    public const string HomeName = "skyhaven";
-
-    /// <summary>Gets <paramref name="name"/>, or <see cref="HomeName"/> when there is none.</summary>
-    public static string Named(string? name) => string.IsNullOrWhiteSpace(name) ? HomeName : name;
+    /// <summary>Gets <paramref name="name"/>, or the home world when there is none.</summary>
+    public static string Named(string? name) => string.IsNullOrWhiteSpace(name) ? WorldGeneratorFactory.SkyhavenKind : name;
 
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
@@ -53,13 +51,13 @@ internal sealed class ReplicatedWorld
     public ulong Seed { get; set; }
 
     /// <summary>Gets or sets the world id.</summary>
-    public string Id { get; set; } = HomeName;
+    public string Id { get; set; } = WorldGeneratorFactory.SkyhavenKind;
 
     /// <summary>Gets or sets the world kind.</summary>
     public WorldKind Kind { get; set; } = WorldKind.TownHub;
 
     /// <summary>Gets or sets the terrain generator key (ADR-050).</summary>
-    public string GeneratorKind { get; set; } = HomeName;
+    public string GeneratorKind { get; set; } = WorldGeneratorFactory.SkyhavenKind;
 
     /// <summary>Queues a world change from any thread.</summary>
     public void Post(in WorldInboxEvent evt) => _inbox.Enqueue(evt);

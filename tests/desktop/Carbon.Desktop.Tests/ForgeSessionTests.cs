@@ -68,12 +68,12 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     }
 
     [Fact]
-    public void ResetLocked_ClearsPulseOnly_KeepsOutcomeLevelAndSerial()
+    public void Forget_ClearsPulseOnly_KeepsOutcomeLevelAndSerial()
     {
         ForgeResults forge = this.Results;
         forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 7, 5, protectionConsumed: false);
 
-        forge.ResetLocked();
+        forge.Forget();
 
         forge.FeedbackTimer.Should().Be(0f);
         forge.LastOutcome.Should().Be(EnhancementOutcome.Success, "world entry never cleared the last outcome");

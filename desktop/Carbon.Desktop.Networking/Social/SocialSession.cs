@@ -130,9 +130,10 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnGuildInfo(GuildInfo pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
+        GuildMemberEntry[] members = GuildBook.Members(pkt);
         lock (_gate)
         {
-            this.Publish(GuildBook.With(_snapshot, pkt));
+            this.Publish(GuildBook.With(_snapshot, pkt, members));
         }
     }
 

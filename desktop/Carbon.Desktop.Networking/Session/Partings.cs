@@ -28,4 +28,7 @@ internal enum Partings
 
     /// <summary>The character is left: a sign-out, another sign-in or the end of the client.</summary>
     SignOut = 32,
+
+    /// <summary>The server's yes to an entry or a return is taken, under the world's lock.</summary>
+    Answer = 64,
 }
