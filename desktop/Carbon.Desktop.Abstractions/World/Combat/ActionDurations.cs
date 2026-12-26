@@ -44,9 +44,6 @@ public static class ActionDurations
         or ActionAnimationKind.Hammer
         or ActionAnimationKind.BowShot
         or ActionAnimationKind.StaffCast
-        or ActionAnimationKind.MonsterBowShot
-        or ActionAnimationKind.MonsterSpellCast
-        or ActionAnimationKind.MonsterHeavySlam
         or ActionAnimationKind.Punch
         or ActionAnimationKind.Drink
         or ActionAnimationKind.Reach

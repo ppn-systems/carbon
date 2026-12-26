@@ -34,6 +34,25 @@ public readonly record struct AttackPhaseView(
     float PhaseSeconds = 0f,
     float? StrikeSeconds = null)
 {
+    // The half-angle of a full turn as it comes over the wire, a little short of pi.
     /// <summary>Gets a value indicating whether an attack is in progress.</summary>
     public bool IsActive => this.Phase != AttackPhase.None;
+
+    /// <summary>
+    /// Gets whether this is a slam (ADR-158): a blow of the body all round. Nothing says so on the wire but the angle.
+    /// </summary>
+    public bool IsSlam => this.AttackKind.IsSlam(this.HalfAngleRadians);
+
+    /// <summary>Gets the way this attack strikes, which names its pose.</summary>
+    public BlowWay Way => this.AttackKind switch
+    {
+        AttackKind.Melee => this.IsSlam ? BlowWay.Slam : BlowWay.Swing,
+        AttackKind.Projectile => BlowWay.Shot,
+        AttackKind.Spell => BlowWay.Spell,
+        AttackKind.Leap => BlowWay.Leap,
+        _ => BlowWay.Swing,
+    };
+
+    /// <summary>Gets whether this shot is a fan, which reaches <see cref="HalfAngleRadians"/> to each side.</summary>
+    public bool IsVolley => this.AttackKind == AttackKind.Projectile && this.HalfAngleRadians > 0f;
 }

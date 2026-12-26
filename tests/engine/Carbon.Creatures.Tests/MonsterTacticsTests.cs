@@ -60,7 +60,6 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
 
         float minDist = float.MaxValue;
         float retreated = 0f;
-        int launches = 0;
         int engagedTicks = 0;
         for (int i = 0; i < 320 && arena.Brain(archer).State != AiState.ReturnHome; i++)
         {
@@ -68,7 +67,6 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
             Vector2 toArcher = arena.Position(archer) - arena.Position(player);
             arena.SetVelocity(player, Vector2.Normalize(toArcher) * 55f);
             arena.StepTick();
-            launches += arena.World.Events.Read<ProjectileLaunchedEvent>().Length;
             engagedTicks++;
             if (i >= 30)
             {
@@ -81,7 +79,7 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         engagedTicks.Should().BeGreaterThan(200, "the archer kites for several seconds before its leash ends the chase");
         minDist.Should().BeGreaterThan(75f, "the archer backs off whenever the player closes inside its preferred band");
         retreated.Should().BeGreaterThan(150f, "the archer gives ground instead of standing still");
-        launches.Should().BeGreaterThan(3, "the archer keeps shooting while it kites");
+        arena.Effects.Launches.Should().BeGreaterThan(3, "the archer keeps shooting while it kites");
     }
 
     [Fact]
@@ -752,11 +750,13 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
                 new FixedBiomeSampler(BiomeKind.LushPlains),
                 Vector2.Zero,
                 entropy: TestGameplayKeys.Entropy(7UL),
-                effects: new TestCreatureAttackEffects(),
+                effects: this.Effects,
                 ai: body => new AiBehaviorSystem(body, nav, Tile));
         }
 
         public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();
+
+        public TestCreatureAttackEffects Effects { get; } = new();
 
         public WorldSimulation World { get; }
 

@@ -25,11 +25,12 @@ namespace Carbon.Creatures.Tests;
 /// One long fight, written down and hashed: packs of melee, ranged and caster monsters of five ranks and a boss against
 /// two moving targets on ground with walls, water and mud. Position, velocity, health and attack order of every monster on
 /// every tick go into the hash. A change that is meant to keep how monsters fight keeps it. ADR-144 (D7) replaced it: a
-/// chaser strikes what it sees within reach, whether or not the straight way there is as wide as its body.
+/// chaser strikes what it sees within reach, whether or not the straight way there is as wide as its body. ADR-158
+/// replaced it again: swings, shots and spells lock at other moments, and the slams are blows of the body all round.
 /// </summary>
 public sealed class MonsterRecordedFightTests(ITestOutputHelper output)
 {
-    private const string GoldenHash = "70598881A3912B1DEB26107F22EA99C0479B94854636CA6FA0991C0A849C301F";
+    private const string GoldenHash = "A03B56DB224EF81F8A05A4E543806C800C824C0707D249E4C76F2224E80225F5";
     private const int Ticks = 2400;
 
     [Fact]

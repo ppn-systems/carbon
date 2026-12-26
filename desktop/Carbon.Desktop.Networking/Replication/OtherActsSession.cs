@@ -131,8 +131,11 @@ internal sealed class OtherActsSession : SessionFeature
                 return;
             }
 
-            attacker.ApplyAttackPhase(pkt, _clock.TickRate);
-            AttackPhaseEffects.Emit(_feedback.Vfx, pkt, attacker, _clock.TickRate);
+            if (attacker.ApplyAttackPhase(pkt, _clock.TickRate))
+            {
+                AttackPhaseEffects.Emit(_feedback.Vfx, pkt, attacker, _clock.TickRate);
+            }
+
             _world.Entities.Changed();
         }
     }
