@@ -13,6 +13,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
@@ -32,8 +33,14 @@ internal sealed class ConstructionSiteRenderer
     private static readonly ColorRgba s_deconstructBar = new(249, 115, 22, 255);
     private readonly List<ConstructionMarker> _markers = new(32);
 
+    private StructureCatalog? _structures;
+
     /// <summary>Snapshots the markers known to the client for this frame.</summary>
-    public void BeginFrame(IWorldConstructionView world) => world.CopyConstructionMarkers(_markers);
+    public void BeginFrame(IWorldConstructionView world)
+    {
+        _structures = world.StructureDefinitions;
+        world.CopyConstructionMarkers(_markers);
+    }
 
     /// <summary>Draws blueprint / frame sites and deconstruction bars inside the visible world rectangle.</summary>
     public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime, RoofCover? cover = null)
@@ -62,13 +69,13 @@ internal sealed class ConstructionSiteRenderer
 
             if (m.Stage == ConstructionStage.Frame)
             {
-                FootprintArt.Draw(batch, art, m.Type, m.AnchorX, m.AnchorY, m.Width, m.Height, tileSize, (byte)(70 + (int)(150f * m.Progress)));
+                this.DrawArt(batch, art, in m, tileSize, (byte)(70 + (int)(150f * m.Progress)));
                 DrawScaffold(batch, area);
                 batch.DrawRectangle(FootprintArt.Inset(area, 1f), s_frameBorder, 1.4f);
             }
             else
             {
-                FootprintArt.Draw(batch, art, m.Type, m.AnchorX, m.AnchorY, m.Width, m.Height, tileSize, 70);
+                this.DrawArt(batch, art, in m, tileSize, 70);
                 batch.FillRectangle(FootprintArt.Inset(area, 2f), s_blueprintFill);
                 FootprintArt.DrawDashedRectangle(batch, FootprintArt.Inset(area, 1f), s_blueprintBorder, 1.4f, dash: 5f, gap: 3f);
             }
@@ -100,6 +107,14 @@ internal sealed class ConstructionSiteRenderer
             ColorRgba color = m.IsDeconstruction ? new ColorRgba(253, 186, 116, 255) : new ColorRgba(191, 219, 254, 255);
             FootprintArt.DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 22f);
         }
+    }
+
+    private void DrawArt(GeometryBatch batch, IVectorArtLibrary? art, in ConstructionMarker m, float tileSize, byte alpha)
+    {
+        StructureCategory category = _structures is not null && _structures.TryGet(m.Type, out StructureDefinition definition)
+            ? definition.Category
+            : StructureCategory.None;
+        FootprintArt.Draw(batch, art, m.Type, m.Rotation, category, m.AnchorX, m.AnchorY, tileSize, alpha);
     }
 
     private static void DrawScaffold(GeometryBatch batch, RectangleF area)

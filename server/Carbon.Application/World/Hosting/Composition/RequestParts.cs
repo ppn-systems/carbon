@@ -13,10 +13,47 @@ internal sealed class RequestParts
         this.SeasonRequests = new(built.Settlement.Seasons, built.Ground.Commands);
         this.FarmRequests = new(built.Field.Fields, built.Ground.Commands);
         this.ShrineRequests = new(built.Gate, built.Command.Shrines, built.Ground.Commands);
+        this.InventoryRequests = new(built.Command.Bag, built.Ground.Commands);
+        this.ForgeRequests = new(built.Command.Enhancement, built.Command.Wallets, built.Command.Enchanting, built.Command.Sockets, built.Ground.Commands);
+        this.CreativeRequests = new(built.Command.CreativeHand, built.Command.CreativeFlight, built.Ground.Commands);
+        this.InputRequests = new(built.Gate, built.Ground.Players, built.Ground.Traits, built.Settlement.Seasons, built.Lifecycle.MoveInputs);
+        this.ProgressionRequests = new(
+            built.Gate,
+            built.Ground.Players,
+            built.Ground.Simulation,
+            built.Character.ProgressionService,
+            built.Character.Updates,
+            built.Ground.Time,
+            built.Ground.ActorsByNetworkId,
+            built.Ground.Npcs,
+            new(
+                built.Gate,
+                built.Ground.Players,
+                built.Ground.Simulation,
+                built.Character.ProgressionService,
+                built.Character.Updates,
+                built.Character.Combat,
+                built.Ground.Tables,
+                built.Character.Codex,
+                built.Character.Changes,
+                built.Ground.Outbound),
+            built.Ground.Commands);
+        this.SurvivalRequests = new(built.Environment.Survival, built.Conflict.Death, built.Ground.Commands);
+        this.BuildingRequests = new(built.Command.Building, built.Ground.Commands);
+        this.BuildRightsRequests = new(built.Gate, built.Command.Building, built.Field.Fields, built.Ground.Commands);
+        this.WaystoneRequests = new(built.Gate, built.Field.FastTravel, built.Ground.Commands);
         this.CommandExecutor = new(
             new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
-            new TargetWorldCommands(built.Target),
+            this.BuildingRequests,
+            this.BuildRightsRequests,
+            this.WaystoneRequests,
+            built.Settlement.WorldBounties,
+            this.InventoryRequests,
+            this.ForgeRequests,
+            this.CreativeRequests,
+            this.ProgressionRequests,
+            this.SurvivalRequests,
             this.FishingRequests,
             built.Treasure.TreasureRequests,
             built.Character.QuestRequests,
@@ -30,6 +67,24 @@ internal sealed class RequestParts
     internal WorldCommandExecutor CommandExecutor { get; }
 
     internal Fishing.FishingRequests FishingRequests { get; }
+
+    internal Inventory.InventoryRequests InventoryRequests { get; }
+
+    internal Inventory.ForgeRequests ForgeRequests { get; }
+
+    internal Creative.CreativeRequests CreativeRequests { get; }
+
+    internal Players.PlayerInputs InputRequests { get; }
+
+    internal Progression.ProgressionRequests ProgressionRequests { get; }
+
+    internal Death.SurvivalRequests SurvivalRequests { get; }
+
+    internal Construction.BuildingRequests BuildingRequests { get; }
+
+    internal Construction.BuildRightsRequests BuildRightsRequests { get; }
+
+    internal FastTravel.WaystoneRequests WaystoneRequests { get; }
 
     internal Seasons.SeasonRequests SeasonRequests { get; }
 

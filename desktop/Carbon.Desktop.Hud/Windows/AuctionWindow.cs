@@ -4,24 +4,40 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The auction house window (ADR-086).</summary>
-public sealed class AuctionWindow : HudViewWindow<AuctionContents>
+public sealed class AuctionWindow : HudServerWindow<AuctionContents>
 {
     private readonly HudSurface _surface;
     private readonly AuctionTooltip _tooltip = new();
     private readonly AuctionModalWidget _widget = new();
 
-    internal AuctionWindow(HudSurface surface) => _surface = surface;
+    private const float CloseSlackPx = 16f;
+
+    private readonly ToastFeedWidget _toasts;
+    private readonly AuctionClicks _clicks;
+
+    internal AuctionWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    {
+        _surface = surface;
+        _toasts = toasts;
+        _clicks = new AuctionClicks(this, toasts, time);
+    }
 
     /// <summary>Gets the window's own state.</summary>
     public AuctionViewState View { get; } = new();
@@ -30,6 +46,61 @@ public sealed class AuctionWindow : HudViewWindow<AuctionContents>
     public override bool IsCapturingText => this.IsOpen && this.View.IsCapturingText;
 
     internal override int FocusPage => (int)this.View.Tab;
+
+    internal override void Follow(IWorldSession session, float dt)
+    {
+        _clicks.Follow(session);
+        if (session.Auction.TryTakeReply(out AuctionReply reply))
+        {
+            _toasts.Push(AuctionText.Reply(reply), reply.Result == AuctionResultCode.Ok ? NoticeTone.Info : NoticeTone.Warning);
+        }
+    }
+
+    internal override AuctionContents? Active(IWorldSession session) => session.Auction.Active;
+
+    internal override void Dismiss(IWorldSession session) => session.Auction.Close();
+
+    // Any auctioneer near enough will do; the slack keeps the window from closing at the edge of the reach that opens it.
+    internal override bool IsInReach(IWorldSession session, AuctionContents view)
+    {
+        Vector2 me = session.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        float reach = StationReach.NpcPx + CloseSlackPx;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView entity = remotes[i];
+            if (entity.Kind == EntityKind.Npc && (session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Auction) != 0 &&
+                Vector2.DistanceSquared(me, entity.Position) <= reach * reach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal override void Showing(AuctionContents? next, bool wasShown)
+    {
+        if (next is not null && !wasShown)
+        {
+            this.View.Reset();
+        }
+        else if (next is null && wasShown)
+        {
+            // The boxes let go of the keyboard at once; the rest stays for the closing animation.
+            this.View.Name.IsFocused = false;
+            this.View.Price.IsFocused = false;
+        }
+    }
+
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Content is AuctionContents contents)
+        {
+            _clicks.Follow(session);
+            _clicks.Handle(contents, in input);
+        }
+    }
 
     internal override void Render(in HudWindowFrame f)
     {

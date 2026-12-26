@@ -75,6 +75,6 @@ internal static class DuelCallPainter
     {
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, scale);
         Vector2 at = new(MathF.Floor((viewportWidth - size.Width) * 0.5f), MathF.Floor(middle - (size.Height * 0.5f)));
-        spriteBatch.DrawOutlinedString(font, text, at, color, UiPalette.TextOutline.WithAlphaFactor(color.A / 255f), 1, scale);
+        spriteBatch.DrawOutlinedString(font, text, at, color, UiPalette.TextOutline.WithAlphaFactor(color.A / 255f), scale);
     }
 }

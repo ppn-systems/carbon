@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
 using Microsoft.Extensions.Logging;
 
@@ -19,14 +19,14 @@ internal sealed class SingleplayerControlChannel
     private readonly ISingleplayerCheatsOverride _cheatsOverride;
     private readonly ICommandTreeSynchronizer _treeSynchronizer;
     private readonly ILogger _logger;
-    private readonly IAuthoritativeWorld? _world;
+    private readonly IWorldAdminService? _world;
     private readonly GameMode _defaultGameMode;
 
     public SingleplayerControlChannel(
         ISingleplayerCheatsOverride cheatsOverride,
         ICommandTreeSynchronizer treeSynchronizer,
         ILogger logger,
-        IAuthoritativeWorld? world = null,
+        IWorldAdminService? world = null,
         GameMode defaultGameMode = GameMode.Survival)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));

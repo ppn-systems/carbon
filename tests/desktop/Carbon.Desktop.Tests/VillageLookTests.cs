@@ -17,6 +17,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -78,24 +80,31 @@ public sealed class VillageLookTests : IDisposable
         vertices.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4).And.BeGreaterThan(400);
     }
 
-    [Fact]
-    public void Draw_IrregularHouseWarmedUp_StaysWithinItsQuadBudgetWithoutAllocating()
+    [Theory]
+    [InlineData(StructureKind.WoodWall, false, false)]
+    [InlineData(StructureKind.WoodWall, true, false)]
+    [InlineData(StructureKind.StoneWall, true, true)]
+    [InlineData(StructureKind.SandstoneWall, true, true)]
+    public void Draw_IrregularHouseWarmedUp_StaysWithinItsQuadBudgetWithoutAllocating(StructureKind wall, bool snowed, bool notched)
     {
-        // An L: a wide hall with a wing going north from its west end.
+        // An L: a wide hall with a wing going north from its west end; or a large hall with a wing on its middle, a
+        // notch at each side of it.
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
-        (int X, int Y)[] corners = [(10, 10), (15, 10), (15, 15), (21, 15), (21, 20), (10, 20), (10, 10)];
+        (int X, int Y)[] corners = notched
+            ? [(15, 10), (23, 10), (23, 17), (28, 17), (28, 28), (10, 28), (10, 17), (15, 17), (15, 10)]
+            : [(10, 10), (15, 10), (15, 15), (21, 15), (21, 20), (10, 20), (10, 10)];
         for (int i = 0; i + 1 < corners.Length; i++)
         {
             (int x, int y) = corners[i];
             while ((x, y) != corners[i + 1])
             {
-                Place(grid, (x, y) == (13, 20) ? StructureKind.WoodDoor : StructureKind.WoodWall, x, y);
+                Place(grid, (x, y) == (13, notched ? 28 : 20) ? StructureKind.WoodDoor : wall, x, y);
                 x += Math.Sign(corners[i + 1].X - x);
                 y += Math.Sign(corners[i + 1].Y - y);
             }
         }
 
-        Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
+        Houses houses = new(Tile, snowed ? new Frozen() : new ProceduralWorldGenerator(1337UL));
         houses.Survey.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
         SunShadow.State sun = SunShadow.At(10f, 0f);
@@ -116,6 +125,12 @@ public sealed class VillageLookTests : IDisposable
 #if !DEBUG
         allocated.Bytes.Should().Be(0, "drawing a house allocates nothing once warm ({0})", allocated);
 #endif
+    }
+
+    private sealed class Frozen : ITileSource
+    {
+        public MapTile SampleTile(int worldX, int worldY) =>
+            new(BiomeKind.FrozenTundra, 0f, 0f, 0f, IsSolid: false, Variant: 0);
     }
 
     [Fact]

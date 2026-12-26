@@ -139,6 +139,8 @@ public sealed class TargetSelectorTests
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
                 World = world,
+                Loop = world,
+                Sessions = world,
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
                 OutboundSink = worldSink,

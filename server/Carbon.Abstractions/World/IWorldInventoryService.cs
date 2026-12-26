@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Abstractions.World;
 
@@ -42,62 +41,11 @@ public interface IWorldInventoryService
     ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
 
     /// <summary>
-    /// Queues a Creative Mode catalog spawn, direct slot set, or backpack clear (ADR-078); rejected with
-    /// <see cref="Carbon.Contracts.Common.OpStatus.Forbidden"/> unless the player is in Creative Mode.
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
-        ulong connectionId,
-        ushort itemId,
-        ushort quantity,
-        ushort targetSlot,
-        Carbon.Contracts.Items.CreativeInventoryOp operation) =>
-        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Forbidden, 0));
-
-    /// <summary>
-    /// Queues enhancing the weapon, tool or armor piece in <paramref name="slotIndex"/> (<c>+0..+10</c>); completes after
-    /// the next tick (ADR-017), spending the protection scroll <paramref name="protectionItemId"/> when non-zero. On
-    /// <see cref="Carbon.Contracts.Common.OpStatus.Ok"/> the revision is a packed <see cref="ForgeEnhancementReceipt"/> (ADR-024).
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0);
-
-    /// <summary>
     /// Queues dropping items from <paramref name="slotIndex"/> onto the ground as loot; completes after the next tick
     /// (ADR-017).
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
 
-    /// <summary>
-    /// Queues repairing ONE item (ADR-028): <paramref name="steps"/> steps of the item in <paramref name="slotIndex"/>
-    /// at <paramref name="venue"/>, for the materials and fee in <c>repair.json</c>. Completes after the next tick
-    /// (ADR-017) with a packed <see cref="RepairReceipt"/> in <see cref="WorldMutationOutcome.Revision"/>.
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
-
-    /// <summary>
-    /// Queues one Enchanting panel action at a forge (ADR-052): <paramref name="action"/> on the item in
-    /// <paramref name="slotIndex"/> with the scroll <paramref name="scrollItemId"/> (and line <paramref name="lineIndex"/>
-    /// for a cleanse or reroll). Completes after the next tick (ADR-017) with a packed <see cref="EnchantReceipt"/> in
-    /// <see cref="WorldMutationOutcome.Revision"/>.
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
-
-    /// <summary>
-    /// Queues one socket action at a forge (ADR-093, ADR-099). Completes after the next tick (ADR-017).
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
-
-    /// <summary>
-    /// Queries, opens, answers or leaves a rift offer or run (ADR-106) next to the Rift Keeper
-    /// <paramref name="npcNetworkId"/>.
-    /// </summary>
-    ValueTask<Snapshots.RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier) =>
-        ValueTask.FromResult(Snapshots.RiftStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.RiftError.InvalidRequest));
-
-    /// <summary>
-    /// Queries, enters, leaves or claims from the challenge tower (ADR-095) next to <paramref name="npcNetworkId"/>.
-    /// Entering moves the player to the tower world; leaving moves them back on the next tick.
-    /// </summary>
-    ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
-        ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
-
+    /// <summary>Enqueues an explicit pickup attempt for a nearby ground loot entity.</summary>
+    OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId);
 }

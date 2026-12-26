@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Admin;
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Chat;
@@ -21,9 +22,12 @@ internal static class ServerCommandTree
     {
         RoleCatalog catalog = RoleCatalog.CreateDefault();
         RoleCommandAuthorization authorization = new(catalog);
+        IWorldAdminService commandWorld = Substitute.For<IWorldAdminService, IWorldSimulationLoop, IWorldSessionGateway>();
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = Substitute.For<IAuthoritativeWorld>(),
+            World = commandWorld,
+            Loop = (IWorldSimulationLoop)commandWorld,
+            Sessions = (IWorldSessionGateway)commandWorld,
             Roster = Substitute.For<IOnlinePlayerRoster>(),
             ChatModeration = Substitute.For<IChatModerationService>(),
             OutboundSink = Substitute.For<ICommandOutboundSink>(),

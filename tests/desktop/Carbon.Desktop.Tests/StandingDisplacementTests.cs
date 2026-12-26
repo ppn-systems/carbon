@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Tests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;

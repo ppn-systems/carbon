@@ -28,7 +28,7 @@ public sealed class OpcodeTableTests
     {
         string[] found =
         [
-            .. typeof(MapHandlers).Assembly.GetTypes()
+            .. typeof(TravelHandlers).Assembly.GetTypes()
                 .SelectMany(static t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
                 .Select(static m => Row(m.GetCustomAttributesData()))
                 .OfType<string>()

@@ -48,7 +48,6 @@ internal static class SocialControls
             in wrap,
             UiPalette.TextMuted,
             UiPalette.TextOutline,
-            1,
             UiMetrics.BodyScale);
     }
 
@@ -76,7 +75,6 @@ internal static class SocialControls
             in wrap,
             color,
             UiPalette.TextOutline,
-            1,
             UiMetrics.CaptionScale);
     }
 }

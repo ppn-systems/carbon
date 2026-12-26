@@ -85,7 +85,7 @@ internal sealed class RiftRunWidget
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, room, new Vector2(panel.X + Pad, panel.Y + 9f), RiftRunCardLayout.Width - (Pad * 3f) - clockWidth, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
         spriteBatch.DrawOutlinedString(
-            font, clock, new Vector2(MathF.Floor(panel.Right - Pad - clockWidth), panel.Y + 9f), UiPalette.TextPrimary, outline, 1, UiMetrics.CaptionScale);
+            font, clock, new Vector2(MathF.Floor(panel.Right - Pad - clockWidth), panel.Y + 9f), UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
 
         float y = panel.Y + RiftRunCardLayout.LineHeight - 4f;
         if (RiftRunCardLayout.FallenMask(in view) != 0)

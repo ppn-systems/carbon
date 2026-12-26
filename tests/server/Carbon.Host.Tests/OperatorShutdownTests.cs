@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -224,9 +225,12 @@ public sealed class OperatorShutdownTests
         IServerBackupPort backup = Substitute.For<IServerBackupPort>();
         backup.BackupAsync(Arg.Any<System.Threading.CancellationToken>()).Returns(Task.FromResult((true, "written")));
         RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
+        ICommandWorld commandWorld = Substitute.For<ICommandWorld>();
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = Substitute.For<IAuthoritativeWorld>(),
+            World = commandWorld,
+            Loop = commandWorld,
+            Sessions = commandWorld,
             Roster = Substitute.For<IOnlinePlayerRoster>(),
             ChatModeration = Substitute.For<IChatModerationService>(),
             OutboundSink = Substitute.For<ICommandOutboundSink>(),

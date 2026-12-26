@@ -120,9 +120,9 @@ internal sealed class BountyBoardModalWidget
         float activeWidth = font.MeasureString(active, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
         float turnsWidth = font.MeasureString(turns, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
         float y = MathF.Floor(counters.Y + ((counters.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, active, new Vector2(counters.Right - activeWidth, y), hasActive ? UiPalette.TextWarm : UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, active, new Vector2(counters.Right - activeWidth, y), hasActive ? UiPalette.TextWarm : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         spriteBatch.DrawOutlinedString(
-            font, turns, new Vector2(counters.Right - activeWidth - UiMetrics.Space4 - turnsWidth, y), noTurns ? UiPalette.DangerText : UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
+            font, turns, new Vector2(counters.Right - activeWidth - UiMetrics.Space4 - turnsWidth, y), noTurns ? UiPalette.DangerText : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
 
         string title = _header.Format("bounty.title", TextArg.Ungrouped("day", board.DayNumber));
         float left = ox + UiMetrics.WindowInset;

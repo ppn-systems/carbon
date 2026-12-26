@@ -51,6 +51,8 @@ internal static class HostCommandComposition
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            Loop = world,
+            Sessions = world,
             ZoneTransfer = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,

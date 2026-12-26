@@ -65,7 +65,7 @@ internal sealed class SocketService
     /// <summary>
     /// Runs one socket action at a forge (ADR-093, ADR-099). A refusal is <see cref="OpStatus.Conflict"/> (or
     /// <see cref="OpStatus.OutOfRange"/> without a forge) and spends nothing. Synchronous form used by the tick and tests;
-    /// handlers use <see cref="AuthoritativeWorld.SubmitSocketItemAsync"/> (ADR-017).
+    /// handlers use <see cref="Inventory.ForgeRequests.SubmitSocketItemAsync"/> (ADR-017).
     /// </summary>
     public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
     {

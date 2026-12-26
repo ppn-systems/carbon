@@ -38,7 +38,7 @@ internal static class PriceLabel
         float money = MoneyText.Measure(skin, font, price);
         float left = MathF.Floor(label.X + ((label.Width - words - UiMetrics.Space2 - money) * 0.5f));
         float textY = MathF.Floor(label.Y + ((label.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, action, new Vector2(left, textY), UiButton.TextColor(state), UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, action, new Vector2(left, textY), UiButton.TextColor(state), UiPalette.TextOutline, UiMetrics.BodyScale);
         Vector2 at = new(MathF.Floor(left + words + UiMetrics.Space2), MathF.Floor(label.Y + (label.Height * 0.5f)));
         MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
         MoneyText.DrawText(spriteBatch, skin, font, price, at, diamond: false, affordable);
