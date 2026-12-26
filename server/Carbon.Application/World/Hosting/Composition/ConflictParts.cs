@@ -15,11 +15,19 @@ internal sealed class ConflictParts
         Death.ArenaFallen arenaFallen = new(built.Arena.Tower.Fates, built.Arena.Rift.Fates);
         this.Death = new Death.PlayerDeathService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Character.Persistence,
-            built.Character.Commerce, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Traits.IsRift, built.Ground.Clock, built.Character.Changes, built.Environment.Survival, built.Creature.Aggro, built.Environment.Revival, built.Arena.Warfield, arenaFallen, built.Hand.Protection);
+            built.Character.Commerce, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Traits.IsRift, built.Ground.Clock, built.Character.Changes, built.Environment.Rest, built.Creature.Aggro, built.Environment.Revival, built.Arena.Warfield, arenaFallen, built.Hand.Protection);
 
         this.Bouts = new Bouts.BoutService(
-            built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Character.EnchantHooks, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Clock, built.Character.Combat, built.Arena.Warfield, built.Environment.Survival, built.Hand.Mounts);
+            built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Character.EnchantHooks, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Clock, built.Character.Combat, built.Arena.Warfield, built.Environment.Interruption, built.Hand.Mounts);
         built.Defence.LateDuelBouts.Set(this.Bouts);
+        Needs.EatenMeal eaten = new(
+            built.Ground.Tables, built.Character.Codex, built.Hand.Consumables,
+            new Needs.KitchenBonus(built.Ground.ChunkWorld, built.Ground.Simulation, built.Dependencies.TileSize),
+            built.Ground.BagReplicator, built.Character.Changes);
+        this.SurvivalEvents = new(
+            built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.Needs, eaten,
+            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, this.Bouts, built.Character.Combat),
+            built.Character.Changes);
 
         Combat.KillClaims claims = new(built.Environment.BossFight, built.Treasure.TreasureGuards);
         Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.Seasons);
@@ -46,4 +54,6 @@ internal sealed class ConflictParts
     internal Combat.MonsterRewardService Rewards { get; }
 
     internal StatusPulseService StatusPulses { get; }
+
+    internal Needs.SurvivalEvents SurvivalEvents { get; }
 }

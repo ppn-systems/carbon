@@ -7,7 +7,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Events;
-using Carbon.Survival.Systems;
 
 namespace Carbon.Application.World.Players;
 
@@ -15,7 +14,8 @@ namespace Carbon.Application.World.Players;
 internal sealed class LingerDetach(
     PlayerTradeService trade,
     DuelService duels,
-    SurvivalService survival,
+    PlayerRest rest,
+    PlayerMeals meals,
     WorldSimulation simulation,
     ConnectionRelease release,
     ChunkWorld2D chunkWorld)
@@ -26,7 +26,7 @@ internal sealed class LingerDetach(
     {
         trade.RemovePlayerLocked(connectionId);
         duels.RemovePlayerLocked(connectionId); // Only an invitation can be open: a fighter never lingers.
-        survival.WakeLocked(state);
+        rest.WakeLocked(state);
         state.PendingDirection = default;
         state.HasPendingInput = false;
         state.IsPendingSprint = false;
@@ -34,8 +34,7 @@ internal sealed class LingerDetach(
         state.HasPendingAttack = false;
         state.PendingPickupLootId = 0UL;
         state.Build.Clear();
-        _ = EatActionSystem.CancelEat(simulation, state.Entity, MealInterruptReason.Cancelled);
-        state.EatingSlot = -1;
+        meals.StopLocked(state, MealInterruptReason.Cancelled);
         if (simulation.Entities.HasVelocity(state.Entity))
         {
             simulation.Entities.GetVelocity(state.Entity).Linear = default;

@@ -105,7 +105,9 @@ internal sealed class WorldFeatures
     public required MonsterWatch MonsterWatch { get; init; }
     public required VillagerRest VillagerRest { get; init; }
     public required StatusPulseService StatusPulses { get; init; }
-    public required SurvivalService Survival { get; init; }
+    public required BagSpoilage Spoilage { get; init; }
+
+    public required SurvivalEvents SurvivalEvents { get; init; }
     public required PlayerDeathService Death { get; init; }
     public required BoutService Bouts { get; init; }
     public required OxygenService Oxygen { get; init; }

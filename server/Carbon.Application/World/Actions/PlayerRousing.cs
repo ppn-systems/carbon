@@ -10,14 +10,14 @@ namespace Carbon.Application.World.Actions;
 /// What an act does to the one who makes it: it stands a resting player up and gives up protection (ADR-124 D3).
 /// Called only under the world lock.
 /// </summary>
-internal sealed class PlayerRousing(SurvivalService survival, PlayerProtection protection)
+internal sealed class PlayerRousing(PlayerRest rest, PlayerProtection protection)
 {
-    private readonly SurvivalService _survival = survival ?? throw new ArgumentNullException(nameof(survival));
+    private readonly PlayerRest _rest = rest ?? throw new ArgumentNullException(nameof(rest));
     private readonly PlayerProtection _protection = protection ?? throw new ArgumentNullException(nameof(protection));
 
     public void Rouse(PlayerState state)
     {
-        _survival.WakeLocked(state);
+        _rest.WakeLocked(state);
         _protection.EndLocked(state);
     }
 }

@@ -16,7 +16,8 @@ internal sealed class MonsterBlowReactions(
     TowerFates? tower,
     BoatService boats,
     MountService mounts,
-    SurvivalService survival,
+    PlayerRest rest,
+    BlowInterruption interruption,
     RiftModifierEffects? rift,
     ChunkWorld2D chunkWorld)
 {
@@ -27,15 +28,15 @@ internal sealed class MonsterBlowReactions(
     public void Lands(PlayerState victim)
     {
         this.ShakeMount(victim);
-        survival.InterruptMealOnDamageLocked(victim);
+        interruption.InterruptLocked(victim);
     }
 
     /// <summary>A blow from elsewhere, such as lightning: as <see cref="Lands"/>, and a resting player wakes.</summary>
     public void OnHit(PlayerState state)
     {
         this.ShakeMount(state);
-        survival.WakeLocked(state);
-        survival.InterruptMealOnDamageLocked(state);
+        rest.WakeLocked(state);
+        interruption.InterruptLocked(state);
     }
 
     /// <summary>A monster's attack dealt <paramref name="dealt"/> damage.</summary>
