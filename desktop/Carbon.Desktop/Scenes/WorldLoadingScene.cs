@@ -59,7 +59,7 @@ internal sealed class WorldLoadingScene : MenuScene
             flow.Hero,
             flow.Files.Heroes,
             () => flow.Leaving,
-            flow.Options.ResolveEffectiveModsDirectory);
+            flow.Options.Paths.ResolveEffectiveModsDirectory);
     }
 
     internal LocalWorldStart Start => _start;
@@ -119,7 +119,7 @@ internal sealed class WorldLoadingScene : MenuScene
         if (_start.Phase == LocalStartPhase.Entered && _bar.IsFull && !_transitioned)
         {
             _completeHold += dt;
-            float holdTarget = this.Flow.Options.MenuMotion ? 0.16f : 0f;
+            float holdTarget = this.Flow.Options.View.MenuMotion ? 0.16f : 0f;
             if (_completeHold >= holdTarget)
             {
                 _transitioned = true;

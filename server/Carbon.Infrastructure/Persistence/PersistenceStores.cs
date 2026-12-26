@@ -88,6 +88,9 @@ public sealed class PersistenceStores : IDisposable
     /// <summary>Gets the farm plot store (ADR-103).</summary>
     public required IFarmPlotStore FarmPlots { get; init; }
 
+    /// <summary>Gets the writer of the rows of a world save that belong together.</summary>
+    public required IWorldRowsStore WorldRows { get; init; }
+
     /// <summary>Gets the mail store (ADR-110).</summary>
     public required IMailStore Mail { get; init; }
 

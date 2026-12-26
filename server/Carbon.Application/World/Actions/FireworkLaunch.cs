@@ -8,6 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Definitions;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Actions;
 
@@ -35,7 +36,7 @@ internal sealed class FireworkLaunch(
         }
 
         float pause = _tables.Economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
-        _cooldowns.Start(state.Entity, AbilityIds.Firework, (uint)Math.Ceiling(tickRate * pause));
+        _cooldowns.Start(state.Entity, AbilityIds.Firework, (uint)SimulationTicks.RoundedUp(pause, tickRate));
         _held.Used(state, item.Id, inventoryChanged: true);
         _combat.QueueSkillCast(
             _simulation.Entities.GetTransform(state.Entity).Position,

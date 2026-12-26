@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Skills;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 
@@ -25,5 +26,5 @@ internal sealed class SkillWaits(AbilityCooldowns cooldowns, int tickRate)
         _cooldowns.Start(state.Entity, AbilityIds.ActionLock, this.Ticks(spec.CastLockSeconds));
     }
 
-    private uint Ticks(float seconds) => (uint)Math.Max(1, MathF.Ceiling(seconds * tickRate));
+    private uint Ticks(float seconds) => (uint)Math.Max(1, SimulationTicks.RoundedUp(seconds, tickRate));
 }

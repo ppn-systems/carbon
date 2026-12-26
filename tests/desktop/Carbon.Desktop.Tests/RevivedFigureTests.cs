@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Simulation.World;
@@ -20,7 +20,7 @@ public sealed class RevivedFigureTests
     [Fact]
     public async Task ADeltaNewerThanTheDeath_ShowsThemStanding_AnOlderOneDoesNot()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
         using EntitySpawn spawn = new()

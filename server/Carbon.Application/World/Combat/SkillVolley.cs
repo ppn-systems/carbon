@@ -6,6 +6,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 
@@ -22,7 +23,7 @@ internal sealed class SkillVolley(ProjectileService projectiles, CriticalRolls c
         float baseAngle = MathF.Atan2(shot.Direction.Y, shot.Direction.X);
         float speed = skill.ProjectileSpeed > 0f ? skill.ProjectileSpeed : 390f;
         float range = spec.CastRange > 0f ? spec.CastRange : 240f;
-        uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(range / speed * tickRate));
+        uint lifeTicks = (uint)Math.Max(12, SimulationTicks.RoundedUp(range / speed, tickRate));
         ushort visual = skill.ProjectileVisual > 0 ? skill.ProjectileVisual : (ushort)3;
         float procChance = skill.ProcChanceAt(in spec);
 

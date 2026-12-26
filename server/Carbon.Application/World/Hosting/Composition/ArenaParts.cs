@@ -19,7 +19,7 @@ internal sealed class ArenaParts
         this.Rift = new RiftParts(built, this.Arenas);
         this.Warfield = new War.WarfieldService(
             built.Gate,
-            new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new War.WarTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
+            new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
             built.Character.PlayerDeeds, built.Ground.Time, built.Ground.Logger, built.Ground.Notices, built.Ground.ShutdownDoors);
         this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.TradeTable, built.Field.GuildVault, built.Character.SaveHolds, built.Defence.RaidDefenders);
         this.PartyNearby = new Parties.PartyNearby(built.Ground.Players, built.Ground.Simulation, built.Ground.PartyShare, built.Dependencies.TileSize);

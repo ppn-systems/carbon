@@ -250,6 +250,7 @@ public sealed class LoginFlowTests : IDisposable
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -257,9 +258,9 @@ public sealed class LoginFlowTests : IDisposable
             NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transportRegistry).Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };
-            MultiplayerSession first = new(options);
-            MultiplayerSession second = new(options);
+            DesktopOptions options = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new() { AccountFile = this.AccountFile } };
+            MultiplayerSession first = new(options.Server, options.Paths);
+            MultiplayerSession second = new(options.Server, options.Paths);
             try
             {
                 using MenuFlow flow = new MenuFlowBuilder

@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Diagnostics;
 using System.IO;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Menu.Browsing;
 
 namespace Carbon.Desktop.Menu.ModPacks;
 
 /// <summary>The folder the player's packs are kept in, opened in the system's file browser.</summary>
-internal sealed class PackFolder(DesktopOptions options)
+internal sealed class PackFolder(PathOptions options)
 {
     /// <summary>Makes the folder if it is missing and opens it; returns what to say afterwards.</summary>
     public MenuStatus Open()

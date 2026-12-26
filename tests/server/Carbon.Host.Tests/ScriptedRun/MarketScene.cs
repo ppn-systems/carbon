@@ -61,6 +61,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
             FarmPlots = stores.FarmPlots,
+            WorldRows = stores.WorldRows,
             TraderStock = stores.TraderStocks,
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(161UL),

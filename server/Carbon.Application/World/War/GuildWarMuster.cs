@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using Carbon.Abstractions.Social;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -21,7 +22,7 @@ namespace Carbon.Application.World.War;
 /// <param name="recruits">Who can be taken now; asked off the lock.</param>
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarMuster(
-    IGuildWarRoster roster, GuildWarDepartures departures, GuildWarTelling telling, GuildWarEnding ending, WarRecruits recruits, WarTicks ticks)
+    IGuildWarRoster roster, GuildWarDepartures departures, GuildWarTelling telling, GuildWarEnding ending, WarRecruits recruits, WorldTicks ticks)
 {
     private readonly Queue<RollCall> _rollCalls = new();
     private readonly List<GuildWarMember> _unready = new(64);

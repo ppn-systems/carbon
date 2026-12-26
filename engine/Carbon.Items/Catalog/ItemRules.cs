@@ -101,20 +101,7 @@ public sealed class ItemRules
     /// tools and worlds started without a config directory; a running server or synced client uses its own config.
     /// </summary>
     /// <returns>A new instance.</returns>
-    public static ItemRules LoadShippedDefaults()
-    {
-        ItemCatalog items = ItemCatalog.LoadFromJson(ReadEmbedded("items.json"));
-        EnhancementTable enhancement = EnhancementCompiler.LoadFromJson(ReadEmbedded("enhancement.json"), items);
-        return new ItemRules(
-            items,
-            RecipeCatalog.LoadFromJson(ReadEmbedded("recipes.json"), items),
-            enhancement,
-            RepairCompiler.LoadFromJson(ReadEmbedded("repair.json"), items, enhancement),
-            EnchantmentCompiler.LoadFromJson(ReadEmbedded("enchantments.json"), items),
-            LuckyWheelTable.LoadFromJson(ReadEmbedded("lucky_wheel.json"), items),
-            ItemSetCatalog.LoadFromJson(ReadEmbedded("item_sets.json"), items),
-            GemCatalog.LoadFromJson(ReadEmbedded("gems.json"), items));
-    }
+    public static ItemRules LoadShippedDefaults() => ItemRulesCompiler.Compile(ReadShippedDocument);
 
     /// <summary>Gets the tier (<c>items.json</c> <c>tier</c>, at least 1) of <paramref name="itemId"/>.</summary>
     /// <param name="itemId">Item id.</param>

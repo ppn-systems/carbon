@@ -8,12 +8,12 @@ using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Keeps committed farm plots and can refuse a commit.</summary>
-internal sealed class MemoryFarmPlotStore : IFarmPlotStore
+/// <summary>Keeps committed farm plots and can refuse a commit of a world save.</summary>
+internal sealed class MemoryFarmPlotStore : IFarmPlotStore, IWorldRowsStore
 {
     public Dictionary<(int X, int Y), FarmPlotRecord> Rows { get; } = [];
 
-    public List<FarmCommit> Commits { get; } = [];
+    public List<WorldRowsCommit> Commits { get; } = [];
 
     public bool Fails { get; set; }
 
@@ -26,14 +26,14 @@ internal sealed class MemoryFarmPlotStore : IFarmPlotStore
     public Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<FarmPlotRecord>>([.. this.Rows.Values]);
 
-    public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
+    public async Task CommitAsync(WorldRowsCommit commit, CancellationToken ct = default)
     {
         if (this.Fails)
         {
             throw new IOException("the disk is gone");
         }
 
-        FarmCommit copy = commit with { Characters = [.. commit.Characters] }; // The world reuses the list.
+        WorldRowsCommit copy = commit with { Characters = [.. commit.Characters] }; // The world reuses the list.
         if (this.Hold is { } hold)
         {
             this.Holding = true;

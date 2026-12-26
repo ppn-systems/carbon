@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Host.Lifecycle;
 
@@ -72,7 +73,7 @@ internal sealed class WorldTickRunner
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _stopHost = stopHost ?? throw new ArgumentNullException(nameof(stopHost));
         _tickInterval = TimeSpan.FromSeconds(1.0 / world.TickRate);
-        _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : world.TickRate * 10;
+        _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : (int)SimulationTicks.Whole(10UL, world.TickRate);
     }
 
     /// <summary>Gets where each tick's time is recorded.</summary>

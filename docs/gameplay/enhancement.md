@@ -39,7 +39,7 @@ The outcome odds are unchanged from ADR-024 and the same for every tier:
 
 ## 3. Hours to +10
 
-Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_MeetsGrindTargets`): every attempt pays the fee, the ingot, the catalyst and the chosen scroll at base price; a destroyed item costs the dearest item of its tier and restarts at +0; each level uses whichever of no scroll / ward / blessed is cheapest in expectation. Income is `GameEconomy.EstimateBandKillGoldPerHour` ([ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)) averaged across each tier's stage band (`1–7`, `8–19`, `20–34`, `35–54`, `55–74`, `75–100`), matching both unit tests and `Carbon.BalanceSim`:
+Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_MeetsGrindTargets`): every attempt pays the fee, the ingot, the catalyst and the chosen scroll at base price; a destroyed item costs the dearest item of its tier and restarts at +0; each level uses whichever of no scroll / ward / blessed is cheapest in expectation. Income is `HunterIncome.GoldPerHour` ([ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)) averaged across each tier's stage band (`1–7`, `8–19`, `20–34`, `35–54`, `55–74`, `75–100`), matching both unit tests and `Carbon.BalanceSim`:
 
 | Item tier | Stage band | Expected cost | Band income (g/h) | Hours | Target | Scrolls used (+0 … +9) |
 | :--- | :--- | ---: | ---: | ---: | :--- | :--- |

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -18,20 +18,20 @@ public static class CameraStart
     private const int BiomeSearchTiles = 4000;
 
     /// <summary>Returns the point of the world, in pixels, the camera starts on.</summary>
-    /// <param name="options">The options that may name a tile or a biome.</param>
+    /// <param name="view">The options that may name a tile or a biome.</param>
     /// <param name="world">The world looked through for the biome.</param>
     /// <param name="hero">Where the hero stands.</param>
-    public static Vector2 Of(DesktopOptions options, ChunkWorld2D world, Vector2 hero)
+    public static Vector2 Of(ViewOptions view, ChunkWorld2D world, Vector2 hero)
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(world);
 
-        if (options.FocusTileX.HasValue && options.FocusTileY.HasValue)
+        if (view.FocusTile is (int column, int row))
         {
-            return new Vector2((options.FocusTileX.Value + 0.5f) * options.TileSize, (options.FocusTileY.Value + 0.5f) * options.TileSize);
+            return new Vector2((column + 0.5f) * view.TileSize, (row + 0.5f) * view.TileSize);
         }
 
-        if (options.FocusBiome is not BiomeKind biome)
+        if (view.FocusBiome is not BiomeKind biome)
         {
             return hero;
         }

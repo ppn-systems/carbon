@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
@@ -19,7 +18,7 @@ internal sealed class RiftAdmission(
     RiftExits exits,
     PlayerRegistry players,
     WorldTables tables,
-    ArenaTicks ticks) : IRiftSeats
+    WorldTicks ticks) : IRiftSeats
 {
     /// <summary>Whether the character has a place in a run, connected or not.</summary>
     public bool HasRiftMember(Guid characterId)
@@ -77,7 +76,7 @@ internal sealed class RiftAdmission(
                 return;
             }
 
-            run.Begin(ticks.Now, table.RunSeconds, ticks.In(1));
+            run.Begin(ticks.Now, table.RunSeconds, ticks.Of(1));
         }
     }
 

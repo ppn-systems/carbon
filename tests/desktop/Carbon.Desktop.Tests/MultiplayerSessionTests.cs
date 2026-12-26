@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
@@ -87,7 +88,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-zone-transfer-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -179,6 +180,7 @@ public sealed class MultiplayerSessionTests
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -189,18 +191,11 @@ public sealed class MultiplayerSessionTests
 
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions clientOptions = new()
-            {
-                ServerHost = "127.0.0.1",
-                ServerTcpPort = tcpPort,
-                Username = "playerA",
-                Password = "password123",
-                CharacterName = "heroa",
-            };
+            DesktopOptions clientOptions = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, Username = "playerA", Password = "password123", CharacterName = "heroa" } };
 
             ManualClock clockA = new();
-            MultiplayerSession clientA = new(clientOptions, clockA);
-            MultiplayerSession clientB = new(clientOptions);
+            MultiplayerSession clientA = new(clientOptions.Server, clientOptions.Paths, clockA);
+            MultiplayerSession clientB = new(clientOptions.Server, clientOptions.Paths);
 
             try
             {
@@ -512,7 +507,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-cave-portal-render-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -594,7 +589,7 @@ public sealed class MultiplayerSessionTests
     public async Task ZoneTransfer_OutOfTheTower_ClearsTheRunDisplay()
     {
         string cacheDir = Path.Combine(Path.GetTempPath(), "carbon-tower-" + Guid.NewGuid().ToString("N"));
-        MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
         await using (session.ConfigureAwait(true))
         {
             using Contracts.Items.S2C.TowerStatus push = new() { Phase = Contracts.Items.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
@@ -622,7 +617,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-spawn-race-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

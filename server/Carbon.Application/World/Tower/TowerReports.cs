@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Arenas;
 using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Tower;
 
 /// <summary>What a climber is told of a run. Call under the tower world's lock.</summary>
-internal sealed class TowerReports(OutboundTickBuffer outbound, ArenaTicks ticks)
+internal sealed class TowerReports(OutboundTickBuffer outbound, WorldTicks ticks)
 {
     /// <summary>Sends the run's state when the seconds or the monsters left changed.</summary>
     public void Push(TowerRun run)

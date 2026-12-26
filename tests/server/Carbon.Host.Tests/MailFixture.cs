@@ -92,6 +92,7 @@ internal sealed class MailFixture : IDisposable
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: f.Stores.Characters, chunks: f.Stores.ChunkDeltas),
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = f.Log,
@@ -344,6 +345,8 @@ internal sealed class MailFixture : IDisposable
         }
 
         public Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default) => this.Seen().ExpireAsync(nowUnixMs, keepMs, ct);
+
+        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => this.Seen().SweepAsync(finishedBeforeUnixMs, ct);
 
         public Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default) => this.Seen().FindRecipientAsync(name, ct);
 

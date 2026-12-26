@@ -269,7 +269,8 @@ public sealed class BountyBoardRecordedRunTests
             this.Leave(world);
         }
 
-        public Task FlushAsync(AuthoritativeWorld world) => world.BountyBook.Writer.FlushAsync();
+        // The world's save: a board that paid is written by it alone (ADR-175 D7), every other one by the board writer in it.
+        public Task FlushAsync(AuthoritativeWorld world) => world.FlushDirtyPersistenceAsync();
 
         public async Task TravelAsync(AuthoritativeWorld from, AuthoritativeWorld to)
         {

@@ -390,9 +390,7 @@ public sealed partial class TreasureAndCatchRecordingTests
                 .Replace("\"bossMapChance\": 0.25", $"\"bossMapChance\": {chance}", StringComparison.Ordinal)
                 .Replace("\"cryptChestMapChance\": 0.12", $"\"cryptChestMapChance\": {chance}", StringComparison.Ordinal)
                 .Replace("\"fishingMapChance\": 0.0012", $"\"fishingMapChance\": {chance}", StringComparison.Ordinal);
-            return GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"),
-                Read("enhancement.json"), Read("repair.json"), fishingJson: Read("fishing.json"), treasureJson: treasure);
+            return GameEconomy.Load(ShippedDocuments.With(("fishing.json", Read("fishing.json")), ("treasure.json", treasure)));
         }
 
         [GeneratedRegex(@"-?\d+\.\d+(E-?\d+)?", RegexOptions.CultureInvariant)]

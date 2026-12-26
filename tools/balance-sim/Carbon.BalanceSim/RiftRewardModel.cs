@@ -80,7 +80,7 @@ internal static class RiftRewardModel
                 }
             }
 
-            double hunting = HuntingHours * content.Economy.EstimateBandKillGoldPerHour(level, level);
+            double hunting = HuntingHours * content.Economy.HunterIncome.GoldPerHour(level, level);
             rows.Add(new RiftRow(tier, level, table.GetGold(tier, 0), hunting, pair.First, pair.Second, slowestFight, worst, table.RunSeconds)
             {
                 ShardValue = perShard * RiftRules.ShardsFor(tier),

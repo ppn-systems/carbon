@@ -64,7 +64,12 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         "WHERE listing_id = @id AND state = 0 AND expires_at_ms > @now AND seller_id = @seller;";
 
     private const string CollectSql =
-        "UPDATE auction_claims SET claimed_op = @op WHERE listing_id = @id AND character_id = @character AND claimed_op IS NULL;";
+        "UPDATE auction_claims SET claimed_op = @op, claimed_at_ms = @now WHERE listing_id = @id AND character_id = @character AND claimed_op IS NULL;";
+
+    // What has ended: a closed listing is counted from when it would have run out, a claim from when it was collected.
+    private const string DropListingsSql = "DELETE FROM auction_listings WHERE state IN (1, 2, 3) AND expires_at_ms <= @before;";
+
+    private const string DropClaimsSql = "DELETE FROM auction_claims WHERE claimed_at_ms <= @before;";
 
     private const string CommittedSql =
         "SELECT (SELECT COUNT(*) FROM auction_listings WHERE created_op = @op OR closed_op = @op) + " +
@@ -164,6 +169,18 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         this.ClaimRowsAsync(ClaimsSql, ct, ("@character", this.Database.IdValue(characterId)), ("@limit", limit));
 
     /// <inheritdoc/>
+    public async Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default)
+    {
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, DropListingsSql, ct, ("@before", finishedBeforeUnixMs)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, DropClaimsSql, ct, ("@before", finishedBeforeUnixMs)).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
     public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
         this.IsOperationCommittedAsync(CommittedSql, operationId, ct);
 
@@ -230,7 +247,8 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
             case AuctionRequestKind.Claim:
                 if (await SqlStatements.ExecuteAsync(
-                    conn, tx, CollectSql, ct, ("@op", op), ("@id", listing.ListingId), ("@character", this.Database.IdValue(commit.ActorId)))
+                    conn, tx, CollectSql, ct, ("@op", op), ("@now", commit.NowUnixMs), ("@id", listing.ListingId),
+                    ("@character", this.Database.IdValue(commit.ActorId)))
                     .ConfigureAwait(false) != 1)
                 {
                     return AuctionResultCode.ListingGone;

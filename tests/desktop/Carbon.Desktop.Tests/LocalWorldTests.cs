@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Networking.Singleplayer;
 using FluentAssertions;
@@ -93,7 +93,7 @@ public sealed class LocalWorldTests : IDisposable
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Skyhaven Restart Test", 1337UL);
-        using LocalWorld host = new(new DesktopOptions { HostBinaryPath = hostBinary });
+        using LocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
 
         LocalWorldEndpoint firstEndpoint = await host.StartAsync(world);
         host.IsRunning.Should().BeTrue();
@@ -121,8 +121,8 @@ public sealed class LocalWorldTests : IDisposable
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Twice", 1337UL);
-        using LocalWorld first = new(new DesktopOptions { HostBinaryPath = hostBinary });
-        using LocalWorld second = new(new DesktopOptions { HostBinaryPath = hostBinary });
+        using LocalWorld first = new(new PathOptions { HostBinaryPath = hostBinary });
+        using LocalWorld second = new(new PathOptions { HostBinaryPath = hostBinary });
         _ = await first.StartAsync(world);
 
         Func<Task> startAgain = () => second.StartAsync(world);
@@ -155,7 +155,7 @@ public sealed class LocalWorldTests : IDisposable
         }
 
         byte[] before = await File.ReadAllBytesAsync(world.DatabasePath);
-        using LocalWorld host = new(new DesktopOptions { HostBinaryPath = hostBinary });
+        using LocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
 
         Func<Task> start = () => host.StartAsync(world);
 

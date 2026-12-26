@@ -208,6 +208,7 @@ public sealed class SurvivalBootstrapWorldTests
             TileSize = TileSize,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             Creatures = noWildMonsters,
             Entropy = TestGameplayEntropy.Create(Seed),
             PropRegrowth = s_regrowth,

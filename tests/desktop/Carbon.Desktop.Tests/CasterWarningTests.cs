@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Effects;
@@ -26,7 +26,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
     private readonly SpriteVfxLibrary _library;
     private readonly SpriteVfxLayer _layer = new();
-    private readonly MultiplayerSession _session = new(new DesktopOptions());
+    private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
 
     public CasterWarningTests()
     {

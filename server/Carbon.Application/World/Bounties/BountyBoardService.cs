@@ -69,7 +69,8 @@ internal sealed class BountyBoardService(
             BountyActionKind.None or _ => OpStatus.Invalid,
         };
 
-        if (status == OpStatus.Ok && action != BountyActionKind.Query)
+        // A claim is not written here: its board is saved with the pay, by the world's save (ADR-175 D7).
+        if (status == OpStatus.Ok && action is BountyActionKind.Accept or BountyActionKind.Abandon)
         {
             try
             {

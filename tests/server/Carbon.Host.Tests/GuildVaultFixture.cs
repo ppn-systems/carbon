@@ -107,6 +107,7 @@ internal sealed class GuildVaultFixture : IDisposable
     {
         ChunkDeltaStore = this.Stores.ChunkDeltas,
         CharacterStore = this.Characters,
+        WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: this.Stores.ChunkDeltas),
         Economy = this.Economy,
         Time = this.Time,
     });

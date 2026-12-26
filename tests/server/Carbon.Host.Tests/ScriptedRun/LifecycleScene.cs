@@ -48,6 +48,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         {
             RiftStore = new InMemoryRiftStore(),
             CharacterStore = characters.Store,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters.Store),
             Economy = data.Economy,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,

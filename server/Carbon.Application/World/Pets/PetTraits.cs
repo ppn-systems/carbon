@@ -5,6 +5,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Pets;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 
@@ -44,7 +45,7 @@ internal sealed class PetTraits
             case PetTrait.Warn when second:
                 _lookout.WarnLocked(companion.News, ownerPosition);
                 break;
-            case PetTrait.Prospect when (_clock.CurrentTick % (_tickRate * PetHabits.ProspectSeconds)) == 0UL:
+            case PetTrait.Prospect when (_clock.CurrentTick % SimulationTicks.Whole(PetHabits.ProspectSeconds, _tickRate)) == 0UL:
                 _lookout.ProspectLocked(companion.News, ownerPosition);
                 break;
             case PetTrait.Distract:

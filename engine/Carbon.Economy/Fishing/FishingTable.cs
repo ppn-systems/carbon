@@ -11,6 +11,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
 using Carbon.Primitives.Validation;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Economy.Fishing;
 
@@ -81,7 +82,7 @@ public sealed class FishingTable
             seconds *= rainWaitMultiplier;
         }
 
-        return (ulong)MathF.Ceiling(seconds * tickRate);
+        return (ulong)SimulationTicks.RoundedUp(seconds, tickRate);
     }
 
     /// <summary>Whether a reel comes too late, this many ticks after the bite. A reel on the window's last tick still lands.</summary>
@@ -123,7 +124,7 @@ public sealed class FishingTable
         return 0U;
     }
 
-    private ulong ReelWindowTicks(ushort tickRate) => (ulong)MathF.Round(this.ReelWindowSeconds * tickRate);
+    private ulong ReelWindowTicks(ushort tickRate) => (ulong)SimulationTicks.Nearest(this.ReelWindowSeconds, tickRate);
 
     /// <summary>Parses, validates and compiles a <c>fishing.json</c> document against <paramref name="items"/>.</summary>
     /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>

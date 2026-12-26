@@ -6,6 +6,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Players;
 
@@ -26,7 +27,7 @@ internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectS
             seconds = definition.DurationSeconds;
         }
 
-        state.ProtectedUntilTick = clock.CurrentTick + (ulong)(seconds * tickRate);
+        state.ProtectedUntilTick = clock.CurrentTick + SimulationTicks.CutOff(seconds, tickRate);
         simulation.Entities.SetComponent(state.Entity, default(UntargetableComponent));
         _ = statusEffects.Apply(state.Entity, StatusEffectKeys.Protected, StatusSource.None, 0, seconds);
     }

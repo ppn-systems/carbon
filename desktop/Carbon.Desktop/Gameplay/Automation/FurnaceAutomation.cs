@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -11,8 +11,8 @@ namespace Carbon.Desktop.Gameplay.Automation;
 
 /// <summary>The screenshot tool's <c>CARBON_OPEN_FURNACE</c>: asks for the nearest furnace until its window is in.</summary>
 /// <param name="session">World session.</param>
-/// <param name="options">Desktop options.</param>
-internal sealed class FurnaceAutomation(IWorldSession session, DesktopOptions options)
+/// <param name="options">What the client does by itself.</param>
+internal sealed class FurnaceAutomation(IWorldSession session, AutomationOptions options)
 {
     /// <summary>Gets whether a screenshot should wait for the furnace window (up to <paramref name="frame"/> 150).</summary>
     public bool IsCaptureWaiting(int frame) => options.OpenFurnace && session.Smelting.Active is null && frame < 150;
