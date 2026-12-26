@@ -193,8 +193,8 @@ public sealed class HudModalPriorityTests : IDisposable
 
         foreach (Vector2 point in Grid())
         {
-            _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
-                alone.Input.TryHitTestModalCloseButton(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
+            _hud.State.Windows.Current!.HitCloseButton(point, Width, Height).Should().Be(
+                alone.State.Windows.Current!.HitCloseButton(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
             _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
                 alone.Input.IsPointInActiveModal(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
         }
@@ -241,7 +241,7 @@ public sealed class HudModalPriorityTests : IDisposable
             bool anyInside = false;
             foreach (Vector2 point in Grid())
             {
-                anyClose |= hud.Input.TryHitTestModalCloseButton(point, Width, Height);
+                anyClose |= hud.State.Windows.Current!.HitCloseButton(point, Width, Height);
                 anyInside |= hud.Input.IsPointInActiveModal(point, Width, Height);
             }
 
@@ -344,7 +344,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private void Escape()
     {
-        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, static () => { });
+        GameplayHotkeyRouter router = new(_session, _hud, _hud.State);
         DesktopInputFrame frame = default(DesktopInputFrame) with { EscapePressed = true };
         router.RouteEscape(in frame);
     }

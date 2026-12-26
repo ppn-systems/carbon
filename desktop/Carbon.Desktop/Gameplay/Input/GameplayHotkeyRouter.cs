@@ -20,19 +20,16 @@ internal sealed class GameplayHotkeyRouter
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly HudUiState _state;
-    private readonly Action _toggleForge;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
     /// <param name="session">World session.</param>
     /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
-    /// <param name="toggleForge">Opens or closes the forge window.</param>
-    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state, Action toggleForge)
+    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _state = state ?? throw new ArgumentNullException(nameof(state));
-        _toggleForge = toggleForge ?? throw new ArgumentNullException(nameof(toggleForge));
     }
 
     /// <summary>Handles Escape: closes the innermost open thing, or opens the settings menu when nothing is open.</summary>
@@ -142,7 +139,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleForgePressed)
         {
-            _toggleForge();
+            _hud.ForgeWindow.Toggle(_session);
         }
 
         if (input.ToggleRepairPressed)

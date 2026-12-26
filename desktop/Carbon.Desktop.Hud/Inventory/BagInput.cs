@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
@@ -46,6 +47,24 @@ internal sealed class BagInput
         {
             this.DropOne(session);
         }
+    }
+
+    /// <summary>Takes a number key over the catalog or a slot, the point in canvas units; returns whether it was used.</summary>
+    public bool TryTakeNumberKey(IWorldSession session, byte hotbarIndex, bool shift, Vector2 mouse, int width, int height)
+    {
+        if (!_tab.IsShowing || width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        if (session.IsLocalPlayerCreative && !_tab.Creative.IsSurvivalTab &&
+            _catalog.TryBindToHotbar(session, hotbarIndex, shift, mouse, width, height))
+        {
+            return true;
+        }
+
+        return !_tab.Question.IsOpen && _tab.TryHitSlot(mouse, width, height, out ushort hovered) &&
+            this.Drag.TryBindToHotbar(session, hovered, hotbarIndex);
     }
 
     private void DropOne(IWorldSession session)

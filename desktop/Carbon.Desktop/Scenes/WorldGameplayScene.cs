@@ -207,9 +207,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         TraderSearch traders = new(_session);
         _automation = new SceneAutomation(_session, _hudRenderer, traders, _options);
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, () => _hudRenderer.ForgeWindow.Toggle(_session));
+        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
-            new WindowOpener(_session, _hudRenderer, this.OpenForgeWindow));
+            new WindowOpener(_session, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, task => _pendingLogoutTask = task);
         _modChoices = new ModPackChoices(_session, _hudRenderer, _options, _flow);
@@ -638,10 +638,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         base.Resize(context, width, height);
         _cameraRig?.Resize(width, height);
     }
-
-    /// <summary>Opens the forge window from the world (<see cref="Hud.Windows.ForgeWindow.TryOpen"/>).</summary>
-    /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
-    public bool OpenForgeWindow() => _hudRenderer?.ForgeWindow.TryOpen(_session) == true;
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)

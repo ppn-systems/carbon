@@ -60,24 +60,7 @@ public sealed class InventoryTab : HudPlayerTab
     {
         ArgumentNullException.ThrowIfNull(session);
         (Vector2 mouse, int width, int height) = _surface.ToCanvas(mouseScreen, windowWidth, windowHeight);
-        if (!_surface.State.IsVisible || !this.IsShowing || width <= 0 || height <= 0)
-        {
-            return false;
-        }
-
-        if (session.IsLocalPlayerCreative && !this.Creative.IsSurvivalTab &&
-            this.TryHitTestCreativeCatalogItem(session, mouse, width, height, out ushort itemId, out int maxStack))
-        {
-            _ = session.Bag.TryCreativeSpawnItem(
-                itemId,
-                (ushort)Math.Clamp(shift ? maxStack : 1, 1, ushort.MaxValue),
-                hotbarIndex,
-                Contracts.Items.CreativeInventoryOp.SetSlot);
-            return true;
-        }
-
-        return !this.Question.IsOpen && this.TryHitSlot(mouse, width, height, out ushort hovered) &&
-            _input.Drag.TryBindToHotbar(session, hovered, hotbarIndex);
+        return _surface.State.IsVisible && _input.TryTakeNumberKey(session, hotbarIndex, shift, mouse, width, height);
     }
 
     /// <summary>Gets or sets the bag slot carried by the cursor, or <c>-1</c>.</summary>
@@ -126,15 +109,6 @@ public sealed class InventoryTab : HudPlayerTab
         _widget.TryHitTestButton(InventoryButton.Close, mouse, width, height);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
-
-    /// <summary>Hit-tests screen-space coordinates against any of the 42 slots in the Inventory tab.</summary>
-    public bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        slotIndex = 0;
-        return _surface.State.IsVisible && this.IsShowing && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
-    }
 
     /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078); the point is in canvas units, as for the catalog's other tests.</summary>
     internal bool TryScrubCreativeScrollbar(Vector2 mouse, int width, int height, bool mousePressed, bool mouseDown)

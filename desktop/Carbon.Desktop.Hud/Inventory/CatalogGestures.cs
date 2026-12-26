@@ -13,6 +13,22 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
 {
     private CreativeCatalogState Catalog => tab.Creative;
 
+    /// <summary>Puts the catalog item under the point into a hotbar slot, the point in canvas units; returns whether one was there.</summary>
+    public bool TryBindToHotbar(IWorldSession session, byte hotbarIndex, bool shift, Vector2 mouse, int width, int height)
+    {
+        if (!tab.TryHitTestCreativeCatalogItem(session, mouse, width, height, out ushort itemId, out int maxStack))
+        {
+            return false;
+        }
+
+        _ = session.Bag.TryCreativeSpawnItem(
+            itemId,
+            (ushort)Math.Clamp(shift ? maxStack : 1, 1, ushort.MaxValue),
+            hotbarIndex,
+            CreativeInventoryOp.SetSlot);
+        return true;
+    }
+
     /// <summary>Gives the catalog this frame's presses.</summary>
     /// <returns><see langword="true"/> when the frame is used up, so the bag under the catalog takes nothing of it.</returns>
     public bool TryHandle(IWorldSession session, in HudWindowInput input)

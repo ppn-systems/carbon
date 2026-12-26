@@ -105,7 +105,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
     {
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
 
-        _hud.Input.TryHitTestModalCloseButton(close, Width, Height).Should().BeTrue();
+        _hud.State.Windows.Current!.HitCloseButton(close, Width, Height).Should().BeTrue();
         HudWindowInput click = new(close, Width, Height, LeftPressed: true, LeftHeld: true);
         _hud.Input.DeliverInput(_session, in click);
 

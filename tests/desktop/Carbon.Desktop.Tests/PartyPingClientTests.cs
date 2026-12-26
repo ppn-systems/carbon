@@ -57,7 +57,7 @@ public sealed class PartyPingClientTests : IDisposable
             _hud,
             new InteractionController(_session),
             new TraderSearch(_session),
-            new WindowOpener(_session, _hud, static () => false));
+            new WindowOpener(_session, _hud));
     }
 
     public void Dispose()

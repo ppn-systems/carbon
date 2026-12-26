@@ -383,6 +383,25 @@ public sealed class BagInputTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Frame_PlusOfTheSplitQuestionHeldPastTheDelay_RunsTheNumberUp()
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 40);
+        this.Press(SlotAt(BackpackSlot), ctrl: true);
+        Vector2 plus = this.DialogButtonAt(InventoryDialogButton.Plus);
+        this.Press(plus);
+        this.Question.Quantity.Should().Be(21, "the press itself steps once");
+
+        this.Frame(plus, leftDown: true, dt: 0.3f);
+        this.Question.Quantity.Should().Be(21, "a short hold does not repeat");
+        for (int i = 0; i < 5; i++)
+        {
+            this.Frame(plus, leftDown: true, dt: 0.1f);
+        }
+
+        this.Question.Quantity.Should().Be(26);
+    }
+
+    [Fact]
     public void Frame_SplitConfirmedWithEnterKey_SplitsWithoutClicking()
     {
         _session[BackpackSlot] = new ItemSlot(_commonStackable, 8);
@@ -608,9 +627,10 @@ public sealed class BagInputTests : IAsyncDisposable
         bool shift = false,
         bool ctrl = false,
         bool confirm = false,
-        bool alt = false)
+        bool alt = false,
+        float dt = 0f)
     {
-        HudWindowInput frame = new(mouse, Width, Height, leftPressed, leftDown, rightPressed, shift, Confirm: confirm, Ctrl: ctrl, Alt: alt);
+        HudWindowInput frame = new(mouse, Width, Height, leftPressed, leftDown, rightPressed, shift, Confirm: confirm, Ctrl: ctrl, Alt: alt, Dt: dt);
         _hud.Input.DeliverInput(_session, in frame);
     }
 

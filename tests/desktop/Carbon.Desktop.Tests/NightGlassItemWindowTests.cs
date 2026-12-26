@@ -91,7 +91,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
 
-        _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
+        _hud.State.Windows.Current!.HitCloseButton(cross, Width, Height).Should().BeTrue();
         IWorldSession session = QuietWorld.For<IWorldSession>();
         HudWindowInput press = new(cross, Width, Height, LeftPressed: true);
         _hud.Input.DeliverInput(session, in press);

@@ -64,7 +64,7 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
                 (Vector2 on, int wide, int high) = this.Stage.OnCanvas(point, width, height);
                 _ = answers.Append(tab.Contains(point, width, height) ? 'W' : '-')
                     .Append(tab.HitCloseButton(point, width, height) ? 'X' : '-')
-                    .Append(tab.TryHitTestInventorySlot(point, width, height, out ushort slot)
+                    .Append(tab.TryHitSlot(on, wide, high, out ushort slot)
                     ? slot.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")
                     .Append(tab.Widget.TryHitTestButton(InventoryButton.Potentials, on, wide, high) ? 'P' : '-')
                     .Append(tab.Widget.TryHitTestButton(InventoryButton.Skills, on, wide, high) ? 'K' : '-')

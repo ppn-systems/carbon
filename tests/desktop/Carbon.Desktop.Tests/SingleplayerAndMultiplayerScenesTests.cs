@@ -464,7 +464,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(),
             state,
             _flow.Ui);
-        GameplayHotkeyRouter router = new(_session, hud, state, static () => { });
+        GameplayHotkeyRouter router = new(_session, hud, state);
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };
         router.RouteToggles(in frame);

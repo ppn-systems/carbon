@@ -197,19 +197,6 @@ public sealed class HudInput
         return _focusTargets.Count;
     }
 
-    /// <summary>Returns whether <paramref name="mousePos"/> hits the close button of whichever modal is open.</summary>
-    public bool TryHitTestModalCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_surface.State.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        HudWindow? window = _windows.Current;
-        return window is not null && window.HitCloseButton(mousePos, viewportWidth, viewportHeight);
-    }
-
     /// <summary>Returns whether <paramref name="mousePos"/> falls inside the currently open modal window (including top tabs).</summary>
     public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
