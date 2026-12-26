@@ -21,7 +21,6 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Bounties;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Host;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
@@ -144,7 +143,7 @@ internal sealed class LiveServer : IAsyncDisposable
         _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
         SessionTransportRegistry transports = _transports;
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
-        WorldSinks sinks = global::Carbon.Host.Program.CreateWorldSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Host.Composition.WireStep.CreateSinks(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         this.UdpPort = FreeUdpPort();
         ListenerSettings listeners = new()
@@ -231,9 +230,7 @@ internal sealed class LiveServer : IAsyncDisposable
         Pbkdf2PasswordHasher hasher = new();
         _auth = new TestAccounts(_stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens);
         PasswordChangeService passwords = _auth.PasswordChange(transports);
-        _app = Startup.Build(
-            listeners, _auth.Services, this.Worlds, transports, NullLogger.Instance, config,
-            chat: new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), social: _social.Requests, commandRoster: chat.Roster, auction: auction, party: party.Service, mail: mail, passwords: passwords, probe: this.Sent);
+        _app = new TestHostNetwork(listeners, _auth.Services, this.Worlds, transports) { Config = config, Chat = new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), Social = _social.Requests, Roster = chat.Roster, Auction = auction, Party = party.Service, Mail = mail, Passwords = passwords, Probe = this.Sent }.Build();
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }
 }

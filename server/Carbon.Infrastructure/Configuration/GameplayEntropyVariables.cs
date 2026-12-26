@@ -33,7 +33,7 @@ internal static class GameplayEntropyVariables
             || written != GameplayKey.SizeInBytes
             || bytes.IndexOfAnyExcept((byte)0) < 0)
         {
-            throw new InvalidOperationException(
+            throw new RefusedSettingException(
                 $"CARBON_GAMEPLAY_SECRET must be {GameplayKey.SizeInBytes * 2} hex characters (128 bits) and not all zero.");
         }
 
@@ -47,5 +47,5 @@ internal static class GameplayEntropyVariables
             ? null
             : ulong.TryParse(raw, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong salt)
                 ? salt
-                : throw new InvalidOperationException("CARBON_GAMEPLAY_BOOT_SALT must be up to 16 hex characters.");
+                : throw new RefusedSettingException("CARBON_GAMEPLAY_BOOT_SALT must be up to 16 hex characters.");
 }

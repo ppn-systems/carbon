@@ -106,34 +106,34 @@ internal sealed record ServerGameConfig(
             GameEconomy economy = GameEconomy.Load(catalog);
             if (economy.LuckyWheelOdds is null || !economy.LuckyWheelOdds.IsConfigured)
             {
-                throw new InvalidDataException("lucky_wheel_odds.json must be present and valid on the server (ADR-082).");
+                throw RefusedConfigFile.Because("lucky_wheel_odds.json", "lucky_wheel_odds.json must be present and valid on the server (ADR-082).");
             }
 
             if (economy.Fishing is null)
             {
-                throw new InvalidDataException("fishing.json must be present and valid on the server (ADR-083).");
+                throw RefusedConfigFile.Because("fishing.json", "fishing.json must be present and valid on the server (ADR-083).");
             }
 
             if (economy.Treasure is null)
             {
-                throw new InvalidDataException("treasure.json must be present and valid on the server (ADR-088).");
+                throw RefusedConfigFile.Because("treasure.json", "treasure.json must be present and valid on the server (ADR-088).");
             }
 
-            NeedsConfig needs = NeedsConfig.LoadFromJson(Read(catalog, "needs.json"));
-            FoodCatalog food = FoodCatalog.LoadFromJson(Read(catalog, "food.json"), needs.FoodMax);
-            ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
-            StatusEffectCatalog statusEffects = StatusEffectLoader.FromJson(Read(catalog, "status_effects.json"));
+            NeedsConfig needs = Read(catalog, "needs.json", NeedsConfig.LoadFromJson);
+            FoodCatalog food = Read(catalog, "food.json", json => FoodCatalog.LoadFromJson(json, needs.FoodMax));
+            ProgressionConfig progression = Read(catalog, "progression.json", ProgressionConfig.LoadFromJson);
+            StatusEffectCatalog statusEffects = Read(catalog, "status_effects.json", StatusEffectLoader.FromJson);
             CreatureContent creatures = LoadCreatures(catalog);
             MonsterCatalog monsters = creatures.Catalog;
             if (economy.Tower is null)
             {
-                throw new InvalidDataException("tower.json must be present and valid on the server (ADR-095).");
+                throw RefusedConfigFile.Because("tower.json", "tower.json must be present and valid on the server (ADR-095).");
             }
 
             RequireKnownTowerMonsters(economy.Tower, monsters);
             if (economy.WorldBoss is null)
             {
-                throw new InvalidDataException("world_boss.json must be present and valid on the server (ADR-102).");
+                throw RefusedConfigFile.Because("world_boss.json", "world_boss.json must be present and valid on the server (ADR-102).");
             }
 
             RequireKnownWorldBosses(economy.WorldBoss, monsters);
@@ -141,33 +141,33 @@ internal sealed record ServerGameConfig(
             RequireKnownEnchantFamilies(economy.ItemRules.Enchantments, monsters);
             if (!statusEffects.TryGetByKey("bleeding", out _))
             {
-                throw new InvalidDataException("status_effects.json must define 'bleeding' (the bleed rune enchant applies it, ADR-052).");
+                throw RefusedConfigFile.Because("status_effects.json", "status_effects.json must define 'bleeding' (the bleed rune enchant applies it, ADR-052).");
             }
-            StaminaConfig stamina = StaminaConfig.LoadFromJson(Read(catalog, "stamina.json"));
+            StaminaConfig stamina = Read(catalog, "stamina.json", StaminaConfig.LoadFromJson);
             RequireKnownItemCodes(stamina, economy);
-            WaterRules water = WaterRules.LoadFromJson(Read(catalog, WaterRules.DocumentName + ".json"));
+            WaterRules water = Read(catalog, WaterRules.DocumentName + ".json", WaterRules.LoadFromJson);
             if (!statusEffects.TryGetByKey(water.DrowningEffect, out _))
             {
-                throw new InvalidDataException($"water.json drowningEffect '{water.DrowningEffect}' is not in status_effects.json.");
+                throw RefusedConfigFile.Because("water.json", $"water.json drowningEffect '{water.DrowningEffect}' is not in status_effects.json.");
             }
 
-            PropRegrowthRules props = PropRegrowthRules.LoadFromJson(Read(catalog, PropRegrowthRules.DocumentName + ".json"));
-            PropHarvestTable harvest = PropHarvestTable.LoadFromJson(Read(catalog, PropRegrowthRules.DocumentName + ".json"));
+            PropRegrowthRules props = Read(catalog, PropRegrowthRules.DocumentName + ".json", PropRegrowthRules.LoadFromJson);
+            PropHarvestTable harvest = Read(catalog, PropRegrowthRules.DocumentName + ".json", PropHarvestTable.LoadFromJson);
             RequireKnownHarvestItems(harvest, economy);
-            RaceCatalog races = RaceCatalog.LoadFromJson(Read(catalog, RaceCatalog.DocumentName + ".json"));
+            RaceCatalog races = Read(catalog, RaceCatalog.DocumentName + ".json", RaceCatalog.LoadFromJson);
             DefinitionRegistry<ushort, SkillDefinition> skills = catalog.TryGet(SkillBookCatalog.DocumentName, out ConfigCatalogEntry? skillsEntry)
-                ? SkillBookCatalog.LoadFromJson(Encoding.UTF8.GetString(skillsEntry.Utf8.Span))
+                ? ConfigDocuments.Read(SkillBookCatalog.DocumentName + ".json", () => SkillBookCatalog.LoadFromJson(Encoding.UTF8.GetString(skillsEntry.Utf8.Span)))
                 : SkillBookCatalog.LoadEmbedded();
             NpcCatalog npcs = catalog.TryGet(NpcCatalog.DocumentName, out ConfigCatalogEntry? npcsEntry)
-                ? NpcCatalog.LoadFromJson(Encoding.UTF8.GetString(npcsEntry.Utf8.Span))
+                ? ConfigDocuments.Read(NpcCatalog.DocumentName + ".json", () => NpcCatalog.LoadFromJson(Encoding.UTF8.GetString(npcsEntry.Utf8.Span)))
                 : NpcCatalog.LoadEmbedded();
             QuestCatalog quests = catalog.TryGet(QuestCatalog.DocumentName, out ConfigCatalogEntry? questsEntry)
-                ? QuestCatalog.LoadFromJson(Encoding.UTF8.GetString(questsEntry.Utf8.Span))
+                ? ConfigDocuments.Read(QuestCatalog.DocumentName + ".json", () => QuestCatalog.LoadFromJson(Encoding.UTF8.GetString(questsEntry.Utf8.Span)))
                 : QuestCatalog.LoadEmbedded();
-            _ = QuestRules.Compile(quests, monsters, economy.ItemRules.ItemCatalog, npcs);
-            WeatherRules weather = WeatherRules.LoadFromJson(Read(catalog, WeatherRules.DocumentName + ".json"));
-            FarmingRules farming = FarmingRules.LoadFromJson(Read(catalog, FarmingRules.DocumentName + ".json"));
-            FarmingOddsDocument farmingOdds = FarmingRules.LoadOdds(Read(catalog, "farming_odds.json"));
+            _ = ConfigDocuments.Read(QuestCatalog.DocumentName + ".json", () => QuestRules.Compile(quests, monsters, economy.ItemRules.ItemCatalog, npcs));
+            WeatherRules weather = Read(catalog, WeatherRules.DocumentName + ".json", WeatherRules.LoadFromJson);
+            FarmingRules farming = Read(catalog, FarmingRules.DocumentName + ".json", FarmingRules.LoadFromJson);
+            FarmingOddsDocument farmingOdds = Read(catalog, "farming_odds.json", FarmingRules.LoadOdds);
             return new ServerGameConfig(economy, needs, food, progression, statusEffects, stamina, water, props, races, harvest, skills, npcs, creatures, weather, farming, farmingOdds, quests);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or ArgumentException or FormatException)
@@ -182,10 +182,13 @@ internal sealed record ServerGameConfig(
     public static StructureCatalog LoadStructures(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        StructureCatalog structures = StructureCatalog.Parse(Read(catalog, "structures.json"));
-        VillageMaterializer.RequireKinds(structures, VillageBuildingCatalog.LoadEmbedded(structures));
-        CavePortalMaterializer.RequireKinds(structures);
-        return structures;
+        return Read(catalog, "structures.json", static json =>
+        {
+            StructureCatalog structures = StructureCatalog.Parse(json);
+            VillageMaterializer.RequireKinds(structures, VillageBuildingCatalog.LoadEmbedded(structures));
+            CavePortalMaterializer.RequireKinds(structures);
+            return structures;
+        });
     }
 
     /// <summary>Builds the monster catalog and spawning rules from <c>monsters.json</c> and <c>spawning.json</c>.</summary>
@@ -194,8 +197,10 @@ internal sealed record ServerGameConfig(
     public static CreatureContent LoadCreatures(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
-        return creatures with { Pets = PetRules.LoadFromJson(Read(catalog, PetRules.FileName), creatures.Catalog) };
+        CreatureContent creatures = ConfigDocuments.Read(
+            CreatureContent.MonstersFileName,
+            () => CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName)));
+        return creatures with { Pets = Read(catalog, PetRules.FileName, json => PetRules.LoadFromJson(json, creatures.Catalog)) };
     }
 
     /// <summary>
@@ -264,7 +269,7 @@ internal sealed record ServerGameConfig(
             {
                 if (!monsters.TryGetIndex(monster, out _))
                 {
-                    throw new InvalidDataException($"tower.json names unknown monster '{monster}'.");
+                    throw RefusedConfigFile.Because("tower.json", $"tower.json names unknown monster '{monster}'.");
                 }
             }
         }
@@ -277,7 +282,7 @@ internal sealed record ServerGameConfig(
         {
             if (!monsters.TryGetIndex(species.Monster, out ushort index) || !monsters.GetDefinition(index).IsBoss)
             {
-                throw new InvalidDataException($"world_boss.json names '{species.Monster}', which is not a boss.");
+                throw RefusedConfigFile.Because("world_boss.json", $"world_boss.json names '{species.Monster}', which is not a boss.");
             }
         }
     }
@@ -294,7 +299,7 @@ internal sealed record ServerGameConfig(
         {
             if (!monsters.TryGetIndex(proc.Monster, out _))
             {
-                throw new InvalidDataException($"status_effects.json monster proc names unknown monster '{proc.Monster}'.");
+                throw RefusedConfigFile.Because("status_effects.json", $"status_effects.json monster proc names unknown monster '{proc.Monster}'.");
             }
         }
     }
@@ -310,7 +315,7 @@ internal sealed record ServerGameConfig(
             {
                 if (!monsters.TryGetIndex(monster, out _))
                 {
-                    throw new InvalidDataException($"enchantments.json family '{family}' names unknown monster '{monster}'.");
+                    throw RefusedConfigFile.Because("enchantments.json", $"enchantments.json family '{family}' names unknown monster '{monster}'.");
                 }
             }
         }
@@ -332,7 +337,7 @@ internal sealed record ServerGameConfig(
             {
                 if (code is not null && !economy.ItemRules.ItemCatalog.TryGetByCode(code, out _))
                 {
-                    throw new InvalidDataException($"props.json 'harvest' for '{type}' names unknown item '{code}'.");
+                    throw RefusedConfigFile.Because("props.json", $"props.json 'harvest' for '{type}' names unknown item '{code}'.");
                 }
             }
         }
@@ -351,10 +356,13 @@ internal sealed record ServerGameConfig(
         {
             if (!codes.Contains(code))
             {
-                throw new InvalidDataException($"stamina.json 'itemSwingCosts' names unknown item '{code}'.");
+                throw RefusedConfigFile.Because("stamina.json", $"stamina.json 'itemSwingCosts' names unknown item '{code}'.");
             }
         }
     }
+
+    private static T Read<T>(ConfigCatalog catalog, string fileName, Func<string, T> parse) =>
+        ConfigDocuments.Read(fileName, () => parse(Read(catalog, fileName)));
 
     private static string Read(ConfigCatalog catalog, string fileName) =>
         Encoding.UTF8.GetString(catalog.GetUtf8(Path.GetFileNameWithoutExtension(fileName)));

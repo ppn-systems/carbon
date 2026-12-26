@@ -24,7 +24,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Host;
 using Carbon.Host.Composition;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
@@ -103,7 +102,7 @@ public sealed class KickedReconnectTests
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TileSize = file.TileSize,
@@ -133,18 +132,7 @@ public sealed class KickedReconnectTests
             DisconnectPort = transports,
             Kicked = auth.Kicked,
         });
-        NetworkApplication app = Startup.Build(
-            listeners,
-            auth.Services,
-            worlds,
-            transports,
-            NullLogger.Instance,
-            GameConfigStore.Load(RepositoryPaths.ConfigDirectory),
-            chat: new ChatRequestPorts(chat.Router(world), chat.BlockLists, chat.Answers),
-            roleTracker: roles,
-            commandDispatcher: commands,
-            commandRoster: chat.Roster,
-            commandAnswers: new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)));
+        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(world), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, clock);
