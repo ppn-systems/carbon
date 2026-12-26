@@ -47,7 +47,7 @@ public sealed class LandmarkCollisionTests
         Vector2 open = WalkNorth(world, start, steps: 48);
         int insideY = (int)MathF.Floor(open.Y / TileSize);
         Assert.True(insideY < dy, $"Ended at {open}, not inside the house.");
-        Assert.True(world.Buildings.IsRoofedAt(dx, insideY), "the interior of a village house is a roofed room");
+        Assert.True(world.Buildings.Roofs.IsRoofedAt(dx, insideY), "the interior of a village house is a roofed room");
         _ = template;
     }
 

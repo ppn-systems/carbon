@@ -107,7 +107,7 @@ internal sealed class WeatherService : IRain
     public bool IsRaining =>
         _weatherRules is not null && _worldKind == WorldKind.Overworld && _environment.Weather != WeatherKind.Clear;
 
-    private bool IsUnderRoof(Vector2 position) => _chunkWorld.Buildings.IsRoofedAt(
+    private bool IsUnderRoof(Vector2 position) => _chunkWorld.Buildings.Roofs.IsRoofedAt(
         (int)MathF.Floor(position.X / _tileSize),
         (int)MathF.Floor(position.Y / _tileSize));
 
@@ -248,7 +248,7 @@ internal sealed class WeatherService : IRain
         int tileY = (int)MathF.Floor(position.Y / _tileSize);
 
         // Never into a village, nor so close that the ring reaches into one.
-        if (_chunkWorld.Buildings.IsRoofedAt(tileX, tileY) ||
+        if (_chunkWorld.Buildings.Roofs.IsRoofedAt(tileX, tileY) ||
             (_chunkWorld.Generator.Landmarks?.IsNearAny(tileX, tileY, (int)MathF.Ceiling(LightningWarning.RadiusTiles)) ?? false))
         {
             return;

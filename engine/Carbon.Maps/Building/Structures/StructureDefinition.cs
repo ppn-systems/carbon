@@ -182,4 +182,18 @@ public sealed class StructureDefinition
             Connectivity = connectivity
         };
     }
+
+    /// <summary>Gets whether building it takes the item.</summary>
+    public bool Costs(string itemId)
+    {
+        for (int i = 0; i < this.Cost.Count; i++)
+        {
+            if (string.Equals(this.Cost[i].ItemId, itemId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

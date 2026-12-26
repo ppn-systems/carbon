@@ -22,7 +22,7 @@ internal sealed class OrderToolPress(IWorldSession session, BuildPaletteState pa
                 _ = session.TryUninstallStructure(press.TileX, press.TileY);
                 return true;
             case BuildToolMode.NoRoof:
-                _ = session.TryToggleNoRoof(press.TileX, press.TileY, !session.ChunkWorld.Buildings.IsNoRoofAt(press.TileX, press.TileY));
+                _ = session.TryToggleNoRoof(press.TileX, press.TileY, !session.ChunkWorld.Buildings.Roofs.IsNoRoofAt(press.TileX, press.TileY));
                 return true;
             case BuildToolMode.None:
             case BuildToolMode.Place:

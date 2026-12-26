@@ -13,15 +13,13 @@ namespace Carbon.Maps.Building.Defence;
 /// <param name="Type">What stood there.</param>
 /// <param name="Rotation">Its rotation.</param>
 /// <param name="OwnerId">Its owner.</param>
-/// <param name="Width">Footprint width.</param>
-/// <param name="Height">Footprint height.</param>
+/// <param name="Footprint">The tiles it stood on.</param>
 /// <param name="Floors">The floor beneath each footprint tile, row by row.</param>
 /// <param name="Furnace">What a furnace held (empty otherwise).</param>
 public sealed record DefenceRuin(
     StructureKind Type,
     StructureRotation Rotation,
     ulong OwnerId,
-    int Width,
-    int Height,
+    Footprint Footprint,
     IReadOnlyList<CoveredFloor> Floors,
     FurnaceState Furnace);
