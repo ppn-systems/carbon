@@ -10,6 +10,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Economy.Currency;
@@ -161,6 +162,29 @@ public sealed class MailTests
         f.Sink.Last(Bob).Result.Should().Be(Ok);
         f.Bag(Bob).Values.Should().Equal(sword);
         f.Gold(Bob).Should().Be(100L);
+    }
+
+    [Fact]
+    public async Task StepPreparedOutsideTheStarterWorld_IsFinishedThere_AfterThePlayerLeft()
+    {
+        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
+        CharacterRecord ann = await f.CreateCharacterAsync("Ann", Start).ConfigureAwait(true) with { WorldId = "overworld" };
+        f.Enter(Ann, ann);
+        MailTicket ticket = new() { ConnectionId = Ann, Kind = MailRequestKind.Send, Gold = 100L };
+        await f.PumpAsync(f.World.MailSteps.PrepareAsync(ticket).AsTask()).ConfigureAwait(true);
+        ticket.Result.Should().Be(Ok);
+        f.World.LeaveWorld(Ann).Should().BeTrue();
+
+        await f.PumpAsync(f.World.MailSteps.CompleteAsync(ticket, committed: false).AsTask()).ConfigureAwait(true);
+        f.Step(8);
+        await f.PumpAsync(f.World.FlushDirtyPersistenceAsync()).ConfigureAwait(true);
+
+        (await f.SavedAsync(ann.Id).ConfigureAwait(true)).Gold.Should().Be(Start);
+        // Whatever the leaver is still owed in memory is what they come back with.
+        f.World.TryEnterWorld(Ann, ann).Status.Should().Be(OpStatus.Ok);
+        f.Step(4);
+        f.World.ResolveForConnection(Ann).Wallets.TryGetWalletBalances(Ann, out long gold, out _).Should().BeTrue();
+        gold.Should().Be(Start);
     }
 
     [Theory]

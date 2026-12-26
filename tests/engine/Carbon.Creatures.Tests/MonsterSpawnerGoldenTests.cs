@@ -93,7 +93,7 @@ public sealed class MonsterSpawnerGoldenTests(ITestOutputHelper output)
     private static SpawningConfig GoldenConfig()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.WorldBudget = 150; // fewer than the three ask for, so shares and surplus take part
+        config = config with { WorldBudget = 150 }; // fewer than the three ask for, so shares and surplus take part
         config.SpawnTables =
         [
             .. config.SpawnTables.Select(t => t.Biome != BiomeKind.LushPlains ? t : new SpawnTable

@@ -49,9 +49,9 @@ internal sealed class LineNews(PlayerRegistry players, OutboundTickBuffer outbou
         }
 
         OutboundBatch pending = outbound.Pending;
+        (int offset, int count) = pending.AddRecipient(observerConnectionId);
         pending.AnglersSeen.Add(new OutboundAnglerSeen(
-            pending.Recipients.Count, 1, networkId, SeenCast.Lying, angler.Fishing.TileX, angler.Fishing.TileY, 0));
-        pending.Recipients.Add(observerConnectionId);
+            offset, count, networkId, SeenCast.Lying, angler.Fishing.TileX, angler.Fishing.TileY, 0));
     }
 
     private void TellOthersLocked(PlayerState angler, SeenCast cast, in FishingLine line, ushort itemId)

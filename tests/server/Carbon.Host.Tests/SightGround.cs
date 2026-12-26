@@ -118,7 +118,7 @@ internal sealed class SightGround
     {
         ReadOnlySpan<int> before = this.World.Simulation.Entities.GetPool<AiBrainComponent>().EntitySlots;
         int had = before.Length;
-        _ = this.World.SubmitAdminActionAsync(new WorldAdminRequest(
+        _ = this.World.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(
             WorldAdminActionKind.SummonCreature, Conn, StringArg0: monsterId,
             FloatArg0: OriginX + x - 1, FloatArg1: OriginY + y, IntArg1: 1L)).AsTask();
         this.World.StepFixedTick();

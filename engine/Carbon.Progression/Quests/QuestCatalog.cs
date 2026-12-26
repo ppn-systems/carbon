@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Text.Json;
+using Carbon.Primitives.Validation;
 using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Quests;
@@ -57,16 +57,7 @@ public sealed class QuestCatalog
     public static QuestCatalog LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        QuestCatalogDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ProgressionJsonContext.Default.QuestCatalogDocument)
-                ?? throw Fail("deserialized to null");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"quests.json is malformed: {ex.Message}", ex);
-        }
+        QuestCatalogDocument document = RuleDocumentReader.Read(json, ProgressionJsonContext.Default.QuestCatalogDocument, "quests.json", "quests.json: deserialized to null.");
 
         if (document.Quests.Count is 0 or > ushort.MaxValue)
         {

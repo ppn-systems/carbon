@@ -3,11 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting.Config;
 using Carbon.Items.Serialization;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Enchanting;
 
@@ -25,17 +25,9 @@ public static class EnchantmentCompiler
     public static EnchantmentCatalog LoadFromJson(string json, ItemCatalog items)
     {
         ArgumentNullException.ThrowIfNull(json);
-        EnchantmentDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.EnchantmentDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"enchantments.json is malformed: {ex.Message}", ex);
-        }
+        EnchantmentDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.EnchantmentDocument, "enchantments.json");
 
-        return Compile(document ?? throw new InvalidDataException("enchantments.json is empty."), items);
+        return Compile(document, items);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/>.</summary>
@@ -62,7 +54,7 @@ public static class EnchantmentCompiler
         Dictionary<string, string[]> families = new(StringComparer.Ordinal);
         foreach (EnchantFamilyDefinition family in document.Families ?? [])
         {
-            if (!IsLowerSnake(family.Id) || family.Monsters is null || family.Monsters.Count == 0 || !families.TryAdd(family.Id, [.. family.Monsters]))
+            if (!LowerSnakeCode.Matches(family.Id, 1, int.MaxValue, startsWithLetter: true) || family.Monsters is null || family.Monsters.Count == 0 || !families.TryAdd(family.Id, [.. family.Monsters]))
             {
                 throw Fail($"family '{family.Id}' needs a unique lower_snake id and at least one monster.");
             }
@@ -171,7 +163,7 @@ public static class EnchantmentCompiler
 
     private static EnchantDefinition CompileEnchant(EnchantEntryDefinition entry, Dictionary<string, string[]> families)
     {
-        if (!IsLowerSnake(entry.Id))
+        if (!LowerSnakeCode.Matches(entry.Id, 1, int.MaxValue, startsWithLetter: true))
         {
             throw Fail($"enchant id '{entry.Id}' must be lower_snake.");
         }
@@ -275,24 +267,6 @@ public static class EnchantmentCompiler
         !string.IsNullOrEmpty(code) && items.TryGetByCode(code, out ItemCatalogEntry? entry) && entry is not null
             ? entry.Id
             : throw Fail($"{field} '{code}' is not in items.json.");
-
-    private static bool IsLowerSnake(string? value)
-    {
-        if (string.IsNullOrEmpty(value) || value[0] is < 'a' or > 'z')
-        {
-            return false;
-        }
-
-        foreach (char c in value)
-        {
-            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     private static InvalidDataException Fail(string message) => new($"enchantments.json: {message}");
 }

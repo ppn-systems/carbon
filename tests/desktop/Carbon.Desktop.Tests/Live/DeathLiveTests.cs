@@ -75,7 +75,7 @@ public sealed class DeathLiveTests
     private static async Task OrderAsync(LiveWorld live, LiveHeroClient hero, WorldAdminActionKind kind, string argument = "", long level = 0)
     {
         ulong connection = live.ConnectionOf(hero);
-        Task<WorldAdminOutcome> order = live.Worlds.SubmitAdminActionAsync(new WorldAdminRequest(kind, connection, connection, StringArg0: argument, IntArg0: level)).AsTask();
+        Task<WorldAdminOutcome> order = live.Worlds.Operator.SubmitAdminActionAsync(new WorldAdminRequest(kind, connection, connection, StringArg0: argument, IntArg0: level)).AsTask();
         await live.UntilAsync(() => order.IsCompleted, $"{kind} is carried out").ConfigureAwait(true);
         (await order.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }

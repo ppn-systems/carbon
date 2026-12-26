@@ -2,7 +2,7 @@
 
 using System;
 using System.IO;
-using System.Text.Json;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Combat.Statuses.Config;
 
@@ -16,16 +16,7 @@ public static class StatusEffectLoader
     public static StatusEffectCatalog FromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        StatusEffectsDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, StatusEffectsJsonContext.Default.StatusEffectsDocument)
-                ?? throw new InvalidDataException($"{StatusEffectCatalog.FileName} is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{StatusEffectCatalog.FileName} is malformed: {ex.Message}", ex);
-        }
+        StatusEffectsDocument document = RuleDocumentReader.Read(json, StatusEffectsJsonContext.Default.StatusEffectsDocument, StatusEffectCatalog.FileName);
 
         StatusEffectValidator.Validate(document);
         return new StatusEffectCatalog(document);

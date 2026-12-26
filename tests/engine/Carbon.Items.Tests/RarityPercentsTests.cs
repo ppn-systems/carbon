@@ -35,7 +35,7 @@ public sealed class RarityPercentsTests
         ArgumentNullException.ThrowIfNull(find);
         ArgumentNullException.ThrowIfNull(replace);
         ArgumentNullException.ThrowIfNull(code);
-        RepairTable table = RepairTable.LoadFromJson(Replace(s_repairJson, find, replace), s_rules.ItemCatalog, s_rules.Enhancement);
+        RepairTable table = RepairCompiler.LoadFromJson(Replace(s_repairJson, find, replace), s_rules.ItemCatalog, s_rules.Enhancement);
 
         Quote(table, code).GoldFee.Should().Be(expectedFee);
     }
@@ -79,7 +79,7 @@ public sealed class RarityPercentsTests
     {
         string json = Replace(s_repairJson, "\"legendary\": 400", "\"legendary\": -5");
 
-        FluentActions.Invoking(() => RepairTable.LoadFromJson(json, s_rules.ItemCatalog, s_rules.Enhancement))
+        FluentActions.Invoking(() => RepairCompiler.LoadFromJson(json, s_rules.ItemCatalog, s_rules.Enhancement))
             .Should().Throw<InvalidDataException>().WithMessage("repair.json blacksmithFee values must not be negative.");
     }
 

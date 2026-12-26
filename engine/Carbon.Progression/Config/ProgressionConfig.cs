@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using System.Text.Json.Serialization;
+using Carbon.Primitives.Validation;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Rewards;
 using Carbon.Progression.Serialization;
@@ -82,16 +82,7 @@ public sealed class ProgressionConfig
     public static ProgressionConfig LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        ProgressionConfig config;
-        try
-        {
-            config = JsonSerializer.Deserialize(json, ProgressionJsonContext.Default.ProgressionConfig)
-                ?? throw new InvalidDataException("progression.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"progression.json is malformed: {ex.Message}", ex);
-        }
+        ProgressionConfig config = RuleDocumentReader.Read(json, ProgressionJsonContext.Default.ProgressionConfig, "progression.json");
 
         config.Validate();
         config.BuildRules();

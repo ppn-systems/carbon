@@ -36,7 +36,7 @@ internal static class CommandStep
             new CommandOperations(monitoring.Countdown, monitoring.Status, monitoring.Backups),
             logger);
         HostModdingComposition.BindHotReload(
-            worlds.Config, community.Modding, worlds.Directory, community.Chat.Roster, dispatcher, FixedTickClock.WorldTickRate, logger);
+            worlds.Config, community.Modding, worlds.Directory.Operator, community.Chat.Roster, dispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
         return new HostCommands

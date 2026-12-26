@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Text.Json;
+using Carbon.Primitives.Validation;
 using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Achievements;
@@ -97,35 +97,10 @@ public sealed class AchievementCatalog
     public static AchievementCatalog LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        AchievementDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ProgressionJsonContext.Default.AchievementDocument)
-                ?? throw new InvalidDataException("achievements.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"achievements.json is not valid: {ex.Message}", ex);
-        }
+        AchievementDocument document = RuleDocumentReader.Read(json, ProgressionJsonContext.Default.AchievementDocument, "achievements.json");
 
         return new AchievementCatalog(document.Achievements);
     }
 
-    private static bool IsId(string id)
-    {
-        if (id.Length is 0 or > 32)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < id.Length; i++)
-        {
-            if (id[i] is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool IsId(string id) => LowerSnakeCode.Matches(id, 1, 32, startsWithLetter: false);
 }

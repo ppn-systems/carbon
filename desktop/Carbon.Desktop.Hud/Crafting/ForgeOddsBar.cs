@@ -29,8 +29,8 @@ internal sealed class ForgeOddsBar
             before += Weight(in odds, i);
         }
 
-        float from = MathF.Round(bar.Width * before / EnhancementTable.WeightTotal);
-        float to = MathF.Round(bar.Width * (before + Weight(in odds, index)) / EnhancementTable.WeightTotal);
+        float from = MathF.Round(bar.Width * before / EnhancementStep.WeightTotal);
+        float to = MathF.Round(bar.Width * (before + Weight(in odds, index)) / EnhancementStep.WeightTotal);
         return new RectangleF(bar.X + from, bar.Y, to - from, bar.Height);
     }
 

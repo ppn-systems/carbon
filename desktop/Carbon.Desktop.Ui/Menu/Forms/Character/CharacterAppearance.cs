@@ -67,11 +67,11 @@ internal sealed class CharacterAppearance
             return;
         }
 
-        int raceIndex = catalog.Races.FindIndex(r => r.Id == raceId);
+        int raceIndex = IndexOfRace(catalog, raceId);
         if (raceIndex >= 0)
         {
             _raceIndex = raceIndex;
-            _bodyIndex = Math.Max(0, catalog.Races[raceIndex].Bodies.FindIndex(b => b.Id == bodyId));
+            _bodyIndex = Math.Max(0, IndexOfBody(catalog.Races[raceIndex], bodyId));
         }
 
         this.ClampChoices();
@@ -85,10 +85,10 @@ internal sealed class CharacterAppearance
             return;
         }
 
-        int raceIndex = _catalog.Races.FindIndex(r => r.Id == look.RaceId);
+        int raceIndex = IndexOfRace(_catalog, look.RaceId);
         _raceIndex = raceIndex >= 0 ? raceIndex : 0;
         RaceDefinition race = _catalog.Races[_raceIndex];
-        int bodyIndex = race.Bodies.FindIndex(b => b.Id == look.BodyType);
+        int bodyIndex = IndexOfBody(race, look.BodyType);
         _bodyIndex = bodyIndex >= 0 ? bodyIndex : 0;
 
         Array.Clear(_choices);
@@ -165,4 +165,30 @@ internal sealed class CharacterAppearance
     }
 
     private static int Wrap(int value, int count) => count <= 0 ? 0 : ((value % count) + count) % count;
+
+    private static int IndexOfRace(RaceCatalog catalog, ushort id)
+    {
+        for (int i = 0; i < catalog.Races.Count; i++)
+        {
+            if (catalog.Races[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static int IndexOfBody(RaceDefinition race, byte id)
+    {
+        for (int i = 0; i < race.Bodies.Count; i++)
+        {
+            if (race.Bodies[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }

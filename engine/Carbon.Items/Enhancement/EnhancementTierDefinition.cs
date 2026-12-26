@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Items.Enhancement;
 
 /// <summary>
@@ -9,15 +11,18 @@ namespace Carbon.Items.Enhancement;
 /// </summary>
 public sealed record EnhancementTierDefinition
 {
-    /// <summary>Gets or sets the item tier this entry applies to (<c>1..</c>, contiguous).</summary>
-    public int Tier { get; set; }
+    /// <summary>Gets the item tier this entry applies to (<c>1..</c>, contiguous).</summary>
+    public int Tier { get; init; }
 
-    /// <summary>Gets or sets the gold multiplier applied to every level's gold fee.</summary>
-    public int GoldMultiplier { get; set; } = 1;
+    /// <summary>Gets the gold multiplier applied to every level's gold fee.</summary>
+    [JsonInclude]
+    public int GoldMultiplier { get; internal set; } = 1;
 
-    /// <summary>Gets or sets the item code of the tier's metal ingot (smelting, ADR-053).</summary>
-    public string Ingot { get; set; } = string.Empty;
+    /// <summary>Gets the item code of the tier's metal ingot (smelting, ADR-053).</summary>
+    [JsonInclude]
+    public string Ingot { get; internal set; } = string.Empty;
 
-    /// <summary>Gets or sets the item code of the tier's rare catalyst drop (the top levels only).</summary>
-    public string Catalyst { get; set; } = string.Empty;
+    /// <summary>Gets the item code of the tier's rare catalyst drop (the top levels only).</summary>
+    [JsonInclude]
+    public string Catalyst { get; internal set; } = string.Empty;
 }

@@ -37,7 +37,7 @@ public sealed class SyncedRaceCatalog
 
         try
         {
-            _current = RaceCatalog.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
+            _current = RaceCompiler.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
         }
         catch (InvalidDataException)
         {

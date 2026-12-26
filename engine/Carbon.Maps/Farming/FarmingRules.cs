@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Building.Structures;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Maps.Farming;
 
@@ -105,16 +105,7 @@ public sealed class FarmingRules
     public static FarmingRules LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        FarmingDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, FarmingJsonContext.Default.FarmingDocument)
-                ?? throw new InvalidDataException($"{DocumentName}.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{DocumentName}.json is malformed: {ex.Message}", ex);
-        }
+        FarmingDocument document = RuleDocumentReader.Read(json, FarmingJsonContext.Default.FarmingDocument, $"{DocumentName}.json");
 
         Require(document.Version >= 1, "version must be >= 1");
         Require(document.WaterSeconds is >= 60 and <= 86_400, "waterSeconds must be 60..86400");
@@ -147,16 +138,7 @@ public sealed class FarmingRules
     public static FarmingOddsDocument LoadOdds(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        FarmingOddsDocument odds;
-        try
-        {
-            odds = JsonSerializer.Deserialize(json, FarmingJsonContext.Default.FarmingOddsDocument)
-                ?? throw new InvalidDataException("farming_odds.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"farming_odds.json is malformed: {ex.Message}", ex);
-        }
+        FarmingOddsDocument odds = RuleDocumentReader.Read(json, FarmingJsonContext.Default.FarmingOddsDocument, "farming_odds.json");
 
         Require(
             odds.Version >= 1 && odds.ProduceMin >= 1 && odds.ProduceMax >= odds.ProduceMin && odds.ProduceMax <= 99 &&

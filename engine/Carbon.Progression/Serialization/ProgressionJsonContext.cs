@@ -19,7 +19,7 @@ namespace Carbon.Progression.Serialization;
     UseStringEnumConverter = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(ProgressionConfig))]
-[JsonSerializable(typeof(RaceCatalog))]
+[JsonSerializable(typeof(RaceDocument))]
 [JsonSerializable(typeof(SkillCatalogDocument))]
 [JsonSerializable(typeof(NpcCatalogDocument))]
 [JsonSerializable(typeof(AchievementDocument))]

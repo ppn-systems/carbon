@@ -352,7 +352,7 @@ public sealed class RiftOfferRecordingTests
         public async Task TravelAsync(Hero hero, string worldId)
         {
             this.Line($"{hero.Record.Name}: to {worldId}");
-            _ = await this.Fixture.Directory.SubmitAdminWorldTransferAsync(hero.Connection, worldId).ConfigureAwait(false);
+            _ = await this.Fixture.Directory.Operator.SubmitAdminWorldTransferAsync(hero.Connection, worldId).ConfigureAwait(false);
         }
 
         public async Task<Hero> ApplyAsync(Hero hero, string change)

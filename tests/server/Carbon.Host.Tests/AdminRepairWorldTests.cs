@@ -46,7 +46,7 @@ public sealed class AdminRepairWorldTests
         world.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();
 
-        ValueTask<WorldAdminOutcome> pending = world.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.RepairAll, Conn));
+        ValueTask<WorldAdminOutcome> pending = world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.RepairAll, Conn));
         world.StepFixedTick();
         (await pending.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
 

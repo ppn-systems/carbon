@@ -30,7 +30,7 @@ public sealed class EnhancementTableTests
             EnhancementStep step = Table.GetSteps(1)[i];
             step.FromLevel.Should().Be((byte)i);
             (step.SuccessPermille + step.NoChangePermille + step.DowngradePermille + step.DestroyPermille)
-                .Should().Be(EnhancementTable.WeightTotal, $"level {i} weights are a full distribution");
+                .Should().Be(EnhancementStep.WeightTotal, $"level {i} weights are a full distribution");
             step.MaterialSpan.Length.Should().BeGreaterThan(0, "every attempt is a material sink");
             step.Gold.Should().BeGreaterThan(0, "every attempt is a gold sink");
         }
@@ -46,12 +46,12 @@ public sealed class EnhancementTableTests
             {
                 EnhancementProtection? scroll = choice < 0 ? null : Table.Protections[choice];
                 int[] rolled = new int[(int)EnhancementOutcome.Destroyed + 1];
-                for (int roll = 0; roll < EnhancementTable.WeightTotal; roll++)
+                for (int roll = 0; roll < EnhancementStep.WeightTotal; roll++)
                 {
-                    rolled[(int)EnhancementTable.Resolve(steps[level], roll, scroll)]++;
+                    rolled[(int)steps[level].Resolve(roll, scroll)]++;
                 }
 
-                EnhancementTable.GetOdds(steps[level], scroll).Should().Be((
+                steps[level].GetOdds(scroll).Should().Be((
                     rolled[(int)EnhancementOutcome.Success],
                     rolled[(int)EnhancementOutcome.NoChange],
                     rolled[(int)EnhancementOutcome.Downgrade],
@@ -79,11 +79,11 @@ public sealed class EnhancementTableTests
             }
         }
 
-        for (int roll = 0; roll < EnhancementTable.WeightTotal; roll++)
+        for (int roll = 0; roll < EnhancementStep.WeightTotal; roll++)
         {
             for (int i = 0; i < Table.DowngradeMinLevel; i++)
             {
-                EnhancementTable.Resolve(Table.GetSteps(1)[i], roll).Should().BeOneOf(EnhancementOutcome.Success, EnhancementOutcome.NoChange);
+                Table.GetSteps(1)[i].Resolve(roll).Should().BeOneOf(EnhancementOutcome.Success, EnhancementOutcome.NoChange);
             }
         }
     }
@@ -123,7 +123,7 @@ public sealed class EnhancementTableTests
             counts.Clear();
             for (int t = 0; t < trials; t++)
             {
-                counts[(int)EnhancementTable.Roll(step, ref random)]++;
+                counts[(int)step.Roll(ref random)]++;
             }
 
             ((double)counts[(int)EnhancementOutcome.Success] / trials).Should().BeApproximately(step.SuccessPermille / 1000.0, tolerance, $"+{i} success");
@@ -145,15 +145,15 @@ public sealed class EnhancementTableTests
 
         EnhancementStep top = Table.GetSteps(1)[^1];
         int downgradeRoll = top.SuccessPermille + top.NoChangePermille;
-        int destroyRoll = EnhancementTable.WeightTotal - 1;
-        EnhancementTable.Resolve(top, downgradeRoll).Should().Be(EnhancementOutcome.Downgrade);
-        EnhancementTable.Resolve(top, destroyRoll).Should().Be(EnhancementOutcome.Destroyed);
+        int destroyRoll = EnhancementStep.WeightTotal - 1;
+        top.Resolve(downgradeRoll).Should().Be(EnhancementOutcome.Downgrade);
+        top.Resolve(destroyRoll).Should().Be(EnhancementOutcome.Destroyed);
 
-        EnhancementTable.Resolve(top, downgradeRoll, wardScroll).Should().Be(EnhancementOutcome.NoChange);
-        EnhancementTable.Resolve(top, destroyRoll, wardScroll).Should().Be(EnhancementOutcome.Destroyed, "a ward does not stop destruction");
-        EnhancementTable.Resolve(top, downgradeRoll, blessedScroll).Should().Be(EnhancementOutcome.NoChange);
-        EnhancementTable.Resolve(top, destroyRoll, blessedScroll).Should().Be(EnhancementOutcome.NoChange);
-        EnhancementTable.Resolve(top, 0, blessedScroll).Should().Be(EnhancementOutcome.Success, "protection never blocks a success");
+        top.Resolve(downgradeRoll, wardScroll).Should().Be(EnhancementOutcome.NoChange);
+        top.Resolve(destroyRoll, wardScroll).Should().Be(EnhancementOutcome.Destroyed, "a ward does not stop destruction");
+        top.Resolve(downgradeRoll, blessedScroll).Should().Be(EnhancementOutcome.NoChange);
+        top.Resolve(destroyRoll, blessedScroll).Should().Be(EnhancementOutcome.NoChange);
+        top.Resolve(0, blessedScroll).Should().Be(EnhancementOutcome.Success, "protection never blocks a success");
 
         wardScroll.AppliesTo(Table.GetSteps(1)[Table.DowngradeMinLevel]).Should().BeTrue();
         wardScroll.AppliesTo(Table.GetSteps(1)[Table.DowngradeMinLevel - 1]).Should().BeFalse("scrolls are refused where nothing can be lost");
@@ -179,7 +179,7 @@ public sealed class EnhancementTableTests
         int at = s_shippedJson.IndexOf(find, StringComparison.Ordinal);
         string broken = string.Concat(s_shippedJson.AsSpan(0, at), replace, s_shippedJson.AsSpan(at + find.Length));
 
-        Action load = () => EnhancementTable.LoadFromJson(broken, s_rules.ItemCatalog);
+        Action load = () => EnhancementCompiler.LoadFromJson(broken, s_rules.ItemCatalog);
 
         load.Should().Throw<InvalidDataException>(because);
     }
@@ -191,7 +191,7 @@ public sealed class EnhancementTableTests
         EnhancementLevelDefinition[] levels = [.. document.Levels];
         levels[4] = levels[4] with { NoChange = levels[4].NoChange - 50, Downgrade = 50 };
 
-        Action compile = () => EnhancementTable.Compile(document with { Levels = levels }, s_rules.ItemCatalog);
+        Action compile = () => EnhancementCompiler.Compile(document with { Levels = levels }, s_rules.ItemCatalog);
 
         compile.Should().Throw<InvalidDataException>().WithMessage("*below downgradeMinLevel*");
     }
