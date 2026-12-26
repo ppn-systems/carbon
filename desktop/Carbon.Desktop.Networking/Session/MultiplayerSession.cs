@@ -132,7 +132,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly LocalActionState _action = new();
     private readonly OwnActs _ownActs;
     private readonly PendingCorrection _correction = new();
-    private readonly RemoteEntitySession _remotes;
+    private readonly RemoteFrameSession _remoteFrames;
     private readonly FramePictures _pictures;
     private readonly ZoneWorldSession _zone;
     private readonly BuildingSession _building;
@@ -308,17 +308,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
             () => _connection.IsConnected);
         _pictures = new FramePictures(_world, _clock, _avatar);
-        _remotes = new RemoteEntitySession(
-            _world, _avatar, _local, _clock, _pictures, _gameData.Items, _gameData.Skills, _gameData.Npcs, _gameData.EntityNames, _statusEffects,
-            _action, _correction, _feedback,
-            (position, firework) => _season.AddFirework(position, firework),
-            () =>
+        RemoteEntitySession remotes = new(_world, _avatar, _local, _clock, _correction, _pictures, new SpawnedFigures(_gameData.EntityNames, _gameData.Npcs));
+        _remoteFrames = new RemoteFrameSession(_world, _avatar, _action, _pictures);
+        OtherActsSession otherActs = new(
+            _world, _avatar, _gameData.Items, _gameData.Skills, _clock, _feedback,
+            (position, firework) => _season.AddFirework(position, firework));
+        OwnBlows ownBlows = new(_local, _action, _feedback, () =>
+        {
+            if (_bounties.Board.HasActiveContract)
             {
-                if (_bounties.Board.HasActiveContract)
-                {
-                    _ = _bounties.TryQuery();
-                }
-            });
+                _ = _bounties.TryQuery();
+            }
+        });
+        CombatHitSession blows = new(_world, _avatar, _pictures, _statusEffects, _feedback, ownBlows);
         ConstructionSession construction = new();
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
@@ -350,7 +352,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
         // bounties and then the sign-in all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
-            _gameData, _refusals, _remotes, _inventory, _stats, statusEffects, _locomotion, _actions, _forge, _luckyWheel, _zone, _building, _entry, _sky,
+            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge, _luckyWheel, _zone, _building, _entry, _sky,
             _chat, _achievements, _bounties, _signIn, _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
@@ -786,7 +788,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _inventory.AgePerishableSlotsLocked(fdt);
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);
-            _remotes.AdvanceLocked(fdt);
+            _remoteFrames.AdvanceLocked(fdt);
             _world.Entities.Target.DropIfLostLocked();
 
             _movement.StepLocked(dt, moveDir, sprint);

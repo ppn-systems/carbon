@@ -55,7 +55,7 @@ public sealed class RunningActionTests
                     Compare(session, kind, () =>
                     {
                         using PlayerActed packet = new() { NetworkId = Other, Act = act, ItemId = (ushort)item, AimX = 90f };
-                        remotes.OnPlayerActed(packet);
+                        session.Feature<OtherActsSession>().OnPlayerActed(packet);
                     });
                 }
             }
@@ -73,7 +73,7 @@ public sealed class RunningActionTests
                         AimX = 90f,
                         SkillRank = 1,
                     };
-                    remotes.OnSkillCastBroadcast(packet);
+                    session.Feature<OtherActsSession>().OnSkillCastBroadcast(packet);
                 });
             }
 

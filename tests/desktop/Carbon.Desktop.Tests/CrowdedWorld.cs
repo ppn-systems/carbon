@@ -108,7 +108,7 @@ internal sealed class CrowdedWorld : IDisposable
         {
             for (int i = 0; i < _swings.Count; i++)
             {
-                remotes.OnPlayerActed(_swings[i]);
+                this.Session.Feature<OtherActsSession>().OnPlayerActed(_swings[i]);
             }
         }
 

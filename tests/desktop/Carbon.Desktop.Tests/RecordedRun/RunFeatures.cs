@@ -18,13 +18,13 @@ internal sealed class RunFeatures(MultiplayerSession session)
 
     public void Take(EntityDeltaBatch packet) => session.Feature<RemoteEntitySession>().OnEntityDeltaBatch(packet);
 
-    public void Take(SkillCastBroadcast packet) => session.Feature<RemoteEntitySession>().OnSkillCastBroadcast(packet);
+    public void Take(SkillCastBroadcast packet) => session.Feature<OtherActsSession>().OnSkillCastBroadcast(packet);
 
-    public void Take(PlayerActed packet) => session.Feature<RemoteEntitySession>().OnPlayerActed(packet);
+    public void Take(PlayerActed packet) => session.Feature<OtherActsSession>().OnPlayerActed(packet);
 
-    public void Take(EntityAttackPhase packet) => session.Feature<RemoteEntitySession>().OnEntityAttackPhase(packet);
+    public void Take(EntityAttackPhase packet) => session.Feature<OtherActsSession>().OnEntityAttackPhase(packet);
 
-    public void Take(CombatHit packet) => session.Feature<RemoteEntitySession>().OnCombatHit(packet);
+    public void Take(CombatHit packet) => session.Feature<CombatHitSession>().OnCombatHit(packet);
 
     public void LoseTheConnection() =>
         _ = typeof(MultiplayerSession).GetMethod("OnConnectionLost", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(session, null);

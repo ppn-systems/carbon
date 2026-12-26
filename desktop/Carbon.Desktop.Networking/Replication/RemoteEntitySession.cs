@@ -2,119 +2,50 @@
 
 using System;
 using System.Numerics;
-using Carbon.Combat.Statuses.Config;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Items.Definitions;
-using Carbon.Progression.Skills;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Replication;
 
-/// <summary>
-/// Everybody else in the replicated world: applies the server's entity and combat packets, advances their animations.
-/// </summary>
+/// <summary>Who comes and goes, what they wear and where they are: spawns, despawns, gear and the delta batch.</summary>
 internal sealed class RemoteEntitySession : SessionFeature
 {
-    private readonly VillagerAttention _attention = new();
-    private readonly PetSettling _settling = new();
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly ServerClock _clock;
-    private readonly SyncedItemCatalog _items;
-    private readonly SyncedSkillCatalog _skills;
-    private readonly SyncedNpcCatalog _npcs;
-    private readonly EntityNameKeys _entityNames;
-    private readonly StatusEffectState _statusEffects;
-    private readonly LocalActionState _action;
     private readonly PendingCorrection _correction;
-    private readonly SessionFeedback _feedback;
-    private readonly Action<Vector2, byte> _fireworks;
-    private readonly Action _killedByLocalPlayer;
     private readonly FramePictures _pictures;
+    private readonly SpawnedFigures _spawned;
 
-    /// <summary>Initializes an empty view of the others.</summary>
+    /// <summary>Initializes the feature.</summary>
+    /// <param name="world">The replicated world.</param>
+    /// <param name="avatar">The local avatar.</param>
+    /// <param name="local">The local player's stats, which the own spawn, gear and delta set.</param>
+    /// <param name="clock">The server clock.</param>
+    /// <param name="correction">The server's correction still to replay.</param>
+    /// <param name="pictures">The pictures, for the last one of a figure that goes.</param>
+    /// <param name="spawned">Makes the figure of a spawn.</param>
     public RemoteEntitySession(
         ReplicatedWorld world,
         LocalAvatar avatar,
         LocalPlayerState local,
         ServerClock clock,
-        FramePictures pictures,
-        SyncedItemCatalog items,
-        SyncedSkillCatalog skills,
-        SyncedNpcCatalog npcs,
-        EntityNameKeys entityNames,
-        StatusEffectState statusEffects,
-        LocalActionState action,
         PendingCorrection correction,
-        SessionFeedback feedback,
-        Action<Vector2, byte> fireworks,
-        Action killedByLocalPlayer)
+        FramePictures pictures,
+        SpawnedFigures spawned)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-        _pictures = pictures ?? throw new ArgumentNullException(nameof(pictures));
-        _items = items ?? throw new ArgumentNullException(nameof(items));
-        _skills = skills ?? throw new ArgumentNullException(nameof(skills));
-        _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
-        _entityNames = entityNames ?? throw new ArgumentNullException(nameof(entityNames));
-        _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
-        _action = action ?? throw new ArgumentNullException(nameof(action));
         _correction = correction ?? throw new ArgumentNullException(nameof(correction));
-        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        _fireworks = fireworks ?? throw new ArgumentNullException(nameof(fireworks));
-        _killedByLocalPlayer = killedByLocalPlayer ?? throw new ArgumentNullException(nameof(killedByLocalPlayer));
-    }
-
-    /// <summary>Advances remote entities by one frame: dying monsters, spawn age and hit-flash decay.</summary>
-    /// <param name="fdt">Frame delta in seconds.</param>
-    public void Advance(float fdt)
-    {
-        lock (_world.Gate)
-        {
-            this.AdvanceLocked(fdt);
-        }
-    }
-
-    /// <summary>Holds every arrival to the frames of a capture: each call is <paramref name="step"/> seconds of it.</summary>
-    public void HoldArrivals(float step)
-    {
-        lock (_world.Gate)
-        {
-            foreach (RemoteEntityState figure in _world.Entities)
-            {
-                figure.Arrival.Hold(step);
-            }
-        }
-    }
-
-    /// <summary>Advances remote entities under the world lock and marks the views stale when any is shown.</summary>
-    public void AdvanceLocked(float fdt)
-    {
-        _world.Entities.Advance(fdt);
-        _attention.Advance(fdt, _world.Entities, _avatar.IsReady ? _avatar.PositionLocked : null);
-        _settling.Advance(fdt, _world.Entities, _avatar.IsReady ? (_avatar.PositionLocked, _action.Facing) : null, _world.ChunkWorld);
-
-        foreach (RemoteEntityState figure in _world.Entities)
-        {
-            figure.Advance(fdt);
-        }
-
-        if (_world.Entities.Count > 0 || _pictures.ShownCountLocked > 0)
-        {
-            _world.Entities.Changed();
-        }
+        _pictures = pictures ?? throw new ArgumentNullException(nameof(pictures));
+        _spawned = spawned ?? throw new ArgumentNullException(nameof(spawned));
     }
 
     public void OnEntitySpawn(EntitySpawn pkt)
@@ -129,13 +60,10 @@ internal sealed class RemoteEntitySession : SessionFeature
             return;
         }
 
-        RemoteEntityState state = RemoteEntityState.FromSpawn(
-            pkt,
-            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null));
-
+        RemoteEntityState figure = _spawned.From(pkt);
         lock (_world.Gate)
         {
-            _world.Entities.Came(state, _clock.Time, _avatar.Position);
+            _world.Entities.Came(figure, _clock.Time, _avatar.Position);
         }
     }
 
@@ -166,127 +94,11 @@ internal sealed class RemoteEntitySession : SessionFeature
                 return;
             }
 
-            if (_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? state))
+            if (_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? figure))
             {
-                state.ApplyEquipment(pkt);
+                figure.ApplyEquipment(pkt);
                 _world.Entities.Changed();
             }
-        }
-    }
-
-    public void OnSkillCastBroadcast(SkillCastBroadcast pkt)
-    {
-        // A firework is seen by everyone near, its own lighter included. The aim point is 64 units above where it was lit.
-        if (AbilityInputEncoding.TryDecodeFireworkCast(pkt.AbilitySlot, out byte firework))
-        {
-            _fireworks(new Vector2(pkt.AimX, pkt.AimY + 64f), firework);
-            return;
-        }
-
-        lock (_world.Gate)
-        {
-            if (pkt.CasterNetworkId != _avatar.NetworkId &&
-                _world.Entities.TryGet(pkt.CasterNetworkId, out RemoteEntityState? caster))
-            {
-                Vector2 aim = new(pkt.AimX, pkt.AimY);
-                caster.TurnTowards(aim);
-
-                float impactDistance = 0f;
-                ActionAnimationKind kind = ActionAnimationKind.SwordSlash;
-                if (AbilityInputEncoding.TryDecodePlayerProjectileCast(pkt.AbilitySlot, out byte projArch))
-                {
-                    kind = projArch is 2 or 6 ? ActionAnimationKind.StaffCast : ActionAnimationKind.BowShot;
-                }
-                else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
-                {
-                    kind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
-                    SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
-                    impactDistance = SkillVfx.ImpactDistance(caster.Position, aim, skillDef, in remoteSpec);
-                    SkillVfx.Emit(
-                        _feedback.Vfx,
-                        caster.Position,
-                        aim,
-                        caster.FacingDir,
-                        skillDef,
-                        in remoteSpec,
-                        caster.NetworkId,
-                        followLocal: false);
-                }
-
-                caster.Swing(kind, impactDistance);
-                _world.Entities.Changed();
-            }
-        }
-    }
-
-    /// <summary>Takes what another player does with their hands (ADR-135).</summary>
-    public void OnPlayerActed(PlayerActed pkt)
-    {
-        lock (_world.Gate)
-        {
-            if (pkt.NetworkId == _avatar.NetworkId ||
-                !_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? actor))
-            {
-                return;
-            }
-
-            _ = _items.Rules.Items.TryGet(pkt.ItemId, out ItemArchetype? held);
-            ActionAnimationKind kind = ActionAnimationRules.KindOf(pkt.Act, held);
-            if (kind == ActionAnimationKind.None)
-            {
-                return;
-            }
-
-            actor.TurnTowards(new Vector2(pkt.AimX, pkt.AimY));
-            actor.Swing(kind, itemId: pkt.ItemId);
-            _world.Entities.Changed();
-        }
-    }
-
-    public void OnEntityAttackPhase(EntityAttackPhase pkt)
-    {
-        lock (_world.Gate)
-        {
-            if (!_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? attacker))
-            {
-                return;
-            }
-
-            attacker.ApplyAttackPhase(pkt, _clock.TickRate);
-            if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
-            {
-                Vector2 vfxPos = pkt.AttackKind is AttackKind.Spell or AttackKind.Leap
-                    ? attacker.Attack.Target
-                    : attacker.Position + (attacker.Attack.Direction * 22f);
-                float rotation = MathF.Atan2(attacker.Attack.Direction.Y, attacker.Attack.Direction.X);
-                float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
-                _feedback.Vfx.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
-            }
-            else if (pkt.Phase == AttackPhase.Windup &&
-                     attacker.Rank >= MonsterRank.Elite &&
-                     pkt.AttackKind is AttackKind.Spell or AttackKind.Leap)
-            {
-                // Both sheets are the caster's: they last as long as the windup and go with it when it dies.
-                float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_clock.TickRate);
-                float sheetSecs = windupSecs > 0.1f ? windupSecs : 0.65f;
-                _feedback.Vfx.Add(new WorldVfxEvent(
-                    VfxClipId.SymbolWarningSmall,
-                    attacker.Position + new Vector2(0f, -26f),
-                    0f,
-                    0.95f,
-                    DurationOverrideSeconds: sheetSecs,
-                    CasterEntityId: pkt.NetworkId));
-                float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
-                _feedback.Vfx.Add(new WorldVfxEvent(
-                    VfxClipId.ChargeUpSmall,
-                    attacker.Attack.Target,
-                    0f,
-                    ringScale,
-                    DurationOverrideSeconds: sheetSecs,
-                    CasterEntityId: pkt.NetworkId));
-            }
-
-            _world.Entities.Changed();
         }
     }
 
@@ -303,133 +115,16 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
-    public void OnCombatHit(CombatHit pkt)
-    {
-        lock (_world.Gate)
-        {
-            _world.Entities.Changed();
-            Vector2 worldPos = _avatar.PositionLocked;
-            float defenderMax = 0f;
-
-            if (pkt.DefenderNetworkId == _avatar.NetworkId)
-            {
-                _local.Health = pkt.RemainingHealth;
-                defenderMax = _local.MaxHealth;
-                if (pkt.Damage > 0f)
-                {
-                    _action.HitFlashTimer = HitFlash.Seconds;
-                    _action.VignetteTimer = IWorldCombatView.HitVignetteFadeSeconds;
-                }
-
-                if (pkt.IsKilled)
-                {
-                    _world.Entities.Target.ReleaseLocked();
-                    _feedback.Combat.Add(new CombatFeedbackEvent(
-                        worldPos + new Vector2(0f, -20f),
-                        0f,
-                        IsCritical: true,
-                        IsHeal: false,
-                        Label: GameText.Get("hud.slain_short")));
-                }
-            }
-            else if (_world.Entities.TryGet(pkt.DefenderNetworkId, out RemoteEntityState? defenderState))
-            {
-                defenderState.Wound(pkt.RemainingHealth);
-                defenderMax = defenderState.MaxHealth;
-                worldPos = defenderState.Position;
-                if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _avatar.NetworkId))
-                {
-                    defenderState.Flash();
-                }
-
-                if (pkt.IsKilled)
-                {
-                    defenderState.Die();
-                    _world.Entities.Target.ReleaseIfLocked(pkt.DefenderNetworkId);
-
-                    // Promote killed monsters immediately instead of waiting for TCP EntityDespawn so moving
-                    // targets cannot have health overwritten by an older in-flight delta or vanish silently.
-                    if (defenderState.Kind == EntityKind.Monster)
-                    {
-                        RemoteEntityView dyingView = _pictures.OfLocked(defenderState);
-                        _world.Entities.Slain(in dyingView);
-                    }
-                }
-            }
-            else if (pkt.IsKilled && _world.Entities.TryKillDeparted(pkt.DefenderNetworkId, out RemoteEntityView killedStashed))
-            {
-                worldPos = killedStashed.Position;
-                defenderMax = killedStashed.MaxHealth;
-            }
-            else if (!pkt.IsKilled && _world.Entities.TryFindDeparted(pkt.DefenderNetworkId, out RemoteEntityView peeked))
-            {
-                worldPos = peeked.Position;
-                defenderMax = peeked.MaxHealth;
-            }
-
-            // A player's swing starts with their act (ADR-135); only a pet's starts with its hit.
-            if (_world.Entities.TryGet(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
-                PetSwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind))
-            {
-                attackerState.TurnTowards(worldPos);
-                attackerState.Swing(ActionAnimationKind.MonsterStrike);
-            }
-
-            if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
-            {
-                _feedback.StrikeImpacts.Add(strike);
-            }
-
-            if (pkt.StatusEffectId > 0 &&
-                !pkt.IsKilled &&
-                _statusEffects.Definitions.TryGet(pkt.StatusEffectId, out StatusEffectDefinition stunDef) &&
-                stunDef.Stun)
-            {
-                _feedback.Vfx.Add(new WorldVfxEvent(
-                    VfxClipId.StunnedStars,
-                    worldPos + new Vector2(0f, -22f),
-                    0f,
-                    0.95f,
-                    DurationOverrideSeconds: MathF.Max(0.45f, stunDef.DurationSeconds)));
-            }
-
-            bool isHeal = pkt.Damage < 0f;
-            float mag = MathF.Abs(pkt.Damage);
-            _feedback.Combat.Add(new CombatFeedbackEvent(
-                worldPos,
-                mag,
-                pkt.IsCritical,
-                isHeal,
-                pkt.Damage == 0f && !pkt.IsKilled ? GameText.Get("character.miss") : null, // 0-damage non-kill = dodge (ADR-021)
-                pkt.StatusEffectId,
-                pkt.DefenderNetworkId == _avatar.NetworkId,
-                pkt.StatusEffectLevel,
-                TargetNetworkId: pkt.DefenderNetworkId));
-        }
-
-        if (pkt.IsKilled && pkt.AttackerNetworkId == _avatar.NetworkId)
-        {
-            _killedByLocalPlayer();
-        }
-    }
-
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
         subscriptions.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
         subscriptions.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
         subscriptions.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-        subscriptions.Add(tcp.On<CombatHit>(this.OnCombatHit));
         subscriptions.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
-        subscriptions.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
-        subscriptions.Add(tcp.On<PlayerActed>(this.OnPlayerActed));
-        subscriptions.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
     }
 
     /// <inheritdoc/>
-    public override void SubscribeDatagrams(DatagramSession udp, CompositeSubscription subscriptions)
-    {
+    public override void SubscribeDatagrams(DatagramSession udp, CompositeSubscription subscriptions) =>
         subscriptions.Add(udp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
-        subscriptions.Add(udp.On<CombatHit>(this.OnCombatHit));
-    }
 }

@@ -106,7 +106,7 @@ public sealed class RemoteStrikeSwingTests
             IsKilled = isKilled,
             StatusEffectId = statusEffectId,
         };
-        session.Feature<RemoteEntitySession>().OnCombatHit(hit);
+        session.Feature<CombatHitSession>().OnCombatHit(hit);
     }
 
     private static RemoteEntityView View(MultiplayerSession session) =>
