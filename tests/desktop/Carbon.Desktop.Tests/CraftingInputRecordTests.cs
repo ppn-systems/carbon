@@ -80,6 +80,35 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
             .And.NotContain(UiStepper.MinusRect(in stepper), "one craft cannot go lower");
     }
 
+    [Fact]
+    public void The_focus_stays_on_Plus_when_Minus_comes_before_it()
+    {
+        CraftingRecipe hand = this.First(static r => r.Station == CraftingStation.None && r.Ingredients.Count > 1);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        RectangleF stepper = CraftingModalLayout.GetStepperRect(in layout);
+        Vector2 plus = WindowRecordStage.Middle(UiStepper.PlusRect(in stepper, hasMax: true));
+        this.Give(hand);
+        this.Choose(hand);
+        _ = this.Stage.Picture(this.Tab, 1280, 720, null);
+        Vector2 point = default;
+        for (int i = 0; i < 60 && point != plus; i++)
+        {
+            this.Stage.Hud.Input.MoveFocus(this.Stage.World, backwards: false, 1280, 720);
+            _ = this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World, 1280, 720, out point);
+        }
+
+        for (int enter = 0; enter < 2; enter++)
+        {
+            this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World, 1280, 720, out point).Should().BeTrue($"the ring is still there for Enter {enter + 1}");
+            point.Should().Be(plus);
+            _ = this.Tab.HandlePointer(this.Stage.World, Pointer(point, 1280, 720));
+        }
+
+        this.Press(CraftingModalLayout.GetCraftButtonRect(in layout), 1280, 720);
+
+        _ = this.Stage.World.Bag.Received(1).TryCraftRecipe((ushort)hand.Id, 3);
+    }
+
     private List<RectangleF> Stops()
     {
         _ = this.Stage.Picture(this.Tab, 1280, 720, null);

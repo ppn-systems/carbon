@@ -133,7 +133,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
 
         vertices.Should().BePositive("every cell has its ingredient's icon");
         // A recipe with more ingredients than cells names the rest in its last cell, so none is lost.
-        ReadOnlySpan<PinnedIngredient> cells = cards.Lines(0).Ingredients.Span;
+        ReadOnlySpan<PinnedIngredient> cells = cards[0].Ingredients.AsSpan(0, cards[0].IngredientCount);
         cells.Length.Should().Be(PinnedCards.MaxCells);
         int hidden = recipe.Ingredients.Count - (PinnedCards.MaxCells - 1);
         cells[^1].Count.Should().Be("+" + hidden.ToString(CultureInfo.InvariantCulture));

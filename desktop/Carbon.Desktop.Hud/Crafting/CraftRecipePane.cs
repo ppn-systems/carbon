@@ -127,12 +127,12 @@ internal sealed class CraftRecipePane
         }
 
         RectangleF stepper = GetStepperRect(in layout);
-        if (_quantity > 1)
+        if (UiStepper.CanLower(_quantity, 1))
         {
             targets.Add(UiStepper.MinusRect(in stepper));
         }
 
-        if (_quantity < _outlook.Plan.Max)
+        if (UiStepper.CanRaise(_quantity, _outlook.Plan.Max))
         {
             targets.Add(UiStepper.PlusRect(in stepper, hasMax: true));
             targets.Add(UiStepper.MaxRect(in stepper));

@@ -34,7 +34,8 @@ internal static class MaterialRow
         string count,
         bool enough,
         string note = "",
-        bool quiet = false)
+        bool quiet = false,
+        bool mutedName = false)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(font);
@@ -48,12 +49,12 @@ internal static class MaterialRow
         {
             float side = UiPixelGlyphs.Side(skin.PixelScale);
             Vector2 cross = new(MathF.Floor(countLeft - UiMetrics.Space1 - (side * 0.5f)), MathF.Floor(row.Y + (row.Height * 0.5f)));
-            signs.Add(UiPixelGlyph.Cross, cross, quiet ? UiPalette.TextMuted : Missing);
+            signs.Add(UiPixelGlyph.Cross, cross, Missing);
             nameRight = countLeft - side - (UiMetrics.Space1 * 2f);
         }
 
         float left = row.X + NameLeft;
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, quiet && !enough ? UiPalette.TextMuted : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, mutedName && !enough ? UiPalette.TextMuted : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         if (enough || note.Length == 0)
         {
             return;

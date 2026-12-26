@@ -126,7 +126,9 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _ = _marks.TryTogglePin(recipe.Id);
         tracker.Step(_world, toasts);
 
-        (string title, string meta, ReadOnlyMemory<PinnedIngredient> ingredients, bool ready) = tracker.Lines(0);
+        PinnedCard card = tracker[0];
+        (string title, string meta, bool ready) = (card.Title, card.Meta, card.Ready);
+        ReadOnlyMemory<PinnedIngredient> ingredients = card.Ingredients.AsMemory(0, card.IngredientCount);
         ready.Should().BeFalse();
         meta.Should().Contain(fee.ToString(System.Globalization.CultureInfo.InvariantCulture));
         ingredients.Length.Should().Be(recipe.Ingredients.Count);
@@ -146,7 +148,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _world[20] = new ItemSlot(1, 2);
         tracker.Step(_world, toasts);
 
-        tracker.Lines(0).Ready.Should().BeTrue();
+        tracker[0].Ready.Should().BeTrue();
         toasts.Count.Should().Be(1);
         toasts.DisplayText(0).Should().NotContain("×", "a repeat would be counted on the toast");
         title.Should().NotBeEmpty();
@@ -179,7 +181,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         tracker.Step(_world, toasts);
 
         toasts.Count.Should().Be(0);
-        tracker.Lines(0).Ready.Should().BeTrue();
+        tracker[0].Ready.Should().BeTrue();
     }
 
     [Fact]
@@ -189,12 +191,12 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _world[0] = new ItemSlot(1, 1);
         PinnedCards tracker = new(_marks);
         tracker.Step(_world, null);
-        string title = tracker.Lines(0).Title;
+        string title = tracker[0].Title;
 
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Step(_world, null));
 
         window.Bytes.Should().Be(0L);
-        tracker.Lines(0).Title.Should().BeSameAs(title);
+        tracker[0].Title.Should().BeSameAs(title);
         new PinnedTrackerWidget(tracker).FullHeight(0).Should().BeGreaterThan(0f);
     }
 
@@ -205,7 +207,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _world[0] = new ItemSlot(1, 1, FreshnessSeconds: 500f);
         PinnedCards tracker = new(_marks);
         tracker.Step(_world, null);
-        string title = tracker.Lines(0).Title;
+        string title = tracker[0].Title;
         float freshness = 500f;
 
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ =>
@@ -216,7 +218,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         });
 
         window.Bytes.Should().Be(0L);
-        tracker.Lines(0).Title.Should().BeSameAs(title);
+        tracker[0].Title.Should().BeSameAs(title);
     }
 
     [Fact]
@@ -239,7 +241,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _world.IsInventoryLoaded = true;
         tracker.Step(_world, toasts);
 
-        tracker.Lines(0).Ready.Should().BeTrue();
+        tracker[0].Ready.Should().BeTrue();
         toasts.Count.Should().Be(0);
     }
 

@@ -132,7 +132,7 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
 - Enchant: the scrolls are cells and the lines stand under the stage. Gems: the sockets are cells on the stage, the gems five across under it, and combining shows what goes in, the missing as empty outlines, and what comes out.
 - Reduce Motion swells, drops, glides and sinks nothing; light fades. Reduce Flashes dims the flash, and Low quality draws no light.
 
-**Crafting** has the same stage at the head of the recipe, 96 units high, with the result on it at 80. Beside it stand the name (written smaller rather than cut), what the thing is good for, and one line with the station and how many are owned; the station is green in reach, and red only as the reason beside the button. When the number owned of the shown result rises, the thing swells and the rise stands over it for half a second. The pin is at the foot, beside the quantity. Tab passes only what can be pressed. A line of the pinned tracker that became ready is lit once, for 300 ms, with its notice.
+**Crafting** has the same stage at the head of the recipe, 96 units high, with the result on it at 80. Beside it stand the name (written smaller rather than cut), what the thing is good for, and one line with the station and how many are owned; the station is green in reach, and red only as the reason beside the button. When the number owned of the shown result rises, the thing swells and the rise stands over it for half a second. The pin is at the foot, beside the quantity. Tab passes no button that cannot be pressed; every ingredient row is a stop, for its card. A line of the pinned tracker that became ready is lit once, for 300 ms, with its notice.
 
 ## The character sheet
 

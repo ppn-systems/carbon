@@ -32,13 +32,6 @@ internal sealed class PinnedCards(CharacterMarks marks)
     /// <summary>Gets how many pinned recipes are shown.</summary>
     internal int Count => _count;
 
-    /// <summary>Gets what the shown recipe <paramref name="index"/> says: title, station and fee, then its cells.</summary>
-    internal (string Title, string Meta, ReadOnlyMemory<PinnedIngredient> Ingredients, bool Ready) Lines(int index)
-    {
-        PinnedCard card = _cards[index];
-        return (card.Title, card.Meta, card.Ingredients.AsMemory(0, card.IngredientCount), card.Ready);
-    }
-
     /// <summary>Gets the card of the shown recipe <paramref name="index"/>.</summary>
     internal PinnedCard this[int index] => _cards[index];
 

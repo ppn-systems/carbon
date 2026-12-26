@@ -110,19 +110,44 @@ public sealed class HudInput
     }
 
     /// <summary>
-    /// Drops the focus when another layer is on top or the control under the ring is no longer the one focused, so Enter
-    /// never presses what the ring is not on.
+    /// Drops the focus when another layer is on top or no control stands where the ring is, so Enter never presses what
+    /// the ring is not on. A control that only moved in the list, because one before it came or went, keeps the focus.
     /// </summary>
     public void ValidateFocus(IWorldSession world, int windowWidth, int windowHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (_focusIndex >= 0 &&
-            (_focusLayer != this.FocusLayer() ||
-             _focusIndex >= this.CollectFocusTargets(world, windowWidth, windowHeight) ||
-             !_focusTargets[_focusIndex].Equals(_focusRect)))
+        if (_focusIndex < 0)
+        {
+            return;
+        }
+
+        if (_focusLayer != this.FocusLayer())
         {
             _focusIndex = -1;
+            return;
         }
+
+        int count = this.CollectFocusTargets(world, windowWidth, windowHeight);
+        _focusIndex = this.Find(_focusRect, _focusIndex, count);
+    }
+
+    // Where the control at rect stands now: its old place first, so two alike keep theirs; -1 when there is none.
+    private int Find(RectangleF rect, int was, int count)
+    {
+        if (was < count && _focusTargets[was].Equals(rect))
+        {
+            return was;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (_focusTargets[i].Equals(rect))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>Returns the window-pixel centre of the focused control, where Enter clicks.</summary>
