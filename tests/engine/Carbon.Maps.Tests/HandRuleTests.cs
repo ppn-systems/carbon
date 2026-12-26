@@ -66,6 +66,23 @@ public sealed class HandRuleTests
         world.Hand.ReachesPoint(from, point, InteractionReach.TalkPx).Should().Be(wanted);
     }
 
+    [Theory]
+    [InlineData((byte)1, true)]
+    [InlineData((byte)2, false)]
+    public void ReachesTile_CryptChestOnAnotherLevel_ForgivesOneStepAndNoMore(byte level, bool wanted)
+    {
+        ChunkWorld2D world = HandGround.Plain().Ledge(4).With(StructureKind.CryptChest, (5, 8));
+        for (int y = 0; y <= 16; y++)
+        {
+            for (int x = 4; x <= 16; x++)
+            {
+                world.Lay(x, y, level);
+            }
+        }
+
+        world.Hand.ReachesTile(HandGround.Centre(3, 8), 5, 8, InteractionReach.Station).Should().Be(wanted);
+    }
+
     [Fact]
     public void Reaches_OwnTile_WhateverStandsOnIt()
     {

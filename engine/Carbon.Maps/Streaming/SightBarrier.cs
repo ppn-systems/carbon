@@ -24,6 +24,8 @@ internal readonly struct SightBarrier : IRayBarrier
         _levels = new RayLevels(terrain, ray.Origin, end);
     }
 
+    public static bool PassesCorners => false;
+
     public bool Closes(int fromX, int fromY, int x, int y)
     {
         if (_terrain.Pieces.IsSolidAt(x, y))

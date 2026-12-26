@@ -16,6 +16,9 @@ internal sealed class WorldRaycast
 {
     private const int MaxSteps = 512;
 
+    // How near two crossings lie, as a part of a tile, to be one corner.
+    private const float CornerPart = 1e-4f;
+
     private readonly ChunkStreamer _chunks;
     private readonly float _tileSize;
 
@@ -93,7 +96,10 @@ internal sealed class WorldRaycast
             prevTx = tx;
             prevTy = ty;
 
-            if (tMaxX < tMaxY)
+            // Through a corner the walk takes the row's side first; a hand takes it only when that one is open.
+            bool byColumn = TBarrier.PassesCorners && stepX != 0 && stepY != 0 && MathF.Abs(tMaxX - tMaxY) <= _tileSize * CornerPart &&
+                !IsOpenRound(barrier, (tx, ty), (tx, ty + stepY), (tx + stepX, ty + stepY));
+            if (tMaxX < tMaxY || byColumn)
             {
                 if (tMaxX > bestDist)
                 {
@@ -121,6 +127,10 @@ internal sealed class WorldRaycast
 
         return false;
     }
+
+    private static bool IsOpenRound<TBarrier>(TBarrier barrier, (int X, int Y) from, (int X, int Y) beside, (int X, int Y) to)
+        where TBarrier : struct, IRayBarrier =>
+        !barrier.Closes(from.X, from.Y, beside.X, beside.Y) && !barrier.Closes(beside.X, beside.Y, to.X, to.Y);
 
     // The exact test of the tile's box, and where that misses by rounding, the point at which the walk entered it.
     private RaycastHit2D HitOn(in Ray2D ray, int tx, int ty, float entered, Vector2 face, float farthest)

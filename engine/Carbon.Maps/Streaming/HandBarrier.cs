@@ -34,6 +34,8 @@ internal readonly struct HandBarrier : IRayBarrier
             !piece.IsDestroyed && piece.Category == StructureCategory.Door;
     }
 
+    public static bool PassesCorners => true;
+
     public bool Closes(int fromX, int fromY, int x, int y) =>
         (x, y) != _start && !this.IsPastTheLine(x, y) && this.ClosesStep(fromX, fromY, x, y);
 

@@ -32,17 +32,21 @@ public sealed class HandRule
     /// <summary>Gets whether a hand at <paramref name="from"/> reaches the thing on a tile.</summary>
     public bool ReachesTile(Vector2 from, int tileX, int tileY, ThingReach reach)
     {
+        // The level of the thing's tile is read just inside it, at the side the hand comes from.
         float size = this.TileSize;
-        float inside = size * InsidePart;
+        Vector2 inset = new(size * InsidePart);
         Vector2 corner = new(tileX * size, tileY * size);
         return reach.Covers(from, size, tileX, tileY) &&
-            this.IsOpen(from, Vector2.Clamp(from, corner + new Vector2(inside), corner + new Vector2(size - inside)), tileX, tileY);
+            this.IsOpen(from, tileX, tileY, Vector2.Clamp(from, corner + inset, corner + new Vector2(size) - inset));
     }
 
-    /// <summary>Gets whether a hand at <paramref name="from"/> reaches a person or a thing that lies at a point.</summary>
+    /// <summary>
+    /// Gets whether a hand at <paramref name="from"/> reaches a person or a thing that lies at a point: judged by the
+    /// tile they are on, on the level they stand.
+    /// </summary>
     public bool ReachesPoint(Vector2 from, Vector2 point, float radius) =>
         Vector2.DistanceSquared(from, point) <= radius * radius &&
-        this.IsOpen(from, point, (int)MathF.Floor(point.X / this.TileSize), (int)MathF.Floor(point.Y / this.TileSize));
+        this.IsOpen(from, (int)MathF.Floor(point.X / this.TileSize), (int)MathF.Floor(point.Y / this.TileSize), point);
 
     /// <summary>
     /// Finds the nearest intact piece of either kind that a hand at <paramref name="from"/> reaches (pass
@@ -94,13 +98,17 @@ public sealed class HandRule
         return false;
     }
 
+    // ADR-174 D8: a cavern lays the floor round its crypt chest a level up or down and builds no ramp to it.
+    private int StepsForgiven(int tileX, int tileY) =>
+        _terrain.Pieces.TryGet(tileX, tileY, out StructureTile piece) && piece.Type == StructureKind.CryptChest ? 1 : 0;
+
     private bool IsPiece(int x, int y, StructureKind first, StructureKind second) =>
         _terrain.Pieces.TryGet(x, y, out StructureTile piece) && piece.IsOccupied && !piece.IsDestroyed &&
         (piece.Type == first || piece.Type == second);
 
     // The line to the nearest point of the thing's tile, up to where it enters. The step into the tile counts; what
     // stands on it does not.
-    private bool IsOpen(Vector2 from, Vector2 end, int tileX, int tileY)
+    private bool IsOpen(Vector2 from, int tileX, int tileY, Vector2 stands)
     {
         float size = this.TileSize;
         (int X, int Y) start = ((int)MathF.Floor(from.X / size), (int)MathF.Floor(from.Y / size));
@@ -110,9 +118,10 @@ public sealed class HandRule
         }
 
         (int X, int Y) toward = (Math.Sign(start.X - tileX), Math.Sign(start.Y - tileY));
-        RayLevels levels = new(_terrain, from, end);
+        RayLevels levels = new(_terrain, from, stands, this.StepsForgiven(tileX, tileY));
         HandBarrier barrier = new(_terrain, levels, start, (tileX, tileY), toward);
-        Vector2 line = end - from;
+        Vector2 corner = new(tileX * size, tileY * size);
+        Vector2 line = Vector2.Clamp(from, corner, corner + new Vector2(size)) - from;
         float length = line.Length();
         if (length > 0f)
         {

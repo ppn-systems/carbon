@@ -17,9 +17,15 @@ internal readonly struct RayLevels
     private readonly (int X, int Y) _end;
     private readonly byte _startHeight;
     private readonly byte _endHeight;
+    private readonly int _jumped;
 
-    public RayLevels(RayTerrain terrain, Vector2 from, Vector2 to)
+    /// <param name="terrain">What is read.</param>
+    /// <param name="from">Where the line starts.</param>
+    /// <param name="to">The point whose level the line ends on.</param>
+    /// <param name="jumped">How many levels a step may span and still not count.</param>
+    public RayLevels(RayTerrain terrain, Vector2 from, Vector2 to, int jumped = 0)
     {
+        _jumped = jumped;
         _terrain = terrain;
         _start = TileAt(from, terrain.Ground.TileSize);
         _end = TileAt(to, terrain.Ground.TileSize);
@@ -32,7 +38,7 @@ internal readonly struct RayLevels
 
     /// <summary>Gets whether a step in height lies between two tiles next to each other.</summary>
     public bool Steps(int fromX, int fromY, int x, int y) =>
-        this.HeightOf(x, y) != this.HeightOf(fromX, fromY) && !DeckRule.CrossesADeck(_terrain.Decks, fromX, fromY, x, y);
+        Math.Abs(this.HeightOf(x, y) - this.HeightOf(fromX, fromY)) > _jumped && !DeckRule.CrossesADeck(_terrain.Decks, fromX, fromY, x, y);
 
     private static (int X, int Y) TileAt(Vector2 point, float tileSize) =>
         ((int)MathF.Floor(point.X / tileSize), (int)MathF.Floor(point.Y / tileSize));
