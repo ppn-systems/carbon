@@ -51,11 +51,12 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Hud.BuildPalette.Rotation.Should().Be(chosen);
                 StructureRotation expected = piece.Rotatable ? chosen : StructureRotation.North;
                 _session.ClearReceivedCalls();
+                _session.Building.ClearReceivedCalls();
 
                 this.Click(MouseButton.Left, new Vector2(640f, 300f));
                 this.Frame();
 
-                _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), piece.Type, expected);
+                _session.Building.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), piece.Type, expected);
                 BuildOutcomeCode code = validator.Placement.Validate(tileX, tileY, piece.Type, expected);
                 code.Should().NotBe(BuildOutcomeCode.RotationNotAllowed, "{0} turned {1}", piece.Type, expected);
                 // An open frame of the same piece is not in the way: the order takes up the work on it (prompt 227 D2).
@@ -107,7 +108,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
-        _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.East);
+        _session.Building.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.East);
     }
 
     [Theory]
@@ -124,7 +125,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
-        _session.Received(creative ? 0 : 1).TryPlaceStructure(
+        _session.Building.Received(creative ? 0 : 1).TryPlaceStructure(
             Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.North);
         _session.Received(creative ? 1 : 0).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
     }
@@ -141,7 +142,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
         _session.Received(1).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
-        _session.DidNotReceive().TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<StructureKind>(), Arg.Any<StructureRotation>());
+        _session.Building.DidNotReceive().TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<StructureKind>(), Arg.Any<StructureRotation>());
     }
 
     [Fact]

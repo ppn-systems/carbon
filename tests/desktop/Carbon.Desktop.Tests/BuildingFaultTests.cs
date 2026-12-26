@@ -62,7 +62,7 @@ public sealed class BuildingFaultTests : IAsyncDisposable
     {
         this.Sink.ApplyMapStructureChanged(17, 16, (byte)StructureKind.WoodWall, 0, false, false);
 
-        bool asked = _session.TryDemolishStructure(At(17, 16));
+        bool asked = _session.Building.TryDemolishStructure(At(17, 16));
 
         asked.Should().BeFalse("the server never hears of it");
         _session.ChunkWorld.Buildings.TryGetStructure(17, 16, out StructureTile wall).Should().BeTrue();

@@ -163,7 +163,7 @@ internal sealed class InteractionController(IWorldSession session)
         {
             InteractionKind.PickUp or InteractionKind.PickUpFull => _session.TryPickupLoot(target.NetworkId),
             InteractionKind.Trade => _session.Trading.TryOpen(target.NetworkId),
-            InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
+            InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.Building.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge or InteractionKind.SkillMaster or InteractionKind.LuckyWheel or InteractionKind.Tower
                 or InteractionKind.Quest or InteractionKind.Festival or InteractionKind.Rift or InteractionKind.Waystone
                 or InteractionKind.BountyBoard or InteractionKind.Auction => windows.TryOpen(in target),
@@ -215,7 +215,7 @@ internal sealed class InteractionController(IWorldSession session)
         Span<InteractionCandidate> buffer = stackalloc InteractionCandidate[MaxCandidates];
         int count = this.Collect(buffer, doorsOnly: true);
         InteractionTarget door = InteractionTargeting.SelectNearest(_session.LocalPlayerInterpolatedPosition, buffer[..count]);
-        return door.Exists && _session.TryToggleDoor(door.TileX, door.TileY);
+        return door.Exists && _session.Building.TryToggleDoor(door.TileX, door.TileY);
     }
 
     private int Collect(Span<InteractionCandidate> output, bool doorsOnly)

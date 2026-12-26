@@ -108,19 +108,19 @@ internal sealed class ActCaptureDriver
     private bool Place(int slot, StructureKind kind)
     {
         _session.Bag.SelectHotbarSlot((byte)slot);
-        return _session.TryPlaceStructure(_tileX, _tileY, kind);
+        return _session.Building.TryPlaceStructure(_tileX, _tileY, kind);
     }
 
     private bool Fell()
     {
         Vector2 aim = new Vector2(_tileX + 0.5f, _tileY + 0.5f) * _session.ChunkWorld.TileSize;
-        return _session.TryDemolishStructure(aim);
+        return _session.Building.TryDemolishStructure(aim);
     }
 
     // The door of the house the scenario stands in front of is a step or two north of the spawn.
     private bool Door()
     {
         Vector2 at = _session.LocalPlayerInterpolatedPosition / _session.ChunkWorld.TileSize;
-        return _session.TryToggleDoor((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y) - 1);
+        return _session.Building.TryToggleDoor((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y) - 1);
     }
 }

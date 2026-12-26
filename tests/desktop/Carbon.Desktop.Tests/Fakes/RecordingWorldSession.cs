@@ -40,7 +40,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// inventory command it receives, in order. Members input code has no business touching throw, so a test fails
 /// loudly if a controller starts reaching into networking, rendering state or the simulation.
 /// </summary>
-internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, IFarmingSession, Carbon.Desktop.Abstractions.World.IDeathSession
+internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbon.Desktop.Abstractions.World.IBuildingRequests, IFarmingSession, Carbon.Desktop.Abstractions.World.IDeathSession
 {
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -78,6 +78,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, IFarm
     public void CopyInventorySlots(Span<ItemSlot> destination) => _slots.AsSpan(0, Math.Min(_slots.Length, destination.Length)).CopyTo(destination);
 
     IBagRequests IGameplayController.Bag => this;
+
+    Carbon.Desktop.Abstractions.World.IBuildingRequests IGameplayController.Building => this;
 
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => this.Record($"Move({fromSlot},{toSlot})");
 

@@ -13,9 +13,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Progression.Characters;
@@ -198,7 +198,11 @@ internal sealed class ActionSession : SessionFeature
         {
             Vector2 playerPos = _avatar.Position;
             bool inReach = archetype.Category == ItemCategory.Placeable
-                ? BuildingSession.IsPlacementInReach(playerPos, aimWorldPosition, _avatar.TileSize, _buildReachTiles())
+                ? new ThingReach(_buildReachTiles(), ReachMeasure.ToTileCentre).Covers(
+                    playerPos,
+                    _avatar.TileSize,
+                    (int)MathF.Floor(aimWorldPosition.X / _avatar.TileSize),
+                    (int)MathF.Floor(aimWorldPosition.Y / _avatar.TileSize))
                 : IsToolStrikeInReach(playerPos, aimWorldPosition, _avatar.TileSize);
             if (inReach)
             {

@@ -398,7 +398,7 @@ public sealed class MultiplayerSessionTests
 
                 clientA.PreviewPlacement(placeX, placeY, StructureKind.WoodWall, StructureRotation.North, out _, out _)
                     .Should().Be(BuildOutcomeCode.Ok, "the client preview runs the same rules as the server");
-                clientA.TryPlaceStructure(placeX, placeY, StructureKind.WoodWall, StructureRotation.North).Should().BeTrue();
+                clientA.Building.TryPlaceStructure(placeX, placeY, StructureKind.WoodWall, StructureRotation.North).Should().BeTrue();
 
                 // The Builder's Hammer places a blueprint; the 3 starter wood logs are delivered and 120 work takes 60 ticks.
                 // Meanwhile both clients receive the site and its progress as MapConstructionChanged pushes.

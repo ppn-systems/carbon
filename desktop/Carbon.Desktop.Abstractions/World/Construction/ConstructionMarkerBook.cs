@@ -18,12 +18,6 @@ public sealed class ConstructionMarkerBook
     private readonly Dictionary<(int X, int Y), ConstructionMarker> _sites = new();
     private readonly Dictionary<(int X, int Y), ConstructionMarker> _deconstructions = new();
 
-    /// <summary>Gets the number of construction sites tracked.</summary>
-    internal int SiteCount => _sites.Count;
-
-    /// <summary>Gets the number of deconstructions in progress tracked.</summary>
-    internal int DeconstructionCount => _deconstructions.Count;
-
     /// <summary>
     /// Applies a server push: <see cref="ConstructionStage.Removed"/> or <see cref="ConstructionStage.None"/> clears the
     /// marker, any other stage adds or replaces it.
@@ -92,15 +86,12 @@ public sealed class ConstructionMarkerBook
         }
     }
 
-    /// <summary>Evaluates whether a tile is covered by a tracked construction site.</summary>
-    /// <param name="tileX">World tile X.</param>
-    /// <param name="tileY">World tile Y.</param>
-    /// <returns><c>true</c> when covered.</returns>
-    internal bool CoversSite(int tileX, int tileY)
+    /// <summary>Gets whether a tracked site of a kind covers a tile.</summary>
+    public bool HasSite(int tileX, int tileY, StructureKind type)
     {
         foreach (ConstructionMarker m in _sites.Values)
         {
-            if (tileX >= m.AnchorX && tileX < m.AnchorX + m.Width && tileY >= m.AnchorY && tileY < m.AnchorY + m.Height)
+            if (m.Type == type && tileX >= m.AnchorX && tileX < m.AnchorX + m.Width && tileY >= m.AnchorY && tileY < m.AnchorY + m.Height)
             {
                 return true;
             }

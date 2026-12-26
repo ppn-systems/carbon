@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
@@ -10,13 +9,11 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -33,6 +30,9 @@ public interface IGameplayController
 
     /// <summary>Gets the requests of the bag and the hotbar (ADR-020).</summary>
     IBagRequests Bag { get; }
+
+    /// <summary>Gets the requests of building: placing, demolishing, doors, repair, the roof mark and who may build.</summary>
+    IBuildingRequests Building { get; }
 
     /// <summary>Gets repairing one item at a station or blacksmith (ADR-028).</summary>
     IRepairSession Repair { get; }
@@ -73,33 +73,6 @@ public interface IGameplayController
     /// <summary>Attempts to harvest or damage the nearest natural prop beside the local player.</summary>
     bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk);
 
-    /// <summary>Asks the server to place a blueprint of <paramref name="structureType"/> at the target world tile when holding a matching kit.</summary>
-    bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
-
-    /// <summary>Asks the server to place a dragged batch of blueprints (up to 32 tiles) of one type and rotation.</summary>
-    bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
-
-    /// <summary>
-    /// Asks the server to open or close the door at a world tile. The caller picks the door
-    /// (<see cref="InteractionTargeting.SelectNearest"/>); the server checks the range.
-    /// </summary>
-    bool TryToggleDoor(int tileX, int tileY);
-
-    /// <summary>Asks the server to demolish what stands at <paramref name="aimWorldPosition"/>; without a link nothing changes.</summary>
-    bool TryDemolishStructure(Vector2 aimWorldPosition);
-
-    /// <summary>Requests starting or continuing repairs on the owned structure at the tile.</summary>
-    bool TryRepairStructure(int tileX, int tileY);
-
-    /// <summary>Requests uninstalling a minifiable structure at the tile, returning its materials and kit.</summary>
-    bool TryUninstallStructure(int tileX, int tileY);
-
-    /// <summary>Requests marking or clearing a no-roof zone at the tile.</summary>
-    bool TryToggleNoRoof(int tileX, int tileY, bool noRoof);
-
-    /// <summary>Requests granting or revoking shared build/door access for another character.</summary>
-    bool TryUpdateBuildPermission(string targetCharacterName, bool allow);
-
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);
 
@@ -108,7 +81,7 @@ public interface IGameplayController
 
     /// <summary>
     /// Asks the server to pick up a ground loot drop. The caller picks the drop
-    /// (<see cref="InteractionTargeting.SelectNearest"/>); the server checks the range and the loot lock.
+    /// (<see cref="Interaction.InteractionTargeting.SelectNearest"/>); the server checks the range and the loot lock.
     /// </summary>
     bool TryPickupLoot(ulong lootNetworkId);
 

@@ -241,14 +241,14 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
         this.Piece(48, 16, StructureKind.WoodWall);
         _ = _session.DrainAll();
         Vector2 aim = new(48.5f * _server.TileSize, 16.5f * _server.TileSize);
-        this.Line($"demolish {_session.TryDemolishStructure(aim)}");
-        this.Line($"place {_session.TryPlaceStructure(48, 18, StructureKind.WoodWall)}");
-        this.Line($"batch {_session.TryPlaceStructureBatch([(48, 18), (49, 18)], StructureKind.WoodWall)}");
-        this.Line($"door {_session.TryToggleDoor(48, 16)}");
-        this.Line($"repair {_session.TryRepairStructure(48, 16)}");
-        this.Line($"uninstall {_session.TryUninstallStructure(48, 16)}");
-        this.Line($"roof {_session.TryToggleNoRoof(48, 16, noRoof: true)}");
-        this.Line($"trust {_session.TryUpdateBuildPermission("bea", allow: true)}");
+        this.Line($"demolish {_session.Building.TryDemolishStructure(aim)}");
+        this.Line($"place {_session.Building.TryPlaceStructure(48, 18, StructureKind.WoodWall)}");
+        this.Line($"batch {_session.Building.TryPlaceStructureBatch([(48, 18), (49, 18)], StructureKind.WoodWall)}");
+        this.Line($"door {_session.Building.TryToggleDoor(48, 16)}");
+        this.Line($"repair {_session.Building.TryRepairStructure(48, 16)}");
+        this.Line($"uninstall {_session.Building.TryUninstallStructure(48, 16)}");
+        this.Line($"roof {_session.Building.TryToggleNoRoof(48, 16, noRoof: true)}");
+        this.Line($"trust {_session.Building.TryUpdateBuildPermission("bea", allow: true)}");
         this.Seen("every request without a link");
     }
 

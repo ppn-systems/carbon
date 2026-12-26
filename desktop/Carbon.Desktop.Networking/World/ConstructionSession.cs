@@ -3,7 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building;
@@ -12,32 +15,40 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Client-side construction view: the site and deconstruction markers the server pushes, and placement previews run
-/// with the same <see cref="PlacementRule"/> the server uses. Every member runs under the session's world
-/// lock (the <c>Locked</c> suffix); nothing here mutates authoritative state.
+/// with the same <see cref="PlacementRule"/> the server uses. Members with the <c>Locked</c> suffix run under the world
+/// lock, the others take it; nothing here mutates authoritative state.
 /// </summary>
-internal sealed class ConstructionSession
+/// <param name="world">The replicated world.</param>
+/// <param name="avatar">Where the hero stands.</param>
+/// <param name="structures">The structures' definitions in use.</param>
+/// <param name="remotes">Who else stands about.</param>
+internal sealed class ConstructionSession(
+    ReplicatedWorld world,
+    LocalAvatar avatar,
+    SyncedStructureCatalog structures,
+    Func<IReadOnlyList<RemoteEntityView>> remotes) : SessionFeature
 {
+    private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
+    private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+    private readonly SyncedStructureCatalog _structures = structures ?? throw new ArgumentNullException(nameof(structures));
+    private readonly Func<IReadOnlyList<RemoteEntityView>> _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
     private readonly ConstructionMarkerBook _markers = new();
-    private readonly BuildPermissionTable _previewPermissions = new();
-    private PlacementRule? _previewRule;
-    private ChunkWorld2D? _previewWorld;
-    private StructureCatalog? _previewCatalog;
-    private IReadOnlyList<RemoteEntityView> _previewRemotes = [];
-    private float _previewTileSize = 32f;
-    private int _previewLocalTileX = int.MinValue;
-    private int _previewLocalTileY = int.MinValue;
+    private readonly PlacementPreview _preview = new();
     private long _ringCentre = long.MinValue;
 
-    /// <summary>Forgets every marker (world entry or disconnect).</summary>
+    /// <summary>Forgets every marker and what the preview read in the world (world entry or disconnect).</summary>
     public void ClearLocked()
     {
         _markers.Clear();
         _ringCentre = long.MinValue;
+        _preview.ForgetLocked();
     }
 
     /// <summary>The hero rejoined: no deconstruction is known to run still.</summary>
@@ -62,42 +73,88 @@ internal sealed class ConstructionSession
     }
 
     /// <summary>Copies the current markers into <paramref name="destination"/>.</summary>
-    public void CopyMarkersLocked(List<ConstructionMarker> destination) => _markers.CopyTo(destination);
+    public void CopyConstructionMarkers(List<ConstructionMarker> destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        lock (_world.Gate)
+        {
+            _markers.CopyTo(destination);
+        }
+    }
+
+    /// <summary>Gets whether a tile lies in an open frame of a kind of piece.</summary>
+    public bool HasOpenFrameLocked(int tileX, int tileY, StructureKind type) => _markers.HasSite(tileX, tileY, type);
 
     /// <summary>
-    /// Validates a placement against <paramref name="world"/>, treating the local player's tile and every remote
-    /// entity's tile (except loot and projectiles) as occupied.
+    /// Validates a placement against the world, treating the local player's tile and every remote entity's tile (except
+    /// loot and projectiles) as occupied.
     /// </summary>
-    public BuildOutcomeCode PreviewLocked(
-        ChunkWorld2D world,
-        StructureCatalog catalog,
-        IReadOnlyList<RemoteEntityView> remotes,
-        Vector2 localPosition,
-        float tileSize,
-        int tileX,
-        int tileY,
-        StructureKind type,
-        StructureRotation rotation)
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height)
     {
-        if (!ReferenceEquals(_previewWorld, world) || !ReferenceEquals(_previewCatalog, catalog) || _previewRule is null)
+        width = 1;
+        height = 1;
+        if (_structures.Current is not { } catalog || !catalog.TryGet(type, out StructureDefinition definition))
         {
-            _previewWorld = world;
-            _previewCatalog = catalog;
-            _previewRule = PlacementRule.ForWorld(world, catalog, _previewPermissions, this.IsEntityOnTile);
+            return BuildOutcomeCode.UnknownStructure;
         }
 
-        _previewRemotes = remotes;
-        _previewTileSize = tileSize;
-        _previewLocalTileX = (int)MathF.Floor(localPosition.X / tileSize);
-        _previewLocalTileY = (int)MathF.Floor(localPosition.Y / tileSize);
-        return _previewRule.Validate(tileX, tileY, type, rotation);
+        (width, height) = definition.GetFootprint(rotation);
+
+        // Snapshot entity positions before taking the world lock (both properties synchronize internally).
+        IReadOnlyList<RemoteEntityView> others = _remotes();
+        Vector2 local = _avatar.Position;
+
+        lock (_world.Gate)
+        {
+            if (_world.ChunkWorld is not { } world)
+            {
+                return BuildOutcomeCode.NotFound;
+            }
+
+            return _preview.PreviewLocked(world, catalog, others, local, _avatar.TileSize, tileX, tileY, type, rotation);
+        }
+    }
+
+    public void OnMapConstructionChanged(MapConstructionChanged pkt)
+    {
+        ConstructionMarker marker = new(
+            pkt.TileX,
+            pkt.TileY,
+            Math.Max(1, pkt.Size & 0x0F),
+            Math.Max(1, pkt.Size >> 4),
+            (StructureKind)pkt.StructureType,
+            (StructureRotation)(pkt.Rotation & 0x03),
+            (ConstructionStage)pkt.Stage,
+            Math.Clamp(pkt.Progress, 0f, 1f),
+            pkt.IsDeconstruction);
+
+        // The marker is a copy, so the mutation can run later on the main thread (audit TS-2).
+        _world.Post(WorldInboxEvent.ForConstructionMarker(marker));
     }
 
     /// <summary>
     /// Applies a pushed marker and keeps the client's construction ledger in step, so placement previews see fresh
-    /// sites before the next chunk refetch.
+    /// sites before the next chunk refetch; the doors and walls beside a new or gone site are drawn again.
     /// </summary>
-    public void ApplyMarkerLocked(in ConstructionMarker marker, ChunkWorld2D? world, StructureCatalog? catalog)
+    public void ApplyConstructionMarker(in ConstructionMarker marker)
+    {
+        lock (_world.Gate)
+        {
+            ChunkWorld2D? world = _world.ChunkWorld;
+            bool had = world is not null && WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY);
+            this.KeepLocked(in marker, world);
+            if (world is not null && had != WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY))
+            {
+                _world.Changed.QueueMeshesAround(marker.AnchorX, marker.AnchorY, 1);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
+
+    private void KeepLocked(in ConstructionMarker marker, ChunkWorld2D? world)
     {
         _markers.Apply(in marker);
         if (world is null || marker.IsDeconstruction)
@@ -107,7 +164,9 @@ internal sealed class ConstructionSession
 
         if (marker.Stage is ConstructionStage.Blueprint or ConstructionStage.Frame)
         {
-            float work = catalog is not null && catalog.TryGet(marker.Type, out StructureDefinition definition) ? definition.WorkAmount : 0f;
+            float work = _structures.Current is { } catalog && catalog.TryGet(marker.Type, out StructureDefinition definition)
+                ? definition.WorkAmount
+                : 0f;
             world.Construction.ImportSite(marker.Type, marker.Rotation, new Footprint(marker.AnchorX, marker.AnchorY, marker.Width, marker.Height), marker.Stage, marker.Progress * work);
         }
         else
@@ -117,35 +176,11 @@ internal sealed class ConstructionSession
     }
 
     /// <summary>Refreshes site markers from a chunk delta just imported.</summary>
-    public void OnChunkDeltaImportedLocked(ChunkDelta delta, StructureCatalog? catalog)
+    public void OnChunkDeltaImportedLocked(ChunkDelta delta)
     {
-        if (catalog is not null)
+        if (_structures.Current is { } catalog)
         {
             _markers.ReplaceChunkSites(delta.ChunkX, delta.ChunkY, delta.Buildings.Sites, catalog);
         }
-    }
-
-    private bool IsEntityOnTile(int tileX, int tileY)
-    {
-        if (tileX == _previewLocalTileX && tileY == _previewLocalTileY)
-        {
-            return true;
-        }
-
-        for (int i = 0; i < _previewRemotes.Count; i++)
-        {
-            RemoteEntityView remote = _previewRemotes[i];
-            if (remote.Kind is EntityKind.LootDrop or EntityKind.Projectile or EntityKind.Pet)
-            {
-                continue;
-            }
-
-            if ((int)MathF.Floor(remote.Position.X / _previewTileSize) == tileX && (int)MathF.Floor(remote.Position.Y / _previewTileSize) == tileY)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

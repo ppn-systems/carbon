@@ -393,12 +393,12 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Z);
 
         _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
-        _session.DidNotReceive().TryPlaceStructure(
+        _session.Building.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
             Arg.Any<int>(),
             Arg.Any<StructureKind>(),
             Arg.Any<StructureRotation>());
-        _session.Received(1).TryDemolishStructure(Arg.Any<Vector2>());
+        _session.Building.Received(1).TryDemolishStructure(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -413,12 +413,12 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
         _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
-        _session.DidNotReceive().TryPlaceStructure(
+        _session.Building.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
             Arg.Any<int>(),
             Arg.Any<StructureKind>(),
             Arg.Any<StructureRotation>());
-        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
+        _session.Building.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -432,7 +432,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Press(Key.V);
 
-        _session.Received(1).TryToggleDoor(tx, ty);
+        _session.Building.Received(1).TryToggleDoor(tx, ty);
     }
 
     [Fact]
@@ -550,7 +550,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Right, cursor);
 
         Vector2 aim = _camera.ScreenToWorld(in cursor);
-        _session.Received(1).TryDemolishStructure(aim);
+        _session.Building.Received(1).TryDemolishStructure(aim);
     }
 
     [Fact]
@@ -573,7 +573,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Right, new Vector2(640f, 300f));
 
-        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
+        _session.Building.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
         _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
     }
 

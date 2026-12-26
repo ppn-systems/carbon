@@ -59,24 +59,24 @@ public sealed class BuildRequestsLiveTests
             this.Listen(live);
             MultiplayerSession client = hero.Client;
 
-            await this.AskAsync(live, hero, "place", () => client.TryPlaceStructure(x - 2, y, StructureKind.WoodWall)).ConfigureAwait(true);
-            await this.AskAsync(live, hero, "batch", () => client.TryPlaceStructureBatch([(x - 2, y + 2), (x - 1, y + 2)], StructureKind.WoodWall))
+            await this.AskAsync(live, hero, "place", () => client.Building.TryPlaceStructure(x - 2, y, StructureKind.WoodWall)).ConfigureAwait(true);
+            await this.AskAsync(live, hero, "batch", () => client.Building.TryPlaceStructureBatch([(x - 2, y + 2), (x - 1, y + 2)], StructureKind.WoodWall))
                 .ConfigureAwait(true);
-            this.Held(hero, "place of nothing", () => client.TryPlaceStructure(x - 2, y, StructureKind.None));
-            this.Held(hero, "batch of nothing", () => client.TryPlaceStructureBatch([], StructureKind.WoodWall));
-            this.Held(bare, "place without a tool", () => bare.Client.TryPlaceStructure(x - 2, y, StructureKind.WoodWall));
-            this.Held(bare, "batch without a tool", () => bare.Client.TryPlaceStructureBatch([(x - 2, y)], StructureKind.WoodWall));
-            await this.AskAsync(live, hero, "door", () => client.TryToggleDoor(x + 2, y)).ConfigureAwait(true);
-            this.Held(hero, "door on bare ground", () => client.TryToggleDoor(x - 4, y));
-            await this.AskAsync(live, hero, "repair", () => client.TryRepairStructure(x + 2, y)).ConfigureAwait(true);
-            this.Held(hero, "repair of bare ground", () => client.TryRepairStructure(x - 4, y));
-            await this.AskAsync(live, hero, "uninstall", () => client.TryUninstallStructure(x + 2, y)).ConfigureAwait(true);
-            this.Held(hero, "uninstall of bare ground", () => client.TryUninstallStructure(x - 4, y));
-            await this.AskAsync(live, hero, "roof", () => client.TryToggleNoRoof(x + 2, y, noRoof: true)).ConfigureAwait(true);
-            await this.AskAsync(live, hero, "trust", () => client.TryUpdateBuildPermission("bea", allow: true)).ConfigureAwait(true);
-            this.Held(hero, "trust of nobody", () => client.TryUpdateBuildPermission(" ", allow: true));
-            await this.AskAsync(live, hero, "demolish", () => client.TryDemolishStructure(Centre(x + 2, y))).ConfigureAwait(true);
-            this.Held(hero, "demolish of bare ground", () => client.TryDemolishStructure(Centre(x - 4, y)));
+            this.Held(hero, "place of nothing", () => client.Building.TryPlaceStructure(x - 2, y, StructureKind.None));
+            this.Held(hero, "batch of nothing", () => client.Building.TryPlaceStructureBatch([], StructureKind.WoodWall));
+            this.Held(bare, "place without a tool", () => bare.Client.Building.TryPlaceStructure(x - 2, y, StructureKind.WoodWall));
+            this.Held(bare, "batch without a tool", () => bare.Client.Building.TryPlaceStructureBatch([(x - 2, y)], StructureKind.WoodWall));
+            await this.AskAsync(live, hero, "door", () => client.Building.TryToggleDoor(x + 2, y)).ConfigureAwait(true);
+            this.Held(hero, "door on bare ground", () => client.Building.TryToggleDoor(x - 4, y));
+            await this.AskAsync(live, hero, "repair", () => client.Building.TryRepairStructure(x + 2, y)).ConfigureAwait(true);
+            this.Held(hero, "repair of bare ground", () => client.Building.TryRepairStructure(x - 4, y));
+            await this.AskAsync(live, hero, "uninstall", () => client.Building.TryUninstallStructure(x + 2, y)).ConfigureAwait(true);
+            this.Held(hero, "uninstall of bare ground", () => client.Building.TryUninstallStructure(x - 4, y));
+            await this.AskAsync(live, hero, "roof", () => client.Building.TryToggleNoRoof(x + 2, y, noRoof: true)).ConfigureAwait(true);
+            await this.AskAsync(live, hero, "trust", () => client.Building.TryUpdateBuildPermission("bea", allow: true)).ConfigureAwait(true);
+            this.Held(hero, "trust of nobody", () => client.Building.TryUpdateBuildPermission(" ", allow: true));
+            await this.AskAsync(live, hero, "demolish", () => client.Building.TryDemolishStructure(Centre(x + 2, y))).ConfigureAwait(true);
+            this.Held(hero, "demolish of bare ground", () => client.Building.TryDemolishStructure(Centre(x - 4, y)));
 
             // The boss's ground: the tile x + 6 and two around it.
             using (WorldBossStatus boss = new()
@@ -91,21 +91,21 @@ public sealed class BuildRequestsLiveTests
                 client.Feature<WorldBossSession>().OnStatus(boss);
             }
 
-            this.Held(hero, "place on the boss's ground", () => client.TryPlaceStructure(x + 6, y, StructureKind.WoodWall));
-            this.Held(hero, "batch on the boss's ground", () => client.TryPlaceStructureBatch([(x + 6, y), (x + 7, y)], StructureKind.WoodWall));
+            this.Held(hero, "place on the boss's ground", () => client.Building.TryPlaceStructure(x + 6, y, StructureKind.WoodWall));
+            this.Held(hero, "batch on the boss's ground", () => client.Building.TryPlaceStructureBatch([(x + 6, y), (x + 7, y)], StructureKind.WoodWall));
             await this.AskAsync(
-                live, hero, "batch partly on the boss's ground", () => client.TryPlaceStructureBatch([(x + 3, y), (x + 6, y)], StructureKind.WoodWall))
+                live, hero, "batch partly on the boss's ground", () => client.Building.TryPlaceStructureBatch([(x + 3, y), (x + 6, y)], StructureKind.WoodWall))
                 .ConfigureAwait(true);
 
             MultiplayerSession device = await live.SignInAgainAsync(0).ConfigureAwait(true);
-            this.Held(hero, "place outside the world", () => device.TryPlaceStructure(x, y, StructureKind.WoodWall));
-            this.Held(hero, "batch outside the world", () => device.TryPlaceStructureBatch([(x, y)], StructureKind.WoodWall));
-            this.Held(hero, "door outside the world", () => device.TryToggleDoor(x, y));
-            this.Held(hero, "repair outside the world", () => device.TryRepairStructure(x, y));
-            this.Held(hero, "uninstall outside the world", () => device.TryUninstallStructure(x, y));
-            this.Held(hero, "roof outside the world", () => device.TryToggleNoRoof(x, y, noRoof: true));
-            this.Held(hero, "trust outside the world", () => device.TryUpdateBuildPermission("bea", allow: true));
-            this.Held(hero, "demolish outside the world", () => device.TryDemolishStructure(Centre(x, y)));
+            this.Held(hero, "place outside the world", () => device.Building.TryPlaceStructure(x, y, StructureKind.WoodWall));
+            this.Held(hero, "batch outside the world", () => device.Building.TryPlaceStructureBatch([(x, y)], StructureKind.WoodWall));
+            this.Held(hero, "door outside the world", () => device.Building.TryToggleDoor(x, y));
+            this.Held(hero, "repair outside the world", () => device.Building.TryRepairStructure(x, y));
+            this.Held(hero, "uninstall outside the world", () => device.Building.TryUninstallStructure(x, y));
+            this.Held(hero, "roof outside the world", () => device.Building.TryToggleNoRoof(x, y, noRoof: true));
+            this.Held(hero, "trust outside the world", () => device.Building.TryUpdateBuildPermission("bea", allow: true));
+            this.Held(hero, "demolish outside the world", () => device.Building.TryDemolishStructure(Centre(x, y)));
 
             _asked.Should().Equal(
                 "place: sent",
