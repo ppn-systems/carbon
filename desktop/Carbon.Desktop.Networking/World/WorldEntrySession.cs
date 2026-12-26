@@ -11,10 +11,8 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Bounties;
-using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
@@ -45,14 +43,9 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly GameConfigSession _gameData;
     private readonly ZoneWorldSession _zone;
     private readonly MovementSession _movement;
-    private readonly PendingCorrection _correction;
     private readonly InventoryBag _bag;
     private readonly InventoryFilling _filling;
     private readonly LocomotionSession _locomotion;
-    private readonly LocalActionState _action;
-    private readonly ForgeSession _forge;
-    private readonly LuckyWheelSession _luckyWheel;
-    private readonly SessionFeedback _feedback;
     private readonly BountySession _bounties;
     private readonly string _fallbackCharacterName;
     private readonly SessionPartings _partings;
@@ -67,14 +60,9 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="gameData">The synced catalogs.</param>
     /// <param name="zone">The zone's chunk world.</param>
     /// <param name="movement">The predicted movement.</param>
-    /// <param name="correction">The server's correction still to replay.</param>
     /// <param name="bag">The bag.</param>
     /// <param name="filling">Fills the bag from the server.</param>
     /// <param name="locomotion">Stamina.</param>
-    /// <param name="action">The player's pose.</param>
-    /// <param name="forge">The anvil's results.</param>
-    /// <param name="luckyWheel">The wheel's results.</param>
-    /// <param name="feedback">Where events and notices go.</param>
     /// <param name="bounties">The bounty board.</param>
     /// <param name="partings">Who forgets when.</param>
     /// <param name="fallbackCharacterName">The name shown when the roster has none.</param>
@@ -88,14 +76,9 @@ internal sealed class WorldEntrySession : SessionFeature
         GameConfigSession gameData,
         ZoneWorldSession zone,
         MovementSession movement,
-        PendingCorrection correction,
         InventoryBag bag,
         InventoryFilling filling,
         LocomotionSession locomotion,
-        LocalActionState action,
-        ForgeSession forge,
-        LuckyWheelSession luckyWheel,
-        SessionFeedback feedback,
         BountySession bounties,
         SessionPartings partings,
         string fallbackCharacterName)
@@ -109,14 +92,9 @@ internal sealed class WorldEntrySession : SessionFeature
         _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
         _zone = zone ?? throw new ArgumentNullException(nameof(zone));
         _movement = movement ?? throw new ArgumentNullException(nameof(movement));
-        _correction = correction ?? throw new ArgumentNullException(nameof(correction));
         _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _filling = filling ?? throw new ArgumentNullException(nameof(filling));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
-        _action = action ?? throw new ArgumentNullException(nameof(action));
-        _forge = forge ?? throw new ArgumentNullException(nameof(forge));
-        _luckyWheel = luckyWheel ?? throw new ArgumentNullException(nameof(luckyWheel));
-        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _bounties = bounties ?? throw new ArgumentNullException(nameof(bounties));
         _partings = partings ?? throw new ArgumentNullException(nameof(partings));
         _fallbackCharacterName = fallbackCharacterName ?? throw new ArgumentNullException(nameof(fallbackCharacterName));
@@ -206,14 +184,7 @@ internal sealed class WorldEntrySession : SessionFeature
 
         lock (_world.Gate)
         {
-            _feedback.ClearLocked();
             this.ApplyLocalCharacterEntryLocked(enter);
-            _forge.ResetLocked();
-            _luckyWheel.ResetLocked();
-            _filling.ForgetLocked(); // another character's bag, or none
-            _action.Facing = new Vector2(0f, 1f);
-            _action.Reset();
-            _action.ResetCombo();
 
             _avatar.CharacterId = characterId;
             _avatar.CharacterName = _roster.TryGetCharacterName(characterId, out string? cachedName)
@@ -278,7 +249,6 @@ internal sealed class WorldEntrySession : SessionFeature
         _world.Changed.Clear();
         _movement.RestartLocked();
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
-        _correction.Consume();
         _avatar.VisualOffset = Vector2.Zero;
         _bag.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         _locomotion.Stamina.Reset(enter.CurrentStamina);

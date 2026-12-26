@@ -182,9 +182,6 @@ internal sealed class LocalPlayerState
         this.Defense = enter.Defense;
         this.Class = (HeroArchetypeClass)enter.ClassId;
         this.Traits = enter.Traits;
-        this.SkillCooldowns.Clear();
-        this.SkillActionLockRemaining = 0f;
-        this.SkillActionLockDuration = 0f;
         _ = CharacterProgressionBinaryCodec.TryDeserializeInto(enter.ProgressionBlob.Span, this.Progression);
         this.TrainingSkillId = this.Progression.TrainingSkillId;
         this.TrainingTargetRank = this.Progression.TrainingTargetRank;
@@ -195,6 +192,14 @@ internal sealed class LocalPlayerState
         }
 
         _ = CharacterLook.TryCreate(enter.RaceId, enter.BodyType, enter.AppearanceOptions, out _look);
+    }
+
+    /// <summary>Forgets the waits of skills; a hero asking to enter is told its own.</summary>
+    public void ForgetWaits()
+    {
+        this.SkillCooldowns.Clear();
+        this.SkillActionLockRemaining = 0f;
+        this.SkillActionLockDuration = 0f;
     }
 
     /// <summary>Updates look and baseline health/power from a local <see cref="EntitySpawn"/> packet.</summary>

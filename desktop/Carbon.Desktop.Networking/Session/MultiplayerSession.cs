@@ -365,8 +365,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _partings = new SessionPartings(_world.Gate);
         _entry = new WorldEntrySession(
-            _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _correction, _bag, _filling, _locomotion,
-            _action, _forge, _luckyWheel, _feedback, _bounties, _partings, options.CharacterName);
+            _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _bag, _filling, _locomotion,
+            _bounties, _partings, options.CharacterName);
         HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
         _reconnect = () => _connection.Reconnect.RunAsync(hero);
         _lightning = new LightningSession(TimeProvider.System, _clock);
@@ -393,9 +393,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(GameConfigSession), Partings.SignOut, _gameData.ModAssets.ClearSessionAssets)
             .Free(nameof(StatusEffectSession), Gone | Partings.Entry, statusEffects.Clear)
             .Free(nameof(LocomotionSession), Gone, _locomotion.ForgetOxygen)
-            .Free(nameof(ActionSession), Gone, _actions.Forget)
-            .Free(nameof(ForgeSession), Gone, _forge.Forget)
-            .Free(nameof(LuckyWheelSession), Gone, _luckyWheel.Forget)
+            .Free(nameof(ActionSession), Gone | Partings.Entry, _actions.Forget)
+            .Free(nameof(ForgeSession), Gone | Partings.Entry, _forge.Forget)
+            .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, _luckyWheel.Forget)
             .Free(nameof(EnvironmentSession), Gone, _sky.Forget)
             .Free(nameof(ChatSession), Partings.SignOut, _chat.Reset)
             .Free(nameof(AchievementSession), Gone | Partings.Entry | Partings.Return, _achievements.Reset)
@@ -441,10 +441,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("purse", Partings.Entry, _local.ResetWalletAndNeeds)
             .Locked("needs", Partings.Return, _local.ForgetWalletNumberAndNeeds)
             .Locked("zone", Partings.SignOut, _zone.ResetLocked)
-            .Locked("feedback", Partings.SignOut, _feedback.ClearLocked)
+            .Locked("feedback", Partings.SignOut | Partings.Entry, _feedback.ClearLocked)
             .Locked("changedChunks", Partings.SignOut | Partings.Arrival, _world.Changed.Clear)
             .Locked("chunkRequests", Partings.Arrival, _zone.ResetRequests)
-            .Locked("bag", Partings.SignOut, _filling.ForgetLocked)
+            .Locked("bag", Partings.SignOut | Partings.Entry, _filling.ForgetLocked)
             .Locked("prediction", Partings.SignOut, _movement.ResetLocked)
             .Locked("world", Partings.SignOut, _world.LeaveLocked)
             .Locked("construction", Partings.SignOut, _construction.ClearLocked)
@@ -454,7 +454,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _avatar.LeaveWorldLocked();
                 _avatar.VisualOffset = Vector2.Zero;
             })
-            .Locked("correction", Partings.SignOut | Partings.Arrival, _correction.Discard)
+            .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
+            .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
+            .Locked("waits", Partings.Entry | Partings.Return, _local.ForgetWaits)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, _local.Reset)
             .Locked("earlierSky", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
