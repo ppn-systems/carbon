@@ -62,6 +62,14 @@ public sealed class ChunkTerrainRendererTests : IDisposable
         _renderer.Statistics.Unplanned.Should().Be(inView);
     }
 
+    [Fact]
+    public void Prepare_ABake_ItsVerticesAreCounted()
+    {
+        this.Frame(this.View(0f));
+
+        _renderer.Statistics.Vertices.Should().BePositive();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

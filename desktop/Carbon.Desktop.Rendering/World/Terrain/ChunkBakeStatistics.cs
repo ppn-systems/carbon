@@ -13,13 +13,15 @@ internal sealed class ChunkBakeStatistics
     private const int ReportEvery = 64;
 
     private long _ticks;
-    private long _vertices;
 
     /// <summary>Gets the chunks baked.</summary>
     public int Count { get; private set; }
 
     /// <summary>Gets the chunks that were in view before they had a mesh.</summary>
     public int Unplanned { get; private set; }
+
+    /// <summary>Gets the vertices of all the meshes baked.</summary>
+    public long Vertices { get; private set; }
 
     /// <summary>Gets the average time of a bake after the first, in milliseconds (0 until two chunks have been baked).</summary>
     public double AverageMilliseconds => this.Count < 2 ? 0d : Stopwatch.GetElapsedTime(0, _ticks).TotalMilliseconds / (this.Count - 1);
@@ -31,7 +33,7 @@ internal sealed class ChunkBakeStatistics
     public void Record(ChunkBakeReason reason, long ticks, int vertices)
     {
         this.Unplanned += reason == ChunkBakeReason.Missing ? 1 : 0;
-        _vertices += vertices;
+        this.Vertices += vertices;
         if (++this.Count > 1)
         {
             _ticks += ticks;
@@ -49,7 +51,7 @@ internal sealed class ChunkBakeStatistics
         if (this.Count >= 2)
         {
             Console.WriteLine(
-                $"[Terrain] {this.Count} chunks baked: {this.AverageMilliseconds:F2} ms and {_vertices / this.Count} vertices per chunk on average");
+                $"[Terrain] {this.Count} chunks baked: {this.AverageMilliseconds:F2} ms and {this.Vertices / this.Count} vertices per chunk on average");
         }
     }
 }
