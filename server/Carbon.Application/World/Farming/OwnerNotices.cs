@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
 using System.Collections.Generic;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social;
@@ -24,7 +24,7 @@ internal sealed class OwnerNotices
     {
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
-            if (ConstructionService.OwnerIdOf(pair.Value.SourceCharacter.Id) == ownerId)
+            if (StructureOwners.OwnerIdOf(pair.Value.SourceCharacter.Id) == ownerId)
             {
                 _chat.QueueSystemNoticeLocked(pair.Key, notice, args);
             }

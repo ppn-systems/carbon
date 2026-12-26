@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -19,7 +19,7 @@ internal sealed class HomeClaim(HomeBedRule rule, ICharacterChanges characters, 
     /// </summary>
     public void ClaimLocked(PlayerState state, int tileX, int tileY)
     {
-        if (!rule.TryResolve(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, out int anchorX, out int anchorY))
+        if (!rule.TryResolve(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, out int anchorX, out int anchorY))
         {
             return;
         }

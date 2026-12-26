@@ -287,7 +287,7 @@ internal sealed class DefenceWorldFixture : IDisposable
         return found[index];
     }
 
-    public void Break(int x, int y) => _ = this.World.Building.DamageStructureFromMonster(x, y, 1_000_000f);
+    public void Break(int x, int y) => _ = this.World.DamageStructureFromMonster(x, y, 1_000_000f);
 
     public int Count(uint itemId, ulong connectionId = Conn)
     {

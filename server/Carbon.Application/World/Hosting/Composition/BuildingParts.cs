@@ -1,0 +1,95 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Construction;
+using Carbon.Application.World.Props;
+using Carbon.Contracts.Common;
+using Carbon.Maps.Building;
+
+namespace Carbon.Application.World.Hosting.Composition;
+
+/// <summary>Makes what is built on the ground of one world, after the raid's grounds, the plots and the chests it tells.</summary>
+internal sealed class BuildingParts
+{
+    public BuildingParts(WorldBlueprint built)
+    {
+        float tileSize = built.Dependencies.TileSize;
+        BuildingGrid buildings = built.Ground.ChunkWorld.Buildings;
+        this.Engine = ConstructionEngine.ForWorld(
+            built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Ground.BuildRights.Table, built.Ground.Occupancy.IsLivingEntityOnTile);
+
+        ConstructionFeed feed = new(this.Engine, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.Flusher.DirtyChunks, built.Ground.Area.AppendTileRecipients);
+        StructureCompletion completion = new(built.Station.Chests, this.Engine.Ledger, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
+        PieceChanges changes = new(feed, built.Station.Chests, built.Station.FurnaceSpill, completion, built.Field.Fields?.Built);
+
+        BuildActors actors = new(built.Ground.Simulation, built.Ground.Tables, tileSize, built.Ground.Traits.IsBuildingForbidden);
+        BuildTools tools = new(this.Engine, built.Ground.Tables);
+        MaterialDrops drops = new(built.Creature.GroundLoot, built.Ground.Tables, tileSize);
+        BuildOrders orders = new(this.Engine, feed);
+        BuildPauses pauses = new(built.Ground.Outbound);
+        PlacementGates gates = new(built.Settlement.Defence, this.Engine.Catalog, built.Field.PlotGate);
+
+        this.Creative = new CreativeBuilding(this.Engine, gates, built.Settlement.Defence, orders, changes);
+        OrderPlacement orderPlacement = new(this.Engine.Sites, this.Engine.Ledger, gates, orders, feed, changes);
+        PlayerMaterialSource materials = new(
+            built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.Chests, built.Character.BagLocks);
+        FrameJob frames = new(this.Engine, built.Settlement.Defence, new SiteSupply(this.Engine.Sites, tools, drops, changes), orders, pauses, feed, changes);
+        JobWork jobs = new(frames, new TakeDownJob(this.Engine.Upkeep, buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
+        this.Jobs = new BuildJobSteps(built.Ground.Players, actors, built.Hand.Stamina, materials, jobs, this.Engine.Catalog);
+
+        this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes);
+        this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
+        this.PropSwing = new PropSwing(
+            built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropStrikes, built.Hand.PropNotice, built.Ground.BagReplicator,
+            new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound));
+
+        AutoDoors automatic = new(buildings, this.Engine.Ledger, built.Ground.BuildRights.Table, this.Engine.Catalog, tileSize);
+        this.Doorways = new Doorways(built.Ground.ChunkWorld, automatic, changes);
+        this.DoorRound = new DoorRound(
+            built.Ground.Players, built.Ground.Simulation, automatic, built.Ground.Occupancy, built.Creature.LyingLoot, changes, tileSize);
+
+        ArrivalGround? arrivalGround = null;
+        if (built.Dependencies.ClosedArrivalGround)
+        {
+            arrivalGround = new ArrivalGround(
+                built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
+                built.Ground.Generator.Caves,
+                this.Engine.Catalog);
+        }
+
+        this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
+        BuilderLookup builders = new(built.Ground.Players, actors, built.Hand.Reach);
+        Placing placing = new(new ReservedGround(built.Environment.BossFight, arrivalGround), this.Creative, orderPlacement, materials);
+        this.Placements = new PlacementRequests(built.Gate, builders, built.Hand.Reach, tools, placing, pauses, built.Ground.ChunkWorld);
+        this.HandPlacement = new HandPlacement(actors, built.Hand.Reach, this.Saplings, placing, pauses);
+        UpkeepOrders upkeep = new(this.Engine, buildings, built.Settlement.Defence, orders, feed, changes, built.Dependencies.TickRate);
+        this.Structures = new StructureRequests(
+            built.Gate, builders, upkeep, this.Creative, new NoRoofMarks(this.Engine.Rights, buildings, changes), materials, built.Ground.ChunkWorld);
+        this.DoorRequests = new DoorRequests(built.Gate, built.Hand.Reach, this.Doorways);
+    }
+
+    internal CreativeBuilding Creative { get; }
+
+    internal DoorRequests DoorRequests { get; }
+
+    internal DoorRound DoorRound { get; }
+
+    internal Doorways Doorways { get; }
+
+    internal ConstructionEngine Engine { get; }
+
+    internal HandPlacement HandPlacement { get; }
+
+    internal BuildJobSteps Jobs { get; }
+
+    internal PlacementRequests Placements { get; }
+
+    internal PropSwing PropSwing { get; }
+
+    internal RuinRestoration Restoration { get; }
+
+    internal SaplingPlanting Saplings { get; }
+
+    internal StructureRequests Structures { get; }
+
+    internal StructureStrikes Strikes { get; }
+}

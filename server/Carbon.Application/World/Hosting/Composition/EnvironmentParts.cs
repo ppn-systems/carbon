@@ -22,7 +22,7 @@ internal sealed class EnvironmentParts
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
         this.BossFight = new(
-            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Creature.Construction.Catalog, built.Ground.Tables, built.Dependencies.TileSize);
+            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
         this.WorldBossAnnouncements = new(built.Gate, built.Ground.Players, built.Ground.Notices, built.Ground.Shared.EveryWorld);
         WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures);
         this.BossEnd = new(this.BossFight, spoils, built.Ground.Simulation, built.Ground.ActorsByNetworkId, this.WorldBossAnnouncements, built.Ground.Tables);
@@ -76,7 +76,7 @@ internal sealed class EnvironmentParts
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Construction, built.Ground.BuildRights.Table);
         this.Survival = new Needs.SurvivalService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Tables, built.Character.StatusEffects, built.Ground.BagReplicator, built.Character.Codex, built.Hand.Consumables,
-            new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction, built.Character.Needs, built.Dependencies.TileSize), built.Dependencies.TileSize, built.Dependencies.TickRate,
+            new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize), built.Dependencies.TileSize, built.Dependencies.TickRate,
             built.Ground.Traits.IsArena, built.Ground.Clock, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Combat, this.FishingLines, built.Hand.Vehicles,
             new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId));
 

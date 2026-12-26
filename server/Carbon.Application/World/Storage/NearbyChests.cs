@@ -4,7 +4,6 @@ using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
@@ -129,7 +128,7 @@ internal sealed class NearbyChests
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         int px = (int)MathF.Floor(position.X / _tileSize);
         int py = (int)MathF.Floor(position.Y / _tileSize);
-        ulong actorId = ConstructionService.OwnerIdOf(state.SourceCharacter.Id);
+        ulong actorId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
         HashSet<long>.Enumerator stocked = _access.Stocked();
         while (stocked.MoveNext())
         {
