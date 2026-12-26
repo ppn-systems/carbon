@@ -133,6 +133,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly OwnActs _ownActs;
     private readonly PendingCorrection _correction = new();
     private readonly RemoteEntitySession _remotes;
+    private readonly FramePictures _pictures;
     private readonly ZoneWorldSession _zone;
     private readonly BuildingSession _building;
     private readonly LocomotionSession _locomotion;
@@ -306,8 +307,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _movement = new MovementSession(
             _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
             () => _connection.IsConnected);
+        _pictures = new FramePictures(_world, _clock, _avatar);
         _remotes = new RemoteEntitySession(
-            _world, _avatar, _local, _clock, _gameData.Items, _gameData.Skills, _gameData.Npcs, _gameData.EntityNames, _statusEffects,
+            _world, _avatar, _local, _clock, _pictures, _gameData.Items, _gameData.Skills, _gameData.Npcs, _gameData.EntityNames, _statusEffects,
             _action, _correction, _feedback,
             (position, firework) => _season.AddFirework(position, firework),
             () =>
@@ -323,7 +325,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
             _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _ownActs, _feedback,
-            () => _remotes.Views, () => _worldBoss.View);
+            () => _pictures.Views, () => _worldBoss.View);
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
@@ -381,10 +383,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public Guid ActiveCharacterId => _avatar.CharacterId;
 
     /// <inheritdoc/>
-    public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
+    public IReadOnlyList<RemoteEntityView> RemoteEntities => _pictures.Views;
 
     /// <inheritdoc/>
-    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
+    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _pictures.CopyDyingMonstersTo(destination);
 
     /// <inheritdoc/>
     public void SetLockedTarget(ulong networkId) => _world.Entities.Target.Choose(networkId);
@@ -791,7 +793,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
             Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
             _zone.FollowLocked(pos);
-            _refusals.CheckAutoPickup(_remotes.Views, pos, _inventory.Container, _gameData.Items);
+            _refusals.CheckAutoPickup(_pictures.Views, pos, _inventory.Container, _gameData.Items);
             _feedback.TrimLocked();
         }
     }

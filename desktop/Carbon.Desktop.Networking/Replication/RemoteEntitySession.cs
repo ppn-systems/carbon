@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
@@ -14,7 +13,6 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
-using Carbon.Prediction.Remote;
 using Carbon.Progression.Skills;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -22,18 +20,10 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
-/// Everybody else in the replicated world: applies the server's entity and combat packets, advances their animations,
-/// builds the views the frame draws.
+/// Everybody else in the replicated world: applies the server's entity and combat packets, advances their animations.
 /// </summary>
 internal sealed class RemoteEntitySession : SessionFeature
 {
-    private const double InterpolationDelaySeconds = 0.065;
-
-    // The length a view gives for a figure that has not swung yet.
-    private const float IdleSwingSeconds = 0.30f;
-
-    private readonly RemoteViewBuffer _remoteViewsA = new();
-    private readonly RemoteViewBuffer _remoteViewsB = new();
     private readonly VillagerAttention _attention = new();
     private readonly PetSettling _settling = new();
     private readonly ReplicatedWorld _world;
@@ -50,9 +40,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     private readonly SessionFeedback _feedback;
     private readonly Action<Vector2, byte> _fireworks;
     private readonly Action _killedByLocalPlayer;
-    private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
-    private int _builtRevision = -1;
-    private int _remoteViewsTextVersion;
+    private readonly FramePictures _pictures;
 
     /// <summary>Initializes an empty view of the others.</summary>
     public RemoteEntitySession(
@@ -60,6 +48,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         LocalAvatar avatar,
         LocalPlayerState local,
         ServerClock clock,
+        FramePictures pictures,
         SyncedItemCatalog items,
         SyncedSkillCatalog skills,
         SyncedNpcCatalog npcs,
@@ -75,6 +64,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _pictures = pictures ?? throw new ArgumentNullException(nameof(pictures));
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
         _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
@@ -85,45 +75,6 @@ internal sealed class RemoteEntitySession : SessionFeature
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _fireworks = fireworks ?? throw new ArgumentNullException(nameof(fireworks));
         _killedByLocalPlayer = killedByLocalPlayer ?? throw new ArgumentNullException(nameof(killedByLocalPlayer));
-    }
-
-    /// <summary>Gets the other entities as the frame draws them.</summary>
-    public IReadOnlyList<RemoteEntityView> Views
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                ILocalizer text = GameText.Current;
-                if (_builtRevision == _world.Entities.Revision && _remoteViewsTextVersion == text.Version)
-                {
-                    return _cachedRemoteViews;
-                }
-
-                // Alternate between two buffers so the list returned last time is not rewritten under its reader.
-                RemoteViewBuffer target = ReferenceEquals(_cachedRemoteViews, _remoteViewsA) ? _remoteViewsB : _remoteViewsA;
-                target.Clear();
-                double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
-                foreach (RemoteEntityState figure in _world.Entities)
-                {
-                    target.Add(this.BuildRemoteView(figure, text, renderTime));
-                }
-
-                _cachedRemoteViews = target;
-                _builtRevision = _world.Entities.Revision;
-                _remoteViewsTextVersion = text.Version;
-                return _cachedRemoteViews;
-            }
-        }
-    }
-
-    /// <summary>Copies the monsters that are playing their death.</summary>
-    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination)
-    {
-        lock (_world.Gate)
-        {
-            return _world.Entities.CopyDyingTo(destination);
-        }
     }
 
     /// <summary>Advances remote entities by one frame: dying monsters, spawn age and hit-flash decay.</summary>
@@ -160,7 +111,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             figure.Advance(fdt);
         }
 
-        if (_world.Entities.Count > 0 || _cachedRemoteViews.Count > 0)
+        if (_world.Entities.Count > 0 || _pictures.ShownCountLocked > 0)
         {
             _world.Entities.Changed();
         }
@@ -194,8 +145,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         {
             if (_world.Entities.Leave(pkt.NetworkId, out RemoteEntityState? gone))
             {
-                double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
-                RemoteEntityView view = this.BuildRemoteView(gone, GameText.Current, renderTime);
+                RemoteEntityView view = _pictures.OfLocked(gone);
                 _world.Entities.Departed(gone, in view);
             }
         }
@@ -401,8 +351,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                     // targets cannot have health overwritten by an older in-flight delta or vanish silently.
                     if (defenderState.Kind == EntityKind.Monster)
                     {
-                        double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
-                        RemoteEntityView dyingView = this.BuildRemoteView(defenderState, GameText.Current, renderTime);
+                        RemoteEntityView dyingView = _pictures.OfLocked(defenderState);
                         _world.Entities.Slain(in dyingView);
                     }
                 }
@@ -463,61 +412,6 @@ internal sealed class RemoteEntitySession : SessionFeature
             _killedByLocalPlayer();
         }
     }
-
-    private RemoteEntityView BuildRemoteView(RemoteEntityState s, ILocalizer text, double renderTime)
-    {
-        double sampleTime = s.Kind == EntityKind.Projectile ? _clock.Time : renderTime;
-        TransformSnapshot sampled = s.Interpolation.Count > 0
-            ? s.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
-            : new TransformSnapshot(0.0, s.Position, s.Velocity);
-        Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
-        Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
-        float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
-
-        return new RemoteEntityView(
-            s.NetworkId,
-            s.Kind,
-            s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
-            viewPos,
-            viewVel,
-            s.Radius,
-            s.CurrentHealth,
-            s.MaxHealth,
-            s.ArchetypeId,
-            s.Regard?.Facing(s.FacingDir) ?? s.Repose?.Facing(s.FacingDir) ?? s.FacingDir,
-            s.Action.RemainingSeconds,
-            s.Action.DurationSeconds > 0f ? s.Action.DurationSeconds : IdleSwingSeconds,
-            s.HitFlashTimer,
-            s.Outfit.HeadId,
-            s.Outfit.ChestId,
-            s.Outfit.LegsId,
-            s.Outfit.FeetId,
-            s.Outfit.WeaponId,
-            s.Level,
-            s.LootCount,
-            s.Outfit.WeaponUpgradeLevel,
-            s.Action.Kind,
-            s.Attack.View(),
-            s.LootCurrency,
-            this.IsLootLockedForLocalPlayer(s),
-            s.Action.ComboStep,
-            s.Look,
-            s.Rank,
-            viewJumpHeight,
-            s.SpawnAgeSeconds,
-            s.Outfit.WeaponEnchantLines,
-            s.Outfit.Armor,
-            s.VisualEffects,
-            s.Power,
-            s.ImpactDistance,
-            s.Arrival.Seconds,
-            s.ActItemId,
-            s.Repose?.Posture ?? default);
-    }
-
-    /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>
-    private bool IsLootLockedForLocalPlayer(RemoteEntityState s) =>
-        s.LootOwnerNetworkId != 0UL && s.LootOwnerNetworkId != _avatar.NetworkId && s.LootProtectionRemaining > 0f;
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)

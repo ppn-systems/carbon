@@ -27,7 +27,7 @@ public sealed partial class MultiplayerSession
     {
         lock (_world.Gate)
         {
-            _refusals.CheckPickup(_remotes.Views, lootNetworkId, _inventory.Container, _gameData.Items);
+            _refusals.CheckPickup(_pictures.Views, lootNetworkId, _inventory.Container, _gameData.Items);
         }
 
         return _actions.TryPickupLoot(lootNetworkId);
