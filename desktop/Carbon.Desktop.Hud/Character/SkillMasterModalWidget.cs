@@ -210,7 +210,7 @@ internal sealed class SkillMasterModalWidget
     }
 
     /// <summary>Whether the next rank asks for more power or Potential than the character has; the card marks it.</summary>
-    internal static bool LacksRequirement(IWorldReadModel world, ProgressionConfig cfg, SkillDefinition skill, byte rank) =>
+    internal static bool LacksRequirement(IWorldReadModel world, ProgressionConfig? cfg, SkillDefinition skill, byte rank) =>
         Lacks(world, NextRank(world, cfg, skill, rank));
 
     private static bool MayTrain(IWorldReadModel world, ProgressionConfig? cfg, SkillDefinition skill, byte rank)
@@ -353,7 +353,7 @@ internal sealed class SkillMasterModalWidget
                         TextArg.Compact("power", k.Power),
                         TextArg.Compact("tn", k.Potential),
                         new TextArg("time", DurationTextFormatter.Format(k.Seconds))));
-                bool lacks = Lacks(world, next);
+                bool lacks = LacksRequirement(world, cfg, skill, rank);
                 UiText.DrawTruncatedOutlinedString(
                     spriteBatch,
                     uiFont,

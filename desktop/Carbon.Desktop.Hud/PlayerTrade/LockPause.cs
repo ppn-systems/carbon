@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Ui.Controls;
 
-namespace Carbon.Desktop.Gameplay.PlayerTrade;
+namespace Carbon.Desktop.Hud.PlayerTrade;
 
 /// <summary>
 /// The Lock button takes no press for a moment after its meaning changed under the pointer: my lock fell, or the partner

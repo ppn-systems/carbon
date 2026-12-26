@@ -103,7 +103,7 @@ public sealed class RepairWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RepairModalWidget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         this.State.Scroll(notches);
         return true;

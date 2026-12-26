@@ -89,7 +89,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         hud.ChestWindow.Sync(_world, 0.1f);
         RectangleF button = ChestLayout.For(1280, 720).StoreMatching;
 
-        hud.Input.DeliverInput(_world, StationFrames.Of(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720));
+        hud.Input.DeliverInput(_world, WindowFrames.Of(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720));
         hud.ChestWindow.Sync(_world, 0.1f);
 
         _ = storage.Received(1).TryPut(Arg.Any<byte>(), Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<ushort>());

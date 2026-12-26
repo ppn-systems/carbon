@@ -30,9 +30,9 @@ public sealed class PetsWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => PetWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
-        if (!_widget.HandleClick(p.Mouse, p.World, p.Controller, p.ViewportWidth, p.ViewportHeight))
+        if (!_widget.HandleClick(p.Mouse, session, session, p.ViewportWidth, p.ViewportHeight))
         {
             this.Registry.Close(this);
             return false;

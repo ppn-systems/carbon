@@ -118,25 +118,25 @@ public sealed class SocialWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.State.FocusedInput;
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left || _surface.State.IsSingleplayer)
         {
             return false;
         }
 
-        return _widget.HandleClick(p.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Chat, p.World.LocalPlayerGold);
+        return _widget.HandleClick(session.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, session.Chat, session.LocalPlayerGold);
     }
 
-    internal override void HandleDrag(in HudPointer p)
+    internal override void HandleDrag(IWorldSession session, in HudWindowInput p)
     {
         if (!_surface.State.IsSingleplayer)
         {
-            _widget.HandleDrag(p.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight);
+            _widget.HandleDrag(session.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight);
         }
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         if (!_surface.State.IsSingleplayer)
         {
@@ -146,11 +146,11 @@ public sealed class SocialWindow : HudWindow
         return true;
     }
 
-    internal override void HandleConfirm(in HudPointer p)
+    internal override void HandleConfirm(IWorldSession session, in HudWindowInput p)
     {
         if (this.IsOpen)
         {
-            _ = _widget.HandleEnterPressed(p.Social, p.World.LocalPlayerGold);
+            _ = _widget.HandleEnterPressed(session.Social, session.LocalPlayerGold);
         }
     }
 

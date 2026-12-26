@@ -228,7 +228,7 @@ public sealed class InventoryTab : HudPlayerTab
     internal override TextFieldBuffer? TextField =>
         this.IsCapturingText ? this.Creative.SearchInput : null;
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         InventoryPage page = _widget.PageAt(p.ViewportWidth, p.ViewportHeight);
         if (!page.Creative || page.ShowsBag)

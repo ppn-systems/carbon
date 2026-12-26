@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Generators;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
@@ -11,7 +15,6 @@ using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -47,13 +50,6 @@ public sealed class HudModalPriorityTests : IDisposable
         nameof(QuestWindow), nameof(RiftWindow), nameof(WaystoneWindow), nameof(TradeWindow), nameof(RepairWindow), nameof(FurnaceWindow),
         nameof(ChestWindow), nameof(GuildVaultWindow), nameof(AuctionWindow), nameof(MailWindow), nameof(PlayerTradeWindow),
         nameof(ForgeWindow), nameof(SocialWindow), nameof(BountyBoardWindow), nameof(CodexWindow), nameof(PetsWindow), nameof(WorldMapWindow),
-    ];
-
-    // The windows the scene gives no input of its own: the click goes to the window.
-    private static readonly string[] s_pointerOnly =
-    [
-        nameof(SkillMasterWindow), nameof(LuckyWheelWindow), nameof(RiftWindow), nameof(WaystoneWindow), nameof(TowerWindow),
-        nameof(PetsWindow), nameof(QuestWindow), nameof(FestivalWindow), nameof(CodexWindow),
     ];
 
     // The windows that show what the server sends.
@@ -129,10 +125,13 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_hud, second);
         using HudOverlayRenderer alone = Renderer();
         Open(alone, Winner(first, second));
-        HudPointer pointer = this.Pointer();
+        HudWindowInput pointer = Press();
+        IWorldSession session = Session();
 
-        _hud.Input.DeliverWheel(in pointer, 1).Should().Be(alone.Input.DeliverWheel(in pointer, 1));
-        _hud.Input.DeliverClick(in pointer).Should().Be(alone.Input.DeliverClick(in pointer));
+        _hud.Input.DeliverWheel(session, in pointer, 1).Should().Be(alone.Input.DeliverWheel(session, in pointer, 1));
+        _hud.Input.DeliverInput(session, in pointer);
+        alone.Input.DeliverInput(session, in pointer);
+        _hud.State.Windows.Current?.GetType().Should().Be(alone.State.Windows.Current?.GetType());
     }
 
     [Theory]
@@ -142,10 +141,11 @@ public sealed class HudModalPriorityTests : IDisposable
         ProbeWindow probe = this.Windows.Register(new ProbeWindow());
         Open(_hud, name);
         this.Windows.Open(probe);
-        HudPointer pointer = this.Pointer();
+        HudWindowInput pointer = Press();
+        IWorldSession session = Session();
 
-        _ = _hud.Input.DeliverClick(in pointer);
-        _ = _hud.Input.DeliverWheel(in pointer, 1);
+        _hud.Input.DeliverInput(session, in pointer);
+        _ = _hud.Input.DeliverWheel(session, in pointer, 1);
 
         bool underSettings = name == Settings;
         probe.Clicks.Should().Be(underSettings ? 0 : 1);
@@ -201,17 +201,21 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(Pairs))]
-    public void RouteWindowClick_TwoOpened_GoesToTheCurrentWindow(string first, string second)
+    [MemberData(nameof(Names))]
+    public void AnOpenWindow_KeepsTheInputFromTheWorld(string name)
     {
-        Open(_hud, first);
-        Open(_hud, second);
+        // The player window has its router, and the pause menu's is the scene's, which asks before this.
+        if (name is nameof(PlayerWindow) or Settings)
+        {
+            return;
+        }
 
-        bool taken = _hud.Input.RouteWindowClick(
-            _world, Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(),
-            new Vector2(1f, 1f), leftClickPressed: true, Width, Height);
+        Open(_hud, name);
+        _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
+        OpenWindowInput input = new(_session, _hud.Input, _hud.State, null!);
+        DesktopInputFrame frame = default;
 
-        taken.Should().Be(s_pointerOnly.Contains(Winner(first, second)));
+        input.Handle(in frame, Width, Height).Should().BeTrue();
     }
 
     [Theory]
@@ -329,9 +333,15 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private static string Winner(string first, string second) => first == Settings || IsRefused(first, second) ? first : second;
 
-    private HudPointer Pointer() => new(
-        QuietWorld.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
-        Substitute.For<ISocialSession>(), new Vector2(1f, 1f), Width, Height, false);
+    // The world map reads the terrain under it when it is given a click.
+    private static IWorldSession Session()
+    {
+        IWorldSession session = QuietWorld.For<IWorldSession>();
+        session.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
+        return session;
+    }
+
+    private static HudWindowInput Press() => new(new Vector2(1f, 1f), Width, Height, LeftPressed: true);
 
     private void Escape()
     {
@@ -406,13 +416,13 @@ public sealed class HudModalPriorityTests : IDisposable
         {
         }
 
-        internal override bool HandlePointer(in HudPointer pointer)
+        internal override bool HandlePointer(IWorldSession session, in HudWindowInput input)
         {
             this.Clicks++;
             return true;
         }
 
-        internal override bool HandleWheel(in HudPointer pointer, int notches)
+        internal override bool HandleWheel(IWorldSession session, in HudWindowInput input, int notches)
         {
             this.Wheels++;
             return true;

@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
@@ -226,93 +224,29 @@ public sealed class HudInput
         return window is not null && window.Contains(mousePos, viewportWidth, viewportHeight);
     }
 
-    /// <summary>
-    /// Offers this frame's click to the open window if the pointer is all it takes. Returns
-    /// whether such a window is open: the world gets no input then, clicked or not.
-    /// </summary>
-    public bool RouteWindowClick(
-        IWorldReadModel world,
-        IGameplayController controller,
-        ITraderSession trading,
-        ISocialSession social,
-        Vector2 mousePos,
-        bool leftClickPressed,
-        int viewportWidth,
-        int viewportHeight,
-        bool shiftHeld = false)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(controller);
-        ArgumentNullException.ThrowIfNull(trading);
-        ArgumentNullException.ThrowIfNull(social);
-        HudWindow? window = _windows.Current;
-        if (window is not { TakesPointerOnly: true })
-        {
-            return false;
-        }
-
-        if (leftClickPressed && _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0)
-        {
-            (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-            HudPointer pointer = new(world, controller, trading, social, mousePos, viewportWidth, viewportHeight, shiftHeld);
-            _ = window.HandlePointer(in pointer);
-        }
-
-        return true;
-    }
-
     /// <summary>Gets the field typed letters go to: the focused one of the window on top, or <see langword="null"/>.</summary>
     public TextFieldBuffer? TextField => this.Top?.TextField is { IsFocused: true } focused ? focused : null;
 
-    /// <summary>Moves to the next field of the window on top, while one is typed in.</summary>
-    public void CycleTextFields() => this.Top?.CycleTextFields();
-
-    /// <summary>Gives a frame's pointer, in window pixels, to the window on top.</summary>
+    /// <summary>Gives a frame's input, its pointer in window pixels, to the window on top.</summary>
     internal void DeliverInput(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Top is not { } window || input.ViewportWidth <= 0 || input.ViewportHeight <= 0)
+        if (this.Top is { } window && this.TryToCanvas(in input, out HudWindowInput canvas))
         {
-            return;
+            window.HandleInput(session, in canvas);
         }
-
-        (Vector2 mouse, int width, int height) = _surface.ToCanvas(input.Mouse, input.ViewportWidth, input.ViewportHeight);
-        HudWindowInput canvas = input with { Mouse = mouse, ViewportWidth = width, ViewportHeight = height };
-        window.HandleInput(session, in canvas);
     }
-
-    /// <summary>Gives a click to the window on top, whichever button it is.</summary>
-    internal bool DeliverClick(in HudPointer pointer) =>
-        this.Top is { } window && this.TryToCanvas(in pointer, out HudPointer canvas) && window.HandlePointer(in canvas);
 
     /// <summary>Gives a wheel turn to the window on top; returns whether it used it.</summary>
-    internal bool DeliverWheel(in HudPointer pointer, int notches) =>
-        this.Top is { } window && this.TryToCanvas(in pointer, out HudPointer canvas) && window.HandleWheel(in canvas, notches);
-
-    /// <summary>Gives the held pointer to the window on top.</summary>
-    internal void DeliverDrag(in HudPointer pointer)
-    {
-        if (this.Top is { } window && this.TryToCanvas(in pointer, out HudPointer canvas))
-        {
-            window.HandleDrag(in canvas);
-        }
-    }
-
-    /// <summary>Gives Enter to the window on top.</summary>
-    internal void DeliverConfirm(in HudPointer pointer)
-    {
-        if (this.Top is { } window && this.TryToCanvas(in pointer, out HudPointer canvas))
-        {
-            window.HandleConfirm(in canvas);
-        }
-    }
+    internal bool DeliverWheel(IWorldSession session, in HudWindowInput input, int notches) =>
+        this.Top is { } window && this.TryToCanvas(in input, out HudWindowInput canvas) && window.HandleWheel(session, in canvas, notches);
 
     private HudWindow? Top => _surface.State.IsVisible ? _windows.Current : null;
 
-    private bool TryToCanvas(in HudPointer pointer, out HudPointer canvas)
+    private bool TryToCanvas(in HudWindowInput input, out HudWindowInput canvas)
     {
-        (Vector2 mouse, int width, int height) = _surface.ToCanvas(pointer.Mouse, pointer.ViewportWidth, pointer.ViewportHeight);
-        canvas = pointer with { Mouse = mouse, ViewportWidth = width, ViewportHeight = height };
-        return pointer.ViewportWidth > 0 && pointer.ViewportHeight > 0;
+        (Vector2 mouse, int width, int height) = _surface.ToCanvas(input.Mouse, input.ViewportWidth, input.ViewportHeight);
+        canvas = input with { Mouse = mouse, ViewportWidth = width, ViewportHeight = height };
+        return input.ViewportWidth > 0 && input.ViewportHeight > 0;
     }
 
     /// <summary>Opens the world map (the minimap click and screenshot previews).</summary>

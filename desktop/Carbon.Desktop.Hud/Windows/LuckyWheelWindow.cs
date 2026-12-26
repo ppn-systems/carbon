@@ -31,11 +31,13 @@ public sealed class LuckyWheelWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Close.Contains(mouse);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Window.Contains(mouse);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         LuckyWheelLayout layout = LuckyWheelLayout.For(p.ViewportWidth, p.ViewportHeight);
         if (layout.Close.Contains(p.Mouse))
@@ -55,14 +57,14 @@ public sealed class LuckyWheelWindow : HudWindow
         }
 
         LuckyWheelModalWidget.ActionKind action = _widget.TryHandleClick(
-            p.World,
+            session,
             p.Mouse,
             p.ViewportWidth,
             p.ViewportHeight,
             out byte spinCount);
         if (action is LuckyWheelModalWidget.ActionKind.SpinSingle or LuckyWheelModalWidget.ActionKind.SpinMulti && spinCount > 0)
         {
-            _ = p.World.LuckyWheel.TrySpin(this.NpcNetworkId, spinCount);
+            _ = session.LuckyWheel.TrySpin(this.NpcNetworkId, spinCount);
         }
 
         return true;

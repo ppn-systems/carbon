@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal static class PressOrder
 {
     /// <summary>The left button: the HUD first, then what is in hand, then what is under the cursor, then the strike.</summary>
-    public static PressList Left(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, TradeInteraction trade, IWindowOpener windows, SkillCasting skills, Striking striking)
+    public static PressList Left(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, TraderSearch traders, IWindowOpener windows, SkillCasting skills, Striking striking)
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
@@ -29,8 +29,8 @@ internal static class PressOrder
             new PartyPingPress(session),               // a held ping key turns the click into a ping, whatever is in hand
             new BlueprintPress(session, palette),      // a tool in hand works on the ground, not on who stands there
             new OrderToolPress(session, palette),
-            new TalkGoalTraderPress(session, trade, windows), // the talk a quest asks for wins over the trade
-            new TraderPress(trade),                    // a trading smith is asked for its trade before its forge
+            new TalkGoalTraderPress(session, traders, windows), // the talk a quest asks for wins over the trade
+            new TraderPress(traders),                    // a trading smith is asked for its trade before its forge
             new EntityPress(session, hud, windows),    // locks a monster and lets the press go on
             new HammerPress(session, palette),
             new KitPress(session, palette),
