@@ -32,13 +32,22 @@ internal sealed class AnnouncedAttack
 
     public Vector2 Direction { get; private set; }
 
-    /// <summary>Takes an announced phase.</summary>
+    /// <summary>Takes an announced phase; <see langword="false"/> when it only says the aim of the running wind-up again.</summary>
     /// <param name="pkt">The announcement.</param>
     /// <param name="tickRate">Server ticks per second (0 is treated as 1).</param>
     /// <param name="attacker">Where the attacker stands, for a target that is not a place.</param>
     /// <param name="facing">Which way it faces, for a direction that is none.</param>
-    public void Announce(EntityAttackPhase pkt, ushort tickRate, Vector2 attacker, Vector2 facing)
+    public bool Announce(EntityAttackPhase pkt, ushort tickRate, Vector2 attacker, Vector2 facing)
     {
+        Vector2 target = float.IsFinite(pkt.TargetX) && float.IsFinite(pkt.TargetY) ? new Vector2(pkt.TargetX, pkt.TargetY) : attacker;
+        if (this.IsTheRunningWindup(pkt))
+        {
+            // The aim locked (ADR-158): the wind-up goes on, and the warning, the voice and the pose with it.
+            this.Target = target;
+            this.Direction = DirectionOf(pkt) ?? this.Direction;
+            return false;
+        }
+
         // A phase that follows one already shown starts from its beginning: Progress counts through the whole attack.
         bool followsOn = this.Phase != AttackPhase.None && pkt.Phase > this.Phase;
 
@@ -57,13 +66,18 @@ internal sealed class AnnouncedAttack
             AttackPhase.Windup or AttackPhase.Travel => null,
             AttackPhase.None or AttackPhase.Recovery or _ => _strikeSeconds,
         };
-        this.Target = float.IsFinite(pkt.TargetX) && float.IsFinite(pkt.TargetY) ? new Vector2(pkt.TargetX, pkt.TargetY) : attacker;
+        this.Target = target;
         this.Direction = DirectionOf(pkt) ?? facing;
         _areaRadius = float.IsFinite(pkt.AreaRadius) ? Math.Clamp(pkt.AreaRadius, 0f, 512f) : 0f;
         _halfAngle = float.IsFinite(pkt.HalfAngleRadians) ? Math.Clamp(pkt.HalfAngleRadians, 0f, MathF.PI) : 0f;
         _shape = pkt.Shape;
         _visualVfxId = pkt.VisualVfxId;
+        return true;
     }
+
+    // Progress counts through the whole attack, so the first word of a wind-up says 0 and a later one says more.
+    private bool IsTheRunningWindup(EntityAttackPhase pkt) =>
+        this.Phase == AttackPhase.Windup && pkt.Phase == AttackPhase.Windup && pkt.AttackKind == this.Kind && pkt.Progress > 0f;
 
     /// <summary>Gets the announced direction as a unit vector; <see langword="null"/> when it is none.</summary>
     public static Vector2? DirectionOf(EntityAttackPhase pkt)

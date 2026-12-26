@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
@@ -123,11 +125,12 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
-            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && (remote.Attack.IsActive || remote.Attack.StrikeSeconds < AttackTelegraphRenderer.StrikeFlashSeconds))
+            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && (remote.Attack.IsActive || remote.Attack.StrikeSeconds < MathF.Max(AttackTelegraphRenderer.StrikeFlashSeconds, StrikeBursts.Seconds)))
             {
                 Vector2 foot = ActorFooting.Remote(world, in remote, art.Library).Foot;
                 // ADR-036 D10: the zone takes the colour of the effect the monster can apply (green for poison).
                 AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId), feel, plain);
+                StrikeBurstRenderer.DrawGround(batch, foot, remote.Attack, feel.ReduceMotion);
             }
         }
 

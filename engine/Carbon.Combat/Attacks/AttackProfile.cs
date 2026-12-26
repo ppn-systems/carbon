@@ -56,9 +56,6 @@ public readonly record struct AttackProfile
     /// <summary>Gets the projectile collision radius.</summary>
     public float ProjectileRadius { get; init; }
 
-    /// <summary>Gets the purely visual apex height of the projectile arc (the simulation is planar).</summary>
-    public float ArcHeight { get; init; }
-
     /// <summary>Gets the client projectile visual id passed to <see cref="IAttackEffects.LaunchProjectile"/>.</summary>
     public byte ProjectileVisual { get; init; }
 
@@ -85,6 +82,12 @@ public readonly record struct AttackProfile
 
     /// <summary>Optional minion spawn count triggered on active tick (ADR-048).</summary>
     public byte SummonCount { get; init; }
+
+    /// <summary>
+    /// Gets whether this is a slam (ADR-158): a blow of the body that strikes all around the attacker, which has no side to
+    /// turn to.
+    /// </summary>
+    public bool StrikesAllRound => this.Kind.IsSlam(this.HalfAngleRadians);
 
     /// <summary>Gets the total timeline length in ticks (windup + travel + active + recovery).</summary>
     public uint TotalTicks => this.WindupTicks + this.TravelTicks + this.ActiveTicks + this.RecoveryTicks;
@@ -165,6 +168,12 @@ public readonly record struct AttackProfile
                 if (this.AreaRadius <= 0f || this.HalfAngleRadians <= 0f)
                 {
                     throw new ArgumentException("Melee attack requires positive areaRadius and halfAngleRadians.");
+                }
+
+                // A slam is chosen from any distance up to its reach, so it must get that far.
+                if (this.StrikesAllRound && this.AreaRadius < this.MaxRange)
+                {
+                    throw new ArgumentException($"A slam must reach as far as the distance it starts from ({this.MaxRange}), not {this.AreaRadius}.");
                 }
 
                 if (this.LungeDistance > 0f && this.TravelTicks == 0)

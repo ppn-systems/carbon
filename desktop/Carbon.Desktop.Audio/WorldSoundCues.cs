@@ -61,7 +61,7 @@ internal static class WorldSoundCues
         ActionAnimationKind.ShadowDash => AudioCueIds.SkillShadow,
         ActionAnimationKind.GuardAegis => AudioCueIds.SkillGuard,
         ActionAnimationKind.SelfAura => AudioCueIds.SkillNature,
-        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or ActionAnimationKind.Reach or ActionAnimationKind.Fell or ActionAnimationKind.Till or
+        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.Reach or ActionAnimationKind.Fell or ActionAnimationKind.Till or
         ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or ActionAnimationKind.Dig or ActionAnimationKind.Kneel or _ => null,
     };
 
@@ -91,7 +91,6 @@ internal static class WorldSoundCues
         ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Fell or
         ActionAnimationKind.Till or ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or
         ActionAnimationKind.Dig or ActionAnimationKind.Kneel or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
-        ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or
         ActionAnimationKind.EarthSlam or ActionAnimationKind.ShadowDash or ActionAnimationKind.FlameBurst or
         ActionAnimationKind.LightningStrike or ActionAnimationKind.GuardAegis or _ => null,
     };

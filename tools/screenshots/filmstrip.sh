@@ -37,3 +37,5 @@ for bmp in sorted(out.glob("*.bmp")):
     bmp.unlink()
 print(f"filmstrip: {out / 'hero_attacks.png'}")
 PY
+python3 -I "$ROOT/tools/screenshots/stack_pages.py" "$OUT_DIR" "$OUT_DIR" \
+    monsters_attack_phases boss_attack_phases monsters_attack_ink boss_attack_ink

@@ -12,7 +12,7 @@ public static class LaunchReader
     /// <param name="readEnv">Environment variable reader.</param>
     /// <param name="args">Arguments of <c>Carbon.Host</c>; one wins over a variable.</param>
     /// <returns>The launch.</returns>
-    /// <exception cref="InvalidOperationException">A variable or argument is not one the server understands, or the whole cannot run.</exception>
+    /// <exception cref="RefusedSettingException">A variable or argument is not one the server understands, or the whole cannot run.</exception>
     public static ServerLaunch Read(HostRuntimeOptions file, Func<string, string?> readEnv, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(file);

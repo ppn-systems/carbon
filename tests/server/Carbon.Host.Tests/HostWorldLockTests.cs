@@ -88,7 +88,7 @@ public sealed class HostWorldLockTests : IDisposable
             secondStarted = this.Start(second, secondLog, ready: null);
             await second.WaitForExitAsync().WaitAsync(s_timeout).ConfigureAwait(true);
 
-            second.ExitCode.Should().Be(WorldLock.AlreadyOpenExitCode, "its log:\n{0}", string.Join('\n', secondLog));
+            second.ExitCode.Should().Be((int)HostExitCode.WorldInUse, "its log:\n{0}", string.Join('\n', secondLog));
             this.Fingerprint().Should().Be(before);
         }
         finally

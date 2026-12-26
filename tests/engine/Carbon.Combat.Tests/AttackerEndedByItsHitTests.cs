@@ -63,7 +63,9 @@ public sealed class AttackerEndedByItsHitTests : IAttackEffects
         return true;
     }
 
-    Entity IAttackEffects.LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+    void IAttackEffects.LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+    {
+    }
 
     private static void SpawnVictim(WorldSimulation world, Vector2 position)
     {

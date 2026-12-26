@@ -3494,33 +3494,37 @@
           "t": 0.5,
           "ease": "back",
           "bones": {
-            "armBack": {
-              "dx": -4.5,
-              "dy": -4.5,
-              "rotDeg": -8.1
+            "body": {
+              "scaleX": 0.84,
+              "scaleY": 1.14,
+              "dy": -1
             },
             "head": {
-              "dx": -5.0,
-              "dy": -4.5,
-              "rotDeg": -9.0
+              "dx": -2,
+              "dy": -10,
+              "rotDeg": -16
             },
             "headgear": {
-              "dx": -5.0,
-              "dy": -4.5,
-              "rotDeg": -9.0
+              "dx": -2,
+              "dy": -10,
+              "rotDeg": -16
+            },
+            "armBack": {
+              "dx": 2,
+              "dy": -9,
+              "rotDeg": -18
             },
             "armFront": {
-              "dx": -4.75,
-              "dy": -4.5,
-              "rotDeg": -8.55
-            },
-            "body": {
-              "dx": -1.5,
-              "scaleX": 1.06,
-              "scaleY": 0.93
+              "dx": -2,
+              "dy": -9,
+              "rotDeg": 18
             },
             "tail": {
-              "rotDeg": -12.0
+              "rotDeg": 26
+            },
+            "aura": {
+              "scaleX": 0.55,
+              "scaleY": 0.55
             }
           }
         },

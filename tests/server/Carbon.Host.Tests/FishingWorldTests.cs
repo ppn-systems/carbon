@@ -14,6 +14,7 @@ using Carbon.Application.World.Players;
 using Carbon.Abstractions.Configuration;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
+using Carbon.Host.Composition;
 using Carbon.Infrastructure.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -331,7 +332,7 @@ public sealed partial class FishingWorldTests
     [Fact]
     public async Task ConfigSync_NeverAdvertisesOrServesTheFishingTable()
     {
-        GameConfigStore store = GameConfigStore.Load(s_configDir, Program.ServerOnlyDocuments);
+        GameConfigStore store = GameConfigStore.Load(s_configDir, ContentStep.ServerOnlyDocuments);
 
         using ConfigManifest manifest = store.CreateManifest();
         manifest.Names.Should().Contain("food").And.NotContain("fishing", "bite weights and timings never reach a client (ADR-083 D3)");

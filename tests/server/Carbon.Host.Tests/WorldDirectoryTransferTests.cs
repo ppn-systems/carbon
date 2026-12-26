@@ -125,7 +125,7 @@ public sealed class WorldDirectoryTransferTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync();
 
-            // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
+            // Mirrors WorldStep: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
             {
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,

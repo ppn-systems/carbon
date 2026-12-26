@@ -86,7 +86,6 @@ public static class ActionVfxRenderer
                 break;
 
             case ActionAnimationKind.BowShot:
-            case ActionAnimationKind.MonsterBowShot:
                 WeaponReleasePainter.Bow(ref surface, in frame);
                 break;
 
@@ -132,14 +131,6 @@ public static class ActionVfxRenderer
 
             case ActionAnimationKind.MonsterStrike:
                 MonsterAttackPainter.Strike(ref surface, in frame);
-                break;
-
-            case ActionAnimationKind.MonsterSpellCast:
-                MonsterAttackPainter.SpellCast(ref surface, in frame);
-                break;
-
-            case ActionAnimationKind.MonsterHeavySlam:
-                MonsterAttackPainter.Slam(ref surface, in frame);
                 break;
 
             // Hero swings are traced along the held weapon; uses and building show none.
@@ -203,9 +194,6 @@ public static class ActionVfxRenderer
             or ActionAnimationKind.Kneel
             or ActionAnimationKind.BowShot
             or ActionAnimationKind.StaffCast
-            or ActionAnimationKind.MonsterBowShot
-            or ActionAnimationKind.MonsterSpellCast
-            or ActionAnimationKind.MonsterHeavySlam
             or ActionAnimationKind.Punch
             or _ => null,
     };

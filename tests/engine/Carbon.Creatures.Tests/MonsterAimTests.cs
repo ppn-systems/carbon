@@ -19,7 +19,7 @@ using Xunit;
 
 namespace Carbon.Creatures.Tests;
 
-/// <summary>How far ahead of a runner a monster shoots is set by its rank, up to the moment the shot leaves.</summary>
+/// <summary>How far ahead of a runner a monster shoots is set by its rank, up to the moment its aim locks.</summary>
 public sealed class MonsterAimTests
 {
     private const float TickSeconds = 1f / 30f;
@@ -34,7 +34,7 @@ public sealed class MonsterAimTests
         (boss / common).Should().BeApproximately(0.98f / 0.55f, 0.02f);
     }
 
-    // Seconds of the runner's movement the last aim of the wind-up is ahead of where the runner was seen.
+    // Seconds of the runner's movement the aim, when it locks, is ahead of where the runner was seen.
     private static float LeadSecondsAtRelease(MonsterRank rank)
     {
         Vector2 run = new(0f, 60f);
@@ -62,14 +62,16 @@ public sealed class MonsterAimTests
         world.Entities.SetComponent(archer, brain with { State = AiState.Chase, TargetEntity = runner });
 
         float lead = 0f;
+        Vector2 aim = default;
         for (ulong tick = 0; tick < 90; tick++)
         {
             Vector2 seen = world.Entities.GetTransform(runner).Position;
             world.Events.ClearAll();
             world.Tick(new FixedTickArgs(tick, TickSeconds, tick * TickSeconds));
             AttackStateComponent attack = world.Entities.GetComponent<AttackStateComponent>(archer);
-            if (attack.Phase == AttackPhase.Windup)
+            if (attack.Phase == AttackPhase.Windup && attack.TargetPosition != aim)
             {
+                aim = attack.TargetPosition;
                 lead = (attack.TargetPosition.Y - seen.Y) / run.Y;
             }
             else if (attack.Phase == AttackPhase.Active)

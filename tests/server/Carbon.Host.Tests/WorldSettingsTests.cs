@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Lifecycle;
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -59,7 +60,7 @@ public sealed class WorldSettingsTests
 
             (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "2002").ConfigureAwait(true);
 
-            second.Should().Be(WorldSettingsMismatchException.ExitCode, "its log:\n{0}", secondLog);
+            second.Should().Be((int)HostExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
             secondLog.Should().Contain("world seed 1001, not 2002");
             (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
         }

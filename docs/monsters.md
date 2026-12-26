@@ -23,7 +23,7 @@ Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with fin
 | Species (`archetypeId`) | Habitat / Biomes | Role & Signature Mechanics | Key Drops |
 | :--- | :--- | :--- | :--- |
 | `wild_slime` (101) / `slime_king` (109, elite) | All overworld & cavern | Starter brawler | `slime_gel`, `slime_core` |
-| `rock_golem` (102) | Desert, Mesa, Cavern | Heavy overhead slam tank | `stone_chunk`, `iron_ore`, `stone_core` |
+| `rock_golem` (102) | Desert, Mesa, Cavern | Slam tank | `stone_chunk`, `iron_ore`, `stone_core` |
 | `frost_wolf` (103) | Tundra, Alpine | Leap pounce + bite, low-HP flee | `wolf_pelt`, `wolf_fang` |
 | `ash_wraith` (104) | Volcanic, Cavern | Pack caster (circle spell + dark bolt) | `ectoplasm`, `ash_essence`, `arcane_dust` |
 | `skeleton_archer` (105) | Beach, Plains, Forest, Desert, Cavern | Ranged kiter (bow shot + bash) | `bone`, `bone_shard`, `bone_dust` |
@@ -45,7 +45,7 @@ Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with fin
 | `gnoll_raider` (132) / `gnoll_trapper` (133) | Savanna | Coordinated melee + slowing 3-bolt warband | `gnoll_hide`, `beast_pelt` |
 | `dust_djinn` (134) | Dune Desert (open scaling) | Blindness/burning sand cone caster | `djinn_ember`, `arcane_dust` |
 | `sand_wyrm` (135) | Dune Desert, Red Mesa (open scaling) | Short-aggro heavy poison leap ambusher | `wyrm_scale`, `chitin_plate` |
-| `tundra_yeti` (136) | Frozen Tundra, Alpine Peaks | Frostbite/stun ground-slam brute | `yeti_fur`, `beast_pelt` |
+| `tundra_yeti` (136) | Frozen Tundra, Alpine Peaks | Frostbite/stun slam brute | `yeti_fur`, `beast_pelt` |
 | `reef_siren` (137) | Medium–Deep Water (open scaling) | Weakness/slow song cone caster | `siren_scale`, `ectoplasm` |
 | `blood_bat` (141) | Subterranean Cavern ([ADR-076](adr/ADR-076-procedural-cave-entrances-and-underground-caverns.md)) | Fast bleeding cavern swarm | `shade_pelt`, `blood_vial` |
 | `crypt_spider` (142) | Subterranean Cavern | Web slow + poison fang ambusher | `silk_thread`, `chitin_plate` |
@@ -85,17 +85,23 @@ Six of the common land species can be tamed into pets; see [pets.md](pets.md).
 
 ## 3. Attack Timeline & Wire Contract (`EntityAttackPhase`, `0x1238`)
 
-Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases skipped); **damage resolves only in `Active`**:
-- **Melee**: Locked windup direction → lunge → arc hit check (max 1 hit/target).
-- **Projectile**: Tracking aim windup → spawns projectile on first active tick.
-- **Spell**: Locked ground telegraph (`Circle` / `Cone`) → delayed detonation on first active tick.
-- **Leap**: Clamped landing target → airborne travel → landing AoE on first active tick.
+Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases skipped); **damage resolves only in `Active`**. It strikes in one of five ways, told apart by what is sent ([ADR-158](adr/ADR-158-a-blow-is-told-before-it-lands.md)):
+
+| Way | Attack | Ground mark | Its aim | Body clip |
+| :--- | :--- | :--- | :--- | :--- |
+| Swing | `Melee` | Wedge before the body; lunges | Follows for 60 % of the wind-up | `attack` or the rig's `meleeClip` |
+| Slam | `Melee`, half angle 180° | Circle round the body with cracks | No side; never follows | `attack_slam` |
+| Shot | `Projectile` | Line, or a fan with its outer lines | Follows for 80 % | `attack_bow` or `attack_cast` |
+| Spell | `Spell` (`Circle` / `Cone`) | Marked circle with a rune, or a cone from the caster | Marked at the start | `attack_spell` |
+| Leap | `Leap` | Circle where it lands | Clamped landing target, then airborne travel | `attack_leap` |
+
+A slam, a spell and a leap can be walked out of, and a heavy swing (multiplier 1.3 or more) sprinted out of, by a hero who starts 0.2 s after the last word about its place. A slam counts as a blow of the body, so armour stops it.
 
 A shot hits the first living body on its path. What it does is fixed when it is fired (kind of damage, level, effect and the word in the death message), so it lands the same when the shooter has died meanwhile. A player's swing reaches nothing behind something solid, monster or duel opponent, and costs nothing for it.
 
 A danger zone is read the same way for every attack: the fill meets the dashed rim at the hit, the rim turns pale for the last 150 ms, and the zone flashes white as the strike lands ([graphics-quality.md](art/graphics-quality.md)).
 
-`AttackPhaseChangedEvent` broadcasts on phase transitions and interrupts (`Phase = None`); the client (`MonsterAttackAnimator`, `AttackTelegraphRenderer`) interpolates locally without per-tick packets ([ADR-013](adr/ADR-013-entity-attack-phase-packet.md)).
+`AttackPhaseChangedEvent` broadcasts on phase transitions, when an aim that followed locks, and on interrupts (`Phase = None`); the client (`MonsterAttackAnimator`, `AttackTelegraphRenderer`, `StrikeBurstRenderer`) interpolates locally without per-tick packets ([ADR-013](adr/ADR-013-entity-attack-phase-packet.md)).
 
 ## 4. Unlimited Stage Scaling, Ranks & Lunar Events (`spawning.json`)
 
