@@ -19,7 +19,7 @@ The database keeps, for each world whose changes it stores (Skyhaven, the overwo
 
 ## The last save
 
-At shutdown the server tries to save up to four times within 15 seconds. A periodic save still running is waited for at most 5 of them. If that fails, the log says how many characters and chunks were not saved and the exit code is 6. Keep the container's stop timeout well above 15 seconds; `deploy/docker-compose.yml` gives 30.
+At shutdown the server tries to save up to four times within 15 seconds. A periodic save still running is waited for at most 5 of them. If that fails, the log says how many characters and chunks were not saved and the exit code is 6. A stop takes more than the last save: keep the container's stop timeout above the sum in [server-operations.md](server-operations.md#stopping); `deploy/docker-compose.yml` gives 60 seconds.
 
 ## Exit codes
 

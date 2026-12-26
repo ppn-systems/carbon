@@ -94,7 +94,7 @@ Singleplayer creates nothing.
 
 ## Stopping the server
 
-`/stop` asks for the shutdown once its answer is sent. The shutdown saves the world, in up to four tries within 15 s,
+`/stop` asks for the shutdown once its answer is sent. The shutdown saves the world, in up to four tries within 15 s (the whole stop: [operations](server-operations.md#stopping)),
 before the process ends; a world that could not be saved gives a failing exit code. `/stop <seconds>` announces the stop
 first. `/save` and `/backup` say that they have begun when they take longer than two seconds, and run to their end.
 

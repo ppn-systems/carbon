@@ -22,18 +22,11 @@ internal sealed class WorldTickRunner
     private readonly Func<Task>? _flushSocial;
     private readonly Func<Task>? _closeSocial;
 
-    private static readonly TimeSpan s_shutdownBuildTimeout = TimeSpan.FromSeconds(5);
-
     /// <summary>How often the final save is tried.</summary>
     internal const int FinalSaveAttempts = 4;
 
     // The share of the budget a periodic flush still running is waited for.
     private const int PeriodicFlushShare = 3;
-
-    /// <summary>
-    /// How long all of it may take, the wait for a periodic flush still running included. Well inside the 30 s a container is given to stop.
-    /// </summary>
-    internal static readonly TimeSpan FinalSaveBudget = TimeSpan.FromSeconds(15);
 
     // Doubled after each failure: 1, 2 and 4 s.
     private static readonly TimeSpan s_finalSaveDelay = TimeSpan.FromSeconds(1);
@@ -71,7 +64,7 @@ internal sealed class WorldTickRunner
         TimeSpan? finalSaveBudget = null,
         TimeSpan? finalSaveDelay = null)
     {
-        _finalSaveBudget = finalSaveBudget ?? FinalSaveBudget;
+        _finalSaveBudget = finalSaveBudget ?? StopShares.LastSave;
         _finalSaveDelay = finalSaveDelay ?? s_finalSaveDelay;
         _flushSocial = flushSocial;
         _closeSocial = closeSocial;
@@ -155,9 +148,9 @@ internal sealed class WorldTickRunner
             }
 
             // ADR-045 D10: no tick will need a region or road again, so the generator's background builds stop.
-            if (!_world.StopBackgroundBuilds(s_shutdownBuildTimeout))
+            if (!_world.StopBackgroundBuilds(StopShares.Builds))
             {
-                _logger.LogWarning("World generation builds were still running {Timeout} after shutdown.", s_shutdownBuildTimeout);
+                _logger.LogWarning("World generation builds were still running {Timeout} after shutdown.", StopShares.Builds);
             }
         }
 

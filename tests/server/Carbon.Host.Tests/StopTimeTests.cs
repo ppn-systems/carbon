@@ -26,7 +26,8 @@ public sealed partial class StopTimeTests
 
         TimeSpan given = TimeSpan.FromSeconds(int.Parse(grace.Groups[1].Value, CultureInfo.InvariantCulture));
 
-        given.Should().BeGreaterThan(TimeSpan.FromSeconds(55));
+        given.Should().BeGreaterThan(StopShares.Longest);
+        StopShares.Longest.Should().Be(TimeSpan.FromSeconds(55));
     }
 
     [Fact]
