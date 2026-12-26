@@ -201,6 +201,7 @@ internal static class WorldFeaturesAssembly
         KillPay = built.Conflict.KillPay,
         Saplings = built.Building.Saplings,
         Saves = built.Lifecycle.Saves,
+        Flush = built.Lifecycle.Flush,
         Shared = built.Ground.Shared,
         ShutdownDoors = built.Ground.ShutdownDoors,
         Stamina = built.Hand.Stamina,

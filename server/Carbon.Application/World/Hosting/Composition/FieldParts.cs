@@ -30,7 +30,7 @@ internal sealed class FieldParts
             Farming.PlotShelter shelter = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, climate, plotNews);
             Farming.BuiltPlots builtPlots = new(built.Ground.FarmBook, sprinklers, footings, shelter);
             Farming.HandBag handBag = new(built.Ground.BagReplicator, built.Character.Changes);
-            Farming.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Gate, built.Station.TreasureLedger, built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Logger);
+            Farming.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate);
             Farming.PlotReaping reaping = new(
                 climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Records);
             Farming.PlotWork work = new(

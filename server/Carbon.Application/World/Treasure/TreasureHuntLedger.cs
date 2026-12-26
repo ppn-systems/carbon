@@ -12,12 +12,10 @@ namespace Carbon.Application.World.Treasure;
 /// Unsaved hunt writes of one world. A write stays pending until the store took it, so a relog before the flush still sees
 /// it, and a payment is released only once its delete is saved. The <c>*Locked</c> members run under the world lock.
 /// </summary>
-#pragma warning disable CA1001 // The semaphore never creates its wait handle, so there is nothing to dispose.
 internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
 {
     private readonly Dictionary<Guid, Write> _pending = [];
     private readonly Queue<TreasurePayment> _payable = new();
-    private readonly SemaphoreSlim _flushing = new(1, 1);
 
     /// <summary>Gets the number of payments ready to drop.</summary>
     public int PayableCount => _payable.Count;
@@ -46,11 +44,7 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
         return store is null ? null : await store.LoadAsync(characterId, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Serializes flushes: hold it from <see cref="CollectLocked"/> to the end of <see cref="SaveAsync"/>.</summary>
-    public Task EnterAsync(CancellationToken ct) => _flushing.WaitAsync(ct);
-
-    public void Exit() => _ = _flushing.Release();
-
+    /// <summary>Takes the pending writes. Hold the world's save turn from here to the end of <see cref="SaveAsync"/>.</summary>
     public Batch CollectLocked() => new([.. _pending.Values]);
 
     /// <summary>Saves a batch outside the world lock. A failed write stays pending for the next flush.</summary>
@@ -112,4 +106,3 @@ internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
         }
     }
 }
-#pragma warning restore CA1001

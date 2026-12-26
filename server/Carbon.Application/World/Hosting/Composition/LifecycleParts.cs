@@ -10,11 +10,11 @@ internal sealed class LifecycleParts
     public LifecycleParts(WorldBlueprint built)
     {
 
-        this.Saves = new Persistence.WorldSaveService(
-            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Character.Owed, built.Ground.Clock,
-            built.Arena.Warfield,
-            built.Ground.Logger);
-        built.Character.LateSaves.Set(this.Saves);
+        this.Saves = SavesOf(built, out Persistence.SaveSoon soon);
+        built.Character.LateSaves.Set(soon);
+        this.Flush = new Persistence.WorldFlush(
+            built.Gate, built.Ground.Shared.TowerLedger, this.Saves, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver,
+            built.Arena.Warfield, built.Ground.Logger);
 
         this.Reload = new WorldReload(
             built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.ProgressionService, built.Character.StatusEffects, built.Character.MonsterHits,
@@ -37,6 +37,8 @@ internal sealed class LifecycleParts
 
     internal PlayerDepartureService Departure { get; }
 
+    internal Persistence.WorldFlush Flush { get; }
+
     internal Players.LingerService Linger { get; }
 
     internal PlayerMoveInputs MoveInputs { get; }
@@ -50,4 +52,18 @@ internal sealed class LifecycleParts
     internal Persistence.WorldSaveService Saves { get; }
 
     internal PlayerTransferExit TransferExit { get; }
+
+    // The order of a save and the two that run it in the world's save turn.
+    private static Persistence.WorldSaveService SavesOf(WorldBlueprint built, out Persistence.SaveSoon soon)
+    {
+        Persistence.BagsWithOwed bags = new(
+            built.Ground.Players, built.Character.SaveQueue, built.Ground.Flusher, built.Character.Owed, built.Ground.Clock);
+        Persistence.WorldSaveOrder order = new(
+            built.Gate, built.Station.TraderSales, built.Arena.Rift.Saves,
+            new(built.Station.TraderSales, built.Station.TreasureLedger, bags, built.Character.Exchanges, built.Character.Owed),
+            new(built.Gate, built.Station.TreasureLedger, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher),
+            bags);
+        soon = new(built.Gate, built.Station.SaveTurns, order, built.Ground.Logger);
+        return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.Flusher);
+    }
 }
