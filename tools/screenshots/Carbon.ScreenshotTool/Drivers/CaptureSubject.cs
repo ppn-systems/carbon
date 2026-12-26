@@ -22,6 +22,9 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
     /// <summary>Frames to wait for the subject before capturing anyway.</summary>
     private const int MaxWaitFrames = 900;
 
+    /// <summary>Frames to wait for one named species: the spawner refills over minutes and picks by weight.</summary>
+    private const int MaxSpeciesWaitFrames = 3000;
+
     /// <summary>Frames to wait for a fall: the party has to form and the monsters have to win first.</summary>
     private const int MaxFallWaitFrames = 6000;
 
@@ -73,8 +76,9 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
             return false;
         }
 
-        bool longWait = _name.Kind is "fallen" or "arrival_boss";
-        if (framed != 0 || frame >= (longWait ? MaxFallWaitFrames : MaxWaitFrames))
+        int patience = _name.Kind is "fallen" or "arrival_boss" ? MaxFallWaitFrames
+            : _name.Species is null ? MaxWaitFrames : MaxSpeciesWaitFrames;
+        if (framed != 0 || frame >= patience)
         {
             _reported = true;
             if (framed > 0)

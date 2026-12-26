@@ -119,15 +119,16 @@ ledge_steps        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=
 monsters_near      | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_night     | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-# round 4 monsters by biome (beach: tide reaver / hatchling, plains: stalker hound, savanna: gnolls, tundra: yeti, water: siren)
-# (monster:<archetype ids> waits for one of them; a species stands where the level allows it: far from spawn for the gnolls, the yeti and the siren)
-r4mon_beach        | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11    | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:129,130
-r4mon_plains       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131
-r4mon_savanna      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=440,-96 CARBON_DEBUG_START_LEVEL=60 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:132,133
-r4mon_savanna_nt   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=440,-96 CARBON_DEBUG_START_LEVEL=60 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:132,133
-r4mon_desert       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:130
-r4mon_tundra       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-1074,-174 CARBON_DEBUG_START_LEVEL=60 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:136
-r4mon_water        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=700,-6 CARBON_DEBUG_START_LEVEL=60 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:137
+# round 4 monsters by biome (beach: tide reaver / hatchling, plains and savanna: stalker hound or gnoll, tundra: yeti, water: siren)
+# (monster:<archetype ids> waits for one of them. A monster's level grows with the distance from spawn, so a species
+# that starts above level 1 stands farther out; the player starts in forged iron so it is still standing at the shot)
+r4mon_beach        | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:129,130
+r4mon_plains       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=132,-290 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131,132,133
+r4mon_savanna      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=440,-96 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131,132,133
+r4mon_savanna_nt   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=440,-96 CARBON_DEBUG_START_HOUR=23 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131,132,133
+r4mon_desert       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:130
+r4mon_tundra       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-1748,-36 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:136
+r4mon_water        | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=972,-5990 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=404 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_AUTO_ATTACK=1000 CARBON_CAPTURE_SUBJECT=monster:137
 
 # --- forge enhancement VFX (ADR-024): CARBON_DEBUG_FORGE_KIT gives the character a +8 sword, materials, scrolls and
 #     gold; CARBON_FORGE_PREVIEW plays one outcome effect locally, frozen at a time (visual only, nothing is sent) ---

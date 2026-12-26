@@ -106,6 +106,18 @@ public sealed class CaptureSubjectTests
     }
 
     [Fact]
+    public void IsCaptureWaiting_SpeciesSubject_IsMorePatientThanAnyMonster()
+    {
+        CaptureSubject any = new("monster");
+        CaptureSubject species = new("monster:129");
+
+        any.IsCaptureWaiting(View(900, [], s_dry)).Should().BeFalse();
+        species.IsCaptureWaiting(View(2999, [], s_dry)).Should().BeTrue();
+        species.IsCaptureWaiting(View(3000, [], s_dry)).Should().BeFalse();
+        species.Failure.Should().Contain("monster:129 after 3000 frames");
+    }
+
+    [Fact]
     public void Steer_SpeciesSubject_WalksTowardTheNearestOfItsSpecies()
     {
         CaptureSubject subject = new("monster:129,130");
