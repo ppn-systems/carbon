@@ -26,6 +26,7 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
 {
     private const float Cell = 1.5f;
 
+    private readonly CaveEffects _caves = new();
     private readonly StationFires _fires = new();
     private readonly PillarLampRenderer _lamps = new();
     private readonly RainSplashes _splashes = new();
@@ -51,6 +52,16 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
             wilds.Clear();
             _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
             _fires.Draw(batch, chunkWorld, lights, in seen, in scene);
+            UndergroundSpot spot = arrival.Spot;
+            if (spot.Place is UndergroundPlace.Cave or UndergroundPlace.Crypt)
+            {
+                _caves.Draw(
+                    batch, chunkWorld, lights, in seen, sky.Time, sky.ReduceMotion, sky.Rich, scene.CollectLights);
+            }
+
+            ArenaFloorEffects.Draw(
+                batch, in spot, world.Tower.View.Floor, world.LocalPlayerInterpolatedPosition, tileSize, lights, sky.Time,
+                sky.ReduceMotion, scene.CollectLights);
             ArenaTorches.Draw(batch, arrival, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene, sky.ReduceMotion);
             return;
         }
