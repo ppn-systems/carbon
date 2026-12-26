@@ -86,7 +86,7 @@ public sealed class SyncedItemCatalog
         {
             ItemCatalog items = ItemCatalog.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
             RecipeCatalog recipes = RecipeCatalog.LoadFromJson(Encoding.UTF8.GetString(recipesEntry.Utf8.Span), items);
-            EnhancementTable enhancement = EnhancementTable.LoadFromJson(Encoding.UTF8.GetString(enhancementEntry.Utf8.Span), items);
+            EnhancementTable enhancement = EnhancementCompiler.LoadFromJson(Encoding.UTF8.GetString(enhancementEntry.Utf8.Span), items);
             RepairTable repair = RepairCompiler.LoadFromJson(Encoding.UTF8.GetString(repairEntry.Utf8.Span), items, enhancement);
             // enchantments.json (ADR-052) and lucky_wheel.json (ADR-082) are optional in a sync: without them the shipped copy is used.
             string enchantmentsJson = config.TryGet(EnchantmentsDocumentName, out ConfigCatalogEntry? enchantmentsEntry)

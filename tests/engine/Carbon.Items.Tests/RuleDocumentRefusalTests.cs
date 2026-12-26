@@ -26,5 +26,5 @@ public sealed class RuleDocumentRefusalTests
         RefusalRecording.Verify(
             Recordings + "enhancement.refusals.txt",
             ItemRules.ReadShippedDocument("enhancement.json"),
-            json => EnhancementTable.LoadFromJson(json, s_rules.ItemCatalog));
+            json => EnhancementCompiler.LoadFromJson(json, s_rules.ItemCatalog));
 }

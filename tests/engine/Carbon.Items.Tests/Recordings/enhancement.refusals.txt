@@ -32,7 +32,7 @@ levels[0].ingots = 0 ;; levels[0].materials = [] => InvalidDataException: enhanc
 protections[0].item = "nope" => InvalidDataException: enhancement.json protection 'nope' is not in items.json.
 protections[0].preventsDowngrade = false ;; protections[0].preventsDestroy = false => InvalidDataException: enhancement.json protection 'forge_ward_scroll' prevents nothing.
 protections[1].item = @protections[0].item => InvalidDataException: enhancement.json lists protection 'forge_ward_scroll' twice.
-tiers[0] = null => NullReferenceException: Object reference not set to an instance of an object.
-levels[0] = null => NullReferenceException: Object reference not set to an instance of an object.
-levels[0].materials = [null] => NullReferenceException: Object reference not set to an instance of an object.
-protections[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+tiers[0] = null => InvalidDataException: enhancement.json tiers[0] is null.
+levels[0] = null => InvalidDataException: enhancement.json levels[0] is null.
+levels[0].materials = [null] => InvalidDataException: enhancement.json levels[0].materials[0] is null.
+protections[0] = null => InvalidDataException: enhancement.json protections[0] is null.

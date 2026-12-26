@@ -294,7 +294,7 @@ public sealed class GameEconomy
         EconomyConfig config = EconomyConfig.LoadFromJson(economyJson);
         CraftingFeeConfig craftingFees = CraftingFeeConfig.LoadFromJson(craftingFeesJson);
         LootCatalog loot = LootCatalog.LoadFromJson(lootJson, items, config);
-        EnhancementTable enhancement = EnhancementTable.LoadFromJson(enhancementJson, items);
+        EnhancementTable enhancement = EnhancementCompiler.LoadFromJson(enhancementJson, items);
         RepairTable repair = RepairCompiler.LoadFromJson(repairJson, items, enhancement);
         TraderCatalog? traders = tradersJson is null ? null : TraderCatalog.LoadFromJson(tradersJson, items, config);
         EnchantmentCatalog enchantments = EnchantmentCompiler.LoadFromJson(enchantmentsJson ?? ItemRules.ReadShippedDocument(EnchantmentsFile), items);
