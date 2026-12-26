@@ -15,4 +15,12 @@ internal sealed class BountyBoardEntry
 
     /// <summary>The world that has the character, or <see langword="null"/>.</summary>
     public object? Holder { get; set; }
+
+    /// <summary>
+    /// The world whose save has to write this board together with the pay of a claim, or <see langword="null"/> (ADR-175 D7).
+    /// </summary>
+    public object? PaidBy { get; set; }
+
+    /// <summary>How many claims this board has paid since it came into memory.</summary>
+    public int Claims { get; set; }
 }

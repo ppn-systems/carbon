@@ -79,6 +79,7 @@ internal sealed class AuctionFixture : IDisposable
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Characters,
             FarmPlots = f.Stores.FarmPlots,
+            WorldRows = f.Stores.WorldRows,
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Time = f.Time,

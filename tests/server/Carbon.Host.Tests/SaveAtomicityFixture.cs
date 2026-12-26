@@ -271,7 +271,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     public async Task<int> SavedChestLogsAsync()
     {
         using PersistenceStores fresh = _database.Open();
-        WorldDirectory reloaded = this.NewWorld(fresh.Characters, fresh.ChunkDeltas, fresh.FarmPlots);
+        WorldDirectory reloaded = this.NewWorld(fresh, fresh.Characters, fresh.ChunkDeltas, fresh.WorldRows);
         await reloaded.InitializeAllFromStoreAsync().ConfigureAwait(true);
         reloaded.TryGetWorld(Town, out AuthoritativeWorld? town).Should().BeTrue();
         return this.ChestDelta(town!).Contents.TryGetChest(Chunk2D.ToLocalCoord(this.ChestX), Chunk2D.ToLocalCoord(this.ChestY), out ChestState? chest)
@@ -307,9 +307,10 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     private WorldDirectory NewCrashingWorld() =>
         this.NewWorld(
+            _stores,
             new CrashingCharacters(_stores.Characters, this.Power),
             new CrashingChunks(_stores.ChunkDeltas, this.Power),
-            new CrashingFarm(_stores.FarmPlots, this.Power));
+            new CrashingRows(_stores.WorldRows, this.Power));
 
     /// <summary>A letter from a player, sent from the mailbox placed beside them.</summary>
     public async Task SendLetterAsync(ulong connection, string to)
@@ -325,7 +326,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         await this.PumpAsync(mail.SendAsync(connection, to, "hello", 0L, []).AsTask()).ConfigureAwait(true);
     }
 
-    private WorldDirectory NewWorld(ICharacterStore characters, IChunkDeltaStore chunks, IFarmPlotStore farm)
+    private WorldDirectory NewWorld(PersistenceStores stores, ICharacterStore characters, IChunkDeltaStore chunks, IWorldRowsStore rows)
     {
         GameplayEntropy entropy = TestGameplayEntropy.Create(1UL);
         _shared = _bounties
@@ -340,7 +341,8 @@ internal sealed class SaveAtomicityFixture : IDisposable
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                FarmPlots = farm,
+                FarmPlots = stores.FarmPlots,
+                WorldRows = rows,
                 Economy = this.Economy,
             };
             return shared is null ? dependencies : dependencies with { Entropy = entropy, Shared = shared };
@@ -479,11 +481,9 @@ internal sealed class SaveAtomicityFixture : IDisposable
         }
     }
 
-    private sealed class CrashingFarm(IFarmPlotStore inner, PowerSwitch power) : IFarmPlotStore
+    private sealed class CrashingRows(IWorldRowsStore inner, PowerSwitch power) : IWorldRowsStore
     {
-        public Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) => inner.LoadAsync(worldId, ct);
-
-        public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
+        public async Task CommitAsync(WorldRowsCommit commit, CancellationToken ct = default)
         {
             await power.PassGateAsync().ConfigureAwait(false);
             power.Write();

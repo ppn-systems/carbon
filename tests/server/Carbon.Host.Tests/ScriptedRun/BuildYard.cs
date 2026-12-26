@@ -58,6 +58,7 @@ internal sealed class BuildYard(TranscriptSink text, ManualClock clock, GameEcon
             ChunkDeltaStore = _stores.ChunkDeltas,
             CharacterStore = _stores.Characters,
             FarmPlots = _stores.FarmPlots,
+            WorldRows = _stores.WorldRows,
             Farming = FarmingRules.LoadFromJson(farming),
             FarmingOdds = FarmingRules.LoadOdds(odds),
             StructureCatalog = this.Catalog,

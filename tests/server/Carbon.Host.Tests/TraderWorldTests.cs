@@ -711,6 +711,7 @@ public sealed partial class TraderWorldTests
                 Economy = GameEconomy.LoadFromDirectory(configDir),
                 TraderStock = traders,
                 FarmPlots = plots,
+                WorldRows = plots,
                 Farming = farming,
                 FarmingOdds = odds,
                 Entropy = entropy,

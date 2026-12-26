@@ -55,7 +55,8 @@ internal sealed class SettlementParts
             built.Gate, built.Ground.Players, bountyBook, bountyToday, bountyGoldCap, built.Ground.Commands, built.Ground.Logger);
         this.BountyCommands = new BountyCommands(
             built.Gate, built.Ground.Players, bountyBook,
-            new BountyBoardReach(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize), bountyPayment, built.Character.Chat);
+            new BountyBoardReach(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize), bountyPayment, built.Character.Chat,
+            built.Dependencies.WorldRows is not null);
         this.BountyKills = new BountyKillCounter(bountyBook, built.Character.Chat);
         this.BountyArrivals = new BountyArrivals(bountyBook, built.Ground.Players, bountyToday, built.Ground.Logger);
         if (built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar)
