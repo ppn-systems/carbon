@@ -10,6 +10,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World;
 using Carbon.Handlers.Fishing;
+using Carbon.Handlers.Farming;
 using Carbon.Handlers.Pets;
 using Carbon.Handlers.Seasons;
 using Carbon.Handlers.Quests;
@@ -66,10 +67,11 @@ internal static class HostStartupBindings
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: loopbackOnly, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
-            .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
+            .MapHandlers(() => new MapHandlers(world, transportRegistry, ports.Farming, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
+            .MapHandlers(() => new FarmHandlers(ports.Farming, transportRegistry))
             .MapHandlers(() => new PetHandlers(ports.Pets, transportRegistry))
             .MapHandlers(() => new SeasonHandlers(ports.Seasons, transportRegistry))
             .MapHandlers(() => new QuestHandlers(ports.Quests, transportRegistry))

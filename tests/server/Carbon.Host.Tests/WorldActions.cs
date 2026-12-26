@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 
@@ -71,4 +73,14 @@ internal static class WorldActions
 
     public static OpStatus TryPetCommand(this AuthoritativeWorld world, ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
         world.Features.PetStable.TryCommand(connectionId, action, slot, bagSlot);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
+        world.Features.FarmRequests.SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+
+    public static OpStatus TryFarmAction(this AuthoritativeWorld world, ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
+        world.Features.FarmRequests.TryFarmAction(connectionId, action, tileX, tileY);
+
+    public static bool TryPopulateFarmPlotSync(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
+        world.Features.FarmRequests.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 }

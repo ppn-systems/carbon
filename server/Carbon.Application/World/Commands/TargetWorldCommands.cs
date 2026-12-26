@@ -5,7 +5,6 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
 
 namespace Carbon.Application.World.Commands;
 
@@ -51,10 +50,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.CharacterRespec,
         WorldCommandKind.HarvestProp,
         WorldCommandKind.ShrinePray,
-        WorldCommandKind.FarmPlant,
-        WorldCommandKind.FarmWater,
-        WorldCommandKind.FarmHarvest,
-        WorldCommandKind.FarmClear,
     ];
 
     /// <inheritdoc/>
@@ -112,14 +107,11 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.CreativeFlight => new(target.TrySetCreativeFlight(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.CharacterRespec => new(target.TryCharacterRespec(command.ConnectionId), 0),
 
-        WorldCommandKind.FarmPlant => this.Farm(command, FarmActionKind.Plant),
-        WorldCommandKind.FarmWater => this.Farm(command, FarmActionKind.Water),
-        WorldCommandKind.FarmHarvest => this.Farm(command, FarmActionKind.Harvest),
-        WorldCommandKind.FarmClear => this.Farm(command, FarmActionKind.Clear),
         WorldCommandKind.ShrinePray => new(target.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.HarvestProp => target.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear or
         WorldCommandKind.PetCommand or
         WorldCommandKind.SeasonExchange or WorldCommandKind.SeasonSwitch or
         WorldCommandKind.QuestAccept or WorldCommandKind.QuestTurnIn or WorldCommandKind.QuestTrack or WorldCommandKind.QuestSkip or
@@ -139,6 +131,4 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
     private WorldMutationOutcome Bounty(in WorldCommand command, BountyActionKind action) =>
         new(target.TryBountyAction(command.ConnectionId, action, (byte)command.Arg0, command.TileX, command.TileY, command.Arg2), 0);
 
-    private WorldMutationOutcome Farm(in WorldCommand command, FarmActionKind action) =>
-        new(target.TryFarmAction(command.ConnectionId, action, command.TileX, command.TileY), 0);
 }

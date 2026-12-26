@@ -311,8 +311,6 @@ public sealed class WorldCommandExecutorTests
 
         public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
 
-        public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
-
 
         public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
 

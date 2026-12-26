@@ -20,7 +20,6 @@ using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
@@ -688,29 +687,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <summary>Gets the save started by the latest harvest.</summary>
     internal Task HarvestSave => _parts.Fields?.Pace?.HarvestSave ?? Task.CompletedTask;
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY)
-    {
-        Commands.WorldCommandKind kind = FarmHand.CommandOf(action);
-        return kind == default
-            ? ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0))
-            : _parts.Commands.SubmitAsync(kind, connectionId, tileX: tileX, tileY: tileY);
-    }
-
-    /// <summary>
-    /// Plants, waters, harvests or clears the plot with the held item. Synchronous form used by the tick and tests;
-    /// handlers use <see cref="SubmitFarmActionAsync"/>. A refused request changes nothing.
-    /// </summary>
-    public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        _parts.Fields?.Hand.Act(connectionId, action, tileX, tileY) ?? OpStatus.Forbidden;
-
-    /// <inheritdoc/>
-    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
-    {
-        ArgumentNullException.ThrowIfNull(packet);
-        return _parts.Fields?.Chunks.TryPopulate(connectionId, chunkX, chunkY, start, packet) ?? false;
-    }
 
     // Base defence.
 

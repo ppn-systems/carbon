@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps;
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Structures;
@@ -69,15 +68,6 @@ public interface IWorldMapService
 
     /// <summary>Attempts to board a world portal or Skyhaven balloon dock to transfer to <paramref name="targetWorldId"/> (ADR-050).</summary>
     ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(ulong connectionId, string targetWorldId, int portalTileX, int portalTileY);
-
-    /// <summary>Plants, waters, harvests or clears a farm plot on the next tick (ADR-103).</summary>
-    ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY);
-
-    /// <summary>
-    /// Fills <paramref name="packet"/> with the plots of a chunk from index <paramref name="start"/>; false when there are
-    /// none left or the chunk is out of the player's reach.
-    /// </summary>
-    bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet);
 
     /// <summary>Lists the destinations of the waystone on the tile, or renames it first (ADR-126).</summary>
     ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
