@@ -13,6 +13,7 @@ A server that is about to stop refuses newcomers for its last minute (`/stop <se
 - **D1.** `AuthStatus` gains `ServerClosing = 6`. It is appended; no other value changes.
 - **D2.** While the server is closing, password sign-in, remember-me sign-in and registration answer `ServerClosing` and change nothing. Remember tokens stay valid.
 - **D3.** The client shows `auth.server_closing`. Its automatic reconnect treats the status as "try again", and starts the next attempt with a full handshake: a transport resumed after a refused attempt got no reply to the next sign-in.
+  - **Update 2026-12-26**: the client resumes no transport any more, so every attempt starts with a full handshake. A transport resumed after a cut got no reply either: the server keeps its replay window, and the new client session counts its frames from the start.
 - **D4.** The wire protocol version does not change.
 
 ## Alternatives considered
