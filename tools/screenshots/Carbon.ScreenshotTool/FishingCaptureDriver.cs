@@ -39,9 +39,11 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     // How far inland of the one who is watched a watcher stands, the angler and the float both ahead of them.
     private const float InlandTiles = 3f;
 
-    // Time after a cast is over before the next, long enough for the watcher to see the catch held up. By the clock: the
-    // two clients draw at rates of their own.
-    private const long RestMilliseconds = 4000;
+    // Time after a cast is over before the next: long enough for the watcher to see a catch held up, and otherwise no more
+    // than a lost line needs to fall, so that one who arrives late finds a line out. By the clock: the two clients draw at
+    // rates of their own.
+    private const long RestAfterCatchMilliseconds = 4000;
+    private const long RestMilliseconds = 1200;
 
     // Frames after a bite before the one who is watched reels it in.
     private const int ReelAfterFrames = 8;
@@ -160,7 +162,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         }
 
         _bit = -1;
-        if (_still >= SettleFrames && (_cast < 0 || Environment.TickCount64 > _busy + RestMilliseconds))
+        if (_still >= SettleFrames && (_cast < 0 || Environment.TickCount64 > _busy + (_stage == "catch" ? RestAfterCatchMilliseconds : RestMilliseconds)))
         {
             session.SelectHotbarSlot(0);
             this.Press();
