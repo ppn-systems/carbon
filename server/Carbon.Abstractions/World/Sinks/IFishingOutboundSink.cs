@@ -1,12 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World.Sinks;
 
-/// <summary>Outbound sink for: a player's own cast (ADR-083).</summary>
+/// <summary>Outbound sink for: casts, to their angler (ADR-083) and to those who see them (ADR-153).</summary>
 public interface IFishingOutboundSink
 {
     /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
     void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
+
+    /// <summary>Tells the connections that see a player what there is to see of that player's cast (ADR-153).</summary>
+    void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId);
 }

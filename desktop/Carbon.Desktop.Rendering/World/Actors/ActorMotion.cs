@@ -19,9 +19,9 @@ internal static class ActorMotion
 {
     internal static float ForwardSpeed(Vector2 velocity, Vector2 facing) => facing.X < 0f ? -velocity.X : velocity.X;
 
-    // Additive hurt layer weight from a hit flash timer that counts down from MonsterHurtPose.HitWindowSeconds.
+    // Additive hurt layer weight from a hit flash timer that counts down from HurtWindow.Seconds.
     internal static float HurtLayerWeight(float hitFlashRemaining, float amplitude) =>
-        hitFlashRemaining > 0f ? MonsterHurtPose.Weight(MonsterHurtPose.HitWindowSeconds - hitFlashRemaining) * amplitude : 0f;
+        hitFlashRemaining > 0f ? MonsterHurtPose.Weight(HurtWindow.Seconds - hitFlashRemaining) * amplitude : 0f;
 
     // The far half of an effect that surrounds its caster; DrawActionTrails paints the rest over the figures.
     internal static void DrawBehindFigure(GeometryBatch batch, Vector2 position, in ActionState action)

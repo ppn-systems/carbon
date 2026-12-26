@@ -13,6 +13,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.War;
 using Carbon.Combat.War;
@@ -258,7 +259,7 @@ internal sealed class GuildWarFixture : IDisposable
     {
         TickRate = TickRate,
         ChunkDeltaStore = _stores.ChunkDeltas,
-        TowerStore = _stores.Tower,
+        Shared = new SharedWorldState(_stores.Tower),
         CharacterStore = this.Characters,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(1337UL),

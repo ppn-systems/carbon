@@ -253,6 +253,11 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
         this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 
+    public List<(ulong[] Recipients, ulong NetworkId, SeenCast Cast, int TileX, int TileY, ushort ItemId)> AnglersSeen { get; } = [];
+
+    public override void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
+        this.AnglersSeen.Add((recipientConnectionIds.ToArray(), networkId, cast, tileX, tileY, itemId));
+
     public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
 
     public override void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>

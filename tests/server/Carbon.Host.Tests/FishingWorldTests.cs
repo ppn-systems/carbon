@@ -34,7 +34,7 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Host.Tests;
 
 /// <summary>Fishing through a real world (ADR-083): cast, wait, bite, reel, every way a cast breaks and every refusal.</summary>
-public sealed class FishingWorldTests
+public sealed partial class FishingWorldTests
 {
     private const ulong Conn = 71UL;
     private const ulong PartnerConn = 72UL;
@@ -417,7 +417,7 @@ public sealed class FishingWorldTests
 
         public ulong HeroNetworkId { get; }
 
-        public ulong PartnerNetworkId { get; }
+        public ulong PartnerNetworkId { get; private set; }
 
         public IReadOnlyList<ulong> Anglers { get; }
 
@@ -438,6 +438,18 @@ public sealed class FishingWorldTests
             {
                 this.World.StepFixedTick();
             }
+        }
+
+        /// <summary>A second player comes into the world where the partner stands.</summary>
+        public void Join() =>
+            this.PartnerNetworkId = this.Enter(PartnerConn, "Partner", new InventoryContainer(PlayerInventoryLayout.TotalCapacity), (-1, 1));
+
+        /// <summary>Puts the partner <paramref name="tilesWest"/> tiles west of where they stand by the fisher.</summary>
+        public void MovePartner(int tilesWest)
+        {
+            this.World.Players.TryGetByConnection(PartnerConn, out PlayerState? partner).Should().BeTrue();
+            this.World.Simulation.Entities.GetTransform(partner!.Entity).Position =
+                new Vector2((this.StandX - 1 - tilesWest + 0.5f) * 32f, (this.StandY + 1.5f) * 32f);
         }
 
         public void StepToBite()
