@@ -51,9 +51,10 @@ internal static class PoseComposer
         bones[(int)VectorBoneId.Cape].RotRad += layers.CapeRadians;
         bones[(int)VectorBoneId.Tail].RotRad += layers.TailRadians;
 
-        // A fast rig without a run clip leans into the motion about its feet (side views; mirrored rigs lean west).
+        // A fast rig without a run clip leans into the motion about its feet, side views only. A positive tilt puts the head
+        // to the right and turns after mirroring: art faces east, so a mirrored rig, which runs west, takes a negative one.
         bool side = moment.View == RigView.Side;
-        float lean = side && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (moment.Mirrored ? 1f : -1f) : 0f;
+        float lean = side && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (moment.Mirrored ? -1f : 1f) : 0f;
         if (moment.Tilt + lean != 0f)
         {
             for (int b = 0; b < bones.Length; b++)
