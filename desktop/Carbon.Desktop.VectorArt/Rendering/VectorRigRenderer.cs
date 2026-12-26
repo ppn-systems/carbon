@@ -207,20 +207,22 @@ public static class VectorRigRenderer
             ground++;
         }
 
-        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(0, ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under);
+        ShapeColouring colouring = new(hitFlash, alpha) { Palette = look, SupportsModularHuman = isModularHuman, Rank = overlays };
+        RigFigure figure = new(rig, bones, footPosition, new Vector2(sx, sy), view, in colouring);
+        RigPass.Draw(batch, in figure, shapes.AsSpan(0, ground), under);
         RigOverlayPainter.DrawFlames(batch, rig, footPosition, sx, isSide, overlayTime, alpha, overlays);
         // A villager's headgear is kept back, to lie over the face and hair drawn below.
         bool? headgear = person is null ? null : false;
-        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under, headgear);
+        RigPass.Draw(batch, in figure, shapes.AsSpan(ground), under, headgear);
         if (isNorth)
         {
-            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays, under, headgear);
+            RigPass.Draw(batch, in figure, shapes, under, headgear, cape: true);
         }
 
         if (person is { } villager)
         {
             DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, isSouth, isSide, villager.HairLine, in look, hitFlash, FaceExpression.Of(clipName, layers.HitRemaining, overlayTime, ActorSeed(in look)));
-            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under, headgear: true);
+            RigPass.Draw(batch, in figure, shapes, under, headgear: true);
         }
 
         if (isModularHuman || hasEquippedArmor)
@@ -242,7 +244,7 @@ public static class VectorRigRenderer
                     {
                         if (shapes[i].Bone is VectorBoneId.Head or VectorBoneId.Headgear)
                         {
-                            RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(i, 1), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
+                            RigPass.Draw(batch, in figure, shapes.AsSpan(i, 1));
                         }
                     }
                 }
@@ -259,7 +261,7 @@ public static class VectorRigRenderer
             if (raisedFront || raisedBack)
             {
                 ArmLayer over = ArmLayer.Over(raisedFront, raisedBack);
-                RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: false, hitFlash, look, isModularHuman, alpha, overlays, over);
+                RigPass.Draw(batch, in figure, shapes, over);
                 TorsoArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, view, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime, over);
             }
 
@@ -302,10 +304,12 @@ public static class VectorRigRenderer
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
 
-        bool isNorth = direction == Direction8.North;
-        bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
-
-        Vector4 bounds = isNorth ? rig.NorthPortraitBounds : isSide ? rig.SidePortraitBounds : rig.SouthPortraitBounds;
+        Vector4 bounds = RigPoser.ViewOf(direction) switch
+        {
+            RigView.Back => rig.NorthPortraitBounds,
+            RigView.Side => rig.SidePortraitBounds,
+            RigView.Front or _ => rig.SouthPortraitBounds,
+        };
         float minX = bounds.X;
         float minY = bounds.Y;
         float maxX = bounds.Z;
