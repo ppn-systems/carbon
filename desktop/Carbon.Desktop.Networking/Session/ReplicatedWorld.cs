@@ -116,6 +116,13 @@ internal sealed class ReplicatedWorld
 
                         this.DirtyChunks.Add((evt.TileX, evt.TileY));
                         break;
+                    case WorldInboxEventKind.ChunkAnswered:
+                        if (evt.WorldGeneration == 0 || evt.WorldGeneration == this.Generation)
+                        {
+                            this.ChunkWorld?.NoteAuthorityState(evt.TileX, evt.TileY);
+                        }
+
+                        break;
                     case WorldInboxEventKind.MapPropChanged:
                         handler.ApplyMapPropChanged(evt.TileX, evt.TileY, evt.Durability, evt.IsDestroyed, evt.GrowthStage);
                         break;

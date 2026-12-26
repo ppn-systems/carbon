@@ -309,7 +309,7 @@ public sealed class MultiplayerSessionTests
                 clientB.IsUdpActive.Should().BeTrue();
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
-                clientB.SelectHotbarSlot(2);
+                clientB.Bag.SelectHotbarSlot(2);
                 _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
                 clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
@@ -339,17 +339,17 @@ public sealed class MultiplayerSessionTests
 
                 // 4b. Verify hotbar slots classify distinct client animations for Axe, Pickaxe, and Sword.
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
-                clientA.SelectHotbarSlot(0);
+                clientA.Bag.SelectHotbarSlot(0);
                 _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
-                clientA.SelectHotbarSlot(1);
+                clientA.Bag.SelectHotbarSlot(1);
                 _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
-                clientA.SelectHotbarSlot(2);
+                clientA.Bag.SelectHotbarSlot(2);
                 _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);

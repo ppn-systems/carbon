@@ -154,6 +154,36 @@ public sealed class QuestRuleTests
         f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Ok);
     }
 
+    [Theory]
+    [InlineData("free", "Ok slots[3:160x2] gold 25 diamonds 0 wallet 1 bag marked")]
+    [InlineData("one", "Ok slots[35:160x2] gold 25 diamonds 0 wallet 1 bag marked")]
+    [InlineData("full", "InventoryFull slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    [InlineData("cap", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    [InlineData("locked", "Forbidden slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    public void TurnIn_Table(string bag, string expected)
+    {
+        QuestWorldFixture f = Ready("first_hunt");
+        if (bag == "locked")
+        {
+            PaymentPicture.Lock(f.World, f.Hero);
+        }
+        else if (bag == "cap")
+        {
+            PaymentPicture.FillPurse(f.Hero);
+        }
+        else if (bag != "free")
+        {
+            PaymentPicture.LeaveFree(f.Hero, bag == "one" ? 1 : 0);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(f.Hero, f.Sink);
+
+        OpStatus status = f.World.TryTurnInQuest(Conn, 0UL);
+        f.Step(1);
+
+        $"{status} {picture.Read()}".Should().Be(expected);
+    }
+
     [Fact]
     public void TurnIn_BeforeTheGoalIsMet_IsRefused()
     {

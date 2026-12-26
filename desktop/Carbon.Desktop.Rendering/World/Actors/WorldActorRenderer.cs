@@ -15,11 +15,9 @@ using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 
@@ -175,21 +173,6 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
             }
         }
     }
-
-    public static string? SwimClip(SwimState state) => ActorClipResolver.SwimClip(state);
-
-    public static string? RestClip(RestMode mode) => ActorClipResolver.RestClip(mode);
-
-    public static string ResolveCharacterClip(CompiledVectorRig? rig, ActionState action, float attackSwingTimer, bool moving) =>
-        ActorClipResolver.ResolveCharacterClip(rig, action, attackSwingTimer, moving);
-
-    public static float? ReleaseVfxProgress(ActionAnimationKind kind, byte comboStep, float progress) =>
-        ActorClipResolver.ReleaseVfxProgress(kind, comboStep, progress);
-
-    public static ActionState ShownAction(ActionState action, ImpactPresenter impact) =>
-        ActorClipResolver.ShownAction(action, impact);
-
-    public static Vector2 AttackLean(in ActionState action) => ActorClipResolver.AttackLean(in action);
 
     internal static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
         feel.ReduceFlashes || feel.ReduceMotion ? RigOverlay.Still : RigOverlay.None;

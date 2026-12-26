@@ -155,7 +155,7 @@ internal sealed class WanderingTraderService
 
         budget--;
         PointOfInterest poi = _landmarks!.GetSite(siteX, siteY);
-        village = SettlementCast.IsVillage(poi.Type)
+        village = poi.Type.IsVillage()
             ? new Village(poi, TraderKey.Of(poi.TileX, poi.TileY, TraderKey.WandererPost))
             : null;
         _sites[site] = village;

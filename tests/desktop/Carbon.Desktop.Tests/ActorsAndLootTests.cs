@@ -326,7 +326,7 @@ public sealed class ActorsAndLootTests
         string scene = File.ReadAllText(Path.Combine(world, "WorldSceneRenderer.cs"));
 
         int ground = scene.IndexOf("_ground.DrawActors(", StringComparison.Ordinal);
-        int bodies = scene.IndexOf("this.DrawYSortedPass(", StringComparison.Ordinal);
+        int bodies = scene.IndexOf("_standing.Draw(", StringComparison.Ordinal);
 
         ground.Should().BeGreaterThan(0).And.BeLessThan(bodies);
         foreach (string presenter in Directory.GetFiles(Path.Combine(world, "Actors"), "*ActorPresenter.cs"))

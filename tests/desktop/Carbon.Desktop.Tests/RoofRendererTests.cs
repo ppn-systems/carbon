@@ -5,21 +5,22 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Testing;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Tests;
 
@@ -97,13 +98,13 @@ public sealed class RoofRendererTests
         Step(houses, grid, Centre(12, 17, tile), 0f, reduceMotion: true);
         List<PointLight> closed = [];
 
-        houses.Lights.Collect(closed, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
+        houses.Lights.Collect(closed, new ViewBounds(0f, 0f, 40f * tile, 30f * tile), 0f, night: 0f, steady: true);
 
         closed.Should().OnlyContain(l => l.Radius == 72f || l.Radius == 44f, "only doors shine through a closed house by day");
 
         Step(houses, grid, Centre(23, 12, tile), 0f, reduceMotion: true);
         List<PointLight> open = [];
-        houses.Lights.Collect(open, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
+        houses.Lights.Collect(open, new ViewBounds(0f, 0f, 40f * tile, 30f * tile), 0f, night: 0f, steady: true);
         open.Should().Contain(l => l.Radius > 100f, "the forge of the house the hero stands in burns");
     }
 
@@ -113,7 +114,7 @@ public sealed class RoofRendererTests
         (Houses houses, float tile) = NewVillage();
         List<HouseLayer> layers = [];
 
-        houses.Renderer.CollectLayers(layers, 0f, 0f, 40f * tile, 30f * tile);
+        houses.Renderer.CollectLayers(layers, new ViewBounds(0f, 0f, 40f * tile, 30f * tile));
 
         float justSouth = (15f * tile) + 2f;
         float behind = (10f * tile) - 4f;
@@ -152,7 +153,7 @@ public sealed class RoofRendererTests
         Step(houses, grid, Centre(23, 12, tile), 0f, reduceMotion: true);
         List<PointLight> lights = new();
 
-        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
+        houses.Lights.Collect(lights, new ViewBounds(0f, 0f, 40f * tile, 30f * tile), 0f, night: 0f, steady: true);
 
         Vector2 eastRoom = Centre(23, 12, tile);
         lights.Should().Contain(l => Vector2.Distance(l.Position, eastRoom) < tile, "the east house's room glows from its centre");
@@ -168,7 +169,7 @@ public sealed class RoofRendererTests
         (Houses houses, float tile) = NewVillage();
         List<PointLight> lights = new();
 
-        houses.Lights.Collect(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f, night: 0f, steady: true);
+        houses.Lights.Collect(lights, new ViewBounds(200f * tile, 200f * tile, 240f * tile, 230f * tile), 0f, night: 0f, steady: true);
 
         lights.Should().BeEmpty("rooms far outside the view light nothing on screen");
     }
@@ -180,7 +181,7 @@ public sealed class RoofRendererTests
         Step(houses, grid, Centre(23, 12, tile), 0f, reduceMotion: true);
         List<PointLight> lights = new();
 
-        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f, steady: true);
+        houses.Lights.Collect(lights, new ViewBounds(0f, 0f, 40f * tile, 30f * tile), 0f, night: 0f, steady: true);
 
         Vector2 stove = Centre(24, 11, tile);
         lights.Should().Contain(
@@ -238,12 +239,12 @@ public sealed class RoofRendererTests
         Houses houses = new(tile, world.Generator);
 
         // Only the east house is in view while the hero stands in it.
-        houses.Survey.Refresh(grid, 39f * tile, 9f * tile, 45f * tile, 15f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(39f * tile, 9f * tile, 45f * tile, 15f * tile));
         houses.Place.Follow(grid, Centre(42, 12, tile), 1f);
         houses.Place.ActiveOrFading.Should().BeGreaterThanOrEqualTo(0);
 
         // Both come into view as the hero steps out and the darkness around the house fades.
-        houses.Survey.Refresh(grid, 9f * tile, 9f * tile, 45f * tile, 15f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(9f * tile, 9f * tile, 45f * tile, 15f * tile));
         houses.Place.Follow(grid, Centre(42, 17, tile), 0.9f);
         int fading = houses.Place.ActiveOrFading;
 
@@ -265,7 +266,7 @@ public sealed class RoofRendererTests
         float tile = world.TileSize;
         Houses houses = new(tile, world.Generator);
 
-        houses.Survey.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 60f * tile, 40f * tile));
 
         houses.InView.IsRoofedTile(11, 11).Should().Be(RoomDetector.IsTileEnclosed(11, 11, grid.IsRoomBoundaryAt));
     }
@@ -290,7 +291,7 @@ public sealed class RoofRendererTests
 
         float tile = world.TileSize;
         Houses houses = new(tile, world.Generator);
-        houses.Survey.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 60f * tile, 40f * tile));
         uint rowLine = new ColorRgba(86, 28, 40).PackedValue;
         using GeometryCapture capture = new();
 
@@ -321,7 +322,7 @@ public sealed class RoofRendererTests
         Box(grid, 10, 10, 14, 14);
         float tile = world.TileSize;
         Houses houses = new(tile, world.Generator);
-        houses.Survey.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 60f * tile, 40f * tile));
         uint rowLine = new ColorRgba(86, 28, 40).PackedValue;
         using GeometryCapture capture = new();
 
@@ -352,7 +353,7 @@ public sealed class RoofRendererTests
         grid.ForcePlaceStructure(13, 16, StructureKind.RoofPillar);
         float tile = world.TileSize;
         Houses houses = new(tile, world.Generator);
-        houses.Survey.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 40f * tile, 30f * tile));
         PillarLampRenderer lamps = new();
         List<HouseLayer> layers = new(64);
         List<PointLight> lights = new(64);
@@ -369,9 +370,9 @@ public sealed class RoofRendererTests
             lights.Clear();
             layers.Clear();
             batch.Begin();
-            houses.Renderer.DrawShadows(batch, view.X, view.Y, view.Right, view.Bottom, in sun);
-            houses.Lights.Collect(lights, view.X, view.Y, view.Right, view.Bottom, i / 60f, 1f, steady: false);
-            houses.Renderer.CollectLayers(layers, view.X, view.Y, view.Right, view.Bottom);
+            houses.Renderer.DrawShadows(batch, ViewBounds.Of(in view), in sun);
+            houses.Lights.Collect(lights, ViewBounds.Of(in view), i / 60f, 1f, steady: false);
+            houses.Renderer.CollectLayers(layers, ViewBounds.Of(in view));
             foreach (HouseLayer layer in CollectionsMarshal.AsSpan(layers))
             {
                 houses.Renderer.DrawLayer(batch, grid, in layer, i / 60f, 1f, in sun);
@@ -416,7 +417,7 @@ public sealed class RoofRendererTests
 
         float tile = world.TileSize;
         Houses houses = new(tile, world.Generator);
-        houses.Survey.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 40f * tile, 30f * tile));
         return (houses, grid, tile);
     }
 

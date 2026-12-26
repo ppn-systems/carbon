@@ -16,16 +16,18 @@ public sealed class LandmarkLayout
     private readonly VillagePlot[] _plots;
     private readonly LandmarkPath[] _paths;
     private readonly (int X, int Y)[] _paved;
+    private readonly (int X, int Y)[] _signs;
 
-    internal LandmarkLayout(VillagePlot[] plots, LandmarkPath[] paths, (int X, int Y)[] paved)
+    internal LandmarkLayout(VillagePlot[] plots, LandmarkPath[] paths, (int X, int Y)[] paved, (int X, int Y)[] signs)
     {
         _plots = plots;
         _paths = paths;
         _paved = paved;
+        _signs = signs;
     }
 
     /// <summary>Gets the empty layout.</summary>
-    public static LandmarkLayout Empty { get; } = new([], [], []);
+    public static LandmarkLayout Empty { get; } = new([], [], [], []);
 
     /// <summary>
     /// Gets the settlement plots. The server materializes them as real building-grid structures owned by the village
@@ -41,6 +43,9 @@ public sealed class LandmarkLayout
     /// player-buildable floor structure (ADR-027 revision 3), in a deterministic order.
     /// </summary>
     public ReadOnlySpan<(int X, int Y)> PavedTiles => _paved;
+
+    /// <summary>Gets the world tiles of the signs at the village's entrances (ADR-152 D4).</summary>
+    public ReadOnlySpan<(int X, int Y)> Signs => _signs;
 
     /// <summary>Builds the layout of a point of interest.</summary>
     /// <param name="poi">The point of interest.</param>

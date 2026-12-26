@@ -5,12 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using FluentAssertions;
-using Xunit;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Progression.Races;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Progression.Races;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -80,10 +81,10 @@ public sealed class BodyRigParityTests
     [Fact]
     public void RestClip_MapsEveryActiveRestModeToALoopingHeroClip()
     {
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.None).Should().BeNull();
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.Sitting).Should().Be("sit");
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.Sleeping).Should().Be("sleep");
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.RestClip(Carbon.Contracts.Entities.RestMode.SleepingComfortable).Should().Be("sleep");
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.None).Should().BeNull();
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.Sitting).Should().Be("sit");
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.Sleeping).Should().Be("sleep");
+        ActorClipResolver.RestClip(Carbon.Contracts.Entities.RestMode.SleepingComfortable).Should().Be("sleep");
 
         VectorArtLibrary lib = s_art.Value.Library;
         lib.TryGetCharacterRig("characters/base_hero.cvg.json", out CompiledVectorRig? hero).Should().BeTrue();
