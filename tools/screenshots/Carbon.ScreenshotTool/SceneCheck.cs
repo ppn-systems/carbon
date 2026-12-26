@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Rift;
+using Carbon.ScreenshotTool.Previews;
 
 namespace Carbon.ScreenshotTool;
 
@@ -36,7 +37,7 @@ internal static class SceneCheck
             return $"the '{options.CaptureScene}' screen: the client entered the world";
         }
 
-        if (options.UiPreview is { } preview && !UiPreviews.Knows(preview))
+        if (options.UiPreview is { } preview && !PreviewList.Knows(preview))
         {
             return $"unknown CARBON_UI_PREVIEW '{preview}'";
         }

@@ -156,7 +156,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [InlineData("settings", SettingsPage.Menu)]
     public void CaptureModalOpener_SettingsModals_OpenExpectedSettingsPage(string modal, SettingsPage expectedPage)
     {
-        CaptureModalOpener.Open(_hud, _world, modal);
+        CaptureModalOpener.Open(_hud, _world, modal, ToolWords.Read(static _ => null));
 
         _hud.SettingsWindow.IsOpen.Should().BeTrue();
         _hud.CurrentSettingsPage.Should().Be(expectedPage);
@@ -165,7 +165,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void CaptureModalOpener_Build_OpensTheBuildPaletteOnly()
     {
-        CaptureModalOpener.Open(_hud, _world, "build");
+        CaptureModalOpener.Open(_hud, _world, "build", ToolWords.Read(static _ => null));
 
         _state.BuildPalette.IsOpen.Should().BeTrue("the build palette capture needs the palette docked");
         _hud.SettingsWindow.IsOpen.Should().BeFalse();

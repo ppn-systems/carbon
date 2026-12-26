@@ -1,0 +1,21 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.World;
+using System;
+using Carbon.Contracts.Common;
+
+namespace Carbon.ScreenshotTool.Previews;
+
+/// <summary><c>death</c> (ADR-031): the death screen after a sample slime kill with its dropped gold.</summary>
+/// <param name="seed">What the preview is made from.</param>
+internal sealed class DeathPreview(PreviewSeed seed) : MomentPreview(seed)
+{
+    private readonly PreviewSeed _seed = seed;
+
+    protected override bool TryStart()
+    {
+        _seed.Hud.State.DeathPreview = new DeathView(DeathCause.Monster, 0, "monster.wild_slime.name", GoldDropped: 120,
+            Loot: new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300), ReviveDiamonds: 1);
+        return true;
+    }
+}

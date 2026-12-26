@@ -24,7 +24,8 @@ internal static class CaptureModalOpener
     /// <param name="hud">The HUD renderer.</param>
     /// <param name="world">The world read model (player-window tabs check class skills).</param>
     /// <param name="modal">The knob value.</param>
-    public static void Open(HudOverlayRenderer hud, IWorldReadModel world, string modal)
+    /// <param name="words">The tool's own words.</param>
+    public static void Open(HudOverlayRenderer hud, IWorldReadModel world, string modal, ToolWords words)
     {
         ArgumentNullException.ThrowIfNull(hud);
         ArgumentNullException.ThrowIfNull(world);
@@ -91,14 +92,14 @@ internal static class CaptureModalOpener
             _ = hud.PlayerWindow.OpenOrToggle(world, playerTab);
 
             // A capture cannot type, so the recipe search is filled here; the widget then selects the first match.
-            if (playerTab == PlayerModalTab.Crafting && Environment.GetEnvironmentVariable("CARBON_CRAFTING_SEARCH") is { Length: > 0 } search)
+            if (playerTab == PlayerModalTab.Crafting && words.CraftingSearch is { Length: > 0 } search)
             {
                 hud.CraftingTab.Search.SetText(search);
             }
 
             // The same by item code, so one scenario shows the same recipe in every language.
             if (playerTab == PlayerModalTab.Crafting &&
-                Environment.GetEnvironmentVariable("CARBON_CRAFTING_ITEM") is { Length: > 0 } code &&
+                words.CraftingItem is { Length: > 0 } code &&
                 world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
             {
                 hud.CraftingTab.Search.SetText(world.Items.GetDisplayName(item.Id));
@@ -108,7 +109,7 @@ internal static class CaptureModalOpener
         }
 
         // The pause menu reads the packs when Esc opens it, which a capture does not press.
-        if (string.Equals(modal, "mods", StringComparison.Ordinal) && Environment.GetEnvironmentVariable("CARBON_MODS_DIR") is { Length: > 0 } mods)
+        if (string.Equals(modal, "mods", StringComparison.Ordinal) && words.ModsDirectory is { Length: > 0 } mods)
         {
             CaptureListSamples.Packs(mods);
             hud.ModSettings.Load(mods, [], isConnected: true);

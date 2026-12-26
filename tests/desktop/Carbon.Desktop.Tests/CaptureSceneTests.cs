@@ -14,6 +14,8 @@ using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.ScreenshotTool;
+using Carbon.ScreenshotTool.Drivers;
+using Carbon.ScreenshotTool.Previews;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -59,7 +61,7 @@ public sealed class CaptureSceneTests
     [Theory]
     [MemberData(nameof(Previews))]
     public void Scenario_UiPreview_IsOneTheClientDraws(string scenario, string preview) =>
-        UiPreviews.Knows(preview).Should().BeTrue($"{scenario} names it");
+        PreviewList.Knows(preview).Should().BeTrue($"{scenario} names it");
 
     [Fact]
     public void Scenarios_Names_AreUniqueAndShortEnoughForAnAccount()
@@ -80,12 +82,12 @@ public sealed class CaptureSceneTests
     public void Shows_JoinScreenBeforeTheGate_IsFalse(string scene) => MenuCaptureScenes.Shows(scene, current: null).Should().BeFalse();
 
     [Theory]
-    [InlineData(SampleStatePreview.LootRow)]
-    [InlineData(SampleStatePreview.VitalsLow)]
-    [InlineData(SampleStatePreview.SkillsCooldown)]
-    [InlineData(SampleStatePreview.SkillCast)]
+    [InlineData("loot-row")]
+    [InlineData("vitals-low")]
+    [InlineData("skills-cooldown")]
+    [InlineData("skill-cast")]
     public void Failure_SampleThatNeverReachedTheSession_NamesIt(string preview) =>
-        new SampleStatePreview(QuietWorld.For<IWorldSession>(), preview).Failure.Should().Contain(preview);
+        PreviewList.Create(Seed(preview)).Failure.Should().Contain(preview);
 
     [Theory]
     [InlineData("1")]
@@ -140,6 +142,10 @@ public sealed class CaptureSceneTests
     [InlineData("claim")]
     public void MailSceneShown_WindowWithNoOpenLetter_IsNot(string mode) =>
         MailAutomation.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
+
+    // A sample preview's failure needs no HUD.
+    private static PreviewSeed Seed(string name) =>
+        new(QuietWorld.For<IWorldSession>(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
 
     private static string? Missing(DesktopOptions options) =>
         SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false);
