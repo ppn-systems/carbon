@@ -76,7 +76,7 @@ internal sealed class WorldEnvironmentState
     /// <summary>Shifts the world clock forward or backward by <paramref name="deltaTicks"/>.</summary>
     public void AddTimeTicks(long deltaTicks, ushort tickRate)
     {
-        if (this.IsTimeFrozen && tickRate > 0)
+        if (this.IsTimeFrozen)
         {
             double deltaHours = deltaTicks / (double)tickRate * (24.0 / WorldProgression.DefaultDayLengthSeconds);
             this.FrozenHour = WorldProgression.NormalizeHour((float)(this.FrozenHour + deltaHours));

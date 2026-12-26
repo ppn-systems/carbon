@@ -276,7 +276,8 @@ public sealed class KillLootPickupTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+                state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1,
+                30);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,

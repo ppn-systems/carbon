@@ -3,10 +3,12 @@
 namespace Carbon.Abstractions.Persistence;
 
 /// <summary>
-/// What the terrain of a world grows from, kept in its database from the first boot (ADR-128): the stored chunk deltas,
-/// buildings and chests included, fit only the terrain of these values.
+/// What the terrain of one world grows from, kept in its database from the first boot (ADR-175 D1): the stored chunk
+/// deltas, buildings and chests included, fit only the terrain of these values.
 /// </summary>
+/// <param name="WorldId">The world.</param>
 /// <param name="Seed">World generation seed.</param>
 /// <param name="Frequency">Macro terrain noise frequency.</param>
 /// <param name="TileSize">Tile size in world units.</param>
-public sealed record WorldSettingsRecord(ulong Seed, float Frequency, float TileSize);
+/// <param name="Generator">The terrain generator of the world.</param>
+public sealed record WorldSettingsRecord(string WorldId, ulong Seed, float Frequency, float TileSize, string Generator);

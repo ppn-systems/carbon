@@ -24,18 +24,17 @@ internal sealed class StationParts
             traderBook, traderStockMessage, built.Ground.BagReplicator, built.Ground.Clock, built.Ground.Time, s => built.Character.Changes.MarkDirty(s));
         this.Trade = new TradeService(traderCounter, built.Character.BagLocks.IsBagLocked);
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
-        ushort furnaceTickRate = built.Dependencies.TickRate == 0 ? (ushort)30 : built.Dependencies.TickRate;
         FurnaceTiles furnaceTiles = new(built.Ground.ChunkWorld);
         FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, furnaceTiles, built.Dependencies.TileSize);
         this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.Flusher);
-        this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, furnaceTickRate);
+        this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, built.Dependencies.TickRate);
         FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.Flusher);
         this.FurnaceSpill = new(furnaceTiles, built.Ground.ChunkWorld, built.Creature.GroundLoot, built.Dependencies.TileSize, built.Ground.Flusher);
         this.FurnaceRebuild = new FurnaceRebuild(built.Ground.ChunkWorld, this.BurningFurnaces, this.FurnaceSpill, built.Ground.Tables, built.Ground.Flusher);
         this.FurnaceHand = new FurnaceHand(
             furnaceReach, this.FurnaceSpill, this.BurningFurnaces, furnaceChanges, built.Ground.Tables, built.Ground.BagReplicator, built.Character.BagExchanges.WithChunkLocked);
         this.FurnaceRound = new FurnaceRound(
-            furnaceTiles, this.BurningFurnaces, furnaceChanges, this.FurnaceSpill, this.FurnaceWatchers, built.Ground.Tables, furnaceTickRate);
+            furnaceTiles, this.BurningFurnaces, furnaceChanges, this.FurnaceSpill, this.FurnaceWatchers, built.Ground.Tables, built.Dependencies.TickRate);
         this.Furnaces = new FurnaceService(this.FurnaceHand, this.FurnaceWatchers, built.Character.BagLocks)
         {
             Succeeded = command => built.Hand.Acts.TellCommand(in command),

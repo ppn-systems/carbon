@@ -247,7 +247,8 @@ public sealed class InventoryServiceTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                _ => this.DirtyMarks++);
+                _ => this.DirtyMarks++,
+                30);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,

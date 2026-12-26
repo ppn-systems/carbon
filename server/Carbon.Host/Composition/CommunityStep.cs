@@ -46,7 +46,7 @@ internal static class CommunityStep
                 Mail = mail,
                 Achievements = achievements,
                 Modding = HostModdingComposition.Create(
-                    content, worlds.Directory, chat.Parts.Notices, worlds.Wire.Sinks.Commands, stores.Entropy, logger),
+                    content, worlds.Directory, chat.Parts.Notices, worlds.Wire.Sinks.Commands, worlds.Entropy, logger),
             };
             ready = true;
             return community;
