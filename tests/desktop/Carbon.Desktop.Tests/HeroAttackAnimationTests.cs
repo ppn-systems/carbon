@@ -49,7 +49,7 @@ public sealed class HeroAttackAnimationTests
 
         foreach (int tickRate in new[] { 20, 30 })
         {
-            // The server damages in the tick that processes the swing (PlayerActionService.Attack): one tick after the
+            // The server damages in the tick that processes the swing (PrimaryAction.Press): one tick after the
             // input on LAN, later by the round trip online.
             float tick = 1f / tickRate;
             float activeStart = timing.Anticipation;

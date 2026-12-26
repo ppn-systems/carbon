@@ -26,7 +26,7 @@ using Carbon.Progression.Skills;
 
 namespace Carbon.Host.Tests;
 
-public sealed class PlayerActionServiceTests
+public sealed class PrimaryActionTests
 {
     private const uint MonsterLayer = 2U;
 
