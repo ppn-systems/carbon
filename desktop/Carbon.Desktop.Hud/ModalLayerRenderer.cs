@@ -12,14 +12,14 @@ namespace Carbon.Desktop.Hud;
 /// The modal pass of the HUD: draws the open (or closing) window over its scrim, moved and veiled as
 /// <see cref="ModalTransition"/> says.
 /// </summary>
-internal sealed class ModalLayerRenderer(HudUiState state, HudWindowRegistry windows)
+internal sealed class ModalLayerRenderer(HudWindowRegistry windows)
 {
     /// <summary>Draws the window of <paramref name="frame"/> if one is open or still leaving.</summary>
     /// <param name="frame">The frame's inputs; its <c>ScreenProj</c> and <c>TransitionAlpha</c> are filled in here.</param>
     public void Render(in HudWindowFrame frame)
     {
-        ModalTransition transition = state.ModalTransition;
-        if ((!state.HasActiveModal && !transition.IsVisible) || windows[state.DisplayedModalKind] is not HudWindow window)
+        ModalTransition transition = windows.Transition;
+        if (!windows.IsCovering || windows.Displayed is not HudWindow window)
         {
             return;
         }

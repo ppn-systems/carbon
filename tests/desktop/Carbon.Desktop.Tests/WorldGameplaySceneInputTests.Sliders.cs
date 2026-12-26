@@ -45,7 +45,7 @@ public sealed partial class WorldGameplaySceneInputTests
             scene.Load(_context);
             scene.Enter(_context);
             AudioSettings audio = flow.Files.Settings.Settings.Audio;
-            scene.HudState.OpenSettings();
+            scene.HudRenderer!.OpenSettings();
             this.Pointer(scene, Middle(SettingsRects.MenuAudio(1280, 720)), down: true, wasDown: false);
             this.Pointer(scene, Middle(SettingsRects.MenuAudio(1280, 720)), down: false, wasDown: true);
             RectangleF master = SettingsRects.AudioRow(1280, 720, 0);
@@ -105,7 +105,7 @@ public sealed partial class WorldGameplaySceneInputTests
         scene.Enter(_context);
         AudioSettings audio = flow.Files.Settings.Settings.Audio;
         audio.MasterVolume = 50;
-        scene.HudState.OpenSettings();
+        scene.HudRenderer!.OpenSettings();
         this.Pointer(scene, Middle(SettingsRects.MenuAudio(1280, 720)), down: true, wasDown: false);
         this.Pointer(scene, Middle(SettingsRects.MenuAudio(1280, 720)), down: false, wasDown: true);
 
@@ -119,7 +119,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Tap(scene, Key.Enter);
 
         audio.MasterVolume.Should().Be(55, "Enter has no value to give a slider");
-        scene.HudState.ShowSettingsModal.Should().BeTrue();
+        scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue();
     }
 
     private void Tap(WorldGameplayScene scene, Key key)

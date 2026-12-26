@@ -19,8 +19,6 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private int _count;
 
-    internal override HudElement Element => HudElement.PlayerTargetFrame;
-
     /// <summary>Gets how many targeted players are in view.</summary>
     public int Count => _count;
 

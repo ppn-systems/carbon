@@ -56,7 +56,7 @@ public sealed class HeldBackspaceTests : IDisposable
         }
 
         _hud.Input.TextField.Should().BeSameAs(buffer, "the window on top takes the typing");
-        TextEntry entry = new(_world, _state, _hud.Input, new UiSettings());
+        TextEntry entry = new(_world, _state, _hud.SettingsWindow, _hud.Input, new UiSettings());
 
         entry.Press(new EditingKeyPress(EditingKey.Backspace));
         bool[] down = new bool[512];
@@ -73,7 +73,7 @@ public sealed class HeldBackspaceTests : IDisposable
     [Fact]
     public void KeyHeldFromBeforeTheChatLineOpened_DoesNotRepeatIntoIt()
     {
-        TextEntry entry = new(_world, _state, _hud.Input, new UiSettings());
+        TextEntry entry = new(_world, _state, _hud.SettingsWindow, _hud.Input, new UiSettings());
         bool[] down = new bool[512];
         down[(int)Key.Left] = true;
         entry.Step(new KeyboardSnapshot(down, new bool[512]), 0.016f);
@@ -93,18 +93,18 @@ public sealed class HeldBackspaceTests : IDisposable
         switch (field)
         {
             case "auction name" or "auction price":
-                _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
-                return field == "auction name" ? _state.AuctionView.Name : _state.AuctionView.Price;
+                _hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
+                return field == "auction name" ? _hud.AuctionWindow.View.Name : _hud.AuctionWindow.View.Price;
             case "mail recipient" or "mail message":
-                _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
-                return field == "mail recipient" ? _state.MailView.Recipient : _state.MailView.Message;
+                _hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L));
+                return field == "mail recipient" ? _hud.MailWindow.View.Recipient : _hud.MailWindow.View.Message;
             case "crafting search":
-                _state.ActivePlayerTab = PlayerModalTab.Crafting;
-                _state.ShowPlayerModal = true;
-                return _state.CraftingSearch;
+                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
+                _hud.State.Windows.Open(_hud.PlayerWindow);
+                return _hud.CraftingTab.Search;
             default:
-                _state.OpenWaystone(1, 2);
-                return _state.WaystoneName;
+                _hud.WaystoneWindow.Show("overworld", 1, 2);
+                return _hud.WaystoneWindow.Name;
         }
     }
 }
