@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Props;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Quests;
@@ -21,10 +23,10 @@ internal readonly record struct QuestPicture(QuestPictureKind Kind, string Code)
             QuestGoalKind.Boss => Monster(quest.Target.Length > 0 ? quest.Target : "slime_king"),
             QuestGoalKind.Talk => Npc(quest.Target),
             QuestGoalKind.Build => Structure(quest.Target),
-            QuestGoalKind.Reach => quest.Target == "Cavern" ? Structure("CaveEntrance") : new QuestPicture(QuestPictureKind.Prop, "OakTree"),
-            QuestGoalKind.Sleep => Structure("WoodBed"),
+            QuestGoalKind.Reach => quest.Target == "Cavern" ? Structure(nameof(StructureKind.CaveEntrance)) : new QuestPicture(QuestPictureKind.Prop, nameof(MapPropKind.OakTree)),
+            QuestGoalKind.Sleep => Structure(nameof(StructureKind.WoodBed)),
             QuestGoalKind.Fish => Item("wood_rod"),
-            QuestGoalKind.Enhance => Structure("ForgeAnvil"),
+            QuestGoalKind.Enhance => Structure(nameof(StructureKind.ForgeAnvil)),
             QuestGoalKind.Realm => Item("marrow_cleansing_elixir"),
             QuestGoalKind.TowerFloor => Npc("tower_keeper"),
             QuestGoalKind.RiftTier => Npc("rift_keeper"),

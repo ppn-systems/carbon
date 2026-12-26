@@ -91,11 +91,11 @@ internal sealed class WindowRecordStage : IDisposable
     }
 
     /// <summary>Draws one frame of <paramref name="window"/>.</summary>
-    public void Draw(HudWindow window, int width, int height)
+    public void Draw(HudWindow window, int width, int height, float? at = null)
     {
         HudWindowFrame frame = new(
             this.World, this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, null,
-            AnimTime: _time, TransitionAlpha: 1f);
+            AnimTime: at ?? _time, TransitionAlpha: 1f);
         window.Render(in frame);
     }
 

@@ -26,7 +26,7 @@ internal sealed class ThingStage
     private const float CrowdedShare = 0.7f;
     private const float CrowdedLight = 3f;
     private const float FootHeight = 3f;
-    private const float ShadowDrop = 0.56f;
+    private const float ShadowShare = 0.56f;
 
     private static readonly ColorRgba s_well = new(6, 8, 13, 150);
     private static readonly ColorRgba s_floor = new(255, 255, 255, 10);
@@ -97,10 +97,10 @@ internal sealed class ThingStage
     /// <param name="flare">How far above its rest the light is, from 1 down to 0.</param>
     /// <param name="quality">Low quality draws no light.</param>
     /// <param name="strength">How many times stronger than on a bench the light is, on a stage that only shows.</param>
-    /// <param name="shadowDrop">How far under the middle the shadow lies, as a share of <paramref name="size"/>.</param>
+    /// <param name="shadowShare">How far under the middle the shadow lies, as a share of <paramref name="size"/>.</param>
     public static void DrawLight(
         GeometryBatch batch, in RectangleF stage, Vector2 center, float size, ColorRgba tint, float flare, GraphicsQuality quality,
-        float strength = 1f, float shadowDrop = ShadowDrop)
+        float strength = 1f, float shadowShare = ShadowShare)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ColorRgba color = tint.A > 0 ? tint : s_plain;
@@ -117,7 +117,7 @@ internal sealed class ThingStage
             }
         }
 
-        Disk(batch, in stage, new Vector2(center.X, center.Y + (size * shadowDrop)), size * 0.42f, size * 0.09f, 4f, s_shadow);
+        Disk(batch, in stage, new Vector2(center.X, center.Y + (size * shadowShare)), size * 0.42f, size * 0.09f, 4f, s_shadow);
     }
 
     // A filled ellipse of whole cells, row by row, kept inside the stage.
