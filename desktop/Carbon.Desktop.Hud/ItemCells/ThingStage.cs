@@ -9,6 +9,7 @@ using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -93,7 +94,7 @@ internal sealed class ThingStage
             return;
         }
 
-        GearIcon.Draw(batch, item, center, size * ThingStageMotion.Scale(age, style.ReduceMotion), thing.Level, thing.Glow, time, style.Sheen);
+        InterfaceArt.Gear(batch, item, center, size * ThingStageMotion.Scale(age, style.ReduceMotion), thing.Level, thing.Glow, time, style.Sheen);
     }
 
     // A filled ellipse of whole cells, row by row, kept inside the stage.

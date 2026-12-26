@@ -18,6 +18,12 @@ internal static class HudBarLayout
     /// <summary>Height of the oxygen bar.</summary>
     internal const float OxygenBarHeight = 14f;
 
+    /// <summary>Width of the cast bar of a journey.</summary>
+    internal const float JourneyBarWidth = 260f;
+
+    /// <summary>Height of the cast bar of a journey.</summary>
+    internal const float JourneyBarHeight = 18f;
+
     /// <summary>Maximum number of equipped active skill slots on the HUD bar (ADR-048).</summary>
     internal const int SkillBarSlotCount = 9;
 
@@ -104,4 +110,12 @@ internal static class HudBarLayout
             GetVitalsTop(viewportHeight) - (HudColumnLayout.Gap * 2f) - SkillBarFrameHeight - OxygenBarHeight,
             OxygenBarWidth,
             OxygenBarHeight);
+
+    /// <summary>Gets the cast bar of a journey (ADR-187): above where the oxygen bar stands, with room for its hint below.</summary>
+    internal static RectangleF GetJourneyBarRect(int viewportWidth, int viewportHeight) =>
+        new(
+            MathF.Floor((viewportWidth - JourneyBarWidth) * 0.5f),
+            GetOxygenBarRect(viewportWidth, viewportHeight).Y - (JourneyBarHeight * 2f) - HudColumnLayout.Gap - 6f,
+            JourneyBarWidth,
+            JourneyBarHeight);
 }

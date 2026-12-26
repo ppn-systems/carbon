@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Audio;
 internal sealed class StatusVoice(GameAudio audio)
 {
     private const int Capacity = 256;
-    private const ActorVisualEffectMask Heard = ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste;
+    private const ActorVisualEffectMask Heard = ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste | ActorVisualEffectMask.Preparing;
 
     private readonly SightMemory _sight = new(Capacity);
     private readonly ActorVisualEffectMask[] _effects = new ActorVisualEffectMask[Capacity];
@@ -29,6 +29,11 @@ internal sealed class StatusVoice(GameAudio audio)
         if ((began & ActorVisualEffectMask.WarHaste) != 0)
         {
             audio.Play(AudioCueIds.StatusWarHaste);
+        }
+
+        if ((began & ActorVisualEffectMask.Preparing) != 0)
+        {
+            audio.Play(AudioCueIds.ForgeCharge);
         }
     }
 
@@ -55,6 +60,11 @@ internal sealed class StatusVoice(GameAudio audio)
         if ((began & ActorVisualEffectMask.Slimed) != 0)
         {
             audio.PlayAt(AudioCueIds.StatusSlimed, actor.Position);
+        }
+
+        if ((began & ActorVisualEffectMask.Preparing) != 0)
+        {
+            audio.PlayAt(AudioCueIds.ForgeCharge, actor.Position);
         }
     }
 

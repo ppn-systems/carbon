@@ -8,6 +8,8 @@ using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using System;
 using System.Threading.Tasks;
 
@@ -63,16 +65,33 @@ internal sealed class FieldParts
             s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Ground.Clock,
             this.Fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask,
             built.Character.LateSaves);
-        this.Travel = new FastTravel.TravelRules(built.Character.SaveHolds, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar);
+        this.TravelWeariness = new FastTravel.TravelWeariness(built.Gate, built.Ground.Players, built.Character.StatusEffects, built.Dependencies.TickRate);
+        this.Travel = new FastTravel.TravelRules(built.Character.SaveHolds, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar, this.TravelWeariness);
         this.StationAccess = new FastTravel.StationAccess(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
         this.WaystoneNames = new FastTravel.WaystoneNames(
             built.Gate, built.Ground.Players, built.Ground.ChunkWorld, this.StationAccess, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty);
         this.TravelPlaces = new FastTravel.TravelPlaces(
             built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Ground.ChunkWorld, built.Environment.HomeBeds, this.WaystoneNames,
             built.Dependencies.Frequency);
-        this.HomeRecalls = new FastTravel.HomeRecalls(
-            built.Gate, this.Travel,
-            recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
+        this.Stillness = new Acts.StillnessCheck(built.Ground.Simulation, built.Hand.Mounts.IsRidingLocked, built.Dependencies.Journeys.BreakDistance);
+        FastTravel.JourneyNews news = new(built.Ground.Outbound);
+        FastTravel.JourneyTimer timer = new(built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.Journeys);
+        this.JourneyDepartures = new FastTravel.JourneyDepartures(
+            built.Gate,
+            new FastTravel.ScrollFare(built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes),
+            departure => this.Settlement.Deliver(departure.CharacterId, departure.Scroll!.Value, bagSlot: -1, gold: 0L, default),
+            news,
+            built.Ground.Logger);
+        this.Journeys = new FastTravel.JourneyPreparations(
+            built.Gate, built.Ground.Players, this.Travel, this.Stillness, timer, news, new Acts.PreparingMarks(built.Ground.Simulation));
+        this.JourneyWatch = new FastTravel.JourneyWatch(
+            built.Ground.Players, this.Journeys, this.Stillness, this.Travel, this.StationAccess, this.JourneyDepartures, timer);
+        this.BalloonArrivals = new FastTravel.BalloonArrivals(
+            built.Gate,
+            built.Ground.ChunkWorld,
+            string.Equals(built.Dependencies.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase)
+                ? HandCraftedMapCatalog.Skyhaven.BalloonDockTile
+                : null);
         this.Auction = new Auction.AuctionWorldService(
             built.Ground.LivingPlayers, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
@@ -100,7 +119,17 @@ internal sealed class FieldParts
 
     internal Auction.AuctionWorldService Auction { get; }
 
-    internal HomeRecalls HomeRecalls { get; }
+    internal JourneyDepartures JourneyDepartures { get; }
+
+    internal JourneyPreparations Journeys { get; }
+
+    internal JourneyWatch JourneyWatch { get; }
+
+    internal TravelWeariness TravelWeariness { get; }
+
+    internal BalloonArrivals BalloonArrivals { get; }
+
+    internal Acts.StillnessCheck Stillness { get; }
 
     internal StationAccess StationAccess { get; }
 

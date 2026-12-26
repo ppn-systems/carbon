@@ -110,4 +110,7 @@ public static class MapOpCode
 
     /// <summary>A player's prayer state and the shrines they used today (ADR-126).</summary>
     public const ushort ShrineStatus = 0x113A;
+
+    /// <summary>A journey by waystone, recall scroll or balloon was begun, broken or refused (ADR-187 D6).</summary>
+    public const ushort JourneyStatus = 0x113B;
 }

@@ -10,12 +10,11 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Pets;
 
@@ -62,7 +61,7 @@ internal sealed class PetFrameWidget
         Vector2 portrait = new(r.X + 30f, r.Y + 34f);
         if (art is not null && art.TryGetMonster(pet.Species, out CompiledVectorRig? rig) && rig is not null)
         {
-            VectorRigRenderer.DrawPortraitRig(batch, rig, portrait, 40f, Direction8.South, "idle", animTime, palette: CharacterPalette.Default, art: art);
+            InterfaceArt.Portrait(batch, rig, portrait, 40f, art, animTime, palette: CharacterPalette.Default);
         }
 
         DrawBar(batch, new RectangleF(r.X + 58f, r.Y + 40f, 128f, 4f), pet.Health / 100f, UiPalette.HpFill);

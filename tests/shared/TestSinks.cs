@@ -123,6 +123,8 @@ internal class TestSinks :
 
     public virtual void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) => this.OnSend();
 
+    public virtual void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) => this.OnSend();
+
     public virtual void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) => this.OnSend();
 
     public virtual void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.OnSend();

@@ -81,6 +81,9 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets whether the effect survives a relog (ADR-029 D8).</summary>
     public bool Persist { get; set; }
 
+    /// <summary>Gets whether death and a cleanse of everything leave the effect in place (ADR-187 D4).</summary>
+    public bool SurvivesDeath { get; set; }
+
     /// <summary>Gets the highest level (amplifier) the effect can reach, 1..255 (ADR-036 D1); 1 means no levels.</summary>
     public byte MaxLevel { get; set; } = 1;
 
@@ -236,7 +239,10 @@ public sealed class StatusEffectDefinition
             this.Lethal,
             this.IsPercentMaxHealth);
         return new StatusEffectValues(
-            resolved, this.ControlMaskAt(resolved), this.ModifiersAt(resolved), pulse, this.ExtinguishedByWater, this.VisualMask);
+            resolved, this.ControlMaskAt(resolved), this.ModifiersAt(resolved), pulse, this.ExtinguishedByWater, this.VisualMask)
+        {
+            SurvivesDeath = this.SurvivesDeath,
+        };
     }
 
     private int Steps(byte level) => this.ClampLevel(level) - 1;

@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// Draws the moments at a player's feet, and what hangs over the figures and canopies: the cave portals and balloons, the sky foreground of a
 /// town, the particles of the biome, debris, swing ribbons and the fishing line (SRP).
 /// </summary>
-internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky townSky, HeroSight sight)
+internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky townSky, HeroSight sight, LoadedArt art)
 {
     private readonly VisibleStructureEffectIndex _structureEffects = new(
         StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon);
@@ -80,7 +80,11 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View, collectLights);
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
-        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
+        foreach (PointLight glow in art.Journeys.Glows)
+        {
+            lights.Add(glow);
+        }
     }
 
     // Cast effects hold their shape and only fade with Reduce Motion.

@@ -76,6 +76,7 @@ public sealed class HudElements
                 this.Hotbar = new HotbarElement(surface, hotbar),
                 this.BuildPalette = new BuildPaletteElement(surface, new BuildPaletteWidget()),
                 new OxygenBarElement(),
+                new JourneyBarElement(),
                 this.TowerRun = new TowerRunElement(surface),
                 this.RiftRun,
                 this.SkillBar,

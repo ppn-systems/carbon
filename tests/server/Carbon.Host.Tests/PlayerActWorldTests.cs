@@ -101,6 +101,10 @@ public sealed class PlayerActWorldTests
         world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
 
         Attack(world, spawn);
+        for (int tick = 0; tick < JourneySteps.LongestTicks; tick++)
+        {
+            world.StepFixedTick();
+        }
 
         sink.SlotChanges.Should().Contain(change => change.ConnectionId == Actor && change.Quantity == 1, "the scroll was read");
         sink.PlayerActs.Should().BeEmpty();

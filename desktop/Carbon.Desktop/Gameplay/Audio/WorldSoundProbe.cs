@@ -117,7 +117,8 @@ internal sealed class WorldSoundProbe
 
     private static ActorVisualEffectMask EffectsOn(IWorldSession session)
     {
-        ActorVisualEffectMask effects = ActorVisualEffectMask.None;
+        // The hero's own preparation is told by news, not by the bit others see (ADR-187 D5).
+        ActorVisualEffectMask effects = session.Travel.Journey.Preparing ? ActorVisualEffectMask.Preparing : ActorVisualEffectMask.None;
         System.Collections.Generic.IReadOnlyList<LocalStatusEffect> statuses = session.LocalStatusEffects;
         StatusEffectCatalog catalog = session.StatusEffectDefinitions;
         for (int i = 0; i < statuses.Count; i++)

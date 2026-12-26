@@ -185,6 +185,8 @@ internal sealed class QuietFeatures :
 
     ShrineView ITravelSession.Shrines => default;
 
+    JourneyView ITravelSession.Journey => default;
+
     bool ITravelSession.TrySendWaystoneCommand(WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
 
     bool ITravelSession.TryPray(int tileX, int tileY) => false;
