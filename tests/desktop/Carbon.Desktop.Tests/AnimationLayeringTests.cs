@@ -48,9 +48,9 @@ public sealed class AnimationLayeringTests
     {
         Span<BonePose> to = stackalloc BonePose[Bones];
         Span<BonePose> from = stackalloc BonePose[Bones];
-        CompiledVectorRig.SampleClip(ConstantClip(toDx, true), 0.5f, true, to);
-        CompiledVectorRig.SampleClip(ConstantClip(fromDx, true), 0.5f, true, from);
-        CompiledVectorRig.BlendFrom(to, from, weight);
+        ConstantClip(toDx, true).Sample(0.5f, true, to);
+        ConstantClip(fromDx, true).Sample(0.5f, true, from);
+        BonePose.BlendFrom(to, from, weight);
         return to[(int)VectorBoneId.Body].Dx;
     }
 
@@ -191,11 +191,11 @@ public sealed class AnimationLayeringTests
     public void ApplyAdditive_WeightZero_IsTheIdentity()
     {
         Span<BonePose> bones = stackalloc BonePose[Bones];
-        CompiledVectorRig.SampleClip(ConstantClip(3f, true), 0.5f, true, bones);
+        ConstantClip(3f, true).Sample(0.5f, true, bones);
         Span<BonePose> hurt = stackalloc BonePose[Bones];
         MonsterHurtPose.WriteProceduralPose(hurt);
 
-        CompiledVectorRig.ApplyAdditive(bones, hurt, 0f);
+        BonePose.ApplyAdditive(bones, hurt, 0f);
 
         bones[(int)VectorBoneId.Body].Dx.Should().Be(3f);
         bones[(int)VectorBoneId.Head].RotRad.Should().Be(0f);
@@ -205,7 +205,7 @@ public sealed class AnimationLayeringTests
     public void ApplyAdditive_Weight_AddsOffsetsAndRotationAndMultipliesScale()
     {
         Span<BonePose> bones = stackalloc BonePose[Bones];
-        CompiledVectorRig.SampleClip(ConstantClip(3f, true), 0.5f, true, bones);
+        ConstantClip(3f, true).Sample(0.5f, true, bones);
         Span<BonePose> delta = stackalloc BonePose[Bones];
         for (int i = 0; i < Bones; i++)
         {
@@ -214,7 +214,7 @@ public sealed class AnimationLayeringTests
 
         delta[(int)VectorBoneId.Body] = new BonePose { Dx = 2f, RotRad = 0.4f, ScaleX = 1.2f, ScaleY = 0.8f };
 
-        CompiledVectorRig.ApplyAdditive(bones, delta, 0.5f);
+        BonePose.ApplyAdditive(bones, delta, 0.5f);
 
         BonePose body = bones[(int)VectorBoneId.Body];
         body.Dx.Should().BeApproximately(4f, 1e-5f);

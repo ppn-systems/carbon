@@ -217,7 +217,7 @@ public sealed class MonsterAttackAnimationTests
             CompiledVectorRig rig = LoadRig(archetype);
             rig.WindupTremble.Should().BeGreaterThan(0f);
             rig.TryGetAnimation("attack_spell", out CompiledVectorAnimation? clip).Should().BeTrue();
-            CompiledVectorRig.SampleClip(clip!, clip!.PhaseMarks.WindupEnd, isNormalized: true, pose);
+            clip!.Sample(clip!.PhaseMarks.WindupEnd, isNormalized: true, pose);
             pose[(int)VectorBoneId.Body].ScaleY.Should().BeLessThan(0.95f, $"{archetype} crouches into its telegraph");
         }
     }

@@ -26,14 +26,14 @@ internal static class PoseComposer
         if (layers.HasCrossFade)
         {
             Span<BonePose> from = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(layers.FromClip!, layers.FromTime, layers.FromIsNormalized, from);
-            CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
+            layers.FromClip!.Sample(layers.FromTime, layers.FromIsNormalized, from);
+            BonePose.BlendFrom(bones, from, layers.FromWeight);
         }
 
         if (layers.LegsClip is { } legs)
         {
             Span<BonePose> walking = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(legs, layers.LegsTime, isNormalized: false, walking);
+            legs.Sample(layers.LegsTime, isNormalized: false, walking);
             bones[(int)VectorBoneId.LegLeft] = walking[(int)VectorBoneId.LegLeft];
             bones[(int)VectorBoneId.LegRight] = walking[(int)VectorBoneId.LegRight];
         }
@@ -87,13 +87,13 @@ internal static class PoseComposer
         Span<BonePose> hurt = stackalloc BonePose[(int)VectorBoneId.Count];
         if (rig.TryGetAnimation(MonsterHurtPose.ClipName, out CompiledVectorAnimation? hurtClip))
         {
-            CompiledVectorRig.SampleClip(hurtClip, 0f, isNormalized: true, hurt);
+            hurtClip.Sample(0f, isNormalized: true, hurt);
         }
         else
         {
             MonsterHurtPose.WriteProceduralPose(hurt);
         }
 
-        CompiledVectorRig.ApplyAdditive(bones, hurt, weight);
+        BonePose.ApplyAdditive(bones, hurt, weight);
     }
 }

@@ -68,7 +68,7 @@ internal sealed class MountStage
     {
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         _ = hero.TryGetAnimation(scene.RiderClip!, out CompiledVectorAnimation? clip);
-        CompiledVectorRig.SampleClip(clip!, 0f, isNormalized: false, bones);
+        clip!.Sample(0f, isNormalized: false, bones);
         for (int i = 0; i < bones.Length; i++)
         {
             bones[i].TiltRadians = scene.RiderTilt;
