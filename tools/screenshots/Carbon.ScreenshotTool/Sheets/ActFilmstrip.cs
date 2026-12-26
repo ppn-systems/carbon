@@ -85,7 +85,7 @@ internal sealed class ActFilmstrip : IShowcaseSheet
         ItemRules rules = surface.Items;
         BitmapFont font = surface.Font;
         (CompiledVectorRig rig, Direction8 facing, float zoom, bool solid, string stem, string title) = film;
-        surface.Clear(solid ? new Vector4(0.92f, 0.92f, 0.92f, 1f) : new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
+        surface.Clear(solid ? new Vector4(0.92f, 0.92f, 0.92f, 1f) : SheetColours.Page);
         geom.MinLineThickness = ArtPixel;
         geom.Begin(Matrix4x4.CreateScale(zoom, zoom, 1f) * surface.Screen);
         for (int row = 0; row < Math.Min(RowsPerPage, s_rows.Length - first); row++)
@@ -119,7 +119,7 @@ internal sealed class ActFilmstrip : IShowcaseSheet
         geom.MinLineThickness = 0f;
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-        ColorRgba ink = solid ? new ColorRgba(10, 10, 10, 255) : new ColorRgba(241, 245, 249, 255);
+        ColorRgba ink = solid ? new ColorRgba(10, 10, 10, 255) : SheetColours.White;
         sprites.DrawString(font, title, new Vector2(8f, 6f), ink);
         for (int col = 0; col < Moments; col++)
         {
