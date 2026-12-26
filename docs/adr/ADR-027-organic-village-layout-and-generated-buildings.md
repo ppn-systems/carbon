@@ -22,6 +22,7 @@ ADR-025's six fixed templates and ring placement produced repetitive boxes facin
 - **D13 — Pruned streets**: `VillagePlanner.PruneStreets` drops unjoined street/lane stubs and trims streets 1 tile past their last junction.
 - **D14 — Paved streets & squares**: Square (radius 3.3), main street (width ≤ 1 tile), lanes/door paths (width ≤ 0.72), front steps, and diagonal corners are materialized as village-owned `VillageBlueprint.PavingType` structures (stone floor, or plank deck in swamp).
 - **D15 — Cutaway roofs (amends ADR-025 D9)**: Touching rooms form one building; entering any room cuts away the entire building's roof. Other roofs fade by distance (`RoofRenderer.FadeFor` / `RoofAlphaAt`: 0.3 at walls to 1.0 at 3.5 tiles). Client-only.
+  - *Note, 2026-12-25*: the fade by distance is gone. A roof is whole from the street, 35 % while its drawn area covers the body of a hero who stands outside it, and gone for the building he stands in; it takes 180 ms to get there (`RoofOpacity`, `RoofFade`). The light of a room passes its roof only as far as the roof is open.
 - **D6, D12, D16 — Generator versions**: `ProceduralWorldGenerator.GeneratorVersion` bumped 17 → 18 → 20 → 21; golden fingerprints updated; existing worlds rebuild villages via ADR-025 D7 migration.
 
 ## Wire & Config
