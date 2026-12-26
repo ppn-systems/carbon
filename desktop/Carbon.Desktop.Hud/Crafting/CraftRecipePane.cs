@@ -129,23 +129,23 @@ internal sealed class CraftRecipePane
         RectangleF stepper = GetStepperRect(in layout);
         if (UiStepper.CanLower(_quantity, 1))
         {
-            targets.Add(UiStepper.MinusRect(in stepper));
+            targets.AddFixed(UiStepper.MinusRect(in stepper));
         }
 
         if (UiStepper.CanRaise(_quantity, _outlook.Plan.Max))
         {
-            targets.Add(UiStepper.PlusRect(in stepper, hasMax: true));
-            targets.Add(UiStepper.MaxRect(in stepper));
+            targets.AddFixed(UiStepper.PlusRect(in stepper, hasMax: true));
+            targets.AddFixed(UiStepper.MaxRect(in stepper));
         }
 
         if (this.CanPin(recipe.Id))
         {
-            targets.Add(GetPinRect(in layout));
+            targets.AddFixed(GetPinRect(in layout));
         }
 
         if (_outlook.CanCraft)
         {
-            targets.Add(GetCraftButtonRect(in layout));
+            targets.AddFixed(GetCraftButtonRect(in layout));
         }
     }
 
