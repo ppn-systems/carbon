@@ -37,13 +37,7 @@ internal static class TestFonts
         IReadOnlyList<CodePointRange>? ranges = null)
     {
         BitmapFont? font = null;
-        byte[] rgba = HeadlessGl.CapturePixels(() => font = Bake(faces, scale, ranges));
-        pixels = new byte[rgba.Length / 4];
-        for (int i = 0; i < pixels.Length; i++)
-        {
-            pixels[i] = rgba[(i * 4) + 3];
-        }
-
+        pixels = HeadlessGl.CapturePixels(() => font = Bake(faces, scale, ranges));
         return font!;
     }
 

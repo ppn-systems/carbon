@@ -10,12 +10,10 @@ namespace Carbon.Graphics.Fonts.Rendering;
 
 /// <summary>
 /// Provides extension methods on <see cref="SpriteBatch"/> for high-throughput, zero-allocation text rendering.
-/// Includes support for solid outlines and drop shadows for 2.5D MMORPG nameplates and floating combat numbers.
+/// An outlined text is its baked edges with its faces over them: two quads a letter (ADR-146).
 /// </summary>
 public static class TextRenderer
 {
-    private const float RingSpacing = 1.5f;
-
     /// <summary>
     /// Renders a span of characters at the specified screen or world position.
     /// Zero heap allocation.
@@ -111,19 +109,8 @@ public static class TextRenderer
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        StampOutline(spriteBatch, font, text, position, TextLayoutOptions.Default, outlineColor, OutlineOffset(font, thickness, scale), scale, footY);
-
-        // Render foreground text on top
-        TextLayoutEngine.LayoutAndDraw(
-            spriteBatch,
-            font.Atlas,
-            font.Metrics,
-            text,
-            TextLayoutOptions.Default,
-            position,
-            textColor,
-            scale,
-            footY);
+        _ = thickness;
+        DrawEdgeThenFace(spriteBatch, font, text, position, TextLayoutOptions.Default, textColor, outlineColor, scale, footY);
     }
 
     /// <summary>
@@ -153,68 +140,23 @@ public static class TextRenderer
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        StampOutline(spriteBatch, font, text, position, in options, outlineColor, OutlineOffset(font, thickness, scale), scale, footY);
-
-        TextLayoutEngine.LayoutAndDraw(
-            spriteBatch,
-            font.Atlas,
-            font.Metrics,
-            text,
-            options,
-            position,
-            textColor,
-            scale,
-            footY);
+        _ = thickness;
+        DrawEdgeThenFace(spriteBatch, font, text, position, in options, textColor, outlineColor, scale, footY);
     }
 
-    /// <summary>
-    /// Draws the copies that make the outline: a square ring at <paramref name="offset"/> and, for a wide outline, more
-    /// rings inside it, with copies no further than <see cref="RingSpacing"/> apart, so the outline is solid at any width.
-    /// </summary>
-    private static void StampOutline(
+    // The edges of the whole text first, so that no edge lies on a neighbour's face.
+    private static void DrawEdgeThenFace(
         SpriteBatch spriteBatch,
         BitmapFont font,
         ReadOnlySpan<char> text,
         Vector2 position,
         in TextLayoutOptions options,
+        ColorRgba textColor,
         ColorRgba outlineColor,
-        float offset,
         float scale,
         float footY)
     {
-        for (float radius = offset; radius > 0f; radius -= RingSpacing)
-        {
-            // Copies along each half side; one gives the eight directions of a thin outline.
-            int steps = Math.Max(1, (int)MathF.Ceiling(radius / RingSpacing));
-            for (int y = -steps; y <= steps; y++)
-            {
-                for (int x = -steps; x <= steps; x += y == -steps || y == steps ? 1 : steps * 2)
-                {
-                    TextLayoutEngine.LayoutAndDraw(
-                        spriteBatch,
-                        font.Atlas,
-                        font.Metrics,
-                        text,
-                        options,
-                        position + (new Vector2(x, y) * (radius / steps)),
-                        outlineColor,
-                        scale,
-                        footY);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// The outline offset in layout units: <paramref name="thickness"/> texels at <paramref name="scale"/>, rounded to
-    /// whole screen pixels for a font re-baked for a UI scale so every side of the outline is equally thick.
-    /// </summary>
-    private static float OutlineOffset(BitmapFont font, int thickness, float scale)
-    {
-        float offset = Math.Max(1, thickness) * scale;
-        float texelsPerUnit = font.TexelsPerUnit;
-        return texelsPerUnit == 1f
-            ? MathF.Max(1f, MathF.Round(offset))
-            : MathF.Max(1f, MathF.Round(offset * texelsPerUnit)) / texelsPerUnit;
+        TextLayoutEngine.LayoutAndDraw(spriteBatch, font.Atlas, font.Metrics, text, options, position, outlineColor, scale, footY, GlyphLayer.Edge);
+        TextLayoutEngine.LayoutAndDraw(spriteBatch, font.Atlas, font.Metrics, text, options, position, textColor, scale, footY);
     }
 }
