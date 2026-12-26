@@ -32,10 +32,10 @@ using Carbon.Progression.Skills;
 namespace Carbon.Application.World.Actions;
 
 /// <summary>
-/// A player's primary action and skills (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): switching to the
-/// chosen hotbar slot, placing a kit, shooting a ranged weapon (mana, wear, projectile),
-/// a melee strike (arc query, explicit target fallback, crits, wear) or a tool swing at the world, and active skills
-/// (cost, cooldown, self-restore or arc damage). Runs inside the world tick lock.
+/// A player's primary action and skills: switching to the chosen hotbar slot, placing a kit, shooting a ranged weapon
+/// (mana, wear, projectile), a melee strike (arc query, explicit target fallback, crits, wear) or a tool swing at the
+/// world, and active skills (cost, cooldown, self-restore or arc damage). The item in the hand that is eaten or used up
+/// goes to <see cref="ConsumableUseService"/>. Runs inside the world tick lock.
 /// </summary>
 internal sealed class PlayerActionService
 {
