@@ -29,7 +29,7 @@ internal static class TestFonts
             ranges ?? UnicodeGlyphRanges.LatinFull,
             scale);
 
-    /// <summary>Bakes as <see cref="Bake"/> and also gives the RGBA8 pixels of the atlas.</summary>
+    /// <summary>Bakes as <see cref="Bake"/> and also gives the coverage of the atlas, one byte a texel.</summary>
     public static BitmapFont BakeWithPixels(
         IReadOnlyList<FontFaceSource> faces,
         out byte[] pixels,
@@ -37,7 +37,13 @@ internal static class TestFonts
         IReadOnlyList<CodePointRange>? ranges = null)
     {
         BitmapFont? font = null;
-        pixels = HeadlessGl.CapturePixels(() => font = Bake(faces, scale, ranges));
+        byte[] rgba = HeadlessGl.CapturePixels(() => font = Bake(faces, scale, ranges));
+        pixels = new byte[rgba.Length / 4];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = rgba[(i * 4) + 3];
+        }
+
         return font!;
     }
 
