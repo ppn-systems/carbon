@@ -24,8 +24,8 @@ internal sealed class PrintTrail
     private const float Aside = 3f;
     private const float Cell = PuddleSpot.Cell;
 
-    private static readonly ColorRgba s_print = new(0xAE, 0xBB, 0xDA, 235);
-    private static readonly ColorRgba s_lip = new(0xF4, 0xF8, 0xFF, 210);
+    private static readonly ColorRgba s_print = new(0x86, 0x93, 0xBC, 235);
+    private static readonly ColorRgba s_lip = new(0xF4, 0xF8, 0xFF, 190);
 
     private readonly Print[] _prints = new Print[Most];
     private readonly Track[] _tracks = new Track[Walkers.Most];
