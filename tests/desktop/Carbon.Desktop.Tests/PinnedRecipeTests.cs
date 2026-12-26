@@ -119,7 +119,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray()
             .First(r => r.Station != CraftingStation.None && _world.Items.TryGetCraftingFee(r, out long f) && f > 0);
         _ = _world.Items.TryGetCraftingFee(recipe, out long fee);
-        PinnedTrackerWidget tracker = new(_marks);
+        PinnedCards tracker = new(_marks);
         ToastFeedWidget toasts = new();
         _world.LocalPlayerGold = fee;
         _world[0] = new ItemSlot(1, 1);
@@ -162,7 +162,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
             _world[i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
         }
 
-        PinnedTrackerWidget tracker = new(_marks);
+        PinnedCards tracker = new(_marks);
         ToastFeedWidget toasts = new();
         _ = _marks.TryTogglePin(recipe.Id);
         tracker.Step(_world, toasts);
@@ -178,7 +178,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     {
         _ = _marks.TryTogglePin(1);
         _world[0] = new ItemSlot(1, 1);
-        PinnedTrackerWidget tracker = new(_marks);
+        PinnedCards tracker = new(_marks);
         tracker.Step(_world, null);
         string title = tracker.Lines(0).Title;
 
@@ -186,7 +186,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         window.Bytes.Should().Be(0L);
         tracker.Lines(0).Title.Should().BeSameAs(title);
-        tracker.FullHeight(0).Should().BeGreaterThan(0f);
+        new PinnedTrackerWidget(tracker).FullHeight(0).Should().BeGreaterThan(0f);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     {
         _ = _marks.TryTogglePin(1);
         _world[0] = new ItemSlot(1, 1, FreshnessSeconds: 500f);
-        PinnedTrackerWidget tracker = new(_marks);
+        PinnedCards tracker = new(_marks);
         tracker.Step(_world, null);
         string title = tracker.Lines(0).Title;
         float freshness = 500f;
@@ -216,7 +216,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray().First(r => r.Station == CraftingStation.None);
         _world.LocalPlayerGold = 1_000_000L;
         _world.IsInventoryLoaded = false;
-        PinnedTrackerWidget tracker = new(_marks);
+        PinnedCards tracker = new(_marks);
         ToastFeedWidget toasts = new();
         _ = _marks.TryTogglePin(recipe.Id);
         _world[20] = new ItemSlot(999, 1);
@@ -237,7 +237,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     [Fact]
     public void Tracker_NothingPinned_TakesNoRoom()
     {
-        PinnedTrackerWidget tracker = new(_marks);
+        PinnedCards tracker = new(_marks);
         _ = _marks.TryTogglePin(1);
         tracker.Step(_world, null);
         _ = _marks.TryTogglePin(1);

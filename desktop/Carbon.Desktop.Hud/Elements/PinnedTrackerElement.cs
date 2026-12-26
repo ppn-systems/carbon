@@ -8,28 +8,41 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The pinned recipes, under the quest card.</summary>
-internal sealed class PinnedTrackerElement(HudSurface surface, HudColumn column, ToastFeedWidget feed) : HudElementView
+internal sealed class PinnedTrackerElement : HudElementView
 {
-    private readonly PinnedTrackerWidget _widget = new(surface.State.Marks);
+    private readonly HudSurface _surface;
+    private readonly HudColumn _column;
+    private readonly ToastFeedWidget _feed;
+    private readonly PinnedCards _cards;
+    private readonly PinnedTrackerWidget _widget;
+
+    public PinnedTrackerElement(HudSurface surface, HudColumn column, ToastFeedWidget feed)
+    {
+        _surface = surface;
+        _column = column;
+        _feed = feed;
+        _cards = new PinnedCards(surface.State.Marks);
+        _widget = new PinnedTrackerWidget(_cards);
+    }
 
     internal override void Step(in HudStep step)
     {
-        _widget.Step(step.World, feed);
+        _cards.Step(step.World, _feed);
         Span<float> heights = stackalloc float[CharacterMarks.MaxPins];
-        for (int i = 0; i < _widget.Count; i++)
+        for (int i = 0; i < _cards.Count; i++)
         {
             heights[i] = _widget.FullHeight(i);
         }
 
-        column.Fit.SetPins(heights[.._widget.Count]);
+        _column.Fit.SetPins(heights[.._cards.Count]);
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.BackgroundMouse, f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth));
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, _column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.BackgroundMouse, f.ViewportWidth, _column.PinnedTrackerTop(f.World, f.ViewportWidth));
 
     internal override void DrawGeometry(in HudFrame f) =>
-        _widget.DrawGeometry(f.Geometry, f.Art, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth), f.AnimTime, surface.QualityInUse);
+        _widget.DrawGeometry(f.Geometry, f.Art, _column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, _column.PinnedTrackerTop(f.World, f.ViewportWidth), f.AnimTime, _surface.QualityInUse);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawText(spriteBatch, f.Font, column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, column.PinnedTrackerTop(f.World, f.ViewportWidth));
+        _widget.DrawText(spriteBatch, f.Font, _column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, _column.PinnedTrackerTop(f.World, f.ViewportWidth));
 }

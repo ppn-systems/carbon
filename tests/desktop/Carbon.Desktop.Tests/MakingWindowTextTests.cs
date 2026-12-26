@@ -143,7 +143,7 @@ public sealed class MakingWindowTextTests
         foreach (CraftingStation station in Enum.GetValues<CraftingStation>())
         {
             string name = GameText.Get(CraftingStationNames.Key(station));
-            string tracked = PinnedTrackerWidget.MetaLine(name, fee);
+            string tracked = PinnedCards.MetaLine(name, fee);
             Width(font, tracked, PinnedTrackerWidget.TextScale).Should().BeLessThanOrEqualTo(PinnedTrackerWidget.TextWidth, tracked);
             Width(font, name, UiMetrics.CaptionScale).Should().BeLessThanOrEqualTo(codex, name);
             foreach (bool inReach in (bool[])[true, false])
