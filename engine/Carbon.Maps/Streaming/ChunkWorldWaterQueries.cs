@@ -28,7 +28,7 @@ internal sealed class ChunkWorldWaterQueries
         _tileSize = tileSize;
     }
 
-    public bool IsBridgeAtWorld(int worldTileX, int worldTileY) => _buildings.IsBridgeAt(worldTileX, worldTileY);
+    public bool IsBridgeAtWorld(int worldTileX, int worldTileY) => _buildings.Bridges.IsBridgeAt(worldTileX, worldTileY);
 
     public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
         TerrainMask.IsWaterBound(terrainMask) ? 1f : this.GetMoveSpeedMultiplier(worldPosition);

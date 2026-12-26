@@ -23,6 +23,6 @@ internal readonly record struct OutboundStructureChange(
     {
         StructureTile tile = grid.TryGetStructure(tileX, tileY, out StructureTile current) ? current : StructureTile.Empty;
         return new OutboundStructureChange(
-            offset, count, tileX, tileY, (byte)tile.Type, (byte)tile.DoorState, isDamaged, grid.IsNoRoofAt(tileX, tileY));
+            offset, count, tileX, tileY, (byte)tile.Type, (byte)tile.DoorState, isDamaged, grid.Roofs.IsNoRoofAt(tileX, tileY));
     }
 }

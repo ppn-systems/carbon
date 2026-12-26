@@ -22,7 +22,7 @@ public sealed class ConstructionUpkeepTests
 
     public ConstructionUpkeepTests()
     {
-        _ledger = new ConstructionLedger((_, _, _) => { }, (_, _, _) => { }, _grid.NoteFloorBeneath);
+        _ledger = new ConstructionLedger((_, _, _) => { }, (_, _, _) => { }, _grid.Bridges.NoteBeneath);
         _engine = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, new BuildPermissionTable());
     }
 
@@ -50,7 +50,7 @@ public sealed class ConstructionUpkeepTests
         this.Build(1, 0, StructureKind.WoodBridge);
         this.Build(1, 0, StructureKind.StandingTorch);
 
-        _grid.IsBridgeAt(1, 0).Should().BeTrue();
+        _grid.Bridges.IsBridgeAt(1, 0).Should().BeTrue();
     }
 
     [Fact]

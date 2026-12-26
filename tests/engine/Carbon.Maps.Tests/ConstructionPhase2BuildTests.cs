@@ -55,7 +55,7 @@ public sealed class ConstructionPhase2BuildTests
             }
         }
 
-        _grid.IsRoofedAt(2, 2).Should().BeTrue("a 3x3 enclosed room is roofed");
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("a 3x3 enclosed room is roofed");
 
         // Place StoneWall directly on top of the WoodWall at (2, 1).
         BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.StoneWall, StructureRotation.North);
@@ -66,7 +66,7 @@ public sealed class ConstructionPhase2BuildTests
         // While the blueprint/frame is in progress, the old wall remains intact and the room stays roofed.
         _grid.TryGetStructure(2, 1, out StructureTile during).Should().BeTrue();
         during.Type.Should().Be(StructureKind.WoodWall);
-        _grid.IsRoofedAt(2, 2).Should().BeTrue();
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue();
 
         _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
         int logsBefore = materials.CountOf("wood_log");
@@ -75,7 +75,7 @@ public sealed class ConstructionPhase2BuildTests
         done.Stage.Should().Be(ConstructionStage.Complete);
         _grid.TryGetStructure(2, 1, out StructureTile replaced).Should().BeTrue();
         replaced.Type.Should().Be(StructureKind.StoneWall);
-        _grid.IsRoofedAt(2, 2).Should().BeTrue("replacing a wall keeps the room sealed and roofed");
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("replacing a wall keeps the room sealed and roofed");
         materials.CountOf("wood_log").Should().Be(logsBefore + 2, "75% of 3 wood_log (floored to 2) from the replaced wood wall is refunded");
     }
 
@@ -112,7 +112,7 @@ public sealed class ConstructionPhase2BuildTests
 
         _grid.TryGetStructure(2, 1, out StructureTile door).Should().BeTrue();
         door.Type.Should().Be(StructureKind.WoodDoor);
-        _grid.IsRoofedAt(2, 2).Should().BeTrue("a door placed over a wall maintains room enclosure");
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("a door placed over a wall maintains room enclosure");
     }
 
     [Fact]

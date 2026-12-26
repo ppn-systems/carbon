@@ -118,7 +118,7 @@ public sealed class GridAnswerRunTests
                     this.Add($"mark {_grid.SetNoRoof(x, y, this.Chance(3))}");
                     break;
                 case < 95:
-                    _grid.NoteFloorBeneath(x, y, this.Chance(2) ? StructureKind.WoodBridge : StructureKind.None);
+                    _grid.Bridges.NoteBeneath(x, y, this.Chance(2) ? StructureKind.WoodBridge : StructureKind.None);
                     break;
                 case < 99:
                     this.Import();
@@ -180,27 +180,27 @@ public sealed class GridAnswerRunTests
 
         private void Answer()
         {
-            this.Add($"grid {_grid.StructureCount} {_grid.Revision} {_grid.LayoutRevision} {_grid.HasActiveTraps}");
-            this.Add($"layout {_grid.LayoutStampOfCells(-1, -1, 4, 4)} {_grid.LayoutStampOfCells(0, 0, 0, 0)}");
+            this.Add($"grid {_grid.StructureCount} {_grid.Revision} {_grid.Layout.Revision} {_grid.FiresAndTraps.HasActiveTraps}");
+            this.Add($"layout {_grid.Layout.StampOfCells(-1, -1, 4, 4)} {_grid.Layout.StampOfCells(0, 0, 0, 0)}");
             for (int y = -2; y < Side + 2; y++)
             {
                 for (int x = -2; x < Side + 2; x++)
                 {
-                    bool roofed = _grid.IsRoofedAt(x, y);
-                    bool lit = _grid.IsInLight(x, y);
-                    bool bridge = _grid.IsBridgeAt(x, y);
+                    bool roofed = _grid.Roofs.IsRoofedAt(x, y);
+                    bool lit = _grid.Lights.IsInLight(x, y);
+                    bool bridge = _grid.Bridges.IsBridgeAt(x, y);
                     bool there = _grid.TryGetStructure(x, y, out StructureTile tile);
                     this.Rooms += roofed ? 1 : 0;
                     this.Lit += lit ? 1 : 0;
                     this.Bridged += bridge ? 1 : 0;
                     this.Add(string.Create(
                         CultureInfo.InvariantCulture,
-                        $"{x},{y} {roofed} {lit} {bridge} {_grid.IsSolidAt(x, y)} {_grid.IsNoRoofAt(x, y)} {_grid.IsNearCampfire(x, y, 3)} {_grid.IsRoomBoundaryAt(x, y)} {_grid.SupportsRoofAt(x, y)} {there} {Describe(tile)}"));
+                        $"{x},{y} {roofed} {lit} {bridge} {_grid.IsSolidAt(x, y)} {_grid.Roofs.IsNoRoofAt(x, y)} {_grid.FiresAndTraps.IsNearCampfire(x, y, 3)} {_grid.IsRoomBoundaryAt(x, y)} {_grid.Roofs.SupportsRoofAt(x, y)} {there} {Describe(tile)}"));
                 }
             }
 
             _beside.Clear();
-            _grid.CollectRoomsBeside(_random.NextInt(0, Side), _random.NextInt(0, Side), _beside);
+            _grid.Roofs.CollectRoomsBeside(_random.NextInt(0, Side), _random.NextInt(0, Side), _beside);
             this.Add($"rooms {string.Join(' ', _beside.Order())}");
             this.Add($"placed {string.Join(' ', _grid.PlacedStructures.OrderBy(p => p.Key).Select(p => $"{p.Key}={Describe(p.Value)}"))}");
         }

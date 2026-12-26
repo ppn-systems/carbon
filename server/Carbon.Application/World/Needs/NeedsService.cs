@@ -298,7 +298,7 @@ internal sealed class NeedsService
         !tile.IsDestroyed;
 
     /// <summary>Gets whether the bed tile is under a roof (comfortable sleep).</summary>
-    public bool IsRoofed(int tileX, int tileY) => _buildings.IsRoofedAt(tileX, tileY);
+    public bool IsRoofed(int tileX, int tileY) => _buildings.Roofs.IsRoofedAt(tileX, tileY);
 
     /// <summary>Resolves an item id to its code from the built-in catalog, then the data-driven economy catalog.</summary>
     private string? ResolveItemCode(uint itemId)

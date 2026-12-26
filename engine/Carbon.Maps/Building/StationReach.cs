@@ -22,7 +22,7 @@ public static class StationReach
     /// <summary>
     /// Returns whether (<paramref name="tileX"/>, <paramref name="tileY"/>) holds an intact room perimeter barrier (wall or door).
     /// </summary>
-    public static bool IsRoomBarrier(IReadOnlyBuildingGrid grid, int tileX, int tileY)
+    public static bool IsRoomBarrier(BuildingGrid grid, int tileX, int tileY)
     {
         ArgumentNullException.ThrowIfNull(grid);
         return grid.TryGetStructure(tileX, tileY, out StructureTile st) &&
@@ -35,7 +35,7 @@ public static class StationReach
     /// <paramref name="targetTileY"/>) within <paramref name="reachTiles"/> tiles without crossing walls or closed/unentered doorways.
     /// </summary>
     public static bool CanReachTile(
-        IReadOnlyBuildingGrid grid,
+        BuildingGrid grid,
         Vector2 playerPos,
         float tileSize,
         int targetTileX,
@@ -75,7 +75,7 @@ public static class StationReach
     /// <paramref name="maxRadiusPx"/> without crossing walls or doorways.
     /// </summary>
     public static bool CanReachPosition(
-        IReadOnlyBuildingGrid grid,
+        BuildingGrid grid,
         Vector2 playerPos,
         Vector2 targetPos,
         float tileSize,
@@ -111,7 +111,7 @@ public static class StationReach
     /// <param name="first">A station type that counts.</param>
     /// <param name="second">Another station type that counts (pass <paramref name="first"/> again for one type).</param>
     /// <param name="reachTiles">Tiles on either axis; <see cref="StructureTiles"/> for crafting.</param>
-    public static bool IsNearStructure(IReadOnlyBuildingGrid grid, Vector2 worldPos, float tileSize, StructureKind first, StructureKind second, int reachTiles)
+    public static bool IsNearStructure(BuildingGrid grid, Vector2 worldPos, float tileSize, StructureKind first, StructureKind second, int reachTiles)
     {
         ArgumentNullException.ThrowIfNull(grid);
         int ptx = (int)MathF.Floor(worldPos.X / tileSize);
@@ -136,7 +136,7 @@ public static class StationReach
     }
 
     private static bool HasOrthogonalPath(
-        IReadOnlyBuildingGrid grid,
+        BuildingGrid grid,
         int startX,
         int startY,
         int targetX,
@@ -197,7 +197,7 @@ public static class StationReach
     }
 
     private static bool HasLineOfSightWorld(
-        IReadOnlyBuildingGrid grid,
+        BuildingGrid grid,
         Vector2 fromWorld,
         Vector2 toWorld,
         float tileSize,
@@ -272,7 +272,7 @@ public static class StationReach
         return true;
     }
 
-    private static bool IsSightBlocked(IReadOnlyBuildingGrid grid, int tileX, int tileY, bool startIsDoor)
+    private static bool IsSightBlocked(BuildingGrid grid, int tileX, int tileY, bool startIsDoor)
     {
         if (!grid.TryGetStructure(tileX, tileY, out StructureTile st) || st.IsDestroyed)
         {

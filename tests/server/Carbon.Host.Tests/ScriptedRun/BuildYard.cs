@@ -184,7 +184,7 @@ internal sealed class BuildYard(TranscriptSink text, ManualClock clock, GameEcon
                 if (this.World.Chunks.Buildings.TryGetStructure(x, y, out StructureTile tile))
                 {
                     _ = this.World.Chunks.Construction.TryGetRecord(x, y, out StructureRecord record);
-                    text.Note("yard tile", label, x, y, tile, record, this.World.Chunks.Buildings.IsNoRoofAt(x, y));
+                    text.Note("yard tile", label, x, y, tile, record, this.World.Chunks.Buildings.Roofs.IsNoRoofAt(x, y));
                 }
 
                 if (this.World.Chunks.Construction.TryGetSiteAt(x, y, out int ax, out int ay, out ConstructionSite site) && ax == x && ay == y)

@@ -71,7 +71,7 @@ internal sealed class Confinement
             }
         }
 
-        if (_grid.IsBridgeAt(toX, toY))
+        if (_grid.Bridges.IsBridgeAt(toX, toY))
         {
             return AreaStep.Open;
         }
@@ -82,7 +82,7 @@ internal sealed class Confinement
             return AreaStep.Closed;
         }
 
-        return !_grid.IsBridgeAt(fromX, fromY) && Math.Abs(to.HeightLevel - _environment.GetTerrain(fromX, fromY).HeightLevel) > 1
+        return !_grid.Bridges.IsBridgeAt(fromX, fromY) && Math.Abs(to.HeightLevel - _environment.GetTerrain(fromX, fromY).HeightLevel) > 1
             ? AreaStep.Closed
             : AreaStep.Open;
     }

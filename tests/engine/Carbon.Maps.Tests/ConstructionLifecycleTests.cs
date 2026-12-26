@@ -218,7 +218,7 @@ public sealed class ConstructionLifecycleTests
             }
         }
 
-        _grid.IsRoofedAt(1, 1).Should().BeTrue("the interior is enclosed and supported");
+        _grid.Roofs.IsRoofedAt(1, 1).Should().BeTrue("the interior is enclosed and supported");
         _grid.TryGetStructure(0, 0, out StructureTile corner).Should().BeTrue();
         corner.Connectivity.Should().Be(WallConnectivityMask.East | WallConnectivityMask.South);
 
@@ -235,7 +235,7 @@ public sealed class ConstructionLifecycleTests
         _ledger.TryGetRecord(1, 0, out _).Should().BeFalse();
         _grid.TryGetStructure(0, 0, out corner).Should().BeTrue();
         corner.Connectivity.Should().Be(WallConnectivityMask.South, "the east neighbor wall was removed");
-        _grid.IsRoofedAt(1, 1).Should().BeFalse("the room is no longer enclosed");
+        _grid.Roofs.IsRoofedAt(1, 1).Should().BeFalse("the room is no longer enclosed");
     }
 
     [Fact]

@@ -198,8 +198,8 @@ internal sealed class PlacementValidator
     {
         tileReplacement = false;
         MapTile terrain = _environment.GetTerrain(x, y);
-        bool hasBridgeFloor = _grid.IsBridge(_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed ? top.Type : StructureKind.None) ||
-            (_ledger.TryGetRecord(x, y, out StructureRecord below) && _grid.IsBridge(below.FloorBeneath));
+        bool hasBridgeFloor = _grid.Bridges.IsBridge(_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed ? top.Type : StructureKind.None) ||
+            (_ledger.TryGetRecord(x, y, out StructureRecord below) && _grid.Bridges.IsBridge(below.FloorBeneath));
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
         if (affordance == TerrainAffordance.None &&
             !hasBridgeFloor &&

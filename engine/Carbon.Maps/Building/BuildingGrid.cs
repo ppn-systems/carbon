@@ -6,52 +6,39 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// High-performance spatial building grid managing constructed structures, smart wall autotiling,
-/// and destructibility lifecycle. Zero heap allocations during gameplay queries.
+/// The pieces standing on the tiles of a world, and the one way to change one. A change is told to the parts that keep an
+/// index over the pieces (<see cref="Roofs"/>, <see cref="Lights"/>, <see cref="FiresAndTraps"/>), the joints of the
+/// walls beside it follow, and the callbacks hear of it last. Zero heap allocations during gameplay queries.
 /// </summary>
-public sealed class BuildingGrid : IReadOnlyBuildingGrid
+public sealed class BuildingGrid
 {
-    private const int StructureCellShift = 4;
+    /// <summary>Tile-to-cell shift of the cells the grid and its parts keep their indices by.</summary>
+    internal const int LayoutCellShift = 4;
+
     private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _structures = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _structureCells = new();
-    private readonly ConcurrentDictionary<(int X, int Y), byte> _roofSupportCells = new();
-    private readonly ConcurrentDictionary<(int X, int Y), byte> _campfires = new();
-    private readonly ConcurrentDictionary<(int X, int Y), byte> _campfireCells = new();
-    private readonly ConcurrentDictionary<(int X, int Y), byte> _spikeTraps = new();
-
-    // Light-giving structures by cell. A cell's array is replaced, never changed, so a query allocates nothing.
-    private readonly ConcurrentDictionary<(int X, int Y), LightSource[]> _lightCells = new();
+    private readonly LayoutStamps _layout = new();
     private readonly StructureCatalog _catalog;
-    private readonly int _maxLightRadius;
-    private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
-    private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
-    private readonly ConcurrentDictionary<(int X, int Y), byte> _bridgesBeneath = new();
-    private readonly Func<int, int, bool> _isConnectableDelegate;
-    private readonly Func<int, int, bool> _supportsRoofDelegate;
-    private readonly Func<int, int, bool> _isRoomBoundaryDelegate;
+    private readonly WallJoints _joints;
     private readonly Action<int, int, StructureTile>? _onStructureChanged;
-    private readonly Action<int, int, WallConnectivityMask>? _onConnectivityUpdated;
     private readonly Action<int, int, bool>? _onNoRoofChanged;
-    private readonly ConcurrentDictionary<(int X, int Y), int> _cellLayoutRevisions = new();
     private int _revision;
-    private int _layoutRevision;
     private int _structureCount;
-    private int _trapCount;
 
     /// <summary>Initializes a standalone grid whose structures are those of <paramref name="catalog"/>.</summary>
     /// <param name="catalog">The structures of the world.</param>
     public BuildingGrid(StructureCatalog catalog)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-        _maxLightRadius = MaxLightRadius(_catalog);
-        _isConnectableDelegate = this.IsConnectableAt;
-        _supportsRoofDelegate = this.SupportsRoofAt;
-        _isRoomBoundaryDelegate = this.IsRoomBoundaryAt;
+        _joints = new WallJoints(_structures, onJoined: null);
+        this.Roofs = new RoofCover(this);
+        this.Lights = new StructureLights(catalog);
+        this.FiresAndTraps = new FireAndTrapIndex();
+        this.Bridges = new BridgeDecks(this, catalog);
     }
 
     /// <summary>
@@ -65,15 +52,37 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         : this(catalog)
     {
         _onStructureChanged = onStructureChanged;
-        _onConnectivityUpdated = onConnectivityUpdated;
+        _joints = new WallJoints(_structures, onConnectivityUpdated);
         _onNoRoofChanged = onNoRoofChanged;
     }
 
-    /// <inheritdoc/>
-    public int StructureCount => Volatile.Read(ref _structureCount);
+    // What the grid tells a change to.
+    private enum Effect
+    {
+        // Durability only: nothing that is derived from the piece moves.
+        Health,
 
-    /// <summary>Gets whether at least one intact spike trap is currently placed in the grid.</summary>
-    public bool HasActiveTraps => Volatile.Read(ref _trapCount) > 0;
+        // A door swung or a furnace lit: the piece stands where it stood.
+        State,
+
+        // A piece came, went or fell: rooms, roofs and the joints of the walls beside it may change.
+        Shape,
+    }
+
+    /// <summary>Gets which tiles are under a roof.</summary>
+    public RoofCover Roofs { get; }
+
+    /// <summary>Gets where the pieces give light.</summary>
+    public StructureLights Lights { get; }
+
+    /// <summary>Gets where the campfires and armed spike traps stand.</summary>
+    public FireAndTrapIndex FiresAndTraps { get; }
+
+    /// <summary>Gets where a bridge deck carries.</summary>
+    public BridgeDecks Bridges { get; }
+
+    /// <summary>Gets the number of tiles with a structure.</summary>
+    public int StructureCount => Volatile.Read(ref _structureCount);
 
     /// <summary>
     /// Gets a counter bumped by every change to the set or shape of structures (placement, removal, destruction, door
@@ -81,73 +90,19 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     public int Revision => Volatile.Read(ref _revision);
 
-    /// <summary>Tile-to-cell shift of <see cref="LayoutStampOfCells"/>.</summary>
-    internal const int LayoutCellShift = StructureCellShift;
-
-    /// <summary>Gets a counter bumped when a structure is placed, removed or destroyed (not by door or damage changes).</summary>
-    internal int LayoutRevision => Volatile.Read(ref _layoutRevision);
-
-    /// <summary>Sums the layout revisions of a cell rectangle; it grows exactly when a structure in it changes.</summary>
-    internal long LayoutStampOfCells(int minCellX, int minCellY, int maxCellX, int maxCellY)
-    {
-        long stamp = 0;
-        for (int y = minCellY; y <= maxCellY; y++)
-        {
-            for (int x = minCellX; x <= maxCellX; x++)
-            {
-                stamp += _cellLayoutRevisions.GetValueOrDefault((x, y));
-            }
-        }
-
-        return stamp;
-    }
-
-    private void TouchLayout(int worldTileX, int worldTileY) =>
-        this.TouchLayoutCell((worldTileX >> StructureCellShift, worldTileY >> StructureCellShift));
-
-    private void TouchLayoutCell((int X, int Y) cell)
-    {
-        _ = _cellLayoutRevisions.AddOrUpdate(cell, 1, static (_, revision) => revision + 1);
-        _ = Interlocked.Increment(ref _layoutRevision);
-    }
-
-    /// <summary>
-    /// Gets whether the tile carries an unbroken bridge deck, which movement crosses whatever the ground below is: the
-    /// bridge is the piece on the tile, or the floor the piece stands on.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <returns><c>true</c> on a bridge.</returns>
-    public bool IsBridgeAt(int worldTileX, int worldTileY) =>
-        (this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
-            !structure.IsDestroyed &&
-            this.IsBridge(structure.Type)) ||
-        _bridgesBeneath.ContainsKey((worldTileX, worldTileY));
-
-    /// <summary>Gets whether a piece of this kind is a bridge.</summary>
-    /// <param name="kind">The piece.</param>
-    /// <returns><c>true</c> for a bridge.</returns>
-    public bool IsBridge(StructureKind kind) => _catalog.TryGet(kind, out StructureDefinition definition) && definition.IsBridge;
-
-    /// <summary>Takes note of the floor beneath the piece on a tile (<see cref="StructureKind.None"/> when there is none).</summary>
-    internal void NoteFloorBeneath(int worldTileX, int worldTileY, StructureKind floor)
-    {
-        if (this.IsBridge(floor))
-        {
-            _ = _bridgesBeneath.TryAdd((worldTileX, worldTileY), 1);
-        }
-        else
-        {
-            _ = _bridgesBeneath.TryRemove((worldTileX, worldTileY), out _);
-        }
-    }
+    /// <summary>Gets which cells changed their shape, for readers that keep what they worked out per region.</summary>
+    internal LayoutStamps Layout => _layout;
 
     /// <summary>
     /// Gets a snapshot enumerable of all placed structures and their coordinates.
     /// </summary>
     public IEnumerable<KeyValuePair<(int X, int Y), StructureTile>> PlacedStructures => _structures;
 
-    /// <inheritdoc/>
+    /// <summary>Gets the structure on a tile.</summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="structureTile">The structure.</param>
+    /// <returns><see langword="true"/> when the tile holds one.</returns>
     public bool TryGetStructure(int worldTileX, int worldTileY, out StructureTile structureTile)
     {
         if (Volatile.Read(ref _structureCount) == 0)
@@ -159,31 +114,17 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return _structures.TryGetValue((worldTileX, worldTileY), out structureTile);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets whether the structure on the tile bars the way.</summary>
     public bool IsSolidAt(int worldTileX, int worldTileY) =>
-        Volatile.Read(ref _structureCount) > 0 &&
-        _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) &&
-        structure.IsSolid;
+        this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && structure.IsSolid;
 
-    /// <summary>Gets whether the tile is marked as an explicit open-sky no-roof zone (ADR-046).</summary>
-    public bool IsNoRoofAt(int worldTileX, int worldTileY) => _noRoofTiles.ContainsKey((worldTileX, worldTileY));
-
-    /// <summary>Marks or clears an explicit open-sky no-roof zone on the given world tile (ADR-046).</summary>
-    public bool SetNoRoof(int worldTileX, int worldTileY, bool noRoof)
-    {
-        bool changed = noRoof
-            ? _noRoofTiles.TryAdd((worldTileX, worldTileY), 1)
-            : _noRoofTiles.TryRemove((worldTileX, worldTileY), out _);
-        if (!changed)
-        {
-            return false;
-        }
-
-        _roofCache.Clear();
-        _ = Interlocked.Increment(ref _revision);
-        _onNoRoofChanged?.Invoke(worldTileX, worldTileY, noRoof);
-        return true;
-    }
+    /// <summary>
+    /// Evaluates whether a structure at (worldTileX, worldTileY) forms a room perimeter boundary (intact wall or door).
+    /// </summary>
+    public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) =>
+        this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+        !structure.IsDestroyed &&
+        (structure.Category is StructureCategory.Wall or StructureCategory.Door);
 
     /// <summary>
     /// Gets whether any structure has been placed inside the 16x16 building cell (<paramref name="cellX"/>, <paramref name="cellY"/>).
@@ -193,321 +134,18 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// <returns><see langword="true"/> when at least one structure has been recorded in the cell.</returns>
     public bool HasStructuresInCell(int cellX, int cellY) => _structureCells.ContainsKey((cellX, cellY));
 
-    /// <inheritdoc/>
-    public bool IsRoofedAt(int worldTileX, int worldTileY)
+    /// <summary>Marks or clears an explicit open-sky no-roof zone on the given world tile (ADR-046).</summary>
+    public bool SetNoRoof(int worldTileX, int worldTileY, bool noRoof)
     {
-        if (Volatile.Read(ref _structureCount) == 0 ||
-            this.IsNoRoofAt(worldTileX, worldTileY) ||
-            !this.HasStructureNearRoofSpan(worldTileX, worldTileY))
+        if (!this.Roofs.Mark(worldTileX, worldTileY, noRoof))
         {
             return false;
         }
 
-        if (_roofCache.TryGetValue((worldTileX, worldTileY), out bool cached))
-        {
-            return cached;
-        }
-
-        bool roofed = this.ComputeIsRoofedAt(worldTileX, worldTileY);
-        if (_roofCache.Count >= 16_384)
-        {
-            _roofCache.Clear();
-        }
-
-        _roofCache[(worldTileX, worldTileY)] = roofed;
-        return roofed;
+        this.ForgetAnswers();
+        _onNoRoofChanged?.Invoke(worldTileX, worldTileY, noRoof);
+        return true;
     }
-
-    private bool HasStructureNearRoofSpan(int worldTileX, int worldTileY)
-    {
-        if (_roofSupportCells.IsEmpty)
-        {
-            return false;
-        }
-
-        int minBx = (worldTileX - RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
-        int maxBx = (worldTileX + RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
-        int minBy = (worldTileY - RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
-        int maxBy = (worldTileY + RoomDetector.DefaultMaxRoofSpan) >> StructureCellShift;
-        for (int by = minBy; by <= maxBy; by++)
-        {
-            for (int bx = minBx; bx <= maxBx; bx++)
-            {
-                if (_roofSupportCells.ContainsKey((bx, by)))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /// <inheritdoc/>
-    public bool IsNearCampfire(int worldTileX, int worldTileY, int radiusTiles)
-    {
-        if (radiusTiles < 0 || _campfires.IsEmpty)
-        {
-            return false;
-        }
-
-        int minBx = (worldTileX - radiusTiles) >> StructureCellShift;
-        int maxBx = (worldTileX + radiusTiles) >> StructureCellShift;
-        int minBy = (worldTileY - radiusTiles) >> StructureCellShift;
-        int maxBy = (worldTileY + radiusTiles) >> StructureCellShift;
-        bool anyCell = false;
-        for (int by = minBy; by <= maxBy && !anyCell; by++)
-        {
-            for (int bx = minBx; bx <= maxBx; bx++)
-            {
-                if (_campfireCells.ContainsKey((bx, by)))
-                {
-                    anyCell = true;
-                    break;
-                }
-            }
-        }
-
-        if (!anyCell)
-        {
-            return false;
-        }
-
-        long rSq = (long)radiusTiles * radiusTiles;
-        for (int dy = -radiusTiles; dy <= radiusTiles; dy++)
-        {
-            long dySq = (long)dy * dy;
-            for (int dx = -radiusTiles; dx <= radiusTiles; dx++)
-            {
-                if (((long)dx * dx) + dySq <= rSq && _campfires.ContainsKey((worldTileX + dx, worldTileY + dy)))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /// <inheritdoc/>
-    public bool IsInLight(int worldTileX, int worldTileY)
-    {
-        if (_lightCells.IsEmpty)
-        {
-            return false;
-        }
-
-        int reach = _maxLightRadius;
-        int minBx = (worldTileX - reach) >> StructureCellShift;
-        int maxBx = (worldTileX + reach) >> StructureCellShift;
-        int minBy = (worldTileY - reach) >> StructureCellShift;
-        int maxBy = (worldTileY + reach) >> StructureCellShift;
-        for (int by = minBy; by <= maxBy; by++)
-        {
-            for (int bx = minBx; bx <= maxBx; bx++)
-            {
-                if (!_lightCells.TryGetValue((bx, by), out LightSource[]? lights))
-                {
-                    continue;
-                }
-
-                for (int i = 0; i < lights.Length; i++)
-                {
-                    long dx = lights[i].X - worldTileX;
-                    long dy = lights[i].Y - worldTileY;
-                    if ((dx * dx) + (dy * dy) <= (long)lights[i].Radius * lights[i].Radius)
-                    {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static int MaxLightRadius(StructureCatalog catalog)
-    {
-        int max = 0;
-        foreach (StructureDefinition definition in catalog.Definitions)
-        {
-            max = Math.Max(max, definition.LightRadiusTiles);
-        }
-
-        return max;
-    }
-
-    // A furnace gives light only while it burns (its lit state is the open door state, see SetFurnaceLit).
-    private int LightRadiusOf(in StructureTile tile) =>
-        !tile.IsDestroyed &&
-        (tile.Type != StructureKind.Furnace || tile.DoorState == DoorState.Open) &&
-        _catalog.TryGet(tile.Type, out StructureDefinition definition)
-            ? definition.LightRadiusTiles
-            : 0;
-
-    private void SetLight(int worldTileX, int worldTileY, int radius)
-    {
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _ = _lightCells.TryGetValue(cell, out LightSource[]? lights);
-        int at = -1;
-        for (int i = 0; lights is not null && i < lights.Length; i++)
-        {
-            if (lights[i].X == worldTileX && lights[i].Y == worldTileY)
-            {
-                at = i;
-                break;
-            }
-        }
-
-        if (radius <= 0)
-        {
-            if (at < 0)
-            {
-                return;
-            }
-
-            if (lights!.Length == 1)
-            {
-                _ = _lightCells.TryRemove(cell, out _);
-                return;
-            }
-
-            LightSource[] fewer = new LightSource[lights.Length - 1];
-            Array.Copy(lights, fewer, at);
-            Array.Copy(lights, at + 1, fewer, at, fewer.Length - at);
-            _lightCells[cell] = fewer;
-            return;
-        }
-
-        LightSource light = new(worldTileX, worldTileY, radius);
-        if (at >= 0 && lights![at] == light)
-        {
-            return;
-        }
-
-        LightSource[] next = new LightSource[at >= 0 ? lights!.Length : (lights?.Length ?? 0) + 1];
-        lights?.CopyTo(next, 0);
-        next[at >= 0 ? at : next.Length - 1] = light;
-        _lightCells[cell] = next;
-    }
-
-    private void TrackSpecialStructures(int worldTileX, int worldTileY, in StructureTile tile)
-    {
-        this.SetLight(worldTileX, worldTileY, this.LightRadiusOf(in tile));
-
-        if (tile.Type == StructureKind.Campfire && !tile.IsDestroyed)
-        {
-            _campfires[(worldTileX, worldTileY)] = 1;
-            _campfireCells[(worldTileX >> StructureCellShift, worldTileY >> StructureCellShift)] = 1;
-        }
-        else
-        {
-            _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
-        }
-
-        if (tile.Type == StructureKind.SpikeTrap && tile.IsOccupied && !tile.IsDestroyed)
-        {
-            if (_spikeTraps.TryAdd((worldTileX, worldTileY), 1))
-            {
-                _ = Interlocked.Increment(ref _trapCount);
-            }
-        }
-        else if (_spikeTraps.TryRemove((worldTileX, worldTileY), out _))
-        {
-            _ = Interlocked.Decrement(ref _trapCount);
-        }
-    }
-
-    private void UntrackSpecialStructures(int worldTileX, int worldTileY)
-    {
-        this.SetLight(worldTileX, worldTileY, 0);
-        _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
-        if (_spikeTraps.TryRemove((worldTileX, worldTileY), out _))
-        {
-            _ = Interlocked.Decrement(ref _trapCount);
-        }
-    }
-
-    /// <summary>
-    /// Appends the tiles of every enclosed room on or beside the tile: those whose roof a wall or door there can open or
-    /// close, however far they reach.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <param name="tiles">Receives the tiles.</param>
-    public void CollectRoomsBeside(int worldTileX, int worldTileY, List<(int X, int Y)> tiles)
-    {
-        ArgumentNullException.ThrowIfNull(tiles);
-        for (int dy = -1; dy <= 1; dy++)
-        {
-            for (int dx = -1; dx <= 1; dx++)
-            {
-                if (!tiles.Contains((worldTileX + dx, worldTileY + dy)))
-                {
-                    RoomDetector.CollectRoom(worldTileX + dx, worldTileY + dy, _isRoomBoundaryDelegate, tiles);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Evaluates whether a structure at (worldTileX, worldTileY) forms a room perimeter boundary (intact wall or door).
-    /// </summary>
-    public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) =>
-        _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) &&
-        !structure.IsDestroyed &&
-        (structure.Category is StructureCategory.Wall or StructureCategory.Door);
-
-    private bool ComputeIsRoofedAt(int worldTileX, int worldTileY)
-    {
-        if (_structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && !structure.IsDestroyed)
-        {
-            if (structure.HasRoof)
-            {
-                return true;
-            }
-
-            if (structure.Category is StructureCategory.Wall or StructureCategory.Door)
-            {
-                return this.IsAdjacentInteriorRoofed(worldTileX, worldTileY);
-            }
-        }
-
-        return this.ComputeInteriorTileRoofed(worldTileX, worldTileY);
-    }
-
-    private bool IsAdjacentInteriorRoofed(int boundaryX, int boundaryY)
-    {
-        for (int dy = -1; dy <= 1; dy++)
-        {
-            for (int dx = -1; dx <= 1; dx++)
-            {
-                if (dx == 0 && dy == 0)
-                {
-                    continue;
-                }
-
-                int nx = boundaryX + dx;
-                int ny = boundaryY + dy;
-                if (!this.IsRoomBoundaryAt(nx, ny) && this.ComputeInteriorTileRoofed(nx, ny))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private bool ComputeInteriorTileRoofed(int worldTileX, int worldTileY) =>
-        RoomDetector.IsTileRoofed(worldTileX, worldTileY, _supportsRoofDelegate) &&
-        RoomDetector.IsTileEnclosed(worldTileX, worldTileY, _isRoomBoundaryDelegate);
-
-    /// <summary>
-    /// Evaluates whether a structure at (worldTileX, worldTileY) is actively capable of supporting a roof.
-    /// </summary>
-    public bool SupportsRoofAt(int worldTileX, int worldTileY) =>
-        _structures.TryGetValue((worldTileX, worldTileY), out StructureTile structure) && structure.SupportsRoof;
 
     /// <summary>
     /// Puts the catalog's full-health structure of a kind on the tile, without foundation validation. A kind the catalog
@@ -539,23 +177,15 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         }
     }
 
-    // The one way into the grid for a placement. The change callback comes last: it reads the finished grid.
+    // The one way into the grid for a placement.
     private void Place(int worldTileX, int worldTileY, StructureTile placed)
     {
-        if (WallAutotiler.CanConnectToWall(placed.Category))
-        {
-            placed = placed.WithConnectivity(WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate));
-        }
-
+        placed = _joints.Fitted(worldTileX, worldTileY, placed);
         this.Store(worldTileX, worldTileY, in placed);
-        _roofCache.Clear();
-        this.TouchLayout(worldTileX, worldTileY);
-        _ = Interlocked.Increment(ref _revision);
-        this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, placed);
+        this.Changed(worldTileX, worldTileY, in placed, Effect.Shape);
     }
 
-    // Adds or replaces the tile and keeps every index over the structures.
+    // Adds or replaces the tile.
     private void Store(int worldTileX, int worldTileY, in StructureTile tile)
     {
         if (_structures.TryAdd((worldTileX, worldTileY), tile))
@@ -567,40 +197,74 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             _structures[(worldTileX, worldTileY)] = tile;
         }
 
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (tile.SupportsRoof || tile.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in tile);
+        _structureCells[(worldTileX >> LayoutCellShift, worldTileY >> LayoutCellShift)] = 1;
     }
 
-    /// <inheritdoc/>
+    private bool Remove(int worldTileX, int worldTileY)
+    {
+        if (!_structures.TryRemove((worldTileX, worldTileY), out _))
+        {
+            return false;
+        }
+
+        _ = Interlocked.Decrement(ref _structureCount);
+        return true;
+    }
+
+    // Tells the parts what stands on a tile now; an empty tile when nothing does. Every change and every import comes here.
+    private void Tell(int worldTileX, int worldTileY, in StructureTile now)
+    {
+        this.Lights.Note(worldTileX, worldTileY, in now);
+        this.FiresAndTraps.Note(worldTileX, worldTileY, in now);
+        this.Roofs.Note(worldTileX, worldTileY, in now);
+    }
+
+    private void ForgetAnswers()
+    {
+        this.Roofs.Forget();
+        _ = Interlocked.Increment(ref _revision);
+    }
+
+    // The one step every change takes. The callback comes last: it reads the finished grid.
+    private void Changed(int worldTileX, int worldTileY, in StructureTile now, Effect effect)
+    {
+        this.Tell(worldTileX, worldTileY, in now);
+        if (effect == Effect.Shape)
+        {
+            this.ForgetAnswers();
+            _layout.Touch(worldTileX >> LayoutCellShift, worldTileY >> LayoutCellShift);
+            _joints.JoinBeside(worldTileX, worldTileY);
+        }
+        else if (effect == Effect.State)
+        {
+            _ = Interlocked.Increment(ref _revision);
+        }
+
+        _onStructureChanged?.Invoke(worldTileX, worldTileY, now);
+    }
+
+    /// <summary>Takes a structure off its tile.</summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <returns><see langword="true"/> when one stood there.</returns>
     public bool TryDemolishStructure(int worldTileX, int worldTileY)
     {
-        if (_structures.TryRemove((worldTileX, worldTileY), out _))
+        if (!this.Remove(worldTileX, worldTileY))
         {
-            _ = Interlocked.Decrement(ref _structureCount);
-            this.UntrackSpecialStructures(worldTileX, worldTileY);
-            this.TouchLayout(worldTileX, worldTileY);
-            _roofCache.Clear();
-            _ = Interlocked.Increment(ref _revision);
-            this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-            _onStructureChanged?.Invoke(worldTileX, worldTileY, StructureTile.Empty);
-            return true;
+            return false;
         }
 
-        return false;
+        this.Changed(worldTileX, worldTileY, StructureTile.Empty, Effect.Shape);
+        return true;
     }
 
-    /// <inheritdoc/>
-    public bool ApplyDamage(int worldTileX, int worldTileY, float damageAmount, out StructureTile updatedStructure) =>
-        this.ApplyDamage(worldTileX, worldTileY, damageAmount, byte.MaxValue, out updatedStructure);
-
-    /// <inheritdoc/>
-    public bool ApplyDamage(int worldTileX, int worldTileY, float damageAmount, byte toolHarvestTier, out StructureTile updatedStructure)
+    /// <summary>Takes durability off the structure on a tile; whether a blow is hard enough is the caller's to judge.</summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="damageAmount">The durability to take.</param>
+    /// <param name="updatedStructure">The structure after the blow.</param>
+    /// <returns><see langword="true"/> when the tile holds a structure.</returns>
+    public bool ApplyDamage(int worldTileX, int worldTileY, float damageAmount, out StructureTile updatedStructure)
     {
         if (!_structures.TryGetValue((worldTileX, worldTileY), out StructureTile current))
         {
@@ -608,26 +272,9 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             return false;
         }
 
-        if (toolHarvestTier < current.Destructibility.HarvestTier)
-        {
-            updatedStructure = current;
-            return false;
-        }
-
         updatedStructure = current.ApplyDamage(damageAmount);
         _structures[(worldTileX, worldTileY)] = updatedStructure;
-
-        if (updatedStructure.IsDestroyed)
-        {
-            this.TrackSpecialStructures(worldTileX, worldTileY, in updatedStructure);
-            // Structure collapsed; invalidate roof enclosures and disconnect adjacent walls
-            this.TouchLayout(worldTileX, worldTileY);
-            _roofCache.Clear();
-            _ = Interlocked.Increment(ref _revision);
-            this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-        }
-
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        this.Changed(worldTileX, worldTileY, in updatedStructure, updatedStructure.IsDestroyed ? Effect.Shape : Effect.Health);
         return true;
     }
 
@@ -654,7 +301,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             Destructibility = current.Destructibility with { CurrentDurability = restored }
         };
         _structures[(worldTileX, worldTileY)] = updatedStructure;
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        this.Changed(worldTileX, worldTileY, in updatedStructure, Effect.Health);
         return true;
     }
 
@@ -674,8 +321,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         updatedStructure = current.WithDoorState(nextState);
         _structures[(worldTileX, worldTileY)] = updatedStructure;
-        _ = Interlocked.Increment(ref _revision);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        this.Changed(worldTileX, worldTileY, in updatedStructure, Effect.State);
         return true;
     }
 
@@ -702,9 +348,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         updatedStructure = current.WithDoorState(nextState);
         _structures[(worldTileX, worldTileY)] = updatedStructure;
-        this.SetLight(worldTileX, worldTileY, this.LightRadiusOf(in updatedStructure));
-        _ = Interlocked.Increment(ref _revision);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
+        this.Changed(worldTileX, worldTileY, in updatedStructure, Effect.State);
         return true;
     }
 
@@ -714,128 +358,60 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// </summary>
     internal void ApplyChunkStructures(int chunkX, int chunkY, IReadOnlyDictionary<int, StructureTile> structures)
     {
-        if (structures.Count == 0)
+        int cellBaseX = chunkX * 2;
+        int cellBaseY = chunkY * 2;
+        if (structures.Count == 0 &&
+            !this.HasStructuresInCell(cellBaseX, cellBaseY) &&
+            !this.HasStructuresInCell(cellBaseX + 1, cellBaseY) &&
+            !this.HasStructuresInCell(cellBaseX, cellBaseY + 1) &&
+            !this.HasStructuresInCell(cellBaseX + 1, cellBaseY + 1))
         {
-            int cellBaseX = chunkX * 2;
-            int cellBaseY = chunkY * 2;
-            if (!_structureCells.ContainsKey((cellBaseX, cellBaseY)) &&
-                !_structureCells.ContainsKey((cellBaseX + 1, cellBaseY)) &&
-                !_structureCells.ContainsKey((cellBaseX, cellBaseY + 1)) &&
-                !_structureCells.ContainsKey((cellBaseX + 1, cellBaseY + 1)))
-            {
-                return;
-            }
+            return;
         }
 
         for (int cellY = 0; cellY < 2; cellY++)
         {
             for (int cellX = 0; cellX < 2; cellX++)
             {
-                this.TouchLayoutCell(((chunkX * 2) + cellX, (chunkY * 2) + cellY));
+                _layout.Touch(cellBaseX + cellX, cellBaseY + cellY);
             }
         }
 
-        _roofCache.Clear();
-        _ = Interlocked.Increment(ref _revision);
+        this.ForgetAnswers();
         int baseX = chunkX * Chunk2D.Size;
         int baseY = chunkY * Chunk2D.Size;
 
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
-            int wy = baseY + ly;
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
-                int wx = baseX + lx;
-                int localIndex = (ly * Chunk2D.Size) + lx;
-                if (structures.TryGetValue(localIndex, out StructureTile incoming) && incoming.IsOccupied)
+                if (structures.TryGetValue((ly * Chunk2D.Size) + lx, out StructureTile incoming) && incoming.IsOccupied)
                 {
-                    this.Store(wx, wy, in incoming);
+                    this.Store(baseX + lx, baseY + ly, in incoming);
+                    this.Tell(baseX + lx, baseY + ly, in incoming);
                 }
                 else
                 {
-                    if (_structures.TryRemove((wx, wy), out _))
-                    {
-                        _ = Interlocked.Decrement(ref _structureCount);
-                    }
-                    this.UntrackSpecialStructures(wx, wy);
+                    _ = this.Remove(baseX + lx, baseY + ly);
+                    this.Tell(baseX + lx, baseY + ly, StructureTile.Empty);
                 }
             }
         }
 
         for (int ly = -1; ly <= Chunk2D.Size; ly++)
         {
-            int wy = baseY + ly;
             for (int lx = -1; lx <= Chunk2D.Size; lx++)
             {
-                int wx = baseX + lx;
-                if (_structures.TryGetValue((wx, wy), out StructureTile current) &&
-                    !current.IsDestroyed &&
-                    WallAutotiler.CanConnectToWall(current.Category))
-                {
-                    WallConnectivityMask mask = WallAutotiler.ComputeConnectivity(wx, wy, _isConnectableDelegate);
-                    _structures[(wx, wy)] = current.WithConnectivity(mask);
-                }
+                _ = _joints.TryJoin(baseX + lx, baseY + ly, out _);
             }
         }
     }
 
     internal void ApplyChunkNoRoof(int chunkX, int chunkY, IReadOnlyCollection<int> noRoofLocalIndices)
     {
-        if (noRoofLocalIndices.Count == 0 && _noRoofTiles.IsEmpty)
+        if (this.Roofs.ImportMarks(chunkX, chunkY, noRoofLocalIndices))
         {
-            return;
-        }
-
-        int baseX = chunkX * Chunk2D.Size;
-        int baseY = chunkY * Chunk2D.Size;
-        for (int ly = 0; ly < Chunk2D.Size; ly++)
-        {
-            for (int lx = 0; lx < Chunk2D.Size; lx++)
-            {
-                _ = _noRoofTiles.TryRemove((baseX + lx, baseY + ly), out _);
-            }
-        }
-
-        foreach (int idx in noRoofLocalIndices)
-        {
-            if ((uint)idx < Chunk2D.Size * Chunk2D.Size)
-            {
-                int lx = idx % Chunk2D.Size;
-                int ly = idx / Chunk2D.Size;
-                _noRoofTiles[(baseX + lx, baseY + ly)] = 1;
-            }
-        }
-
-        _roofCache.Clear();
-        _ = Interlocked.Increment(ref _revision);
-    }
-
-    private bool IsConnectableAt(int x, int y) =>
-        _structures.TryGetValue((x, y), out StructureTile neighbor) &&
-        !neighbor.IsDestroyed &&
-        WallAutotiler.CanConnectToWall(neighbor.Category);
-
-    private void UpdateNeighborConnectivity(int centerX, int centerY)
-    {
-        Span<(int X, int Y)> neighbors =
-        [
-            (centerX, centerY - 1),
-            (centerX + 1, centerY),
-            (centerX, centerY + 1),
-            (centerX - 1, centerY)
-        ];
-
-        for (int i = 0; i < neighbors.Length; i++)
-        {
-            (int nx, int ny) = neighbors[i];
-            if (_structures.TryGetValue((nx, ny), out StructureTile neighbor) &&
-                !neighbor.IsDestroyed &&
-                WallAutotiler.CanConnectToWall(neighbor.Category))
-            {
-                WallConnectivityMask updatedMask = WallAutotiler.ComputeConnectivity(nx, ny, _isConnectableDelegate);
-                _structures[(nx, ny)] = neighbor.WithConnectivity(updatedMask);
-                _onConnectivityUpdated?.Invoke(nx, ny, updatedMask);
-            }
+            this.ForgetAnswers();
         }
     }
 }

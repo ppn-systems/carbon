@@ -122,9 +122,9 @@ public sealed class ConstructionPhase3BuildTests
 
         // NoRoof toggle sets and clears NoRoof on reachable tile.
         world.TryToggleNoRoof(OwnerConn, ox, oy, noRoof: true).Status.Should().Be(OpStatus.Ok);
-        world.Chunks.Buildings.IsNoRoofAt(ox, oy).Should().BeTrue();
+        world.Chunks.Buildings.Roofs.IsNoRoofAt(ox, oy).Should().BeTrue();
         world.TryToggleNoRoof(OwnerConn, ox, oy, noRoof: false).Status.Should().Be(OpStatus.Ok);
-        world.Chunks.Buildings.IsNoRoofAt(ox, oy).Should().BeFalse();
+        world.Chunks.Buildings.Roofs.IsNoRoofAt(ox, oy).Should().BeFalse();
 
         // Monster siege damages player wall, while faction-protected tiles are refused.
         world.Chunks.Buildings.TryGetStructure(ox + 2, oy, out StructureTile wallBefore).Should().BeTrue();

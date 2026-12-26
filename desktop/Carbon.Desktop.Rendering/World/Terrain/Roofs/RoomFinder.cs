@@ -98,7 +98,7 @@ internal sealed class RoomFinder
             }
 
             _floor.Add((cx, cy));
-            hasNoRoof |= grid.IsNoRoofAt(cx, cy);
+            hasNoRoof |= grid.Roofs.IsNoRoofAt(cx, cy);
             minX = Math.Min(minX, cx);
             maxX = Math.Max(maxX, cx);
             minY = Math.Min(minY, cy);
@@ -137,7 +137,7 @@ internal sealed class RoomFinder
                     continue;
                 }
 
-                hasNoRoof |= grid.IsNoRoofAt(nx, ny);
+                hasNoRoof |= grid.Roofs.IsNoRoofAt(nx, ny);
                 if (!grid.TryGetStructure(nx, ny, out StructureTile w))
                 {
                     continue;

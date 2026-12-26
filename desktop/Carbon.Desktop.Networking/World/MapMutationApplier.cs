@@ -190,14 +190,14 @@ internal sealed class MapMutationApplier
             }
 
             if (Picture(had, in before, in recordBefore) == Picture(has, in after, in recordAfter) &&
-                world.Buildings.IsNoRoofAt(x, y) == delta.Buildings.NoRoofTiles.Contains(index))
+                world.Buildings.Roofs.IsNoRoofAt(x, y) == delta.Buildings.NoRoofTiles.Contains(index))
             {
                 continue;
             }
 
             bool boundary = world.Buildings.IsRoomBoundaryAt(x, y) !=
                 (has && !after.IsDestroyed && after.Category is StructureCategory.Wall or StructureCategory.Door);
-            bool support = world.Buildings.SupportsRoofAt(x, y) != (has && after.SupportsRoof);
+            bool support = world.Buildings.Roofs.SupportsRoofAt(x, y) != (has && after.SupportsRoof);
             // Furniture on a bridge keeps the bridge beneath it, and the run is read through it.
             bool alongRuns = (had && IsReadAlongRuns(before.Type)) || (has && IsReadAlongRuns(after.Type)) ||
                 IsReadAlongRuns(recordBefore.FloorBeneath) || IsReadAlongRuns(recordAfter.FloorBeneath);
@@ -206,7 +206,7 @@ internal sealed class MapMutationApplier
             // The rooms around are only known before the change that opens them.
             if (boundary)
             {
-                world.Buildings.CollectRoomsBeside(x, y, _roomTiles);
+                world.Buildings.Roofs.CollectRoomsBeside(x, y, _roomTiles);
             }
         }
 
@@ -223,7 +223,7 @@ internal sealed class MapMutationApplier
             this.QueueMeshesAround(change.X, change.Y, change.Reach);
             if (change.BoundaryChanged)
             {
-                world.Buildings.CollectRoomsBeside(change.X, change.Y, _roomTilesAfter);
+                world.Buildings.Roofs.CollectRoomsBeside(change.X, change.Y, _roomTilesAfter);
             }
         }
 
@@ -273,7 +273,7 @@ internal sealed class MapMutationApplier
     private void QueueMeshes(ChunkWorld2D world, int tileX, int tileY, bool wasBoundary, bool wasSupport, bool alongRuns)
     {
         bool boundaryChanged = wasBoundary != world.Buildings.IsRoomBoundaryAt(tileX, tileY);
-        bool supportChanged = wasSupport != world.Buildings.SupportsRoofAt(tileX, tileY);
+        bool supportChanged = wasSupport != world.Buildings.Roofs.SupportsRoofAt(tileX, tileY);
         int reach = supportChanged ? RoomDetector.RoofTintReach : 1;
         this.QueueMeshesAround(tileX, tileY, alongRuns ? Chunk2D.Size : reach);
         if (!boundaryChanged)
@@ -281,7 +281,7 @@ internal sealed class MapMutationApplier
             return;
         }
 
-        world.Buildings.CollectRoomsBeside(tileX, tileY, _roomTiles);
+        world.Buildings.Roofs.CollectRoomsBeside(tileX, tileY, _roomTiles);
         foreach ((int x, int y) in _roomTiles)
         {
             this.QueueMeshesAround(x, y, 1);
@@ -405,7 +405,7 @@ internal sealed class MapMutationApplier
         }
 
         bool wasBoundary = world.Buildings.IsRoomBoundaryAt(tileX, tileY);
-        bool wasSupport = world.Buildings.SupportsRoofAt(tileX, tileY);
+        bool wasSupport = world.Buildings.Roofs.SupportsRoofAt(tileX, tileY);
 
         // The rooms around are only known before the change that opens them, so they are read first.
         _roomTiles.Clear();
@@ -413,7 +413,7 @@ internal sealed class MapMutationApplier
         (StructureKind, DoorState, bool, StructureKind, StructureRotation, byte, byte) pictureBefore = Picture(stood && before.IsOccupied, in before, in recordBefore);
         if (!stood || before.Type != (StructureKind)structureType)
         {
-            world.Buildings.CollectRoomsBeside(tileX, tileY, _roomTiles);
+            world.Buildings.Roofs.CollectRoomsBeside(tileX, tileY, _roomTiles);
         }
 
         if (structureType == 0)

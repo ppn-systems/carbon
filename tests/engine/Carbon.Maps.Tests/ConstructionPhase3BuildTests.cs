@@ -117,10 +117,10 @@ public sealed class ConstructionPhase3BuildTests
             }
         }
 
-        serverWorld.Buildings.IsRoofedAt(2, 2).Should().BeTrue();
+        serverWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeTrue();
         serverWorld.Buildings.SetNoRoof(2, 2, noRoof: true).Should().BeTrue();
-        serverWorld.Buildings.IsNoRoofAt(2, 2).Should().BeTrue();
-        serverWorld.Buildings.IsRoofedAt(2, 2).Should().BeFalse();
+        serverWorld.Buildings.Roofs.IsNoRoofAt(2, 2).Should().BeTrue();
+        serverWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeFalse();
 
         serverWorld.TryGetDelta(0, 0, out ChunkDelta? serverDelta).Should().BeTrue();
         MapChunkDelta wire = SentChunk.Of(serverDelta!);
@@ -128,9 +128,9 @@ public sealed class ConstructionPhase3BuildTests
 
         ChunkWorld2D clientWorld = new(gen);
         clientWorld.ImportDelta(ChunkDeltaPacketMapper.FromPacket(wire, TestStructures.Shipped));
-        clientWorld.Buildings.IsNoRoofAt(2, 2).Should().BeTrue();
-        clientWorld.Buildings.IsRoofedAt(2, 2).Should().BeFalse();
-        clientWorld.Buildings.IsRoofedAt(1, 1).Should().BeTrue();
+        clientWorld.Buildings.Roofs.IsNoRoofAt(2, 2).Should().BeTrue();
+        clientWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeFalse();
+        clientWorld.Buildings.Roofs.IsRoofedAt(1, 1).Should().BeTrue();
     }
 
     private static void BuildRoom(BuildingGrid grid, int x0, int y0, int x1, int y1)

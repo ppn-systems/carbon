@@ -424,7 +424,7 @@ public sealed class StructureQuadRecordTests
                 Place(world, 6, x, StructureKind.StoneWall);
             }
 
-            world.Buildings.IsRoofedAt(4, 4).Should().BeTrue("the record has to hold the shade under a roof");
+            world.Buildings.Roofs.IsRoofedAt(4, 4).Should().BeTrue("the record has to hold the shade under a roof");
             quads.Add(Bake(world, art, 4, 4));
             record[$"tile {name}"] = quads.Finish();
         }
