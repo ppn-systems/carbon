@@ -109,7 +109,7 @@ internal sealed class InventoryGainTracker
             int gained = _delta[_keys[i]];
             if (gained > 0)
             {
-                string popup = $"+{gained} {items.GetDisplayName(_keys[i].ItemId)}";
+                string popup = $"+{GameText.Numbers.Quantity(gained)} {items.GetDisplayName(_keys[i].ItemId)}";
                 combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -12f), gained, IsCritical: false, IsHeal: true, Label: popup));
                 hudNotifications.Add(HudNotice.Success(popup));
             }

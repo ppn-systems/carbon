@@ -2,21 +2,16 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
-using Carbon.Primitives.Random;
 using Carbon.Items.Enchanting.Config;
 
 namespace Carbon.Items.Enchanting;
 
 /// <summary>
-/// The validated enchant pool compiled from <c>enchantments.json</c> (ADR-052): line caps, category budgets, scroll grades
-/// and rank odds, the gold cost curve and the enchants themselves. Loading fails fast on any inconsistency. Every query is
-/// allocation-free so combat and stat hooks can call it on the hot path.
+/// The enchantments of the game, as <see cref="EnchantmentCompiler"/> read them (ADR-052): line caps, category budgets,
+/// scroll grades and rank odds, and what each enchantment does and fits. <see cref="EnchantPool"/> draws from it and
+/// <see cref="Cost"/> prices it. Every query is allocation-free so combat and stat hooks can call it on the hot path.
 /// </summary>
 public sealed class EnchantmentCatalog
 {
@@ -26,26 +21,20 @@ public sealed class EnchantmentCatalog
     /// <summary>The item tiers the cost table covers (1..6; tier 6 is reserved for future gear).</summary>
     public const int TierCount = 6;
 
-    private static readonly string[] s_romanRanks = ["", "I", "II", "III", "IV", "V"];
-
     private readonly EnchantDefinition?[] _byId = new EnchantDefinition?[256];
     private readonly EnchantDefinition[] _all;
     private readonly Dictionary<uint, ScrollEntry> _scrolls;
     private readonly int[] _rerollWeights;
-    private readonly long[] _baseGold;
     private readonly Dictionary<string, string[]> _families;
 
-    private EnchantmentCatalog(
+    internal EnchantmentCatalog(
         EnchantLimitsDefinition limits,
         EnchantDefinition[] all,
         Dictionary<uint, ScrollEntry> scrolls,
         uint cleansingScrollId,
         uint rerollScrollId,
         int[] rerollWeights,
-        long[] baseGold,
-        int growthPercent,
-        int maxGrowthMultiplier,
-        int serviceGoldPercent,
+        EnchantCost cost,
         Dictionary<string, string[]> families)
     {
         this.MaxLinesDefault = limits.MaxLinesDefault;
@@ -64,26 +53,9 @@ public sealed class EnchantmentCatalog
         this.CleansingScrollId = cleansingScrollId;
         this.RerollScrollId = rerollScrollId;
         _rerollWeights = rerollWeights;
-        _baseGold = baseGold;
-        this.GrowthPercent = growthPercent;
-        this.MaxGrowthMultiplier = maxGrowthMultiplier;
-        this.ServiceGoldPercent = serviceGoldPercent;
+        this.Cost = cost;
         _families = families;
     }
-
-    /// <summary>Gets an empty catalog (no enchants, no scrolls): every item is unenchantable and every line is ignored.</summary>
-    public static EnchantmentCatalog Empty { get; } = new(
-        new EnchantLimitsDefinition { MaxLinesDefault = 0, MaxLinesHighTier = 0, HighTierMinItemTier = 1 },
-        [],
-        [],
-        0U,
-        0U,
-        [0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0],
-        100,
-        1,
-        0,
-        []);
 
     /// <summary>Gets the line cap of items below <see cref="HighTierMinItemTier"/>.</summary>
     public int MaxLinesDefault { get; }
@@ -109,173 +81,11 @@ public sealed class EnchantmentCatalog
     /// <summary>Gets the Reroll Scroll item id (<c>0</c> when none).</summary>
     public uint RerollScrollId { get; }
 
-    /// <summary>Gets the cost growth per enchant ever applied, in percent.</summary>
-    public int GrowthPercent { get; }
-
-    /// <summary>Gets the cap of the cost growth factor.</summary>
-    public int MaxGrowthMultiplier { get; }
-
-    /// <summary>Gets the gold of a cleanse or reroll, in percent of the item's current grown enchant cost.</summary>
-    public int ServiceGoldPercent { get; }
+    /// <summary>Gets what enchanting, cleansing and rerolling cost in gold.</summary>
+    public EnchantCost Cost { get; }
 
     /// <summary>Gets every enchant, in file order.</summary>
     public ReadOnlySpan<EnchantDefinition> All => _all;
-
-    /// <summary>Gets the roman numeral of <paramref name="rank"/> (<c>I..V</c>; empty outside).</summary>
-    /// <param name="rank">Rank.</param>
-    /// <returns>The numeral.</returns>
-    public static string RomanRank(byte rank) => rank <= MaxRank ? s_romanRanks[rank] : string.Empty;
-
-    /// <summary>Parses, validates and compiles an <c>enchantments.json</c> document.</summary>
-    /// <param name="json">Document text.</param>
-    /// <param name="items">Item catalog the scroll codes resolve against.</param>
-    /// <returns>The catalog.</returns>
-    /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>
-    public static EnchantmentCatalog LoadFromJson(string json, ItemCatalog items)
-    {
-        ArgumentNullException.ThrowIfNull(json);
-        EnchantmentDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.EnchantmentDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"enchantments.json is malformed: {ex.Message}", ex);
-        }
-
-        return Compile(document ?? throw new InvalidDataException("enchantments.json is empty."), items);
-    }
-
-    /// <summary>Validates and compiles <paramref name="document"/>.</summary>
-    /// <param name="document">Parsed document.</param>
-    /// <param name="items">Item catalog.</param>
-    /// <returns>The catalog.</returns>
-    /// <exception cref="InvalidDataException">Thrown when the document is inconsistent.</exception>
-    public static EnchantmentCatalog Compile(EnchantmentDocument document, ItemCatalog items)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(items);
-        EnchantLimitsDefinition limits = document.Limits ?? throw Fail("limits is missing.");
-        if (limits.MaxLinesDefault < 1 || limits.MaxLinesHighTier < limits.MaxLinesDefault || limits.MaxLinesHighTier > ItemEnchantments.MaxLines)
-        {
-            throw Fail($"limits need 1 <= maxLinesDefault <= maxLinesHighTier <= {ItemEnchantments.MaxLines}.");
-        }
-
-        if (limits.HighTierMinItemTier < 1 ||
-            !(limits.OffenseBudgetPercent > 0f) || !(limits.DefenseBudgetPercent > 0f) || !(limits.UtilityBudgetPercent > 0f))
-        {
-            throw Fail("limits need highTierMinItemTier >= 1 and positive budgets.");
-        }
-
-        Dictionary<string, string[]> families = new(StringComparer.Ordinal);
-        foreach (EnchantFamilyDefinition family in document.Families ?? [])
-        {
-            if (!IsLowerSnake(family.Id) || family.Monsters is null || family.Monsters.Count == 0 || !families.TryAdd(family.Id, [.. family.Monsters]))
-            {
-                throw Fail($"family '{family.Id}' needs a unique lower_snake id and at least one monster.");
-            }
-        }
-
-        Dictionary<uint, ScrollEntry> scrolls = [];
-        foreach (EnchantScrollDefinition scroll in document.Ranks ?? [])
-        {
-            uint scrollId = ResolveItem(items, scroll.Scroll, "ranks[].scroll");
-            if (scroll.Grade == ScrollGrade.None || scroll.MaxItemTier < 0)
-            {
-                throw Fail($"scroll '{scroll.Scroll}' needs a grade and maxItemTier >= 0.");
-            }
-
-            int[] weights = CompileWeights(scroll.Weights, $"scroll '{scroll.Scroll}'");
-            if (scroll.Grade != ScrollGrade.Ancient && weights[MaxRank - 1] != 0)
-            {
-                throw Fail($"scroll '{scroll.Scroll}': rank V comes only from an ancient scroll.");
-            }
-
-            if (!scrolls.TryAdd(scrollId, new ScrollEntry(scroll.Grade, scroll.MaxItemTier, weights)))
-            {
-                throw Fail($"scroll '{scroll.Scroll}' is listed twice.");
-            }
-        }
-
-        if (scrolls.Count == 0)
-        {
-            throw Fail("ranks needs at least one scroll.");
-        }
-
-        EnchantServiceScrollsDefinition services = document.Services ?? throw Fail("services is missing.");
-        uint cleansing = ResolveItem(items, services.CleansingScroll, "services.cleansingScroll");
-        uint reroll = ResolveItem(items, services.RerollScroll, "services.rerollScroll");
-        int[] rerollWeights = CompileWeights(services.RerollWeights, "services.rerollWeights");
-        if (rerollWeights[MaxRank - 1] != 0)
-        {
-            throw Fail("services.rerollWeights: rank V comes only from an ancient scroll.");
-        }
-
-        if (scrolls.ContainsKey(cleansing) || scrolls.ContainsKey(reroll) || cleansing == reroll)
-        {
-            throw Fail("the cleansing, reroll and enchanting scrolls must be different items.");
-        }
-
-        EnchantCostDefinition cost = document.Cost ?? throw Fail("cost is missing.");
-        if (cost.BaseGoldByTier is null || cost.BaseGoldByTier.Count != TierCount || cost.GrowthPercent < 100 ||
-            cost.MaxGrowthMultiplier < 1 || cost.ServiceGoldPercent < 0)
-        {
-            throw Fail($"cost needs {TierCount} baseGoldByTier values, growthPercent >= 100, maxGrowthMultiplier >= 1 and serviceGoldPercent >= 0.");
-        }
-
-        long[] baseGold = new long[TierCount];
-        for (int i = 0; i < TierCount; i++)
-        {
-            baseGold[i] = cost.BaseGoldByTier[i];
-            if (baseGold[i] <= 0 || (i > 0 && baseGold[i] < baseGold[i - 1]))
-            {
-                throw Fail("cost.baseGoldByTier must be positive and never fall with tier.");
-            }
-        }
-
-        IReadOnlyList<EnchantEntryDefinition> entries = document.Enchants ?? [];
-        EnchantDefinition[] all = new EnchantDefinition[entries.Count];
-        Dictionary<string, byte> idsByCode = new(StringComparer.Ordinal);
-        HashSet<int> numericIds = [];
-        for (int i = 0; i < entries.Count; i++)
-        {
-            EnchantEntryDefinition entry = entries[i];
-            all[i] = CompileEnchant(entry, families);
-            if (!idsByCode.TryAdd(entry.Id, all[i].Id) || !numericIds.Add(entry.NumericId))
-            {
-                throw Fail($"enchant '{entry.Id}' (numericId {entry.NumericId}) is listed twice.");
-            }
-        }
-
-        for (int i = 0; i < entries.Count; i++)
-        {
-            IReadOnlyList<string> conflicts = entries[i].IncompatibleWith ?? [];
-            for (int c = 0; c < conflicts.Count; c++)
-            {
-                if (!idsByCode.TryGetValue(conflicts[c], out byte otherId) || otherId == all[i].Id)
-                {
-                    throw Fail($"enchant '{entries[i].Id}' incompatibleWith names unknown or self '{conflicts[c]}'.");
-                }
-
-                all[i].SetIncompatible(c, otherId);
-            }
-        }
-
-        // Incompatibility must be symmetric, or the roll order would decide which pair is allowed.
-        foreach (EnchantDefinition def in all)
-        {
-            foreach (EnchantDefinition other in all)
-            {
-                if (def.IsIncompatibleWith(other.Id) != other.IsIncompatibleWith(def.Id))
-                {
-                    throw Fail($"incompatibleWith between '{def.Code}' and '{other.Code}' must be listed on both.");
-                }
-            }
-        }
-
-        return new EnchantmentCatalog(limits, all, scrolls, cleansing, reroll, rerollWeights, baseGold, cost.GrowthPercent, cost.MaxGrowthMultiplier, cost.ServiceGoldPercent, families);
-    }
 
     /// <summary>Gets the enchant with numeric <paramref name="id"/>.</summary>
     /// <param name="id">Numeric id.</param>
@@ -421,30 +231,6 @@ public sealed class EnchantmentCatalog
         return used;
     }
 
-    /// <summary>
-    /// Gets the gold an enchant on an item of <paramref name="itemTier"/> costs after <paramref name="appliedCount"/>
-    /// earlier enchants: <c>base(tier) × (growth%)^count</c>, the factor capped at <see cref="MaxGrowthMultiplier"/>.
-    /// </summary>
-    /// <param name="itemTier">Item tier (clamped to 1..6).</param>
-    /// <param name="appliedCount">Enchants ever applied to the item.</param>
-    /// <returns>Gold.</returns>
-    public long GetEnchantGold(int itemTier, int appliedCount)
-    {
-        long baseGold = _baseGold[Math.Clamp(itemTier, 1, TierCount) - 1];
-        double growth = Math.Min(Math.Pow(this.GrowthPercent / 100.0, Math.Max(0, appliedCount)), this.MaxGrowthMultiplier);
-        return (long)Math.Round(baseGold * growth, MidpointRounding.AwayFromZero);
-    }
-
-    /// <summary>
-    /// Gets the gold of a cleanse or reroll on an item of <paramref name="itemTier"/> after <paramref name="appliedCount"/>
-    /// enchants: <see cref="ServiceGoldPercent"/> of the CURRENT grown enchant cost, so cleanse-and-retry loops stay dear.
-    /// </summary>
-    /// <param name="itemTier">Item tier.</param>
-    /// <param name="appliedCount">Enchants ever applied to the item.</param>
-    /// <returns>Gold.</returns>
-    public long GetServiceGold(int itemTier, int appliedCount) =>
-        this.GetEnchantGold(itemTier, appliedCount) * this.ServiceGoldPercent / 100L;
-
     /// <summary>Gets which kind of enchantable item <paramref name="item"/> is.</summary>
     /// <param name="item">Item archetype.</param>
     /// <returns>The single kind flag, or <see cref="EnchantTargets.None"/> when it cannot be enchanted.</returns>
@@ -519,117 +305,6 @@ public sealed class EnchantmentCatalog
         return this.GetUsedBudget(in lines, def.Category) + def.BudgetAt(1) <= this.GetBudget(def.Category) + 1e-4f;
     }
 
-    /// <summary>
-    /// Picks one enchant for <paramref name="item"/> from the weighted pool of enchants that fit it and can still be
-    /// added, then rolls its rank on <paramref name="rankWeights"/> and lowers it to the enchant's max rank and to the
-    /// highest rank that still fits the category budget. Allocation-free.
-    /// </summary>
-    /// <param name="item">Item archetype.</param>
-    /// <param name="itemTier">Item tier.</param>
-    /// <param name="lines">Current lines.</param>
-    /// <param name="rankWeights">Rank weights I..V of the scroll.</param>
-    /// <param name="random">Server roll stream.</param>
-    /// <param name="line">The rolled line.</param>
-    /// <returns><see langword="false"/> when the pool is empty (nothing rolled, the stream is untouched).</returns>
-    public bool TryRollLine(ItemArchetype item, int itemTier, in ItemEnchantments lines, ReadOnlySpan<int> rankWeights, ref DeterministicRandom random, out EnchantLine line)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        line = default;
-        int total = this.PoolWeight(item, itemTier, in lines);
-        if (total <= 0)
-        {
-            return false;
-        }
-
-        int pick = random.NextInt(0, total);
-        EnchantDefinition? chosen = null;
-        foreach (EnchantDefinition def in _all)
-        {
-            if (def.Weight > 0 && FitsItem(def, item, itemTier) && this.CanAdd(def, in lines))
-            {
-                if (pick < def.Weight)
-                {
-                    chosen = def;
-                    break;
-                }
-
-                pick -= def.Weight;
-            }
-        }
-
-        if (chosen is null)
-        {
-            return false;
-        }
-
-        float room = this.GetBudget(chosen.Category) - this.GetUsedBudget(in lines, chosen.Category);
-        line = new EnchantLine(chosen.Id, RollRank(chosen, rankWeights, room, ref random));
-        return true;
-    }
-
-    /// <summary>Gets the total roll weight of the enchants that could be added to the item (0 = refused).</summary>
-    /// <param name="item">Item archetype.</param>
-    /// <param name="itemTier">Item tier.</param>
-    /// <param name="lines">Current lines.</param>
-    /// <returns>The pool weight.</returns>
-    public int PoolWeight(ItemArchetype item, int itemTier, in ItemEnchantments lines)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        int total = 0;
-        foreach (EnchantDefinition def in _all)
-        {
-            if (def.Weight > 0 && FitsItem(def, item, itemTier) && this.CanAdd(def, in lines))
-            {
-                total += def.Weight;
-            }
-        }
-
-        return total;
-    }
-
-    /// <summary>
-    /// Rolls a rank on <paramref name="rankWeights"/>, then lowers it to <paramref name="def"/>'s max rank and to the
-    /// highest rank whose budget fits <paramref name="budgetRoom"/> (never below I).
-    /// </summary>
-    /// <param name="def">Enchant.</param>
-    /// <param name="rankWeights">Weights of ranks I..V.</param>
-    /// <param name="budgetRoom">Budget points still free in the enchant's category.</param>
-    /// <param name="random">Roll stream.</param>
-    /// <returns>The rank.</returns>
-    public static byte RollRank(EnchantDefinition def, ReadOnlySpan<int> rankWeights, float budgetRoom, ref DeterministicRandom random)
-    {
-        ArgumentNullException.ThrowIfNull(def);
-        int total = 0;
-        for (int i = 0; i < rankWeights.Length; i++)
-        {
-            total += rankWeights[i];
-        }
-
-        byte rank = 1;
-        if (total > 0)
-        {
-            int pick = random.NextInt(0, total);
-            for (int i = 0; i < rankWeights.Length; i++)
-            {
-                if (pick < rankWeights[i])
-                {
-                    rank = (byte)(i + 1);
-                    break;
-                }
-
-                pick -= rankWeights[i];
-            }
-        }
-
-        rank = Math.Min(rank, def.MaxRank);
-        while (rank > 1 && def.BudgetAt(rank) > budgetRoom + 1e-4f)
-        {
-            rank--;
-        }
-
-        return rank;
-    }
-
     /// <summary>Sums the value of every line of <paramref name="lines"/> that feeds <paramref name="effect"/>.</summary>
     /// <param name="lines">Item lines.</param>
     /// <param name="effect">Effect.</param>
@@ -657,85 +332,6 @@ public sealed class EnchantmentCatalog
     public float SumEffect(in ItemSlot slot, EnchantEffect effect) =>
         slot.Enchantments.PackedLines == 0UL ? 0f : this.SumEffect(slot.Enchantments, effect);
 
-    private static EnchantDefinition CompileEnchant(EnchantEntryDefinition entry, Dictionary<string, string[]> families)
-    {
-        if (!IsLowerSnake(entry.Id))
-        {
-            throw Fail($"enchant id '{entry.Id}' must be lower_snake.");
-        }
-
-        if (entry.NumericId is < 1 or > 255)
-        {
-            throw Fail($"enchant '{entry.Id}' numericId must be 1..255.");
-        }
-
-        if (entry.Effect == EnchantEffect.None || !Enum.IsDefined(entry.Category))
-        {
-            throw Fail($"enchant '{entry.Id}' needs an effect and a category.");
-        }
-
-        if (entry.Values is null || entry.Values.Count is < 1 or > MaxRank || entry.MaxRank != entry.Values.Count)
-        {
-            throw Fail($"enchant '{entry.Id}' needs maxRank 1..{MaxRank} and exactly one value per rank.");
-        }
-
-        float[] values = new float[entry.Values.Count];
-        for (int r = 0; r < values.Length; r++)
-        {
-            values[r] = entry.Values[r];
-            if (!(values[r] > 0f) || !float.IsFinite(values[r]) || (r > 0 && values[r] <= values[r - 1]))
-            {
-                throw Fail($"enchant '{entry.Id}' values must be positive and rise with rank.");
-            }
-        }
-
-        if (!(entry.BudgetScale > 0f) || !float.IsFinite(entry.BudgetScale) || entry.Weight < 0 || entry.MinItemTier is < 1 or > TierCount)
-        {
-            throw Fail($"enchant '{entry.Id}' needs budgetScale > 0, weight >= 0 and minItemTier 1..{TierCount}.");
-        }
-
-        EnchantTargets targets = EnchantTargets.None;
-        foreach (string kind in entry.AppliesTo ?? [])
-        {
-            targets |= kind switch
-            {
-                "weapon" => EnchantTargets.Weapon,
-                "armor" => EnchantTargets.Armor,
-                "accessory" => EnchantTargets.Accessory,
-                "tool" => EnchantTargets.Tool,
-                "any" => EnchantTargets.Any,
-                _ => throw Fail($"enchant '{entry.Id}' appliesTo '{kind}' is not weapon/armor/accessory/tool/any."),
-            };
-        }
-
-        if (targets == EnchantTargets.None)
-        {
-            throw Fail($"enchant '{entry.Id}' needs appliesTo.");
-        }
-
-        string? requiredFamily = GetBaneFamily(entry.Effect);
-        if (!string.Equals(requiredFamily, entry.Family, StringComparison.Ordinal) ||
-            (requiredFamily is not null && !families.ContainsKey(requiredFamily)))
-        {
-            throw Fail($"enchant '{entry.Id}' family must be '{requiredFamily ?? "null"}' and listed in families.");
-        }
-
-        EquipmentSlotKind[] slots = [.. entry.Slots ?? []];
-        return new EnchantDefinition(
-            (byte)entry.NumericId,
-            entry.Id,
-            entry.Category,
-            targets,
-            slots,
-            entry.RangedOnly,
-            entry.Effect,
-            values,
-            entry.BudgetScale,
-            entry.Weight,
-            entry.MinItemTier,
-            new byte[(entry.IncompatibleWith ?? []).Count]);
-    }
-
     /// <summary>Gets the monster family a bane effect targets (<c>beast</c>, <c>undead</c>, <c>elemental</c>), or <see langword="null"/>.</summary>
     /// <param name="effect">Effect.</param>
     /// <returns>The family id.</returns>
@@ -753,54 +349,4 @@ public sealed class EnchantmentCatalog
 
         return effect == EnchantEffect.ElementalBanePercent ? "elemental" : null;
     }
-
-    private static int[] CompileWeights(IReadOnlyList<int>? weights, string owner)
-    {
-        if (weights is null || weights.Count != MaxRank)
-        {
-            throw Fail($"{owner} needs {MaxRank} rank weights (I..V).");
-        }
-
-        int[] result = new int[MaxRank];
-        int total = 0;
-        for (int i = 0; i < MaxRank; i++)
-        {
-            result[i] = weights[i];
-            if (result[i] < 0)
-            {
-                throw Fail($"{owner} rank weights must not be negative.");
-            }
-
-            total += result[i];
-        }
-
-        return total > 0 ? result : throw Fail($"{owner} rank weights must not all be zero.");
-    }
-
-    private static uint ResolveItem(ItemCatalog items, string code, string field) =>
-        !string.IsNullOrEmpty(code) && items.TryGetByCode(code, out ItemCatalogEntry? entry) && entry is not null
-            ? entry.Id
-            : throw Fail($"{field} '{code}' is not in items.json.");
-
-    private static bool IsLowerSnake(string? value)
-    {
-        if (string.IsNullOrEmpty(value) || value[0] is < 'a' or > 'z')
-        {
-            return false;
-        }
-
-        foreach (char c in value)
-        {
-            if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '_'))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static InvalidDataException Fail(string message) => new($"enchantments.json: {message}");
-
-    private readonly record struct ScrollEntry(ScrollGrade Grade, int MaxItemTier, int[] Weights);
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
+using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud.Character;
 
@@ -32,13 +32,10 @@ internal static class SkillSlotFace
         int tenths = Math.Max(1, (int)MathF.Ceiling((cooldown * 10f) - 0.001f));
         if (tenths < 10)
         {
-            buffer[0] = '0';
-            buffer[1] = '.';
-            buffer[2] = (char)('0' + tenths);
-            return buffer[..3];
+            return buffer[..GameText.Numbers.Fraction(tenths / 10d, 1, buffer)];
         }
 
         int seconds = (int)MathF.Ceiling(cooldown - 0.001f);
-        return seconds.TryFormat(buffer, out int written, provider: CultureInfo.InvariantCulture) ? buffer[..written] : [];
+        return buffer[..GameText.Numbers.Quantity(seconds, buffer)];
     }
 }

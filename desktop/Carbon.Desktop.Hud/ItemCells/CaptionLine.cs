@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -33,9 +33,10 @@ internal static class CaptionLine
     public static ReadOnlySpan<char> Fill(Span<char> destination, int used, int total)
     {
         // Not an interpolated TryWrite: its holes box the numbers until the method is optimised.
-        _ = used.TryFormat(destination, out int length, default, CultureInfo.InvariantCulture);
+        NumberText numbers = GameText.Numbers;
+        int length = numbers.Quantity(used, destination);
         destination[length++] = '/';
-        _ = total.TryFormat(destination[length..], out int digits, default, CultureInfo.InvariantCulture);
+        int digits = numbers.Quantity(total, destination[length..]);
         return destination[..(length + digits)];
     }
 }

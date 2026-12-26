@@ -35,7 +35,7 @@ public sealed class SyncedFoodCatalogTests
     [Fact]
     public void FormatTooltip_PerishableStack_ShowsNutritionAndRemainingTime()
     {
-        SyncedFoodCatalog.FormatTooltip(s_rawMeat, 690f).Should().Be("+25 food  Spoils in 12m");
+        SyncedFoodCatalog.FormatTooltip(s_rawMeat, 690f).Should().Be("+25 food  Spoils in 11m 30s");
         SyncedFoodCatalog.FormatTooltip(s_rawMeat, 0f).Should().Be("+25 food  Spoils in 20m", "an unstamped stack shows the full spoil time");
     }
 
@@ -45,9 +45,9 @@ public sealed class SyncedFoodCatalogTests
 
     [Theory]
     [InlineData(45f, "45s")]
-    [InlineData(61f, "2m")]
-    [InlineData(3900f, "1h 05m")]
-    public void FormatDuration_PicksTheLargestUnit(float seconds, string expected) =>
+    [InlineData(61f, "1m 1s")]
+    [InlineData(3900f, "1h 5m")]
+    public void FormatDuration_WritesUpToTwoUnits(float seconds, string expected) =>
         SyncedFoodCatalog.FormatDuration(seconds).Should().Be(expected);
 
     [Fact]

@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Fonts;
@@ -45,7 +44,7 @@ public sealed class SkillTextFitTests
                     new TextArg("rank", skill.MaxRank),
                     new TextArg("max", skill.MaxRank));
                 training.TryGetScaled(skill.MaxRank, skill.TrainingTier, out ulong power, out _, out _, out _, out _).Should().BeTrue();
-                string note = GameText.Format("hud.skills.req_power", new TextArg("power", PowerNumberFormatter.FormatCompact(power)));
+                string note = GameText.Format("hud.skills.req_power", new TextArg("power", NumberText.English.Compact(power)));
                 float noteWidth = font.MeasureString(note, scale: UiMetrics.CaptionScale).Width;
 
                 font.MeasureString(name, scale: UiMetrics.BodyScale).Width.Should().BeLessThanOrEqualTo(text.Width - noteWidth - UiMetrics.Space2, name);

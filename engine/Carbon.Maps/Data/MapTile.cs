@@ -2,6 +2,7 @@
 
 using System.Runtime.InteropServices;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Data;
 
@@ -22,4 +23,7 @@ public readonly record struct MapTile(
     /// Gets the entity movement speed multiplier across this terrain tile.
     /// </summary>
     public float MoveSpeedMultiplier => BiomeProperties.Get(this.Biome).MoveSpeedMultiplier;
+
+    /// <summary>Gets whether the tile is ground to put somebody on: not solid and not water.</summary>
+    public bool IsDryGround => !this.IsSolid && !WaterWading.IsWater(this.Biome);
 }

@@ -49,14 +49,8 @@ public sealed class LuckyWheelTable
         this.MaxDiamondsPerSpin = maxDiamondsPerSpin;
     }
 
-    /// <summary>Gets an empty placeholder table when no Lucky Wheel document is configured.</summary>
-    public static LuckyWheelTable Empty { get; } = new(0U, string.Empty, 1, 10, 10, [], 0, 0);
-
     /// <summary>Gets the numeric item id of the spin ticket (<c>369</c> in shipped config).</summary>
     public uint TicketItemId { get; }
-
-    /// <summary>Gets whether this table has at least one configured wedge.</summary>
-    public bool IsConfigured => _wedges.Length > 0;
 
     /// <summary>Gets the symbolic item code of the spin ticket.</summary>
     public string TicketItemCode { get; }
