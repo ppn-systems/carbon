@@ -87,12 +87,12 @@ internal sealed class FramePictures
     {
         // A projectile is drawn at the newest time: delayed, it would hit before it is seen to arrive.
         double sampleTime = s.Kind == EntityKind.Projectile ? _clock.Time : renderTime;
-        TransformSnapshot sampled = s.Interpolation.Count > 0
-            ? s.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
-            : new TransformSnapshot(0.0, s.Position, s.Velocity);
-        Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
-        Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
-        float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
+        TransformSnapshot sampled = s.Motion.Interpolation.Count > 0
+            ? s.Motion.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
+            : new TransformSnapshot(0.0, s.Motion.Position, s.Motion.Velocity);
+        Vector2 viewPos = s.Motion.Interpolation.Count > 0 ? sampled.Position : s.Motion.Position;
+        Vector2 viewVel = s.Motion.Interpolation.Count > 0 ? sampled.Velocity : s.Motion.Velocity;
+        float viewJumpHeight = s.Motion.Interpolation.Count > 0 ? sampled.JumpHeight : s.Motion.JumpHeight;
 
         return new RemoteEntityView(
             s.NetworkId,
@@ -104,7 +104,7 @@ internal sealed class FramePictures
             s.CurrentHealth,
             s.MaxHealth,
             s.ArchetypeId,
-            s.Regard?.Facing(s.FacingDir) ?? s.Repose?.Facing(s.FacingDir) ?? s.FacingDir,
+            s.Regard?.Facing(s.Motion.FacingDir) ?? s.Repose?.Facing(s.Motion.FacingDir) ?? s.Motion.FacingDir,
             s.Action.RemainingSeconds,
             s.Action.DurationSeconds > 0f ? s.Action.DurationSeconds : IdleSwingSeconds,
             s.HitFlashTimer,

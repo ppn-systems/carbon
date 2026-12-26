@@ -256,7 +256,7 @@ public sealed class VillagerAttentionTests
         window.Bytes.Should().Be(0, window.ToString());
     }
 
-    private static Vector2 Facing(RemoteEntityState villager) => villager.Regard!.Facing(villager.FacingDir);
+    private static Vector2 Facing(RemoteEntityState villager) => villager.Regard!.Facing(villager.Motion.FacingDir);
 
     private sealed class Stage
     {

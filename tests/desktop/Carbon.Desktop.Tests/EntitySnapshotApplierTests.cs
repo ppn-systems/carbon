@@ -27,8 +27,8 @@ public sealed class EntitySnapshotApplierTests
         _roster.Came(wolf, serverTime: 3.0, player: default);
 
         this.Figure(42UL).Should().BeSameAs(wolf);
-        wolf.Interpolation.Count.Should().Be(1);
-        wolf.Interpolation.Sample(3.0).Position.Should().Be(new Vector2(10f, 20f));
+        wolf.Motion.Interpolation.Count.Should().Be(1);
+        wolf.Motion.Interpolation.Sample(3.0).Position.Should().Be(new Vector2(10f, 20f));
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class EntitySnapshotApplierTests
         EntitySnapshotApplier.ApplyDeltaBatch(batch, snapshotTime: 4.0, LocalId, _local, _roster);
 
         _local.Health.Should().Be(55f, "the local player's row carries its authoritative health");
-        wolf.Position.Should().Be(new Vector2(30f, 40f));
+        wolf.Motion.Position.Should().Be(new Vector2(30f, 40f));
         wolf.CurrentHealth.Should().Be(12f);
         _roster.TryGet(77UL, out _).Should().BeFalse("a delta never creates an entity; only a spawn does");
     }
@@ -113,7 +113,7 @@ public sealed class EntitySnapshotApplierTests
         for (int i = 0; i < Rows; i++)
         {
             RemoteEntityState remote = this.Figure((ulong)i + 2);
-            remote.Position.Should().Be(new Vector2(i + 1, i + 1), "a later slice of the same tick does not replace an earlier one");
+            remote.Motion.Position.Should().Be(new Vector2(i + 1, i + 1), "a later slice of the same tick does not replace an earlier one");
             remote.CurrentHealth.Should().Be(12f);
         }
     }

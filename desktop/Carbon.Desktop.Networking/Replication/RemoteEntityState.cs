@@ -9,7 +9,6 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Prediction.Remote;
 
 namespace Carbon.Desktop.Networking.Replication;
 
@@ -19,6 +18,8 @@ namespace Carbon.Desktop.Networking.Replication;
 /// </summary>
 internal sealed class RemoteEntityState
 {
+    private RowTick _rowTick;
+
     public ulong NetworkId { get; private init; }
     public EntityKind Kind { get; private init; }
     public ushort ArchetypeId { get; private init; }
@@ -32,10 +33,9 @@ internal sealed class RemoteEntityState
     public ulong LootOwnerNetworkId { get; private init; }
     public ushort Level { get; private init; }
 
-    public Vector2 Position { get; private set; }
-    public Vector2 Velocity { get; private set; }
-    public Vector2 FacingDir { get; private set; } = new(0f, 1f);
-    public float JumpHeight { get; private set; }
+    /// <summary>Gets where it stands and how it moves.</summary>
+    public FigureMotion Motion { get; private init; } = null!;
+
     public float CurrentHealth { get; private set; }
     public float MaxHealth { get; private set; }
 
@@ -69,8 +69,6 @@ internal sealed class RemoteEntityState
     public AnnouncedAttack Attack { get; } = new();
     public FigureDeath Death { get; } = new();
     public FigureArrival Arrival { get; private init; } = new(float.PositiveInfinity);
-    public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
-
     /// <summary>Gets what a villager's eyes are on; <see langword="null"/> for every other figure.</summary>
     public VillagerRegard? Regard { get; private init; }
 
@@ -88,8 +86,7 @@ internal sealed class RemoteEntityState
         Look = CharacterLook.TryCreate(pkt.RaceId, pkt.BodyType, pkt.AppearanceOptions, out CharacterLook look) ? look : default,
         Name = pkt.Name,
         NameKey = nameKey,
-        Position = new Vector2(pkt.PositionX, pkt.PositionY),
-        Velocity = new Vector2(pkt.VelocityX, pkt.VelocityY),
+        Motion = new FigureMotion(new Vector2(pkt.PositionX, pkt.PositionY), new Vector2(pkt.VelocityX, pkt.VelocityY)),
         Radius = pkt.Radius > 0f ? pkt.Radius : 7f,
         CurrentHealth = pkt.CurrentHealth,
         MaxHealth = pkt.MaxHealth,
@@ -108,7 +105,8 @@ internal sealed class RemoteEntityState
     public void TakeOver(RemoteEntityState earlier)
     {
         this.SpawnAgeSeconds = earlier.SpawnAgeSeconds;
-        this.FacingDir = earlier.FacingDir;
+        this.Motion.Face(earlier.Motion.FacingDir);
+        _rowTick = earlier._rowTick;
         this.Cast = earlier.Cast;
         this.Arrival.GoOnFrom(earlier.Arrival, this.Rank, this.VisualEffects);
     }
@@ -131,49 +129,31 @@ internal sealed class RemoteEntityState
     {
         if (pkt.Phase != AttackPhase.None && AnnouncedAttack.DirectionOf(pkt) is Vector2 direction)
         {
-            this.FacingDir = direction;
+            this.Motion.Face(direction);
         }
 
-        return this.Attack.Announce(pkt, tickRate, this.Position, this.FacingDir);
+        return this.Attack.Announce(pkt, tickRate, this.Motion.Position, this.Motion.FacingDir);
     }
 
     /// <summary>
-    /// Applies this figure's row of a delta batch (columns shorter than <paramref name="index"/> are skipped), turns to face
-    /// a fast enough velocity, and records an interpolation snapshot at <paramref name="snapshotTime"/>.
+    /// Applies this figure's row of a delta batch (columns shorter than <paramref name="index"/> are skipped) and records a
+    /// point of its path at <paramref name="snapshotTime"/>. A row older than the last one taken changes nothing.
     /// </summary>
     /// <param name="pkt">The delta batch.</param>
     /// <param name="index">This figure's row in the batch columns.</param>
     /// <param name="snapshotTime">Server time of the batch, in seconds.</param>
     public void ApplyDelta(EntityDeltaBatch pkt, int index, double snapshotTime)
     {
-        ReadOnlySpan<float> posX = pkt.PositionsX.Span;
-        ReadOnlySpan<float> posY = pkt.PositionsY.Span;
-        if (index < posX.Length && index < posY.Length)
+        if (!_rowTick.Takes(pkt.ServerTick))
         {
-            this.Position = new Vector2(posX[index], posY[index]);
+            return;
         }
 
-        ReadOnlySpan<float> velX = pkt.VelocitiesX.Span;
-        ReadOnlySpan<float> velY = pkt.VelocitiesY.Span;
-        if (index < velX.Length && index < velY.Length)
-        {
-            this.Velocity = new Vector2(velX[index], velY[index]);
-            if (this.Velocity.LengthSquared() > 4f)
-            {
-                this.FacingDir = Vector2.Normalize(this.Velocity);
-            }
-        }
-
+        this.Motion.Take(pkt, index);
         ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
         if (index < healths.Length && this.Death.Hears(healths[index], snapshotTime))
         {
             this.CurrentHealth = healths[index];
-        }
-
-        ReadOnlySpan<float> jumpHeights = pkt.JumpHeights.Span;
-        if (index < jumpHeights.Length)
-        {
-            this.JumpHeight = jumpHeights[index];
         }
 
         ReadOnlySpan<ushort> visualEffects = pkt.VisualEffects.Span;
@@ -183,22 +163,7 @@ internal sealed class RemoteEntityState
             this.Arrival.Told(this.Rank, this.VisualEffects);
         }
 
-        _ = this.Interpolation.PushSnapshot(new TransformSnapshot(
-            snapshotTime,
-            this.Position,
-            this.Velocity,
-            Rotation: 0f,
-            JumpHeight: this.JumpHeight));
-    }
-
-    /// <summary>Faces <paramref name="point"/>, unless it is no place or where the figure stands.</summary>
-    public void TurnTowards(Vector2 point)
-    {
-        Vector2 toward = point - this.Position;
-        if (float.IsFinite(toward.X) && float.IsFinite(toward.Y) && toward.LengthSquared() > 1e-4f)
-        {
-            this.FacingDir = Vector2.Normalize(toward);
-        }
+        this.Motion.Record(snapshotTime);
     }
 
     /// <summary>Starts a swing or an act.</summary>
@@ -234,7 +199,7 @@ internal sealed class RemoteEntityState
     {
         this.SpawnAgeSeconds += seconds;
         this.Arrival.Advance(seconds);
-        bool walking = ActorGait.IsDrawnWalking(this.Velocity);
+        bool walking = ActorGait.IsDrawnWalking(this.Motion.Velocity);
         this.Cast = (walking ? this.Cast.Walked() : this.Cast).Aged(seconds);
         this.Action.Advance(seconds, walking);
         this.Attack.Advance(seconds);

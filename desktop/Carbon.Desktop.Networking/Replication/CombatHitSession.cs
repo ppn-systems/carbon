@@ -68,7 +68,7 @@ internal sealed class CombatHitSession : SessionFeature
             {
                 defenderState.Wound(pkt.RemainingHealth);
                 defenderMax = defenderState.MaxHealth;
-                worldPos = defenderState.Position;
+                worldPos = defenderState.Motion.Position;
                 if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _avatar.NetworkId))
                 {
                     defenderState.Flash();
@@ -103,7 +103,7 @@ internal sealed class CombatHitSession : SessionFeature
             if (_world.Entities.TryGet(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
                 PetSwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind))
             {
-                attackerState.TurnTowards(worldPos);
+                attackerState.Motion.TurnTowards(worldPos);
                 attackerState.Swing(ActionAnimationKind.MonsterStrike);
             }
 

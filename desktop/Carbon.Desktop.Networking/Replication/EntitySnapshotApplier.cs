@@ -16,13 +16,13 @@ internal static class EntitySnapshotApplier
     /// <param name="pkt">The batch.</param>
     /// <param name="snapshotTime">The batch's server time in seconds.</param>
     /// <param name="localNetworkId">The local player's network id.</param>
-    /// <param name="local">The local player's state.</param>
+    /// <param name="local">The local player's state; <see langword="null"/> when the batch is too old to say anything of it.</param>
     /// <param name="roster">Who is here; unknown ids are skipped.</param>
     public static void ApplyDeltaBatch(
         EntityDeltaBatch pkt,
         double snapshotTime,
         ulong localNetworkId,
-        HeroVitals local,
+        HeroVitals? local,
         EntityRoster roster)
     {
         ReadOnlySpan<ulong> networkIds = pkt.NetworkIds.Span;
@@ -33,7 +33,7 @@ internal static class EntitySnapshotApplier
             ulong netId = networkIds[i];
             if (netId == localNetworkId)
             {
-                if (i < healths.Length)
+                if (local is not null && i < healths.Length)
                 {
                     local.Health = healths[i];
                 }

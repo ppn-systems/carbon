@@ -101,7 +101,7 @@ public sealed class StandingDisplacementTests
             if (seen >= 1)
             {
                 int ack = walked == 0 ? 0 : Math.Clamp(seen - latency, 0, walked + 1);
-                correction.Set((uint)ack, states[seen - 1]);
+                correction.Set((ulong)ack, (uint)ack, states[seen - 1]);
             }
 
             float before = avatar.VisualOffset.Length();

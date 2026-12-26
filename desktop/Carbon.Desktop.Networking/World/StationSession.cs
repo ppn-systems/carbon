@@ -52,7 +52,7 @@ internal sealed class StationSession
             {
                 if (s.Kind == EntityKind.Npc &&
                     (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                    Vector2.DistanceSquared(playerPos, s.Position) <= maxDistSq)
+                    Vector2.DistanceSquared(playerPos, s.Motion.Position) <= maxDistSq)
                 {
                     return true;
                 }
@@ -84,7 +84,7 @@ internal sealed class StationSession
                 {
                     if (s.Kind == EntityKind.Npc &&
                         (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                        Vector2.DistanceSquared(playerPos, s.Position) <= table.Stations.BlacksmithReach * table.Stations.BlacksmithReach)
+                        Vector2.DistanceSquared(playerPos, s.Motion.Position) <= table.Stations.BlacksmithReach * table.Stations.BlacksmithReach)
                     {
                         return table.Stations.Blacksmith;
                     }

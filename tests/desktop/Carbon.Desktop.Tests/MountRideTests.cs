@@ -149,7 +149,7 @@ public sealed class MountRideTests
         int corrections = 0;
         for (uint ack = hitAt + 1U; ack < hitAt + 30U; ack++)
         {
-            ((PendingCorrection)Field("_correction").GetValue(client)!).Set(ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
+            ((PendingCorrection)Field("_correction").GetValue(client)!).Set(ack, ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
             LocalAvatar avatar = (LocalAvatar)Field("_avatar").GetValue(client)!;
             Vector2 before = avatar.VisualOffset;
             Step();
