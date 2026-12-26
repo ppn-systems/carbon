@@ -14,8 +14,12 @@ internal static class ShotPalette
     /// <summary>The leading edge of a monster's shot.</summary>
     public static readonly ColorRgba Edge = new(255, 56, 70);
 
-    private static readonly ColorRgba s_wood = new(180, 100, 40);
-    private static readonly ColorRgba s_steel = new(226, 232, 240);
+    /// <summary>The wood of a plain shaft.</summary>
+    public static readonly ColorRgba Wood = new(180, 100, 40);
+
+    /// <summary>The steel of a plain head.</summary>
+    public static readonly ColorRgba Steel = new(226, 232, 240);
+
     private static readonly ColorRgba s_feather = new(241, 241, 236);
     private static readonly ColorRgba s_bone = new(240, 230, 205);
 
@@ -30,9 +34,9 @@ internal static class ShotPalette
             ShotInk.Rim => inks.Rim,
             ShotInk.Middle => inks.Middle,
             ShotInk.Core => inks.Core,
-            ShotInk.Wood => s_wood,
+            ShotInk.Wood => Wood,
             // The head and the feathers of an arrow of an element carry it; a plain one is steel and goose.
-            ShotInk.Head => element == Element.Plain ? s_steel : inks.Middle,
+            ShotInk.Head => element == Element.Plain ? Steel : inks.Middle,
             ShotInk.Pale => element == Element.Plain ? s_feather : inks.Core,
             ShotInk.Bone or _ => s_bone,
         };

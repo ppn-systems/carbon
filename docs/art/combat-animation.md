@@ -149,7 +149,7 @@ A shot is told by its form, its element and its side (`World/Shots`, [ADR-164](.
 | 23 | Tempest roc | Great feather | Storm | Heavy |
 | 24 | Sun scarab pharaoh | Great drop | Venom | Heavy |
 
-A number without a row flies as number 1 or 11. Where a shot is gone, it bursts in its element for about 0.2 s. A shot is at most 40 rectangles (a heavy one 60) and a burst 40. With Reduce Flashes a shot has no pulse, white peak or light; with Reduce Motion it holds one picture and its burst is one fading picture; Low has no lights and half the tail and parts.
+A shot of an element lights the ground in its colour, and a monster's plain shot gives a faint warm light; a hero's plain arrow gives none. A number without a row flies as number 1 or 11. Where a shot is gone, it bursts in its element for about 0.2 s. A shot is at most 40 rectangles (a heavy one 60) and a burst 40. With Reduce Flashes a shot has no pulse, white peak or light; with Reduce Motion it holds one picture and its burst is one fading picture; Low has no lights and half the tail and parts.
 
 A status on a body grows in over 0.1 s and leaves over 0.2 s. A blow throws chips on whole art pixels that fade in steps; a hit on the hero throws a burst half the size of the hero's own hit, and a pulse of damage throws none. A potion's heal lets four leaves rise for 0.4 s.
 

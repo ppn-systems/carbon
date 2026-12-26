@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -44,7 +45,6 @@ internal static class ActorStatusPainter
     private static readonly ColorRgba s_flameBody = ElementInks.Of(Element.Fire).Middle;
     private static readonly ColorRgba s_flameTip = ElementInks.Of(Element.Fire).Rim;
     private static readonly ColorRgba s_bubble = ElementInks.Of(Element.Venom).Core;
-    private static readonly ColorRgba s_drop = new(220, 38, 80);
     private static readonly ColorRgba s_crystal = ElementInks.Of(Element.Frost).Middle;
     private static readonly ColorRgba s_star = new(253, 224, 71);
 
@@ -120,7 +120,7 @@ internal static class ActorStatusPainter
             Vector2 at = foot + new Vector2(x, -(height * 0.55f) + (fall * height * 0.5f));
             if (signs.Bleeding < BudLevel)
             {
-                Bud(batch, px, at, s_drop);
+                Bud(batch, px, at, StatusEffectTints.Bleed);
             }
             else
             {
@@ -216,7 +216,7 @@ internal static class ActorStatusPainter
         (int x, int y) = Cell(at, px);
         PixelGround.Block(batch, px, x - 1, y, 3, 2, s_outline);
         PixelGround.Block(batch, px, x, y - 1, 1, 4, s_outline);
-        PixelGround.Block(batch, px, x, y, 1, 2, s_drop);
+        PixelGround.Block(batch, px, x, y, 1, 2, StatusEffectTints.Bleed);
     }
 
     // A shard standing on the ground, taller in one frame than the other.

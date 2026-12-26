@@ -21,7 +21,7 @@ internal static class ProjectileRenderer
         ShotKind kind = ShotTable.Of(shot.ArchetypeId);
         Vector2 at = shot.Position + ShotPainter.Height;
         PixelSurface surface = new(batch);
-        ShotPainter.Paint(ref surface, at, shot.Velocity, kind, ShotPose.Second(kind, time, in settings));
+        ShotPainter.Paint(ref surface, at, shot.Velocity, kind, ShotPose.Second(kind, time, in settings), in settings);
         if (ShotGlow.TryOf(kind, at, in settings, out PointLight light))
         {
             lights.Add(light);

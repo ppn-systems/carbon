@@ -39,7 +39,4 @@ internal sealed class ShotKind
 
     /// <summary>Gets the other picture: a flicker, or for a pulse the smaller core.</summary>
     public ShotSprite Second { get; }
-
-    /// <summary>Gets whether the two pictures are a pulse of light, which Reduce Flashes holds as well.</summary>
-    public bool Pulses => this.Form == ShotForm.Orb && this.Element is Element.Arcane or Element.Dark;
 }

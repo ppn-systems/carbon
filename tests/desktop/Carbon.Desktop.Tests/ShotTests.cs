@@ -169,6 +169,48 @@ public sealed class ShotTests
     }
 
     [Fact]
+    public void Reduce_Flashes_holds_a_fire_orb()
+    {
+        ShotSettings calm = new(Low: false, ReduceFlashes: true, ReduceMotion: false);
+
+        ShotPose.Second(ShotTable.Of(15), ShotPose.Seconds * 1.5f, default).Should().BeTrue();
+        ShotPose.Second(ShotTable.Of(15), ShotPose.Seconds * 1.5f, in calm).Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_plain_shot_of_a_monster_glows_faintly_and_a_heros_does_not()
+    {
+        ShotSettings calm = new(Low: false, ReduceFlashes: true, ReduceMotion: false);
+        ShotSettings low = new(Low: true, ReduceFlashes: false, ReduceMotion: false);
+
+        foreach (ushort number in (ushort[])[10, 11, 13])
+        {
+            ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, default, out PointLight light).Should().BeTrue();
+            (light.Radius, light.Intensity).Should().Be((24f, 0.25f));
+            ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, in calm, out _).Should().BeFalse();
+            ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, in low, out _).Should().BeFalse();
+        }
+
+        ShotGlow.TryOf(ShotTable.Of(1), Vector2.Zero, default, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Low_has_the_short_tail_with_pixel_art_on()
+    {
+        ShotSettings low = new(Low: true, ReduceFlashes: false, ReduceMotion: false);
+
+        Leftmost(in low).Should().BeGreaterThan(Leftmost(default), "half the tail trails a shot flying east");
+
+        static int Leftmost(in ShotSettings settings)
+        {
+            PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
+            PixelSurface surface = new(record, ArtPixel);
+            ShotPainter.Paint(ref surface, new Vector2(300f, 300f), Vector2.UnitX, ShotTable.Of(1), second: false, in settings);
+            return record[..surface.Quads].Min(static quad => quad.X);
+        }
+    }
+
+    [Fact]
     public void Shots_and_bursts_stay_in_their_quads()
     {
         PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
@@ -181,7 +223,7 @@ public sealed class ShotTests
                 foreach (bool second in (bool[])[false, true])
                 {
                     PixelSurface surface = new(record, ArtPixel);
-                    ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, kind, second);
+                    ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, kind, second, default);
                     if (surface.Asked > allowed)
                     {
                         over.Add($"{kind.Number} {aim} {surface.Asked}");
@@ -230,7 +272,7 @@ public sealed class ShotTests
     {
         PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
         PixelSurface surface = new(record, ArtPixel);
-        ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, ShotTable.Of(number), second: false);
+        ShotPainter.Paint(ref surface, new Vector2(300f, 300f), aim, ShotTable.Of(number), second: false, default);
         HashSet<(int X, int Y)> cells = [];
         foreach (PixelQuad quad in record[..surface.Quads])
         {

@@ -14,7 +14,7 @@ internal static class ShotPose
     public static bool Second(ShotKind kind, float time, in ShotSettings settings)
     {
         ArgumentNullException.ThrowIfNull(kind);
-        bool held = settings.ReduceMotion || (kind.Pulses && settings.ReduceFlashes);
+        bool held = settings.ReduceMotion || settings.ReduceFlashes;
         return !held && ((int)(time / Seconds) & 1) == 1;
     }
 }

@@ -15,7 +15,7 @@ internal static class ShotPainter
     public static readonly Vector2 Height = new(0f, -8f);
 
     /// <summary>Paints <paramref name="kind"/> at <paramref name="at"/> flying along <paramref name="velocity"/>.</summary>
-    public static void Paint(ref PixelSurface surface, Vector2 at, Vector2 velocity, ShotKind kind, bool second)
+    public static void Paint(ref PixelSurface surface, Vector2 at, Vector2 velocity, ShotKind kind, bool second, in ShotSettings settings)
     {
         ArgumentNullException.ThrowIfNull(kind);
         int way = velocity.LengthSquared() > 1e-4f ? ShotSprite.WayOf(velocity.X, velocity.Y) : 0;
@@ -24,7 +24,7 @@ internal static class ShotPainter
         // A plain shot's tail is its dark rim: its wood is lost on sand and its white on snow.
         ElementInks inks = ElementInks.Of(kind.Element);
         ColorRgba trail = kind.Element == Element.Plain ? inks.Rim : inks.Middle;
-        ShotTail.Paint(ref surface, centre, way, sprite.TailStart(way), trail, kind.Size, ShotSide.IsMonsters(kind.Number));
+        ShotTail.Paint(ref surface, centre, way, sprite.TailStart(way), trail, kind.Size, ShotSide.IsMonsters(kind.Number), settings.Low || surface.IsLow);
         foreach (ShotCell cell in sprite.Cells(way))
         {
             surface.Fill(centre.X + cell.X, centre.Y + cell.Y, cell.Width, cell.Height, ShotPalette.Of(cell.Ink, kind.Element));

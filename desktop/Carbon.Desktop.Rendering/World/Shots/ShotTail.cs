@@ -12,10 +12,10 @@ internal static class ShotTail
     private static readonly byte[] s_alpha = [220, 150, 85];
 
     /// <summary>Paints the tail from <paramref name="start"/> steps behind the middle of a shot facing <paramref name="way"/>.</summary>
-    public static void Paint(ref PixelSurface surface, (int X, int Y) centre, int way, int start, ColorRgba colour, ShotSize size, bool monsters)
+    public static void Paint(ref PixelSurface surface, (int X, int Y) centre, int way, int start, ColorRgba colour, ShotSize size, bool monsters, bool low)
     {
         int length = size == ShotSize.Heavy ? 12 : 9;
-        length = surface.IsLow ? (length + 1) / 2 : length;
+        length = low ? (length + 1) / 2 : length;
         (int dx, int dy) = ShotSprite.Step(way);
         // Three stretches, each thinner and fainter; a monster's leaves a gap after each.
         int stretch = (length + 2) / 3;
