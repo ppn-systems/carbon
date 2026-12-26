@@ -219,7 +219,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
             stage.Step(1);
         }
 
-        text.Note("demolish", world.Building.DamageStructureFromMonster(x, y, 1_000_000f));
+        text.Note("demolish", world.DamageStructureFromMonster(x, y, 1_000_000f));
         stage.Step(TestWorld.TickRate);
         this.NoteFurnace(world, "gone", x, y);
         world.PlaceOwnedStructure(ScriptStage.State(world, Smith).SourceCharacter.Id, x, y, StructureKind.Furnace, StructureRotation.North)

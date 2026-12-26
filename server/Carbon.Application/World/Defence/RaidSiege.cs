@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Defence;
 /// post beside it. Call under the world lock.
 /// </summary>
 internal sealed class RaidSiege(
-    WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actors, ChunkWorld2D chunkWorld, ConstructionService construction,
+    WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actors, ChunkWorld2D chunkWorld, StructureStrikes strikes,
     DefenceGrounds grounds, float tileSize)
 {
     private const float LeastDamage = 10f;
@@ -45,7 +45,7 @@ internal sealed class RaidSiege(
             float damage = MathF.Max(LeastDamage, meta.AttackDamage);
             if (DefencePlots.IsBeside(battle.PostX, battle.PostY, tileX, tileY))
             {
-                _ = construction.DamageStructureFromMonster(battle.PostX, battle.PostY, damage);
+                _ = strikes.ByMonster(battle.PostX, battle.PostY, damage);
                 continue;
             }
 
@@ -75,5 +75,5 @@ internal sealed class RaidSiege(
         chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
         SiegeRules.MayBeStruck(in tile) &&
         grounds.PlotAt(tileX, tileY) is not null &&
-        construction.DamageStructureFromMonster(tileX, tileY, damage) == BuildOutcomeCode.Ok;
+        strikes.ByMonster(tileX, tileY, damage) == BuildOutcomeCode.Ok;
 }

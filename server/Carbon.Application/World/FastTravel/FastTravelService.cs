@@ -7,7 +7,6 @@ using System.Threading;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -171,7 +170,7 @@ internal sealed class FastTravelService
         }
 
         if (!_chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ||
-            record.OwnerId != ConstructionService.OwnerIdOf(state.SourceCharacter.Id))
+            record.OwnerId != StructureOwners.OwnerIdOf(state.SourceCharacter.Id))
         {
             return OpStatus.Forbidden;
         }
@@ -214,7 +213,7 @@ internal sealed class FastTravelService
         {
             if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
-                ownerId = ConstructionService.OwnerIdOf(state.SourceCharacter.Id);
+                ownerId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
                 return true;
             }
         }
@@ -254,7 +253,7 @@ internal sealed class FastTravelService
                 return false;
             }
 
-            ownerId = ConstructionService.OwnerIdOf(state.SourceCharacter.Id);
+            ownerId = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
             return this.IsNearStructureTileLocked(state, tileX, tileY, expectedKind);
         }
     }

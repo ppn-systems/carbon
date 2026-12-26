@@ -45,7 +45,7 @@ public sealed partial class FarmingWorldTests
         f.Grown(x, y).Should().Be(0, "the soil was dry until the sprinkler stood");
         f.Clock.Advance(TimeSpan.FromSeconds(100));
 
-        _ = f.World.Building.DamageStructureFromMonster(x + 1, y, 1_000_000f);
+        _ = f.World.DamageStructureFromMonster(x + 1, y, 1_000_000f);
         f.Clock.Advance(TimeSpan.FromSeconds(600));
 
         f.Grown(x, y).Should().Be(100);

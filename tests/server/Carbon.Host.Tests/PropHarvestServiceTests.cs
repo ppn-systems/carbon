@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
@@ -16,7 +15,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
@@ -190,17 +188,7 @@ public sealed class PropHarvestServiceTests
         {
             GroundLootRig loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL));
             this.Loot = loot.Book;
-            ConstructionService construction = new(
-                this.Chunks,
-                StructureCatalog.LoadEmbedded(),
-                (_, _) => false,
-                this.Simulation,
-                TileSize,
-                _tables,
-                this.Outbound,
-                this.DirtyChunks,
-                (_, _) => (0, 1),
-                (_, _) => { });
+            BuildingRig building = new(this.Chunks, this.Simulation, _tables, TileSize, this.Outbound, this.DirtyChunks, loot);
             this.Reach = new PropSwingTarget(this.Chunks, TileSize, (_, _, _) => true);
             this.Strikes = new PropStrikeService(
                 new PropDamage(
@@ -216,7 +204,7 @@ public sealed class PropHarvestServiceTests
                 this.Strikes,
                 new PropChangeNotice(this.Outbound, (_, _) => (0, 1)),
                 new BagReplicator(this.Outbound),
-                new StructureBlowService(construction, _tables, this.Outbound));
+                building.Blows);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

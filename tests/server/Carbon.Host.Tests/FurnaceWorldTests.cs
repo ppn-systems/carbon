@@ -248,7 +248,7 @@ public sealed class FurnaceWorldTests
         await f.EnterAsync(ore: 4, coal: 0).ConfigureAwait(true);
         (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
 
-        f.World.Building.DamageStructureFromMonster(f.FurnaceX, f.FurnaceY, 1_000_000f).Should().Be(BuildOutcomeCode.Ok);
+        f.World.DamageStructureFromMonster(f.FurnaceX, f.FurnaceY, 1_000_000f).Should().Be(BuildOutcomeCode.Ok);
         f.Furnace().IsEmpty.Should().BeTrue("what it held is on the ground, not kept for the tile");
         f.World.Chunks.Buildings.ForcePlaceStructure(f.FurnaceX, f.FurnaceY, StructureKind.Furnace);
         f.Step(SweepEvery + 1);

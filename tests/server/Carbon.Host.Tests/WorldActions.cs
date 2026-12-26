@@ -282,25 +282,25 @@ internal static class WorldActions
         world.Features.ChunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 
     public static WorldMutationOutcome TryPlaceStructure(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North, bool requireBuildTool = false) =>
-        world.Features.Building.TryPlaceStructure(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
+        world.Features.Placements.TryPlace(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
 
     public static WorldMutationOutcome TryPlaceStructureBatch(this AuthoritativeWorld world, ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North, bool requireBuildTool = false) =>
-        world.Features.Building.TryPlaceStructureBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
+        world.Features.Placements.TryPlaceBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
 
     public static WorldMutationOutcome TryDemolishStructure(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.Building.TryDemolishStructure(connectionId, tileX, tileY);
+        world.Features.Structures.TryDemolish(connectionId, tileX, tileY);
 
     public static WorldMutationOutcome TryRepairStructure(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.Building.TryRepairStructure(connectionId, tileX, tileY);
+        world.Features.Structures.TryRepair(connectionId, tileX, tileY);
 
     public static WorldMutationOutcome TryUninstallStructure(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.Building.TryUninstallStructure(connectionId, tileX, tileY);
+        world.Features.Structures.TryUninstall(connectionId, tileX, tileY);
 
     public static WorldMutationOutcome TryToggleDoor(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.Building.TryToggleDoor(connectionId, tileX, tileY);
+        world.Features.DoorRequests.TryToggle(connectionId, tileX, tileY);
 
     public static WorldMutationOutcome TryToggleNoRoof(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        world.Features.Building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
+        world.Features.Structures.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
 
     public static OpStatus TryUpdateBuildPermission(this AuthoritativeWorld world, ulong connectionId, string targetCharacterName, bool allow) =>
         world.Features.BuildRightsRequests.TryUpdate(connectionId, targetCharacterName, allow);

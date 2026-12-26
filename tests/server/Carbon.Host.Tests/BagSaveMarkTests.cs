@@ -17,9 +17,6 @@ using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Testing;
@@ -44,12 +41,9 @@ public sealed class BagSaveMarkTests
         ItemRules rules = ItemRules.LoadShippedDefaults();
         WorldSimulation simulation = new();
         OutboundTickBuffer outbound = new();
-        ConstructionService construction = new(
-            new ChunkWorld2D(new ProceduralWorldGenerator(42UL), 32f, 0.0008f), StructureCatalog.LoadEmbedded(), (_, _) => false,
-            simulation, 32f, TestTables.Of(rules), outbound, [], (_, _) => (0, 1), (_, _) => { });
         Marks marks = new();
         // The player has no body in the source's world, so what does not fit is not dropped anywhere.
-        PlayerMaterialSource source = new(construction, new WorldSimulation(), null!, new BagReplicator(outbound), marks, null!, null!);
+        PlayerMaterialSource source = new(TestTables.Of(rules), new WorldSimulation(), null!, new BagReplicator(outbound), marks, null!, null!);
         PlayerState player = Player(simulation);
         if (fullBag)
         {

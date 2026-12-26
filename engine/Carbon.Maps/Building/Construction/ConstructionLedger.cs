@@ -92,6 +92,10 @@ public sealed class ConstructionLedger
         return count;
     }
 
+    /// <summary>Gets whether the completed structure on a tile was built by <paramref name="ownerId"/>.</summary>
+    public bool IsOwnedBy(int worldTileX, int worldTileY, ulong ownerId) =>
+        this.TryGetRecord(worldTileX, worldTileY, out StructureRecord record) && record.OwnerId == ownerId;
+
     /// <summary>Gets the ownership record of a completed structure tile.</summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
