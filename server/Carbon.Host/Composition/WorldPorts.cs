@@ -37,6 +37,8 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldPlayerTradeService> PlayerTrade { get; } = Port<IWorldPlayerTradeService>(worlds, static world => world.PlayerTrade);
 
+    public IConnectionPort<IWorldBountyService> Bounties { get; } = Port<IWorldBountyService>(worlds, static world => world.WorldBounties);
+
     private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
         where TPort : class => new(worlds.Sessions, select);
 }

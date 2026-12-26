@@ -108,6 +108,8 @@ internal static class WorldActions
     {
         public IWorldTradeService Trade => world.Features.Trade;
 
+        public IWorldBountyService Bounties => world.Features.WorldBounties;
+
         public IWorldPlayerTradeService PlayerTrade => world.Features.PlayerTrade;
 
         public IWorldStorageService Storage => world.Features.Chests;

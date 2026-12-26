@@ -100,7 +100,4 @@ public interface IWorldInventoryService
     ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
         ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
 
-    /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
-    IWorldBountyService Bounties { get; }
-
 }

@@ -10,6 +10,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World;
 using Carbon.Handlers.Fishing;
+using Carbon.Handlers.Bounties;
 using Carbon.Handlers.PlayerTrade;
 using Carbon.Handlers.Storage;
 using Carbon.Handlers.Smelting;
@@ -78,6 +79,7 @@ internal static class HostStartupBindings
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
+            .MapHandlers(() => new BountyHandlers(ports.Bounties, transportRegistry))
             .MapHandlers(() => new PlayerTradeHandlers(ports.PlayerTrade, transportRegistry))
             .MapHandlers(() => new ChestHandlers(ports.Storage, transportRegistry))
             .MapHandlers(() => new FurnaceHandlers(ports.Smelting, transportRegistry))

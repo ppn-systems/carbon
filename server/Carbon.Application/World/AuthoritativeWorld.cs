@@ -8,7 +8,6 @@ using System.Threading;
 using System;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Actors;
@@ -149,9 +148,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>
     internal ChestService Chests => _parts.Chests;
-
-    /// <inheritdoc/>
-    public IWorldBountyService Bounties => _parts.WorldBounties;
 
     internal Task WaitForCodexHydrationAsync() => _parts.CodexLoader.WaitForPendingHydrationsAsync();
 
