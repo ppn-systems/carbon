@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
@@ -19,17 +20,17 @@ internal sealed class QuestModalWidget
 {
     private readonly CachedLabel<(int Archetype, int Version)> _heading = new();
     private readonly QuestLogPainter _list = new();
+    private readonly QuestStage _stage = new();
     private readonly QuestLetter _letter = new();
+    private readonly QuestFooter _footer = new();
 
-    public void Render(in HudWindowFrame f, QuestLog log, ulong npcNetworkId, bool pointerDown, bool askingToSkip)
+    /// <summary>Draws the book: the list, and the page that <paramref name="page"/> describes, or none before the server told.</summary>
+    public void Render(in HudWindowFrame f, QuestLog log, ulong npcNetworkId, bool pointerDown, in QuestPage? page)
     {
         RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         QuestView view = f.World.Quests.View;
         QuestCatalog quests = f.World.Quests.Catalog;
-        log.Sync(quests, view.Received ? view.Completed : 0, QuestWindowLayout.List(in panel));
-        int chosen = view.Received ? log.Chosen : -1;
-        QuestDefinition? quest = chosen >= 0 ? quests[chosen] : null;
-        bool current = chosen == view.Completed;
+        RectangleF stage = QuestWindowLayout.Stage(in panel);
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         RectangleF close = QuestWindowLayout.Close(in panel);
@@ -41,18 +42,27 @@ internal sealed class QuestModalWidget
             QuestLogPainter.DrawSkin(f.SpriteBatch, f.Skin, log, view.Completed, in panel, f.Mouse);
         }
 
-        if (quest is not null)
+        if (page is { } shown)
         {
-            _letter.DrawSkin(in f, quest, current, npcNetworkId, in panel, pointerDown);
+            QuestStage.DrawSkin(in f, in stage);
+            _letter.DrawSkin(in f, in shown, in panel);
+            _footer.DrawSkin(in f, in shown, in panel);
         }
 
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
-        if (quest is not null)
+        if (page is { } drawn)
         {
-            _letter.DrawGeometry(in f, npcNetworkId, in panel);
+            ThingStageStyle style = drawn.Style;
+            _stage.DrawGeometry(in f, drawn.Quest, in stage, in style);
+            _letter.DrawGeometry(in f, in drawn, in panel);
+            _footer.DrawGeometry(in f, in drawn);
+            if (drawn.FinishedSince is { } since)
+            {
+                QuestStamp.DrawGeometry(in f, in stage, since, in style);
+            }
         }
 
         f.Geometry.End();
@@ -64,9 +74,15 @@ internal sealed class QuestModalWidget
             _list.DrawText(f.SpriteBatch, f.Font, log, System.Math.Min(view.Completed, quests.Count), quests.Count, in panel);
         }
 
-        if (quest is not null)
+        if (page is { } written)
         {
-            _letter.DrawText(in f, quest, current, npcNetworkId, in panel, pointerDown, askingToSkip);
+            _letter.DrawText(in f, in written, in panel);
+            _footer.DrawText(in f, in written, in panel);
+            if (written.FinishedSince is { } since)
+            {
+                ThingStageStyle style = written.Style;
+                QuestStamp.DrawText(in f, in stage, since, in style);
+            }
         }
         else
         {
@@ -74,9 +90,9 @@ internal sealed class QuestModalWidget
         }
 
         f.SpriteBatch.End();
-        if (quest is not null)
+        if (page is not null)
         {
-            _letter.DrawCard(in f);
+            _footer.DrawCard(in f);
         }
     }
 

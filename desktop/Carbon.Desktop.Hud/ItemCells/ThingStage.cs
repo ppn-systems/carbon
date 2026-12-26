@@ -26,6 +26,7 @@ internal sealed class ThingStage
     private const float CrowdedShare = 0.7f;
     private const float CrowdedLight = 3f;
     private const float FootHeight = 3f;
+    private const float ShadowDrop = 0.56f;
 
     private static readonly ColorRgba s_well = new(6, 8, 13, 150);
     private static readonly ColorRgba s_floor = new(255, 255, 255, 10);
@@ -68,24 +69,10 @@ internal sealed class ThingStage
         ArgumentNullException.ThrowIfNull(batch);
         float age = time - _came;
         ColorRgba tint = thing.Rarity.A > 0 ? thing.Rarity : s_plain;
+        DrawLight(batch, in stage, center, size, tint, ThingStageMotion.Flare(age, style.ReduceFlashes), style.Light);
 
-        // A thing that fills its stage hides most of the light: it is stronger there, and the foot takes the colour too.
-        bool crowded = size > stage.Height * CrowdedShare;
-        if (style.Light != GraphicsQuality.Low)
-        {
-            float strength = crowded ? CrowdedLight : 1f;
-            float flare = ThingStageMotion.Flare(age, style.ReduceFlashes);
-            foreach ((float radius, byte still, byte extra) in s_rings)
-            {
-                // Never hidden behind a thing that fills its stage.
-                float side = MathF.Max(stage.Height * radius, size * radius * BehindShare);
-                Disk(batch, in stage, center, side, side * 0.82f, LightCell, tint.WithAlpha((byte)((still + (extra * flare)) * strength)));
-            }
-        }
-
-        Disk(batch, in stage, new Vector2(center.X, center.Y + (size * 0.56f)), size * 0.42f, size * 0.09f, 4f, s_shadow);
         // Over the shadow, which reaches the foot under a thing this large.
-        if (crowded && !thing.Empty)
+        if (size > stage.Height * CrowdedShare && !thing.Empty)
         {
             batch.FillRectangle(new RectangleF(stage.X, stage.Bottom - FootHeight, stage.Width, FootHeight), tint);
         }
@@ -96,6 +83,41 @@ internal sealed class ThingStage
         }
 
         InterfaceArt.Gear(batch, item, center, size * ThingStageMotion.Scale(age, style.ReduceMotion), thing.Level, thing.Glow, time, style.Sheen);
+    }
+
+    /// <summary>
+    /// Draws the light behind a thing and the shadow under it, centred on <paramref name="center"/>, for what stands on a
+    /// stage and is not an item: a creature, a villager, a building.
+    /// </summary>
+    /// <param name="batch">The geometry pass.</param>
+    /// <param name="stage">The stage, which nothing leaves.</param>
+    /// <param name="center">The middle of the thing.</param>
+    /// <param name="size">How far across the thing is.</param>
+    /// <param name="tint">The colour of the light; none is the plain warm one.</param>
+    /// <param name="flare">How far above its rest the light is, from 1 down to 0.</param>
+    /// <param name="quality">Low quality draws no light.</param>
+    /// <param name="strength">How many times stronger than on a bench the light is, on a stage that only shows.</param>
+    /// <param name="shadowDrop">How far under the middle the shadow lies, as a share of <paramref name="size"/>.</param>
+    public static void DrawLight(
+        GeometryBatch batch, in RectangleF stage, Vector2 center, float size, ColorRgba tint, float flare, GraphicsQuality quality,
+        float strength = 1f, float shadowDrop = ShadowDrop)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ColorRgba color = tint.A > 0 ? tint : s_plain;
+
+        // A thing that fills its stage hides most of the light: it is stronger there, and the foot takes the colour too.
+        if (quality != GraphicsQuality.Low)
+        {
+            float boost = strength * (size > stage.Height * CrowdedShare ? CrowdedLight : 1f);
+            foreach ((float radius, byte still, byte extra) in s_rings)
+            {
+                // Never hidden behind a thing that fills its stage.
+                float side = MathF.Max(stage.Height * radius, size * radius * BehindShare);
+                Disk(batch, in stage, center, side, side * 0.82f, LightCell, color.WithAlpha((byte)Math.Min(255f, (still + (extra * flare)) * boost)));
+            }
+        }
+
+        Disk(batch, in stage, new Vector2(center.X, center.Y + (size * shadowDrop)), size * 0.42f, size * 0.09f, 4f, s_shadow);
     }
 
     // A filled ellipse of whole cells, row by row, kept inside the stage.

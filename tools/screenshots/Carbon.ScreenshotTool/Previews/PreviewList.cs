@@ -49,6 +49,8 @@ internal static class PreviewList
         new("party-away", static seed => new PartyPreview(seed, away: true)),
         new("party-confirm", static seed => new PartyConfirmPreview(seed)),
         new("pinned-column", static seed => new PinnedColumnPreview(seed)),
+        new("quest-done:", static seed => new QuestPreview(seed, handsIn: true)),
+        new("quest:", static seed => new QuestPreview(seed, handsIn: false)),
         new("reconnecting", static seed => new LinkPreview(seed, SessionLinkState.Reconnecting)),
         new("sheet-potential", static seed => new SheetPotentialPreview(seed)),
         new("signed-out", static seed => new LinkPreview(seed, SessionLinkState.SignedOut)),

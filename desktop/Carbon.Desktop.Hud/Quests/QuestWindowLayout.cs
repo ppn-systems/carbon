@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -20,8 +21,12 @@ internal static class QuestWindowLayout
     public const float PortraitSide = 64f;
     public const float ButtonH = 32f;
 
+    public const float StageH = 156f;
+
     private const float PrimaryW = 150f;
-    private const float SkipW = 130f;
+    private const float SkipW = 112f;
+    private const float TrackW = 108f;
+    private const float QuietH = 20f;
 
     public static RectangleF Panel(int viewportWidth, int viewportHeight) =>
         new(MathF.Round((viewportWidth - PanelW) * 0.5f), MathF.Round((viewportHeight - PanelH) * 0.5f), PanelW, PanelH);
@@ -57,26 +62,33 @@ internal static class QuestWindowLayout
         return new RectangleF(left, top, panel.Right - UiMetrics.WindowInset - left, panel.Bottom - UiMetrics.WindowInset - top);
     }
 
-    public static RectangleF Portrait(in RectangleF panel)
+    /// <summary>The stage across the head of the letter.</summary>
+    public static RectangleF Stage(in RectangleF panel)
     {
         RectangleF card = Card(in panel);
-        return new RectangleF(card.X + UiMetrics.CardInset, card.Y + UiMetrics.CardInset, PortraitSide, PortraitSide);
+        return new RectangleF(card.X + UiMetrics.CardInset, card.Y + UiMetrics.Space2, card.Width - (UiMetrics.CardInset * 2f), StageH);
+    }
+
+    public static RectangleF Portrait(in RectangleF panel)
+    {
+        RectangleF stage = Stage(in panel);
+        return new RectangleF(stage.X, stage.Bottom + UiMetrics.Space3, PortraitSide, PortraitSide);
     }
 
     /// <summary>The column of the title and the words: beside the portrait when someone speaks, else the whole card.</summary>
     public static RectangleF Words(in RectangleF panel, bool speaker)
     {
-        RectangleF card = Card(in panel);
-        float left = card.X + UiMetrics.CardInset + (speaker ? PortraitSide + UiMetrics.Space3 : 0f);
-        float top = card.Y + UiMetrics.CardInset;
-        return new RectangleF(left, top, card.Right - UiMetrics.CardInset - left, Goal(in panel).Y - UiMetrics.Space2 - top);
+        RectangleF stage = Stage(in panel);
+        float left = stage.X + (speaker ? PortraitSide + UiMetrics.Space3 : 0f);
+        float top = stage.Bottom + UiMetrics.Space2;
+        return new RectangleF(left, top, stage.Right - left, Goal(in panel).Y - UiMetrics.Space1 - top);
     }
 
     /// <summary>The goal line; its gauge lies under it.</summary>
     public static RectangleF Goal(in RectangleF panel)
     {
         RectangleF reward = RewardCaption(in panel);
-        return new RectangleF(reward.X, reward.Y - 36f, reward.Width, 18f);
+        return new RectangleF(reward.X, reward.Y - 30f, Stage(in panel).Width, 18f);
     }
 
     public static RectangleF Gauge(in RectangleF panel)
@@ -88,42 +100,50 @@ internal static class QuestWindowLayout
     public static RectangleF RewardCaption(in RectangleF panel)
     {
         RectangleF cells = RewardCells(in panel);
-        return new RectangleF(cells.X, cells.Y - 18f, cells.Width, 16f);
+        return new RectangleF(cells.X, cells.Y - 16f, cells.Width, 14f);
     }
 
-    /// <summary>The line of reward cells, followed by the money and the experience.</summary>
+    /// <summary>The line of reward cells, followed by the money and the experience, left of the button.</summary>
     public static RectangleF RewardCells(in RectangleF panel)
     {
-        RectangleF track = Track(in panel);
-        return new RectangleF(track.X, track.Y - UiMetrics.Space2 - 44f, Card(in panel).Width - (UiMetrics.CardInset * 2f), 44f);
+        RectangleF quiet = Quiet(in panel);
+        float left = Stage(in panel).X;
+        return new RectangleF(left, quiet.Y - 6f - ItemCell.Large, Primary(in panel).X - UiMetrics.Space2 - left, ItemCell.Large);
+    }
+
+    /// <summary>The one quiet line at the foot: following, why the button is off, and skipping.</summary>
+    public static RectangleF Quiet(in RectangleF panel)
+    {
+        RectangleF card = Card(in panel);
+        return new RectangleF(card.X + UiMetrics.CardInset, card.Bottom - UiMetrics.Space2 - QuietH, card.Width - (UiMetrics.CardInset * 2f), QuietH);
     }
 
     public static RectangleF Track(in RectangleF panel)
     {
-        RectangleF primary = Primary(in panel);
-        return new RectangleF(primary.X, primary.Y - UiMetrics.Space2 - 20f, PrimaryW, 20f);
+        RectangleF quiet = Quiet(in panel);
+        return new RectangleF(quiet.X, quiet.Y, TrackW, quiet.Height);
     }
 
     public static RectangleF Primary(in RectangleF panel)
     {
         RectangleF card = Card(in panel);
-        return new RectangleF(card.X + UiMetrics.CardInset, card.Bottom - UiMetrics.CardInset - ButtonH, PrimaryW, ButtonH);
+        float row = Quiet(in panel).Y - 6f - ItemCell.Large;
+        return new RectangleF(card.Right - UiMetrics.CardInset - PrimaryW, row + ((ItemCell.Large - ButtonH) * 0.5f), PrimaryW, ButtonH);
     }
 
     public static RectangleF Skip(in RectangleF panel)
     {
-        RectangleF card = Card(in panel);
-        RectangleF primary = Primary(in panel);
-        return new RectangleF(card.Right - UiMetrics.CardInset - SkipW, primary.Y, SkipW, ButtonH);
+        RectangleF quiet = Quiet(in panel);
+        return new RectangleF(quiet.Right - SkipW, quiet.Y, SkipW, quiet.Height);
     }
 
-    /// <summary>The room beside the main button for the reason it cannot be used yet.</summary>
+    /// <summary>The room between following and skipping for the reason the button cannot be used yet.</summary>
     public static RectangleF Reason(in RectangleF panel, bool canSkip)
     {
-        RectangleF card = Card(in panel);
-        RectangleF primary = Primary(in panel);
-        float right = canSkip ? Skip(in panel).X - UiMetrics.Space2 : card.Right - UiMetrics.CardInset;
-        return new RectangleF(primary.Right + UiMetrics.Space3, primary.Y, right - primary.Right - UiMetrics.Space3, primary.Height);
+        RectangleF quiet = Quiet(in panel);
+        float left = Track(in panel).Right + UiMetrics.Space2;
+        float right = canSkip ? Skip(in panel).X - UiMetrics.Space2 : quiet.Right;
+        return new RectangleF(left, quiet.Y, right - left, quiet.Height);
     }
 
     public static bool Contains(Vector2 mouse, int viewportWidth, int viewportHeight) => Panel(viewportWidth, viewportHeight).Contains(mouse);
