@@ -44,9 +44,10 @@ internal sealed class CreativeHand(
             state.Inventory.Slots.CopyTo(before);
             Span<ItemSlot> buffer = stackalloc ItemSlot[state.Inventory.Capacity];
             InventoryDraft draft = InventoryDraft.Begin(before, buffer);
-            if (!this.TryApply(in draft, itemId, quantity, targetSlot, operation))
+            OpStatus applied = this.Apply(in draft, itemId, quantity, targetSlot, operation);
+            if (applied != OpStatus.Ok)
             {
-                return OpStatus.Invalid;
+                return applied;
             }
 
             draft.CommitTo(state.Inventory);
@@ -68,22 +69,27 @@ internal sealed class CreativeHand(
         return OpStatus.Ok;
     }
 
-    private bool TryApply(in InventoryDraft draft, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation)
+    private OpStatus Apply(in InventoryDraft draft, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation)
     {
         switch (operation)
         {
             case CreativeInventoryOp.ClearBackpack:
                 CreativeBag.Clear(in draft);
-                return true;
+                return OpStatus.Ok;
 
             case CreativeInventoryOp.SetSlot:
-                return CreativeBag.TrySetSlot(tables.ItemRules, in draft, targetSlot, itemId, quantity);
+                return CreativeBag.TrySetSlot(tables.ItemRules, in draft, targetSlot, itemId, quantity) ? OpStatus.Ok : OpStatus.Invalid;
 
             case CreativeInventoryOp.AddToBag:
-                return CreativeBag.TryAdd(tables.ItemRules, in draft, itemId, quantity);
+                return CreativeBag.TryAdd(tables.ItemRules, in draft, itemId, quantity) switch
+                {
+                    CreativeAdd.Added => OpStatus.Ok,
+                    CreativeAdd.NoRoom => OpStatus.InventoryFull,
+                    CreativeAdd.UnknownItem or _ => OpStatus.Invalid,
+                };
 
             default:
-                return false;
+                return OpStatus.Invalid;
         }
     }
 

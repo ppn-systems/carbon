@@ -44,14 +44,14 @@ internal sealed class EndgamePace(BalanceContent content, BalanceProfile profile
     public IReadOnlyList<EndgameEncounter> Encounters(ulong fromPower, ulong toPower)
     {
         ProgressionConfig progression = content.Progression;
-        int startStage = Math.Max(1, progression.GetEquivalentStage(fromPower));
-        int endStage = Math.Max(startStage, progression.GetEquivalentStage(toPower));
+        int startStage = Math.Max(1, progression.StagePower.GetEquivalentStage(fromPower));
+        int endStage = Math.Max(startStage, progression.StagePower.GetEquivalentStage(toPower));
         int sampleStage = (startStage + endStage) / 2;
         ulong samplePower = fromPower + ((toPower - fromPower) / 2UL);
 
         CharacterLoadout hero = search.Dress(topGearTier, sampleStage, ItemEnhancementPolicy.MaxUpgradeLevel, enchant: true, explicitPower: samplePower);
         DerivedCharacterStats stats = combat.Stats(hero);
-        int heroStage = progression.GetEquivalentStage(samplePower);
+        int heroStage = progression.StagePower.GetEquivalentStage(samplePower);
         MonsterCatalog catalog = content.Creatures.Catalog;
 
         List<EndgameEncounter> encounters = [];

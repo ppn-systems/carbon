@@ -169,6 +169,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     private static string? ActionOf(ushort requestOpCode) => requestOpCode switch
     {
         ItemOpCode.CraftItem => "craft",
+        ItemOpCode.CreativeSpawnItem => "creative",
         ItemOpCode.MoveInventorySlot or ItemOpCode.SplitInventorySlot or ItemOpCode.SortInventory => "move",
         ItemOpCode.DropInventoryItem => "drop",
         EntityOpCode.PickupLoot => "pickup",

@@ -104,10 +104,10 @@ internal sealed class PartyRewards
             PlayerState member = share[i];
             double carry = member.PartyRewardCarry;
             ulong reward = PartyRewardSplit.Pay(
-                _progression.Config,
+                _progression.Config.KillReward,
                 units,
                 monsterLevel,
-                _progression.Config.GetEquivalentStage(member.Power),
+                _progression.Config.StagePower.GetEquivalentStage(member.Power),
                 ref carry);
             member.PartyRewardCarry = carry;
             _power.Grant(member, reward);

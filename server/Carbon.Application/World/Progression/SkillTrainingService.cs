@@ -63,34 +63,34 @@ internal sealed class SkillTrainingService
             return OpStatus.Forbidden;
         }
 
-        byte curRank = prog.GetSkillRank(skillId);
-        if (curRank >= skillDef.MaxRank)
+        SkillRankCheck next = SkillRankRequirement.Check(
+            _getConfig().SkillTraining, skillDef, prog.GetSkillRank(skillId), state.Power, state.IsCreative);
+        if (next.Verdict == SkillRankVerdict.HighestRank)
         {
             return OpStatus.Conflict;
         }
 
-        byte targetRank = (byte)(curRank + 1);
-        if (!_getConfig().SkillTraining.TryGetScaled(targetRank, skillDef.TrainingTier, out ulong reqPower, out ulong tnCost, out int durationSec, out _, out _))
+        if (next.Verdict == SkillRankVerdict.NotListed)
         {
             return OpStatus.Invalid;
         }
 
-        if (!state.IsCreative && state.Power < reqPower)
+        if (next.Verdict == SkillRankVerdict.NeedsPower)
         {
             return OpStatus.Forbidden;
         }
 
-        if (!state.IsCreative && state.Potential < tnCost)
+        if (!state.IsCreative && state.Potential < next.PotentialCost)
         {
             return OpStatus.Conflict;
         }
 
         if (!state.IsCreative)
         {
-            state.Potential -= tnCost;
+            state.Potential -= next.PotentialCost;
         }
 
-        prog.SetTraining(skillId, targetRank, utcNowMs + (durationSec * 1000L));
+        prog.SetTraining(skillId, next.NextRank, utcNowMs + (next.DurationSeconds * 1000L));
         state.IsStatsDirty = true;
         _markCharacterDirty(state);
         return OpStatus.Ok;
