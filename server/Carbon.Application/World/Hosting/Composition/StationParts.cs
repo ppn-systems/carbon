@@ -17,6 +17,7 @@ internal sealed class StationParts
         // Read at each call: a reload of the game data swaps the configuration.
         int StageOf(ulong power) => built.Character.ProgressionService.Config.StagePower.GetEquivalentStage(power);
         this.TreasureLedger = new TreasureHuntLedger(built.Gate, built.Dependencies.TreasureStore);
+        this.SaveTurns = new Persistence.FlushTurns();
         TraderBook traderBook = new(built.Ground.Entropy.TraderStockKey);
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);
         TraderCounter traderCounter = new(
@@ -102,4 +103,7 @@ internal sealed class StationParts
     internal TraderSalesLedger TraderSales { get; }
 
     internal TreasureHuntLedger TreasureLedger { get; }
+
+    /// <summary>Gets the turns every save of this world runs in.</summary>
+    internal Persistence.FlushTurns SaveTurns { get; }
 }

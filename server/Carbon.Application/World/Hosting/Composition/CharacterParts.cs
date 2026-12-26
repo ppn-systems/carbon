@@ -137,7 +137,7 @@ internal sealed class CharacterParts
 
     internal Hosting.Late<Combat.MonsterDeath> LateDeaths { get; }
 
-    internal Hosting.Late<Persistence.WorldSaveService> LateSaves { get; }
+    internal Hosting.Late<Persistence.SaveSoon> LateSaves { get; }
 
     internal MonsterHitStatuses MonsterHits { get; }
 
