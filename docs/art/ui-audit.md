@@ -79,7 +79,7 @@ Window: build palette.
 
 ![Chat tabs and input on top of the palette's brush row](ui-audit/p04-palette-over-chat.png)
 
-- Cause: the build palette check in `desktop/Carbon.Desktop.Hud/HudOverlayRenderer.cs` hides the hotbar and skill bar but not the chat.
+- Cause: the build palette check of the elements in `desktop/Carbon.Desktop.Hud/Elements/` hides the hotbar and skill bar but not the chat.
 - Fix: hide or lift the chat while the palette is open, as is done for the bars.
 
 ### 5. Buy looks ready when the player cannot afford the basket
