@@ -27,6 +27,9 @@ internal static class AudioCueIds
     public const string Land = "move_land";
     public const string Splash = "move_splash";
     public const string Swim = "move_swim";
+    public const string FishingLand = "fishing_land";
+    public const string FishingLift = "fishing_lift";
+    public const string FishingSnap = "fishing_snap";
     public const string HarvestChop = "harvest_chop";
     public const string HarvestMine = "harvest_mine";
     public const string HarvestPick = "harvest_pick";
