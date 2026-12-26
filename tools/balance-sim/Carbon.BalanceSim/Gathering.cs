@@ -24,7 +24,7 @@ internal sealed class Gathering(BalanceProfile profile, GameEconomy economy, Gea
     {
         const double MinuteSeconds = 60d;
         this.Yield(vein, field.Veins[vein].PerHour / 60d);
-        state.Seconds += MinuteSeconds;
+        state.SpendMining(MinuteSeconds);
     }
 
     /// <summary>Gathers in the gathering share of an interval.</summary>

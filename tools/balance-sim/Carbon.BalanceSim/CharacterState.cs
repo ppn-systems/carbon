@@ -27,6 +27,17 @@ internal sealed class CharacterState(CombatModel combat, Wallet wallet)
     /// <summary>Gets the play time spent on quests, the tower, the world boss and treasures, part of <see cref="Seconds"/>.</summary>
     public double SourceSeconds { get; private set; }
 
+    /// <summary>Gets the play time spent at a vein instead of a fight, part of <see cref="Seconds"/>.</summary>
+    public double MiningSeconds { get; private set; }
+
+    /// <summary>Charges time spent at a vein instead of a fight.</summary>
+    /// <param name="seconds">Seconds.</param>
+    public void SpendMining(double seconds)
+    {
+        this.Seconds += seconds;
+        this.MiningSeconds += seconds;
+    }
+
     /// <summary>Charges the time of a source beside hunting.</summary>
     /// <param name="seconds">Seconds.</param>
     public void SpendOnSource(double seconds)

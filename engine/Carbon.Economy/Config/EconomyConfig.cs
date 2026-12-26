@@ -136,6 +136,7 @@ public sealed record EconomyConfig
         this.ValidateConsumablePriceBands();
         Require(this.DesignTargets.KillsPerHour > 0, "designTargets.killsPerHour must be positive");
         Require(this.DesignTargets.InflationSlope.Min <= this.DesignTargets.InflationSlope.Max, "designTargets.inflationSlope min must be <= max");
+        this.ValidateWayUp();
         Require(
             this.PlayerModel.SellLootPercent is >= 0 and <= 100 && this.PlayerModel.RepairBelowPercent is >= 0 and <= 100
             && this.PlayerModel.CraftsPerHour >= 0,
@@ -182,6 +183,26 @@ public sealed record EconomyConfig
                     "vendor.consumablePriceBands must not overlap");
             }
         }
+    }
+
+    private void ValidateWayUp()
+    {
+        if (this.DesignTargets.WayUp is not { } wayUp)
+        {
+            return;
+        }
+
+        Require(wayUp.RealmHours.Count > 0, "designTargets.wayUp.realmHours must name a realm");
+        foreach (KeyValuePair<int, double> realm in wayUp.RealmHours)
+        {
+            Require(realm.Key >= 1 && realm.Value > 0d, "designTargets.wayUp.realmHours needs a realm tier >= 1 and hours > 0");
+        }
+
+        Require(wayUp.RealmHoursTolerance is > 0d and < 1d, "designTargets.wayUp.realmHoursTolerance must be in (0, 1)");
+        Require(wayUp.JudgedStageHours > 0d, "designTargets.wayUp.judgedStageHours must be positive");
+        Require(wayUp.StageOverNeighbours >= 1d, "designTargets.wayUp.stageOverNeighbours must be >= 1");
+        Require(wayUp.VeinShare is > 0d and <= 1d, "designTargets.wayUp.veinShare must be in (0, 1]");
+        Require(wayUp.KitOreHours > 0d, "designTargets.wayUp.kitOreHours must be positive");
     }
 
     private static void Require(bool condition, string message)

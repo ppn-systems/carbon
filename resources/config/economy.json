@@ -110,6 +110,14 @@
     "goldPerStage": 10
   },
   "designTargets": {
+    "wayUp": {
+      "realmHours": { "9": 750, "10": 1400, "11": 2400, "12": 3800 },
+      "realmHoursTolerance": 0.15,
+      "judgedStageHours": 1,
+      "stageOverNeighbours": 2,
+      "veinShare": 0.5,
+      "kitOreHours": 10
+    },
     "killsPerHour": 120,
     "goldPerHour": [
       { "minLevel": 1, "maxLevel": 9, "min": 50, "max": 900 },

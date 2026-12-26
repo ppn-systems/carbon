@@ -27,7 +27,7 @@ internal sealed class VeinField
             }
 
             int yield = MapProp.IsTree(rate.Prop) ? content.Trees.MatureYield : rule.Quantity;
-            _veins.Add(new Vein(rule.ItemCode, rate.MinLevel, rate.VeinsPerHour * yield));
+            _veins.Add(new Vein(rule.ItemCode, rate.MinLevel, rate.VeinsPerHour * yield, MapProp.CategoryOf(rate.Prop) == PropCategory.Mineral));
         }
     }
 

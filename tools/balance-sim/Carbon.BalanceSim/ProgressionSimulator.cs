@@ -75,7 +75,7 @@ internal sealed class ProgressionSimulator
         _reagents = new ReagentBench(economy, _ladder, planner, _state, _purse, workshop, _farmPlan, _wardrobe);
         _supplies = new Supplies(economy, _ladder, _state, _purse, workshop, _wardrobe);
         _gathering = new Gathering(profile, economy, _ladder, _state, veins);
-        _shortage = new OreShortage(economy, _ladder, _state, _wardrobe, _forging, veins);
+        _shortage = new OreShortage(_ladder, _state, _wardrobe, _forging, new OreDemand(economy, veins));
         PowerIncome power = new(_state, _training);
         _maps = new MapDigs(content, profile, _state, key);
         _tower = new TowerWeek(content, profile, _state, new TowerFloorClock(content, _combat));

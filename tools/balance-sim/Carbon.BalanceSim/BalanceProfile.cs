@@ -12,7 +12,7 @@ namespace Carbon.BalanceSim;
 internal sealed record BalanceProfile
 {
     /// <summary>Gets the standard profile: an engaged solo melee/hybrid player.</summary>
-    public static BalanceProfile Standard { get; } = new();
+    public static BalanceProfile Standard { get; } = new() { OtherJudgedKeys = [1UL, 2UL, 3UL, 4UL] };
 
     /// <summary>Gets the CI profile: the standard player with fewer Monte Carlo trials.</summary>
     public static BalanceProfile Fast { get; } = new() { Name = "fast", UpgradeTrials = 24 };
@@ -28,6 +28,12 @@ internal sealed record BalanceProfile
 
     /// <summary>Gets the run key label: the same label always rolls the same game (the simulator's seed).</summary>
     public ulong RunKey { get; init; } = 22UL;
+
+    /// <summary>
+    /// Gets the keys that are run beside <see cref="RunKey"/> to judge the way up, which is judged on the median of all of
+    /// them. The report itself shows the run of <see cref="RunKey"/>.
+    /// </summary>
+    public IReadOnlyList<ulong> OtherJudgedKeys { get; init; } = [];
 
     /// <summary>Gets the equivalent monster stage the kill-by-kill run stops at (155 crosses Power Realm 8, 250M+ SM).</summary>
     public int TargetLevel { get; init; } = 155;

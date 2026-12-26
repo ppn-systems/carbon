@@ -6,4 +6,5 @@ namespace Carbon.BalanceSim;
 /// <param name="Ore">Item code gathered.</param>
 /// <param name="MinLevel">Level from which the player works it.</param>
 /// <param name="PerHour">Units per hour of gathering.</param>
-internal sealed record Vein(string Ore, int MinLevel, double PerHour);
+/// <param name="IsMineral">Whether it is an ore vein, not a bush or a tree.</param>
+internal sealed record Vein(string Ore, int MinLevel, double PerHour, bool IsMineral);

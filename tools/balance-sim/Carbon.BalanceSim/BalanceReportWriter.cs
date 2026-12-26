@@ -273,8 +273,8 @@ internal static class BalanceReportWriter
         data.Realms.Select(r => F($"{r.Tier},{r.Code},{r.MinPower},{r.EquivalentStage},{r.MaxCoreSteps},{r.MaxSpecialSteps},{r.HoursAtReach:0.###},{(r.IsSimulated ? "sim" : "endgame")},{r.CoreSteps},{r.SpecialSteps},{r.SkillRank},{r.MaxHealth:0},{r.RawDps:0.#},{r.NormalTimeToKill:0.##},{Secs(r.NormalTimeToDie)}")));
 
     private static string LevelsCsv(BalanceReportData data) => Csv(
-        "stage,power,realm_tier,hours_at_reach,hours_in_stage,kills,mean_ttk_s,mean_ttd_s,gold_at_reach,gear,weapon_forge,weapon_enchant_lines",
-        data.Run.Levels.Select(r => F($"{r.Level},{r.Power},{r.RealmTier},{r.HoursAtReach:0.###},{r.HoursInLevel:0.###},{r.Kills},{r.MeanTimeToKill:0.##},{r.MeanTimeToDie:0.##},{r.GoldAtReach},{r.Gear},{r.WeaponForge},{r.WeaponEnchantLines}")));
+        "stage,power,realm_tier,hours_at_reach,hours_in_stage,hours_at_veins,median_hours_in_stage,median_vein_share,kills,mean_ttk_s,mean_ttd_s,gold_at_reach,gear,weapon_forge,weapon_enchant_lines",
+        data.Run.Levels.Zip(data.Stages, (r, m) => F($"{r.Level},{r.Power},{r.RealmTier},{r.HoursAtReach:0.###},{r.HoursInLevel:0.###},{r.HoursAtVeins:0.###},{m.Hours:0.###},{m.VeinShare:0.###},{r.Kills},{r.MeanTimeToKill:0.##},{r.MeanTimeToDie:0.##},{r.GoldAtReach},{r.Gear},{r.WeaponForge},{r.WeaponEnchantLines}")));
 
     private static string GoldCsv(BalanceReportData data) => Csv(
         "min_stage,max_stage,hours,monster_gold,vendor_sales,crafting_fees,vendor_buys,repairs,forge,enchanting,death_loss,net_per_hour,sink_share,gold_at_end,other_source_gold",
