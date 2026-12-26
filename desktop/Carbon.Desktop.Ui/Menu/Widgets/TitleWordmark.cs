@@ -16,13 +16,15 @@ namespace Carbon.Desktop.Ui.Menu.Widgets;
 /// </summary>
 internal static class TitleWordmark
 {
+    /// <summary>The scale the name is drawn at.</summary>
+    public const float NameScale = 3f;
+
     /// <summary>Units from the top of the name to the ember line.</summary>
     public const float LineOffset = 62f;
 
     /// <summary>Units from the top of the name to the middle of the line under the ember line.</summary>
     public const float SubtitleOffset = 72f;
 
-    private const float TextScale = 3f;
     private const float Rise = 10f;
     private const float ShadowOffsetY = 6f;
     private const float OutlineRadius = 3f;
@@ -56,25 +58,37 @@ internal static class TitleWordmark
         }
 
         float y = top + MathF.Round((1f - arrival) * Rise);
-        TextMeasureOutcome measure = font.MeasureString(title, TextLayoutOptions.Default, TextScale);
-        Vector2 at = new(MathF.Floor(centerX - (measure.Width * 0.5f)), y);
-
-        Copy(spriteBatch, font, title, at + new Vector2(0f, ShadowOffsetY), s_shadow, arrival);
-        for (int i = 0; i < OutlineCopies; i++)
-        {
-            (float sin, float cos) = MathF.SinCos(i * MathF.Tau / OutlineCopies);
-            Copy(spriteBatch, font, title, at + new Vector2(cos * OutlineRadius, sin * OutlineRadius), s_outline, arrival);
-        }
-
-        Copy(spriteBatch, font, title, at + new Vector2(0f, 2f), s_rim, arrival);
-        Copy(spriteBatch, font, title, at + new Vector2(0f, -1f), s_light, arrival);
-        Copy(spriteBatch, font, title, at, s_face, arrival);
-
+        DrawName(spriteBatch, font, title, centerX, y, arrival);
         DrawLine(spriteBatch, skin, MathF.Floor(centerX), y + LineOffset, arrival);
     }
 
+    /// <summary>Draws the name alone, without its ember line, centred on <paramref name="centerX"/>.</summary>
+    /// <param name="spriteBatch">The begun sprite batch.</param>
+    /// <param name="font">The display title font.</param>
+    /// <param name="title">The name.</param>
+    /// <param name="centerX">Middle of the name.</param>
+    /// <param name="top">Top of the name.</param>
+    /// <param name="opacity">Opacity from 0 to 1.</param>
+    public static void DrawName(SpriteBatch spriteBatch, BitmapFont font, string title, float centerX, float top, float opacity = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        TextMeasureOutcome measure = font.MeasureString(title, TextLayoutOptions.Default, NameScale);
+        Vector2 at = new(MathF.Floor(centerX - (measure.Width * 0.5f)), top);
+
+        Copy(spriteBatch, font, title, at + new Vector2(0f, ShadowOffsetY), s_shadow, opacity);
+        for (int i = 0; i < OutlineCopies; i++)
+        {
+            (float sin, float cos) = MathF.SinCos(i * MathF.Tau / OutlineCopies);
+            Copy(spriteBatch, font, title, at + new Vector2(cos * OutlineRadius, sin * OutlineRadius), s_outline, opacity);
+        }
+
+        Copy(spriteBatch, font, title, at + new Vector2(0f, 2f), s_rim, opacity);
+        Copy(spriteBatch, font, title, at + new Vector2(0f, -1f), s_light, opacity);
+        Copy(spriteBatch, font, title, at, s_face, opacity);
+    }
+
     private static void Copy(SpriteBatch spriteBatch, BitmapFont font, string title, Vector2 at, ColorRgba color, float arrival) =>
-        spriteBatch.DrawString(font, title, at, color.WithAlphaFactor(arrival), TextScale);
+        spriteBatch.DrawString(font, title, at, color.WithAlphaFactor(arrival), NameScale);
 
     // An ember line that fades out to both ends, with a stepped diamond in the middle.
     private static void DrawLine(SpriteBatch spriteBatch, NineSliceUiSkin skin, float centerX, float y, float arrival)

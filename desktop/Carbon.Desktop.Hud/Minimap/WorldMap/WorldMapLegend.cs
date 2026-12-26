@@ -66,7 +66,7 @@ internal static class WorldMapLegend
         for (int row = 0; row < WorldMapLayout.LegendRowCount; row++)
         {
             Vector2 glyph = layout.GetLegendGlyphCenter(row);
-            spriteBatch.DrawOutlinedString(font, GameText.Get(s_keys[row]), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, GameText.Get(s_keys[row]), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 }

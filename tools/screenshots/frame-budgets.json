@@ -1,5 +1,5 @@
 {
-  "lush_plains": { "draws": 17, "vertices": 90000, "bytes": 10 },
+  "lush_plains": { "draws": 17, "vertices": 85000, "bytes": 10 },
   "smoke_pair": { "draws": 23, "vertices": 493000, "bytes": 10 },
   "smoke_night": { "draws": 19, "vertices": 176000, "bytes": 10 },
   "smoke_fight": { "draws": 20, "vertices": 103000, "bytes": 10 }

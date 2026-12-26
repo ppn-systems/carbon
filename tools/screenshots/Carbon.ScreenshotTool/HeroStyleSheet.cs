@@ -198,7 +198,7 @@ internal static class HeroStyleSheet
     private static void Title(SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho, string title)
     {
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        sprites.DrawOutlinedString(font, title, new Vector2(16f, 10f), new ColorRgba(250, 204, 21, 255), new ColorRgba(0, 0, 0, 255), 1, 1.0f);
+        sprites.DrawOutlinedString(font, title, new Vector2(16f, 10f), new ColorRgba(250, 204, 21, 255), new ColorRgba(0, 0, 0, 255), 1.0f);
         sprites.End();
     }
 

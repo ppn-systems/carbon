@@ -73,7 +73,7 @@ public sealed class GlyphHashTests
                     int row = (((int)glyph.Bounds.Y + y) * atlasWidth) + (int)glyph.Bounds.X;
                     for (int x = 0; x < width; x++)
                     {
-                        hash.AppendData(pixels, ((row + x) * 4) + 3, 1);
+                        hash.AppendData(pixels, row + x, 1);
                     }
                 }
             }

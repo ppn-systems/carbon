@@ -162,7 +162,7 @@ internal sealed class WorldMapSidePanelPainter
         string header = _header.Format(
             "world_map.pin_list_header", new TextArg("count", pins.Count), new TextArg("max", MapPinEntry.MaxPerMap));
         spriteBatch.DrawOutlinedString(
-            font, header, new Vector2(panel.ListHead.X + 10f, panel.ListHead.Y + 8f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+            font, header, new Vector2(panel.ListHead.X + 10f, panel.ListHead.Y + 8f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
         string? cut = null;
         int deathRows = WorldMapSidePanel.DeathRows(way);
@@ -218,7 +218,7 @@ internal sealed class WorldMapSidePanelPainter
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, title, new Vector2(panel.Inspector.X + 10f, panel.Inspector.Y + 8f), right - panel.Inspector.X - 18f - coordsWidth, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         spriteBatch.DrawOutlinedString(
-            font, coords, new Vector2(MathF.Floor(right - coordsWidth), panel.Inspector.Y + 10f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+            font, coords, new Vector2(MathF.Floor(right - coordsWidth), panel.Inspector.Y + 10f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         if (!death)
         {
             RectangleF field = panel.NameField;

@@ -91,14 +91,14 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
         float x = this.Bounds.X + PanelPadding;
         float y = this.Bounds.Y + PanelPadding;
         ColorRgba titleColor = def.Category == StatusCategory.Buff ? StatusEffectIconPainter.BuffColor : StatusEffectIconPainter.DebuffColor;
-        spriteBatch.DrawOutlinedString(numericFont, this.Title, new Vector2(x, y), titleColor, outline, 1, 1.15f);
+        spriteBatch.DrawOutlinedString(numericFont, this.Title, new Vector2(x, y), titleColor, outline, 1.15f);
         y += 24f;
         float textWidth = this.Bounds.Width - (PanelPadding * 2f);
-        spriteBatch.DrawOutlinedString(uiFont, _descriptions.Text(def.Key, def.Key), new Vector2(x, y), new TextLayoutOptions(textWidth, wordWrap: true), UiPalette.TextPrimary, outline, 1, 1f);
+        spriteBatch.DrawOutlinedString(uiFont, _descriptions.Text(def.Key, def.Key), new Vector2(x, y), new TextLayoutOptions(textWidth, wordWrap: true), UiPalette.TextPrimary, outline, 1f);
         y += _descriptionHeight + 8f;
         for (int i = 0; i < _lines.Count; i++)
         {
-            spriteBatch.DrawOutlinedString(numericFont, _lines[i], new Vector2(x, y), UiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(numericFont, _lines[i], new Vector2(x, y), UiPalette.TextPrimary, outline, 1f);
             y += LineHeight;
         }
     }

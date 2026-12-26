@@ -15,7 +15,7 @@ internal static class LuckyWheelWords
 {
     public static void At(in HudWindowFrame f, ReadOnlySpan<char> text, float x, float y, ColorRgba color, float scale = UiMetrics.BodyScale) =>
         f.SpriteBatch.DrawOutlinedString(
-            f.Font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), color, UiPalette.TextOutline, 1, scale);
+            f.Font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), color, UiPalette.TextOutline, scale);
 
     public static void Center(
         in HudWindowFrame f, ReadOnlySpan<char> text, in RectangleF line, float y, ColorRgba color, float scale = UiMetrics.BodyScale)

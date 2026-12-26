@@ -123,7 +123,7 @@ public sealed class UiTextTests : IDisposable
     {
         if (text.Length > 0)
         {
-            _sprites.DrawOutlinedString(s_font, text, at, s_color, s_outline, 1, scale);
+            _sprites.DrawOutlinedString(s_font, text, at, s_color, s_outline, scale);
         }
     }
 

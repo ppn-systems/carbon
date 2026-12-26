@@ -70,6 +70,13 @@ internal static unsafe class RecordingGl
     }
 
     [UnmanagedCallersOnly]
+    private static void TexParameteri(uint target, uint name, int value)
+    {
+        _ = target;
+        StateCalls.Add(new StateCall("glTexParameteri", name, (uint)value));
+    }
+
+    [UnmanagedCallersOnly]
     private static void BlendFuncSeparate(uint srcRgb, uint dstRgb, uint srcAlpha, uint dstAlpha)
     {
         _ = dstRgb;
@@ -92,6 +99,7 @@ internal static unsafe class RecordingGl
             "glBufferData" => (nint)(delegate* unmanaged<uint, nint, void*, uint, void>)&BufferData,
             "glBufferSubData" => (nint)(delegate* unmanaged<uint, nint, nint, void*, void>)&BufferSubData,
             "glGenBuffers" => (nint)(delegate* unmanaged<int, uint*, void>)&GenBuffers,
+            "glTexParameteri" => (nint)(delegate* unmanaged<uint, uint, int, void>)&TexParameteri,
             "glBlendFuncSeparate" => (nint)(delegate* unmanaged<uint, uint, uint, uint, void>)&BlendFuncSeparate,
             "glUseProgram" => (nint)(delegate* unmanaged<uint, void>)&UseProgram,
             _ => (nint)(delegate* unmanaged<nint>)&Noop,

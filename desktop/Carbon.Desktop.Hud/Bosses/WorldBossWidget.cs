@@ -134,6 +134,6 @@ internal sealed class WorldBossWidget
         const float Room = Width - (Padding * 2f);
         float width = font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
         float fitted = width > Room ? scale * Room / width : scale;
-        spriteBatch.DrawOutlinedString(font, text, position, color, UiPalette.TextOutline, 1, fitted);
+        spriteBatch.DrawOutlinedString(font, text, position, color, UiPalette.TextOutline, fitted);
     }
 }

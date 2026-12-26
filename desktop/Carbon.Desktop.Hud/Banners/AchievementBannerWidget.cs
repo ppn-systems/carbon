@@ -128,7 +128,7 @@ internal sealed class AchievementBannerWidget
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         float x = box.X + Pad + AchievementMedal.Size + Gap;
         float width = box.Right - Pad - x;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("hud.achievement_earned"), new Vector2(x, box.Y + 7f), UiPalette.TextMuted.WithAlphaFactor(opacity), outline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("hud.achievement_earned"), new Vector2(x, box.Y + 7f), UiPalette.TextMuted.WithAlphaFactor(opacity), outline, UiMetrics.CaptionScale);
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.Name(), new Vector2(x, box.Y + 26f), width, UiPalette.TextWarm.WithAlphaFactor(opacity), outline, UiMetrics.TitleScale);
     }
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Graphics.Fonts.Atlases;
 
 namespace Carbon.Graphics.Fonts.TrueType;
 
@@ -12,7 +13,7 @@ internal sealed class TrueTypeGlyphRasterizer
     private readonly GlyphOutlines _outlines = new();
     private readonly ContourFlattener _flattener = new();
 
-    public TrueTypeGlyphBitmap RasterizeGlyph(
+    public GlyphBitmap RasterizeGlyph(
         TrueTypeTableReader face,
         int codePoint,
         int glyphId,
@@ -34,7 +35,7 @@ internal sealed class TrueTypeGlyphRasterizer
 
         if (edges.IsEmpty)
         {
-            return new TrueTypeGlyphBitmap(codePoint, 0, 0, 0f, 0f, codePoint == ' ' ? spaceAdvance : finalAdvance, []);
+            return new GlyphBitmap(codePoint, 0, 0, 0f, 0f, codePoint == ' ' ? spaceAdvance : finalAdvance, ReadOnlyMemory<byte>.Empty);
         }
 
         int gx0 = (int)MathF.Floor(bounds.XMin * scale);
@@ -47,6 +48,6 @@ internal sealed class TrueTypeGlyphRasterizer
         byte[] alpha = GlyphCoverage.Rasterize(edges, gx0, gy1, gw, gh, scale);
         float xOffset = gx0;
         float yOffset = baselinePx - gy1;
-        return new TrueTypeGlyphBitmap(codePoint, gw, gh, xOffset, yOffset, finalAdvance, alpha);
+        return new GlyphBitmap(codePoint, gw, gh, xOffset, yOffset, finalAdvance, alpha);
     }
 }
