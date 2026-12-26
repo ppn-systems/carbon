@@ -46,7 +46,7 @@ public sealed class PlayerDamageServiceTests
     private static (AuthoritativeWorld World, Entity Monster) EnterWithAMonster()
     {
         CreatureContent creatures = TestCreatures.WithoutWanderers();
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             Creatures = creatures,
             Entropy = TestGameplayEntropy.Create(4UL),

@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Testing;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
@@ -71,7 +72,7 @@ public sealed class EntityDeltaDatagramTests
 
             SessionTransportRegistry registry = new();
             ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-            NetworkApplication app = Startup.Build(listeners, auth, TestWorld.CreateDirectory(new NullOutboundSink(), static dependencies => dependencies), registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth, TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
             await using (app.ConfigureAwait(true))
             {
                 await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
@@ -135,8 +136,8 @@ public sealed class EntityDeltaDatagramTests
             entries[i] = new EntityDeltaEntry(id, id, 2f, 3f, 4f, 5f, 6f, (ushort)id);
         }
 
-        WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
-        sink.SendEntityDeltaBatch(sessionId, Tick, Ack, SelfX, SelfY, entries);
+        WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+        sink.Entities.SendEntityDeltaBatch(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
         _ = await Task.WhenAny(complete.Task, Task.Delay(s_timeout)).ConfigureAwait(true);
         lock (gate)

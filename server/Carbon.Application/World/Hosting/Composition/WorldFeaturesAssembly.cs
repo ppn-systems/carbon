@@ -9,7 +9,7 @@ internal static class WorldFeaturesAssembly
     {
         Clock = built.Ground.Clock,
         Outbound = built.Ground.Outbound,
-        OutboundSink = built.Ground.OutboundSink,
+        Sinks = built.Ground.Sinks,
         Players = built.Ground.Players,
         Simulation = built.Ground.Simulation,
         Bounds = built.Tick.Bounds,

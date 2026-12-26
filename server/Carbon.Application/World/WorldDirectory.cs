@@ -192,7 +192,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.OutboundSink, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.Sinks.Players, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }

@@ -35,7 +35,7 @@ public sealed class CodexStoreTroubleTests
         _ = before.RecordMonsterKill(134);
         _ = before.TryDiscoverItem(999);
         TroubledStore store = new(CodexBinaryCodec.Serialize(hero.Id, before, DateTimeOffset.UnixEpoch)) { FailingLoads = 2, FailingSaves = 1 };
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with { CodexStore = store });
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with { CodexStore = store });
 
         world.TryEnterWorld(Hero, hero).Status.Should().Be(OpStatus.Ok);
         await world.WaitForCodexHydrationAsync().ConfigureAwait(true);

@@ -2,27 +2,31 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Guild wars (ADR-097): a status per change and one a second while a war runs.
-internal sealed partial class WorldOutboundSink
+/// <summary>Guild wars (ADR-097): a status per change and one a second while a war runs.</summary>
+internal sealed class GuildWarOutboundSink : IGuildWarOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public GuildWarOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildWarStatusAsync(conn, status, _logger);
+            _ = DispatchGuildWarStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchGuildWarStatusAsync(IConnection connection, GuildWarStatusSnapshot status, ILogger logger)
+    private static async Task DispatchGuildWarStatusAsync(IConnection connection, GuildWarStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -46,11 +50,11 @@ internal sealed partial class WorldOutboundSink
             pkt.TimeLeftMs = status.TimeLeftMs;
             pkt.RespawnMs = status.RespawnMs;
             pkt.Renown = status.Renown;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildWarStatus), ex);
+            sender.Report(nameof(GuildWarStatus), ex);
         }
     }
 }

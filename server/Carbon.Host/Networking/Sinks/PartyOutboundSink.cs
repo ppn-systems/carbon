@@ -5,23 +5,26 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Parties (ADR-101): a status when the roster changes and one member's vitals at most twice a second.
-internal sealed partial class WorldOutboundSink : IPartyOutboundSink
+/// <summary>Parties (ADR-101): the roster when it changes and the vitals of a member.</summary>
+internal sealed class PartyOutboundSink : IPartyOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public PartyOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind)
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
             {
-                _ = DispatchPartyPingAsync(conn, senderName, tileX, tileY, kind, _logger);
+                _ = DispatchPartyPingAsync(conn, senderName, tileX, tileY, kind, _sender);
             }
         }
     }
@@ -30,9 +33,9 @@ internal sealed partial class WorldOutboundSink : IPartyOutboundSink
     public void SendPartyStatus(ulong connectionId, PartyStatusView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPartyStatusAsync(conn, view, _logger);
+            _ = DispatchPartyStatusAsync(conn, view, _sender);
         }
     }
 
@@ -41,15 +44,15 @@ internal sealed partial class WorldOutboundSink : IPartyOutboundSink
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
             {
-                _ = DispatchPartyVitalsAsync(conn, slot, vitals, _logger);
+                _ = DispatchPartyVitalsAsync(conn, slot, vitals, _sender);
             }
         }
     }
 
     private static async Task DispatchPartyPingAsync(
-        IConnection connection, string senderName, int tileX, int tileY, PartyPingKind kind, ILogger logger)
+        IConnection connection, string senderName, int tileX, int tileY, PartyPingKind kind, StreamSender sender)
     {
         try
         {
@@ -59,15 +62,15 @@ internal sealed partial class WorldOutboundSink : IPartyOutboundSink
             pkt.TileX = tileX;
             pkt.TileY = tileY;
             pkt.Kind = kind;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PartyPingShown), ex);
+            sender.Report(nameof(PartyPingShown), ex);
         }
     }
 
-    private static async Task DispatchPartyStatusAsync(IConnection connection, PartyStatusView view, ILogger logger)
+    private static async Task DispatchPartyStatusAsync(IConnection connection, PartyStatusView view, StreamSender sender)
     {
         try
         {
@@ -77,15 +80,15 @@ internal sealed partial class WorldOutboundSink : IPartyOutboundSink
             pkt.Online = view.Online;
             pkt.LeaderIndex = view.LeaderIndex;
             pkt.SelfIndex = view.SelfIndex;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PartyStatus), ex);
+            sender.Report(nameof(PartyStatus), ex);
         }
     }
 
-    private static async Task DispatchPartyVitalsAsync(IConnection connection, byte slot, PartyVitalsSnapshot vitals, ILogger logger)
+    private static async Task DispatchPartyVitalsAsync(IConnection connection, byte slot, PartyVitalsSnapshot vitals, StreamSender sender)
     {
         try
         {
@@ -101,11 +104,11 @@ internal sealed partial class WorldOutboundSink : IPartyOutboundSink
             pkt.Y = vitals.Y;
             pkt.WorldId = vitals.WorldId;
             pkt.IsDead = vitals.IsDead;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PartyVitals), ex);
+            sender.Report(nameof(PartyVitals), ex);
         }
     }
 }

@@ -103,7 +103,7 @@ public sealed class KickedReconnectTests
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TileSize = file.TileSize,
@@ -142,7 +142,7 @@ public sealed class KickedReconnectTests
             roleTracker: roles,
             commandDispatcher: commands,
             commandRoster: chat.Roster,
-            commandAnswers: new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
+            commandAnswers: new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)));
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, clock);

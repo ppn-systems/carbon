@@ -3,41 +3,170 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.S2C;
-using Microsoft.Extensions.Logging;
+using Carbon.Host.Networking.Columns;
+using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
+using Nalix.Environment.Datagrams;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Nalix.Network.Connections;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Networking.Columns;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>Spawns, despawns, movement and worn gear.</summary>
+internal sealed class EntityReplicationSink : IEntityReplicationSink
 {
+    private readonly StreamSender _sender;
+    private readonly DatagramSender _datagrams;
+    private readonly TypedObjectPool<DeltaColumns> _deltaColumns;
+
+    public EntityReplicationSink(StreamSender sender, DatagramSender datagrams)
+    {
+        _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+        _datagrams = datagrams ?? throw new ArgumentNullException(nameof(datagrams));
+        _deltaColumns = ObjectPool.Default.CreateTypedPool<DeltaColumns>();
+    }
+
+    private static async Task DispatchEntityDeltaBatchDatagramAsync(
+        DatagramSender datagrams,
+        IDatagramTransport transport,
+        ulong serverTick,
+        uint lastProcessedClientTick,
+        float selfX,
+        float selfY,
+        DeltaColumns columns,
+        TypedObjectPool<DeltaColumns> pool,
+        IBufferPoolManager? bufferPool,
+        StreamSender sender)
+    {
+        try
+        {
+            await SendEntityDeltaSlicesAsync(datagrams, transport, serverTick, lastProcessedClientTick, selfX, selfY, columns, bufferPool).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(EntityDeltaBatch), ex);
+        }
+        finally
+        {
+            if (!ReferenceEquals(columns, DeltaColumns.Empty))
+            {
+                pool.Return(columns);
+            }
+        }
+    }
+
+    // Every slice is queued before this returns, so the slices of a later tick cannot get between them.
+    internal static ValueTask SendEntityDeltaSlicesAsync(
+        DatagramSender sender,
+        IDatagramTransport transport,
+        ulong serverTick,
+        uint lastProcessedClientTick,
+        float selfX,
+        float selfY,
+        DeltaColumns columns,
+        IBufferPoolManager? bufferPool)
+    {
+        using PacketScope<EntityDeltaBatch> lease = PacketFactory<EntityDeltaBatch>.Acquire();
+        EntityDeltaBatch pkt = lease.Value;
+        PopulateEntityDeltaBatch(pkt, serverTick, lastProcessedClientTick, selfX, selfY, columns);
+        try
+        {
+            int count = columns.Count;
+            int rowsPerSlice = count;
+            int bufferLength = pkt.Length;
+            if (bufferLength > DatagramEngine.MaxUnfragmentedMessageSize && count > 1)
+            {
+                rowsPerSlice = RowsPerDatagram(pkt, columns);
+                SliceColumns(pkt, columns, 0, rowsPerSlice);
+                bufferLength = pkt.Length;
+            }
+
+            List<Task>? pending = null;
+            byte[] buffer = StreamSender.RentBuffer(bufferPool, bufferLength);
+            try
+            {
+                int start = 0;
+                do
+                {
+                    if (rowsPerSlice < count)
+                    {
+                        SliceColumns(pkt, columns, start, Math.Min(rowsPerSlice, count - start));
+                    }
+
+                    int written = pkt.Serialize(buffer.AsSpan(0, bufferLength));
+                    ValueTask send = sender.SendAsync(
+                        transport, buffer.AsMemory(0, written), DeliveryMethod.UnreliableSequenced, channel: 1, nameof(EntityDeltaBatch));
+                    if (!send.IsCompletedSuccessfully)
+                    {
+                        pending ??= ListPool<Task>.Instance.Rent(4);
+                        pending.Add(send.AsTask());
+                    }
+
+                    start += rowsPerSlice;
+                }
+                while (start < count);
+            }
+            finally
+            {
+                StreamSender.ReturnBuffer(bufferPool, buffer);
+            }
+
+            return pending is null ? ValueTask.CompletedTask : StreamSender.AwaitAllAsync(pending);
+        }
+        finally
+        {
+            ClearColumns(pkt);
+        }
+    }
+
+    // Measured on the packet itself: every column adds a fixed number of bytes per row.
+    private static int RowsPerDatagram(EntityDeltaBatch pkt, DeltaColumns columns)
+    {
+        SliceColumns(pkt, columns, 0, 1);
+        int oneRow = pkt.Length;
+        SliceColumns(pkt, columns, 0, 2);
+        int rowBytes = pkt.Length - oneRow;
+        int headBytes = oneRow - rowBytes;
+        return Math.Max(1, (DatagramEngine.MaxUnfragmentedMessageSize - headBytes) / rowBytes);
+    }
+
+    private static void SliceColumns(EntityDeltaBatch pkt, DeltaColumns columns, int start, int length)
+    {
+        pkt.NetworkIds = columns.Ids.Slice(start, length);
+        pkt.PositionsX = columns.PositionsX.Slice(start, length);
+        pkt.PositionsY = columns.PositionsY.Slice(start, length);
+        pkt.VelocitiesX = columns.VelocitiesX.Slice(start, length);
+        pkt.VelocitiesY = columns.VelocitiesY.Slice(start, length);
+        pkt.CurrentHealths = columns.Healths.Slice(start, length);
+        pkt.JumpHeights = columns.JumpHeights.Slice(start, length);
+        pkt.VisualEffects = columns.VisualEffects.Slice(start, length);
+    }
+
     /// <inheritdoc/>
     public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
     {
-        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
+        if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
             return;
         }
 
-        _ = DispatchEntitySpawnAsync(conn, spawn, _logger);
+        _ = DispatchEntitySpawnAsync(conn, spawn, _sender);
     }
 
     /// <inheritdoc/>
     public void SendEntityDespawn(ulong connectionId, ulong networkId)
     {
-        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
+        if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
             return;
         }
 
-        _ = DispatchEntityDespawnAsync(conn, networkId, _logger);
+        _ = DispatchEntityDespawnAsync(conn, networkId, _sender);
     }
 
     /// <inheritdoc/>
@@ -52,13 +181,11 @@ internal sealed partial class WorldOutboundSink
         IDatagramTransport? dgram = null;
         IConnection? streamConn = null;
 
-        if (_transportRegistry.TryGetDatagramConnection(connectionId, out DatagramConnection? dg) &&
-            dg is not null &&
-            dg.Transport is IDatagramTransport datagramTransport)
+        if (_sender.TryResolveDatagram(connectionId, out IDatagramTransport? datagramTransport))
         {
             dgram = datagramTransport;
         }
-        else if (!this.TryResolveConnection(connectionId, out streamConn) || streamConn is null)
+        else if (!_sender.TryResolveConnection(connectionId, out streamConn) || streamConn is null)
         {
             return;
         }
@@ -76,11 +203,11 @@ internal sealed partial class WorldOutboundSink
 
         if (dgram is not null)
         {
-            _ = DispatchEntityDeltaBatchDatagramAsync(_datagrams, dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, this.ResolveBufferPool(), _logger);
+            _ = DispatchEntityDeltaBatchDatagramAsync(_datagrams, dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, _sender.ResolveBufferPool(), _sender);
             return;
         }
 
-        _ = DispatchEntityDeltaBatchAsync(streamConn!, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, _logger);
+        _ = DispatchEntityDeltaBatchAsync(streamConn!, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, _sender);
     }
 
     /// <inheritdoc/>
@@ -98,9 +225,9 @@ internal sealed partial class WorldOutboundSink
         byte weaponEnchantLines = 0,
         ArmorVfxSnapshot armorFx = default)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx, _logger);
+            _ = DispatchEquipmentChangedAsync(targets!, entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx, _sender);
         }
     }
 
@@ -143,7 +270,7 @@ internal sealed partial class WorldOutboundSink
         float maxHealth,
         byte weaponEnchantLines,
         ArmorVfxSnapshot armorFx,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -160,11 +287,11 @@ internal sealed partial class WorldOutboundSink
             pkt.MaxHealth = maxHealth;
             pkt.WeaponEnchantLines = weaponEnchantLines;
             FillArmorFx(pkt, in armorFx);
-            await BroadcastToTargetsAsync(targets, pkt, nameof(EntityEquipmentChanged), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(EntityEquipmentChanged)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EntityEquipmentChanged), ex);
+            sender.Report(nameof(EntityEquipmentChanged), ex);
         }
         finally
         {
@@ -175,7 +302,7 @@ internal sealed partial class WorldOutboundSink
     private static async Task DispatchEntitySpawnAsync(
         IConnection connection,
         EntitySpawnSnapshot spawn,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -213,18 +340,18 @@ internal sealed partial class WorldOutboundSink
             pkt.VisualEffects = spawn.VisualEffects;
             pkt.Power = spawn.Power;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EntitySpawn), ex);
+            sender.Report(nameof(EntitySpawn), ex);
         }
     }
 
     private static async Task DispatchEntityDespawnAsync(
         IConnection connection,
         ulong networkId,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -232,11 +359,11 @@ internal sealed partial class WorldOutboundSink
             EntityDespawn pkt = lease.Value;
             pkt.NetworkId = networkId;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EntityDespawn), ex);
+            sender.Report(nameof(EntityDespawn), ex);
         }
     }
 
@@ -248,7 +375,7 @@ internal sealed partial class WorldOutboundSink
         float selfY,
         DeltaColumns columns,
         TypedObjectPool<DeltaColumns> pool,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -256,7 +383,7 @@ internal sealed partial class WorldOutboundSink
             PopulateEntityDeltaBatch(lease.Value, serverTick, lastProcessedClientTick, selfX, selfY, columns);
             try
             {
-                await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
             }
             finally
             {
@@ -265,7 +392,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EntityDeltaBatch), ex);
+            sender.Report(nameof(EntityDeltaBatch), ex);
         }
         finally
         {

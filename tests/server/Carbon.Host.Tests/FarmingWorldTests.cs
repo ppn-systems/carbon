@@ -555,7 +555,7 @@ public sealed partial class FarmingWorldTests
     [Fact]
     public void StepFixedTick_WithIdlePlots_AllocatesNoMoreThanWithout()
     {
-        Fixture f = new(sink: new NullOutboundSink());
+        Fixture f = new(sink: new TestSinks());
         _ = f.PlotWithWheat();
         for (int i = 0; i < 1800; i++)
         {
@@ -612,12 +612,12 @@ public sealed partial class FarmingWorldTests
         private readonly bool _weatherOn;
         private readonly bool _fields;
         private readonly int _plotLimit;
-        private readonly Carbon.Abstractions.World.Sinks.IWorldOutboundSink? _sink;
+        private readonly TestSinks? _sink;
         private readonly Dictionary<ulong, Guid> _ids;
         private readonly RecordingOutboundSink _recording = new();
         private ulong _sequence;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, TestSinks? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
         {
             _ids = new()
             {

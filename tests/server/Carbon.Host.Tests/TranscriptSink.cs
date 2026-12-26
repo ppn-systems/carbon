@@ -12,14 +12,14 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Testing;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>An outbound sink that writes every message, with all of its values, to one ordered transcript.</summary>
-internal sealed class TranscriptSink : IWorldOutboundSink
+internal sealed class TranscriptSink : TestSinks
 {
     private readonly StringBuilder _text = new();
 
@@ -28,118 +28,112 @@ internal sealed class TranscriptSink : IWorldOutboundSink
     /// <summary>Adds a line that is not a message: a reply, a store write or a step of the script.</summary>
     public void Note(string label, params object?[] values) => this.Record(label, values);
 
-    public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) =>
+    public override void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) =>
         this.Record(nameof(SendEntitySpawn), connectionId, spawn);
 
-    public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status) =>
+    public override void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status) =>
         this.Record(nameof(SendGuildWarStatus), connectionId, status);
 
-    public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
+    public override void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
         this.Record(nameof(SendTreasureStatus), connectionId, treasureEvent, tier, centreX, centreY, radiusTiles);
 
-    public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) =>
+    public override void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) =>
         this.Record(nameof(SendCombatHit), recipientConnectionIds.ToArray(), attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
-    public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) =>
+    public override void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) =>
         this.Record(nameof(SendSkillCastBroadcast), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY, skillRank);
 
-    public void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY) =>
+    public override void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY) =>
         this.Record(nameof(SendPlayerActed), recipientConnectionIds.ToArray(), networkId, act, itemId, aimX, aimY);
 
-    public void SendEntityDespawn(ulong connectionId, ulong networkId) =>
+    public override void SendEntityDespawn(ulong connectionId, ulong networkId) =>
         this.Record(nameof(SendEntityDespawn), connectionId, networkId);
 
-    public void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
+    public override void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
         this.Record(nameof(SendEntityDeltaBatch), connectionId, serverTick, lastProcessedClientTick, selfX, selfY, entries.ToArray());
 
-    public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
+    public override void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
         this.Record(nameof(SendPropChanged), recipientConnectionIds.ToArray(), tileX, tileY, durability, isDestroyed, growthStage);
 
-    public void SendBuildRefusal(ulong connectionId, OpStatus status) =>
+    public override void SendBuildRefusal(ulong connectionId, OpStatus status) =>
         this.Record(nameof(SendBuildRefusal), connectionId, status);
 
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
+    public override void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
         this.Record(nameof(SendStructureChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, doorState, isDamaged, noRoof);
 
-    public void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
+    public override void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
         this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction);
 
-    public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled) =>
-        this.Record(nameof(SendCombatHit), recipientConnectionIds.ToArray(), attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled);
-
-    public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) =>
+    public override void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) =>
         this.Record(nameof(SendInventorySlotChanged), connectionId, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets);
 
-    public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
+    public override void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
         this.Record(nameof(SendEntityEquipmentChanged), recipientConnectionIds.ToArray(), entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx);
 
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
+    public override void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
         this.Record(nameof(SendPlayerStatsSync), connectionId, snapshot, cooldowns.ToArray());
 
-    public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) =>
+    public override void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) =>
         this.Record(nameof(SendWalletSync), connectionId, gold, diamonds, sequence);
 
-    public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY) =>
-        this.Record(nameof(SendSkillCastBroadcast), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY);
-
-    public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot) =>
+    public override void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot) =>
         this.Record(nameof(SendEntityAttackPhase), recipientConnectionIds.ToArray(), snapshot);
 
-    public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) =>
+    public override void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) =>
         this.Record(nameof(SendStatusEffects), connectionId, entries.ToArray());
 
-    public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
+    public override void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
         this.Record(nameof(SendItemDurabilityAlert), connectionId, kind, itemId, upgradeLevel);
 
-    public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) =>
+    public override void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) =>
         this.Record(nameof(SendDefenceStatus), connectionId, status);
 
-    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
+    public override void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
         this.Record(nameof(SendFarmPlot), recipientConnectionIds.ToArray(), plot);
 
-    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
+    public override void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
         this.Record(nameof(SendShrineStatus), connectionId, phase, blessingId, tileXs, tileYs);
 
-    public void SendQuestStatus(ulong connectionId, CharacterQuest quest) =>
+    public override void SendQuestStatus(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestStatus), connectionId, quest);
 
-    public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
+    public override void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
         this.Record(nameof(SendFishingStatus), connectionId, phase, tileX, tileY, itemId);
 
-    public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) =>
+    public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) =>
         this.Record(nameof(SendRiftStatus), connectionId, status);
 
-    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
+    public override void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
         this.Record(nameof(SendTowerStatus), connectionId, status);
 
-    public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+    public override void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
         this.Record(nameof(SendWorldBossStatus), connectionId, status);
 
-    public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
+    public override void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
         this.Record(nameof(SendLightningWarning), connectionId, x, y, strikeTick);
 
-    public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
+    public override void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
         this.Record(nameof(SendStaminaStatus), connectionId, exhausted, refusalCount);
 
-    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
+    public override void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
         this.Record(nameof(SendTraderStock), connectionId, stock);
 
-    public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) =>
+    public override void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) =>
         this.Record(nameof(SendFurnaceStatus), connectionId, status);
 
-    public void SendQuickStack(ulong connectionId, int moved) =>
+    public override void SendQuickStack(ulong connectionId, int moved) =>
         this.Record(nameof(SendQuickStack), connectionId, moved);
 
-    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) =>
+    public override void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) =>
         this.Record(nameof(SendNearbyStorage), connectionId, itemIds, totals);
 
-    public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) =>
+    public override void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) =>
         this.Record(nameof(SendChestStatus), connectionId, status);
 
-    public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) =>
+    public override void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) =>
         this.Record(nameof(SendPlayerTradeInvite), connectionId, invite);
 
-    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
+    public override void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
     {
         this.Record(nameof(SendPetStatus), connectionId, status);
 
@@ -150,55 +144,55 @@ internal sealed class TranscriptSink : IWorldOutboundSink
         }
     }
 
-    public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) =>
+    public override void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) =>
         this.Record(nameof(SendDuelStatus), connectionId, status);
 
-    public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) =>
+    public override void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) =>
         this.Record(nameof(SendPlayerTradeStatus), connectionId, status);
 
-    public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+    public override void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
         this.Record(nameof(SendChatMessage), recipientConnectionIds.ToArray(), channel, senderId, senderName, text, serverTick, isOutgoing);
 
-    public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+    public override void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
         this.Record(nameof(SendSystemNotice), recipientConnectionIds.ToArray(), kind, args, noticeId, serverTick);
 
-    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
+    public override void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
         this.Record(nameof(SendSeasonStatus), connectionId, season, endsAtUnixSeconds);
 
-    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) =>
+    public override void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) =>
         this.Record(nameof(SendChatSettings), connectionId, worldFeeDiamonds);
 
-    public void SendBlockedList(ulong connectionId, string[] names) =>
+    public override void SendBlockedList(ulong connectionId, string[] names) =>
         this.Record(nameof(SendBlockedList), connectionId, names);
 
-    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) =>
+    public override void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) =>
         this.Record(nameof(SendActionRefused), connectionId, requestOpCode, status);
 
-    public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
+    public override void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
         this.Record(nameof(SendPlayerDeath), connectionId, death);
 
-    public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) =>
+    public override void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) =>
         this.Record(nameof(SendPlayerOxygen), connectionId, oxygen);
 
-    public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
+    public override void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
         this.Record(nameof(SendCodexStatus), connectionId, snapshot);
 
-    public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
+    public override void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
         this.Record(nameof(SendCodexProgress), connectionId, kind, targetId, newCount, unlockedDropItemIds);
 
-    public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
+    public override void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
         this.Record(nameof(SendEnhancementAnnouncement), recipientConnectionIds.ToArray(), playerName, itemId, outcome, level);
 
-    public void SendCommandTree(ulong connectionId, string[] entries) =>
+    public override void SendCommandTree(ulong connectionId, string[] entries) =>
         this.Record(nameof(SendCommandTree), connectionId, entries);
 
-    public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+    public override void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
         this.Record(nameof(SendCommandFeedback), connectionId, code, isError, args, serverTick);
 
-    public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
+    public override void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
         this.Record(nameof(SendWorldEnvironment), connectionId, environment);
 
-    public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) =>
+    public override void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) =>
         this.Record(nameof(SendWorldZoneTransfer), connectionId, transfer);
 
     private void Record(string name, params object?[] values)

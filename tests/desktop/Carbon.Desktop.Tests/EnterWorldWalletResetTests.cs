@@ -66,7 +66,7 @@ public sealed class EnterWorldWalletResetTests
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,

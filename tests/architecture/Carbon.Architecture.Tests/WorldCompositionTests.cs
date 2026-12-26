@@ -96,7 +96,6 @@ public sealed class WorldCompositionTests
         ["MailService"] = 2,
         ["IdentityHandlers"] = 3,
         ["WorldDirectory"] = 5,
-        ["WorldOutboundSink"] = 24,
     };
 
     [Fact]

@@ -872,7 +872,7 @@ public sealed partial class AuthoritativeWorld :
     // Admin commands.
 
     /// <summary>Gets the world outbound sink so <see cref="WorldDirectory"/> can dispatch admin transfer packets outside locks.</summary>
-    internal IWorldOutboundSink OutboundSink => _parts.OutboundSink;
+    internal WorldSinks Sinks => _parts.Sinks;
 
     /// <inheritdoc/>
     public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];

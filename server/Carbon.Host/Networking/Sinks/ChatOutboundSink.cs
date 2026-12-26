@@ -3,18 +3,22 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Chat;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Chat (ADR-058): one pooled ChatMessage or SystemNotice per send, shared by every recipient of that send.
-internal sealed partial class WorldOutboundSink
+/// <summary>Chat (ADR-058): one pooled packet per send, shared by every recipient of that send.</summary>
+internal sealed class ChatOutboundSink : IChatOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public ChatOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendChatMessage(
         ReadOnlySpan<ulong> recipientConnectionIds,
@@ -25,64 +29,64 @@ internal sealed partial class WorldOutboundSink
         ulong serverTick,
         bool isOutgoing)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchChatMessageAsync(targets!, channel, senderId, senderName, text, serverTick, isOutgoing, _logger);
+            _ = DispatchChatMessageAsync(targets!, channel, senderId, senderName, text, serverTick, isOutgoing, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchSystemNoticeAsync(targets!, kind, args, noticeId, serverTick, _logger);
+            _ = DispatchSystemNoticeAsync(targets!, kind, args, noticeId, serverTick, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchChatSettingsAsync(conn, worldFeeDiamonds, _logger);
+            _ = DispatchChatSettingsAsync(conn, worldFeeDiamonds, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendBlockedList(ulong connectionId, string[] names)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchBlockedListAsync(conn, names, _logger);
+            _ = DispatchBlockedListAsync(conn, names, _sender);
         }
     }
 
-    private static async Task DispatchBlockedListAsync(IConnection connection, string[] names, ILogger logger)
+    private static async Task DispatchBlockedListAsync(IConnection connection, string[] names, StreamSender sender)
     {
         try
         {
             using PacketScope<BlockedList> lease = PacketFactory<BlockedList>.Acquire();
             lease.Value.Names = names ?? [];
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(BlockedList), ex);
+            sender.Report(nameof(BlockedList), ex);
         }
     }
 
-    private static async Task DispatchChatSettingsAsync(IConnection connection, ushort worldFeeDiamonds, ILogger logger)
+    private static async Task DispatchChatSettingsAsync(IConnection connection, ushort worldFeeDiamonds, StreamSender sender)
     {
         try
         {
             using PacketScope<ChatSettings> lease = PacketFactory<ChatSettings>.Acquire();
             lease.Value.WorldFeeDiamonds = worldFeeDiamonds;
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(ChatSettings), ex);
+            sender.Report(nameof(ChatSettings), ex);
         }
     }
 
@@ -94,7 +98,7 @@ internal sealed partial class WorldOutboundSink
         string text,
         ulong serverTick,
         bool isOutgoing,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -106,11 +110,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Text = text ?? string.Empty;
             pkt.ServerTick = serverTick;
             pkt.IsOutgoing = isOutgoing;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(ChatMessage), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(ChatMessage)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(ChatMessage), ex);
+            sender.Report(nameof(ChatMessage), ex);
         }
         finally
         {
@@ -124,7 +128,7 @@ internal sealed partial class WorldOutboundSink
         string[] args,
         uint noticeId,
         ulong serverTick,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -134,11 +138,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Args = args ?? [];
             pkt.NoticeId = noticeId;
             pkt.ServerTick = serverTick;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(SystemNotice), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(SystemNotice)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(SystemNotice), ex);
+            sender.Report(nameof(SystemNotice), ex);
         }
         finally
         {
