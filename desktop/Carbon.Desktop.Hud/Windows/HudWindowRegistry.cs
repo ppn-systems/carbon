@@ -7,7 +7,8 @@ namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// The HUD's windows, in the order they are drawn in, and the only writer of which one is open. At most one window is open;
-/// a window that <see cref="HudWindow.StaysAbove"/> others (Settings) may stand over it. Needs no GL context.
+/// a window that <see cref="HudWindow.StaysAbove"/> others (Settings) may stand over it, and one that
+/// <see cref="HudWindow.HoldsItsPlace"/> (the player trade) is not replaced by a late server view. Needs no GL context.
 /// </summary>
 public sealed class HudWindowRegistry
 {
