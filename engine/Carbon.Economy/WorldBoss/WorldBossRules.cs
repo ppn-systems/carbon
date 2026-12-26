@@ -67,6 +67,15 @@ public static class WorldBossRules
             (hits >= settings.QualifyHits && nearSeconds >= settings.QualifyNearSeconds);
     }
 
+    /// <summary>
+    /// Whether a tile <paramref name="dx"/>, <paramref name="dy"/> from the spot lies where nothing may be built (ADR-102 D7).
+    /// </summary>
+    public static bool IsInClearance(WorldBossDocument settings, long dx, long dy)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return (dx * dx) + (dy * dy) < (long)settings.StructureClearanceTiles * settings.StructureClearanceTiles;
+    }
+
     private static int Even(GameplayKey key, long turn, int count) =>
         key.CreateRandom(GameplayDomain.WorldBoss, (ulong)turn, 0UL).NextInt(0, count);
 }

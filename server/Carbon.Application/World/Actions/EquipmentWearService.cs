@@ -67,6 +67,15 @@ internal sealed class EquipmentWearService(
         return true;
     }
 
+    /// <summary>Wears the item in the hand as <see cref="WearActiveTool"/> does, and sends the owner the slot it changed.</summary>
+    public void WearHeldAndSend(PlayerState state, in ItemSlot activeSlot, float loss)
+    {
+        if (this.WearActiveTool(state, in activeSlot, loss, out _))
+        {
+            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
+        }
+    }
+
     /// <summary>
     /// Wears every equipped armor piece (slots <c>36..39</c>) by <paramref name="loss"/> and pushes each change to the owner.
     /// </summary>

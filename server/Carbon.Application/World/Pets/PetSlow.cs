@@ -16,9 +16,9 @@ internal sealed class PetSlow
 {
     private readonly StatusEffectService _statusEffects;
     private readonly LivingMonsters _monsters;
-    private readonly WorldBossService _boss;
+    private readonly WorldBossFight _boss;
 
-    public PetSlow(StatusEffectService statusEffects, LivingMonsters monsters, WorldBossService boss)
+    public PetSlow(StatusEffectService statusEffects, LivingMonsters monsters, WorldBossFight boss)
     {
         _statusEffects = statusEffects;
         _monsters = monsters;

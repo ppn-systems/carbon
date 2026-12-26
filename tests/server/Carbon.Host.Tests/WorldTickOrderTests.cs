@@ -56,6 +56,8 @@ public sealed class WorldTickOrderTests
         "treasure-prizes",
         "base-defence",
         "world-boss",
+        "world-boss-claims",
+        "world-boss-status",
         "spawned-monsters",
         "monster-attack-phases",
         "projectiles",
