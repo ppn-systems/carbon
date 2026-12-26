@@ -217,25 +217,14 @@ internal sealed class CombatService
     public bool CanReach(Vector2 from, Entity target) =>
         _simulation.Entities.HasTransform(target) && this.HasLineOfSight(from, _simulation.Entities.GetTransform(target).Position);
 
-    /// <summary>Gets whether no wall stands between <paramref name="from"/> and <paramref name="to"/> (always true within 6px).</summary>
-    public bool HasLineOfSight(Vector2 from, Vector2 to) => IsSightClear(_worldPhysics, from, to);
+    /// <summary>Gets whether <paramref name="to"/> is seen from <paramref name="from"/> (<see cref="LineOfSight"/>).</summary>
+    public bool HasLineOfSight(Vector2 from, Vector2 to) => LineOfSight.IsClear(_worldPhysics, from, to);
 
-    /// <summary>The same rule for a world's physics, for one who strikes without a <see cref="CombatService"/> of its own.</summary>
-    public static bool IsSightClear(IWorldPhysics2D physics, Vector2 from, Vector2 to)
-    {
-        Vector2 delta = to - from;
-        float dist = delta.Length();
-        if (dist <= 6f)
-        {
-            return true;
-        }
-
-        Ray2D ray = new(from, delta / dist, dist - 4f);
-        return !physics.Raycast(in ray, out _);
-    }
-
-    /// <summary>Computes a wall-safe dash landing point along <paramref name="aimDir"/> up to <paramref name="distance"/>.</summary>
-    public Vector2 ComputeDashLanding(Vector2 from, Vector2 aimDir, float distance)
+    /// <summary>
+    /// Where a dash along <paramref name="aimDir"/> of up to <paramref name="distance"/> lands: short of whatever stops a
+    /// body with <paramref name="terrainMask"/> on the way.
+    /// </summary>
+    public Vector2 ComputeDashLanding(Vector2 from, Vector2 aimDir, float distance, uint terrainMask)
     {
         if (distance <= 1f || aimDir.LengthSquared() <= 1e-4f)
         {
@@ -244,7 +233,7 @@ internal sealed class CombatService
 
         Vector2 dir = Vector2.Normalize(aimDir);
         Ray2D ray = new(from, dir, distance + 10f);
-        if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
+        if (_worldPhysics.RaycastWay(in ray, terrainMask, out RaycastHit2D hit))
         {
             float safeDist = MathF.Max(0f, hit.Distance - 12f);
             return from + (dir * MathF.Min(distance, safeDist));
@@ -253,7 +242,7 @@ internal sealed class CombatService
         return from + (dir * distance);
     }
 
-    /// <summary>Clamps a targeted ground-cast center along <paramref name="aimDir"/> so it cannot jump past solid walls.</summary>
+    /// <summary>Clamps a targeted ground-cast center along <paramref name="aimDir"/> so it cannot land beyond what hides it from the caster.</summary>
     public Vector2 ComputeGroundCastPoint(Vector2 from, Vector2 aimDir, float distance)
     {
         if (distance <= 1f || aimDir.LengthSquared() <= 1e-4f)
@@ -263,7 +252,7 @@ internal sealed class CombatService
 
         Vector2 dir = Vector2.Normalize(aimDir);
         Ray2D ray = new(from, dir, distance);
-        if (_worldPhysics.Raycast(in ray, out RaycastHit2D hit))
+        if (_worldPhysics.RaycastSight(in ray, out RaycastHit2D hit))
         {
             float safeDist = MathF.Max(0f, hit.Distance - 6f);
             return from + (dir * MathF.Min(distance, safeDist));

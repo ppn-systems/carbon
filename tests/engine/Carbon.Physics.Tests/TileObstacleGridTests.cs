@@ -50,7 +50,7 @@ public sealed class TileObstacleGridTests
 
         Ray2D ray = new(new Vector2(0f, 16f), new Vector2(1f, 0f), 200f);
 
-        bool hitResult = grid.Raycast(ray, out RaycastHit2D hit);
+        bool hitResult = grid.RaycastSight(ray, out RaycastHit2D hit);
 
         Assert.True(hitResult);
         Assert.True(hit.HasHit);
