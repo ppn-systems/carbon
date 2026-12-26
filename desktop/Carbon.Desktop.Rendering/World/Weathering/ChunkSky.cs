@@ -66,10 +66,12 @@ internal sealed class ChunkSky
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Set(Chunk2D chunk, int i, bool roofed) =>
         _reach[i] = SkyReachRule.Of(in chunk.GetTile(i % Size, i / Size), roofed);
 
     // Marks what a roof can rest on within reach of the chunk.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool FindSupports(BuildingGrid buildings, int baseX, int baseY)
     {
         bool any = false;
@@ -87,6 +89,7 @@ internal sealed class ChunkSky
     }
 
     // The tiles of the chunk joined to one tile without crossing a wall or a door.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private int Gather(BuildingGrid buildings, int baseX, int baseY, int from)
     {
         _seen[from] = true;
@@ -105,6 +108,7 @@ internal sealed class ChunkSky
         return count;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private int Take(BuildingGrid buildings, int baseX, int baseY, int lx, int ly, int count)
     {
         if ((uint)lx >= Size || (uint)ly >= Size)

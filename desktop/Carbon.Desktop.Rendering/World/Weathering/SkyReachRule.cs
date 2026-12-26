@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.CompilerServices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
@@ -10,6 +11,7 @@ namespace Carbon.Desktop.Rendering.World.Weathering;
 internal static class SkyReachRule
 {
     /// <summary>Gets what the sky does to the ground of a tile, under a roof or not.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static SkyReach Of(in MapTile tile, bool roofed)
     {
         if (roofed || WaterWading.IsWater(tile.Biome) || tile.Biome == BiomeKind.Cavern)
