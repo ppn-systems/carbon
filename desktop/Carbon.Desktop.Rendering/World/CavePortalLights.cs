@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -16,10 +17,7 @@ internal static class CavePortalLights
         ReadOnlySpan<(int Tx, int Ty)> entrances,
         ReadOnlySpan<(int Tx, int Ty)> exits,
         float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
+        in ViewBounds view,
         bool collectLights)
     {
         if (!collectLights)
@@ -27,13 +25,13 @@ internal static class CavePortalLights
             return;
         }
 
-        float pad = 192f;
+        ViewBounds reach = view.Grown(192f);
         for (int i = 0; i < entrances.Length; i++)
         {
             (int tx, int ty) = entrances[i];
             float wx = (tx + 0.5f) * tileSize;
             float wy = (ty + 0.5f) * tileSize;
-            if (wx >= minX - pad && wx <= maxX + pad && wy >= minY - pad && wy <= maxY + pad)
+            if (reach.Holds(new Vector2(wx, wy)))
             {
                 lights.Add(new PointLight(new Vector2(wx + 8f, wy), 92f, new ColorRgba(255, 180, 100), 0.72f));
             }
@@ -44,7 +42,7 @@ internal static class CavePortalLights
             (int tx, int ty) = exits[i];
             float wx = (tx + 0.5f) * tileSize;
             float wy = (ty + 0.5f) * tileSize;
-            if (wx >= minX - pad && wx <= maxX + pad && wy >= minY - pad && wy <= maxY + pad)
+            if (reach.Holds(new Vector2(wx, wy)))
             {
                 lights.Add(new PointLight(new Vector2(wx, wy + 6f), 135f, new ColorRgba(184, 216, 255), 0.85f));
             }

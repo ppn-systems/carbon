@@ -4,15 +4,15 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
@@ -112,7 +112,7 @@ internal sealed class HeroAttackFilmstrip : IShowcaseSheet
                 }
 
                 geom.FillCircle(new Vector2(footPos.X + 1.5f, footPos.Y + 1.5f), FootRadius * 1.18f, new ColorRgba(0, 0, 0, 88), 12);
-                if (WorldSceneRenderer.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float vfx)
+                if (ActorClipResolver.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float vfx)
                 {
                     ActionVfxRenderer.DrawActionTrail(geom, entityPos, action.Kind, action.AimDirection, vfx, action.ComboStep,
                         action.EquippedItemId);
@@ -121,9 +121,9 @@ internal sealed class HeroAttackFilmstrip : IShowcaseSheet
                 VectorRigRenderer.DrawEntityRig(
                     geom,
                     rig,
-                    footPos + WorldSceneRenderer.AttackLean(in action),
+                    footPos + ActorClipResolver.AttackLean(in action),
                     Direction8.East,
-                    WorldSceneRenderer.ResolveCharacterClip(rig, action, 0f, moving: false),
+                    ActorClipResolver.ResolveCharacterClip(rig, action, 0f, moving: false),
                     action.Progress,
                     isNormalized: true,
                     equippedItem: item,
@@ -150,7 +150,7 @@ internal sealed class HeroAttackFilmstrip : IShowcaseSheet
             float y = FirstRowY + (row * RowHeight) + 18f;
             ActionState probe = new(kind, 1f, 0.5f, Vector2.UnitX, itemId, combo);
             surface.Label(label, new Vector2(12f, y), SheetColours.White, 0.9f);
-            surface.Label("clip: " + WorldSceneRenderer.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f),
+            surface.Label("clip: " + ActorClipResolver.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f),
                 SheetColours.Gold, 0.8f);
 
             // Phase of each sample from the attack's timing: anticipation, active (strike live) or recovery.
