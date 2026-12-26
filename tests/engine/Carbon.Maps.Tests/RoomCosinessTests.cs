@@ -17,13 +17,14 @@ public sealed class RoomCosinessTests
 {
     private static readonly StructureCatalog s_catalog = StructureCatalog.LoadEmbedded();
 
-    private readonly BuildingGrid _grid = new(TestStructures.Shipped);
-    private readonly ConstructionLedger _ledger = new();
+    private readonly BuildingGrid _grid = new(TestStructures.Shipped, PieceListeners.None);
+    private readonly SiteBook _sites = new();
+    private readonly RecordBook _records = new();
     private readonly RoomCosinessIndex _index;
 
     public RoomCosinessTests()
     {
-        _index = new RoomCosinessIndex(_grid, _ledger);
+        _index = new RoomCosinessIndex(_grid, _records);
         for (int x = 0; x <= 9; x++)
         {
             this.Put(x, 0, StructureKind.WoodWall);
@@ -113,7 +114,7 @@ public sealed class RoomCosinessTests
     [Fact]
     public void Get_Blueprint_CountsNothingUntilBuilt()
     {
-        ConstructionEngine engine = new(_grid, _ledger, s_catalog, new FakeConstructionEnvironment(), new BuildPermissionTable());
+        ConstructionEngine engine = new(_grid, _sites, _records, s_catalog, new FakeConstructionEnvironment(), new BuildPermissionTable());
         BuildActor actor = new(77UL, 4, 4, 3);
         engine.Sites.PlaceBlueprint(actor, 4, 3, StructureKind.Chandelier, StructureRotation.North).IsSuccess.Should().BeTrue();
 

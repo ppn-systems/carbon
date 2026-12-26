@@ -31,7 +31,7 @@ internal sealed class FrameJob(
             return false;
         }
 
-        _ = building.Ledger.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site);
+        _ = building.SiteBook.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site);
         BuildActor equipped = supply.Supply(in actor, site, x, y);
         if (site is { Stage: ConstructionStage.Blueprint })
         {

@@ -269,7 +269,7 @@ public sealed class KillLootPickupTests
                 loot.Book, tables, this.Clock, characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId), TickRate);
             this.Inventory = new InventoryService(
                 this.Simulation,
-                new BuildingGrid(TestStructures.Shipped),
+                new BuildingGrid(TestStructures.Shipped, PieceListeners.None),
                 32f,
                 TestGameplayEntropy.Create(1UL),
                 tables,

@@ -98,6 +98,13 @@ internal sealed class LocalActionState
         _running.Stop();
     }
 
+    /// <summary>Lets go of the flashes, the action and the combo, which were the last hero's.</summary>
+    public void Forget()
+    {
+        this.Reset();
+        this.ResetCombo();
+    }
+
     /// <summary>Starts a new combo chain.</summary>
     public void ResetCombo() => _running.ForgetCombo();
 }

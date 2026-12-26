@@ -14,13 +14,13 @@ namespace Carbon.Maps.Building;
 internal sealed class RoofMarkRight
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
     private readonly BuildAuthority _authority;
 
-    public RoofMarkRight(BuildingGrid grid, ConstructionLedger ledger, BuildAuthority authority)
+    public RoofMarkRight(BuildingGrid grid, RecordBook records, BuildAuthority authority)
     {
         _grid = grid;
-        _ledger = ledger;
+        _records = records;
         _authority = authority;
     }
 
@@ -61,7 +61,7 @@ internal sealed class RoofMarkRight
                 return AreaStep.Open;
             }
 
-            if (_right._ledger.TryGetRecord(toX, toY, out StructureRecord record) && record.OwnerId != 0UL)
+            if (_right._records.TryGetRecord(toX, toY, out StructureRecord record) && record.OwnerId != 0UL)
             {
                 this.Owned++;
                 if (_right._authority.Judge(_actor, record.OwnerId, Footprint.Tile(toX, toY)) == BuildOutcomeCode.Ok)

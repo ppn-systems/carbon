@@ -30,7 +30,7 @@ internal sealed class ChestHalvesReader
 
     /// <summary>Gets the owner of the structure on the tile, or 0 when it has none.</summary>
     public ulong OwnerOf(int tileX, int tileY) =>
-        _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0UL;
+        _chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0UL;
 
     /// <summary>Gets the chest standing on the tile, ruined or not.</summary>
     public bool TryGetChest(int tileX, int tileY, out StructureTile structure) =>

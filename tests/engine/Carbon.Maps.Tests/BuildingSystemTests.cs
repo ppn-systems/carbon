@@ -34,7 +34,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void BuildingGrid_PlacesWallsAndUpdatesNeighborConnectivity()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
 
         // 1. Place central wall at (10, 10)
         grid.ForcePlaceStructure(10, 10, StructureKind.WoodWall);
@@ -74,7 +74,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void BuildingGrid_ApplyDamage_DestroysStructureAndUpdatesConnectivity()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
 
         // Place two adjacent walls at (5, 5) and (5, 6)
         grid.ForcePlaceStructure(5, 5, StructureKind.WoodWall);
@@ -106,7 +106,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void BuildingGrid_DoorState_ChangesPassageCollision()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
 
         grid.ForcePlaceStructure(20, 20, StructureKind.WoodDoor);
         Assert.True(grid.TryGetStructure(20, 20, out StructureTile door));
@@ -129,7 +129,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void RoomDetector_WalledRoom_IsRoofSupported()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
 
         // Build a 4x4 wall perimeter (interior is a 2x2 room at (1, 1), (1, 2), (2, 1), (2, 2))
         // Perimeter walls:
@@ -180,7 +180,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void IsRoofedAt_IsolatedOutdoorWall_DoesNotRoofWilderness_WhileEnclosedRoomWithOpenDoorIsRoofed()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(50, 50, StructureKind.StoneWall);
 
         Assert.False(grid.Roofs.IsRoofedAt(50, 50));

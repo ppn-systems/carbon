@@ -18,7 +18,7 @@ internal sealed class SettingsModsView(Func<double> clock) : SettingsPageView
     private readonly SettingsModsPage _page = new();
 
     /// <summary>Gets or sets the pack list the page shows.</summary>
-    public SettingsModState State { get; set; } = new();
+    public ModChoice Choice { get; set; } = new();
 
     public override SettingsPage Id => SettingsPage.Mods;
 
@@ -26,20 +26,20 @@ internal sealed class SettingsModsView(Func<double> clock) : SettingsPageView
 
     public override bool MovesOwnFocus => true;
 
-    public override SettingsModalAction Click(Vector2 point, float ox, float oy) => _page.HandleClick(point, this.State, ox, oy);
+    public override SettingsModalAction Click(Vector2 point, float ox, float oy) => _page.HandleClick(point, this.Choice, ox, oy);
 
-    public bool Scroll(int wheelDelta, Vector2 point, float ox, float oy) => _page.HandleScroll(wheelDelta, point, this.State, ox, oy);
+    public bool Scroll(int wheelDelta, Vector2 point, float ox, float oy) => _page.HandleScroll(wheelDelta, point, this.Choice, ox, oy);
 
     public ModsPageRequest Update(in KeyboardSnapshot keyboard, Vector2 pointer, bool pressed, bool down, float ox, float oy) =>
-        _page.Update(in keyboard, pointer, pressed, down, this.State, ox, oy);
+        _page.Update(in keyboard, pointer, pressed, down, this.Choice, ox, oy);
 
     public override void DrawSkin(in SettingsSkinPass pass, float ox, float oy) =>
-        _page.DrawSkin(pass.SpriteBatch, pass.Skin, this.State, ox, oy, pass.Mouse, pass.Icons, pass.Device);
+        _page.DrawSkin(pass.SpriteBatch, pass.Skin, this.Choice, ox, oy, pass.Mouse, pass.Icons, pass.Device);
 
     public override void DrawGeometry(in SettingsGeometryPass pass, float ox, float oy)
     {
         float time = (float)clock();
-        _page.DrawGeometry(pass.Geometry, pass.Font, this.State, ox, oy, pass.Mouse, time, pass.Icons, pass.Device);
+        _page.DrawGeometry(pass.Geometry, pass.Font, this.Choice, ox, oy, pass.Mouse, time, pass.Icons, pass.Device);
         if (_page.FocusedButton == SettingsModsPage.NoButton)
         {
             return;
@@ -51,7 +51,7 @@ internal sealed class SettingsModsView(Func<double> clock) : SettingsPageView
         MenuButton.DrawFocusRing(pass.Geometry, in focused, time);
     }
 
-    public override void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy) => _page.DrawText(spriteBatch, font, this.State, ox, oy);
+    public override void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy) => _page.DrawText(spriteBatch, font, this.Choice, ox, oy);
 
     public override void Enter() => _page.Rewind();
 }

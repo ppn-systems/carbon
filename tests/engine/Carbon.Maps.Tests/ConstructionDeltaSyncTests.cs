@@ -42,9 +42,9 @@ public sealed class ConstructionDeltaSyncTests
 
         restored.Buildings.TryGetStructure(wallX, wallY, out StructureTile wall).Should().BeTrue();
         wall.Type.Should().Be(StructureKind.WoodWall);
-        restored.Construction.TryGetRecord(wallX, wallY, out StructureRecord record).Should().BeTrue();
+        restored.Records.TryGetRecord(wallX, wallY, out StructureRecord record).Should().BeTrue();
         record.OwnerId.Should().Be(OwnerId);
-        restored.Construction.TryGetSiteAt(benchX + 1, benchY, out int anchorX, out int anchorY, out ConstructionSite site)
+        restored.SiteBook.TryGetSiteAt(benchX + 1, benchY, out int anchorX, out int anchorY, out ConstructionSite site)
             .Should().BeTrue("the 2x1 bench blueprint reserves its second tile after import");
         (anchorX, anchorY).Should().Be((benchX, benchY));
         site.Stage.Should().Be(ConstructionStage.Blueprint);

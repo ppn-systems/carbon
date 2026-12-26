@@ -17,5 +17,13 @@ Previously, the world drew straight to the back buffer with a multiplicative amb
   - `Low`: no offscreen targets (legacy ambient multiply + gradient fans); default for software rasterizers (`llvmpipe`, `SwiftShader`).
   - `Medium`: light map + grading + vignette; default for integrated GPUs (Intel, Radeon APUs, mobile).
   - `High`: Medium + light-map bloom; default for discrete GPUs.
-  - Configurable in Settings (`[display] graphics_quality = auto|low|medium|high`) or overridden by `CARBON_GRAPHICS_QUALITY`.
+  - Configurable in Settings (the line `display.quality = auto|low|medium|high`) or overridden by `CARBON_GRAPHICS_QUALITY`.
 - **D7, D8 — Village/firefly lights & scope**: `RoofRenderer.CollectLights` emits window, door-spill, stove/forge, and well-lantern lights; night fireflies emit small lights on Medium/High. Purely cosmetic and client-only (`graphics/`).
+
+## Note (2026-12-26, prompt 329)
+
+The menus ask `MenuFlow.QualityInUse`, the answer of `GraphicsQualityPolicy.Resolve` over the forced value, the choice and the chip's name. Before, they looked at the saved choice alone, so a menu on auto was drawn as High on every machine.
+
+## Note (2026-12-26, prompt 329): the line of the choice
+
+The line is `display.quality`. The old `display.graphics_quality` is an unknown line: reported, dropped at the next save and kept in the `.bak`, with no conversion. A new player once started on High and saving any row wrote it, so the old line cannot say whether High was chosen. Whoever had chosen Low or Medium starts once on auto.

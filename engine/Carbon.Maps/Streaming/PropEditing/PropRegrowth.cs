@@ -19,7 +19,7 @@ internal sealed class PropRegrowth
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
     private readonly BuildingGrid _buildings;
-    private readonly ConstructionLedger _construction;
+    private readonly SiteBook _sites;
     private readonly List<int> _respawnKeysScratch = [];
 
     public PropRegrowth(
@@ -27,13 +27,13 @@ internal sealed class PropRegrowth
         ChunkDeltaStore deltas,
         ChunkStreamer streamer,
         BuildingGrid buildings,
-        ConstructionLedger construction)
+        SiteBook sites)
     {
         _gate = gate;
         _deltas = deltas;
         _streamer = streamer;
         _buildings = buildings;
-        _construction = construction;
+        _sites = sites;
     }
 
     public int ProcessPropRespawns(
@@ -131,7 +131,7 @@ internal sealed class PropRegrowth
         int ty = baseTy + ly;
         TreeGrowth growth = delta.Props.GrowthAt(key);
         if ((_buildings.TryGetStructure(tx, ty, out StructureTile structure) && structure.IsOccupied) ||
-            _construction.IsReserved(tx, ty) ||
+            _sites.IsReserved(tx, ty) ||
             (isTileBlocked is not null && isTileBlocked(tx, ty)) ||
             (growth.Stage != TreeGrowthStage.Mature && isTileWatched is not null && isTileWatched(tx, ty)))
         {

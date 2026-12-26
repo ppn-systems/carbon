@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Construction;
 /// <summary>What follows when a structure is finished. Call under the world lock.</summary>
 internal sealed class StructureCompletion(
     ChestWindows chests,
-    ConstructionLedger ledger,
+    RecordBook records,
     PlayerRegistry players,
     AchievementRecorder achievements,
     QuestGoals quests)
@@ -30,7 +30,7 @@ internal sealed class StructureCompletion(
 
         foreach (KeyValuePair<ulong, PlayerState> player in players)
         {
-            if (ledger.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
+            if (records.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
             {
                 quests.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;

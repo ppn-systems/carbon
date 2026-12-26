@@ -248,7 +248,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             this.Client.DrainHudNotifications(notices);
             notices.Clear();
 
-            this.Client.TryHarvestNearbyProp(out _).Should().BeTrue();
+            this.Client.TryHarvestNearbyProp().Should().BeTrue();
             (await _hero.StepUntilAsync(() => Durability(this.Client.ChunkWorld, _tree) < before).ConfigureAwait(true))
                 .Should().BeTrue("the key struck the tree");
             this.Client.DrainHudNotifications(notices);
@@ -371,8 +371,8 @@ public sealed class WorldChangesWhileAwayLiveTests
                 }
             }
 
-            bool serverSite = this.World.Chunks.Construction.TryGetSiteAt(this.Site.X, this.Site.Y, out _, out _, out _);
-            bool clientSite = this.Client.ChunkWorld.Construction.TryGetSiteAt(this.Site.X, this.Site.Y, out _, out _, out _);
+            bool serverSite = this.World.Chunks.SiteBook.TryGetSiteAt(this.Site.X, this.Site.Y, out _, out _, out _);
+            bool clientSite = this.Client.ChunkWorld.SiteBook.TryGetSiteAt(this.Site.X, this.Site.Y, out _, out _, out _);
             if (serverSite != clientSite)
             {
                 differences += $"site: server {serverSite}, client {clientSite}; ";
@@ -401,7 +401,7 @@ public sealed class WorldChangesWhileAwayLiveTests
                 : "none";
 
         private static string Record(ChunkWorld2D world, (int X, int Y) tile) =>
-            world.Construction.TryGetRecord(tile.X, tile.Y, out StructureRecord record) ? record.ToString() : "none";
+            world.Records.TryGetRecord(tile.X, tile.Y, out StructureRecord record) ? record.ToString() : "none";
 
         private static float Durability(ChunkWorld2D world, (int X, int Y) tile) =>
             world.TryGetPropAt(tile.X, tile.Y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
@@ -545,7 +545,7 @@ public sealed class WorldChangesWhileAwayLiveTests
         {
             this.World.TryDemolishStructure(Builder, tile.X, tile.Y).Status.Should().Be(OpStatus.Ok);
             (await _hero.StepUntilAsync(() => !this.World.Chunks.Buildings.TryGetStructure(tile.X, tile.Y, out _) &&
-                        !this.World.Chunks.Construction.TryGetSiteAt(tile.X, tile.Y, out _, out _, out _)).ConfigureAwait(true))
+                        !this.World.Chunks.SiteBook.TryGetSiteAt(tile.X, tile.Y, out _, out _, out _)).ConfigureAwait(true))
                 .Should().BeTrue($"the tile {tile} is cleared");
         }
 

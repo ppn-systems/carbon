@@ -23,11 +23,11 @@ internal sealed class ModPackBoard : IDisposable
     private readonly ModPackColumnPainter _chosen;
     private DoubleClickTracker<(string Id, ModPackEmblemKind Kind)> _clicks;
 
-    /// <summary>Lists the packs of <paramref name="state"/> and says <paramref name="moved"/> when a click moves one.</summary>
-    public ModPackBoard(SettingsModState state, Action moved)
+    /// <summary>Lists the packs of <paramref name="choice"/> and says <paramref name="moved"/> when a click moves one.</summary>
+    public ModPackBoard(ModChoice choice, Action moved)
     {
         _moved = moved ?? throw new ArgumentNullException(nameof(moved));
-        this.Packs = new ModPackList(state);
+        this.Packs = new ModPackList(choice);
         this.Cursor = new ModPackCursor(this.Packs);
         _available = new ModPackColumnPainter(_painter, ModPackColumnStyle.Screen, this.Packs, this.Cursor, ModPackColumn.Available);
         _chosen = new ModPackColumnPainter(_painter, ModPackColumnStyle.Screen, this.Packs, this.Cursor, ModPackColumn.Chosen);
