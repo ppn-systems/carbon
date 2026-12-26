@@ -30,11 +30,13 @@ internal sealed class JourneyWorlds
     private readonly Guid _character = Guid.NewGuid();
 
     private JourneyWorlds() =>
-        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
+        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, this.Sink) with
         {
             NameMask = new ChatProfanityMask([]),
             Creatures = TestCreatures.WithoutWanderers(),
         }).WithBounties(new InMemoryBountyStore()));
+
+    public RecordingOutboundSink Sink { get; } = new();
 
     public WorldDirectory Directory { get; }
 
@@ -82,15 +84,22 @@ internal sealed class JourneyWorlds
         AuthoritativeWorld overworld = this.World;
         (int sx, int sy) = overworld.Chunks.SpawnTile;
         (int X, int Y) stone = OpenGround(overworld, sx + east, sy + south);
-        overworld.Chunks.Buildings.ForcePlaceStructure(stone.X, stone.Y, StructureKind.Waystone);
-        overworld.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(stone.X), Chunk2D.ToChunkCoord(stone.Y), out ChunkDelta? delta).Should().BeTrue();
-        delta!.Buildings.SetStructureRecord(
-            Chunk2D.ToLocalCoord(stone.X),
-            Chunk2D.ToLocalCoord(stone.Y),
-            new StructureRecord(StructureOwners.OwnerIdOf(_character), 0, 0, StructureRotation.North, StructureKind.None));
-        overworld.Chunks.ImportDelta(delta).Should().BeTrue();
+        this.PlaceOwned(stone.X, stone.Y, StructureKind.Waystone);
         this.StandOn(stone.X - 1, stone.Y);
         return stone;
+    }
+
+    /// <summary>Puts a structure of the traveller's own on a tile of the world they are in.</summary>
+    public void PlaceOwned(int tileX, int tileY, StructureKind kind)
+    {
+        AuthoritativeWorld world = this.World;
+        world.Chunks.Buildings.ForcePlaceStructure(tileX, tileY, kind);
+        world.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta).Should().BeTrue();
+        delta!.Buildings.SetStructureRecord(
+            Chunk2D.ToLocalCoord(tileX),
+            Chunk2D.ToLocalCoord(tileY),
+            new StructureRecord(StructureOwners.OwnerIdOf(_character), 0, 0, StructureRotation.North, StructureKind.None));
+        world.Chunks.ImportDelta(delta).Should().BeTrue();
     }
 
     /// <summary>Walks to the overworld's balloon and flies up.</summary>
