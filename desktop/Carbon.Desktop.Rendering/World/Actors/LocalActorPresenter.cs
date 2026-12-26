@@ -52,7 +52,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         ImpactFeelOptions feel,
         bool previewDowned,
         bool plain,
-        float animTime)
+        float animTime,
+        BodySigns signs)
     {
         if (!ActorFooting.TryLocal(world, entity, art, previewDowned, animTime, out ActorFooting footing))
         {
@@ -266,9 +267,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
             ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
+            SignLevels levels = signs.Of(LocalActorTrackKey, localVfx);
             if (!downed)
             {
-                ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
+                ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, in levels, glyphTime, 1UL);
             }
 
             bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull;
@@ -317,7 +319,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             rodTip = _rodTip.Position ?? rodTip;
             if (!downed)
             {
-                ActorStatusPainter.Draw(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
+                ActorStatusPainter.Draw(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, in levels, glyphTime, 1UL);
             }
 
             if (!downed && restClip is null && !body.Posed)

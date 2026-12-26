@@ -84,7 +84,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink, IFigureForgetting
 {
     private readonly ServerOptions _server;
     private readonly GameConfigSession _gameData;
@@ -347,7 +347,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _ = _bounties.TryQuery();
             }
         });
-        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
+        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _feedback, ownBlows);
         _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, _construction, _connection, _feedback,
@@ -517,6 +517,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _pictures.Views;
+
+    /// <inheritdoc/>
+    int IFigureForgetting.TimesForgotten => _world.Entities.TimesForgotten;
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _pictures.CopyDyingMonstersTo(destination);

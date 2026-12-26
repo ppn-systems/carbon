@@ -85,7 +85,9 @@ public static class ActionVfxRenderer
                 WeaponReleasePainter.Slash(ref surface, in frame, comboStep);
                 break;
 
+            // A volley's arrows are what the server sent (ADR-164): the hands only loose the string.
             case ActionAnimationKind.BowShot:
+            case ActionAnimationKind.VolleyShot:
                 WeaponReleasePainter.Bow(ref surface, in frame);
                 break;
 
@@ -115,10 +117,6 @@ public static class ActionVfxRenderer
 
             case ActionAnimationKind.ShadowDash:
                 ShadowDashPainter.Paint(ref surface, in frame);
-                break;
-
-            case ActionAnimationKind.VolleyShot:
-                VolleyPainter.Paint(ref surface, in frame);
                 break;
 
             case ActionAnimationKind.SelfAura:
@@ -173,7 +171,7 @@ public static class ActionVfxRenderer
         ActionAnimationKind.ArcaneWave => ArcaneWavePainter.Mote,
         ActionAnimationKind.EarthSlam => EarthSlamPainter.Mote,
         ActionAnimationKind.ShadowDash => ShadowDashPainter.Mote,
-        ActionAnimationKind.VolleyShot => VolleyPainter.Mote,
+        ActionAnimationKind.VolleyShot => WeaponReleasePainter.VolleyMote,
         ActionAnimationKind.SelfAura => HealPainter.Mote,
         ActionAnimationKind.GuardAegis => AegisPainter.Mote,
         ActionAnimationKind.None

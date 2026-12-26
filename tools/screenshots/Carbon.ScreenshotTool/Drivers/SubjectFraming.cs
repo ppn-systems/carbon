@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.World.Shots;
 
 namespace Carbon.ScreenshotTool.Drivers;
 
@@ -50,6 +51,23 @@ internal static class SubjectFraming
             if (world[i].Kind == EntityKind.Monster && world[i].Attack is { Phase: AttackPhase.Windup, PhaseProgress: >= LockedWindup } &&
                 screen.X >= window.X * SideMargin && screen.X <= window.X * (1f - SideMargin) &&
                 screen.Y >= window.Y * TopMargin && screen.Y <= window.Y * (1f - BottomMargin))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // A monster's shot in the air near the hero, who stands in the middle of the window: clear of the body, still in the frame.
+    public static int Shots(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, Vector2 window)
+    {
+        int count = 0;
+        for (int i = 0; i < world.Count; i++)
+        {
+            float away = Vector2.Distance(worldToScreen(world[i].Position), window / 2f);
+            if (world[i].Kind == EntityKind.Projectile && ShotSide.IsMonsters(world[i].ArchetypeId) &&
+                away >= window.Y * 0.08f && away <= window.Y * 0.42f)
             {
                 count++;
             }

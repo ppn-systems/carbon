@@ -28,7 +28,6 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 
     private readonly GroundMarkerRenderer _markers = new();
     private readonly SlowEffectTrail _slowTrail = new();
-    private readonly MonsterEffectTints _monsterTints = new();
     private float _trailTime;
 
     /// <summary>The sun shadow of a tree, from the trunk's foot, as long as its crown is high.</summary>
@@ -128,8 +127,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             if (remote.Kind is EntityKind.Monster or EntityKind.Pet && (remote.Attack.IsActive || remote.Attack.StrikeSeconds < MathF.Max(AttackTelegraphRenderer.StrikeFlashSeconds, StrikeBursts.Seconds)))
             {
                 Vector2 foot = ActorFooting.Remote(world, in remote, art.Library).Foot;
-                // ADR-036 D10: the zone takes the colour of the effect the monster can apply (green for poison).
-                AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId), feel, plain);
+                AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, feel: feel, plain: plain);
                 StrikeBurstRenderer.DrawGround(batch, foot, remote.Attack, feel.ReduceMotion);
             }
         }

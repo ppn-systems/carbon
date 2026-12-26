@@ -97,7 +97,7 @@ A slam, a spell and a leap can be walked out of, and a heavy swing (multiplier 1
 
 A shot hits the first living body on its path. What it does is fixed when it is fired (kind of damage, level, effect and the word in the death message), so it lands the same when the shooter has died meanwhile. A player's swing reaches nothing behind something solid, monster or duel opponent, and costs nothing for it.
 
-A danger zone is read the same way for every attack: the fill meets the dashed rim at the hit, the rim turns pale for the last 150 ms, and the zone flashes white as the strike lands ([graphics-quality.md](../art/graphics-quality.md)).
+A danger zone is read the same way for every attack: the fill meets the dashed rim at the hit, the rim turns pale for the last 150 ms, and the zone flashes white as the strike lands ([graphics-quality.md](../art/graphics-quality.md)). Its colour is the element of the attack's sheet (`visualVfxId`), and the shot a monster throws is its `projectileVisual` in the [table of shots](../art/combat-animation.md#312-shots).
 
 `AttackPhaseChangedEvent` broadcasts on phase transitions, when an aim that followed locks, and on interrupts (`Phase = None`); the client (`MonsterAttackAnimator`, `AttackTelegraphRenderer`, `StrikeBurstRenderer`) interpolates locally without per-tick packets ([ADR-013](../adr/ADR-013-entity-attack-phase-packet.md)).
 

@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// Presents confirmed hits (docs/art/combat-animation.md §3.4). A hit the local hero dealt waits until the swing reaches its
 /// impact pose: on LAN the server's <c>CombatHit</c> arrives while the hero is still winding up. Then it plays a hit-stop on
 /// the swing, a white flash on the target, trauma for the camera shake and a burst of particles. Hits on the local hero
-/// shake at once. Fixed-size state only:
+/// shake at once and throw a small burst. Fixed-size state only:
 /// nothing allocates per frame. Others' hits on a monster throw a small burst only, and a killed monster leaves a stain.
 /// </summary>
 public sealed class ImpactPresenter
@@ -244,7 +244,7 @@ public sealed class ImpactPresenter
             _stains.Add(hit.WorldPosition, target.Material, target.Radius);
         }
 
-        if (particles is null || _otherBursts >= MaxOtherBursts || !this.IsOnScreen(hit.WorldPosition))
+        if (hit.IsPulse || particles is null || _otherBursts >= MaxOtherBursts || !this.IsOnScreen(hit.WorldPosition))
         {
             return;
         }
@@ -275,7 +275,11 @@ public sealed class ImpactPresenter
             }
 
             float intensity = hit.IsKilled ? KillBurstScale : hit.IsCritical ? 1.4f : 1f;
-            particles?.SpawnStrikeBurst(hit.WorldPosition, swingDirection, pending.Material, intensity, options.ReduceFlashes);
+            if (!hit.IsPulse)
+            {
+                particles?.SpawnStrikeBurst(hit.WorldPosition, swingDirection, pending.Material, intensity, options.ReduceFlashes);
+            }
+
             if (hit.IsKilled && pending.IsMonster && this.AlliesAndStains)
             {
                 _stains.Add(hit.WorldPosition, pending.Material, pending.Radius);
@@ -284,6 +288,11 @@ public sealed class ImpactPresenter
         else if (hit.IsLocalVictim)
         {
             _shake.Add(0.3f + (share * 1.2f));
+            if (!hit.IsPulse)
+            {
+                // What the hero loses flies up off them, half of what their own blow throws.
+                particles?.SpawnStrikeBurst(hit.WorldPosition, -Vector2.UnitY, ImpactMaterial.Flesh, OtherBurstScale * (hit.IsKilled ? KillBurstScale : 1f), options.ReduceFlashes);
+            }
         }
     }
 

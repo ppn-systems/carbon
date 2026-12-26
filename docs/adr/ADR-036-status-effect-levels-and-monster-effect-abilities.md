@@ -3,6 +3,7 @@
 - **Date**: 2026-11-27
 - **Status**: Accepted
 - **Amends**: [ADR-029](ADR-029-server-authoritative-status-effects.md) (D1, D3, D7, D8, D9, D10)
+- **Amended**: 2026-12-26, [ADR-164](ADR-164-shots-and-spells-one-can-tell-apart.md) D5: a monster's telegraph takes the colour of its attack's sheet, not of its first effect (D10).
 - **Scope**: `engine/Carbon.Combat/Statuses`, `resources/config/status_effects.json`, `contracts/`, `server/`, `desktop/`, `resources/localization`, `resources/art/ui`, `tests/`
 - **Builds on**: [ADR-026](ADR-026-server-secret-gameplay-entropy.md), [ADR-032](ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md), [ADR-033](ADR-033-hardcore-stamina.md)
 
