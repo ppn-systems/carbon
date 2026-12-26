@@ -113,7 +113,7 @@ internal sealed class SettingsModsPage
                 ModPackColumn.Chosen => 1,
                 ModPackColumn.None or _ => this.FocusedButton,
             };
-            int stop = cursor.Tab(current, kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight), before: 0, after: 2);
+            int stop = cursor.Tab(current, kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight), after: 2);
             this.FocusedButton = stop >= DoneStop ? stop : NoButton;
             return ModsPageRequest.None;
         }

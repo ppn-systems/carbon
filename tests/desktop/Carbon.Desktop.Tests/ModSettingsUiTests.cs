@@ -18,7 +18,6 @@ using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Scenes.Mods;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -404,6 +403,19 @@ public sealed class ModSettingsUiTests
             mouse = new MouseSnapshot(search, search, Vector2.Zero, button, new bool[8]);
             scene.Update(context, 0.016);
             scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
+
+            // With the keys nowhere, backwards leads to the last stop, Done.
+            mouse = new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], button);
+            scene.Update(context, 0.016);
+            Vector2 nowhere = new(10f, 10f);
+            mouse = new MouseSnapshot(nowhere, nowhere, Vector2.Zero, button, new bool[8]);
+            scene.Update(context, 0.016);
+            mouse = new MouseSnapshot(nowhere, nowhere, Vector2.Zero, new bool[8], button);
+            scene.Update(context, 0.016);
+            left = false;
+            Press(Key.Tab, shift: true);
+            Press(Key.Enter);
+            left.Should().BeTrue("Done is the last stop");
         }
         finally
         {
@@ -484,10 +496,10 @@ public sealed class ModSettingsUiTests
         packs.Sync(string.Empty);
         DoubleClickTracker<(string Id, ModPackEmblemKind Kind)> clicks = default;
 
-        clicks.Click(ModPackBoard.KeyOf(packs.Chosen[0]), 1f).Should().BeFalse();
+        clicks.Click(packs.Chosen[0].Identity, 1f).Should().BeFalse();
 
-        clicks.Click(ModPackBoard.KeyOf(packs.Chosen[1]), 1.1f).Should().BeFalse("the server's pack is another row");
-        clicks.Click(ModPackBoard.KeyOf(packs.Chosen[1]), 1.2f).Should().BeTrue();
+        clicks.Click(packs.Chosen[1].Identity, 1.1f).Should().BeFalse("the server's pack is another row");
+        clicks.Click(packs.Chosen[1].Identity, 1.2f).Should().BeTrue();
     }
 
     [Fact]

@@ -189,6 +189,24 @@ public sealed class ProfileSceneTests : IDisposable
         left.Page.TurnIndex.Should().NotBe(turn).And.NotBe(turnedRight);
     }
 
+    [Fact]
+    public void ProfileScene_ARefusedSave_PutsTheFocusOnTheName()
+    {
+        // The focus on Cancel, then a click on Save with a name that is too short.
+        using ProfileScene scene = this.OpenAndTabBack(1);
+        scene.Page.NameField.Text = "a";
+        this.Click(CenterOf(scene.Page.SaveButtonBounds));
+        scene.Update(_context, 0.016);
+        this.ClearInput();
+        _changes.Should().BeEmpty();
+
+        scene.Page.NameField.Text = "kestrel";
+        this.Press(scene, Key.Enter);
+
+        _changes.Should().ContainSingle();
+        SettingsFiles.Heroes(_settingsPath).Profile.Name.Should().Be("kestrel");
+    }
+
     private ProfileScene OpenAndTabBack(int presses)
     {
         this.ClearInput();

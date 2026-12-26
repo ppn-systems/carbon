@@ -50,7 +50,7 @@ internal sealed class WorldFormPage : IMenuPage
     public float BandTop => 76f;
 
     /// <inheritdoc/>
-    public float BandInset => 124f;
+    public float BandInset => PagedMenuScene.PageBandInset;
 
     /// <summary>Gets the focused stop.</summary>
     internal WorldFormStop Focus => _ring.Current;

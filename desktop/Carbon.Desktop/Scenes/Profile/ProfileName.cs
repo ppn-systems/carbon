@@ -57,15 +57,14 @@ internal sealed class ProfileName
     }
 
     /// <summary>
-    /// Saves the profile with this name and <paramref name="look"/>; a name that cannot be used takes the focus
-    /// instead.
+    /// Saves the profile with this name and <paramref name="look"/>; returns <see langword="false"/> and saves nothing
+    /// when the name cannot be used.
     /// </summary>
     public bool TrySave(CharacterLook look)
     {
         _saveAttempted = true;
         if (AccountRules.CharacterNameError(this.Field.Text) is not null)
         {
-            this.Field.IsFocused = true;
             return false;
         }
 

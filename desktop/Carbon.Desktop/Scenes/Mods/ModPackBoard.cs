@@ -126,9 +126,6 @@ internal sealed class ModPackBoard : IDisposable
 
     public void Dispose() => _icons.Dispose();
 
-    /// <summary>What a second click must hit again: a server's pack and a local one can share an id.</summary>
-    internal static (string Id, ModPackEmblemKind Kind) KeyOf(ModPackRow pack) => (pack.Id, pack.Kind);
-
     private void Click(Vector2 pointer, float time)
     {
         if (_available.Rows.TryHit(pointer, out int index))
@@ -136,7 +133,7 @@ internal sealed class ModPackBoard : IDisposable
             _ = _available.Rows.TryGetRect(index, out RectangleF row);
             ModPackRow pack = this.Packs.Available[index];
             this.Cursor.Put(pack);
-            bool doubleClicked = _clicks.Click(KeyOf(pack), time);
+            bool doubleClicked = _clicks.Click(pack.Identity, time);
             if ((_painter.Emblem(in row).Contains(pointer) || doubleClicked) && this.Cursor.Activate())
             {
                 _moved();
@@ -157,7 +154,7 @@ internal sealed class ModPackBoard : IDisposable
         RectangleF emblem = _painter.Emblem(in chosenRow);
         SelectedEmblemAction arrow = ModPackEmblemRenderer.HitTestSelectedEmblem(
             in emblem, pointer, this.Packs.CanMoveUp(chosen.Id), this.Packs.CanMoveDown(chosen.Id));
-        bool twice = _clicks.Click(KeyOf(chosen), time);
+        bool twice = _clicks.Click(chosen.Identity, time);
         bool changed = arrow is SelectedEmblemAction.MoveLeft || (arrow == SelectedEmblemAction.None && twice)
             ? this.Cursor.Activate()
             : this.Packs.Press(chosen.Id, arrow);

@@ -10,7 +10,7 @@ using Nalix.Abstractions;
 namespace Carbon.Desktop.Tests.Fakes;
 
 /// <summary>
-/// A pool that looks at a request that carries a password as it comes back, before it resets it. It looks only at the
+/// A pool that looks at a request that carries a password or a token as it comes back, before it resets it. It looks only at the
 /// requests taken on the flow that called <see cref="Watch"/>, so a server's decoded copies in the same process, taken
 /// on the server's own threads, are left out.
 /// </summary>
@@ -21,7 +21,7 @@ internal sealed class SecretWatchingPool : IObjectPoolManager
     private readonly HashSet<object> _watched = new(ReferenceEqualityComparer.Instance);
     private readonly List<(Type Request, string Secrets)> _returned = [];
 
-    /// <summary>Gets each watched request that came back, with the passwords it still held then.</summary>
+    /// <summary>Gets each watched request that came back, with the secrets it still held then.</summary>
     public IReadOnlyList<(Type Request, string Secrets)> Returned
     {
         get
@@ -65,6 +65,8 @@ internal sealed class SecretWatchingPool : IObjectPoolManager
             AuthLogin login => login.Password,
             AuthRegister register => register.Password,
             PasswordChangeRequest change => string.Concat(change.CurrentPassword, change.NewPassword),
+            TokenSignInRequest signIn => signIn.Token.IsZero ? string.Empty : "token",
+            RememberTokenRevoke revoke => revoke.Token.IsZero ? string.Empty : "token",
             _ => null,
         };
         lock (_gate)

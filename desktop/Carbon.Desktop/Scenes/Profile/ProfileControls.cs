@@ -70,8 +70,7 @@ internal sealed class ProfileControls
 
         if (nameClicked)
         {
-            _ring.Current = ProfileStop.Name;
-            _ring.Show();
+            this.FocusName();
         }
 
         if (_ring.Current is >= ProfileStop.Race and <= ProfileStop.Option3)
@@ -83,6 +82,13 @@ internal sealed class ProfileControls
                 _rows.Step(row, step);
             }
         }
+    }
+
+    /// <summary>Puts the focus on the name, so its field takes the typing and no button is pressed by it.</summary>
+    public void FocusName()
+    {
+        _ring.Current = ProfileStop.Name;
+        _ring.Show();
     }
 
     /// <summary>Updates the buttons and returns the one clicked or pressed by Enter or Space.</summary>

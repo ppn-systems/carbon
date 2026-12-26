@@ -8,6 +8,9 @@ namespace Carbon.Desktop.Scenes.Browsing;
 /// <summary>A screen of two pages, a list and a form, one of them at a time.</summary>
 internal abstract class PagedMenuScene : MenuPageScene
 {
+    /// <summary>How far above the bottom of the canvas the band of its pages ends.</summary>
+    internal const float PageBandInset = 124f;
+
     private IMenuPage? _shown;
 
     protected PagedMenuScene(string name, MenuFlow flow, string captureName)

@@ -187,9 +187,14 @@ internal sealed class ProfilePage : IMenuPage
         }
 
         bool saving = pressed == ProfileStop.Save || (frame.Enter && _name.Field.IsFocused);
-        if (saving && _name.TrySave(_appearance.Look))
+        if (saving)
         {
-            return MenuStep.To(_returnFactory);
+            if (_name.TrySave(_appearance.Look))
+            {
+                return MenuStep.To(_returnFactory);
+            }
+
+            _buttons.FocusName();
         }
 
         _name.Judge();
