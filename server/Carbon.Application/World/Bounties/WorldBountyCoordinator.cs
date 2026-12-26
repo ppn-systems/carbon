@@ -53,6 +53,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
     private readonly CharacterProgressionService _progression;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
     private readonly Action<PlayerState, ulong> _grantExperienceLocked;
     private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
@@ -84,6 +85,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         Func<ulong, bool> isBagLocked,
         CharacterProgressionService progression,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
         Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
@@ -104,6 +106,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         _isBagLocked = isBagLocked ?? throw new ArgumentNullException(nameof(isBagLocked));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
         _spawnGroundLootLocked = spawnGroundLootLocked ?? throw new ArgumentNullException(nameof(spawnGroundLootLocked));
@@ -737,7 +740,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
             remaining -= take;
         }
 
-        this.StageSlotDiffsLocked(state, before);
+        _ = _replicator.Stage(state, before);
         _markCharacterDirtyLocked(state, true);
     }
 
@@ -765,11 +768,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
 
         if (gold > 0 || diamonds > 0)
         {
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
-                connectionId,
-                state.Wallet.Gold,
-                state.Wallet.Diamonds,
-                state.Wallet.Sequence));
+            _replicator.StageWallet(state);
         }
 
         if (potential > 0UL)
@@ -792,7 +791,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
             InventoryDraft draft = InventoryDraft.Begin(inv, buffer, bagLimit);
             int leftover = draft.Add(in reward, rules.GetMaxStackSize(rewardItemId));
             draft.CommitTo(inv);
-            this.StageSlotDiffsLocked(state, before);
+            _ = _replicator.Stage(state, before);
             if (leftover > 0 && _simulation.Entities.HasTransform(state.Entity))
             {
                 Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
@@ -813,20 +812,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
             noticeArgs);
         this.Claimed?.Invoke(state);
         _markCharacterDirtyLocked(state, true);
-    }
-
-    private void StageSlotDiffsLocked(PlayerState state, ReadOnlySpan<ItemSlot> before)
-    {
-        _modifiedSlotsScratch.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _modifiedSlotsScratch);
-        for (int i = 0; i < _modifiedSlotsScratch.Count; i++)
-        {
-            (ushort slotIndex, ItemSlot slot) = _modifiedSlotsScratch[i];
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
-                state.Session.ConnectionId,
-                slotIndex,
-                slot));
-        }
     }
 
     private void QueueSimpleNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)

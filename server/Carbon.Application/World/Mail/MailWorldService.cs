@@ -18,6 +18,7 @@ using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 
 using Carbon.Application.World.Needs;
+using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Mail;
 
@@ -30,6 +31,7 @@ internal sealed class MailWorldService
 {
     private readonly HeldCommitQueue<MailTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
+    private readonly BagReplicator _replicator;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
@@ -45,6 +47,7 @@ internal sealed class MailWorldService
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
+        BagReplicator replicator,
         WorldTables tables,
         ChunkWorld2D chunkWorld,
         NeedsService needs,
@@ -56,6 +59,7 @@ internal sealed class MailWorldService
         _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
+        _replicator = replicator;
         _tables = tables;
         _chunkWorld = chunkWorld;
         _needs = needs;
@@ -204,8 +208,8 @@ internal sealed class MailWorldService
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
-        _settlement.QueueBagChanges(ticket.ConnectionId, before, bag);
-        _settlement.QueueWallet(state);
+        _ = _replicator.Stage(state, before);
+        _replicator.StageWallet(state);
         _markInventoryDirty(state);
         return MailResultCode.Ok;
     }

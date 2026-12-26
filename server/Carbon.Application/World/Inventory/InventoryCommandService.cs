@@ -11,7 +11,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -35,7 +34,7 @@ internal sealed class InventoryCommandService
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
@@ -55,7 +54,7 @@ internal sealed class InventoryCommandService
         WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         WorldTables tables,
         CharacterProgressionService progression,
         ICharacterChanges changes,
@@ -73,7 +72,7 @@ internal sealed class InventoryCommandService
         _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
-        _outbound = outbound;
+        _replicator = replicator;
         _tables = tables;
         _progression = progression;
         _changes = changes;
@@ -175,7 +174,9 @@ internal sealed class InventoryCommandService
 
             Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             ulong sequenceBefore = state.Wallet.Sequence;
-            OpStatus status = _inventory.Craft(state, recipe, quantity, playerPos, _slotScratch, out int crafted, _storage);
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
+            OpStatus status = _inventory.Craft(state, recipe, quantity, playerPos, out int crafted, _storage);
             if (status != OpStatus.Ok)
             {
                 return status;
@@ -195,11 +196,11 @@ internal sealed class InventoryCommandService
             _deeds.RecordQuestDeed(state, PlayerDeed.Craft, recipe.Output.ItemId, crafted * recipe.Output.Quantity);
             _changes.MarkDirty(state, inventoryChanged: true);
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            _ = _replicator.Stage(state, before);
             _updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
             if (state.Wallet.Sequence != sequenceBefore)
             {
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
         }
 
@@ -249,6 +250,8 @@ internal sealed class InventoryCommandService
             }
 
             Vector2 playerPos = needsTransform ? _simulation.Entities.GetTransform(state.Entity).Position : Vector2.Zero;
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
             OpStatus status = _inventory.Execute(state, in command, playerPos, _slotScratch);
             if (status != OpStatus.Ok)
             {
@@ -275,7 +278,7 @@ internal sealed class InventoryCommandService
 
             _changes.MarkDirty(state, inventoryChanged: true);
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            _ = _replicator.Stage(state, before);
             if (gearChanged)
             {
                 _updates.StageStats(state, leveledUp: false);

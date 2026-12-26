@@ -9,7 +9,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -30,7 +29,7 @@ internal sealed partial class HeldCharacterSettlement
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
     private readonly CharacterWriteLedger _writes;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly GroundLootService _groundLoot;
     private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
@@ -46,7 +45,7 @@ internal sealed partial class HeldCharacterSettlement
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         CharacterWriteLedger writes,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         GroundLootService groundLoot,
         WorldTables tables,
         Action<PlayerState> markInventoryDirty,
@@ -58,7 +57,7 @@ internal sealed partial class HeldCharacterSettlement
         _simulation = simulation;
         _persistence = persistence;
         _writes = writes;
-        _outbound = outbound;
+        _replicator = replicator;
         _groundLoot = groundLoot;
         _tables = tables;
         _markInventoryDirty = markInventoryDirty;
@@ -153,7 +152,7 @@ internal sealed partial class HeldCharacterSettlement
         {
             if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _clock.CurrentTick, counterparty).IsOk)
             {
-                this.QueueWallet(state);
+                _replicator.StageWallet(state);
             }
 
             if (!stack.IsEmpty)
@@ -163,7 +162,7 @@ internal sealed partial class HeldCharacterSettlement
                     ? _simulation.Entities.GetTransform(state.Entity).Position
                     : new Vector2(state.SourceCharacter.PositionX, state.SourceCharacter.PositionY);
                 this.Give(state.Inventory, stack, bagSlot, position, characterId, state.Session.PlayerNetworkId);
-                this.QueueBagChanges(state.Session.ConnectionId, before, state.Inventory);
+                _ = _replicator.Stage(state, before);
             }
 
             _markInventoryDirty(state);
@@ -173,21 +172,6 @@ internal sealed partial class HeldCharacterSettlement
         if (!stack.IsEmpty || gold > 0L)
         {
             _ = _persistence.TryPatchPending(characterId, record => this.Patch(record, stack, bagSlot, gold));
-        }
-    }
-
-    public void QueueWallet(PlayerState state) =>
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
-
-    public void QueueBagChanges(ulong connectionId, ItemSlot[] before, InventoryContainer bag)
-    {
-        ReadOnlySpan<ItemSlot> after = bag.Slots;
-        for (int i = 0; i < before.Length; i++)
-        {
-            if (before[i] != after[i])
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, (ushort)i, after[i]));
-            }
         }
     }
 

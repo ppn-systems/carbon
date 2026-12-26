@@ -55,6 +55,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private readonly float _tileSize;
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
     private readonly Action<PlayerState> _markInventoryDirty;
@@ -84,6 +85,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         ushort tickRate,
         WorldTables tables,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
         Action<PlayerState> markInventoryDirty,
@@ -100,6 +102,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _tileSize = tileSize;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
@@ -110,7 +113,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
-        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, outbound, markInventoryDirty, _isBagFrozen);
+        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, replicator, markInventoryDirty, _isBagFrozen);
         _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _clock);
     }
 
@@ -386,12 +389,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return status;
         }
 
-        _modified.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, bag.Slots, _modified);
-        for (int i = 0; i < _modified.Count; i++)
-        {
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, _modified[i].SlotIndex, _modified[i].Slot));
-        }
+        _ = _replicator.Stage(state, before);
 
         _markInventoryDirty(state);
         _viewers[connectionId] = TileKey.Pack(tileX, tileY);

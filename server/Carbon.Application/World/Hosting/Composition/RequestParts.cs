@@ -37,7 +37,7 @@ internal sealed class RequestParts
                 built.Ground.Tables,
                 built.Character.Codex,
                 built.Character.Changes,
-                built.Ground.Outbound),
+                built.Ground.BagReplicator),
             built.Ground.Commands);
         this.SurvivalRequests = new(built.Environment.Survival, built.Conflict.Death, built.Ground.Commands);
         this.BuildingRequests = new(built.Command.Building, built.Ground.Commands);

@@ -87,6 +87,7 @@ internal sealed class WorldBossService
     private readonly GameplayEntropy _entropy;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly WorldKind _worldKind;
@@ -146,6 +147,7 @@ internal sealed class WorldBossService
         GameplayEntropy entropy,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         TimeProvider time,
         ILogger logger,
         WorldKind worldKind,
@@ -183,6 +185,7 @@ internal sealed class WorldBossService
         _entropy = entropy;
         _groundLoot = groundLoot;
         _outbound = outbound;
+        _replicator = replicator;
         _time = time;
         _logger = logger;
         _worldKind = worldKind;
@@ -881,17 +884,12 @@ internal sealed class WorldBossService
         this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.SignatureId, reward.SignatureId == 0U ? 0 : 1, feet, in owner);
         draft.CommitTo(state.Inventory);
-        _slotScratch.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _slotScratch);
-        if (_slotScratch.Count > 0)
-        {
-            _outbound.StageSlotChanges(connectionId, _slotScratch);
-        }
+        _ = _replicator.Stage(state, before);
 
         if (reward.Gold > 0L)
         {
             _ = state.Wallet.TryCredit(CurrencyKind.Gold, reward.Gold, CurrencyReason.WorldBoss, _clock.CurrentTick);
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            _replicator.StageWallet(state);
         }
 
         _power.Grant(state, _progressionService.Config.KillReward.ScaleKillReward(claim.Experience, claim.Level, stage));

@@ -7,7 +7,6 @@ using System;
 using Carbon.Economy.Vendor;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Enchanting;
@@ -32,8 +31,8 @@ namespace Carbon.Application.World.Inventory;
 /// The inventory rules behind the player's inventory commands (audit SOLID-1, extracted from
 /// <see cref="AuthoritativeWorld"/>): crafting at a station, moving/equipping, enhancing at a forge, dropping, and
 /// plus the harvest-tier lookup; slot rules live in <see cref="InventorySlotRules"/>, station lookups in
-/// <see cref="CraftingVenueQuery"/> and loot pickup in <see cref="GroundLootPickupService"/>. Each mutation records the slots it changed
-/// so the caller can replicate them; stats, experience, persistence and replies stay with the world. Called only under
+/// <see cref="CraftingVenueQuery"/> and loot pickup in <see cref="GroundLootPickupService"/>. The caller tells what changed through
+/// <see cref="Replication.BagReplicator"/>; stats, experience, persistence and replies stay with the world. Called only under
 /// the world lock.
 /// </summary>
 internal sealed class InventoryService
@@ -44,7 +43,6 @@ internal sealed class InventoryService
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
-    private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
     private ulong _enhancementAttempts;
     private ulong _enchantAttempts;
@@ -62,7 +60,6 @@ internal sealed class InventoryService
         IWorldClock clock,
         Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc,
         GroundLootService groundLoot,
-        OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
         ushort tickRate = 30)
     {
@@ -73,7 +70,6 @@ internal sealed class InventoryService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.Venues = new CraftingVenueQuery(buildings, tileSize, hasNearbyNpc);
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
     }
 
@@ -98,7 +94,7 @@ internal sealed class InventoryService
 
     /// <summary>
     /// Repairs ONE item (ADR-028): finds the venue's tier in reach, then <see cref="RepairWorkshop"/> checks the item,
-    /// tier, materials and fee and spends them exactly once. Records the changed slots in <paramref name="modified"/>.
+    /// tier, materials and fee and spends them exactly once.
     /// On refusal nothing changed.
     /// </summary>
     public RepairAttempt Repair(
@@ -107,22 +103,15 @@ internal sealed class InventoryService
         ushort expectedItemId,
         byte steps,
         RepairVenue venue,
-        Vector2 playerPos,
-        List<(ushort SlotIndex, ItemSlot Slot)> modified)
+        Vector2 playerPos)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
-        modified.Clear();
         if (slotIndex >= state.Inventory.Capacity)
         {
             return RepairAttempt.Refused(RepairError.InvalidRequest);
         }
 
         RepairTable table = _tables.ItemRules.Repair;
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
-        before.CopyTo(beforeSnap);
-
         ulong tick = _clock.CurrentTick;
         int tier = this.Venues.GetRepairStationTier(playerPos, venue, table);
         RepairAttempt attempt = RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, slotIndex, expectedItemId, steps, venue, tier, tick);
@@ -131,7 +120,6 @@ internal sealed class InventoryService
             return attempt;
         }
 
-        InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         return attempt;
     }
 
@@ -146,13 +134,11 @@ internal sealed class InventoryService
         CraftingRecipe recipe,
         ushort quantity,
         Vector2 playerPos,
-        List<(ushort SlotIndex, ItemSlot Slot)> modified,
         out int crafted,
         ChestService? storage = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(recipe);
-        ArgumentNullException.ThrowIfNull(modified);
         crafted = 0;
 
         // recipes.json rules: the station must be nearby; character level gates both unlock and skill (no crafting
@@ -166,11 +152,6 @@ internal sealed class InventoryService
         GameEconomy? economy = _tables.Economy;
         CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        modified.Clear();
-        ReadOnlySpan<ItemSlot> beforeSlots = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnapshot = stackalloc ItemSlot[beforeSlots.Length];
-        beforeSlots.CopyTo(beforeSnapshot);
-
         ChestReach reach = default;
         if (storage is not null)
         {
@@ -209,7 +190,6 @@ internal sealed class InventoryService
             return firstFailure.Status;
         }
 
-        InventorySlotRules.CollectModifiedSlots(beforeSnapshot, state.Inventory.Slots, modified);
         return OpStatus.Ok;
     }
 
@@ -269,12 +249,10 @@ internal sealed class InventoryService
         ushort protectionItemId,
         Vector2 playerPos,
         uint deterministicRollSeed,
-        List<(ushort SlotIndex, ItemSlot Slot)> modified,
         out ForgeAttempt attempt,
         out uint experience)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
         attempt = ForgeAttempt.Rejected(OpStatus.Invalid);
         experience = 0U;
         if (!this.Venues.IsNearForgeStation(playerPos))
@@ -287,11 +265,6 @@ internal sealed class InventoryService
         {
             return OpStatus.Invalid;
         }
-
-        modified.Clear();
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
-        before.CopyTo(beforeSnap);
 
         ulong tick = _clock.CurrentTick;
         ulong nonce = ++_enhancementAttempts ^ ((ulong)deterministicRollSeed << 32);
@@ -307,7 +280,6 @@ internal sealed class InventoryService
             experience = (uint)(20 + (attempt.NewLevel * 5));
         }
 
-        InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
         return OpStatus.Ok;
     }
 
@@ -323,11 +295,9 @@ internal sealed class InventoryService
         EnchantAction action,
         ushort scrollItemId,
         byte lineIndex,
-        Vector2 playerPos,
-        List<(ushort SlotIndex, ItemSlot Slot)> modified)
+        Vector2 playerPos)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
         if (!this.Venues.IsNearForgeStation(playerPos))
         {
             return EnchantAttempt.Refused(EnchantError.OutOfRange, action);
@@ -338,20 +308,10 @@ internal sealed class InventoryService
             return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
         }
 
-        modified.Clear();
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
-        before.CopyTo(beforeSnap);
-
         ulong tick = _clock.CurrentTick;
         DeterministicRandom random = Enchanter.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_enchantAttempts);
         EnchantAttempt attempt = Enchanter.TryApply(
             _tables.ItemRules, state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
-        if (attempt.IsOk)
-        {
-            InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
-        }
-
         return attempt;
     }
 
@@ -365,30 +325,18 @@ internal sealed class InventoryService
         ushort slotIndex,
         byte socketIndex,
         ushort gemSlotIndex,
-        Vector2 playerPos,
-        List<(ushort SlotIndex, ItemSlot Slot)> modified)
+        Vector2 playerPos)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(modified);
         if (!this.Venues.IsNearForgeStation(playerPos))
         {
             return new SocketAttempt(SocketError.OutOfRange);
         }
 
-        modified.Clear();
-        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
-        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
-        before.CopyTo(beforeSnap);
-
         ulong tick = _clock.CurrentTick;
         DeterministicRandom random = GemWorkshop.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_gemCuts);
         SocketAttempt attempt = GemWorkshop.TryApply(
             _tables.ItemRules, state.Wallet, state.Inventory, action, slotIndex, socketIndex, gemSlotIndex, ref random, tick);
-        if (attempt.IsOk)
-        {
-            InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
-        }
-
         return attempt;
     }
 

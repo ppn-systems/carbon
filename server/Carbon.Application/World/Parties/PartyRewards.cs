@@ -6,7 +6,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Rewards;
 using Carbon.Simulation.World;
@@ -22,7 +21,7 @@ internal sealed class PartyRewards
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly PartyShare _partyShare;
     private readonly CharacterProgressionService _progression;
     private readonly string _worldId;
@@ -35,7 +34,7 @@ internal sealed class PartyRewards
         Lock gate,
         PlayerRegistry players,
         WorldSimulation simulation,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         PartyShare partyShare,
         CharacterProgressionService progression,
         string worldId,
@@ -47,7 +46,7 @@ internal sealed class PartyRewards
         _gate = gate;
         _players = players;
         _simulation = simulation;
-        _outbound = outbound;
+        _replicator = replicator;
         _partyShare = partyShare;
         _progression = progression;
         _worldId = worldId;
@@ -143,7 +142,7 @@ internal sealed class PartyRewards
 
             kept -= part;
             _characters.MarkDirty(member, inventoryChanged: true);
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.Session.ConnectionId, member.Wallet.Gold, member.Wallet.Diamonds, member.Wallet.Sequence));
+            _replicator.StageWallet(member);
         }
 
         return kept;
