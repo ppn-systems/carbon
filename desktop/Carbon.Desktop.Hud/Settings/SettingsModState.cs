@@ -17,8 +17,6 @@ public sealed class SettingsModState
 {
     private readonly List<LocalModListItem> _localMods = [];
     private readonly ReadOnlyCollection<LocalModListItem> _readOnlyLocalMods;
-    private readonly HashSet<string> _enabledIds = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _availableOrServerIds = new(StringComparer.Ordinal);
     private readonly List<ModLeftOut> _leftOut = [];
     private ServerModSummary[] _serverMods = [];
 
@@ -327,80 +325,52 @@ public sealed class SettingsModState
         return true;
     }
 
+    // The chosen packs need each other or the server; an available one also counts the chosen ones that lack nothing.
     private void RecomputeWarnings()
     {
         this.Version++;
-        _enabledIds.Clear();
-        _availableOrServerIds.Clear();
-
-        for (int i = 0; i < _localMods.Count; i++)
-        {
-            LocalModListItem item = _localMods[i];
-            _ = _availableOrServerIds.Add(item.Id);
-            if (item.IsEnabled)
-            {
-                _ = _enabledIds.Add(item.Id);
-            }
-        }
-
+        HashSet<string> there = new(StringComparer.Ordinal);
         if (this.IsConnectedToServer)
         {
             for (int i = 0; i < _serverMods.Length; i++)
             {
-                _ = _enabledIds.Add(_serverMods[i].Id);
-                _ = _availableOrServerIds.Add(_serverMods[i].Id);
+                _ = there.Add(_serverMods[i].Id);
             }
         }
 
         for (int i = 0; i < _localMods.Count; i++)
         {
+            _localMods[i].IsApiCompatible = ModManifest.IsSupportedApiVersion(_localMods[i].CarbonApiVersion);
             _localMods[i].MissingDependencies = [];
         }
 
-        // A pack with a missing dependency satisfies nobody, so this runs until nothing more drops out.
-        for (bool dropped = true; dropped;)
-        {
-            dropped = this.FindMissingDependencies();
-        }
-    }
-
-    private bool FindMissingDependencies()
-    {
-        bool dropped = false;
+        this.Judge(enabled: true, there);
         for (int i = 0; i < _localMods.Count; i++)
         {
-            LocalModListItem item = _localMods[i];
-            item.IsApiCompatible = ModManifest.IsSupportedApiVersion(item.CarbonApiVersion);
-
-            if (item.Dependencies.Count == 0)
+            if (_localMods[i] is { IsEnabled: true, MissingDependencies.Count: 0 } chosen)
             {
-                continue;
+                _ = there.Add(chosen.Id);
             }
-
-            HashSet<string> satisfied = item.IsEnabled ? _enabledIds : _availableOrServerIds;
-            List<string>? missing = null;
-            for (int d = 0; d < item.Dependencies.Count; d++)
-            {
-                string dep = item.Dependencies[d];
-                if (!satisfied.Contains(dep))
-                {
-                    missing ??= [];
-                    missing.Add(dep);
-                }
-            }
-
-            if (missing is null || missing.Count == item.MissingDependencies.Count)
-            {
-                continue;
-            }
-
-            item.MissingDependencies = [.. missing];
-            _ = _enabledIds.Remove(item.Id);
-            _ = _availableOrServerIds.Remove(item.Id);
-            dropped = true;
         }
 
-        return dropped;
+        this.Judge(enabled: false, there);
+    }
+
+    private void Judge(bool enabled, HashSet<string> there)
+    {
+        List<ModNeed> needs = [];
+        for (int i = 0; i < _localMods.Count; i++)
+        {
+            if (_localMods[i].IsEnabled == enabled)
+            {
+                needs.Add(new ModNeed(_localMods[i].Id, _localMods[i].Dependencies));
+            }
+        }
+
+        foreach (ModLack lack in ModDependencies.FindLacking(needs, there))
+        {
+            _localMods[this.IndexOfLocal(lack.Id)].MissingDependencies = lack.Missing;
+        }
     }
 
     private int CountEnabledExcluding(int skipIndex)

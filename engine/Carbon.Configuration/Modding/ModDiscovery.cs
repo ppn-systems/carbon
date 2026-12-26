@@ -199,26 +199,10 @@ public static class ModDiscovery
     private static List<ModPack> KeepSatisfied(List<ModPack> enabled, ICollection<ModLeftOut> leftOut)
     {
         List<ModPack> remaining = [.. enabled];
-        HashSet<string> present = new(StringComparer.Ordinal);
-        for (bool removed = true; removed;)
+        foreach (ModLack lack in ModDependencies.FindLacking(remaining.ConvertAll(pack => new ModNeed(pack.Manifest.Id, pack.Manifest.Dependencies))))
         {
-            removed = false;
-            present.Clear();
-            for (int i = 0; i < remaining.Count; i++)
-            {
-                _ = present.Add(remaining[i].Manifest.Id);
-            }
-
-            for (int i = remaining.Count - 1; i >= 0; i--)
-            {
-                ModManifest manifest = remaining[i].Manifest;
-                if (Array.Find(manifest.Dependencies, dep => !present.Contains(dep)) is { } missing)
-                {
-                    leftOut.Add(new ModLeftOut(manifest.Id, ModLeftOutReason.MissingDependency, missing));
-                    remaining.RemoveAt(i);
-                    removed = true;
-                }
-            }
+            leftOut.Add(new ModLeftOut(lack.Id, ModLeftOutReason.MissingDependency, lack.Cause));
+            _ = remaining.RemoveAll(pack => string.Equals(pack.Manifest.Id, lack.Id, StringComparison.Ordinal));
         }
 
         // Every dependency is present now, so whatever can never be placed is in a cycle or behind one.
