@@ -11,11 +11,14 @@ using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Monsters;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Defence;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Treasure;
+using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Rift;
@@ -45,7 +48,19 @@ internal static class WorldProbe
 
     public static ArenaGrounds Arenas(AuthoritativeWorld world) => Parts(world).Arenas;
 
-    public static MonsterSpawnService MonsterSpawns(AuthoritativeWorld world) => Parts(world).MonsterSpawns;
+    /// <summary>The step that gives the monsters spawned since its last run their identity, gear and worth.</summary>
+    public static void BindSpawned(AuthoritativeWorld world) => Parts(world).MonsterBirths.BindSpawned();
+
+    /// <summary>The step that answers what attacks did besides hitting: summons and rallies.</summary>
+    public static void ProcessAttackUtilities(AuthoritativeWorld world) => Parts(world).MonsterCries.ProcessAttackUtilities();
+
+    public static DefenceGrounds DefenceGrounds(AuthoritativeWorld world) => Parts(world).Defence;
+
+    public static WorldBossFight BossFight(AuthoritativeWorld world) => Parts(world).BossFight;
+
+    public static TreasureGuards TreasureGuards(AuthoritativeWorld world) => Field<TreasureGuards>(Parts(world).Weather, "_treasureGuards");
+
+    public static OutboundTickBuffer Outbound(AuthoritativeWorld world) => Parts(world).Outbound;
 
     public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Parts(world).Creatures;
 

@@ -14,7 +14,7 @@ internal sealed class ArenaParts
     {
 
         this.Arenas = new Arenas.ArenaGrounds(
-            built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterSpawns);
+            built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterBirths);
         this.Tower = new TowerParts(built, this.Arenas);
         this.Rift = new RiftParts(built, this.Arenas);
         this.Warfield = new War.WarfieldService(
