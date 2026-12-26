@@ -70,7 +70,7 @@ public sealed class GroundLootServiceTests
     {
         Harness h = new();
         System.Guid dropper = System.Guid.NewGuid();
-        h.Loot.SpawnDropped(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 1), new LootClaim(dropper, 900UL, h.Tick, 180UL * 30UL));
+        h.Loot.SpawnDropped(new Vector2(100f, 100f), default, new ItemSlot(StackableItemId, 1), new LootClaim(dropper, 900UL, h.Tick, 180UL * 30UL));
         h.Tick += 60;
         List<ulong> candidates = [];
 
@@ -86,7 +86,7 @@ public sealed class GroundLootServiceTests
     {
         Harness h = new();
         System.Guid dropper = System.Guid.NewGuid();
-        h.Loot.SpawnDropped(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 1), new LootClaim(dropper, 900UL, h.Tick, 180UL * 30UL));
+        h.Loot.SpawnDropped(new Vector2(100f, 100f), default, new ItemSlot(StackableItemId, 1), new LootClaim(dropper, 900UL, h.Tick, 180UL * 30UL));
         h.Tick += 60;
         List<ulong> candidates = [];
 
@@ -106,7 +106,7 @@ public sealed class GroundLootServiceTests
         System.Guid dropper = System.Guid.NewGuid();
         h.Loot.Spawn(new Vector2(100f, 100f), new ItemSlot(StackableItemId, 3));
 
-        h.Loot.SpawnDropped(new Vector2(110f, 100f), new ItemSlot(StackableItemId, 2), new LootClaim(dropper, 900UL, h.Tick + (60UL * 30UL), 180UL * 30UL));
+        h.Loot.SpawnDropped(new Vector2(110f, 100f), default, new ItemSlot(StackableItemId, 2), new LootClaim(dropper, 900UL, h.Tick + (60UL * 30UL), 180UL * 30UL));
 
         h.Book.Count.Should().Be(2, "a reserved drop must not slip its protection by merging into a public stack");
         h.Book.TryGet(h.FirstNetworkId + 1UL, out GroundDrop dropped).Should().BeTrue();
@@ -202,7 +202,7 @@ public sealed class GroundLootServiceTests
             ItemRules rules = ItemRules.LoadShippedDefaults();
             this.Simulation = new WorldSimulation(tickRate);
             this.Tables = TestTables.Of(rules, economy);
-            GroundLootRig loot = new(this.Simulation, this.Tables, _ids, this.Clock, this.ChangedStacks.Add);
+            GroundLootRig loot = new(this.Simulation, this.Tables, _ids, this.Clock, onStackChanged: this.ChangedStacks.Add);
             this.Loot = loot.Drops;
             this.Book = loot.Book;
             this.Walkover = loot.Walkover;

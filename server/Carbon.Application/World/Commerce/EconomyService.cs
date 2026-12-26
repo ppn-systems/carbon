@@ -14,8 +14,6 @@ using Carbon.Economy.Death;
 using Carbon.Economy.Loot;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Maps.Navigation;
-using Carbon.Physics.Obstacles;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 
@@ -31,16 +29,12 @@ internal sealed class EconomyService
     /// <summary>Most item stacks one kill can drop.</summary>
     public const int MaxLootStacksPerKill = 16;
 
-    // The fallen swam or walked: deep water is open to them, a cliff is not.
-    private const uint SwimmerOnTheGround = uint.MaxValue & ~TerrainMask.DeepWater;
-
     private readonly IGameplayEntropy _entropy;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
     private readonly BagReplicator _replicator;
-    private readonly TileWalkabilityGrid _ground;
 
     /// <summary>Initializes a new instance of the <see cref="EconomyService"/> class.</summary>
     public EconomyService(
@@ -49,8 +43,7 @@ internal sealed class EconomyService
         WorldTables tables,
         IWorldClock clock,
         GroundLootService groundLoot,
-        BagReplicator replicator,
-        TileWalkabilityGrid ground)
+        BagReplicator replicator)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
@@ -58,7 +51,6 @@ internal sealed class EconomyService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _replicator = replicator;
-        _ground = ground ?? throw new ArgumentNullException(nameof(ground));
     }
 
     /// <summary>Maps a <see cref="WorldActorCatalog"/> monster archetype to its <c>loot.json</c> table id.</summary>
@@ -86,7 +78,10 @@ internal sealed class EconomyService
     /// <c>economy.json → groundLoot.ownerProtectionSeconds</c> and despawn after <c>killLootLifetimeSeconds</c>; picking a
     /// pile up credits the wallet (<see cref="GroundLootPickupService.TryPickup"/>).
     /// </summary>
-    /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
+    /// <remarks>
+    /// <paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).
+    /// <paramref name="position"/> is the body; a <paramref name="bonusRoll"/> bursts out beside it.
+    /// </remarks>
     /// <returns><see langword="false"/> when no economy or table applies.</returns>
     public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1, PartyShare? share = null, int bonusRoll = 0)
     {
@@ -108,6 +103,8 @@ internal sealed class EconomyService
         killer.LootPity = pity;
 
         LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick);
+        int burstIndex = bonusRoll - 1;
+        Vector2 burst = bonusRoll > 0 ? new((burstIndex - 0.5f) * 14f, burstIndex % 2 == 0 ? 10f : -10f) : default;
         for (int i = 0; i < result.ItemCount; i++)
         {
             LootDrop drop = drops[i];
@@ -117,11 +114,11 @@ internal sealed class EconomyService
             LootClaim owned = share is not null && share.IsShared(killer)
                 ? this.CreateKillClaim(economy.Config.GroundLoot, share.NextLootOwner(killer).Session, tick)
                 : claim;
-            _groundLoot.SpawnClaimed(position + offset, in stack, in owned);
+            _groundLoot.SpawnThrown(position, burst + offset, in stack, in owned);
         }
 
-        _groundLoot.SpawnCurrency(position + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
-        _groundLoot.SpawnCurrency(position + new Vector2(6f, -10f), CurrencyKind.Diamond, result.Diamonds, in claim);
+        _groundLoot.SpawnCurrency(position, burst + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
+        _groundLoot.SpawnCurrency(position, burst + new Vector2(6f, -10f), CurrencyKind.Diamond, result.Diamonds, in claim);
         return true;
     }
 
@@ -149,18 +146,18 @@ internal sealed class EconomyService
         for (int i = 0; i < result.ItemCount; i++)
         {
             ItemSlot stack = _tables.ItemRules.FreshStack(drops[i].ItemId, drops[i].Quantity);
-            _groundLoot.SpawnClaimed(position + new Vector2(((i % 4) - 1.5f) * 14f, 14f + (i / 4 * 10f)), in stack, in claim);
+            _groundLoot.SpawnThrown(position, new Vector2(((i % 4) - 1.5f) * 14f, 14f + (i / 4 * 10f)), in stack, in claim);
         }
 
-        _groundLoot.SpawnCurrency(position + new Vector2(0f, -14f), CurrencyKind.Gold, result.Gold, in claim, CurrencyReason.Defence);
+        _groundLoot.SpawnCurrency(position, new Vector2(0f, -14f), CurrencyKind.Gold, result.Gold, in claim, CurrencyReason.Defence);
     }
 
-    /// <summary>Drops one item of a kill, reserved for <paramref name="owner"/>.</summary>
-    public void SpawnKillDrop(PlayerState owner, Vector2 position, in ItemSlot item)
+    /// <summary>Drops one item of a kill, thrown <paramref name="toss"/> from the body, reserved for <paramref name="owner"/>.</summary>
+    public void SpawnKillDrop(PlayerState owner, Vector2 position, Vector2 toss, in ItemSlot item)
     {
         ArgumentNullException.ThrowIfNull(owner);
         LootClaim claim = this.CreateKillClaim(_tables.GroundLoot, owner.Session, _clock.CurrentTick);
-        _groundLoot.SpawnClaimed(position, in item, in claim);
+        _groundLoot.SpawnThrown(position, toss, in item, in claim);
     }
 
     /// <summary>
@@ -221,10 +218,7 @@ internal sealed class EconomyService
         for (int i = 0; i < count; i++)
         {
             Vector2 offset = random.NextUnitVector2() * random.NextFloat(10f, 30f);
-            Vector2 thrown = position + offset;
-            // Never where the fallen could not have stepped: in rock, behind a wall or a closed corner, below a cliff.
-            Vector2 lies = _ground.CanStep(position, thrown, SwimmerOnTheGround) ? thrown : position;
-            _groundLoot.SpawnCurrency(lies, CurrencyKind.Gold, piles[i], in claim, CurrencyReason.DeathDrop);
+            _groundLoot.SpawnCurrency(position, offset, CurrencyKind.Gold, piles[i], in claim, CurrencyReason.DeathDrop);
         }
 
         _replicator.StageWallet(victim);

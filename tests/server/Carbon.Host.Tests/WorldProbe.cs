@@ -161,7 +161,7 @@ internal static class WorldProbe
     {
         IDictionary stacks = Field<IDictionary>(world.LyingLoot, "_byNetworkId");
         HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
-        world.GroundLoot.SpawnCurrency(at, CurrencyKind.Gold, amount, new LootClaim(Guid.Empty, 0UL, 0UL, 3_000UL));
+        world.GroundLoot.SpawnCurrency(at, default, CurrencyKind.Gold, amount, new LootClaim(Guid.Empty, 0UL, 0UL, 3_000UL));
         ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
         lock (Gate(world))
         {
