@@ -57,9 +57,8 @@ internal static class LootDropRenderer
     };
 
     /// <summary>Gets the y in world units of the top of a drop's icon as it is drawn in <paramref name="pose"/>.</summary>
-    public static float IconTop(in RemoteEntityView remote, in LootPose pose) =>
-        remote.Position.Y + pose.Offset.Y - RestLift - (SizeOf(in remote) * 0.5f) -
-        (remote.LootCurrency == LootCurrency.None && LootHeap.Shown(remote.LootCount, plain: false) > 1 ? LootHeap.Rise : 0f);
+    public static float IconTop(in RemoteEntityView remote, in LootPose pose, bool plain) =>
+        remote.Position.Y + pose.Offset.Y - RestLift - (SizeOf(in remote) * 0.5f) - (PiecesOf(in remote, plain) > 1 ? LootHeap.Rise : 0f);
 
     /// <summary>The marks on the ground under a drop: its shadow, the ring of its rarity and the legendary star.</summary>
     public static void DrawGround(GeometryBatch batch, in RemoteEntityView remote, in LootLook look)
@@ -128,7 +127,7 @@ internal static class LootDropRenderer
         GraphicsQuality fx = look.Plain || batch.MinLineThickness <= 0f ? GraphicsQuality.Low : GraphicsQuality.Medium;
         EnchantGlow glow = remote.IsLootLocked ? EnchantGlow.None : EnchantGlow.Unpack(remote.WeaponEnchantLines);
         Vector2 orbit = new(size * 0.55f, size * 0.4f);
-        int shown = remote.LootCurrency == LootCurrency.None ? LootHeap.Shown(remote.LootCount, look.Plain) : 1;
+        int shown = PiecesOf(in remote, look.Plain);
         for (int behind = shown - 2; behind >= 0; behind--)
         {
             // The pieces behind carry no aura: one stack, one glow.
@@ -149,6 +148,10 @@ internal static class LootDropRenderer
             DrawSparkle(batch, px, at + new Vector2(size * 0.28f, -size * 0.28f), remote.NetworkId, look);
         }
     }
+
+    // Asked by the drawing and by the name over it.
+    private static int PiecesOf(in RemoteEntityView remote, bool plain) =>
+        remote.LootCurrency == LootCurrency.None ? LootHeap.Shown(remote.LootCount, plain) : 1;
 
     private static float SizeOf(in RemoteEntityView remote) => remote.LootCurrency == LootCurrency.None ? ItemSize : CurrencySize;
 

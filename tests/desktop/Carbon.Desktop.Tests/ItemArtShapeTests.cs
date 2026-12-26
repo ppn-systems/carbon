@@ -31,13 +31,24 @@ public sealed class ItemArtShapeTests
         "roc_galeforce_bow", "scroll_whirlwind", "star_lantern", "stormcaller_bow", "wolf_pelt", "yule_log",
     ];
 
-    // How far the far end of each weapon drawn again by prompt 310 lay from the grip before, in design units.
-    private static readonly (string Id, float Reach)[] s_reachBefore =
+    // Where the far end of each weapon drawn again by prompt 310 lay from the grip before: the distance in design units
+    // and the angle in degrees. Sparkles and the trail follow that point.
+    private static readonly (string Id, float Reach, float Angle)[] s_farEndBefore =
     [
-        ("wood_sword", 17.61f), ("copper_sword", 17.61f), ("ember_blade", 17.2f), ("wood_axe", 16.79f), ("stone_axe", 16.79f),
-        ("chitin_war_axe", 16.43f), ("wood_pickaxe", 14.74f), ("crystal_pickaxe", 14.93f), ("silverthorn_pickaxe", 14.93f),
-        ("emberite_pickaxe", 14.93f), ("iron_hammer", 15.31f), ("bone_bow", 11.46f), ("crystal_bow", 11.46f),
-        ("heartwood_longbow", 11.56f),
+        ("wood_sword", 17.61f, -45f),
+        ("copper_sword", 17.61f, -45f),
+        ("ember_blade", 17.2f, -45f),
+        ("wood_axe", 16.79f, -29.8f),
+        ("stone_axe", 16.79f, -29.8f),
+        ("chitin_war_axe", 16.43f, -31.6f),
+        ("wood_pickaxe", 14.74f, -52.8f),
+        ("crystal_pickaxe", 14.93f, -52.7f),
+        ("silverthorn_pickaxe", 14.93f, -52.7f),
+        ("emberite_pickaxe", 14.93f, -52.7f),
+        ("iron_hammer", 15.31f, -62.5f),
+        ("bone_bow", 11.46f, -99.5f),
+        ("crystal_bow", 11.46f, -99.5f),
+        ("heartwood_longbow", 11.56f, -99.6f),
     ];
 
     // Rings cut into wood: they lie inside the fill, which has its own outline.
@@ -103,14 +114,16 @@ public sealed class ItemArtShapeTests
     }
 
     [Fact]
-    public void A_redrawn_weapon_keeps_its_reach()
+    public void A_redrawn_weapon_keeps_its_far_end()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
-        foreach ((string id, float before) in s_reachBefore)
+        foreach ((string id, float reach, float angle) in s_farEndBefore)
         {
             s_art.TryGetItem(rules.ItemCatalog.ResolveId(id), out CompiledItemVectorArt? art).Should().BeTrue(id);
+            Vector2 end = art!.InHand.TipPoint - art.InHand.GripPoint;
 
-            Vector2.Distance(art!.InHand.TipPoint, art.InHand.GripPoint).Should().BeApproximately(before, 1.5f, id);
+            end.Length().Should().BeApproximately(reach, 1.5f, id);
+            float.RadiansToDegrees(MathF.Atan2(end.Y, end.X)).Should().BeApproximately(angle, 8f, id);
         }
     }
 
@@ -176,7 +189,9 @@ public sealed class ItemArtShapeTests
         return Number(edge, "x") == Number(band, "x") && Number(edge, "y") == Number(band, "y")
             && Number(edge, "rotDeg") == Number(band, "rotDeg")
             && Number(edge, "rx") + (Number(edge, "thickness") * 0.5f) >= Number(band, "rx") + (Number(band, "thickness") * 0.5f) + Show
-            && Number(edge, "rx") - (Number(edge, "thickness") * 0.5f) <= Number(band, "rx") - (Number(band, "thickness") * 0.5f) - Show;
+            && Number(edge, "rx") - (Number(edge, "thickness") * 0.5f) <= Number(band, "rx") - (Number(band, "thickness") * 0.5f) - Show
+            && Number(edge, "ry") + (Number(edge, "thickness") * 0.5f) >= Number(band, "ry") + (Number(band, "thickness") * 0.5f) + Show
+            && Number(edge, "ry") - (Number(edge, "thickness") * 0.5f) <= Number(band, "ry") - (Number(band, "thickness") * 0.5f) - Show;
     }
 
     private static float Number(JsonElement shape, string name) => shape.TryGetProperty(name, out JsonElement value) ? value.GetSingle() : 0f;

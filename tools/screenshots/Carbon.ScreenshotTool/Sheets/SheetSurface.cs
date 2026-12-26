@@ -6,6 +6,7 @@ using System.Numerics;
 using Silk.NET.OpenGL;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -25,13 +26,13 @@ internal sealed class SheetSurface : IDisposable
     private SpriteVfxLibrary? _vfx;
 
     public SheetSurface(
-        IGameWindow window, GeometryBatch geometry, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, ItemRules items, string outputDir)
+        IGameWindow window, GeometryBatch geometry, SpriteBatch sprites, GameFontSet fonts, VectorArtLibrary art, ItemRules items, string outputDir)
     {
         _window = window;
         _outputDir = outputDir;
         this.Geometry = geometry;
         this.Sprites = sprites;
-        this.Font = font;
+        this.Fonts = fonts;
         this.Art = art;
         this.Items = items;
         this.Screen = Matrix4x4.CreateOrthographicOffCenter(0f, window.Width, window.Height, 0f, -1f, 1f);
@@ -41,7 +42,10 @@ internal sealed class SheetSurface : IDisposable
 
     public SpriteBatch Sprites { get; }
 
-    public BitmapFont Font { get; }
+    /// <summary>Gets the game's fonts; whoever loaded them disposes them, never a sheet.</summary>
+    public GameFontSet Fonts { get; }
+
+    public BitmapFont Font => this.Fonts.Ui;
 
     public VectorArtLibrary Art { get; }
 
