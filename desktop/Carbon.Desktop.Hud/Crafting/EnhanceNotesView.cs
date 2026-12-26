@@ -13,7 +13,6 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
@@ -25,10 +24,10 @@ namespace Carbon.Desktop.Hud.Crafting;
 internal sealed class EnhanceNotesView
 {
     private const float NameHeight = 40f;
-    private const float PlaceTop = 42f;
+    private const float PlaceTop = 22f;
+    private const float SecondLine = 20f;
     private const float StepTop = 62f;
     private const float ValueTop = 86f;
-    private const float ChanceTop = 112f;
 
     private readonly ForgeEnhancementVfx _vfx;
     private readonly ForgeWork _work;
@@ -42,7 +41,7 @@ internal sealed class EnhanceNotesView
     private readonly CachedLabel<(long Value, int Language)> _next = new();
     private readonly CachedText _durability = new();
     private readonly CachedText _maxLevel = new();
-    private readonly CachedLabel<(int Share, int Language)>[] _chances = CachedLabel<(int Share, int Language)>.Rows(ForgeOdds.Outcomes);
+    private readonly EnhanceChances _chances = new();
 
     public EnhanceNotesView(ForgeEnhancementVfx vfx, ForgeWork work)
     {
@@ -64,8 +63,7 @@ internal sealed class EnhanceNotesView
             return;
         }
 
-        this.DrawName(in frame, in item, plan.Level, UiPalette.TextPrimary);
-        this.DrawPlace(in frame);
+        this.DrawPlace(in frame, this.DrawName(in frame, in item, plan.Level, UiPalette.TextPrimary));
         if (this.DrawTurned(in frame))
         {
             return;
@@ -84,7 +82,7 @@ internal sealed class EnhanceNotesView
         }
 
         this.DrawStep(in frame, signs, plan);
-        this.DrawChances(in frame, plan.Odds);
+        _chances.Draw(in frame, plan.Odds);
     }
 
     private static Vector2 At(in RectangleF box) => new(box.X, box.Y);
@@ -96,7 +94,8 @@ internal sealed class EnhanceNotesView
 
     private static float Width(BitmapFont font, string text, float scale) => font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
 
-    private void DrawName(in ForgeFrame frame, in ItemSlot item, byte level, ColorRgba color)
+    // Gives where the place goes: under the name, however many lines it took.
+    private float DrawName(in ForgeFrame frame, in ItemSlot item, byte level, ColorRgba color)
     {
         string name = frame.Forge.World.Items.GetDisplayName(item.ItemId);
         if (level > 0)
@@ -105,15 +104,16 @@ internal sealed class EnhanceNotesView
         }
 
         _ = TwoLineText.Draw(frame.Window.SpriteBatch, frame.Window.Font, name, Note(in frame, 0f, NameHeight), color, scale: UiMetrics.BodyScale);
+        return Width(frame.Window.Font, name, UiMetrics.BodyScale) <= InfoWidth ? PlaceTop : PlaceTop + SecondLine;
     }
 
-    private void DrawPlace(in ForgeFrame frame)
+    private void DrawPlace(in ForgeFrame frame, float top)
     {
         int slot = frame.Forge.Slot;
         string place = slot >= PlayerInventoryLayout.BagLimit ? GameText.Get("forge.tag.equipped")
             : slot < PlayerInventoryLayout.HotbarCount ? _place.Format("forge.tag.slot", new TextArg("slot", slot + 1))
             : GameText.Get("forge.tag.bag");
-        RectangleF line = Note(in frame, PlaceTop, 16f);
+        RectangleF line = Note(in frame, top, 16f);
         UiText.DrawTruncatedOutlinedString(
             frame.Window.SpriteBatch,
             frame.Window.Font,
@@ -135,7 +135,7 @@ internal sealed class EnhanceNotesView
         float come = ForgeNumberMotion.Fade(age);
         ColorRgba muted = UiPalette.TextMuted;
         ColorRgba danger = UiPalette.DangerText;
-        this.DrawName(in frame, in item, item.UpgradeLevel, muted);
+        _ = this.DrawName(in frame, in item, item.UpgradeLevel, muted);
         if (come > 0f)
         {
             Text(in frame, GameText.Get("forge.broken"), At(Note(in frame, StepTop, 0f)), danger with { A = (byte)(danger.A * come) }, UiMetrics.TitleScale);
@@ -212,64 +212,4 @@ internal sealed class EnhanceNotesView
             UiPalette.TextMuted);
         Text(in frame, to, new Vector2(MathF.Floor(arrow + side + UiMetrics.Space1), at.Y), color, scale);
     }
-
-    // The success large with its name, then a line for each other thing that can happen.
-    private void DrawChances(in ForgeFrame frame, ForgeOdds odds)
-    {
-        int language = GameText.Current.Version;
-        RectangleF line = Note(in frame, ChanceTop, 24f);
-        string success = _chances[0].Get((odds.Success, language), static k => Share(k.Share));
-        Text(in frame, success, At(line), ForgeOutcomeStyle.OutcomeTextColor(EnhancementOutcome.Success), UiMetrics.TitleScale);
-        float x = MathF.Floor(line.X + Width(frame.Window.Font, success, UiMetrics.TitleScale) + UiMetrics.Space2);
-        UiText.DrawTruncatedOutlinedString(
-            frame.Window.SpriteBatch,
-            frame.Window.Font,
-            GameText.Get("forge.chance.success"),
-            new Vector2(x, line.Y + 4f),
-            line.Right - x,
-            UiPalette.TextPrimary,
-            UiPalette.TextOutline,
-            UiMetrics.BodyScale);
-
-        Span<int> shown = stackalloc int[ForgeOdds.Outcomes];
-        int lines = OutcomeLines(odds, shown);
-        for (int index = 0; index < lines; index++)
-        {
-            int i = shown[index];
-            float top = OutcomesTop + (index * OutcomePitch);
-
-            string word = GameText.Get(i == 1 ? "forge.chance.no_change" : i == 2 ? "forge.chance.downgrade" : "forge.chance.destroy");
-            string share = _chances[i].Get((odds[i], language), static k => Share(k.Share));
-            RectangleF row = Note(in frame, top, OutcomePitch);
-            float right = MathF.Floor(row.Right - Width(frame.Window.Font, share, UiMetrics.BodyScale));
-            UiText.DrawTruncatedOutlinedString(
-                frame.Window.SpriteBatch,
-                frame.Window.Font,
-                word,
-                At(row),
-                right - row.X - UiMetrics.Space2,
-                UiPalette.TextMuted,
-                UiPalette.TextOutline,
-                UiMetrics.BodyScale);
-            Text(in frame, share, new Vector2(right, row.Y), i == 1 ? UiPalette.TextPrimary : i == 2 ? ForgeOutcomeStyle.Downgrade : UiPalette.DangerText, UiMetrics.BodyScale);
-        }
-    }
-
-    /// <summary>Writes into <paramref name="lines"/> the outcomes other than the success that can happen, and gives how many.</summary>
-    internal static int OutcomeLines(ForgeOdds odds, Span<int> lines)
-    {
-        int count = 0;
-        for (int i = 1; i < ForgeOdds.Outcomes; i++)
-        {
-            if (odds[i] > 0)
-            {
-                lines[count++] = i;
-            }
-        }
-
-        return count;
-    }
-
-    // A decimal only where there is one.
-    private static string Share(int thousandths) => GameText.Numbers.Percent(thousandths / 10d, thousandths % 10 == 0 ? 0 : 1);
 }

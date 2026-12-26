@@ -71,7 +71,12 @@ internal sealed class EnhanceFootView
         }
 
         RectangleF button = GetForgeButtonRect(forge.Ox, forge.Oy);
-        UiButton.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in button, UiButtonKind.Primary, this.State(in frame, plan, in button));
+        UiButton.Draw(
+            frame.Window.SpriteBatch,
+            frame.Window.Skin,
+            in button,
+            UiButtonKind.Primary,
+            UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, !_vfx.IsActive && plan.Reason is null));
     }
 
     public void DrawGeometry(in ForgeFrame frame, EnhancePlan plan)
@@ -173,7 +178,10 @@ internal sealed class EnhanceFootView
                 GetMaterialRect(forge.Ox, forge.Oy, i),
                 forge.World.Items.GetDisplayName(materials[i].ItemId),
                 _counts[i].Get((have, need, GameText.Current.Version), static k => $"{GameText.Numbers.Quantity(k.Have)}/{GameText.Numbers.Quantity(k.Need)}"),
-                have >= need);
+                have >= need,
+
+                // Red is said once, beside the button: here the cross marks the muted count.
+                shortfall: UiPalette.TextMuted);
         }
     }
 

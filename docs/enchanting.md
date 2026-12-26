@@ -119,7 +119,7 @@ minute on worn and held gear.
    (ADR-026).
 3. The server sends the changed slots (`InventorySlotChanged` with `EnchantLines` / `EnchantCount`), the stats and the
    wallet, then `EnchantItemResult` (`0x40B9`); others see the held weapon's enchant aura through `EntityEquipmentChanged` (line count and dominant category packed in `WeaponEnchantLines`, see [Forge Enhancement §4](enhancement.md#4-visuals-forge-sheen-vs-enchant-aura)).
-4. The client (`EnchantingPanel` in the forge window) plays the rune effect, flashes the changed line and floats the new
-   line's name; a refusal shakes the item and flashes the button red. No HUD sentences. Line rows show name and rank
-   only; effects, tier, budgets, pool size and refusal reasons are hover tips. Item tooltips list
-   `Keen Edge III (+6% damage)`.
+4. The client (the forge window's Enchant tab) plays the rune effect, flashes the changed line and floats the new
+   line's name; a refusal shakes the item and flashes the button red. The piece stands on a stage, the carried scrolls
+   are cells and each line shows its name and its effect. The reason a scroll cannot be used stands beside the button
+   and no HUD sentence is raised. Item tooltips list `Keen Edge III (+6% damage)`.

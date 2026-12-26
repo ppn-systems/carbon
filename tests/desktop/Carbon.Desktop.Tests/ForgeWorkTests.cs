@@ -119,7 +119,7 @@ public sealed class ForgeWorkTests : IDisposable
             foreach (EnhancementProtection? protection in table.Protections.ToArray().Where(p => p.AppliesTo(step!)).Cast<EnhancementProtection?>().Prepend(null))
             {
                 (int Success, int NoChange, int Downgrade, int Destroy) rolled = EnhancementTable.GetOdds(step!, protection);
-                int count = EnhanceNotesView.OutcomeLines(ForgeOdds.Of(rolled), lines);
+                int count = EnhanceChances.OutcomeLines(ForgeOdds.Of(rolled), lines);
 
                 int[] others = [rolled.NoChange, rolled.Downgrade, rolled.Destroy];
                 int[] expected = [.. Enumerable.Range(1, others.Length).Where(i => others[i - 1] > 0)];

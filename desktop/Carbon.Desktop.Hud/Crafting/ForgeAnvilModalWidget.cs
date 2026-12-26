@@ -3,14 +3,10 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
@@ -24,15 +20,11 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class ForgeAnvilModalWidget
 {
-    private static readonly string[] s_tabKeys = ["enchanting.tab.enhance", "enchanting.tab.enchant", "forge.socket.tab"];
-
     private readonly ForgeGearList _gear = new();
     private readonly ForgeSelection _selection;
     private readonly ForgeWork _work = new();
+    private readonly ForgeWindowPainter _painter = new();
     private readonly IForgeTab[] _tabs;
-    private readonly UiTabStrip _strip = new();
-    private readonly ItemCardPopup _card = new();
-    private readonly UiGlyphQueue _signs = new();
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ForgeTab _tab;
     private double _time;
@@ -215,75 +207,14 @@ internal sealed class ForgeAnvilModalWidget
         return new ForgeFrame(window, this.Context(window.World, ox, oy), pointerDown, reduceFlashes, sheen);
     }
 
-    public void DrawSkin(in ForgeFrame frame)
-    {
-        ForgeContext forge = frame.Forge;
-        RectangleF window = GetWindowRect(forge.Ox, forge.Oy);
-        RectangleF close = GetCloseButtonRect(forge.Ox, forge.Oy);
-        UiWindowFrame.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in window, UiButton.Resolve(in close, frame.Window.Mouse, frame.PointerDown));
-        _strip.Draw(
-            frame.Window.SpriteBatch, frame.Window.Skin, GetTabsRect(forge.Ox, forge.Oy), TabCount, (int)_tab, frame.Window.AnimTime, frame.Window.ReduceMotion);
-        _gear.DrawSkin(in frame);
-        UiSurface.DrawCard(frame.Window.SpriteBatch, frame.Window.Skin, GetDetailCardRect(forge.Ox, forge.Oy));
-        this.Shown.DrawSkin(in frame);
-    }
+    public void DrawSkin(in ForgeFrame frame) => _painter.DrawSkin(in frame, _tab, _gear, this.Shown);
 
-    public void DrawGeometry(in ForgeFrame frame)
-    {
-        UiWindowFrame.DrawCloseGlyph(frame.Window.Geometry, GetWindowRect(frame.Forge.Ox, frame.Forge.Oy));
-        _gear.DrawGeometry(in frame);
-        this.Shown.DrawGeometry(in frame);
-    }
+    public void DrawGeometry(in ForgeFrame frame) => ForgeWindowPainter.DrawGeometry(in frame, _gear, this.Shown);
 
-    public void DrawText(in ForgeFrame frame)
-    {
-        ForgeContext forge = frame.Forge;
-        _gear.DrawCellText(in frame);
-        this.Shown.DrawCellText(in frame);
-        UiWindowFrame.DrawTitle(
-            frame.Window.SpriteBatch,
-            frame.Window.Font,
-            GameText.Get("forge.title"),
-            forge.Ox + UiMetrics.WindowInset,
-            forge.Oy,
-            GetCloseButtonRect(forge.Ox, forge.Oy).X - forge.Ox - (UiMetrics.WindowInset * 2f));
-        for (int tab = 0; tab < TabCount; tab++)
-        {
-            UiTabStrip.DrawText(
-                frame.Window.SpriteBatch, frame.Window.Font, GameText.Get(s_tabKeys[tab]), GetTabsRect(forge.Ox, forge.Oy), tab, TabCount, tab == (int)_tab);
-        }
-
-        _gear.DrawText(in frame);
-        this.Shown.DrawText(in frame, _signs);
-        _signs.Draw(frame.Window.SpriteBatch, frame.Window.Skin);
-    }
+    public void DrawText(in ForgeFrame frame) => _painter.DrawText(in frame, _tab, _gear, this.Shown);
 
     /// <summary>Draws the card of the item under the pointer, on top of the window.</summary>
-    internal void DrawCard(in ForgeFrame frame)
-    {
-        if (frame.Window.Mouse is not { } mouse)
-        {
-            _card.Hide();
-            return;
-        }
-
-        ForgeContext forge = frame.Forge;
-        HudWindowFrame window = frame.Window;
-        RectangleF stage = GetStageRect(forge.Ox, forge.Oy);
-        if (_gear.TryGetHovered(mouse, forge.Slots, forge.Ox, forge.Oy, out ItemSlot item, out RectangleF anchor) ||
-            this.Shown.TryHover(mouse, in forge, out item, out anchor))
-        {
-            _card.Render(in window, in item, in anchor);
-        }
-        else if (forge.Slot >= 0 && stage.Contains(mouse))
-        {
-            _card.Render(in window, forge.Item, in stage);
-        }
-        else
-        {
-            _card.Hide();
-        }
-    }
+    internal void DrawCard(in ForgeFrame frame) => _painter.DrawCard(in frame, _gear, this.Shown);
 
     private ForgeContext Context(IWorldReadModel world, float ox, float oy) => new(world, _slots, this.ResolveTargetSlot(world), ox, oy, _time);
 

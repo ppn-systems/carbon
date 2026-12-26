@@ -60,7 +60,7 @@ internal sealed class GemView
         for (int i = 0; i < plan.Sockets; i++)
         {
             RectangleF cell = SocketRect(forge.Ox, forge.Oy, i, plan.Sockets);
-            ItemCellState state = SocketState(in forge, in plan, i) with { Hover = mouse is { } m && cell.Contains(m), Chosen = i == plan.Socket };
+            ItemCellState state = GemCells.Socket(in forge, in plan, i) with { Hover = mouse is { } m && cell.Contains(m), Chosen = i == plan.Socket };
             ItemCell.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in cell, in state);
             byte light = GemMotion.Light((float)forge.Now - _set[i], frame.Window.ReduceMotion, frame.ReduceFlashes);
             if (light > 0)
@@ -72,14 +72,14 @@ internal sealed class GemView
         for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
         {
             RectangleF cell = GemRect(forge.Ox, forge.Oy, new Gem(code));
-            ItemCellState state = GemState(in forge, code) with { Hover = mouse is { } m && cell.Contains(m), Chosen = gem.Code == code };
+            ItemCellState state = GemCells.Loose(in forge, code) with { Hover = mouse is { } m && cell.Contains(m), Chosen = gem.Code == code };
             ItemCell.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in cell, in state);
         }
 
         for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)
         {
             RectangleF cell = CombineRect(forge.Ox, forge.Oy, i, plan.Need);
-            ItemCellState state = CombineState(in forge, in plan, i) with { Hover = mouse is { } m && cell.Contains(m) };
+            ItemCellState state = GemCells.Combine(in forge, in plan, i) with { Hover = mouse is { } m && cell.Contains(m) };
             ItemCell.Draw(frame.Window.SpriteBatch, frame.Window.Skin, in cell, in state);
         }
 
@@ -122,17 +122,17 @@ internal sealed class GemView
             RectangleF cell = SocketRect(forge.Ox, forge.Oy, i, plan.Sockets);
             float lift = GemMotion.Lift((float)forge.Now - _set[i], frame.Window.ReduceMotion);
             cell = new RectangleF(cell.X, cell.Y - lift, cell.Width, cell.Height);
-            Icon(in frame, in cell, SocketState(in forge, in plan, i));
+            Icon(in frame, in cell, GemCells.Socket(in forge, in plan, i));
         }
 
         for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
         {
-            Icon(in frame, GemRect(forge.Ox, forge.Oy, new Gem(code)), GemState(in forge, code));
+            Icon(in frame, GemRect(forge.Ox, forge.Oy, new Gem(code)), GemCells.Loose(in forge, code));
         }
 
         for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)
         {
-            Icon(in frame, CombineRect(forge.Ox, forge.Oy, i, plan.Need), CombineState(in forge, in plan, i));
+            Icon(in frame, CombineRect(forge.Ox, forge.Oy, i, plan.Need), GemCells.Combine(in forge, in plan, i));
         }
     }
 
@@ -142,7 +142,7 @@ internal sealed class GemView
         ForgeContext forge = frame.Forge;
         for (byte code = 1; plan.Sockets > 0 && code <= Gem.MaxCode; code++)
         {
-            ItemCell.DrawText(frame.Window.SpriteBatch, frame.Window.Skin, frame.Window.Fonts, GemRect(forge.Ox, forge.Oy, new Gem(code)), GemState(in forge, code));
+            ItemCell.DrawText(frame.Window.SpriteBatch, frame.Window.Skin, frame.Window.Fonts, GemRect(forge.Ox, forge.Oy, new Gem(code)), GemCells.Loose(in forge, code));
         }
     }
 
@@ -238,23 +238,4 @@ internal sealed class GemView
 
     private static void Icon(in ForgeFrame frame, in RectangleF cell, in ItemCellState state) =>
         ItemCell.DrawIcon(frame.Window.Geometry, frame.Window.Art, cell, state, frame.Window.AnimTime, frame.Sheen);
-
-    private static ItemCellState SocketState(in ForgeContext forge, in GemPlan plan, int index)
-    {
-        Gem set = plan.Target.Sockets[index];
-        return set.IsValid ? ItemCellState.OfStack(forge.Rules, set.ItemId) : new ItemCellState { Empty = true };
-    }
-
-    private static ItemCellState GemState(in ForgeContext forge, byte code)
-    {
-        uint itemId = new Gem(code).ItemId;
-        int owned = GemPlanner.Carried(forge.Slots, itemId);
-        return ItemCellState.OfStack(forge.Rules, itemId, owned) with { Refused = owned == 0 };
-    }
-
-    // A gem the bag holds, an empty outline where one is missing, and after the arrow the gem that comes out.
-    private static ItemCellState CombineState(in ForgeContext forge, in GemPlan plan, int index) =>
-        index == plan.Need ? ItemCellState.OfStack(forge.Rules, Gem.Of(plan.Loose.Kind, plan.Loose.Level + 1).ItemId)
-        : index < plan.Held ? ItemCellState.OfStack(forge.Rules, plan.Target.ItemId)
-        : new ItemCellState { Empty = true };
 }
