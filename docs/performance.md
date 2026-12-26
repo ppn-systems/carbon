@@ -54,6 +54,10 @@ up; the budget for bytes is 10 in every scene, since a quiet frame allocates not
 less, or raises the number in the same pull request with the reason. One more draw call does not cross a fifth: the whole-frame tests (`WorldFrameAllocationTests`,
 `HudFrameAllocationTests`) hold the exact draw-call ceiling and zero bytes for a still world and HUD.
 
+An outlined letter costs two quads, its edge and its face, at every UI scale and text scale, and a plain letter costs
+one. The edge is baked into the font atlas when the fonts are ([ADR-146](adr/ADR-146-a-letter-with-its-edge.md)), so it
+costs load time and texture memory, not frame time.
+
 ## Numbers
 
 ### Server tick

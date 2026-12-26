@@ -165,11 +165,11 @@ internal static class HeroAttackFilmstrip
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(16f, 14f), gold, black, 1, 1.2f);
+        sprites.DrawOutlinedString(font, title, new Vector2(16f, 14f), gold, black, 1.2f);
         for (int col = 0; col < s_samples.Length; col++)
         {
             string label = string.Create(CultureInfo.InvariantCulture, $"t = {s_samples[col]:0.00}");
-            sprites.DrawOutlinedString(font, label, new Vector2(LabelWidth + (col * ColWidth) + 30f, 42f), cyan, black, 1, 0.85f);
+            sprites.DrawOutlinedString(font, label, new Vector2(LabelWidth + (col * ColWidth) + 30f, 42f), cyan, black, 0.85f);
         }
 
         for (int row = 0; row < rows.Length; row++)
@@ -177,8 +177,8 @@ internal static class HeroAttackFilmstrip
             (string label, ActionAnimationKind kind, uint itemId, byte combo, _) = rows[row];
             float y = FirstRowY + (row * RowHeight) + 18f;
             ActionState probe = new(kind, 1f, 0.5f, Vector2.UnitX, itemId, combo);
-            sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 1, 0.9f);
-            sprites.DrawOutlinedString(font, "clip: " + ActorClipResolver.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), gold, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 0.9f);
+            sprites.DrawOutlinedString(font, "clip: " + ActorClipResolver.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), gold, black, 0.8f);
 
             // Phase of each sample from the attack's timing: anticipation, active (strike live) or recovery.
             HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, combo));
@@ -188,7 +188,7 @@ internal static class HeroAttackFilmstrip
                 (string phase, ColorRgba colour) = t < timing.ContactFraction
                     ? ("ANTIC", cyan)
                     : t < timing.ActiveEndFraction ? ("ACTIVE", new ColorRgba(251, 113, 133, 255)) : ("RECOVER", new ColorRgba(148, 163, 184, 255));
-                sprites.DrawOutlinedString(font, phase, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY + (row * RowHeight) + 6f), colour, black, 1, 0.7f);
+                sprites.DrawOutlinedString(font, phase, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY + (row * RowHeight) + 6f), colour, black, 0.7f);
             }
         }
 

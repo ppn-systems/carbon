@@ -26,7 +26,7 @@ public interface IWorldConstructionView
     void CopyConstructionMarkers(List<ConstructionMarker> destination);
 
     /// <summary>
-    /// Previews a blueprint placement with the same rules the server applies (<see cref="ConstructionEngine.ValidatePlacement(int, int, StructureKind, StructureRotation)"/>)
+    /// Previews a blueprint placement with the same rules the server applies (<see cref="PlacementRule.Validate(int, int, StructureKind, StructureRotation)"/>)
     /// against the client's copy of the world. The server re-validates every request.
     /// </summary>
     /// <param name="tileX">Anchor world tile X.</param>

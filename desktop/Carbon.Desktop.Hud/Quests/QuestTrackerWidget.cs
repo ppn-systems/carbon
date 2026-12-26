@@ -144,7 +144,7 @@ internal sealed class QuestTrackerWidget
         if (_ready)
         {
             int line = _goalLines.Lines - (_wordOnItsOwnLine ? 0 : 1);
-            spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(x + width - _turnInWidth, card.Y + _goalTop + (line * LineHeight) + 1f), HudCardColors.Brass, outline, 1, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(x + width - _turnInWidth, card.Y + _goalTop + (line * LineHeight) + 1f), HudCardColors.Brass, outline, UiMetrics.CaptionScale);
         }
     }
 

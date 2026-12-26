@@ -109,7 +109,6 @@ public sealed class ConstructionSiteRendererTests : IDisposable
             new Vector2(MathF.Floor(screen.X - (size.Width * 0.5f)), MathF.Floor(screen.Y - 22f - size.Height)),
             color,
             new ColorRgba(10, 12, 18, 255),
-            1,
             1f));
 
         object[] drawn = this.Queued(() => sites.DrawText(_sprites, font, camera, above, Tile));

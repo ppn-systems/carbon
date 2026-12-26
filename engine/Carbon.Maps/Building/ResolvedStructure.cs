@@ -10,13 +10,12 @@ namespace Carbon.Maps.Building;
 /// Resolved footprint anchor, dimensions, ownership record, and catalog definition of a placed structure.
 /// </summary>
 internal readonly record struct ResolvedStructure(
-    int AnchorX,
-    int AnchorY,
-    int Width,
-    int Height,
+    Footprint Footprint,
     StructureRecord Record,
     StructureDefinition? Definition)
 {
+    public bool IsAnchor(int tileX, int tileY) => tileX == this.Footprint.AnchorX && tileY == this.Footprint.AnchorY;
+
     public BuildMutationOutcome Outcome(BuildOutcomeCode code, ConstructionStage stage, float progress) =>
-        new(code, stage, this.AnchorX, this.AnchorY, this.Width, this.Height, progress);
+        new(code, stage, this.Footprint, progress);
 }

@@ -20,10 +20,10 @@ internal sealed class Confinement
 {
     private readonly BuildingGrid _grid;
     private readonly IConstructionEnvironment _environment;
-    private readonly PlacementValidator _structures;
+    private readonly StructureRights _structures;
     private readonly BuildAuthority _authority;
 
-    public Confinement(BuildingGrid grid, IConstructionEnvironment environment, PlacementValidator structures, BuildAuthority authority)
+    public Confinement(BuildingGrid grid, IConstructionEnvironment environment, StructureRights structures, BuildAuthority authority)
     {
         _grid = grid;
         _environment = environment;
@@ -71,7 +71,7 @@ internal sealed class Confinement
             }
         }
 
-        if (_grid.IsBridgeAt(toX, toY))
+        if (_grid.Bridges.IsBridgeAt(toX, toY))
         {
             return AreaStep.Open;
         }
@@ -82,15 +82,15 @@ internal sealed class Confinement
             return AreaStep.Closed;
         }
 
-        return !_grid.IsBridgeAt(fromX, fromY) && Math.Abs(to.HeightLevel - _environment.GetTerrain(fromX, fromY).HeightLevel) > 1
+        return !_grid.Bridges.IsBridgeAt(fromX, fromY) && Math.Abs(to.HeightLevel - _environment.GetTerrain(fromX, fromY).HeightLevel) > 1
             ? AreaStep.Closed
             : AreaStep.Open;
     }
 
     // What the player may take down themselves holds nobody: walling oneself in against another's house gives no right.
     private bool MayChange(in BuildActor actor, int tileX, int tileY) =>
-        _structures.TryResolveStructure(tileX, tileY, out ResolvedStructure piece) &&
-        _authority.Judge(actor, piece.Record.OwnerId, piece.AnchorX, piece.AnchorY, piece.Width, piece.Height) == BuildOutcomeCode.Ok;
+        _structures.TryResolve(tileX, tileY, out ResolvedStructure piece) &&
+        _authority.Judge(actor, piece.Record.OwnerId, piece.Footprint) == BuildOutcomeCode.Ok;
 
     private struct Walls : IAreaBoundary
     {

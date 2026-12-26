@@ -77,6 +77,10 @@ public sealed class Texture2D : ITexture
 
         (InternalFormat internalFormat, PixelFormat pixelFormat, PixelType pixelType) = ResolveFormats(format);
         _gl.TexImage2D(TextureTarget.Texture2D, 0, internalFormat, width, height, 0, pixelFormat, pixelType, null);
+        if (format == TextureFormat.Coverage8)
+        {
+            this.ReadAsWhiteAlpha();
+        }
     }
 
     /// <inheritdoc/>
@@ -161,25 +165,22 @@ public sealed class Texture2D : ITexture
         _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, glWrap);
     }
 
-    private static int ResolveBytesPerPixel(TextureFormat format) => format switch
+    // The one stored channel is the alpha of a white texel, so no shader knows the difference.
+    private void ReadAsWhiteAlpha()
     {
-        TextureFormat.Rgba8 => 4,
-        TextureFormat.Rgb8 => 3,
-        TextureFormat.R8 => 1,
-        TextureFormat.Depth24Stencil8 => 4,
-        _ => 4
-    };
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureSwizzleR, (int)GLEnum.One);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureSwizzleG, (int)GLEnum.One);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureSwizzleB, (int)GLEnum.One);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureSwizzleA, (int)GLEnum.Red);
+    }
+
+    private static int ResolveBytesPerPixel(TextureFormat format) => format == TextureFormat.Coverage8 ? 1 : 4;
 
     private static (InternalFormat InternalFormat, PixelFormat PixelFormat, PixelType PixelType) ResolveFormats(TextureFormat format)
     {
-        return format switch
-        {
-            TextureFormat.Rgba8 => (InternalFormat.Rgba8, PixelFormat.Rgba, PixelType.UnsignedByte),
-            TextureFormat.Rgb8 => (InternalFormat.Rgb8, PixelFormat.Rgb, PixelType.UnsignedByte),
-            TextureFormat.R8 => (InternalFormat.R8, PixelFormat.Red, PixelType.UnsignedByte),
-            TextureFormat.Depth24Stencil8 => (InternalFormat.Depth24Stencil8, PixelFormat.DepthStencil, PixelType.UnsignedInt248),
-            _ => (InternalFormat.Rgba8, PixelFormat.Rgba, PixelType.UnsignedByte)
-        };
+        return format == TextureFormat.Coverage8
+            ? (InternalFormat.R8, PixelFormat.Red, PixelType.UnsignedByte)
+            : (InternalFormat.Rgba8, PixelFormat.Rgba, PixelType.UnsignedByte);
     }
 
     /// <inheritdoc/>

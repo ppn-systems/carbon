@@ -160,7 +160,7 @@ internal sealed class MenuButton
         float tx = MathF.Floor(b.X + ((b.Width - measure.Width) * 0.5f));
         float ty = MathF.Floor(b.Y + ((b.Height - measure.Height) * 0.5f));
         spriteBatch.DrawOutlinedString(
-            font, this.Text, new Vector2(tx, ty), textColor.WithAlphaFactor(this.Appear), UiPalette.TextOutline.WithAlphaFactor(this.Appear), 1, 1f);
+            font, this.Text, new Vector2(tx, ty), textColor.WithAlphaFactor(this.Appear), UiPalette.TextOutline.WithAlphaFactor(this.Appear), 1f);
     }
 
     /// <summary>Gets where an icon of the button goes: it arrives and presses with the face.</summary>

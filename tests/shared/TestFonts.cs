@@ -29,7 +29,7 @@ internal static class TestFonts
             ranges ?? UnicodeGlyphRanges.LatinFull,
             scale);
 
-    /// <summary>Bakes as <see cref="Bake"/> and also gives the RGBA8 pixels of the atlas.</summary>
+    /// <summary>Bakes as <see cref="Bake"/> and also gives the coverage of the atlas, one byte a texel.</summary>
     public static BitmapFont BakeWithPixels(
         IReadOnlyList<FontFaceSource> faces,
         out byte[] pixels,
