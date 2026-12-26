@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Characters;
 using FluentAssertions;
 using Xunit;
@@ -61,7 +61,7 @@ public sealed class FaceExpressionTests
     [Fact]
     public void Of_JustHit_WincesForTheWholeHitWindow()
     {
-        FaceExpression.Of("idle", MonsterHurtPose.HitWindowSeconds - 0.15f, 1f, 1)
+        FaceExpression.Of("idle", HurtWindow.Seconds - 0.15f, 1f, 1)
             .Should().Be(new FaceExpression(EyeState.Squint, MouthState.Hurt), "150 ms after the hit");
         FaceExpression.Of("idle", 0f, 1f, 1).Mouth.Should().Be(MouthState.Rest);
     }

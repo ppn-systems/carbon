@@ -36,6 +36,8 @@ internal sealed class GroundParts
         this.ActorsByNetworkId = new();
         this.DebugArrival = new();
         this.Outbound = new();
+        this.Visibility = new SpatialAoiTracker(built.Dependencies.TileSize * 24f);
+        this.Onlookers = new Onlookers(this.Visibility, this.Outbound);
         this.BagReplicator = new(this.Outbound);
         this.Environment = new();
         this.CombatHitScratch = new Entity[32];
@@ -134,6 +136,8 @@ internal sealed class GroundParts
 
     internal Construction.TileOccupancy Occupancy { get; }
 
+    internal Onlookers Onlookers { get; }
+
     internal OutboundTickBuffer Outbound { get; }
 
     internal BagReplicator BagReplicator { get; }
@@ -157,4 +161,6 @@ internal sealed class GroundParts
     internal TimeProvider Time { get; }
 
     internal WorldTraits Traits { get; }
+
+    internal SpatialAoiTracker Visibility { get; }
 }

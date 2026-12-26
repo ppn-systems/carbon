@@ -71,9 +71,6 @@ internal sealed class FramePictures
         }
     }
 
-    /// <summary>Gets how many figures the last list holds; under the world lock.</summary>
-    public int ShownCountLocked => _views.Count;
-
     /// <summary>Gets one figure's picture as it stands now; under the world lock.</summary>
     public RemoteEntityView OfLocked(RemoteEntityState figure) => this.Build(figure, GameText.Current, _clock.RenderTime);
 
@@ -136,6 +133,7 @@ internal sealed class FramePictures
             s.Arrival.Seconds,
             s.ActItemId,
             s.Repose?.Posture ?? default,
+            s.Cast,
             SilentAct: s.SilentAct);
     }
 

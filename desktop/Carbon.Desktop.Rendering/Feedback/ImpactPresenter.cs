@@ -306,7 +306,7 @@ public sealed class ImpactPresenter
             }
         }
 
-        _flashes[slot] = new TargetFlash { NetworkId = networkId, Remaining = seconds, Recoil = MonsterHurtPose.HitWindowSeconds };
+        _flashes[slot] = new TargetFlash { NetworkId = networkId, Remaining = seconds, Recoil = HurtWindow.Seconds };
     }
 
     private struct PendingImpact

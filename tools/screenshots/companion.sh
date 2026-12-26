@@ -11,9 +11,14 @@ COMPANION_KINDS=(
     'CARBON_COMPANION_DUEL  | CARBON_DUEL={}'
     'CARBON_COMPANION_ACT   | CARBON_CAPTURE_ACT={} CARBON_AUTO_WALK=0,0'
     'CARBON_COMPANION_PARTY | CARBON_PARTY={} CARBON_RIFT={CARBON_COMPANION_RIFT}'
+    'CARBON_COMPANION_FISHING | CARBON_CAPTURE_FISHING={},again CARBON_AUTO_WALK=0,0'
     'CARBON_COMPANION_VOYAGE | CARBON_CAPTURE_VOYAGE={} CARBON_AUTO_ATTACK=1000 CARBON_EQUIP_ARMOR={CARBON_EQUIP_ARMOR} CARBON_UI_PREVIEW=title:{CARBON_COMPANION_TITLE}'
     'CARBON_COMPANION=1     | CARBON_AUTO_WALK={CARBON_COMPANION_WALK:-1,0} CARBON_EQUIP_ARMOR={CARBON_EQUIP_ARMOR} CARBON_UI_PREVIEW=title:{CARBON_COMPANION_TITLE}'
 )
+
+# How long the companion is logged in before the captured client: the shell's word, unless a scenario says its own with
+# CARBON_COMPANION_HEAD_START.
+COMPANION_HEAD_START_DEFAULT="${COMPANION_HEAD_START:-6}"
 
 # Sets PLAYER_ENV to the captured client's words and COMPANION_WORDS to the companion's, empty without a companion.
 companion_split() { # $1 = the scenario's client env words
@@ -27,6 +32,8 @@ companion_split() { # $1 = the scenario's client env words
         given["${word%%=*}"]="${word#*=}"
         [[ "$word" == CARBON_COMPANION* ]] || PLAYER_ENV+="$word "
     done
+
+    COMPANION_HEAD_START="${given[CARBON_COMPANION_HEAD_START]:-$COMPANION_HEAD_START_DEFAULT}"
 
     for row in "${COMPANION_KINDS[@]}"; do
         read -r key <<<"${row%%|*}"

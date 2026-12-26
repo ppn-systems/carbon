@@ -162,6 +162,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("PlayerDeath", () => sink.SendPlayerDeath(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenSync", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
         pin("FishingStatus", () => sinks.Fishing.SendFishingStatus(Connection, (FishingPhase)1, 3, 4, 9U));
+        pin("AnglerSeen", () => sinks.Fishing.SendAnglerSeen([Connection], 1UL, (SeenCast)3, 3, 4, 9));
         pin("QuestStatus", () => sinks.Quests.SendQuestStatus(Connection, new CharacterQuest(2, true, 5L, false)));
         pin("TowerStatus", () => sinks.Towers.SendTowerStatus(Connection, new TowerStatusSnapshot(
             (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, [1, 2], [3, 4], [5, 6])));
