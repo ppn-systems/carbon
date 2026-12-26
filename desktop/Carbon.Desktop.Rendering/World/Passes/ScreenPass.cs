@@ -59,6 +59,7 @@ internal sealed class ScreenPass(
         OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
         overlays.DrawGeometry(batch, in over, props.Damaged);
         _catch.DrawGeometry(batch);
+        aim.DrawBars(in frame, batch, scale);
         batch.End();
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: units);

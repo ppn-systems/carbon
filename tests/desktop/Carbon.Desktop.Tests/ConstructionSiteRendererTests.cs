@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -36,9 +37,6 @@ namespace Carbon.Desktop.Tests;
 public sealed class ConstructionSiteRendererTests : IDisposable
 {
     private const float Tile = 32f;
-    private static readonly ColorRgba s_barBack = new(15, 23, 42, 210);
-    private static readonly ColorRgba s_buildBar = new(34, 197, 94, 255);
-
     private readonly GeometryCapture _geometry = new();
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
     private readonly SpriteBatch _sprites;
@@ -57,11 +55,17 @@ public sealed class ConstructionSiteRendererTests : IDisposable
     {
         ConstructionSiteRenderer sites = Sites(Site(ConstructionStage.Frame, 0.25f));
 
-        IReadOnlyList<VertexColor> drawn = _geometry.Draw(batch => sites.DrawMarkers(batch, null, Tile, new ViewBounds(0f, 0f, 640f, 640f), animTime: 0f));
+        CameraRig2D camera = new(new Camera2D(1280f, 720f), macroView: false);
+        _ = _geometry.Draw(batch => sites.DrawMarkers(batch, null, Tile, new ViewBounds(0f, 0f, 640f, 640f), animTime: 0f));
+        IReadOnlyList<VertexColor> drawn = _geometry.Draw(batch => sites.DrawBars(batch, camera, OverlayScale.One, Tile));
 
-        // Two tiles from (4, 5): the bar is 3 in from each side and 7 above the site.
-        Bounds(drawn, s_barBack).Should().Be((131f, 153f, 189f, 157f));
-        Bounds(drawn, s_buildBar).Should().Be((131f, 153f, 145.5f, 157f));
+        // Two tiles from (4, 5): the bar is on the screen, 56 wide, 18 over the middle of the site's far edge.
+        Vector2 top = new(5f * Tile, 5f * Tile);
+        Vector2 screen = camera.Camera.WorldToScreen(in top);
+        float left = MathF.Floor(screen.X - 28f);
+        float above = MathF.Floor(screen.Y - 18f);
+        Bounds(drawn, UiPalette.BarTrack).Should().Be((left, above, left + 56f, above + 5f));
+        Bounds(drawn, UiPalette.Ember).Should().Be((left, above, left + 14f, above + 5f));
     }
 
     [Fact]

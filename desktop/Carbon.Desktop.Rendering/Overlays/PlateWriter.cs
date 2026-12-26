@@ -35,13 +35,7 @@ internal sealed class PlateWriter
         OverlayScale scale = frame.Scale;
         plate.Scale = scale;
         (plate.BarWidth, plate.BarHeight) = plate.BarWidth > 0f ? (scale.Line(plate.BarWidth), scale.Line(plate.BarHeight)) : (0f, 0f);
-        plate.Fill = actor.Kind switch
-        {
-            EntityKind.Player or EntityKind.Pet => new ColorRgba(34, 197, 94, 255),
-            EntityKind.Npc => new ColorRgba(234, 179, 8, 255),
-            EntityKind.Monster or EntityKind.Projectile or EntityKind.LootDrop or _ =>
-                actor.CurrentHealth > actor.MaxHealth * 0.45f ? new ColorRgba(225, 29, 72, 255) : new ColorRgba(249, 115, 22, 255),
-        };
+        plate.Fill = actor.Kind is EntityKind.Player or EntityKind.Pet ? UiPalette.ConfirmBorder : UiPalette.HpFill;
         if (!shows.Name)
         {
             return;

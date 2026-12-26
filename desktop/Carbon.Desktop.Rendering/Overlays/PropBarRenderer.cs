@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -12,7 +13,6 @@ internal static class PropBarRenderer
 {
     public static void DrawGeometry(GeometryBatch batch, in OverlayFrame frame, ReadOnlySpan<DamagedPropOverlayMarker> damagedProps)
     {
-        // 1. Prop durability bars (46x6px beveled with smooth fade-out)
         for (int i = 0; i < damagedProps.Length; i++)
         {
             ref readonly DamagedPropOverlayMarker pm = ref damagedProps[i];
@@ -28,23 +28,13 @@ internal static class PropBarRenderer
                 continue;
             }
 
-            byte aBg = (byte)Math.Clamp(pm.Alpha * 235f, 0f, 235f);
-            byte aFill = (byte)Math.Clamp(pm.Alpha * 255f, 0f, 255f);
-            float frac = Math.Clamp(pm.Current / MathF.Max(1f, pm.Max), 0f, 1f);
-            float barW = frame.Scale.Round(46f);
-            float barH = frame.Scale.Line(6f);
-            float line = frame.Scale.Line(1f);
-            float bx = MathF.Floor(screenPt.X - (barW * 0.5f));
-            float by = MathF.Floor(screenPt.Y);
-            batch.FillRectangle(new RectangleF(bx - line, by - line, barW + (line * 2f), barH + (line * 2f)), new ColorRgba(8, 12, 20, aBg));
-            ColorRgba fill = pm.IsMineral
-                ? new ColorRgba(245, 158, 11, aFill)
-                : new ColorRgba(74, 222, 128, aFill);
-            if (frac > 0.01f)
+            float width = frame.Scale.Round(46f);
+            RectangleF inner = new(MathF.Floor(screenPt.X - (width * 0.5f)), MathF.Floor(screenPt.Y), width, frame.Scale.Line(5f));
+            BarSpec bar = new(inner, pm.Current / MathF.Max(1f, pm.Max), pm.IsMineral ? UiPalette.HungerFill : UiPalette.StaminaFill)
             {
-                batch.FillRectangle(new RectangleF(bx, by, barW * frac, barH), fill);
-                batch.FillRectangle(new RectangleF(bx, by, barW * frac, frame.Scale.Line(1.5f)), new ColorRgba(255, 255, 255, (byte)(pm.Alpha * 70f)));
-            }
+                Alpha = Math.Clamp(pm.Alpha, 0f, 1f),
+            };
+            BarPainter.Draw(batch, in bar, frame.Scale);
         }
     }
 }

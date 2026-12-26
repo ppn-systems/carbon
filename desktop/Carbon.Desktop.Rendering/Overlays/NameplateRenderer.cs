@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <summary>Paints the plates <see cref="NameplateLayout"/> placed: shapes in one call, text in the other.</summary>
 internal static class NameplateRenderer
 {
-    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<NameplatePlate> plates, float animTime, bool reduceFlashes)
+    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<NameplatePlate> plates)
     {
         for (int i = 0; i < plates.Length; i++)
         {
@@ -31,7 +31,7 @@ internal static class NameplateRenderer
             float barTop = plate.Bottom - plate.Scale.Line(1f) - plate.BarHeight;
             if (plate.BarWidth > 0f)
             {
-                DrawBar(batch, in plate, barTop, animTime, reduceFlashes);
+                DrawBar(batch, in plate, barTop);
             }
 
             if (plate.Title is not null && plate.NameFont is not null)
@@ -90,48 +90,24 @@ internal static class NameplateRenderer
         }
     }
 
-    private static void DrawBar(GeometryBatch batch, in NameplatePlate plate, float top, float animTime, bool reduceFlashes)
+    private static void DrawBar(GeometryBatch batch, in NameplatePlate plate, float top)
     {
         float width = plate.BarWidth;
         float height = plate.BarHeight;
-        float alpha = plate.Alpha;
         float x = MathF.Floor(plate.CentreX - (width * 0.5f));
-        float pulse = reduceFlashes ? 1f : MathF.Abs(MathF.Sin(animTime * 18f));
-        ColorRgba border = plate.Attacking
-            ? new ColorRgba(248, 113, 113, (byte)(180 + (75 * pulse)))
-            : new ColorRgba(8, 12, 20, 240);
-
-        float line = plate.Scale.Line(1f);
-        batch.FillRectangle(new RectangleF(x - line, top - line, width + (line * 2f), height + (line * 2f)), NameplateStyle.Fade(border, alpha));
-        batch.FillRectangle(new RectangleF(x, top, width, height), NameplateStyle.Fade(new ColorRgba(22, 30, 46, 240), alpha));
-
-        // White-amber ghost damage trail smoothly catching up to actual HP
-        float ghost = width * plate.Ghost;
-        if (ghost > 0.5f)
+        BarSpec bar = new(new RectangleF(x, top, width, height), plate.Health, plate.Fill)
         {
-            batch.FillRectangle(new RectangleF(x, top, ghost, height), NameplateStyle.Fade(new ColorRgba(253, 224, 71, 215), alpha));
-        }
-
-        float fill = width * plate.Health;
-        if (fill > 0.5f)
-        {
-            batch.FillRectangle(new RectangleF(x, top, fill, height), NameplateStyle.Fade(plate.Fill, alpha));
-            batch.FillRectangle(new RectangleF(x, top, fill, plate.Scale.Line(2f)), NameplateStyle.Fade(new ColorRgba(255, 255, 255, 85), alpha));
-        }
-
-        if (plate.Shows.Bar == PlateBar.Target)
-        {
-            for (int segment = 1; segment <= 3; segment++)
-            {
-                float tick = MathF.Floor(x + (width * segment * 0.25f));
-                batch.FillRectangle(new RectangleF(tick, top, line, height), NameplateStyle.Fade(new ColorRgba(8, 12, 20, 150), alpha));
-            }
-        }
+            Lost = plate.Ghost,
+            Rim = plate.Attacking ? UiPalette.DangerBorder : UiPalette.BarRim,
+            Alpha = plate.Alpha,
+            Quarters = plate.Shows.Bar == PlateBar.Target,
+        };
+        BarPainter.Draw(batch, in bar, plate.Scale);
 
         for (int i = 0; i < plate.Shows.Diamonds; i++)
         {
             Vector2 centre = new(x - plate.Scale.Round(6f) - (i * plate.Scale.Round(NameplatePlate.DiamondStep)), top + MathF.Floor(height * 0.5f));
-            NameplateStyle.DrawDiamond(batch, centre, plate.Scale.Round(6f), plate.Accent, alpha, plate.Scale);
+            NameplateStyle.DrawDiamond(batch, centre, plate.Scale.Round(6f), plate.Accent, plate.Alpha, plate.Scale);
         }
     }
 }

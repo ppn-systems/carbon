@@ -56,7 +56,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     {
         PropBarRenderer.DrawGeometry(batch, in frame, damagedProps);
         _layout.Layout(in frame);
-        NameplateRenderer.DrawGeometry(batch, _layout.Plates, frame.Time, frame.Feel.ReduceFlashes);
+        NameplateRenderer.DrawGeometry(batch, _layout.Plates);
         _layout.Loot.DrawGeometry(batch, frame.Fonts, frame.World);
         if (frame.CombatNumbers)
         {
