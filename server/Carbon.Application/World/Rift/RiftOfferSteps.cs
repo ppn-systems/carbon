@@ -1,9 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Arenas;
-using Carbon.Contracts.Items;
 
 namespace Carbon.Application.World.Rift;
 
@@ -16,8 +13,7 @@ internal sealed class RiftOfferSteps(
     RiftAttendance attendance,
     RiftTelling telling,
     RiftSetOut setOut,
-    ShutdownDoors doors,
-    ArenaTicks ticks)
+    RiftVerdicts verdicts)
 {
     /// <summary>Steps the offers, one world tick at a time.</summary>
     public void Step()
@@ -38,29 +34,21 @@ internal sealed class RiftOfferSteps(
             for (int i = offers.CountLocked - 1; i >= 0; i--)
             {
                 RiftOffer offer = offers[i];
-                if (this.ReasonToCallOff(offer) is { } reason)
-                {
-                    offer.CallOff(reason);
-                }
-                else
+                if (!verdicts.CallOffLocked(offer))
                 {
                     this.LookForMembersLocked(offer);
                 }
 
-                RiftVerdict verdict = offer.Judge(ticks.Now);
-                switch (verdict.Decision)
+                switch (verdicts.CarryOutLocked(offer).Decision)
                 {
                     case RiftDecision.Start:
-                        offers.SetOutLocked(offer);
                         (starting ??= []).Add(offer);
                         break;
-                    case RiftDecision.Over:
-                        offers.RemoveLocked(offer);
-                        telling.End(offer, verdict.Reason);
-                        break;
                     case RiftDecision.Wait:
-                    default:
                         telling.PushLocked(offer);
+                        break;
+                    case RiftDecision.Over:
+                    default:
                         break;
                 }
             }
@@ -70,18 +58,6 @@ internal sealed class RiftOfferSteps(
         {
             _ = setOut.RunAsync(starting[i]);
         }
-    }
-
-    private RiftEndReason? ReasonToCallOff(RiftOffer offer)
-    {
-        if (!attendance.PartyExists(offer.PartyId))
-        {
-            return RiftEndReason.PartyDisbanded;
-        }
-
-        // A closing server sends no party in (one already setting out goes on), and an offer ends with its leader's party.
-        bool leaderLeft = !attendance.TryGetParty(offer.LeaderId, out long partyId) || partyId != offer.PartyId;
-        return doors.IsClosed || leaderLeft ? RiftEndReason.Cancelled : null;
     }
 
     // A member who reconnected, left Skyhaven or left the party has to agree again.

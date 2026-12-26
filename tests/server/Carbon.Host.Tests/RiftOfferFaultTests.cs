@@ -129,6 +129,31 @@ public sealed class RiftOfferFaultTests
         (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.InvalidRequest);
     }
 
+    // No step between: the answer itself has to see what calls the offer off.
+    [Theory]
+    [InlineData("the doors close", RiftAction.Decline)]
+    [InlineData("the leader leaves the party", RiftAction.Agree)]
+    public async Task Offer_CalledOffInTheTickOfTheLastAnswer_SendsNobodyIn(string what, RiftAction last)
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh", "Chi");
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[1], RiftAction.Agree);
+        if (what == "the doors close")
+        {
+            f.Directory.Doors.IsClosed = true;
+        }
+        else
+        {
+            f.Parties.Service.Command(party[0].Connection, PartyAction.Leave, null);
+        }
+
+        RiftStatusSnapshot reply = await f.SendAsync(party[2], last);
+
+        (reply.Phase, reply.EndReason).Should().Be((RiftPhase.Ended, RiftEndReason.Cancelled));
+        party.Should().OnlyContain(hero => f.WorldOf(hero) == f.Town);
+    }
+
     [Fact]
     public async Task Offer_EndsOnTheLastTickOfItsTime()
     {

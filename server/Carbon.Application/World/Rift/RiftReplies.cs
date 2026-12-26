@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Arenas;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Rift;
@@ -19,7 +18,7 @@ internal sealed class RiftReplies(
     RiftLedger ledger,
     RiftTelling telling,
     RiftSetOut setOut,
-    ArenaTicks ticks)
+    RiftVerdicts verdicts)
 {
     /// <summary>The offer waiting for the player, or their own progress.</summary>
     public RiftStatusSnapshot Query(Guid characterId)
@@ -64,8 +63,10 @@ internal sealed class RiftReplies(
                 offer.Agree(characterId, connectionId);
             }
 
-            // The reply goes out last, so it must not show an offer this answer has closed.
-            RiftVerdict verdict = offer.Judge(ticks.Now);
+            // The tick may not have seen yet what calls the offer off. The reply goes out last, so it must not show an
+            // offer this answer has closed.
+            _ = verdicts.CallOffLocked(offer);
+            RiftVerdict verdict = verdicts.CarryOutLocked(offer);
             if (verdict.Decision == RiftDecision.Wait)
             {
                 RiftStatusSnapshot reply = telling.StatusLocked(offer, self) with { IsReply = true };
@@ -75,12 +76,8 @@ internal sealed class RiftReplies(
 
             if (verdict.Decision == RiftDecision.Over)
             {
-                offers.RemoveLocked(offer);
-                telling.End(offer, verdict.Reason);
                 return new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true, Phase = RiftPhase.Ended, EndReason = verdict.Reason };
             }
-
-            offers.SetOutLocked(offer);
         }
 
         _ = setOut.RunAsync(offer);

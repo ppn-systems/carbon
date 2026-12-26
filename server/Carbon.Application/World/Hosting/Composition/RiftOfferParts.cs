@@ -26,9 +26,10 @@ internal sealed class RiftOfferParts(WorldBlueprint built, RiftAdmission admissi
         RiftSetOut setOut = new(offers, attendance, admission, entry, telling, built.Ground.Logger);
         RiftProgressLoads loads = new(ledger, built.Ground.Logger);
         RiftOpening opening = new(attendance, offers, admission, ledger, loads, draw, telling);
-        RiftReplies replies = new(offers, attendance, ledger, telling, setOut, ticks);
+        RiftVerdicts verdicts = new(offers, attendance, telling, doors, ticks);
+        RiftReplies replies = new(offers, attendance, ledger, telling, setOut, verdicts);
         return (
             new RiftOfferService(attendance, admission, hub, doors, loads, opening, replies),
-            new RiftOfferSteps(offers, attendance, telling, setOut, doors, ticks));
+            new RiftOfferSteps(offers, attendance, telling, setOut, verdicts));
     }
 }
