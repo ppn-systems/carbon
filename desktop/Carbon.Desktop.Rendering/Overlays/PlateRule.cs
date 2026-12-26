@@ -12,10 +12,10 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal static class PlateRule
 {
     /// <summary>World units within which anyone has a plate.</summary>
-    public const float Reach = 380f;
+    public const float ShownWithin = 380f;
 
     /// <summary>World units within which villagers, players and pets say more.</summary>
-    public const float Near = 160f;
+    public const float SaysMoreWithin = 160f;
 
     /// <summary>Gets whether <paramref name="actor"/> has lost health.</summary>
     public static bool IsHurt(in RemoteEntityView actor) => actor.MaxHealth > 0f && actor.CurrentHealth < actor.MaxHealth - 0.5f;
@@ -23,12 +23,12 @@ internal static class PlateRule
     /// <summary>Gets what the plate of <paramref name="subject"/> shows.</summary>
     public static PlateContent For(in PlateSubject subject)
     {
-        if (!subject.IsTarget && subject.DistanceSq > Reach * Reach)
+        if (!subject.IsTarget && subject.DistanceSq > ShownWithin * ShownWithin)
         {
             return default;
         }
 
-        bool close = subject.IsTarget || subject.DistanceSq <= Near * Near;
+        bool close = subject.IsTarget || subject.DistanceSq <= SaysMoreWithin * SaysMoreWithin;
         return subject.Kind switch
         {
             EntityKind.Monster => Monster(in subject),
