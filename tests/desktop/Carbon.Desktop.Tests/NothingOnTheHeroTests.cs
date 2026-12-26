@@ -434,7 +434,7 @@ public sealed class NothingOnTheHeroTests
     {
         MapProp oak = MapProp.Create(MapPropKind.OakTree, 0, 0, 100f, 100f, 24f, true, 0x166534FF, 0x78350FFF);
 
-        RectangleF crown = Carbon.Desktop.VectorArt.Rendering.VectorPropRenderer.CrownBox(in oak, HeroArt.Library);
+        RectangleF crown = Carbon.Desktop.VectorArt.Rendering.PropStance.CrownBox(in oak, HeroArt.Library);
 
         crown.Width.Should().BeInRange(30f, 90f);
         (crown.Y + crown.Height).Should().BeLessThan(oak.GroundFootprintY);

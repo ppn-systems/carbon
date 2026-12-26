@@ -5,7 +5,7 @@ using Carbon.Maps.Building.Defence;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
-/// <summary>Makes duels, raids and monster spawns of one world.</summary>
+/// <summary>Makes duels, raids, and what answers monsters' births, cries and attacks in one world.</summary>
 internal sealed class DefenceParts
 {
     public DefenceParts(WorldBlueprint built)
@@ -46,17 +46,33 @@ internal sealed class DefenceParts
         };
         Defence.RaidStep raidStep = new(raidMonsters, this.RaidDefenders, raidWaves, raidSiege, raidEnd, raidStatus, posts);
         this.RaidRound = new Defence.RaidRound(built.Settlement.Defence, posts, owedHorns, raidStep, built.Ground.Clock, built.Dependencies.TickRate);
-        Monsters.SpawnedMonsterRules spawnedRules = new(raidMonsters, built.Treasure.TreasureGuards, built.Character.Chat);
-        this.MonsterSpawns = new Monsters.MonsterSpawnService(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Character.ProgressionService, built.Ground.Entropy,
-            built.Ground.Outbound, built.Ground.Area, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, built.Environment.BossFight, spawnedRules, built.Ground.Traits.IsArena, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player);
+        Monsters.SpawnedMonsterRules spawnedRules = new(
+            built.Ground.Simulation, raidMonsters, built.Treasure.TreasureGuards, built.Environment.BossFight, built.Character.Chat, built.Ground.Traits.IsArena);
+        Monsters.MonsterGear gear = new(built.Ground.Simulation, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Ground.Traits.IsArena);
+        this.MonsterBirths = new Monsters.MonsterBirths(
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, built.Ground.Ids, spawnedRules, gear,
+            new Monsters.MonsterWorth(built.Character.ProgressionService, built.Creature.Creatures));
+        Monsters.MonsterSummons summons = new(
+            built.Ground.Simulation, built.Creature.CreatureCatalog, spawnedRules,
+            new Monsters.SummonPlaces(built.Ground.ChunkWorld, built.Dependencies.TileSize),
+            new Monsters.SummonStats(built.Ground.Simulation, built.Creature.Creatures, built.Ground.ChunkWorld, built.Ground.Traits.IsArena),
+            new Monsters.SummonedMonsters(built.Ground.Simulation, built.Creature.CreatureCatalog, built.Creature.Creatures, built.Ground.Entropy,
+                built.Ground.Clock, built.Ground.Traits.IsArena, built.Dependencies.TileSize));
+        this.MonsterCries = new Monsters.MonsterCries(
+            built.Ground.Simulation, summons,
+            new Monsters.MonsterRallies(built.Ground.Simulation, built.Creature.CreatureCatalog, built.Character.StatusEffects));
+        this.AttackAnnouncements = new Monsters.AttackAnnouncements(built.Ground.Simulation, built.Ground.Area, built.Ground.Outbound);
     }
 
     internal Duels.DuelService Duels { get; }
 
     internal Hosting.Late<Bouts.BoutService> LateDuelBouts { get; }
 
-    internal Monsters.MonsterSpawnService MonsterSpawns { get; }
+    internal Monsters.MonsterBirths MonsterBirths { get; }
+
+    internal Monsters.MonsterCries MonsterCries { get; }
+
+    internal Monsters.AttackAnnouncements AttackAnnouncements { get; }
 
     internal Defence.RaidDefenders RaidDefenders { get; }
 

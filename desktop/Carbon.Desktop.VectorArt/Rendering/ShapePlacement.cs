@@ -1,0 +1,70 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using Carbon.Desktop.VectorArt.Animation;
+
+namespace Carbon.Desktop.VectorArt.Rendering;
+
+/// <summary>
+/// Where a shape lies: the pivot and pose of its bone, the origin and the two scales it is drawn at. The sines of the bone
+/// and of the tilt are computed once, when the value is made; it answers where a design point lands.
+/// </summary>
+internal readonly struct ShapePlacement
+{
+    private readonly Vector2 _pivot;
+    private readonly Vector2 _origin;
+    private readonly float _dx;
+    private readonly float _dy;
+    private readonly float _boneScaleX;
+    private readonly float _boneScaleY;
+    private readonly float _cos;
+    private readonly float _sin;
+    private readonly float _tiltCos;
+    private readonly float _tiltSin;
+    private readonly bool _tilted;
+
+    /// <summary>Places shapes on a posed bone whose joint is <paramref name="pivot"/>.</summary>
+    public ShapePlacement(Vector2 pivot, in BonePose bone, Vector2 origin, float sx, float sy)
+    {
+        _pivot = pivot;
+        _origin = origin;
+        this.ScaleX = sx;
+        this.ScaleY = sy;
+        _dx = bone.Dx;
+        _dy = bone.Dy;
+        _boneScaleX = bone.ScaleX;
+        _boneScaleY = bone.ScaleY;
+        (_cos, _sin) = (MathF.Cos(bone.RotRad), MathF.Sin(bone.RotRad));
+        _tilted = bone.TiltRadians != 0f;
+        if (_tilted)
+        {
+            (_tiltCos, _tiltSin) = (MathF.Cos(bone.TiltRadians), MathF.Sin(bone.TiltRadians));
+        }
+    }
+
+    /// <summary>Places shapes as authored: no bone, only the origin and the two scales.</summary>
+    public ShapePlacement(Vector2 origin, float sx, float sy)
+        : this(Vector2.Zero, BonePose.Identity, origin, sx, sy)
+    {
+    }
+
+    /// <summary>Gets the horizontal scale of design units; negative mirrors.</summary>
+    public float ScaleX { get; }
+
+    /// <summary>Gets the vertical scale of design units.</summary>
+    public float ScaleY { get; }
+
+    /// <summary>Returns where a design point lands.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Vector2 Place(Vector2 local)
+    {
+        float lx = (local.X - _pivot.X) * _boneScaleX;
+        float ly = (local.Y - _pivot.Y) * _boneScaleY;
+        float rx = _pivot.X + (lx * _cos) - (ly * _sin) + _dx;
+        float ry = _pivot.Y + (lx * _sin) + (ly * _cos) + _dy;
+        Vector2 offset = new(rx * this.ScaleX, ry * this.ScaleY);
+        return _origin + (_tilted ? RigTilt.Rotate(offset, _tiltCos, _tiltSin) : offset);
+    }
+}

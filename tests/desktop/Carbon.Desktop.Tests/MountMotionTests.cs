@@ -286,7 +286,7 @@ public sealed class MountMotionTests
         float phase = 0f;
         for (int i = 0; i < 2000; i++)
         {
-            CompiledVectorRig.SampleClip(run, run.Duration * i / 2000f, isNormalized: false, then);
+            run.Sample(run.Duration * i / 2000f, isNormalized: false, then);
             float off = 0f;
             foreach (VectorBoneId leg in (ReadOnlySpan<VectorBoneId>)[VectorBoneId.LegLeft, VectorBoneId.LegRight, VectorBoneId.ArmFront, VectorBoneId.ArmBack])
             {
@@ -343,7 +343,7 @@ public sealed class MountMotionTests
     private static float Hoof(CompiledVectorRig rig, CompiledVectorAnimation clip, VectorBoneId leg, float time)
     {
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
-        CompiledVectorRig.SampleClip(clip, time, isNormalized: false, bones);
+        clip.Sample(time, isNormalized: false, bones);
         Vector2 pivot = rig.GetBonePivot(leg);
         BonePose pose = bones[(int)leg];
         return pivot.X + pose.Dx - (MathF.Sin(pose.RotRad) * -pivot.Y / MathF.Cos(pose.RotRad));

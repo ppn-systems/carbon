@@ -19,7 +19,7 @@ public sealed partial class LaunchDocumentTests
         string server = Path.Combine(RepositoryPaths.Root, "server");
         HashSet<string> read = [.. Directory.EnumerateFiles(server, "*.cs", SearchOption.AllDirectories)
             .SelectMany(static file => NamesInCode(File.ReadAllText(file)))];
-        List<string> listed = [.. NamesListed(File.ReadAllText(Path.Combine(RepositoryPaths.Root, "docs", "server-settings.md")))];
+        List<string> listed = [.. NamesListed(File.ReadAllText(Path.Combine(RepositoryPaths.Root, "docs", "technical", "server-settings.md")))];
 
         read.Should().HaveCountGreaterThan(40, "the scan has to see the names");
         listed.Should().OnlyHaveUniqueItems();

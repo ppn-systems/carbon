@@ -3,7 +3,7 @@
 - **Date**: 2026-12-25
 - **Status**: Accepted (delegated by the owner to the coordinating session, prompt 190)
 - **Amends**: [ADR-127](ADR-127-change-password-and-sign-out-other-devices.md) (D4, D5: the verifier takes the place of the salt)
-- **Scope**: `server/`, `tests/`, `docs/server-settings.md`
+- **Scope**: `server/`, `tests/`, `docs/technical/server-settings.md`
 
 ## Context
 

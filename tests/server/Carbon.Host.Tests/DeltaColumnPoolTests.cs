@@ -121,7 +121,7 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         columns.CopyFrom(entries);
 
         using EntityDeltaBatch pooled = new();
-        EntityReplicationSink.PopulateEntityDeltaBatch(pooled, 42UL, 7U, 1f, 2f, columns);
+        EntityDeltaPacket.Populate(pooled, new DeltaHead(42UL, 7U, 1f, 2f), columns);
         using EntityDeltaBatch fresh = new()
         {
             ServerTick = 42UL,
@@ -153,8 +153,8 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
 
         using EntityDeltaBatch none = new();
         using EntityDeltaBatch three = new();
-        EntityReplicationSink.PopulateEntityDeltaBatch(none, 1UL, 1U, 0f, 0f, DeltaColumns.Empty);
-        EntityReplicationSink.PopulateEntityDeltaBatch(three, 1UL, 1U, 0f, 0f, columns);
+        EntityDeltaPacket.Populate(none, new DeltaHead(1UL, 1U, 0f, 0f), DeltaColumns.Empty);
+        EntityDeltaPacket.Populate(three, new DeltaHead(1UL, 1U, 0f, 0f), columns);
 
         (Serialize(three).Length - Serialize(none).Length).Should().Be(3 * (sizeof(ulong) + (6 * sizeof(float)) + sizeof(ushort)));
         pool.Return(columns);
@@ -169,9 +169,9 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         columns.CopyFrom(Entries(3));
 
         using EntityDeltaBatch packet = new();
-        EntityReplicationSink.PopulateEntityDeltaBatch(packet, 1UL, 1U, 0f, 0f, columns);
+        EntityDeltaPacket.Populate(packet, new DeltaHead(1UL, 1U, 0f, 0f), columns);
 
-        EntityReplicationSink.ClearColumns(packet);
+        EntityDeltaPacket.Clear(packet);
 
         packet.NetworkIds.IsEmpty.Should().BeTrue();
         packet.CurrentHealths.IsEmpty.Should().BeTrue();
@@ -201,8 +201,8 @@ public sealed class DeltaColumnPoolTests(ITestOutputHelper output)
         {
             DeltaColumns columns = pool.Get();
             columns.CopyFrom(entries);
-            EntityReplicationSink.PopulateEntityDeltaBatch(packet, 1UL, 1U, 0f, 0f, columns);
-            EntityReplicationSink.ClearColumns(packet);
+            EntityDeltaPacket.Populate(packet, new DeltaHead(1UL, 1U, 0f, 0f), columns);
+            EntityDeltaPacket.Clear(packet);
             pool.Return(columns);
         }
     }

@@ -19,6 +19,15 @@ internal sealed class CreativeModes(Lock gate, PlayerRegistry players, CreativeA
     public void SetCreativeLocked(PlayerState state, bool creative) =>
         change.ApplyLocked(state, CreativeModeRule.OnSwitch(creative, state.IsCreativeFlying));
 
+    /// <summary>Whether the connection's player is in creative mode or cannot be hurt.</summary>
+    public bool IsCreativeOrGodMode(ulong connectionId)
+    {
+        lock (gate)
+        {
+            return players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
+        }
+    }
+
     /// <summary>Applies the singleplayer cheat lock and default game mode to everyone in this world.</summary>
     public OpStatus EnforceSingleplayerPolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode)
     {

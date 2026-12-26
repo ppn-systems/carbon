@@ -27,7 +27,7 @@ internal static class StruckPropLook
     public static StruckLook Of(in MapProp prop, bool struck, in PropHitState hit, ImpactFeelOptions feel, bool plain, float artPixel)
     {
         bool mineral = prop.Category == PropCategory.Mineral;
-        bool steadyShine = mineral && feel.ReduceFlashes && VectorPropRenderer.DamageStage(in prop) > 0;
+        bool steadyShine = mineral && feel.ReduceFlashes && PropDamage.StageOf(in prop) > 0;
         StruckLook look = new(Vector2.Zero, 0f, 0f, 1f, steadyShine ? SteadyShine : 0f);
         if (!struck || hit.ShakeTimer <= 0f)
         {

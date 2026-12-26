@@ -478,7 +478,7 @@ public sealed class WeatherWorldTests
 
         public void AdminWeather(WeatherKind weather)
         {
-            _ = this.World.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: weather)).AsTask();
+            _ = this.World.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: weather)).AsTask();
             this.Step(1);
         }
 
@@ -514,7 +514,7 @@ public sealed class WeatherWorldTests
 
         public Entity SummonMonsterAt(Vector2 at)
         {
-            _ = this.World.SubmitAdminActionAsync(new WorldAdminRequest(
+            _ = this.World.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(
                 WorldAdminActionKind.SummonCreature,
                 Conn,
                 StringArg0: "wild_slime",

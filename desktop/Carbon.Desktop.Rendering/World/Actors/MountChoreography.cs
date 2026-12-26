@@ -188,7 +188,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
     private static float BodyBounce(CompiledVectorAnimation clip, float time, float sink)
     {
         Span<BonePose> then = stackalloc BonePose[(int)VectorBoneId.Count];
-        CompiledVectorRig.SampleClip(clip, time - BounceLag, isNormalized: false, then);
+        clip.Sample(time - BounceLag, isNormalized: false, then);
         return then[(int)VectorBoneId.Body].Dy + (sink * MountPose.SinkDepth);
     }
 }

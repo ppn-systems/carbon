@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Rendering.Effects.Forge;
@@ -12,8 +13,6 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -241,13 +240,6 @@ internal sealed class RepairDetail
             return;
         }
 
-        float scale = sizePx / 32f;
-        Vector2 origin = center - new Vector2(16f * scale, 16f * scale);
-        BonePose pose = BonePose.Identity;
-        CompiledVectorShape[] shapes = anvil.Shapes;
-        for (int s = 0; s < shapes.Length; s++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
-        }
+        StructureIcon.Draw(batch, anvil.Shapes, center, sizePx);
     }
 }

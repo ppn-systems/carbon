@@ -44,9 +44,9 @@ public sealed class PrivilegeEndsWithRoleTests
         chat.Presence.OnPlayerEntered(connection, player!.SourceCharacter.Id, "Tester", player.Session.PlayerNetworkId);
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
-            Loop = world,
-            Sessions = world,
+            World = harness.Directory.Operator,
+            Loop = harness.Directory,
+            Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
@@ -83,7 +83,7 @@ public sealed class PrivilegeEndsWithRoleTests
         world.Players.TryGetByConnection(harness.Connections[0], out PlayerState? player).Should().BeTrue();
         player!.IsGodMode = true;
 
-        world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival).Should().Be(OpStatus.Ok);
+        world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: false, GameMode.Survival, null).Should().Be(OpStatus.Ok);
 
         player.IsGodMode.Should().BeFalse();
     }

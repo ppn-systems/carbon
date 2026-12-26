@@ -150,8 +150,8 @@ public sealed class MonsterAttackAnimationTests
     {
         Span<BonePose> one = stackalloc BonePose[(int)VectorBoneId.Count];
         Span<BonePose> other = stackalloc BonePose[(int)VectorBoneId.Count];
-        CompiledVectorRig.SampleClip(left, left.PhaseMarks.WindupEnd, isNormalized: true, one);
-        CompiledVectorRig.SampleClip(right, right.PhaseMarks.WindupEnd, isNormalized: true, other);
+        left.Sample(left.PhaseMarks.WindupEnd, isNormalized: true, one);
+        right.Sample(right.PhaseMarks.WindupEnd, isNormalized: true, other);
         for (int bone = 0; bone < one.Length; bone++)
         {
             BonePose a = one[bone];
@@ -283,7 +283,7 @@ public sealed class MonsterAttackAnimationTests
             CompiledVectorRig rig = LoadRig(archetype);
             rig.WindupTremble.Should().BeGreaterThan(0f);
             rig.TryGetAnimation("attack_spell", out CompiledVectorAnimation? clip).Should().BeTrue();
-            CompiledVectorRig.SampleClip(clip!, clip!.PhaseMarks.WindupEnd, isNormalized: true, pose);
+            clip!.Sample(clip!.PhaseMarks.WindupEnd, isNormalized: true, pose);
             pose[(int)VectorBoneId.Body].ScaleY.Should().BeLessThan(0.95f, $"{archetype} crouches into its telegraph");
         }
     }
