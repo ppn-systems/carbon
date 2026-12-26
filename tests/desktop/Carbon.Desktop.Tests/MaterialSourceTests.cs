@@ -147,12 +147,12 @@ public sealed class MaterialSourceTests
     public void MissingIngredientRow_SaysWhereToFindIt()
     {
         SyncedItemCatalog items = new();
-        CraftRecipePane widget = new();
+        IngredientSources widget = new();
 
-        widget.MissingSource(items, 0, Id(items, "iron_ore")).Should().Be(ItemSources.Line("iron_ore"));
-        widget.MissingSource(items, 1, Id(items, "iron_ingot")).Should().Be(GameText.Get("found.smelted"));
-        widget.MissingSource(items, 2, Id(items, "wood_plank")).Should().BeEmpty("a click shows its recipe instead");
-        widget.MissingSource(items, 3, Id(items, "rope")).Should().BeEmpty("it is twisted by hand, so the recipe comes before the monsters");
+        widget.Of(items, 0, Id(items, "iron_ore")).Should().Be(ItemSources.Line("iron_ore"));
+        widget.Of(items, 1, Id(items, "iron_ingot")).Should().Be(GameText.Get("found.smelted"));
+        widget.Of(items, 2, Id(items, "wood_plank")).Should().BeEmpty("a click shows its recipe instead");
+        widget.Of(items, 3, Id(items, "rope")).Should().BeEmpty("it is twisted by hand, so the recipe comes before the monsters");
     }
 
     private static uint Id(SyncedItemCatalog items, string code) => items.Rules.ItemCatalog.All.ToArray().First(i => i.Code == code).Id;

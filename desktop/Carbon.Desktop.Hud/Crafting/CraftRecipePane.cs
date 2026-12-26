@@ -2,42 +2,23 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
-using Carbon.Survival.Food;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// The right side of the crafting window: what the chosen recipe makes, what it takes, how many crafts and the button.
+/// The right side of the crafting window: the chosen recipe, how many crafts, and what a click there does.
 /// </summary>
 internal sealed class CraftRecipePane
 {
-    private readonly CraftingText _text = new();
-    private readonly CachedLabel<int> _quantityLabel = new();
-    private (uint Item, ItemRules? Rules, FoodCatalog? Foods, int Language) _summaryKey;
-    private string _summary = string.Empty;
-    private readonly (uint Item, ItemRules? Rules, int Language)[] _sourceKeys = new (uint, ItemRules?, int)[MaxIngredientRows];
-    private readonly string[] _sources = new string[MaxIngredientRows];
     private int _quantity = 1;
     private CraftOutlook _outlook;
 
@@ -49,6 +30,12 @@ internal sealed class CraftRecipePane
 
     /// <summary>Gets or sets the character's marks, which hold the pinned recipes.</summary>
     public CharacterMarks Marks { get; set; } = new();
+
+    /// <summary>Gets how many crafts the stepper says.</summary>
+    internal int Quantity => _quantity;
+
+    /// <summary>Gets what the last plan allows.</summary>
+    internal CraftOutlook Outlook => _outlook;
 
     /// <summary>Gets the fee the chosen quantity takes.</summary>
     public long BatchFee => _outlook.Fee * _quantity;
@@ -125,7 +112,7 @@ internal sealed class CraftRecipePane
             }
         }
 
-        return GetCraftButtonRect(in layout).Contains(mouse) && _outlook.Plan.Block == CraftBlock.None
+        return GetCraftButtonRect(in layout).Contains(mouse) && _outlook.CanCraft
             ? new CraftPaneClick((ushort)recipe.Id, (ushort)_quantity)
             : default;
     }
@@ -172,252 +159,6 @@ internal sealed class CraftRecipePane
         return false;
     }
 
-    public void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        IWorldReadModel world,
-        in PlayerModalLayout layout,
-        CraftingRecipe recipe,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(recipe);
-        UiSurface.DrawCard(spriteBatch, skin, GetRightPaneRect(in layout));
-        RectangleF cell = GetOutputIconRect(in layout);
-        ItemCell.Draw(spriteBatch, skin, in cell, this.OutputState(world, recipe) with { Hover = mouse is { } m && cell.Contains(m) });
-
-        RectangleF pin = GetPinRect(in layout);
-        bool pinned = this.Marks.IsPinned(recipe.Id);
-        UiButton.Draw(spriteBatch, skin, in pin, UiButtonKind.Secondary, UiButton.Resolve(in pin, mouse, pointerDown, this.CanPin(recipe.Id)));
-        if (pinned)
-        {
-            skin.DrawEdge(spriteBatch, in pin, UiSide.Bottom, 3f, UiPalette.Ember);
-        }
-
-        for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
-        {
-            RectangleF row = GetIngredientRect(in layout, i);
-            ItemRow.Draw(spriteBatch, skin, in row, ItemCellState.OfStack(world.Items.Rules, recipe.Ingredients[i].ItemId), mouse is { } over && row.Contains(over), chosen: false);
-        }
-
-        RectangleF stepper = GetStepperRect(in layout);
-        UiStepper.Draw(spriteBatch, skin, in stepper, _quantity, 1, _outlook.Plan.Max, hasMax: true, mouse, pointerDown);
-        RectangleF craft = GetCraftButtonRect(in layout);
-        UiButton.Draw(spriteBatch, skin, in craft, UiButtonKind.Primary, UiButton.Resolve(in craft, mouse, pointerDown, _outlook.Plan.Block == CraftBlock.None));
-    }
-
-    public void DrawGeometry(
-        GeometryBatch batch,
-        IWorldReadModel world,
-        IVectorArtLibrary? art,
-        in PlayerModalLayout layout,
-        CraftingRecipe recipe,
-        float time,
-        GraphicsQuality quality)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(recipe);
-        ItemCell.DrawIcon(batch, art, GetOutputIconRect(in layout), this.OutputState(world, recipe), time, quality);
-        for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
-        {
-            ItemRow.DrawIcon(batch, art, GetIngredientRect(in layout, i), ItemCellState.OfStack(world.Items.Rules, recipe.Ingredients[i].ItemId), time, quality);
-        }
-    }
-
-    public void DrawText(
-        SpriteBatch spriteBatch,
-        UiGlyphQueue signs,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        IWorldReadModel world,
-        ReadOnlySpan<ItemSlot> slots,
-        in PlayerModalLayout layout,
-        CraftingRecipe recipe,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(recipe);
-        BitmapFont font = fonts.Ui;
-        this.DrawHead(spriteBatch, font, world, slots, in layout, recipe);
-        RectangleF pin = GetPinRect(in layout);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get(this.Marks.IsPinned(recipe.Id) ? "craft.unpin" : "craft.pin"), in pin, UiButton.Resolve(in pin, mouse, pointerDown, this.CanPin(recipe.Id)));
-        _ = TwoLineText.Draw(spriteBatch, font, this.Summary(world, recipe.Output.ItemId), GetUseRect(in layout), UiPalette.TextPrimary);
-
-        for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
-        {
-            this.DrawIngredient(spriteBatch, signs, skin, fonts, world, slots, GetIngredientRect(in layout, i), recipe.Ingredients[i], i);
-        }
-
-        this.DrawFoot(spriteBatch, signs, skin, font, world, in layout, recipe, mouse, pointerDown);
-    }
-
-    /// <summary>
-    /// Gets what a missing ingredient's row says about where it comes from: its "Found" line, that a furnace smelts it, or
-    /// nothing for one crafted here. What is made by hand says nothing, wherever else it drops. Built again only when the row's item, the tables or the language change.
-    /// </summary>
-    public string MissingSource(SyncedItemCatalog items, int row, uint itemId)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        if ((uint)row >= MaxIngredientRows)
-        {
-            return string.Empty;
-        }
-
-        (uint, ItemRules?, int) key = (itemId, items.Rules, GameText.Current.Version);
-        if (_sourceKeys[row] != key)
-        {
-            _sourceKeys[row] = key;
-            _sources[row] = DescribeSource(items.Rules, itemId);
-        }
-
-        return _sources[row];
-    }
-
-    private static string DescribeSource(ItemRules rules, uint itemId)
-    {
-        // What anyone makes by hand is not hunted for: a click shows its recipe.
-        if (IsMadeByHand(rules, itemId))
-        {
-            return string.Empty;
-        }
-
-        string found = rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) ? ItemSources.Line(entry.Code) : string.Empty;
-        if (found.Length > 0)
-        {
-            return found;
-        }
-
-        bool smelted = false;
-        ReadOnlySpan<CraftingRecipe> recipes = rules.Recipes.All;
-        for (int i = 0; i < recipes.Length; i++)
-        {
-            if (recipes[i].Output.ItemId == itemId)
-            {
-                if (recipes[i].Station != CraftingStation.Furnace)
-                {
-                    return string.Empty;
-                }
-
-                smelted = true;
-            }
-        }
-
-        return smelted ? GameText.Get("found.smelted") : string.Empty;
-    }
-
-    private static bool IsMadeByHand(ItemRules rules, uint itemId)
-    {
-        ReadOnlySpan<CraftingRecipe> recipes = rules.Recipes.All;
-        for (int i = 0; i < recipes.Length; i++)
-        {
-            if (recipes[i].Output.ItemId == itemId && recipes[i].Station == CraftingStation.None)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private ItemCellState OutputState(IWorldReadModel world, CraftingRecipe recipe) =>
-        ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId, recipe.Output.Quantity);
-
-    private bool CanPin(uint recipeId) => this.Marks.IsPinned(recipeId) || this.Marks.Pins.Count < CharacterMarks.MaxPins;
-
-    private void DrawHead(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, in PlayerModalLayout layout, CraftingRecipe recipe)
-    {
-        RectangleF cell = GetOutputIconRect(in layout);
-        RectangleF pane = GetRightPaneRect(in layout);
-        float left = cell.Right + UiMetrics.Space2;
-        float wide = pane.Right - UiMetrics.CardInset - left;
-        uint outId = recipe.Output.ItemId;
-        UiText.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            _text.Title(world.Items.GetDisplayName(outId), recipe.Output.Quantity),
-            new Vector2(left, cell.Y - 1f),
-            GetPinRect(in layout).X - UiMetrics.Space2 - left,
-            UiPalette.TextWarm,
-            UiPalette.TextOutline,
-            UiMetrics.TitleScale);
-        UiText.DrawTruncatedOutlinedString(
-            spriteBatch, font, _text.Owned(PlayerInventoryLayout.CountItem(slots, outId)), new Vector2(left, cell.Y + 24f), wide, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
-        ColorRgba station = recipe.Station == CraftingStation.None ? UiPalette.TextMuted : _outlook.InReach ? UiPalette.SuccessText : UiPalette.DangerText;
-        UiText.DrawTruncatedOutlinedString(
-            spriteBatch, font, _text.Station(recipe.Station, _outlook.InReach), new Vector2(left, cell.Y + 42f), wide, station, UiPalette.TextOutline, UiMetrics.BodyScale);
-    }
-
-    private void DrawIngredient(
-        SpriteBatch spriteBatch,
-        UiGlyphQueue signs,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        IWorldReadModel world,
-        ReadOnlySpan<ItemSlot> slots,
-        in RectangleF row,
-        in RecipeIngredient ingredient,
-        int index)
-    {
-        int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
-        int stored = world.CountInStorage(ingredient.ItemId);
-        int need = this.BatchNeed(in ingredient);
-        bool enough = have + stored >= need;
-        MaterialRow.DrawText(
-            spriteBatch,
-            signs,
-            skin,
-            fonts.Ui,
-            in row,
-            world.Items.GetDisplayName(ingredient.ItemId),
-            _text.IngredientCount(index, have, stored, need),
-            enough,
-            enough ? string.Empty : this.MissingSource(world.Items, index, ingredient.ItemId));
-    }
-
-    private void DrawFoot(
-        SpriteBatch spriteBatch,
-        UiGlyphQueue signs,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        IWorldReadModel world,
-        in PlayerModalLayout layout,
-        CraftingRecipe recipe,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        RectangleF stepper = GetStepperRect(in layout);
-        UiStepper.DrawText(spriteBatch, font, in stepper, _quantityLabel.Get(_quantity, static q => $"{q}"), GameText.Get("craft.max"));
-        if (_outlook.FeeKnown && _outlook.Fee > 0)
-        {
-            RectangleF fee = GetFeeRect(in layout);
-            bool affordable = world.LocalPlayerGold >= this.BatchFee;
-            float width = MoneyText.Measure(skin, font, this.BatchFee);
-            Vector2 at = new(MathF.Floor(fee.Right - width), fee.Y + (fee.Height * 0.5f));
-            MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
-            MoneyText.DrawText(spriteBatch, skin, font, this.BatchFee, at, diamond: false, affordable);
-        }
-
-        if (_outlook.Plan.Block != CraftBlock.None)
-        {
-            _ = TwoLineText.Draw(spriteBatch, font, _text.Reason(_outlook.Plan.Block, recipe.Station), GetReasonRect(in layout), UiPalette.DangerText, centered: true);
-        }
-
-        RectangleF craft = GetCraftButtonRect(in layout);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("craft.craft_button"), in craft, UiButton.Resolve(in craft, mouse, pointerDown, _outlook.Plan.Block == CraftBlock.None));
-    }
-
-    private string Summary(IWorldReadModel world, uint itemId)
-    {
-        (uint, ItemRules?, FoodCatalog?, int) key = (itemId, world.Items.Rules, world.Foods.Current, GameText.Current.Version);
-        if (key != _summaryKey)
-        {
-            _summaryKey = key;
-            _summary = ItemSummary.Of(world.Items, itemId, world.Foods);
-        }
-
-        return _summary;
-    }
+    /// <summary>Gets whether the recipe can be pinned or unpinned.</summary>
+    internal bool CanPin(uint recipeId) => this.Marks.IsPinned(recipeId) || this.Marks.Pins.Count < CharacterMarks.MaxPins;
 }
