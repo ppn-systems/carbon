@@ -598,12 +598,12 @@ public sealed class GuildVaultTests
     }
 
     private static async Task RequestTradeAsync(GuildVaultFixture f) =>
-        _ = await TickedAsync(f, f.World.PlayerTrade.SubmitTradeRequestAsync(Ann, f.NetworkIds[Bob])).ConfigureAwait(true);
+        _ = await TickedAsync(f, f.World.PlayerTradeOf(Ann).SubmitTradeRequestAsync(Ann, f.NetworkIds[Bob])).ConfigureAwait(true);
 
     /// <summary>A whole trade, Ann's sword and 1 gold to Bob, as far as the server lets it go.</summary>
     private static async Task TradeSwordAndGoldAsync(GuildVaultFixture f, bool request)
     {
-        IWorldPlayerTradeService trade = f.World.PlayerTrade;
+        IWorldPlayerTradeService trade = f.World.PlayerTradeOf(Ann);
         if (request)
         {
             await RequestTradeAsync(f).ConfigureAwait(true);

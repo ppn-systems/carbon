@@ -195,10 +195,10 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public async Task TradeAsync(ulong from, ulong to, ushort bagSlot, int quantity)
     {
-        await this.TradeStepAsync(this.World.PlayerTrade.SubmitTradeRequestAsync(from, _players[to].NetworkId)).ConfigureAwait(true);
-        await this.TradeStepAsync(this.World.PlayerTrade.SubmitTradeRespondAsync(to, _players[from].NetworkId, accept: true)).ConfigureAwait(true);
+        await this.TradeStepAsync(this.World.PlayerTradeOf(from).SubmitTradeRequestAsync(from, _players[to].NetworkId)).ConfigureAwait(true);
+        await this.TradeStepAsync(this.World.PlayerTradeOf(to).SubmitTradeRespondAsync(to, _players[from].NetworkId, accept: true)).ConfigureAwait(true);
         uint id = this.LastTrade(to).SessionId;
-        await this.TradeStepAsync(this.World.PlayerTrade.SubmitTradeOfferAsync(from, id, 0L, [bagSlot], [(ushort)this.Log], [(ushort)quantity])).ConfigureAwait(true);
+        await this.TradeStepAsync(this.World.PlayerTradeOf(from).SubmitTradeOfferAsync(from, id, 0L, [bagSlot], [(ushort)this.Log], [(ushort)quantity])).ConfigureAwait(true);
         await this.TradeCommandAsync(from, id, PlayerTradeAction.Lock).ConfigureAwait(true);
         await this.TradeCommandAsync(to, id, PlayerTradeAction.Lock).ConfigureAwait(true);
         this.Step(3 * 30);
@@ -300,7 +300,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     private Task TradeCommandAsync(ulong connection, uint id, PlayerTradeAction action)
     {
         this.TownWorld.TradeTable.TryGet(connection, out ActivePlayerTrade? session).Should().BeTrue();
-        return this.TradeStepAsync(this.World.PlayerTrade.SubmitTradeCommandAsync(connection, id, action, session!.Agreement.Revision));
+        return this.TradeStepAsync(this.World.PlayerTradeOf(connection).SubmitTradeCommandAsync(connection, id, action, session!.Agreement.Revision));
     }
 
     private async Task TradeStepAsync(ValueTask<WorldMutationOutcome> pending)

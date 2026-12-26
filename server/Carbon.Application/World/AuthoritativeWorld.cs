@@ -151,9 +151,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal ChestService Chests => _parts.Chests;
 
     /// <inheritdoc/>
-    public IWorldPlayerTradeService PlayerTrade => _parts.PlayerTrade;
-
-    /// <inheritdoc/>
     public IWorldBountyService Bounties => _parts.WorldBounties;
 
     internal Task WaitForCodexHydrationAsync() => _parts.CodexLoader.WaitForPendingHydrationsAsync();

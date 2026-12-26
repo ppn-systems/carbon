@@ -108,6 +108,8 @@ internal static class WorldActions
     {
         public IWorldTradeService Trade => world.Features.Trade;
 
+        public IWorldPlayerTradeService PlayerTrade => world.Features.PlayerTrade;
+
         public IWorldStorageService Storage => world.Features.Chests;
 
         public IWorldSmeltingService Smelting => world.Features.Furnaces;
@@ -115,6 +117,8 @@ internal static class WorldActions
 
     extension(WorldDirectory worlds)
     {
+        public IWorldPlayerTradeService PlayerTradeOf(ulong connectionId) => new WorldPorts(worlds).PlayerTrade.Resolve(connectionId);
+
         public IWorldStorageService StorageOf(ulong connectionId) => new WorldPorts(worlds).Storage.Resolve(connectionId);
     }
 }
