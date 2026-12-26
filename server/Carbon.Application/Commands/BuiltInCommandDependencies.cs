@@ -6,6 +6,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
 using Carbon.Configuration.Modding.Scripting;
@@ -20,8 +21,14 @@ namespace Carbon.Application.Commands;
 /// </summary>
 public sealed class BuiltInCommandDependencies
 {
-    /// <summary>Gets the authoritative world or multi-world directory.</summary>
-    public required IAuthoritativeWorld World { get; init; }
+    /// <summary>Gets what operators ask of the worlds.</summary>
+    public required IWorldAdminService World { get; init; }
+
+    /// <summary>Gets the tick the worlds run on.</summary>
+    public required IWorldSimulationLoop Loop { get; init; }
+
+    /// <summary>Gets the measures of the world a player enters.</summary>
+    public required IWorldSessionGateway Sessions { get; init; }
 
     /// <summary>Gets optional multi-world transfer port (implemented only by multi-world coordinators).</summary>
     public IWorldZoneTransferService? ZoneTransfer { get; init; }

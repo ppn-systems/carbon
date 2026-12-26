@@ -42,4 +42,10 @@ public interface IWorldAdminService
 
     /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
     ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season);
+
+    /// <summary>Holds every player of a local world to the game mode its host allows.</summary>
+    Carbon.Contracts.Common.OpStatus EnforceSingleplayerGameModePolicy(
+        bool allowCheats,
+        Carbon.Contracts.Common.GameMode defaultMode,
+        Carbon.Contracts.Common.GameMode? requestedMode = null);
 }

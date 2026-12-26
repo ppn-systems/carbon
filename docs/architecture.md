@@ -4,7 +4,7 @@ How the server's `AuthoritativeWorld` is put together ([ADR-111](adr/ADR-111-wor
 
 ## Features
 
-A feature is a class in `server/Carbon.Application/World/<Feature>/` and the only writer of its state. The world creates it, calls it at its step of the tick and forwards its ports to it (`AuthoritativeWorld.Features.cs`). A feature takes the services it uses in its constructor, never the world or the world directory. The tower and the rifts share `Arenas/ArenaGrounds`: raising a wave, sweeping a square and sending players home.
+A feature is a class in `server/Carbon.Application/World/<Feature>/` and the only writer of its state. The world creates it, and calls it at its step of the tick; a player's request reaches it through its own port and handler class. A feature takes the services it uses in its constructor, never the world or the world directory. The tower and the rifts share `Arenas/ArenaGrounds`: raising a wave, sweeping a square and sending players home.
 
 ## What a feature asks of the world
 

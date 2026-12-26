@@ -638,6 +638,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             seeded.SetSlot(13, new ItemSlot(TestItemIds.IronIngot, 50));
             ushort scroll = (ushort)world.ItemRules.ItemCatalog.ResolveId("enchant_scroll_minor");
             seeded.SetSlot(14, new ItemSlot(scroll, 5));
+            ushort reroll = (ushort)world.ItemRules.ItemCatalog.ResolveId("reroll_scroll");
+            seeded.SetSlot(15, new ItemSlot(reroll, 5));
             byte[] bytes = InventoryBinaryCodec.Serialize(seeded);
 
             CharacterRecord Make(string name) => new(
@@ -660,6 +662,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.StepFixedTick();
             sink.ArmorFxChanges.Skip(before).Should().Contain(c => c.EntityNetworkId == smith.PlayerNetworkId && c.ArmorFx.ChestGlow != 0,
                 "enchanting worn armour re-broadcasts the equipment look carrying its packed glow");
+
+            // The queued request carries the action and the line in one argument: each must come out as it went in.
+            ValueTask<WorldMutationOutcome> missing = world.SubmitEnchantItemAsync(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Reroll, reroll, 1);
+            world.StepFixedTick();
+            (await missing.ConfigureAwait(true)).Status.Should().NotBe(OpStatus.Ok, "the armor has one line, so there is no second one to reroll");
+            world.TryEnchantItem(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Reroll, reroll, 0).Status.Should().Be(OpStatus.Ok, "the first line is there");
         }
         finally
         {

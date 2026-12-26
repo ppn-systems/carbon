@@ -34,7 +34,7 @@ internal sealed class CommandHarness
         RoleCommandAuthorization authorization = new(catalog);
         ConnectionRoleTracker tracker = new(authorization);
 
-        IAuthoritativeWorld world = Substitute.For<IAuthoritativeWorld>();
+        ICommandWorld world = Substitute.For<ICommandWorld>();
         IWorldZoneTransferService transfer = Substitute.For<IWorldZoneTransferService>();
         world.TileSize.Returns(32f);
         world.TickRate.Returns((ushort)30);
@@ -90,6 +90,8 @@ internal sealed class CommandHarness
         this.Dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            Loop = world,
+            Sessions = world,
             ZoneTransfer = transfer,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,

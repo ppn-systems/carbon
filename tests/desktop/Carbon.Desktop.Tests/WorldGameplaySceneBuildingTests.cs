@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Tests;
 using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Linq;
