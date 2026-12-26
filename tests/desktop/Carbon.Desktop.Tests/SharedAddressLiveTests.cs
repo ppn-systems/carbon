@@ -252,7 +252,7 @@ public sealed class SharedAddressLiveTests
                     client.Update(1.0 / 30.0, heading, sprint: false);
                     if (frame % 3 == 0)
                     {
-                        _ = client.TryTriggerPrimaryAction(client.LocalPlayerInterpolatedPosition + (heading * 24f), out _);
+                        _ = client.TryTriggerPrimaryAction(client.LocalPlayerInterpolatedPosition + (heading * 24f));
                         client.Bag.SelectHotbarSlot((byte)(frame / 3 % 9));
                     }
                 }

@@ -52,7 +52,7 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
         Call(JoinRunFeatures.Field(zone, "ChunkRequests"), "Received", ChunkKey, 7U);
         session.ReplicatedWorld.Changed.AddWhole(900, 900);
         object movement = JoinRunFeatures.Field(session, "_movement");
-        Call(JoinRunFeatures.Field(movement, "Reconciler"), "RecordPredictedTick", Activator.CreateInstance<Carbon.Prediction.Reconciliation.PredictedTickRecord>());
+        Call(JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "Reconciler"), "RecordPredictedTick", Activator.CreateInstance<Carbon.Prediction.Reconciliation.PredictedTickRecord>());
         Call(JoinRunFeatures.Field(session, "_correction"), "Set", 3U, new Vector2(5f, 5f), Vector2.Zero);
         object chest = JoinRunFeatures.Field(session, "_chest");
         System.Reflection.FieldInfo watching = chest.GetType().GetField("_watching", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
@@ -81,7 +81,7 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
         this.Line(text, "generation", session.ReplicatedWorld.Generation - _generation,
             "chunkRequests", Call(JoinRunFeatures.Field(zone, "ChunkRequests"), "KnownRevision", ChunkKey),
             "changedChunk", session.ReplicatedWorld.Changed.Whole.Contains((900, 900)),
-            "predicted", JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "Reconciler"), "BufferedTickCount"),
+            "predicted", JoinRunFeatures.Field(JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "Reconciler"), "BufferedTickCount"),
             "correction", JoinRunFeatures.Field(JoinRunFeatures.Field(session, "_correction"), "IsPending"));
         SessionFeedback feedback = session.Feedback;
         this.Line(text, "numbers", feedback.Combat.Count, "impacts", feedback.StrikeImpacts.Count + feedback.PropImpacts.Count,

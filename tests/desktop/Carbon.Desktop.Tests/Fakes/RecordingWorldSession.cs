@@ -284,9 +284,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false) => Unused<bool>();
     public void SelectHotbarSlot(byte slotIndex) => Unused<bool>();
-    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition)
     {
-        invalidatedChunk = default;
         if (this.World is null)
         {
             throw NotUsed();
@@ -326,7 +325,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession? Trade { get; set; }
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
-    public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();
+    public bool TryHarvestNearbyProp() => throw NotUsed();
     public bool TryPlaceStructure(int tileX, int tileY, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Maps.Building.Structures.StructureKind structureType, Carbon.Maps.Building.Structures.StructureRotation rotation = Carbon.Maps.Building.Structures.StructureRotation.North) => throw NotUsed();
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
