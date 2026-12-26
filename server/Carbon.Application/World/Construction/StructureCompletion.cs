@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Construction;
 
 /// <summary>What follows when a structure is finished. Call under the world lock.</summary>
 internal sealed class StructureCompletion(
-    ChestService chests,
+    ChestWindows chests,
     ConstructionLedger ledger,
     PlayerRegistry players,
     AchievementRecorder achievements,

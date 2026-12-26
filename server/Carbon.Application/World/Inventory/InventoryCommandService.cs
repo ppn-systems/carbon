@@ -46,7 +46,7 @@ internal sealed class InventoryCommandService
     private readonly FishingLines _fishingLines;
     private readonly float _tileSize;
     private readonly bool _isArena;
-    private readonly ChestService _storage;
+    private readonly NearbyGoods _storage;
 
     /// <summary>Initializes a new instance of the <see cref="InventoryCommandService"/> class.</summary>
     public InventoryCommandService(
@@ -66,7 +66,7 @@ internal sealed class InventoryCommandService
         FishingLines fishingLines,
         float tileSize,
         bool isArena,
-        ChestService storage)
+        NearbyGoods storage)
     {
         _gate = gate;
         _players = players;

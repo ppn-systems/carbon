@@ -37,16 +37,13 @@ internal sealed class PropStateReceiver
         out MapProp previous,
         out MapProp updated)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
             // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
             Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
+            int index = chunk.Props.FindIndexAt(lx, ly);
             if (index < 0)
             {
                 if (isDestroyed ||
@@ -78,7 +75,7 @@ internal sealed class PropStateReceiver
                     GrowthStage = stage,
                 };
                 previous = default;
-                chunk.AddProp(updated);
+                chunk.Props.Add(updated);
                 ChunkDelta createdDelta = _deltas.GetOrAdd(cx, cy);
                 createdDelta.Props.SetPlanted(lx, ly, tree.Type);
                 createdDelta.Props.SetPropState(lx, ly, spawnState, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, tree.Type));
@@ -87,7 +84,7 @@ internal sealed class PropStateReceiver
 
             previous = chunk.Props[index];
             updated = previous.WithRemaining(currentDurability, isDestroyed, stage);
-            chunk.SetProp(index, updated);
+            chunk.Props.Set(index, updated);
             _deltas.GetOrAdd(cx, cy).Props.SetPropState(
                 lx, ly, updated.Destructibility, 0UL, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, previous.Type));
             return true;

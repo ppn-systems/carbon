@@ -3,12 +3,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -573,6 +576,56 @@ public sealed class ChestServiceTests
         f.Chest(f.ChestX, f.ChestY)!.GetSlot(0).Quantity.Should().Be(10);
     }
 
+    [Fact]
+    public async Task Chest_Transfer_SendsTheBagSlotsFirst_ThenOneCopyToEachViewer_OneOfThemOutOfReach()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "ViewerOne", bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 12)))
+            .ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "ViewerTwo", _ => { }).ConfigureAwait(true);
+        (await f.OpenAsync(OwnerConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.WalkAway(GuestConn, tiles: 40);
+        f.Sink.DispatchOrder.Clear();
+        f.Sink.ChestStatuses.Clear();
+
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.Sink.DispatchOrder.Where(static line => line.StartsWith("slot:", StringComparison.Ordinal) || line.StartsWith("chest:", StringComparison.Ordinal))
+            .Should().Equal($"slot:{OwnerConn}:{WoodLogBagSlot}", $"chest:{OwnerConn}", $"chest:{GuestConn}");
+        f.Sink.ChestStatuses.Should().OnlyContain(static x => x.Status.Status == OpStatus.Ok && x.Status.Primary!.GetSlot(0).Quantity == 12);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Chest_ViewerWhoCannotUseIt_NoLongerHoldsItFromOthersWork(bool dead)
+    {
+        using Fixture f = await Fixture.CreateAsync(placeChest: false).ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "ChestOwner", bag =>
+        {
+            bag.SetSlot(PlayerInventoryLayout.HotbarCount, new ItemSlot(f.WoodLog, 7));
+            bag.SetSlot(PlayerInventoryLayout.HotbarCount + 1, new ItemSlot(f.WoodLog, 3));
+        }).ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "Visitor", _ => { }).ConfigureAwait(true);
+        f.PlacePlayerChest(f.ChestX, f.ChestY, f.OwnerCharId);
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, PlayerInventoryLayout.HotbarCount, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.World.TryUpdateBuildPermission(OwnerConn, "Visitor", allow: true).Should().Be(OpStatus.Ok);
+        (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        if (dead)
+        {
+            f.Player(GuestConn).IsDead = true;
+        }
+        else
+        {
+            f.WalkAway(GuestConn, tiles: 40);
+        }
+
+        (await f.RunAsync(f.World.Storage.SubmitQuickStackAsync(OwnerConn, 0UL)).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.Chest(f.ChestX, f.ChestY)!.GetSlot(0).Quantity.Should().Be(10, "a window nobody can use keeps the chest from nobody");
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
@@ -672,6 +725,18 @@ public sealed class ChestServiceTests
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(connId, record).Status.Should().Be(OpStatus.Ok);
             this.Step(4);
+        }
+
+        public PlayerState Player(ulong connId)
+        {
+            this.World.Players.TryGetByConnection(connId, out PlayerState? player).Should().BeTrue();
+            return player!;
+        }
+
+        public void WalkAway(ulong connId, int tiles)
+        {
+            Vector2 away = this.World.DefaultSpawnWorldPosition + new Vector2(tiles * 32f, 0f);
+            this.World.Simulation.Entities.SetTransform(this.Player(connId).Entity, new Transform2D(away));
         }
 
         public void SetChestOwner(int tileX, int tileY, ulong ownerId)

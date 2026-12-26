@@ -381,10 +381,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <returns>The tile.</returns>
     public MapTile PeekTileAtWorld(int worldTileX, int worldTileY)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
         if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
         {
             return chunk.GetTile(lx, ly);
@@ -442,10 +439,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public MapTile GetTileAtWorld(int worldTileX, int worldTileY)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         Chunk2D chunk = this.GetOrCreateChunk(cx, cy);
         return chunk.GetTile(lx, ly);

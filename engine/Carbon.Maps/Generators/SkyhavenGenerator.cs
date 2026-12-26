@@ -86,7 +86,7 @@ public sealed class SkyhavenGenerator : IWorldGenerator
             HandCraftedPropPlacement p = chunkProps[i];
             int lx = Chunk2D.ToLocalCoord(p.TileX);
             int ly = Chunk2D.ToLocalCoord(p.TileY);
-            chunk.AddProp(CreateProp(p.Type, p.Scale, lx, ly, p.TileX, p.TileY, tileSizePx));
+            chunk.Props.Add(CreateProp(p.Type, p.Scale, lx, ly, p.TileX, p.TileY, tileSizePx));
         }
     }
 

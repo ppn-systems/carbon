@@ -24,6 +24,7 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | `SpatialHashGridBenchmarks` | `SpatialHashGrid2D` AoI queries and cross-cell updates |
 | `SpatialHashGridRegionBenchmarks` | `SpatialHashGrid2D` region queries on a sparse grid |
 | `WorldCollisionBenchmarks` | `ChunkWorld2D` circle collision, raycast and tile reads |
+| `PathfindingBenchmarks` | `GridPathfinder.FindPath` over `ChunkWorld2D`: open ground, a village, an unreachable goal |
 | `ChunkGenerationBenchmarks` | `ProceduralWorldGenerator.PopulateChunk`, one warm chunk |
 | `ChunkStreamingBenchmarks` | One player crossing a chunk among 200 others (streamer only, terrain stubbed) |
 | `WorldTickBenchmarks` | One engine tick of a populated world |

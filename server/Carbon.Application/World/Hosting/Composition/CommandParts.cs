@@ -43,7 +43,7 @@ internal sealed class CommandParts
             built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes);
         this.Bag = new Inventory.InventoryCommandService(
             built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
-            built.Ground.ChunkWorld, built.Character.Codex, built.Character.Power, built.Character.PlayerDeeds, built.Environment.FishingLines, built.Dependencies.TileSize, built.Ground.Traits.IsArena, built.Station.Chests);
+            built.Ground.ChunkWorld, built.Character.Codex, built.Character.Power, built.Character.PlayerDeeds, built.Environment.FishingLines, built.Dependencies.TileSize, built.Ground.Traits.IsArena, built.Station.NearbyGoods);
         this.Enhancement = new Inventory.ForgeEnhancementService(
             built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
             built.Character.Power, built.Character.PlayerDeeds);
