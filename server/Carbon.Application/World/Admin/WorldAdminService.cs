@@ -39,6 +39,7 @@ internal sealed class WorldAdminService
     private readonly AdminSummons _summons;
     private readonly AdminKills _kills;
     private readonly AdminVitals _vitals;
+    private readonly AdminStatusEffects _effects;
     private readonly WorldAdminEnvironmentService _environmentAdmin;
 
     public WorldAdminService(
@@ -59,6 +60,7 @@ internal sealed class WorldAdminService
         AdminSummons summons,
         AdminKills kills,
         AdminVitals vitals,
+        AdminStatusEffects effects,
         WorldAdminEnvironmentService environmentAdmin)
     {
         _gate = gate;
@@ -78,6 +80,7 @@ internal sealed class WorldAdminService
         _summons = summons;
         _kills = kills;
         _vitals = vitals;
+        _effects = effects;
         _environmentAdmin = environmentAdmin;
     }
 
@@ -185,8 +188,8 @@ internal sealed class WorldAdminService
             WorldAdminActionKind.KillTarget => _kills.KillTargetLocked(req),
             WorldAdminActionKind.HealPlayer => _vitals.HealPlayerLocked(req),
             WorldAdminActionKind.FeedPlayer => _vitals.FeedPlayerLocked(req),
-            WorldAdminActionKind.ApplyStatusEffect => _combat.ApplyStatusEffectLocked(req),
-            WorldAdminActionKind.ClearStatusEffects => _combat.ClearStatusEffectsLocked(req),
+            WorldAdminActionKind.ApplyStatusEffect => _effects.ApplyStatusEffectLocked(req),
+            WorldAdminActionKind.ClearStatusEffects => _effects.ClearStatusEffectsLocked(req),
             WorldAdminActionKind.ToggleGodMode => _combat.ToggleGodModeLocked(req),
             WorldAdminActionKind.SetGameMode => _combat.SetGameModeLocked(req),
             WorldAdminActionKind.RevokePrivileges => _combat.RevokePrivilegesLocked(req),
