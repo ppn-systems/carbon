@@ -18,7 +18,7 @@ internal static class VariableOverrides
         launch = launch with
         {
             Database = Database(launch.Database, variables),
-            World = launch.World with { Seed = variables.Number("CARBON_WORLD_SEED", 0UL, ulong.MaxValue) ?? launch.World.Seed },
+            WorldSeed = variables.Number("CARBON_WORLD_SEED", 0UL, ulong.MaxValue) ?? launch.WorldSeed,
             Listeners = Listeners(launch.Listeners, variables),
             Content = Content(launch.Content, variables),
             Accounts = Accounts(launch.Accounts, variables),

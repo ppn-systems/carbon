@@ -9,7 +9,7 @@ internal static class FileLaunch
         new(new ServerLaunch
         {
             Database = new DatabaseSettings { Provider = file.Provider, ConnectionString = file.ConnectionString },
-            World = new WorldTerrain { Seed = file.WorldSeed, TileSize = file.TileSize, Frequency = file.Frequency },
+            WorldSeed = file.WorldSeed,
             Listeners = new ListenerSettings { UdpPort = file.UdpPort, WebSocketEnabled = file.EnableWebSocket },
             Content = new ContentSettings
             {

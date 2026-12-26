@@ -3,11 +3,15 @@
 using Carbon.Host.Lifecycle;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Host.Composition;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -15,35 +19,85 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>A database keeps the terrain settings of its world, and a server with others does not start on it (ADR-128).</summary>
+/// <summary>A database keeps what its stored worlds grow from, and a server with other values does not start on it (ADR-175 D1).</summary>
 public sealed class WorldSettingsTests
 {
+    private static readonly WorldSettingsRecord s_overworld = new("overworld", 1001UL, 0.0008f, 32f, "procedural");
+    private static readonly WorldSettingsRecord s_skyhaven = new("skyhaven", 50501UL, 0.02f, 32f, "skyhaven");
+
     [Theory]
     [OnEachProvider]
-    public async Task GetOrCreate_KeepsTheSettingsOfTheFirstBoot(DatabaseProvider provider)
+    public async Task Add_KeepsTheRowOfTheFirstBoot_AndAddsTheNewWorld(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        WorldSettingsRecord first = new(ulong.MaxValue, 0.0008f, 32f);
+        WorldSettingsRecord first = s_overworld with { Seed = ulong.MaxValue };
 
-        WorldSettingsRecord created = await stores.WorldSettings.GetOrCreateAsync(first).ConfigureAwait(true);
-        WorldSettingsRecord later = await stores.WorldSettings.GetOrCreateAsync(new(7UL, 0.01f, 16f)).ConfigureAwait(true);
+        await stores.WorldSettings.AddAsync([first]).ConfigureAwait(true);
+        await stores.WorldSettings.AddAsync([s_overworld with { Seed = 7UL, TileSize = 16f }, s_skyhaven]).ConfigureAwait(true);
 
-        created.Should().Be(first);
-        later.Should().Be(first, "a stored row is never changed");
+        (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().BeEquivalentTo([first, s_skyhaven]);
     }
 
     [Theory]
-    [InlineData(8UL, 0.0008f, 32f, "*world seed 7, not 8*")]
-    [InlineData(7UL, 0.02f, 32f, "*frequency 0.0008, not 0.02*")]
-    [InlineData(7UL, 0.0008f, 16f, "*tile size 32, not 16*")]
-    public void ThrowIfDifferent_AnyValueDiffers_NamesBothValues(ulong seed, float frequency, float tileSize, string message)
+    [InlineData(8UL, 0.0008f, 32f, "procedural", "*world 'overworld' with world seed 7, not 8 (CARBON_WORLD_SEED)*")]
+    [InlineData(7UL, 0.02f, 32f, "procedural", "*world 'overworld' with frequency 0.0008, not 0.02 (worlds.json)*")]
+    [InlineData(7UL, 0.0008f, 16f, "procedural", "*world 'overworld' with tile size 32, not 16 (worlds.json)*")]
+    [InlineData(7UL, 0.0008f, 32f, "cavern", "*world 'overworld' with generator 'procedural', not 'cavern' (worlds.json)*")]
+    public void ThrowIfDifferent_AnyValueDiffers_NamesTheWorldAndBothValues(ulong seed, float frequency, float tileSize, string generator, string message)
     {
-        WorldSettingsRecord stored = new(7UL, 0.0008f, 32f);
+        WorldSettingsRecord stored = s_overworld with { Seed = 7UL };
 
-        Action start = () => WorldSettingsMismatchException.ThrowIfDifferent(stored, new(seed, frequency, tileSize));
+        Action start = () => WorldSettingsMismatchException.ThrowIfDifferent(
+            [stored], [new("overworld", seed, frequency, tileSize, generator)], new HashSet<string>());
 
-        start.Should().Throw<WorldSettingsMismatchException>().WithMessage(message);
+        start.Should().Throw<WorldSettingsMismatchException>().WithMessage(message).Which.Message.Should().NotContain("\n");
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Check_ANewWorldInAnOldDatabase_GetsItsRow_AndAWorldWithoutChunksNone(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        await stores.WorldSettings.AddAsync([s_overworld]).ConfigureAwait(true);
+
+        await WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL).ConfigureAwait(true);
+
+        IReadOnlyList<WorldSettingsRecord> rows = await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true);
+        rows.Select(row => (row.WorldId, row.Seed)).Should().BeEquivalentTo(
+            [("overworld", 1001UL), ("skyhaven", 50501UL), ("caverns", 1001UL)]);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Check_AWorldGoneFromTheDocument_IsNotCompared_AndItsRowStays(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        WorldSettingsRecord gone = new("moon", 1UL, 0.5f, 8f, "procedural");
+        await stores.WorldSettings.AddAsync([gone]).ConfigureAwait(true);
+
+        await WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL).ConfigureAwait(true);
+
+        (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Contain(gone);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Check_OneWorldDiffersBesideOneThatIsNew_IsRefused_AndNothingIsWritten(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        WorldSettingsRecord skyhaven = s_skyhaven with { Seed = 1UL };
+        await stores.WorldSettings.AddAsync([skyhaven]).ConfigureAwait(true);
+
+        Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL);
+
+        RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
+        refused.Code.Should().Be(HostExitCode.TerrainMismatch);
+        refused.Message.Should().Contain("world 'skyhaven' with world seed 1, not 50501 (worlds.json)");
+        (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(skyhaven);
     }
 
     [Fact]
@@ -71,7 +125,52 @@ public sealed class WorldSettingsTests
         }
     }
 
-    private static async Task<(int ExitCode, string Log)> VerifyBootAsync(string directory, string database, string seed)
+    [Fact]
+    public async Task Host_OverworldFrequencyChangedInWorldsJson_ExitsWithItsOwnCodeAndChangesNothing()
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-terrain-");
+        try
+        {
+            string database = Path.Combine(directory.FullName, "world.db");
+            (int first, string firstLog) = await VerifyBootAsync(directory.FullName, database, "1001").ConfigureAwait(true);
+            first.Should().Be(0, "its log:\n{0}", firstLog);
+            SqliteConnection.ClearAllPools();
+            byte[] before = await File.ReadAllBytesAsync(database).ConfigureAwait(true);
+            string config = CopyOfTheConfig(directory.FullName, "\"frequency\": 0.0008", "\"frequency\": 0.0009");
+
+            (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "1001", config).ConfigureAwait(true);
+
+            second.Should().Be((int)HostExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
+            secondLog.Should().Contain("overworld").And.Contain("frequency 0.0008, not 0.0009").And.Contain("worlds.json");
+            (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            directory.Delete(recursive: true);
+        }
+    }
+
+    // The first world of worlds.json that holds the text is the overworld: Skyhaven has its own frequency.
+    private static string CopyOfTheConfig(string directory, string text, string replacement)
+    {
+        string target = Path.Combine(directory, "config");
+        foreach (string source in Directory.EnumerateFiles(RepositoryPaths.ConfigDirectory, "*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Combine(target, Path.GetRelativePath(RepositoryPaths.ConfigDirectory, source));
+            _ = Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(source, copy);
+        }
+
+        string worlds = Path.Combine(target, "worlds.json");
+        string json = File.ReadAllText(worlds);
+        int at = json.IndexOf(text, StringComparison.Ordinal);
+        at.Should().BeGreaterThanOrEqualTo(0);
+        File.WriteAllText(worlds, json[..at] + replacement + json[(at + text.Length)..]);
+        return target;
+    }
+
+    private static async Task<(int ExitCode, string Log)> VerifyBootAsync(string directory, string database, string seed, string? config = null)
     {
         using Process host = new();
         ConcurrentQueue<string> log = new();
@@ -88,7 +187,7 @@ public sealed class WorldSettingsTests
         start.Environment["XDG_DATA_HOME"] = directory;
         start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
         start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + database;
-        start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
+        start.Environment["CARBON_CONFIG_DIR"] = config ?? RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_WORLD_SEED"] = seed;
         host.OutputDataReceived += (_, e) => Record(e.Data);
         host.ErrorDataReceived += (_, e) => Record(e.Data);

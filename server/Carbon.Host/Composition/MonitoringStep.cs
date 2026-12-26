@@ -35,7 +35,7 @@ internal static class MonitoringStep
             Statistics = statistics,
             Heartbeat = heartbeat,
             Status = Status(statistics, worlds, community, logger),
-            Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, logger),
+            Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, stop, logger),
         };
     }
 
@@ -67,12 +67,18 @@ internal static class MonitoringStep
             TimeProvider.System);
 
     private static DatabaseBackupService Backups(
-        OperationsOptions operations, HostStores stores, WorldDirectory world, SocialParts social, ServerTexts texts, ILogger logger)
+        OperationsOptions operations,
+        HostStores stores,
+        WorldDirectory world,
+        SocialParts social,
+        ServerTexts texts,
+        StopRequest stop,
+        ILogger logger)
     {
         SqliteBackup? backup = stores.Stores.CreateSqliteBackup(operations.BackupDirectory, operations.BackupKeep, TimeProvider.System);
         if (backup is null && operations.BackupInterval > TimeSpan.Zero)
         {
-            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/persistence.md).");
+            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/technical/persistence.md).");
         }
 
         return new DatabaseBackupService(
@@ -85,6 +91,7 @@ internal static class MonitoringStep
             texts,
             logger,
             operations.BackupInterval,
-            TimeProvider.System);
+            TimeProvider.System,
+            stop.Token);
     }
 }

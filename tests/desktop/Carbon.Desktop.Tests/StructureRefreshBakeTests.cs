@@ -58,8 +58,6 @@ public sealed class StructureRefreshBakeTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sink, d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
@@ -106,8 +104,8 @@ public sealed class StructureRefreshBakeTests
                     }).ConfigureAwait(true);
 
                 Vector2 hereAt = client.LocalPlayerInterpolatedPosition;
-                int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.X / file.TileSize));
-                int cy = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.Y / file.TileSize));
+                int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.X / 32f));
+                int cy = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.Y / 32f));
                 int toldX = (cx * Chunk2D.Size) + 16;
                 int toldY = (cy * Chunk2D.Size) + 16;
                 int silentX = (cx * Chunk2D.Size) + Chunk2D.Size - 1;

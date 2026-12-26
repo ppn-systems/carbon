@@ -136,7 +136,7 @@ public sealed class OperatorBackupTests
             clock.Advance(TimeSpan.FromMinutes(minutes));
             off.Step();
             hourly.Step();
-            await hourly.Scheduled.WaitAsync(TimeSpan.FromSeconds(20));
+            await hourly.Running.WaitAsync(TimeSpan.FromSeconds(20));
         }
 
         written.Should().Be(2);

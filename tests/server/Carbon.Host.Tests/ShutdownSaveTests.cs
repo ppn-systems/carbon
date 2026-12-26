@@ -25,7 +25,7 @@ public sealed class ShutdownSaveTests
     public void Defaults_AreFourTriesWithinFifteenSeconds()
     {
         WorldTickRunner.FinalSaveAttempts.Should().Be(4);
-        WorldTickRunner.FinalSaveBudget.Should().Be(TimeSpan.FromSeconds(15));
+        StopShares.LastSave.Should().Be(TimeSpan.FromSeconds(15));
     }
 
     [Theory]

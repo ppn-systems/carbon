@@ -70,8 +70,6 @@ public sealed class ConfigSyncLiveTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,

@@ -10,8 +10,11 @@ public sealed record ServerLaunch
     /// <summary>Gets where the world is kept.</summary>
     public required DatabaseSettings Database { get; init; }
 
-    /// <summary>Gets what the terrain is made from.</summary>
-    public required WorldTerrain World { get; init; }
+    /// <summary>
+    /// Gets the world generation seed of the server, which every world without one of its own takes. It is public (clients
+    /// mirror the terrain) and never drives a gameplay roll (ADR-026).
+    /// </summary>
+    public required ulong WorldSeed { get; init; }
 
     /// <summary>Gets where the server listens.</summary>
     public required ListenerSettings Listeners { get; init; }

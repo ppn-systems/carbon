@@ -106,12 +106,13 @@ internal static class SchemaText
                 secret        {bytes} NOT NULL
             );
 
-            -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+            -- ADR-175 D1: what each stored world grows from, one row written when the database first meets the world.
             CREATE TABLE world_settings (
-                id            INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+                world_id      TEXT    NOT NULL PRIMARY KEY,
                 seed          {large} NOT NULL,
                 frequency     REAL    NOT NULL,
-                tile_size     REAL    NOT NULL
+                tile_size     REAL    NOT NULL,
+                generator     TEXT    NOT NULL
             );
 
             -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.

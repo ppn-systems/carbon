@@ -80,7 +80,7 @@ public sealed class HostRuntimeOptionsTests
         ServerLaunch launch = Read(Env(
             ("CARBON_WORLD_SEED", blank), ("CARBON_UDP_PORT", blank)));
 
-        launch.World.Seed.Should().Be(1337UL);
+        launch.WorldSeed.Should().Be(1337UL);
         launch.Listeners.UdpPort.Should().Be(57208);
     }
 
@@ -90,7 +90,7 @@ public sealed class HostRuntimeOptionsTests
         ServerLaunch launch = Read(Env(
             ("CARBON_WORLD_SEED", "18446744073709551615"), ("CARBON_WS_PORT", "0")));
 
-        launch.World.Seed.Should().Be(ulong.MaxValue);
+        launch.WorldSeed.Should().Be(ulong.MaxValue);
         launch.Listeners.WebSocketEnabled.Should().BeFalse("port 0 turns the listener off");
     }
 
@@ -144,6 +144,7 @@ public sealed class HostRuntimeOptionsTests
         string tempConfigPath = Path.Combine(Directories.ConfigurationDirectory, $"ignored-check-{Guid.NewGuid():N}.ini");
         try
         {
+            // TileSize and Frequency are no settings any more (ADR-175 D1): a file that still has them is read as before.
             string iniPath = Path.Combine(tempDir, "runtime.ini");
             const string pgConn = "Host=pg;Port=5432;Database=carbon;Username=svc;Password=test";
             File.WriteAllText(
@@ -167,9 +168,7 @@ public sealed class HostRuntimeOptionsTests
 
             launch.Database.Provider.Should().Be(DatabaseProvider.Postgres);
             launch.Database.ConnectionString.Should().Be(pgConn);
-            launch.World.Seed.Should().Be(9876543210UL);
-            launch.World.TileSize.Should().Be(16f);
-            launch.World.Frequency.Should().Be(0.0015f);
+            launch.WorldSeed.Should().Be(9876543210UL);
             launch.Listeners.UdpPort.Should().Be(60008);
             launch.Listeners.WebSocketEnabled.Should().BeFalse();
             launch.Content.ConfigDirectory.Should().Be("/srv/cfg");
@@ -222,7 +221,7 @@ public sealed class HostRuntimeOptionsTests
             ServerLaunch launch = Read(ini, Env(("CARBON_TCP_PORT", "59001")));
 
             launch.Listeners.TcpPort.Should().Be(59001);
-            launch.World.Seed.Should().Be(4242UL);
+            launch.WorldSeed.Should().Be(4242UL);
             launch.Listeners.UdpPort.Should().Be(60010);
             launch.Entropy.EpochSeconds.Should().Be(900);
         }

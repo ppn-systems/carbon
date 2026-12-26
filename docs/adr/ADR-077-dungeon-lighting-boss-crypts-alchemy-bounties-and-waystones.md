@@ -6,6 +6,7 @@
 - **Update 2026-12-25:** `SqliteBountyStore` and `PostgresBountyStore` are one class, `SqlBountyStore`, on both databases.
 - **Update 2026-12-25:** `InMemoryBountyStore` is test code, in `tests/shared/Persistence`.
 - **Update 2026-12-26:** A hero's board is one row of `bounty_boards` ([ADR-167](ADR-167-one-schema-text-for-both-databases.md) D5); `character_bounties` and the board's own rows are gone.
+- **Update 2026-12-26:** A claimed bounty is written with the record that holds its pay, in one commit ([ADR-175](ADR-175-what-a-server-keeps-and-how-it-ends.md) D7).
 
 ## Context
 

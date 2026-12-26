@@ -9,7 +9,6 @@ namespace Carbon.Application.Social;
 /// <summary>Writes the queued friend and guild saves, during the run and at shutdown.</summary>
 public sealed partial class SocialFlushing
 {
-    private static readonly TimeSpan s_shutdownLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan s_shutdownPause = TimeSpan.FromSeconds(1);
 
     private readonly SocialState _state;
@@ -29,14 +28,15 @@ public sealed partial class SocialFlushing
     public async Task FlushAsync() => await _state.DrainSavesAsync(retry: true).ConfigureAwait(false);
 
     /// <summary>
-    /// Flushes until every queued save is stored, for at most ten seconds (shutdown); what is left then is lost and
-    /// logged.
+    /// Flushes until every queued save is stored, for at most <paramref name="limit"/> (shutdown); what is left then is
+    /// lost and logged.
     /// </summary>
+    /// <param name="limit">The share of a stop the host gives it (ADR-175 D3).</param>
     /// <returns>A task that completes when the queue is empty or the time is up.</returns>
-    public async Task FlushAllAsync()
+    public async Task FlushAllAsync(TimeSpan limit)
     {
-        DateTimeOffset end = _time.GetUtcNow() + s_shutdownLimit;
-        for (TimeSpan left = s_shutdownLimit; left > TimeSpan.Zero; left = end - _time.GetUtcNow())
+        DateTimeOffset end = _time.GetUtcNow() + limit;
+        for (TimeSpan left = limit; left > TimeSpan.Zero; left = end - _time.GetUtcNow())
         {
             try
             {
