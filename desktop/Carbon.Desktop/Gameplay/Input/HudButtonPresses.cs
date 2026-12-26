@@ -32,7 +32,7 @@ internal sealed class HudButtonPresses(
             (party.HandleHudClick(in input, width, height) ||
             guildWars.HandleHudClick(in input, width, height) ||
             duels.HandleHudClick(in input, width, height) ||
-            playerTrade.HandleHudClick(in input, width, height) ||
+            playerTrade.Requests.HandleCard(in input, width, height) ||
             targetFrame.HandleClick(in input, width, height))) ||
         this.HandleTreasureClick(in input, width, height));
 

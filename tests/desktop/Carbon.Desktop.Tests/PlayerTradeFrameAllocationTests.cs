@@ -69,7 +69,7 @@ public sealed class PlayerTradeFrameAllocationTests : IDisposable
         DesktopInputFrame input = default;
         _targetFrame.Prune();
         _interaction.Sync(frame);
-        _ = _interaction.HandleHudClick(in input, 1280, 720);
+        _ = _interaction.Requests.HandleCard(in input, 1280, 720);
         _interaction.HandleWindowInput(in input, 1280, 720);
     }).Bytes;
 

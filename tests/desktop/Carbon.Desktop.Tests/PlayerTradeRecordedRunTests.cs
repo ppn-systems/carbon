@@ -342,7 +342,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         this.Write(name);
     }
 
-    private void PressHud(DesktopInputFrame input) => _ = _interaction.HandleHudClick(input, Width, Height) || _targetFrame.HandleClick(input, Width, Height);
+    private void PressHud(DesktopInputFrame input) => _ = _interaction.Requests.HandleCard(input, Width, Height) || _targetFrame.HandleClick(input, Width, Height);
 
     // Long enough that no control still pauses after turning into something else.
     private void Wait(string name, int seconds = 1)

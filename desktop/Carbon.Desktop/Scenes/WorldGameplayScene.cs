@@ -631,7 +631,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             bool interactionsWaiting =
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
+                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.Automation.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
                 _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
                 _mail?.IsCaptureWaiting(_frameCount) == true;

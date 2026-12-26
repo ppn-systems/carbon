@@ -21,8 +21,6 @@ internal sealed class PlayerTradeInteraction
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly TradeWindowHand _hand;
-    private readonly TradeRequests _requests;
-    private readonly PlayerTradeCaptureAutomation _automation;
     private bool _shown;
 
     /// <summary>Initializes the trade's side of the scene.</summary>
@@ -39,29 +37,27 @@ internal sealed class PlayerTradeInteraction
         _session = session;
         _hud = hud;
         _hand = new TradeWindowHand(session, hud, time, this.Voice);
-        _requests = new TradeRequests(session, hud, time, this.Voice);
-        _automation = new PlayerTradeCaptureAutomation(session, hud, options.PlayerTradeAuto, time);
+        this.Requests = new TradeRequests(session, hud, time, this.Voice);
+        this.Automation = new PlayerTradeCaptureAutomation(session, hud, options.PlayerTradeAuto, time);
     }
 
     /// <summary>Raised for the trade moments the scene voices (ADR-059 D10; wired to the audio when it is on).</summary>
     public event Action<PlayerTradeSfxCue>? SfxCue;
 
-    /// <summary>Gets whether a screenshot should wait for the trade UI the <c>CARBON_PLAYER_TRADE</c> mode drives.</summary>
-    /// <param name="frame">Frame counter.</param>
-    public bool IsCaptureWaiting(int frame) => _automation.IsCaptureWaiting(frame);
+    /// <summary>Gets the requests and their cards.</summary>
+    public TradeRequests Requests { get; }
+
+    /// <summary>Gets what drives the trade UI for a screenshot.</summary>
+    public PlayerTradeCaptureAutomation Automation { get; }
 
     /// <summary>Mirrors the trade and the requests into the HUD once a frame.</summary>
     /// <param name="frame">Frame counter (the screenshot automation).</param>
     public void Sync(int frame)
     {
         PlayerTradeView? active = this.Mirror();
-        _requests.Sync(active);
-        _automation.Step(frame, active);
+        this.Requests.Sync(active);
+        this.Automation.Step(frame, active);
     }
-
-    /// <summary>Handles a click on a trade invitation's card (no window open).</summary>
-    /// <returns><see langword="true"/> when the click was used here.</returns>
-    public bool HandleHudClick(in DesktopInputFrame input, int width, int height) => _requests.HandleCard(in input, width, height);
 
     /// <summary>Handles the mouse in the open trade window, once a frame.</summary>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)

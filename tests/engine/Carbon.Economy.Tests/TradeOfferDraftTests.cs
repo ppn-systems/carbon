@@ -47,6 +47,18 @@ public sealed class TradeOfferDraftTests
     }
 
     [Fact]
+    public void Start_SaysWhenItLeftSomethingOutOrTrimmedIt()
+    {
+        TradeOfferDraft draft = new();
+
+        draft.Start(s_bag, 100L, 100L, [new(0, s_bag[0])]).Should().BeFalse("all of it is still covered");
+        draft.Start(s_bag, 100L, 101L, []).Should().BeTrue("the purse holds less");
+        draft.Start(s_bag, 100L, 0L, [new(0, s_bag[0] with { Quantity = 6 })]).Should().BeTrue("the stack is smaller");
+        draft.Start(s_bag, 100L, 0L, [new(0, new ItemSlot(9, 1))]).Should().BeTrue("the slot holds another item");
+        draft.TryTake(0, 1).Should().BeFalse();
+    }
+
+    [Fact]
     public void Gold_StaysBetweenNoneAndThePurse()
     {
         TradeOfferDraft draft = new();

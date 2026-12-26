@@ -61,17 +61,15 @@ internal sealed class TradeWindowHand(IWorldSession session, HudOverlayRenderer 
                 this.Press(trade, PlayerTradeAction.Confirm);
                 break;
             case PlayerTradeTarget.Bag when !trade.MyLocked:
-                this.Start(trade);
-                this.Offer(trade, _draft.TryPut(index, units));
+                // Not "||": the draft takes the click also when the start already changed the offer.
+                this.Offer(trade, this.Start(trade) | _draft.TryPut(index, units));
                 break;
             case PlayerTradeTarget.MyOffer when !trade.MyLocked && index < trade.MyLines.Count:
                 // The click names a line of the window; the offer on its way may already have moved or dropped it.
-                this.Start(trade);
-                this.Offer(trade, _draft.TryTake(trade.MyLines[index].BagSlot, units));
+                this.Offer(trade, this.Start(trade) | _draft.TryTake(trade.MyLines[index].BagSlot, units));
                 break;
             case PlayerTradeTarget.GoldChip when !trade.MyLocked:
-                this.Start(trade);
-                this.Offer(trade, this.Chip(index, right));
+                this.Offer(trade, this.Start(trade) | this.Chip(index, right));
                 break;
             case PlayerTradeTarget.None:
             case PlayerTradeTarget.TheirOffer:
@@ -94,12 +92,13 @@ internal sealed class TradeWindowHand(IWorldSession session, HudOverlayRenderer 
         voice(PlayerTradeSfxCue.Button);
     }
 
-    private void Start(PlayerTradeView trade)
+    // Starts the draft from the offer as it will be; true when the bag or purse no longer covers all of it.
+    private bool Start(PlayerTradeView trade)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         session.CopyInventorySlots(bag);
         ReadOnlySpan<PlayerTradeLine> lines = _inFlight.Expected(trade, out long gold);
-        _draft.Start(bag, session.LocalPlayerGold, gold, lines);
+        return _draft.Start(bag, session.LocalPlayerGold, gold, lines);
     }
 
     // The chip after the steps clears.

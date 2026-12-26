@@ -32,13 +32,15 @@ public sealed class TradeOfferDraft
     /// <param name="purse">The gold in the purse.</param>
     /// <param name="gold">Gold already offered.</param>
     /// <param name="offered">Lines already offered.</param>
-    public void Start(ReadOnlySpan<ItemSlot> bag, long purse, long gold, ReadOnlySpan<PlayerTradeLine> offered)
+    /// <returns><see langword="true"/> when something of the offer was left out or trimmed: the draft already differs from it.</returns>
+    public bool Start(ReadOnlySpan<ItemSlot> bag, long purse, long gold, ReadOnlySpan<PlayerTradeLine> offered)
     {
         Array.Clear(_bag);
         bag[..Math.Min(bag.Length, _bag.Length)].CopyTo(_bag);
         _purse = Math.Max(0L, purse);
         this.Gold = Math.Clamp(gold, 0L, _purse);
         _count = 0;
+        bool trimmed = this.Gold != gold;
         foreach (PlayerTradeLine line in offered)
         {
             if (line.BagSlot < _bag.Length && _count < _lines.Length && this.IndexOf(line.BagSlot) < 0 &&
@@ -48,9 +50,12 @@ public sealed class TradeOfferDraft
                 if (units > 0)
                 {
                     _lines[_count++] = this.Line(line.BagSlot, units);
+                    trimmed |= units != line.Item.Quantity;
                 }
             }
         }
+
+        return trimmed || _count != offered.Length;
     }
 
     /// <summary>Puts more units of a bag slot in, up to the stack.</summary>

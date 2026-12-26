@@ -106,16 +106,18 @@ internal sealed class TradeRequests(IWorldSession session, HudOverlayRenderer hu
         }
 
         IPlayerTradeSession trade = session.PlayerTrade;
-        if (hit == InvitationHit.Accept)
+        if (invitation.IsOwn)
         {
-            _ = trade.TryRespond(invitation.Key, accept: true);
+            // One's own card only takes back the request it was made from. It never answers for the partner: a request
+            // that ended since the card was drawn needs nothing.
+            if (hit == InvitationHit.Dismiss && _ownRequest is { } asked)
+            {
+                _ = trade.TrySend(asked, PlayerTradeAction.Cancel);
+            }
         }
-        else if (hit == InvitationHit.Dismiss)
+        else if (hit is InvitationHit.Accept or InvitationHit.Dismiss)
         {
-            // One's own card takes back the request it was made from.
-            _ = invitation.IsOwn && _ownRequest is { } asked
-                ? trade.TrySend(asked, PlayerTradeAction.Cancel)
-                : trade.TryRespond(invitation.Key, accept: false);
+            _ = trade.TryRespond(invitation.Key, hit == InvitationHit.Accept);
         }
 
         return true;
