@@ -183,7 +183,7 @@ Chest, bounty board, lucky wheel, skill master, codex tabs, social tabs, setting
 
 Not captured, so not audited: status-effect strip, tooltip and details; boss health bar; monster target card; boot splash; world loading; the menu mods scene; creative catalog; respec popup; local-cheats confirm; bounty tracker; world-event and mod-sync banners; guild browser detail for a member.
 
-In `tools/screenshots`, `menu_login` and `menu_register` show the join gate (ADR-075) and `char_creator` the profile screen (ADR-074); a scenario that does not reach what it names now fails instead of saving a picture.
+In `tools/screenshots`, `menu_login` and `menu_register` show the join gate (ADR-075) and `menu_profile` the profile screen (ADR-074); a scenario that does not reach what it names now fails instead of saving a picture.
 
 ## Proposed implementation
 
