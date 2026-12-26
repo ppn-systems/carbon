@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
@@ -20,6 +19,7 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Players;
 
@@ -37,7 +37,7 @@ internal sealed class PlayerEntryService
     private readonly NeedsService _needs;
     private readonly StatusEffectService _statusEffects;
     private readonly InventoryService _inventory;
-    private readonly EconomyService _commerce;
+    private readonly BagReplicator _replicator;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
     /// <param name="simulation">World simulation (the player entity's health and needs).</param>
@@ -46,7 +46,7 @@ internal sealed class PlayerEntryService
     /// <param name="needs">Survival needs.</param>
     /// <param name="statusEffects">Status effects (ADR-029).</param>
     /// <param name="inventory">Inventory rules (harvest tier).</param>
-    /// <param name="commerce">Wallet syncs.</param>
+    /// <param name="replicator">Tells the arriving player their purse.</param>
     public PlayerEntryService(
         WorldSimulation simulation,
         WorldTables tables,
@@ -54,7 +54,7 @@ internal sealed class PlayerEntryService
         NeedsService needs,
         StatusEffectService statusEffects,
         InventoryService inventory,
-        EconomyService commerce)
+        BagReplicator replicator)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -62,7 +62,7 @@ internal sealed class PlayerEntryService
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
-        _commerce = commerce ?? throw new ArgumentNullException(nameof(commerce));
+        _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
     }
 
     /// <summary>
@@ -160,7 +160,7 @@ internal sealed class PlayerEntryService
             Math.Clamp(character.Gold, 0L, playerState.Wallet.GoldCap),
             Math.Clamp(character.Diamonds, 0L, playerState.Wallet.DiamondCap),
             character.WalletSequence);
-        _commerce.QueueWalletSync(playerState);
+        _replicator.StageWallet(playerState);
         startProg.CopyTo(playerState.Progression);
         // Those nearby get the look with the spawn; the first tick derives the stats and enchants from the same gear.
         playerState.LookGear = GearSignature.Of(playerState);

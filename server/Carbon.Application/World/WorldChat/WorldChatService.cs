@@ -31,6 +31,7 @@ internal sealed class WorldChatService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly CharacterProgressionService _progression;
     private readonly IWorldClock _clock;
     private readonly BagLocks _bags;
@@ -39,6 +40,7 @@ internal sealed class WorldChatService
         PlayerRegistry players,
         WorldSimulation simulation,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         CharacterProgressionService progression,
         IWorldClock clock,
         BagLocks bags)
@@ -46,6 +48,7 @@ internal sealed class WorldChatService
         _players = players;
         _simulation = simulation;
         _outbound = outbound;
+        _replicator = replicator;
         _progression = progression;
         _clock = clock;
         _bags = bags;
@@ -90,7 +93,7 @@ internal sealed class WorldChatService
             if (paid)
             {
                 state!.IsPersistenceDirty = true;
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
 
             _ = charge.Completion.TrySetResult(paid);

@@ -45,6 +45,7 @@ internal sealed class SeasonService
     private readonly bool _hub;
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly TimeProvider _time;
     private readonly SeasonSwitch _switch;
     private readonly Lock _gate;
@@ -69,6 +70,7 @@ internal sealed class SeasonService
         bool hub,
         WorldTables tables,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         TimeProvider time,
         SeasonSwitch seasonSwitch,
         Lock gate,
@@ -92,6 +94,7 @@ internal sealed class SeasonService
         _staffing = staffing;
         _hub = hub;
         _outbound = outbound;
+        _replicator = replicator;
         _time = time;
         _switch = seasonSwitch;
     }
@@ -275,7 +278,7 @@ internal sealed class SeasonService
                 if (after != state.Inventory.GetSlot(i))
                 {
                     state.Inventory.SetSlot(i, after);
-                    _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, (ushort)i, after));
+                    _replicator.StageSlot(state, (ushort)i);
                 }
             }
 

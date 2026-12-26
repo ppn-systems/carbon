@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Shrines;
 using Carbon.Contracts.Identity;
+using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>Everything the new client of a resumed player has not heard is sent again. Under the world lock.</summary>
 internal sealed class LingerRefresh(
     PlayerExploration exploration,
-    EconomyService commerce,
+    BagReplicator replicator,
     QuestEntry quests,
     ShrineService shrines,
     LookChange looks)
@@ -23,7 +23,7 @@ internal sealed class LingerRefresh(
         exploration.MarkStreamedLocked(state, position);
         state.IsStatsDirty = true;
         state.Companion.News.Restate(!state.Pets.IsEmpty);
-        commerce.QueueWalletSync(state);
+        replicator.StageWallet(state);
         quests.EnterLocked(state);
         shrines.SendSnapshotLocked(state);
         looks.ApplyLocked(state, look);

@@ -15,7 +15,6 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
-using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -40,6 +39,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using NSubstitute;
 using Xunit;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -93,7 +93,7 @@ public sealed class KickedReconnectTests
         await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
         SqlCharacterStore characters = new(new SqliteDatabase(database));
         SqlAccountStore accounts = new(new SqliteDatabase(database));
-        using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
+        using TestAccounts auth = new(accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
@@ -135,7 +135,7 @@ public sealed class KickedReconnectTests
         });
         NetworkApplication app = Startup.Build(
             listeners,
-            auth,
+            auth.Services,
             worlds,
             transports,
             NullLogger.Instance,
@@ -204,7 +204,7 @@ public sealed class KickedReconnectTests
         List<HudNotice> Notices,
         CommandDispatcher Commands,
         RoleCommandAuthorization Authorization,
-        AuthService Auth,
+        TestAccounts Auth,
         SessionTransportRegistry Transports,
         AuthoritativeWorld World,
         ulong ConnectionId);

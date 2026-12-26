@@ -10,8 +10,9 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `OpenAlAudioBackend` / `NullAudioBackend` | same | OpenAL Soft output, or silence when there is no device. |
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
 | `GameAudio` | `desktop/Carbon.Desktop.Audio` | One per process: settings, window focus, output device, UI hover/click. |
-| `WorldSoundDirector` | same | Turns world state and events into cues, and picks music and ambience. |
-| `ActorVoices`, `ThunderQueue`, `BiomeBed` | same | The director's creature voices, delayed thunder and steady biome. |
+| `WorldSoundDirector` | same | Keeps the order in which the voices speak in a frame, and the frame before. |
+| The voices | same | One class per subject, each with its own state: `HeroMovementVoice`, `ActVoice`, `SpoilsVoice`, `ResultsVoice`, `DoorVoice`, `JourneyVoice`, `CastVoice` (fishing), `ThunderQueue`, `HeartbeatVoice`, `HearthVoice` (fires and rain), `WreckVoice`, `SheetVoice`, `ActorVoices`, `ArrowVoice`, `StatusVoice`, `BossVoice`, `BlowVoice`, `MusicVoice`. |
+| `SightMemory`, `SightedRound` | same | Who is in sight, just come or gone, and one look at them shown to each voice that speaks of them. |
 | `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
 ## Loading
@@ -59,24 +60,26 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Swings | `combat_swing_sword/axe/pickaxe/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
 | Hits | `combat_hit`, `combat_crit`, `combat_player_hurt`, `combat_player_hurt_other` | A strike reaches contact (`ImpactPresenter`): the hero's own hit, the hero hurt, another player hurt. |
 | Creatures | `creature_<family>_windup/strike/hurt/death`, each with a `_boss` cue | See [Creature voices](#creature-voices). `combat_monster_hurt` and `combat_monster_death` remain for a monster without a family (a mod's) or one the hero never saw. |
-| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`: the hero's files, placed in the world | Another player's weapon swing starts. Their skills and other actions add no sound. |
-| Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: warning or charge-up VFX. Roar: a wounded boss within 640 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed, also when it has left the world before the blow that killed it is shown (the director remembers it for 3 s). |
+| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`: the hero's files, placed in the world | Another player's weapon swing starts. Meals and other actions add no sound. |
+| Other players' skills | `combat_skill_*`, placed in the world | Another player casts a skill that has an element; a skill done with a weapon is heard as the swing. A skill does not wait for the quiet time a swing set. A passive read from its scroll is silent. |
+| Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: a monster's warning or charge-up VFX. Roar: once, at the boss's entrance, or at its first wound within 640 px when it was there all along; a boss that has roared stays quiet until the world changes. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed, also when it has left the world before the blow that killed it is shown (the director remembers it for 3 s). |
 | Thunder | `thunder_crack`, `thunder_roll` | A warned lightning strike lands. See [Thunder and low health](#thunder-and-low-health). |
 | Low health | `heartbeat` | See [Thunder and low health](#thunder-and-low-health). |
 | Projectiles | `combat_projectile_launch`, `combat_projectile_impact` | A projectile entity appears or disappears. |
-| Skills | `combat_skill_fire/lightning/arcane/earth/shadow/guard/nature` | A local skill action, or a skill VFX from anyone. |
+| Skills | `combat_skill_fire/lightning/arcane/earth/shadow/guard/nature` | The act of a skill, once per cast. The effect sheets of a cast are silent. Other effect sheets (not of a cast) still sound by their element. |
 | Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
-| Footsteps | `step_grass/sand/stone/snow/water/wood` | Walking: the floor tile is used first, then the biome; water when wading. |
+| Footsteps | `step_grass/sand/stone/snow/water/wood` | See [Steps](#steps). The floor tile is used first, then the biome; water when wading. |
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
-| Fishing | `fishing_land`, `move_splash`, `fishing_lift`, `fishing_snap` | The float seen to land, the bite, the fish breaking out, the line snapping. A nibble has none. |
+| Fishing | `fishing_land`, `move_splash`, `fishing_lift`, `fishing_snap` | The float seen to land, the bite, the fish breaking out, the line snapping. A nibble has none. The first three are placed at the float. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure), when the blade arrives. A wall of stone or metal sounds like rock, one of wood like wood. A felled tree's `harvest_break` is heard when it meets the ground. |
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
 | World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door within 4 tiles opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within 7 tiles (the furnace loop likewise follows the nearest lit furnace); rain above 0.15. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
 | Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | A lit furnace within 7 tiles, heard where it stands, its window open or shut; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
+| Purse | `loot_gold`, `loot_diamond`, `trade_*` | A reconnect keeps the amounts until the server tells them again, so nothing rings. |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
 | Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades over 3 s. |
-| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |
+| Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon and arenas), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; an arena (tower, rift, warfield) has the dungeons' theme; 8 s after the last local strike or hit, ended by a journey; a boss engaged. |
 
 ## What is used up
 
@@ -102,6 +105,14 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - One actor is heard at most once in 250 ms. A death is the exception: it replaces the actor's voice.
 - Nothing is heard beyond 720 px from the camera.
 - An actor already attacking when it comes into view says nothing.
+
+## Steps
+
+A step is heard each 68 world units the drawn hero has moved, each 81 when faster than halfway between the walk and the sprint speed. The first step of a walk comes after half that. Who stands makes no step and no stroke, whatever key is held. A leap of more than one tile in a frame counts nothing, and aboard a boat there is no step. On an animal the ground is heard at the animal's pace.
+
+## Who is in sight
+
+Creatures, status effects, arrows and the boss share one memory of who is in sight. Whoever just came into view is silent about what was already going on. An arrow that appears is news, but not at the first look in a world. A phase a boss fell into while out of sight is not news. When the link drops, everybody is forgotten in silence, and no arrow strikes.
 
 ## Thunder and low health
 
@@ -142,7 +153,7 @@ Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under 25 MB.
 3. Put it under `resources/audio/{sfx,ambience,music}/` and add a line to `resources/audio/ATTRIBUTION.txt`: `path | author | source URL | license | note`.
 4. Add or extend a cue in `audio.json`. A cue with several files picks one at random each time it plays, and never the same file twice in a row. The mastering script can derive pitch-shifted, low-passed variants of a single-file cue (its `VARIANTS` table). Credit each variant in `ATTRIBUTION.txt` like its source.
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
-6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
+6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `CueCatalogueTests` too: it checks that every id the client can request is in the catalog, and that no cue is left unused.
 
 To regenerate the shipped set from the sources, run `tools/audio/build_audio_assets.py`, then run the mastering pass below. It needs the sound effect pack named in the script and, in one folder, the file of every `MUSIC` entry (each entry names its page). The script also holds each track's loop points.
 

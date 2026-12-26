@@ -549,7 +549,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             this.FollowHero(context, (float)dt);
         }
 
-        this.PlaySounds(move, sprint, dt);
+        this.PlaySounds(dt);
     }
 
     // A living frame shows where the hero went: the telemetry, the explored map and the camera follow.
@@ -570,11 +570,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     }
 
     // Every frame that shows the world sounds it, under the death screen and the pause menu too.
-    private void PlaySounds(Vector2 move, bool sprint, double dt)
+    private void PlaySounds(double dt)
     {
         if (_sound is not null)
         {
-            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity, _worldRenderer.Feel.ReduceMotion);
+            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity, _worldRenderer.Feel.ReduceMotion);
             _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
         }
     }

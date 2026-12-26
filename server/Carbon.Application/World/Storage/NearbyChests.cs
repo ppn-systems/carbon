@@ -7,7 +7,6 @@ using System.Numerics;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
@@ -48,12 +47,11 @@ internal sealed class NearbyChests
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
     private readonly WorldTables _tables;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly Dictionary<long, bool> _storerooms = new(32);
     private readonly List<ReachedChest> _quickStackReach = new(32);
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
     private int _storeroomRevision = -1;
 
     /// <summary>Initializes a new instance of the <see cref="NearbyChests"/> class.</summary>
@@ -64,7 +62,7 @@ internal sealed class NearbyChests
         ChunkWorld2D chunkWorld,
         float tileSize,
         WorldTables tables,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagFrozen)
     {
@@ -74,7 +72,7 @@ internal sealed class NearbyChests
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
         _tables = tables;
-        _outbound = outbound;
+        _replicator = replicator;
         _markInventoryDirty = markInventoryDirty;
         _isBagFrozen = isBagFrozen;
     }
@@ -304,12 +302,7 @@ internal sealed class NearbyChests
 
         if (moved > 0)
         {
-            _modified.Clear();
-            InventorySlotRules.CollectModifiedSlots(before, bag.Slots, _modified);
-            for (int i = 0; i < _modified.Count; i++)
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, _modified[i].SlotIndex, _modified[i].Slot));
-            }
+            _ = _replicator.Stage(state, before);
 
             _markInventoryDirty(state);
         }

@@ -176,6 +176,18 @@ The airship's pages: `balloon.png` shows the balloon moored and flying, with and
 film the flight at hours and in weather a scripted session cannot reach, every 200 ms, with nobody aboard. The hero in the
 basket, the plate and the world behind come from the `flight_*` scenarios of `capture.sh`.
 
+### Adding a sheet
+
+A sheet is one class in `Carbon.ScreenshotTool/Sheets/` that implements `IShowcaseSheet`, plus one line in `Sheets/SheetList.cs`,
+which lists every sheet in drawing order. It gets a `SheetSurface` (batches, font, art, item tables) and:
+
+- clears to its own background with `surface.Clear(...)` before it draws; the device keeps the last colour set, so a sheet
+  that sets none would take the one the sheet before it left;
+- saves its own files with `surface.Save("name.bmp")`;
+- takes shared colours from `SheetColours`, and draws the animation pages over `Sheets/Animation/AnimationGrid`.
+
+The runner (`ArtShowcaseRunner`) only opens the window, loads and checks the art and walks the list.
+
 ## Smoke test
 
 `tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,

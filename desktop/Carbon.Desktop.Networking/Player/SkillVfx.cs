@@ -10,8 +10,9 @@ using Carbon.Progression.Skills;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
-/// The effects of a skill cast, for the local player's cast and for one somebody else broadcast. A sheet that would land on
-/// the caster's body is marked unseen: it is still heard, and the cast's own painter is what shows.
+/// The sheets of a skill cast, for the local player's cast and for one somebody else broadcast. Only a ground skill has
+/// any: it lands away from its caster, and a sheet on the caster's body would cover the cast's own painter. They are
+/// silent, since the cast is heard from the act itself (ADR-057).
 /// </summary>
 internal static class SkillVfx
 {
@@ -24,18 +25,16 @@ internal static class SkillVfx
             ? Math.Clamp(Vector2.Distance(origin, aimTarget), 1f, spec.CastRange > 0f ? spec.CastRange : 200f)
             : 0f;
 
-    /// <summary>Queues the effects of one cast.</summary>
+    /// <summary>Queues the sheets of one cast.</summary>
     public static void Emit(
         List<WorldVfxEvent> effects,
         Vector2 origin,
         Vector2 aimTarget,
         Vector2 aimDir,
         SkillDefinition skillDef,
-        in SkillSpec spec,
-        ulong followEntityId,
-        bool followLocal)
+        in SkillSpec spec)
     {
-        if (spec.PrimaryVfx == VfxClipId.None)
+        if (skillDef.EffectKind != SkillEffectKind.GroundNova || spec.PrimaryVfx == VfxClipId.None)
         {
             return;
         }
@@ -47,67 +46,15 @@ internal static class SkillVfx
             2 => 1.05f,
             _ => 0.78f,
         };
-
-        float rotation = skillDef.EffectKind is SkillEffectKind.ArcStrike or SkillEffectKind.ProjectileVolley or SkillEffectKind.DashStrike
-            ? MathF.Atan2(aimDir.Y, aimDir.X)
-            : 0f;
-        if (skillDef.Id == SkillCatalog.WhirlwindId)
-        {
-            rotation = 0f;
-        }
-
-        Vector2 vfxPos = origin + new Vector2(0f, -8f);
-        if (skillDef.EffectKind == SkillEffectKind.GroundNova)
-        {
-            vfxPos = origin + (aimDir * ImpactDistance(origin, aimTarget, skillDef, in spec));
-        }
-        else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
-        {
-            float dash = spec.CastRange > 0f ? spec.CastRange : 72f;
-            effects.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f, Unseen: true));
-            vfxPos += aimDir * dash;
-        }
-
-        // Only a ground skill lands away from the one who casts it.
-        bool onCaster = skillDef.EffectKind != SkillEffectKind.GroundNova;
-        bool follow = skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff;
+        Vector2 at = origin + (aimDir * ImpactDistance(origin, aimTarget, skillDef, in spec));
         uint primaryTint = tier >= 3
             ? WorldVfxEvent.PackRgba(255, 248, 220, 255)
             : WorldVfxEvent.ColorWhite;
 
-        effects.Add(new WorldVfxEvent(
-            spec.PrimaryVfx,
-            vfxPos,
-            rotation,
-            tierScale,
-            primaryTint,
-            FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
-            FollowLocalPlayer: follow && followLocal,
-            Unseen: onCaster));
-
-        if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
-        {
-            effects.Add(new WorldVfxEvent(
-                VfxClipId.ChargeUpSmall,
-                origin + new Vector2(0f, -8f),
-                0f,
-                tier >= 3 ? 1.1f : 0.85f,
-                FollowEntityId: followLocal ? 0UL : followEntityId,
-                FollowLocalPlayer: followLocal,
-                Unseen: true));
-        }
-
+        effects.Add(new WorldVfxEvent(spec.PrimaryVfx, at, Scale: tierScale, TintRgba: primaryTint, Silent: true));
         if (spec.AccentVfx != VfxClipId.None)
         {
-            effects.Add(new WorldVfxEvent(
-                spec.AccentVfx,
-                vfxPos,
-                rotation,
-                tierScale * 1.1f,
-                DelaySeconds: 0.11f,
-                FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
-                FollowLocalPlayer: follow && followLocal,
-                Unseen: onCaster));
+            effects.Add(new WorldVfxEvent(spec.AccentVfx, at, Scale: tierScale * 1.1f, DelaySeconds: 0.11f, Silent: true));
         }
     }
 }
