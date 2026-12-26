@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Maps.Biomes;
 using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Audio;
@@ -18,13 +17,9 @@ namespace Carbon.Desktop.Audio;
 /// </summary>
 public sealed class WorldSoundDirector : IWorldSoundSink
 {
-    /// <summary>Seconds combat music lingers after the last local strike or hit.</summary>
-    public const float CombatLingerSeconds = 8f;
-
     private readonly GameAudio _audio;
     private WorldSoundFrame _previous;
     private bool _primed;
-    private float _combatTimer;
     private readonly ActorVoices _voices;
     private readonly BossVoice _boss;
     private readonly ArrowVoice _arrows;
@@ -41,7 +36,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly SheetVoice _sheets;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
-    private BiomeBed _bed;
+    private readonly MusicVoice _music;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     /// <param name="audio">Audio service.</param>
@@ -60,15 +55,16 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _sheets = new SheetVoice(audio);
         _voices = new ActorVoices(audio);
         _boss = new BossVoice(audio);
+        _music = new MusicVoice(audio);
         _arrows = new ArrowVoice(audio);
         _statuses = new StatusVoice(audio);
     }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
-    public string? DesiredMusic { get; private set; }
+    public string? DesiredMusic => _music.Music;
 
     /// <summary>Gets the ambience cue the director last asked for.</summary>
-    public string? DesiredAmbience { get; private set; }
+    public string? DesiredAmbience => _music.Ambience;
 
     /// <summary>Gets a value indicating whether a boss fight is driving the music.</summary>
     internal bool BossEngaged => _boss.Engaged;
@@ -81,7 +77,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     {
         ArgumentNullException.ThrowIfNull(remotes);
         _audio.Engine.ListenerPosition = frame.Listener;
-        _combatTimer = MathF.Max(0f, _combatTimer - dt);
+        _music.Advance(dt);
         _boss.Advance(dt);
         // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
         if (frame.Around.Severed)
@@ -107,7 +103,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             this.UpdateRemotes(in frame, remotes);
         }
 
-        this.UpdateBeds(in frame, dt);
+        _music.Update(in frame, _boss.Engaged, dt);
         _previous = frame;
     }
 
@@ -130,14 +126,14 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     {
         if (hit.IsLocalVictim)
         {
-            _combatTimer = CombatLingerSeconds;
+            _music.Fought();
             _audio.Play(AudioCueIds.PlayerHurt);
             return;
         }
 
         if (hit.IsLocalAttacker)
         {
-            _combatTimer = CombatLingerSeconds;
+            _music.Fought();
             _audio.PlayAt(hit.IsCritical ? AudioCueIds.Crit : AudioCueIds.Hit, hit.WorldPosition);
         }
 
@@ -185,13 +181,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     {
         _act.Update(frame.Stance, _previous.Stance);
 
-        if (frame.Health.Dead && !_previous.Health.Dead)
-        {
-            _audio.Play(AudioCueIds.PlayerDeath);
-            _audio.Play(AudioCueIds.DeathSting);
-            _audio.PlayMusic(null, 1f);
-            this.DesiredMusic = null;
-        }
+        _music.Mourn(frame.Health.Dead, _previous.Health.Dead);
 
         _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
 
@@ -204,7 +194,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _boss.Forget();
             this.ForgetSighted();
             _thunder.Clear();
-            _bed = default;
+            _music.Forget();
         }
 
         _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
@@ -233,30 +223,5 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _arrows.Land();
 
         _boss.Settle();
-    }
-
-    private void UpdateBeds(in WorldSoundFrame frame, float dt)
-    {
-        BiomeKind biome = _bed.Follow(frame.Stance.Biome, dt);
-        string ambience = WorldSoundCues.AmbienceCue(biome, frame.Around.Night);
-        if (!string.Equals(ambience, this.DesiredAmbience, StringComparison.Ordinal))
-        {
-            this.DesiredAmbience = ambience;
-            _audio.PlayAmbience(ambience);
-        }
-
-        if (frame.Health.Dead)
-        {
-            return;
-        }
-
-        string music = _audio.CombatMusic && _boss.Engaged ? AudioCueIds.MusicBoss
-            : _audio.CombatMusic && _combatTimer > 0f ? AudioCueIds.MusicCombat
-            : WorldSoundCues.ExplorationMusic(frame.Around.WorldKind, biome, frame.Around.Night);
-        if (!string.Equals(music, this.DesiredMusic, StringComparison.Ordinal))
-        {
-            this.DesiredMusic = music;
-            _audio.PlayMusic(music, music == AudioCueIds.MusicBoss ? 1.2f : 3f);
-        }
     }
 }
