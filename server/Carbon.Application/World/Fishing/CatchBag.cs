@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
@@ -19,13 +18,11 @@ internal sealed class CatchBag(
     CodexDiscoveries codex,
     GroundLootService groundLoot,
     WorldTables tables,
-    OutboundTickBuffer outbound,
+    BagReplicator replicator,
     ICharacterChanges characters,
     IWorldClock clock,
     ushort tickRate)
 {
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
-
     /// <summary>Puts one fish into the bag, or at <paramref name="feet"/> when it is full.</summary>
     public void StowLocked(PlayerState state, uint fishId, Vector2 feet)
     {
@@ -51,11 +48,6 @@ internal sealed class CatchBag(
     }
 
     /// <summary>Tells the fisher the slots that differ from <paramref name="before"/> and marks the character for saving.</summary>
-    public void CommitLocked(PlayerState state, ReadOnlySpan<ItemSlot> before)
-    {
-        _changedSlots.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _changedSlots);
-        outbound.StageSlotChanges(state.Session.ConnectionId, _changedSlots);
-        characters.MarkDirty(state, inventoryChanged: _changedSlots.Count > 0);
-    }
+    public void CommitLocked(PlayerState state, ReadOnlySpan<ItemSlot> before) =>
+        characters.MarkDirty(state, inventoryChanged: replicator.Stage(state, before) > 0);
 }

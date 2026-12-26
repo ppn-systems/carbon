@@ -7,7 +7,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Storage;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Construction;
@@ -25,7 +24,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     private readonly ConstructionService _construction;
     private readonly WorldSimulation _simulation;
     private readonly GroundLootService _groundLoot;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly ICharacterChanges _changes;
     private readonly BagLocks _bags;
     private readonly ChestService _storage;
@@ -38,7 +37,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
         ConstructionService construction,
         WorldSimulation simulation,
         GroundLootService groundLoot,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         ICharacterChanges changes,
         ChestService storage,
         BagLocks bags)
@@ -46,7 +45,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
         _construction = construction;
         _simulation = simulation;
         _groundLoot = groundLoot;
-        _outbound = outbound;
+        _replicator = replicator;
         _changes = changes;
         _storage = storage;
         _bags = bags;
@@ -140,18 +139,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     private void QueueSlotChanges(ReadOnlySpan<ItemSlot> before)
     {
         PlayerState state = _state!;
-        ReadOnlySpan<ItemSlot> after = state.Inventory.Slots;
-        bool changed = false;
-        for (int i = 0; i < after.Length; i++)
-        {
-            if (before[i] != after[i])
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
-                changed = true;
-            }
-        }
-
-        if (changed)
+        if (_replicator.Stage(state, before) > 0)
         {
             _changes.MarkDirty(state, inventoryChanged: true);
             _changes.MarkExchanged(state);

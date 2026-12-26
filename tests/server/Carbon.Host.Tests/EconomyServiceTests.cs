@@ -9,7 +9,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -107,17 +106,6 @@ public sealed class EconomyServiceTests
         ((double)gold / Kills).Should().BeGreaterThan(normalKill * 6, "the boss multiplier applies to its gold");
     }
 
-    [Fact]
-    public void QueueWalletSync_StagesTheCurrentBalances()
-    {
-        Harness h = new(s_shipped);
-        h.Player.Wallet.Restore(120L, 3L, 9UL);
-
-        h.Commerce.QueueWalletSync(h.Player);
-
-        h.Outbound.Pending.WalletSyncs.Should().Equal(new OutboundWalletSync(h.Player.Session.ConnectionId, 120L, 3L, 9UL));
-    }
-
     private sealed class Harness
     {
         private readonly NetworkIds _ids = new(3000UL);
@@ -130,7 +118,7 @@ public sealed class EconomyServiceTests
             GroundLootRig loot = new(simulation, tables, _ids, TestClock.At(50UL));
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, this.Outbound, new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f).NavGrid);
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, new BagReplicator(this.Outbound), new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f).NavGrid);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

@@ -278,7 +278,6 @@ public sealed class KillLootPickupTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                this.Outbound,
                 state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
@@ -286,9 +285,9 @@ public sealed class KillLootPickupTests
                 loot.Walkover,
                 this.Clock,
                 static (_, _) => true,
-                new BagPickup(tables, loot.Book, this.Outbound, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
-                new WalletPickup(loot.Book, this.Outbound, this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static (_, _, amount) => amount));
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound, new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f).NavGrid);
+                new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
+                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static (_, _, amount) => amount));
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound), new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f).NavGrid);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }

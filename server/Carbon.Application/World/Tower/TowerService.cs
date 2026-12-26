@@ -20,7 +20,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -51,7 +50,6 @@ internal sealed class TowerService
     private readonly TowerBests _bests;
     private ulong _towerRunOrdinal;
     private readonly ConcurrentQueue<PendingTowerPayment> _towerPayments = new();
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -61,6 +59,7 @@ internal sealed class TowerService
     private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly ITowerStore? _towerStore;
@@ -83,6 +82,7 @@ internal sealed class TowerService
         WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         TimeProvider time,
         ILogger logger,
         ITowerStore? towerStore,
@@ -105,6 +105,7 @@ internal sealed class TowerService
         _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
+        _replicator = replicator;
         _time = time;
         _logger = logger;
         _towerStore = towerStore;
@@ -738,19 +739,13 @@ internal sealed class TowerService
         Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
         state.Inventory.Slots.CopyTo(before);
         draft.CommitTo(state.Inventory);
-        _changedSlots.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _changedSlots);
-        _characters.MarkDirty(state, inventoryChanged: _changedSlots.Count > 0);
-        if (_changedSlots.Count > 0)
-        {
-            _outbound.StageSlotChanges(connectionId, _changedSlots);
-        }
+        _characters.MarkDirty(state, inventoryChanged: _replicator.Stage(state, before) > 0);
 
         if (band.Gold > 0L)
         {
             _ = state.Wallet.TryCredit(CurrencyKind.Gold, band.Gold, CurrencyReason.Tower, _clock.CurrentTick);
             state.IsPersistenceDirty = true;
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            _replicator.StageWallet(state);
         }
 
         return TowerError.None;

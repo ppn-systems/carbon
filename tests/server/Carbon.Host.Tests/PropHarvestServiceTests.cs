@@ -207,7 +207,7 @@ public sealed class PropHarvestServiceTests
                     this.Chunks, () => PropRegrowthRules.LoadEmbedded().Trees, _ => this.RegrowDelayTicks, TestClock.At(100UL), 30, this.DirtyChunks),
                 () => PropRegrowthRules.LoadEmbedded().Trees,
                 _tables,
-                new EquipmentWearService(_tables, this.Outbound, new RecordingCharacterChanges(), new NoWornGear()),
+                new EquipmentWearService(_tables, this.Outbound, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), new NoWornGear()),
                 new PropHarvestReward(_ => { }, _ => { }, (_, xp) => this.ExperienceGrants.Add(xp)),
                 new PropYieldOnGround(_tables, TestGameplayEntropy.Create(Seed), TestClock.At(100UL), loot.Drops, TileSize, _ => 1f));
             this.Swing = new PropSwing(
@@ -215,7 +215,7 @@ public sealed class PropHarvestServiceTests
                 this.Reach,
                 this.Strikes,
                 new PropChangeNotice(this.Outbound, (_, _) => (0, 1)),
-                this.Outbound,
+                new BagReplicator(this.Outbound),
                 new StructureBlowService(construction, _tables, this.Outbound));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);

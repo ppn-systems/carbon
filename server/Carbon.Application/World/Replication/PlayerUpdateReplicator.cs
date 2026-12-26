@@ -6,7 +6,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Items.Containers;
 using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Replication;
@@ -37,9 +36,6 @@ internal sealed class PlayerUpdateReplicator
         _chat = chat;
         _tables = tables;
     }
-
-    /// <summary>Stages changed slots for the tick's dispatch. Call under the world lock.</summary>
-    public void StageSlots(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> slots) => _outbound.StageSlotChanges(connectionId, slots);
 
     /// <summary>Stages the player's look for those nearby.</summary>
     public void StageEquipment(PlayerState state, Vector2 worldPos)

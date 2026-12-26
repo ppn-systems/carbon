@@ -238,6 +238,29 @@ public sealed partial class FarmingWorldTests
         f.Sync(Owner, x, y).Grown.Should().Be(WheatSeconds);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Harvest_MarksTheBagForSaving_OnlyWhenItGivesSomething(bool fullBag)
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        InventoryContainer bag = f.State(Owner).Inventory;
+        for (int i = 0; fullBag && i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (bag.GetSlot(i).IsEmpty)
+            {
+                bag.SetSlot(i, new ItemSlot(StarterGameCatalog.WoodLog, 99));
+            }
+        }
+
+        f.State(Owner).IsInventoryDirty = false;
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot).Should().Be(fullBag ? OpStatus.InventoryFull : OpStatus.Ok);
+
+        f.State(Owner).IsInventoryDirty.Should().Be(!fullBag);
+    }
+
     [Fact]
     public async Task Demolish_RemovesTheRecordInTheSameSave()
     {

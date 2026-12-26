@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
@@ -11,7 +10,6 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -29,14 +27,12 @@ internal sealed class EnchantingService
     /// <summary>Seconds between two Renewal Weave repairs.</summary>
     private const float MendIntervalSeconds = 60f;
 
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
@@ -49,7 +45,7 @@ internal sealed class EnchantingService
         WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         WorldTables tables,
         CharacterProgressionService progression,
         ICharacterChanges changes,
@@ -60,7 +56,7 @@ internal sealed class EnchantingService
         _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
-        _outbound = outbound;
+        _replicator = replicator;
         _tables = tables;
         _progression = progression;
         _changes = changes;
@@ -87,7 +83,9 @@ internal sealed class EnchantingService
             }
 
             Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-            attempt = _inventory.Enchant(state, slotIndex, expectedItemId, action, scrollItemId, lineIndex, playerPos, _slotScratch);
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
+            attempt = _inventory.Enchant(state, slotIndex, expectedItemId, action, scrollItemId, lineIndex, playerPos);
             if (!attempt.IsOk)
             {
                 OpStatus refused = attempt.Error == EnchantError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
@@ -100,7 +98,7 @@ internal sealed class EnchantingService
             // Others see the glint of the held weapon (ADR-052), so an equipped or held item re-broadcasts the look.
             bool equipmentVisible = slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot;
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            _ = _replicator.Stage(state, before);
             _updates.StageStats(state, leveledUp: false);
             if (equipmentVisible)
             {
@@ -109,7 +107,7 @@ internal sealed class EnchantingService
 
             if (attempt.GoldSpent > 0L)
             {
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
         }
 
@@ -177,7 +175,7 @@ internal sealed class EnchantingService
 
         ItemSlot mended = slot with { Durability = MathF.Min(max, slot.Durability + perMinute) };
         state.Inventory.SetSlot(slotIndex, in mended);
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)slotIndex, mended));
+        _replicator.StageSlot(state, (ushort)slotIndex);
         _changes.MarkDirty(state, inventoryChanged: true);
     }
 }
