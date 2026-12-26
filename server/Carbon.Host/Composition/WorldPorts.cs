@@ -16,6 +16,8 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldQuestService> Quests { get; } = Port<IWorldQuestService>(worlds, static world => world.QuestRequests);
 
+    public IConnectionPort<IWorldSeasonService> Seasons { get; } = Port<IWorldSeasonService>(worlds, static world => world.SeasonRequests);
+
     private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
         where TPort : class => new(worlds.Sessions, select);
 }

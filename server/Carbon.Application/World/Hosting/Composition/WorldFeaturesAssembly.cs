@@ -17,6 +17,7 @@ internal static class WorldFeaturesAssembly
         Commands = built.Ground.Commands,
         CommandExecutor = built.Request.CommandExecutor,
         FishingRequests = built.Request.FishingRequests,
+        SeasonRequests = built.Request.SeasonRequests,
         Trade = built.Station.Trade,
         Wanderer = built.Settlement.Wanderer,
         Seasons = built.Settlement.Seasons,

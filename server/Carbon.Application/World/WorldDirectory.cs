@@ -620,10 +620,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        this.ResolveForConnection(connectionId).SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
         this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
 

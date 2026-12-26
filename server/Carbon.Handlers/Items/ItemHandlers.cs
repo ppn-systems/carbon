@@ -96,15 +96,6 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
             _world.SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
 
-    /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
-    [PacketOpcode(ItemOpCode.SeasonExchange)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleSeasonExchangeAsync(IPacketContext<SeasonExchange> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SeasonExchange, (connId, req) =>
-            _world.SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
-
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]

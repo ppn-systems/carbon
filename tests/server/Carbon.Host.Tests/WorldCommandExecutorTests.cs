@@ -314,11 +314,6 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
 
 
-        public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-            this.Slot($"SeasonExchange {connectionId} {keeperNetworkId} {itemId} {quantity}");
-
-        public OpStatus TrySeasonSwitch(ushort season) => this.Slot($"SeasonSwitch {season}");
-
         public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
 
         public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>

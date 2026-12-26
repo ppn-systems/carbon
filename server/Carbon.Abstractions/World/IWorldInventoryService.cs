@@ -122,10 +122,4 @@ public interface IWorldInventoryService
     /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
     IWorldBountyService Bounties { get; }
 
-    /// <summary>Queues trading season tokens for an item at the event keeper (ADR-109).</summary>
-    ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
-
-    /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
-    ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season);
-
 }

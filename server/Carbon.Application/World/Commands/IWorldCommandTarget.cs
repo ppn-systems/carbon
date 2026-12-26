@@ -80,11 +80,6 @@ internal interface IWorldCommandTarget
     /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
     OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
 
-    /// <summary>Trades season tokens for an item at the event keeper (ADR-109).</summary>
-    OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
-
-    OpStatus TrySeasonSwitch(ushort season);
-
     OpStatus TryPray(ulong connectionId, int tileX, int tileY);
 
     OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);

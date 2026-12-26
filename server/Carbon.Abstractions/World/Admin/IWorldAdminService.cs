@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Abstractions.World.Admin;
 
@@ -38,4 +39,7 @@ public interface IWorldAdminService
     /// those already lingering leave now (ADR-124 D8).
     /// </summary>
     void ExpelAccount(Guid accountId);
+
+    /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
+    ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season);
 }

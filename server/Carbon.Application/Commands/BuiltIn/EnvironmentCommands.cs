@@ -27,17 +27,15 @@ public sealed class EnvironmentCommands
 {
     private readonly ICommandAuthorization _authorization;
     private readonly IWorldAdminService _world;
-    private readonly IWorldInventoryService _seasons;
 
     private const string Overworld = "overworld";
     private const string Query = "query";
 
     /// <summary>Initializes a new instance of the <see cref="EnvironmentCommands"/> class.</summary>
-    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world, IWorldInventoryService seasons)
+    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world)
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _seasons = seasons ?? throw new ArgumentNullException(nameof(seasons));
     }
 
     /// <summary>Creates the environment commands.</summary>
@@ -192,7 +190,7 @@ public sealed class EnvironmentCommands
     private async Task<CommandOutcome> ExecuteSeasonAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         SeasonSwitch request = arguments.ValueOr("season", default(SeasonSwitch));
-        WorldMutationOutcome outcome = await _seasons.SubmitSeasonSwitchAsync(invocation.Caller.ConnectionId, request.Forced).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _world.SubmitSeasonSwitchAsync(invocation.Caller.ConnectionId, request.Forced).ConfigureAwait(false);
         return outcome.Status == OpStatus.Ok
             ? CommandOutcome.Ok(CommandFeedbackCode.SeasonSet, arguments.Word("season")!.ToLowerInvariant())
             : CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "season");

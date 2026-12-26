@@ -10,16 +10,20 @@ internal sealed class RequestParts
     public RequestParts(WorldBlueprint built)
     {
         this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Ground.Commands);
+        this.SeasonRequests = new(built.Settlement.Seasons, built.Ground.Commands);
         this.CommandExecutor = new(
             new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
             new TargetWorldCommands(built.Target),
             this.FishingRequests,
             built.Treasure.TreasureRequests,
-            built.Character.QuestRequests);
+            built.Character.QuestRequests,
+            this.SeasonRequests);
     }
 
     internal WorldCommandExecutor CommandExecutor { get; }
 
     internal Fishing.FishingRequests FishingRequests { get; }
+
+    internal Seasons.SeasonRequests SeasonRequests { get; }
 }

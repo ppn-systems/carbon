@@ -54,4 +54,13 @@ internal static class WorldActions
         world.Features.QuestRequests.TryTrack(connectionId, tracked);
 
     public static OpStatus TrySkipQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestRequests.TrySkip(connectionId);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+        world.Features.SeasonRequests.SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
+
+    public static OpStatus TrySeasonSwitch(this AuthoritativeWorld world, ushort season) => world.Features.Seasons.TrySwitch(season);
+
+    public static OpStatus TrySeasonExchange(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+        world.Features.Seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
 }

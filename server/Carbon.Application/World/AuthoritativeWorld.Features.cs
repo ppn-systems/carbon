@@ -145,20 +145,8 @@ public sealed partial class AuthoritativeWorld :
     internal Seasons.SeasonService Seasons => _parts.Seasons;
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.SeasonExchange, connectionId, keeperNetworkId, itemId, quantity);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
-        _parts.Commands.SubmitAsync(
-            WorldCommandKind.SeasonSwitch, connectionId, arg0: season is { } forced ? (ushort)forced : Application.World.Seasons.SeasonService.FollowsCalendar);
-
-    /// <inheritdoc cref="Application.World.Seasons.SeasonService.TrySwitch"/>
-    public OpStatus TrySeasonSwitch(ushort season) => _parts.Seasons.TrySwitch(season);
-
-    /// <inheritdoc cref="Application.World.Seasons.SeasonService.TryExchange"/>
-    public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        _parts.Seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
+        _parts.SeasonRequests.SubmitSeasonSwitchAsync(connectionId, season);
 
     // Treasure maps.
 
