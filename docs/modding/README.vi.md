@@ -17,6 +17,8 @@ Xem thêm chi tiết kiến trúc tại [ADR-069](../adr/ADR-069-community-moddi
 }
 ```
 
+  Một pack được bật khi nó không nằm trong `disabledMods` và `mod.json` để nó bật, hoặc `loadOrder` có tên nó. Vậy một pack phát hành với `"enabled": false` được bật bằng cách ghi tên vào `loadOrder`; đó là việc trang Mods làm khi người chơi chọn nó, và là việc quản trị server tự làm bằng tay.
+
 ## 2. Cấu Trúc Thư Mục Gói Mod
 
 ```text
