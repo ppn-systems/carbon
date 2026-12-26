@@ -24,7 +24,7 @@ public sealed class ChunkDeltaWireTests
         server.Props.SetPlanted(3, 4, MapPropKind.OakTree);
         StructureTile wall = TestStructures.Blueprint(StructureKind.WoodWall);
         server.Buildings.SetStructure(5, 6, in wall);
-        server.Buildings.SetSite(7, 8, new ConstructionSite(StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1)
+        server.Buildings.SetSite(7, 8, new ConstructionSite(StructureKind.StoneWall, StructureRotation.East, 42UL, new Footprint(-89, 232, 2, 1))
         {
             Stage = ConstructionStage.Frame,
             WorkDone = 37.5f,
@@ -45,8 +45,8 @@ public sealed class ChunkDeltaWireTests
             ChunkDelta.ToLocalIndex(3, 4), MapPropKind.OakTree));
         client.Buildings.Structures[ChunkDelta.ToLocalIndex(5, 6)].Should().Be(wall);
         ConstructionSite site = client.Buildings.Sites[ChunkDelta.ToLocalIndex(7, 8)];
-        (site.Type, site.Rotation, site.OwnerId, site.Width, site.Height, site.Stage, site.WorkDone).Should().Be(
-            (StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1, ConstructionStage.Frame, 37.5f));
+        (site.Type, site.Rotation, site.OwnerId, site.Footprint, site.Stage, site.WorkDone).Should().Be(
+            (StructureKind.StoneWall, StructureRotation.East, 42UL, new Footprint(-89, 232, 2, 1), ConstructionStage.Frame, 37.5f));
         StructureRecord record = client.Buildings.StructureRecords[ChunkDelta.ToLocalIndex(9, 10)];
         (record.OwnerId, record.AnchorOffsetX, record.AnchorOffsetY, record.Rotation, record.FloorBeneath).Should().Be(
             (ulong.MaxValue, 1, 2, StructureRotation.South, StructureKind.WoodFloor));

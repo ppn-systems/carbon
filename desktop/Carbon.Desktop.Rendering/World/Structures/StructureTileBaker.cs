@@ -55,7 +55,7 @@ internal static class StructureTileBaker
         {
             int tx = wtx + dx;
             int ty = wty + dy;
-            if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile beside) || !world.Buildings.IsRoofedAt(tx, ty))
+            if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile beside) || !world.Buildings.Roofs.IsRoofedAt(tx, ty))
             {
                 continue;
             }
@@ -170,7 +170,7 @@ internal static class StructureTileBaker
                 break;
         }
 
-        if (world.Buildings.IsRoofedAt(wtx, wty))
+        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty))
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }

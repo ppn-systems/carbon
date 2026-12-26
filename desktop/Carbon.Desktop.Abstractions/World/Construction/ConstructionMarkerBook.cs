@@ -82,8 +82,8 @@ public sealed class ConstructionMarkerBook
             _sites[(ax, ay)] = new ConstructionMarker(
                 ax,
                 ay,
-                site.Width,
-                site.Height,
+                site.Footprint.Width,
+                site.Footprint.Height,
                 site.Type,
                 site.Rotation,
                 site.Stage,

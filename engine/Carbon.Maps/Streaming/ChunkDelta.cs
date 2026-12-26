@@ -72,6 +72,10 @@ public sealed class ChunkDelta
     /// <returns>The local index.</returns>
     public static int ToLocalIndex(int localX, int localY) => (localY * Chunk2D.Size) + localX;
 
+    // The tiles of what a chunk keeps at a local index: a site or a ruin, anchored there in world tiles.
+    internal static Footprint FootprintAt(int chunkX, int chunkY, int localIndex, int width, int height) =>
+        new((chunkX * Chunk2D.Size) + (localIndex % Chunk2D.Size), (chunkY * Chunk2D.Size) + (localIndex / Chunk2D.Size), width, height);
+
     /// <summary>Overrides the revision, used when importing a persisted or received delta.</summary>
     /// <param name="revision">The stored revision.</param>
     public void RestoreRevision(uint revision) => _revision.Restore(revision);

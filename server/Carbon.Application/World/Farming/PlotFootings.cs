@@ -86,7 +86,7 @@ internal sealed class PlotFootings
 
         if (exists)
         {
-            bool roofed = _chunkWorld.Buildings.IsRoofedAt(tileX, tileY);
+            bool roofed = _chunkWorld.Buildings.Roofs.IsRoofedAt(tileX, tileY);
             FarmPlot added = new(tileX, tileY, owner, _climate.UtcSeconds, roofed, _sprinklers.Covers(tileX, tileY, owner));
             _book.Add(added);
             _news.Changed(added);

@@ -1,27 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// Placement validation, footprint resolution, reach checks, and wall-continuity queries for <see cref="ConstructionEngine"/>.
+/// Whether a piece may be placed: the one rule the server enforces and the client previews with. Reading only; the
+/// server calls it under the world lock.
 /// </summary>
-internal sealed class PlacementValidator
+public sealed class PlacementRule
 {
     private readonly BuildingGrid _grid;
+    private readonly GroundRule _ground;
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly IConstructionEnvironment _environment;
     private readonly BuildAuthority _authority;
 
-    public PlacementValidator(
+    internal PlacementRule(
         BuildingGrid grid,
         ConstructionLedger ledger,
         StructureCatalog catalog,
@@ -32,10 +32,43 @@ internal sealed class PlacementValidator
         _ledger = ledger;
         _catalog = catalog;
         _environment = environment;
+        _ground = new GroundRule(grid, ledger, environment);
         _authority = authority;
     }
 
-    public StructureRotation AdjustDoorRotation(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
+    /// <summary>Creates the rule over a streamed world, for who only asks and never builds.</summary>
+    /// <param name="world">The chunk world.</param>
+    /// <param name="catalog">Structure definitions and rules.</param>
+    /// <param name="permissions">Ownership policy.</param>
+    /// <param name="isEntityAt">Optional predicate reporting live entities on a tile.</param>
+    /// <returns>The rule.</returns>
+    public static PlacementRule ForWorld(
+        ChunkWorld2D world,
+        StructureCatalog catalog,
+        IBuildPermissions permissions,
+        Func<int, int, bool>? isEntityAt = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(permissions);
+        return new PlacementRule(
+            world.Buildings,
+            world.Construction,
+            catalog,
+            new ChunkConstructionEnvironment(world, isEntityAt),
+            new BuildAuthority(world.Buildings, world.Construction, permissions));
+    }
+
+    /// <summary>Judges a placement without changing anything.</summary>
+    /// <param name="worldTileX">Anchor (top-left) world tile X.</param>
+    /// <param name="worldTileY">Anchor (top-left) world tile Y.</param>
+    /// <param name="type">Structure type.</param>
+    /// <param name="rotation">Placement rotation.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
+    public BuildOutcomeCode Validate(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
+        this.Validate(worldTileX, worldTileY, type, rotation, actor: null, out _);
+
+    internal StructureRotation AdjustDoorRotation(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
     {
         if (_catalog.TryGet(type, out StructureDefinition doorDef) && doorDef.Category == StructureCategory.Door)
         {
@@ -55,7 +88,7 @@ internal sealed class PlacementValidator
         return rotation;
     }
 
-    public BuildOutcomeCode ValidatePlacement(
+    internal BuildOutcomeCode Validate(
         int worldTileX,
         int worldTileY,
         StructureKind type,
@@ -81,18 +114,16 @@ internal sealed class PlacementValidator
 
         (int width, int height) = definition.GetFootprint(rotation);
         byte anchorHeight = _environment.GetTerrain(worldTileX, worldTileY).HeightLevel;
-        for (int dy = 0; dy < height; dy++)
+        Footprint footprint = new(worldTileX, worldTileY, width, height);
+        foreach ((int x, int y) in footprint)
         {
-            for (int dx = 0; dx < width; dx++)
+            BuildOutcomeCode code = this.ValidateTile(definition, x, y, anchorHeight, width, height, actor, out bool tileReplacement);
+            if (code != BuildOutcomeCode.Ok)
             {
-                BuildOutcomeCode code = this.ValidateTile(definition, worldTileX + dx, worldTileY + dy, anchorHeight, width, height, actor, out bool tileReplacement);
-                if (code != BuildOutcomeCode.Ok)
-                {
-                    return code;
-                }
-
-                isReplacement |= tileReplacement;
+                return code;
             }
+
+            isReplacement |= tileReplacement;
         }
 
         if (definition.RequiresWallsOnSides && !this.HasWallsOnOppositeSides(worldTileX, worldTileY, width, height))
@@ -103,87 +134,17 @@ internal sealed class PlacementValidator
         return BuildOutcomeCode.Ok;
     }
 
-    public bool IsFactionProtected(int worldTileX, int worldTileY) =>
-        _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
-
-    public bool IsAnyEntityInside(int anchorX, int anchorY, int width, int height)
+    internal bool IsAnyEntityInside(in Footprint footprint)
     {
-        for (int dy = 0; dy < height; dy++)
+        foreach ((int x, int y) in footprint)
         {
-            for (int dx = 0; dx < width; dx++)
+            if (_environment.IsOccupiedByEntity(x, y))
             {
-                if (_environment.IsOccupiedByEntity(anchorX + dx, anchorY + dy))
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
         return false;
-    }
-
-    public bool TryResolveSite(
-        in BuildActor actor,
-        int worldTileX,
-        int worldTileY,
-        int reach,
-        out int anchorX,
-        out int anchorY,
-        out ConstructionSite site,
-        out StructureDefinition definition,
-        out BuildMutationOutcome failure)
-    {
-        definition = null!;
-        if (!_ledger.TryGetSiteAt(worldTileX, worldTileY, out anchorX, out anchorY, out site))
-        {
-            failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
-            return false;
-        }
-
-        if (!_catalog.TryGet(site.Type, out definition))
-        {
-            failure = BuildMutationOutcome.Fail(BuildOutcomeCode.UnknownStructure);
-            return false;
-        }
-
-        BuildOutcomeCode right = _authority.Judge(actor, site.OwnerId, anchorX, anchorY, site.Width, site.Height);
-        if (right != BuildOutcomeCode.Ok)
-        {
-            failure = new BuildMutationOutcome(right, site.Stage, anchorX, anchorY, site.Width, site.Height, 0f);
-            return false;
-        }
-
-        if (!IsWithinReach(actor, anchorX, anchorY, site.Width, site.Height, reach))
-        {
-            failure = new BuildMutationOutcome(BuildOutcomeCode.OutOfReach, site.Stage, anchorX, anchorY, site.Width, site.Height, 0f);
-            return false;
-        }
-
-        failure = default;
-        return true;
-    }
-
-    public bool TryResolveStructure(int worldTileX, int worldTileY, out ResolvedStructure resolved)
-    {
-        resolved = default;
-        if (!_grid.TryGetStructure(worldTileX, worldTileY, out StructureTile tile) || !tile.IsOccupied)
-        {
-            return false;
-        }
-
-        // Structures without a record (world-generated) are unowned single tiles.
-        bool hasRecord = _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
-        StructureDefinition? definition = _catalog.TryGet(tile.Type, out StructureDefinition def) ? def : null;
-        (int width, int height) = definition is not null && hasRecord ? definition.GetFootprint(record.Rotation) : (1, 1);
-        resolved = new ResolvedStructure(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height, record, definition);
-        return true;
-    }
-
-    public static bool IsWithinReach(in BuildActor actor, int anchorX, int anchorY, int width, int height, int reach)
-    {
-        int dx = Math.Max(Math.Max(anchorX - actor.TileX, actor.TileX - (anchorX + width - 1)), 0);
-        int dy = Math.Max(Math.Max(anchorY - actor.TileY, actor.TileY - (anchorY + height - 1)), 0);
-        return Math.Max(dx, dy) <= reach;
     }
 
     private BuildOutcomeCode ValidateTile(
@@ -197,38 +158,10 @@ internal sealed class PlacementValidator
         out bool tileReplacement)
     {
         tileReplacement = false;
-        MapTile terrain = _environment.GetTerrain(x, y);
-        bool hasBridgeFloor = _grid.IsBridge(_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed ? top.Type : StructureKind.None) ||
-            (_ledger.TryGetRecord(x, y, out StructureRecord below) && _grid.IsBridge(below.FloorBeneath));
-        TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
-        if (affordance == TerrainAffordance.None &&
-            !hasBridgeFloor &&
-            !(definition.IsBridge && terrain.Biome == Biomes.BiomeKind.ShallowWater))
+        BuildOutcomeCode ground = _ground.Judge(definition, x, y, anchorHeight);
+        if (ground != BuildOutcomeCode.Ok)
         {
-            return BuildOutcomeCode.BlockedByWater;
-        }
-
-        // Over water only a bridge replaces a bridge: any other floor would sink what stands there.
-        if (hasBridgeFloor && WaterWading.IsWater(terrain.Biome) && definition.Category == StructureCategory.Floor && !definition.IsBridge)
-        {
-            return BuildOutcomeCode.BlockedByWater;
-        }
-
-        if (terrain.IsSolid || terrain.HeightLevel != anchorHeight)
-        {
-            return BuildOutcomeCode.BlockedByCliff;
-        }
-
-        if (!hasBridgeFloor &&
-            !(definition.IsBridge && terrain.Biome == Biomes.BiomeKind.ShallowWater) &&
-            affordance < definition.Affordance)
-        {
-            return BuildOutcomeCode.InsufficientAffordance;
-        }
-
-        if (FarmingRules.IsFarmStructure(definition.Type) && !BuildingFoundation.IsFarmland(terrain.Biome))
-        {
-            return BuildOutcomeCode.InsufficientAffordance;
+            return ground;
         }
 
         if (_ledger.IsReserved(x, y))
@@ -236,7 +169,7 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.BlockedByConstructionSite;
         }
 
-        if (this.IsFactionProtected(x, y))
+        if (_authority.IsFactionProtected(x, y))
         {
             return BuildOutcomeCode.ProtectedSettlement;
         }
@@ -309,7 +242,7 @@ internal sealed class PlacementValidator
 
         if (actor is { } changer && _ledger.TryGetRecord(x, y, out StructureRecord rec))
         {
-            denyCode = _authority.Judge(changer, rec.OwnerId, x, y, 1, 1);
+            denyCode = _authority.Judge(changer, rec.OwnerId, Footprint.Tile(x, y));
         }
 
         return true;

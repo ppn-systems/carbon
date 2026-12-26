@@ -77,13 +77,13 @@ public sealed class RoomCosinessIndex
     private bool IsCurrent(ref Region region)
     {
         // Nothing anywhere changed since the last check: skip summing the cells.
-        int revision = _grid.LayoutRevision;
+        int revision = _grid.Layout.Revision;
         if (region.CheckedRevision == revision)
         {
             return true;
         }
 
-        if (region.Stamp != _grid.LayoutStampOfCells(region.MinCellX, region.MinCellY, region.MaxCellX, region.MaxCellY))
+        if (region.Stamp != _grid.Layout.StampOfCells(region.MinCellX, region.MinCellY, region.MaxCellX, region.MaxCellY))
         {
             return false;
         }
@@ -100,7 +100,7 @@ public sealed class RoomCosinessIndex
         Array.Clear(_tilesByKind);
         _ = _visited.Add((startX, startY));
         _queue[0] = (startX, startY);
-        int revision = _grid.LayoutRevision;
+        int revision = _grid.Layout.Revision;
         int head = 0;
         int tail = 1;
         int minX = startX;
@@ -147,7 +147,7 @@ public sealed class RoomCosinessIndex
             this.Forget();
         }
 
-        region.Stamp = _grid.LayoutStampOfCells(region.MinCellX, region.MinCellY, region.MaxCellX, region.MaxCellY);
+        region.Stamp = _grid.Layout.StampOfCells(region.MinCellX, region.MinCellY, region.MaxCellX, region.MaxCellY);
         int id = _regions.Count;
         _regions.Add(region);
         for (int i = 0; i < tiles; i++)
