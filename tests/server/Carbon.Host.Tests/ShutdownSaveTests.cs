@@ -50,7 +50,7 @@ public sealed class ShutdownSaveTests
         WorldTickStopReason outcome = await StopAsync(world, log).ConfigureAwait(true);
 
         outcome.Should().Be(WorldTickStopReason.SaveFailed);
-        ((int)outcome).Should().Be(6);
+        ((int)HostExitCodes.Of(outcome)).Should().Be(6);
         world.Flushes.Should().Be(4);
         log.Errors.Should().Contain("The world was not saved after 4 attempts: 3 characters and 2 chunks were not saved.");
     }

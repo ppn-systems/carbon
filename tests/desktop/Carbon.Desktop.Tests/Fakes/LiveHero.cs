@@ -15,7 +15,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Economy;
-using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
@@ -89,7 +88,7 @@ internal sealed class LiveHero : IAsyncDisposable
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
         CreatureContent creatures = CreatureContent.LoadDefault();
         creatures.Spawning.PlayerBudget = 0;
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TileSize = file.TileSize,
@@ -105,7 +104,7 @@ internal sealed class LiveHero : IAsyncDisposable
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         PasswordChangeService passwords = auth.PasswordChange(transports);
-        NetworkApplication app = Startup.Build(listeners, auth.Services, worlds, transports, NullLogger.Instance, gameConfig, passwords: passwords);
+        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = gameConfig, Passwords = passwords }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });

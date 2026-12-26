@@ -5,14 +5,15 @@ one exists, wins over the file, and a launch argument wins over a variable.
 
 ## What stops the start
 
-The server takes nothing as something else than what was written. It stops with a message that names the variable or
-argument when:
+The server takes nothing as something else than what was written. It stops with exit code 2 and one line that names the
+variable, the argument or the config file when:
 
 - a variable holds something it may not (the table below); a variable that is empty or blank is not set, except the
   gameplay secret and boot salt, where blank text is refused;
 - an argument is unknown, has no value where it needs one, has a value where it takes none, or has a wrong value;
 - the whole cannot run: PostgreSQL without a connection string, or a singleplayer world without a secret of at least 16
-  characters (exit code 2).
+  characters;
+- a config file is refused, or the config folder is missing.
 
 A switch takes `1`, `0`, `true` or `false`, and words are read in any case. A secret's value is never shown.
 
