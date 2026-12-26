@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -259,9 +260,9 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (Format("guild_vault.donate_rest", "gold", vault), donation.Donate(2).Width - UiMetrics.Space2, Body);
         yield return (Format("guild_vault.donate_confirm", "gold", vault), donation.Confirm.Width - UiMetrics.Space2, Body);
 
-        PlayerModalLayout training = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        yield return (Format("skill_master.cancel_btn", "diamonds", 0), SkillMasterModalWidget.GetCancelButtonRect(in training).Width - UiMetrics.Space2, Body);
-        yield return (Format("skill_master.skip_btn", "diamonds", 999), SkillMasterModalWidget.GetSkipButtonRect(in training).Width - UiMetrics.Space2, Body);
+        SkillWindowLayout training = SkillWindowLayout.For(1280, 720, strip: false);
+        yield return (Format("skill_master.cancel_btn", "diamonds", 0), training.CancelButton.Width - UiMetrics.Space2, Body);
+        yield return (Format("skill_master.skip_btn", "diamonds", 999), training.SkipButton.Width - UiMetrics.Space2, Body);
 
         float spin = LuckyWheelLayout.For(1280, 720).SpinOne.Width - UiMetrics.Space2;
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);
@@ -275,26 +276,6 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (Format("social.guild.create_cost", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), submit.Width - UiMetrics.Space2, Body);
 
         yield return (Format("season.shop.price", "count", 999), 260f, Small);
-
-        // Balances are told compactly; the diamond cap is 1,000,000.
-        PlayerModalLayout skills = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        string balance = NumberText.English.Compact(999_990_000_000_000UL);
-        yield return (
-            GameText.Format("skill_master.wallet", new TextArg("power", balance), new TextArg("tn", balance), new TextArg("diamonds", NumberText.English.Compact(1_000_000UL))),
-            SkillMasterModalWidget.StatusWidth(in skills),
-            Body);
-
-        ProgressionConfig config = ProgressionConfig.LoadShippedDefaults();
-        config.SkillTraining.TryGetScaled(7, 2, out ulong power, out ulong potential, out int seconds, out _, out _).Should().BeTrue();
-        RectangleF text = ClassSkillsLayout.GetCardTextRect(in skills, 0);
-        yield return (
-            GameText.Format(
-                "skill_master.req_line",
-                new TextArg("power", NumberText.English.Compact(power)),
-                new TextArg("tn", NumberText.English.Compact(potential)),
-                new TextArg("time", DurationTextFormatter.Format(seconds))),
-            text.Width,
-            Small);
     }
 
     private static float SocialContentWidth() =>

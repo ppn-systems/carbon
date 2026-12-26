@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using NSubstitute;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.VectorArt;
@@ -789,7 +790,8 @@ public sealed class WindowAllocationTests : IDisposable
         _fonts ??= new GameFontSet(_font);
         ClassSkillsModalWidget skills = new();
         SkillMasterModalWidget trainer = new();
-        RectangleF card = ClassSkillsLayout.GetCardRect(PlayerModalTabs.ComputeSkillsLayout(Width, Height), 0);
+        RectangleF card = SkillWindowLayout.For(Width, Height, strip: !master).SkillCell(passive: false, 0);
+        SkillMomentStyle style = new(ReduceMotion: false, ReduceFlashes: false, Rings: true);
         Vector2 mouse = new(card.X + 8f, card.Y + 8f);
 
         this.Allocated(() =>
@@ -797,11 +799,11 @@ public sealed class WindowAllocationTests : IDisposable
             HudWindowFrame frame = this.Frame(mouse);
             if (master)
             {
-                trainer.Render(in frame, pointerDown: false);
+                trainer.Render(in frame, pointerDown: false, in style);
             }
             else
             {
-                skills.Render(in frame, pointerDown: false);
+                skills.Render(in frame, pointerDown: false, in style);
             }
         }).Should().Be(0L);
     }

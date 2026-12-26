@@ -1,15 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Globalization;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 using Carbon.Testing;
 using FluentAssertions;
@@ -17,42 +15,35 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>What the cards of both skill windows write is whole, in both languages, for every skill.</summary>
+/// <summary>What the page of both skill windows writes is whole, in both languages, for every skill.</summary>
 [Collection(GameTextGroup.Name)]
 public sealed class SkillTextFitTests
 {
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]
-    public void SkillCard_NameAndSummary_AreReadWhole(string code)
+    public void SkillPage_NameKindAndSummary_AreReadWhole(string code)
     {
         string previous = GameText.Current.Language;
         try
         {
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
-            PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-            RectangleF text = ClassSkillsLayout.GetCardTextRect(in layout, 0);
-            float beforeButton = ClassSkillsLayout.GetTrainButtonRect(in layout, 0).X - text.X - UiMetrics.Space1;
-            SkillTrainingConfig training = ProgressionConfig.LoadShippedDefaults().SkillTraining;
+            SkillWindowLayout layout = SkillWindowLayout.For(1280, 720, strip: true);
 
             foreach (SkillDefinition skill in SkillBookCatalog.Embedded.All.ToArray())
             {
-                string name = GameText.Format(
-                    "hud.skills.rank_line",
-                    new TextArg("name", GameText.Get("skill." + skill.Code + ".name")),
-                    new TextArg("rank", skill.MaxRank),
-                    new TextArg("max", skill.MaxRank));
-                training.TryGetScaled(skill.MaxRank, skill.TrainingTier, out ulong power, out _, out _, out _, out _).Should().BeTrue();
-                string note = GameText.Format("hud.skills.req_power", new TextArg("power", NumberText.English.Compact(power)));
-                float noteWidth = font.MeasureString(note, scale: UiMetrics.CaptionScale).Width;
-
-                font.MeasureString(name, scale: UiMetrics.BodyScale).Width.Should().BeLessThanOrEqualTo(text.Width - noteWidth - UiMetrics.Space2, name);
-                font.MeasureString(name, scale: UiMetrics.BodyScale).Width.Should().BeLessThanOrEqualTo(beforeButton, name);
+                string name = GameText.Get("skill." + skill.Code + ".name");
+                FitsTwoLines(font, name, layout.Name.Width, UiMetrics.TitleScale).Should().BeTrue($"{name} stands on two lines of the page");
 
                 string summary = GameText.Get("skill." + skill.Code + ".summary");
-                FitsTwoLines(font, summary, text.Width).Should().BeTrue(
-                    string.Create(CultureInfo.InvariantCulture, $"{summary} stands on two lines of {text.Width:F0}"));
+                FitsTwoLines(font, summary, layout.Summary.Width, UiMetrics.CaptionScale).Should().BeTrue(
+                    string.Create(CultureInfo.InvariantCulture, $"{summary} stands on two lines of {layout.Summary.Width:F0}"));
+            }
+
+            foreach (string kind in new[] { "hud.skills.kind_active", "hud.skills.kind_passive" })
+            {
+                font.MeasureString(GameText.Get(kind), scale: UiMetrics.CaptionScale).Width.Should().BeLessThanOrEqualTo(layout.Kind.Width, kind);
             }
         }
         finally
@@ -61,9 +52,9 @@ public sealed class SkillTextFitTests
         }
     }
 
-    private static bool FitsTwoLines(BitmapFont font, string text, float room)
+    private static bool FitsTwoLines(BitmapFont font, string text, float room, float scale)
     {
-        bool Fits(string line) => font.MeasureString(line, scale: UiMetrics.CaptionScale).Width <= room;
+        bool Fits(string line) => font.MeasureString(line, scale: scale).Width <= room;
 
         if (Fits(text))
         {

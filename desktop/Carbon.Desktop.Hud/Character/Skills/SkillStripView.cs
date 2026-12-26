@@ -1,0 +1,71 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Progression.Skills;
+
+namespace Carbon.Desktop.Hud.Character.Skills;
+
+/// <summary>Draws the nine slots of the skill bar under the skill window's wall and page.</summary>
+internal sealed class SkillStripView
+{
+    private static readonly ColorRgba s_veil = new(10, 12, 22, 150);
+
+    public void DrawSkin(in HudWindowFrame f, in SkillWindowLayout layout, bool open)
+    {
+        RectangleF strip = layout.Strip;
+        UiSurface.DrawCard(f.SpriteBatch, f.Skin, in strip);
+        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        {
+            RectangleF slot = layout.BarSlot(i);
+            UiRow.Draw(f.SpriteBatch, f.Skin, in slot, open && f.Mouse is { } at && slot.Contains(at));
+        }
+    }
+
+    public void DrawGeometry(in HudWindowFrame f, in SkillWindowLayout layout, SkillBook book, ushort[] equipped, bool open)
+    {
+        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        {
+            RectangleF slot = layout.BarSlot(i);
+            if (book.Find(equipped[i]) is { } skill)
+            {
+                byte rank = f.World.GetSkillRank(skill.Id);
+                Vector2 center = new(slot.X + MathF.Round(slot.Width * 0.5f), slot.Y + MathF.Round(slot.Height * 0.5f));
+                SkillGlyphRenderer.Draw(
+                    f.Geometry, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0,
+                    SkillDefinition.ResolveTier(Math.Max((byte)1, rank)), layout.Scale);
+            }
+
+            if (!open)
+            {
+                f.Geometry.FillRectangle(in slot, s_veil);
+            }
+        }
+    }
+
+    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, ushort[] equipped)
+    {
+        RectangleF strip = layout.Strip;
+        float left = strip.X + layout.Units(UiMetrics.Space3);
+        UiText.DrawTruncatedOutlinedString(
+            f.SpriteBatch, f.Font, GameText.Get("hud.skills.strip"), new Vector2(left, strip.Y + MathF.Round(strip.Height * 0.5f) - 9f),
+            layout.BarSlot(0).X - left - UiMetrics.Space2, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+        for (int i = 0; i < HudBarLayout.SkillBarSlotCount; i++)
+        {
+            RectangleF slot = layout.BarSlot(i);
+            f.SpriteBatch.DrawOutlinedString(
+                f.Fonts.Numeric, KeyName(i), new Vector2(slot.X + 3f, slot.Y + 1f), equipped[i] != 0 ? UiPalette.TextWarm : UiPalette.TextMuted,
+                UiPalette.TextOutline, 0.72f);
+        }
+    }
+
+    /// <summary>Gets the name of the key of <paramref name="slot"/>, as the bar on the HUD writes it.</summary>
+    internal static string KeyName(int slot) => GameText.CompactKeyName(GameAction.Skill1 + slot);
+}

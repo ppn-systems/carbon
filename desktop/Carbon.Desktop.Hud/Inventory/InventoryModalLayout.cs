@@ -42,7 +42,7 @@ internal static class InventoryModalLayout
         float ox = MathF.Floor((viewportWidth - panelWidth) * 0.5f);
         float oy = MathF.Max(minTop, MathF.Floor((viewportHeight - panelHeight + (showCreativeCatalog ? minTop : 0f)) * 0.5f));
         return new PlayerModalLayout(
-            1f, 1f, 1.15f, ox, oy, panelWidth, panelHeight, ox + UiMetrics.WindowInset, oy + UiMetrics.WindowContentTop, ContentWidth, contentHeight);
+            1f, 1f, ox, oy, panelWidth, panelHeight, ox + UiMetrics.WindowInset, oy + UiMetrics.WindowContentTop, ContentWidth, contentHeight);
     }
 
     /// <summary>Gets the stage above the bag.</summary>
