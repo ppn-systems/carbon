@@ -32,7 +32,7 @@ internal sealed class BoutService
     private readonly IWorldClock _clock;
     private readonly CombatService _hits;
     private readonly WarfieldService _war;
-    private readonly SurvivalService _meals;
+    private readonly BlowInterruption _interruption;
     private readonly MountService _riders;
 
     public BoutService(
@@ -45,7 +45,7 @@ internal sealed class BoutService
         IWorldClock clock,
         CombatService hits,
         WarfieldService war,
-        SurvivalService meals,
+        BlowInterruption interruption,
         MountService riders)
     {
         _simulation = simulation;
@@ -57,7 +57,7 @@ internal sealed class BoutService
         _clock = clock;
         _hits = hits;
         _war = war;
-        _meals = meals;
+        _interruption = interruption;
         _riders = riders;
     }
 
@@ -207,7 +207,7 @@ internal sealed class BoutService
     /// <summary>A fighter stands up and drops any meal, cast and pickup: a duel allows neither consumables, fishing nor loot.</summary>
     public void OnDuelStartedLocked(PlayerState state)
     {
-        _meals.InterruptMealOnDamageLocked(state);
+        _interruption.InterruptLocked(state);
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
         _riders.UnsaddleForDuelLocked(state);

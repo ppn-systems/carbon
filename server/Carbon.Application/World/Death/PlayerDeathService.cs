@@ -50,7 +50,7 @@ internal sealed class PlayerDeathService
     private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly SurvivalService _survival;
+    private readonly PlayerRest _rest;
     private readonly MonsterAggro _aggro;
     private readonly PlayerRevival _revival;
     private readonly WarfieldService _war;
@@ -73,7 +73,7 @@ internal sealed class PlayerDeathService
         bool isRiftWorld,
         IWorldClock clock,
         ICharacterChanges characters,
-        SurvivalService survival,
+        PlayerRest rest,
         MonsterAggro aggro,
         PlayerRevival revival,
         WarfieldService war,
@@ -96,7 +96,7 @@ internal sealed class PlayerDeathService
         _isRiftWorld = isRiftWorld;
         _clock = clock;
         _characters = characters;
-        _survival = survival;
+        _rest = rest;
         _aggro = aggro;
         _revival = revival;
         _war = war;
@@ -223,7 +223,7 @@ internal sealed class PlayerDeathService
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);
         victim.EatingSlot = -1;
         victim.Build.Clear();
-        _survival.WakeLocked(victim);
+        _rest.WakeLocked(victim);
         _aggro.Drop(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
 
