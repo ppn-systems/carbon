@@ -32,9 +32,7 @@ using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.WorldBoss;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -87,7 +85,7 @@ internal sealed class WorldBossService
     private readonly GameplayEntropy _entropy;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
-    private readonly BagReplicator _replicator;
+    private readonly RewardDelivery _delivery;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly WorldKind _worldKind;
@@ -146,7 +144,7 @@ internal sealed class WorldBossService
         GameplayEntropy entropy,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound,
-        BagReplicator replicator,
+        RewardDelivery delivery,
         TimeProvider time,
         ILogger logger,
         WorldKind worldKind,
@@ -184,7 +182,7 @@ internal sealed class WorldBossService
         _entropy = entropy;
         _groundLoot = groundLoot;
         _outbound = outbound;
-        _replicator = replicator;
+        _delivery = delivery;
         _time = time;
         _logger = logger;
         _worldKind = worldKind;
@@ -869,26 +867,29 @@ internal sealed class WorldBossService
             .CreateRandom(GameplayDomain.WorldBoss, _clock.CurrentTick, state.Session.PlayerNetworkId);
         WorldBossReward reward = table.Roll(claim.Monster, stage, budget, economy.Prices, ref random);
 
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
-        Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
-        state.Inventory.Slots.CopyTo(before);
-
         Vector2 feet = _simulation.Entities.GetTransform(state.Entity).Position;
         LootClaim owner = LootClaim.ForReward(
             economy.Config.GroundLoot, claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick, _tickRate);
-        this.GiveWorldBossItemLocked(ref draft, reward.MaterialId, reward.MaterialCount, feet, in owner);
-        this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
-        this.GiveWorldBossItemLocked(ref draft, reward.SignatureId, reward.SignatureId == 0U ? 0 : 1, feet, in owner);
-        draft.CommitTo(state.Inventory);
-        int changedSlots = _replicator.Stage(state, before);
+        Span<ItemSlot> items =
+        [
+            this.Stack(reward.MaterialId, reward.MaterialCount),
+            this.Stack(reward.BossMaterialId, 1),
+            this.Stack(reward.SignatureId, 1),
+        ];
+        Span<ItemSlot> rest = stackalloc ItemSlot[3];
+        int changedSlots = _delivery.GiveWhatFits(state, items, rest);
 
-        if (reward.Gold > 0L)
+        // What the bag cannot hold drops at the owner's feet and stays the owner's.
+        for (int i = 0; i < rest.Length; i++)
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, reward.Gold, CurrencyReason.WorldBoss, _clock.CurrentTick);
-            _replicator.StageWallet(state);
+            if (!rest[i].IsEmpty)
+            {
+                _groundLoot.SpawnClaimed(feet, in rest[i], in owner);
+            }
         }
+
+        // The purse was asked for the most the roll can pay, so this pays.
+        _ = _delivery.TryPay(state, reward.Gold, 0L, CurrencyReason.WorldBoss);
 
         _power.Grant(state, _progressionService.Config.KillReward.ScaleKillReward(claim.Experience, claim.Level, stage));
         // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
@@ -907,23 +908,9 @@ internal sealed class WorldBossService
         }
     }
 
-    // What the bag cannot hold drops at the owner's feet and stays the owner's.
-    private void GiveWorldBossItemLocked(ref InventoryDraft draft, uint itemId, int quantity, Vector2 feet, in LootClaim owner)
-    {
-        if (itemId == 0U || quantity <= 0)
-        {
-            return;
-        }
-
-        float durability = _tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-        ItemSlot item = new(itemId, (ushort)quantity, Durability: durability);
-        int left = draft.Add(in item, _tables.ItemRules.GetMaxStackSize(itemId));
-        if (left > 0)
-        {
-            ItemSlot rest = item with { Quantity = left };
-            _groundLoot.SpawnClaimed(feet, in rest, in owner);
-        }
-    }
+    // No stack for a prize the roll did not give.
+    private ItemSlot Stack(uint itemId, int quantity) =>
+        itemId == 0U || quantity <= 0 ? ItemSlot.Empty : _tables.ItemRules.FreshStack(itemId, quantity);
 
     private void SendWorldBossStatusLocked(WorldBossTable table)
     {

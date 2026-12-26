@@ -11,12 +11,14 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.OpenGL;
@@ -80,6 +82,23 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
         ((scene.Device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(6L);
     }
 
+    [Fact]
+    public void ThePlate_StaysOverAHeldFish_AlsoInAJump_AndOnlyWithTheRodInHand()
+    {
+        StillWorld world = new();
+        IVectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        Vector2 at = world.LocalPlayerInterpolatedPosition + new Vector2(64f, 64f);
+        RemoteEntityView holding = Angler(world, 900UL, at, at + new Vector2(0f, 96f), SeenCast.Landed, age: 2f);
+        RemoteEntityView jumping = holding with { JumpHeight = 12f };
+        RemoteEntityView emptyHanded = holding with { EquippedWeaponId = 0 };
+
+        float standing = NameplateLayout.AboveCatch(world, art, in holding, reduceMotion: false);
+
+        standing.Should().BeLessThan(holding.Position.Y);
+        NameplateLayout.AboveCatch(world, art, in jumping, reduceMotion: false).Should().BeApproximately(standing - 12f, 1e-3f);
+        NameplateLayout.AboveCatch(world, art, in emptyHanded, reduceMotion: false).Should().Be(float.PositiveInfinity, "no fish shows without the rod");
+    }
+
     private static long Vertices(Vector2 angler, Vector2? water)
     {
         GameText.Current = EnglishText.Create();
@@ -141,8 +160,8 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
             for (int frame = 0; frame < frames; frame++)
             {
                 _renderer.Render(
-                    _world, _camera, Width, Height, Step, 1f, _sprites, _hud.Font,
-                    _world.LocalPlayerInterpolatedPosition, showCombatNumbers: true, fontSet: _hud.WorldFontSet);
+                    _world, _camera, new FrameStep(Width, Height, Step, 1f), _sprites,
+                    new AimInput(_world.LocalPlayerInterpolatedPosition), new OverlayText(_hud.WorldFontSet));
             }
         }
 

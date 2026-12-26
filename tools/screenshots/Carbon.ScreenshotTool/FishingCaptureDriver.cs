@@ -113,7 +113,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
 
         if (_cast < 0)
         {
-            session.SelectHotbarSlot(0);
+            session.Bag.SelectHotbarSlot(0);
             this.Press();
             _cast = frame;
             return;
@@ -164,7 +164,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         _bit = -1;
         if (_still >= SettleFrames && (_cast < 0 || Environment.TickCount64 > _busy + (_stage == "catch" ? RestAfterCatchMilliseconds : RestMilliseconds)))
         {
-            session.SelectHotbarSlot(0);
+            session.Bag.SelectHotbarSlot(0);
             this.Press();
             _cast = frame;
             _busy = Environment.TickCount64;

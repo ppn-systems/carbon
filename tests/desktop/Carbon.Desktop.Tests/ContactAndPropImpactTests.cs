@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Maps.Generators;
@@ -178,7 +179,7 @@ public sealed class ContactAndPropImpactTests
         presenter.Step(default, Vector2.UnitX, [hit], Dt, ImpactFeelOptions.Default);
         RemoteEntityView slime = new(Slime, EntityKind.Monster, "slime", new Vector2(30f, 0f), Vector2.Zero, 8f, 40f, 50f);
 
-        RemoteEntityView struck = WorldSceneRenderer.Struck(in slime, presenter.RecoilFor(Slime), reduceMotion: false);
+        RemoteEntityView struck = StruckFigure.Of(in slime, presenter.RecoilFor(Slime), reduceMotion: false);
         struck.HitFlashRemaining.Should().BeApproximately(HurtWindow.Seconds, 1e-5f);
         Push(struck).Should().Be(0f, "the push starts where the figure stands");
 
@@ -187,12 +188,12 @@ public sealed class ContactAndPropImpactTests
             presenter.Step(default, Vector2.UnitX, [], MonsterHurtPose.PeakTime / 4f, ImpactFeelOptions.Default);
         }
 
-        Push(WorldSceneRenderer.Struck(in slime, presenter.RecoilFor(Slime), false)).Should().BeApproximately(MonsterHurtPose.PeakOffset, 0.01f);
+        Push(StruckFigure.Of(in slime, presenter.RecoilFor(Slime), false)).Should().BeApproximately(MonsterHurtPose.PeakOffset, 0.01f);
         MonsterHurtPose.Sample(MonsterHurtPose.PeakTime, 0.4f).Offset.Should().BeApproximately(1.6f, 0.001f, "a boss takes 40 %");
 
         presenter.Step(default, Vector2.UnitX, [], 0.2f, ImpactFeelOptions.Default);
         presenter.RecoilFor(Slime).Should().Be(0f);
-        WorldSceneRenderer.Struck(in slime, presenter.RecoilFor(Slime), false).HitFlashRemaining.Should().Be(0f);
+        StruckFigure.Of(in slime, presenter.RecoilFor(Slime), false).HitFlashRemaining.Should().Be(0f);
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public sealed class ContactAndPropImpactTests
         presenter.Step(default, Vector2.UnitX, [hit], Dt, new ImpactFeelOptions(ReduceMotion: true));
         RemoteEntityView slime = new(Slime, EntityKind.Monster, "slime", Vector2.Zero, Vector2.Zero, 8f, 40f, 50f);
 
-        WorldSceneRenderer.Struck(in slime, presenter.RecoilFor(Slime), reduceMotion: true).Should().Be(slime);
+        StruckFigure.Of(in slime, presenter.RecoilFor(Slime), reduceMotion: true).Should().Be(slime);
         presenter.FlashFor(Slime).Should().BePositive();
     }
 

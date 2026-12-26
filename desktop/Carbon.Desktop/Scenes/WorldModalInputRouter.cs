@@ -250,7 +250,7 @@ internal sealed class WorldModalInputRouter(
         else if (!hudState.Windows.HasOpen && !hudState.BuildPalette.IsOpen)
         {
             int nextSlot = (((session.SelectedHotbarSlot + scrollSlotDelta) % 9) + 9) % 9;
-            session.SelectHotbarSlot((byte)nextSlot);
+            session.Bag.SelectHotbarSlot((byte)nextSlot);
         }
     }
 
@@ -296,7 +296,7 @@ internal sealed class WorldModalInputRouter(
                      hud.InventoryTab.TryHitTestInventorySortButton(mouseScreen, windowWidth, windowHeight))
             {
                 inventoryInput.ResetDragState();
-                _ = session.TrySortInventory();
+                _ = session.Bag.TrySortInventory();
             }
             else if (input.LeftClickPressed &&
                      hud.InventoryTab.TryHitTestInventoryQuickStackButton(mouseScreen, windowWidth, windowHeight))

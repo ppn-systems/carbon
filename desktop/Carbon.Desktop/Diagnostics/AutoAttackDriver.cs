@@ -30,7 +30,7 @@ internal sealed class AutoAttackDriver
 
         if (!_slotSelected)
         {
-            controller.SelectHotbarSlot(0);
+            controller.Bag.SelectHotbarSlot(0);
             _slotSelected = true;
         }
 

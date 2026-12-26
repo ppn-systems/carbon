@@ -23,6 +23,13 @@ internal readonly record struct CastBody(bool Posed, CastPose Pose, Direction8 T
         ? new CastBody(Posed: true, CastPoser.Of(in scene, fisher), scene.Facing)
         : new CastBody(Posed: false, CastPose.Free, default);
 
+    /// <summary>
+    /// Gets what another's cast does to their figure: nothing while they walk, so that they never slide along in the pose,
+    /// though the line and the float still play out.
+    /// </summary>
+    public static CastBody OfAnother(in CastScene scene, Vector2 fisher, bool walking) =>
+        walking ? new CastBody(Posed: false, CastPose.Free, default) : Of(in scene, fisher, walking);
+
     /// <summary>Gets the way the figure faces, <paramref name="own"/> unless the cast turns it.</summary>
     public Direction8 Facing(Direction8 own) => this.Posed ? this.Toward : own;
 }

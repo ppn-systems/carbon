@@ -18,7 +18,7 @@
 - **D5 — Người đến muộn.** Khi một người chơi đang có dây vào tầm nhìn của ai đó, riêng người đó nhận `Lying` kèm ô nước, cùng tick với spawn. Người rời tầm nhìn không cần message: dây đi theo thực thể.
 - **D6 — Phải có người ở đó thì mới giữ được dây.** Nhân vật đang lingering ([ADR-124](ADR-124-a-fight-does-not-end-with-the-connection.md)) không giữ được dây, như người đã chết: tick kế tiếp kết thúc nó là `Cancelled` theo đúng một lối như mọi lượt khác.
 - **D7 — Client giữ lượt câu cùng thực thể**: điều được báo lần cuối, ô nước, con cá và tuổi của nó. Spawn gửi lại giữ nguyên nó; `Lying` cho ô đã có dây không quăng lại; số lạ hay thực thể lạ bị bỏ qua.
-- **D8 — Một hàm thuần đổi nó thành câu chuyện của lượt câu.** `Thrown` quăng rồi chờ; `Lying` chờ ngay từ khung đầu; `Landed` và `GotAway` mở đầu bằng một cú cắn 0,5 s rồi tiếp như của người câu; `Empty` và `CalledOff` bắt đầu ngay. Người vừa lên cá mà đã bước đi thì con cá được cất, như của chính mình.
+- **D8 — Một hàm thuần đổi nó thành câu chuyện của lượt câu.** `Thrown` quăng rồi chờ; `Lying` chờ ngay từ khung đầu; `Landed` và `GotAway` mở đầu bằng một cú cắn 0,5 s rồi tiếp như của người câu; `Empty` và `CalledOff` bắt đầu ngay. Người vừa lên cá mà bước đi thì client quên lượt câu đó, như của chính mình: đứng lại cũng không thấy con cá nữa. Người đang đi không bị giữ tư thế câu; dây và phao vẫn diễn nốt.
 - **D9 — Một bộ vẽ cho cả hai.** Không lớp vẽ nào hỏi dây của ai.
 - **D10 — Những thứ chỉ của người câu**: dấu báo trên phao, bảng tên con cá, mọi âm thanh và thông báo. Con cá giơ lên thì ai cũng thấy, và tên trên đầu người câu dời lên để không che nó.
 - **D11 — Người chơi khác được vẽ khi họ hoặc phao của họ nằm trong khung nhìn.**

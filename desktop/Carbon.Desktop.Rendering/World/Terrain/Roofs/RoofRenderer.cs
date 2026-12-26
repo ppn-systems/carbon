@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
 
@@ -43,13 +44,13 @@ internal sealed class RoofRenderer(
     /// Draws the ground shadows of the visible houses, before anything that stands on the ground is drawn. A default
     /// <paramref name="sun"/> draws the static strip of the Low preset.
     /// </summary>
-    public void DrawShadows(GeometryBatch batch, float minX, float minY, float maxX, float maxY, in SunShadow.State sun)
+    public void DrawShadows(GeometryBatch batch, in ViewBounds view, in SunShadow.State sun)
     {
         ArgumentNullException.ThrowIfNull(batch);
         for (int i = 0; i < houses.RoomCount; i++)
         {
             float alpha = opacity.FrontOf(houses.BuildingOf(i));
-            if (alpha > 0.01f && this.IsInView(i, minX, minY, maxX, maxY))
+            if (alpha > 0.01f && this.IsInView(i, in view))
             {
                 shadows.Draw(batch, i, in sun, alpha);
             }
@@ -57,7 +58,7 @@ internal sealed class RoofRenderer(
     }
 
     /// <summary>Fills <paramref name="into"/> with the layers of the houses in view, for the caller to sort and draw.</summary>
-    public void CollectLayers(List<HouseLayer> into, float minX, float minY, float maxX, float maxY)
+    public void CollectLayers(List<HouseLayer> into, in ViewBounds view)
     {
         ArgumentNullException.ThrowIfNull(into);
         into.Clear();
@@ -67,7 +68,7 @@ internal sealed class RoofRenderer(
         {
             _frontQuads.Add(Uncounted);
             _shingles.Add(0);
-            if (opacity.Of(houses.BuildingOf(i)) <= 0.01f || !this.IsInView(i, minX, minY, maxX, maxY))
+            if (opacity.Of(houses.BuildingOf(i)) <= 0.01f || !this.IsInView(i, in view))
             {
                 continue;
             }
@@ -159,10 +160,9 @@ internal sealed class RoofRenderer(
         return false;
     }
 
-    private bool IsInView(int room, float minX, float minY, float maxX, float maxY)
+    private bool IsInView(int room, in ViewBounds view)
     {
         RoofRoom r = houses.Room(room);
-        return (r.MaxX + 1) * tileSize >= minX - DrawMargin && r.MinX * tileSize <= maxX + DrawMargin &&
-            (r.MaxY + 1) * tileSize >= minY - DrawMargin && r.MinY * tileSize <= maxY + DrawMargin;
+        return view.Grown(DrawMargin).Overlaps(r.MinX * tileSize, r.MinY * tileSize, (r.MaxX + 1) * tileSize, (r.MaxY + 1) * tileSize);
     }
 }

@@ -233,8 +233,9 @@ internal sealed class RemoteEntityState
     {
         this.SpawnAgeSeconds += seconds;
         this.Arrival.Advance(seconds);
-        this.Cast = this.Cast.Aged(seconds);
-        this.Action.Advance(seconds, ActorGait.IsDrawnWalking(this.Velocity));
+        bool walking = ActorGait.IsDrawnWalking(this.Velocity);
+        this.Cast = (walking ? this.Cast.Walked() : this.Cast).Aged(seconds);
+        this.Action.Advance(seconds, walking);
         this.Attack.Advance(seconds);
         if (this.HitFlashTimer > 0f)
         {

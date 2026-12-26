@@ -35,7 +35,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Click(MouseButton.Middle, _camera.WorldToScreen(prop));
 
-        _session.Received(1).TryCreativeSpawnItem((ushort)expected!.Id, 1, 0, CreativeInventoryOp.SetSlot);
+        _session.Bag.Received(1).TryCreativeSpawnItem((ushort)expected!.Id, 1, 0, CreativeInventoryOp.SetSlot);
     }
 
     [Theory]

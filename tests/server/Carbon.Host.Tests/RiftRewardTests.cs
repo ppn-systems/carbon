@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.Players;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -134,6 +135,52 @@ public sealed class RiftRewardTests
         id.Should().Be(party[0].Record.Id);
         items.Select(i => (i.ItemId, i.Quantity)).Should().Equal((Shard, 5), (Scroll, 1));
         bag.Slots.ToArray().Should().Equal(before, "a reward is never split between the bag and a letter");
+    }
+
+    [Theory]
+    [InlineData("free", "mailed False slots[5:494x5 8:262x1] gold 450 diamonds 0 wallet 2 bag unmarked")]
+    [InlineData("one", "mailed True slots[] gold 450 diamonds 0 wallet 2 bag unmarked")]
+    [InlineData("full", "mailed True slots[] gold 450 diamonds 0 wallet 2 bag unmarked")]
+    [InlineData("cap", "mailed False slots[5:494x5 8:262x1] gold 0 diamonds 0 wallet 1 bag unmarked")]
+    [InlineData("locked", "mailed True slots[] gold 450 diamonds 0 wallet 1 bag marked")]
+    public async Task Clear_Table(string bag, string expected)
+    {
+        using RiftWorldFixture f = new();
+        _ = Attach(f);
+        Hero[] party = f.Party("An", "Binh");
+        await OpenTiersAsync(f, party, best: 4);
+        foreach (Hero hero in party)
+        {
+            f.StandByKeeper(hero);
+        }
+
+        await f.StartAsync(party, 5);
+        for (int room = 0; room < 3; room++)
+        {
+            f.ClearRoom();
+        }
+
+        // The member as they are inside the rift: going home afterwards makes them anew.
+        PlayerState state = f.State(party[0]);
+        if (bag == "locked")
+        {
+            PaymentPicture.Lock(f.WorldOf(party[0]), state);
+        }
+        else if (bag == "cap")
+        {
+            PaymentPicture.FillPurse(state);
+        }
+        else if (bag != "free")
+        {
+            PaymentPicture.LeaveFree(state, bag == "one" ? 1 : 0);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(state, f.Sink);
+
+        f.ClearRoom();
+        RiftStatusSnapshot status = f.Statuses(party[0]).Last(s => s.Phase == RiftPhase.Ended && s.EndReason == RiftEndReason.Completed);
+
+        $"mailed {status.ItemsMailed} {picture.Read()}".Should().Be(expected);
     }
 
     [Fact]

@@ -7,16 +7,16 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
@@ -107,9 +107,9 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
                 VectorRigRenderer.DrawEntityRig(
                     geom,
                     hero,
-                    heroFoot + WorldSceneRenderer.AttackLean(in shown),
+                    heroFoot + ActorClipResolver.AttackLean(in shown),
                     Direction8.East,
-                    WorldSceneRenderer.ResolveCharacterClip(hero, shown, 0f, moving: false),
+                    ActorClipResolver.ResolveCharacterClip(hero, shown, 0f, moving: false),
                     shown.Progress,
                     isNormalized: true,
                     equippedItem: item,
@@ -167,7 +167,7 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
             float columnTime = col * timing.Total / (Columns - 1);
             if (t + (FrameDt * 0.5f) >= columnTime)
             {
-                shownAt[col] = WorldSceneRenderer.ShownAction(session, presenter).Progress;
+                shownAt[col] = ActorClipResolver.ShownAction(session, presenter).Progress;
                 flashAt[col] = presenter.FlashFor(2UL);
                 frozenAt[col] = presenter.IsFrozen;
                 recoilAt[col] = presenter.RecoilFor(2UL);

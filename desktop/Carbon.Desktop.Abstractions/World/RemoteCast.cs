@@ -25,6 +25,12 @@ public readonly record struct RemoteCast(SeenCast Cast, int TileX, int TileY, us
             ? this
             : new RemoteCast(cast, tileX, tileY, itemId);
 
+    /// <summary>
+    /// Gets the cast of an angler who walks. A catch walked off with is put away for good, as one's own is; anything else
+    /// still plays out on the water.
+    /// </summary>
+    public RemoteCast Walked() => this.Cast == SeenCast.Landed ? default : this;
+
     /// <summary>Gets the cast <paramref name="seconds"/> later.</summary>
     public RemoteCast Aged(float seconds) => this.Cast == SeenCast.None ? this : this with { Age = this.Age + seconds };
 }

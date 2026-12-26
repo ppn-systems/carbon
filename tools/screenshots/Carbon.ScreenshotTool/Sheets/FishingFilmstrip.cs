@@ -224,7 +224,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         surface.Geometry.MinLineThickness = ArtPixel;
         Vector2 water = foot + (Direction8.East.ToVector() * 42f);
         RemoteCast cast = new(s_seen[col].Cast, (int)MathF.Floor(water.X / Tile), (int)MathF.Floor(water.Y / Tile), (ushort)catchOf.Fish, s_seen[col].Age);
-        CastScene scene = CastDirector.OfAnother(in cast, foot, Tile, true, false, new ImpactFeelOptions(), 10f + cast.Age);
+        CastScene scene = CastDirector.OfAnother(in cast, foot, Tile, true, new ImpactFeelOptions(), 10f + cast.Age);
         Figure(surface, hero, rod, foot, Direction8.East, in scene, catchOf.Rarity);
     }
 

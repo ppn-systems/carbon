@@ -79,12 +79,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         CastScene fishing = default;
         if (remote.Kind == EntityKind.Player && remote.Cast.Cast != SeenCast.None)
         {
-            bool hasRod = CastDirector.HoldsRod(
-                ActorMotion.HeldDefinition(world, remote.EquippedWeaponId), IsDead(in remote), remoteRiding, footing.Aboard);
-            fishing = CastDirector.OfAnother(remote.Cast, remote.Position, world.ChunkWorld.TileSize, hasRod, moving, feel, animTime);
+            bool hasRod = SeenAngler.HoldsRod(world, in remote, in footing);
+            fishing = CastDirector.OfAnother(remote.Cast, remote.Position, world.ChunkWorld.TileSize, hasRod, feel, animTime);
         }
 
-        CastBody body = CastBody.Of(in fishing, remote.Position, moving);
+        CastBody body = CastBody.OfAnother(in fishing, remote.Position, moving);
         dir8 = body.Facing(dir8);
         bool suppressWade = footing.ClearOfWater;
         WaterFeel water = new(feel.ReduceMotion, feel.ReduceFlashes, plain);
@@ -425,7 +424,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
     }
 
     // A dead player lies where they fell until they respawn (ADR-031).
-    private static bool IsDead(in RemoteEntityView remote) =>
+    internal static bool IsDead(in RemoteEntityView remote) =>
         remote.Kind == EntityKind.Player && remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
 
     // The item, its beam and what glints around it; the marks under it are on the ground already.

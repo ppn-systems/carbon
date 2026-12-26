@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
@@ -36,6 +36,6 @@ public sealed class QuickEquipTests
             _inventory.SetSlot(PlayerInventoryLayout.Accessory2Slot, in worn);
         }
 
-        InventorySession.ResolveQuickMoveTargetSlot(_inventory, _items, BagSlot, in ring).Should().Be(expected);
+        InventoryActionPolicy.FindQuickMoveTargetSlot(_items.Rules, _inventory.Slots, BagSlot).Should().Be(expected);
     }
 }

@@ -1,0 +1,39 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Water;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+
+namespace Carbon.Desktop.Rendering.World.Passes;
+
+/// <summary>The lights of the deep, and the weather over the view.</summary>
+internal sealed class WeatherPass(LoadedArt art, WorldSky sky)
+{
+    private readonly DiverLights _divers = new();
+
+    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
+    {
+        IWorldReadModel world = frame.World;
+        WaterView water = world.LocalWater;
+        RectangleF view = frame.View.Rect;
+        bool lit = sky.Scene.Gloom > 0.02f;
+        _divers.Collect(lights, in water, frame.Hero, world, in view, frame.Dt, lit, frame.Plain);
+        if (lit)
+        {
+            CreatureLights.Collect(
+                lights, art.Library, world.RemoteEntities, in view, frame.Time, frame.Feel.ReduceFlashes || frame.Plain, frame.IsNight, world.ChunkWorld);
+        }
+
+        // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
+        // overlay batch (one draw call) of its own.
+        if (world.WorldKind != Contracts.Common.WorldKind.Dungeon && frame.Camera.InteriorBlend < 0.5f)
+        {
+            SkyFrame skyFrame = frame.Sky;
+            bool birds = AmbientLife.Flocks(sky.Overhead, world.WorldKind, water.SwimState) is not null;
+            sky.Overhead.Draw(batch, in skyFrame, frame.View, birds);
+        }
+    }
+}

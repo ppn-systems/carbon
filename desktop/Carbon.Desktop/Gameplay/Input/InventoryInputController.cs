@@ -83,7 +83,7 @@ internal sealed class InventoryInputController
                     }
                     else if (input.ShiftHeld)
                     {
-                        _ = _session.TryQuickMoveInventorySlot(clickedSlot);
+                        _ = _session.Bag.TryQuickMoveInventorySlot(clickedSlot);
                     }
                     else if (clickedSlot < invSlots.Length && !invSlots[clickedSlot].IsEmpty)
                     {
@@ -96,7 +96,7 @@ internal sealed class InventoryInputController
             else if (input.RightClickPressed &&
                      _hud.TryHitTestInventorySlot(mouseScreen, viewportWidth, viewportHeight, out ushort rightSlot))
             {
-                _ = _session.TryQuickMoveInventorySlot(rightSlot);
+                _ = _session.Bag.TryQuickMoveInventorySlot(rightSlot);
             }
 
             return;
@@ -116,7 +116,7 @@ internal sealed class InventoryInputController
                 else if (_hud.TryHitTestInventorySlot(mouseScreen, viewportWidth, viewportHeight, out ushort releaseSlot) &&
                          releaseSlot != _carriedSlot)
                 {
-                    _ = _session.TryMoveInventorySlot((ushort)_carriedSlot, releaseSlot);
+                    _ = _session.Bag.TryMoveInventorySlot((ushort)_carriedSlot, releaseSlot);
                     this.ResetDragState();
                 }
                 else if (Vector2.DistanceSquared(mouseScreen, _pressStartMousePos) > 36f)
@@ -141,7 +141,7 @@ internal sealed class InventoryInputController
             {
                 if (targetSlot != _carriedSlot)
                 {
-                    _ = _session.TryMoveInventorySlot((ushort)_carriedSlot, targetSlot);
+                    _ = _session.Bag.TryMoveInventorySlot((ushort)_carriedSlot, targetSlot);
                 }
 
                 this.ResetDragState();
@@ -190,7 +190,7 @@ internal sealed class InventoryInputController
             return;
         }
 
-        _ = _session.TryDestroyInventoryItem((ushort)slotIndex, 0);
+        _ = _session.Bag.TryDestroyInventoryItem((ushort)slotIndex, 0);
     }
 
     /// <summary>Asks to quick stack the bag into nearby chests, leaving favourites where they are (ADR-123).</summary>
@@ -257,7 +257,7 @@ internal sealed class InventoryInputController
             return true;
         }
 
-        _ = _session.TryDropInventoryItem((ushort)slotIndex, quantity);
+        _ = _session.Bag.TryDropInventoryItem((ushort)slotIndex, quantity);
         return false;
     }
 
@@ -297,9 +297,9 @@ internal sealed class InventoryInputController
                 ushort slot = (ushort)dialog.SlotIndex;
                 _ = dialog.Kind switch
                 {
-                    InventoryDialogKind.Split => _session.TrySplitInventorySlot(slot, dialog.Quantity),
-                    InventoryDialogKind.ConfirmDrop => _session.TryDropInventoryItem(slot, dialog.Quantity),
-                    InventoryDialogKind.ConfirmDestroy => _session.TryDestroyInventoryItem(slot, 0),
+                    InventoryDialogKind.Split => _session.Bag.TrySplitInventorySlot(slot, dialog.Quantity),
+                    InventoryDialogKind.ConfirmDrop => _session.Bag.TryDropInventoryItem(slot, dialog.Quantity),
+                    InventoryDialogKind.ConfirmDestroy => _session.Bag.TryDestroyInventoryItem(slot, 0),
                     InventoryDialogKind.ConfirmClearBag => this.ClearBag(),
                     InventoryDialogKind.None or _ => false,
                 };
@@ -334,7 +334,7 @@ internal sealed class InventoryInputController
 
     private bool ClearBag()
     {
-        bool sent = _session.TryCreativeSpawnItem(0, 0, 0, CreativeInventoryOp.ClearBackpack);
+        bool sent = _session.Bag.TryCreativeSpawnItem(0, 0, 0, CreativeInventoryOp.ClearBackpack);
         _hud?.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
         return sent;
     }
@@ -357,7 +357,7 @@ internal sealed class InventoryInputController
         }
 
         this.ResetDragState();
-        _ = _session.TryMoveInventorySlot(from, to);
+        _ = _session.Bag.TryMoveInventorySlot(from, to);
         return true;
     }
 

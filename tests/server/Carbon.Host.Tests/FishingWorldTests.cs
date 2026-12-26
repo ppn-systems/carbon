@@ -70,6 +70,33 @@ public sealed partial class FishingWorldTests
         (await achievements.CountAsync(fisher!.SourceCharacter.Id, AchievementCounter.Fished).ConfigureAwait(true)).Should().Be(1U);
     }
 
+    [Theory]
+    [InlineData(2, "Ok slots[0:371x1 34:374x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData(1, "Ok slots[0:371x1 35:374x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData(0, "Ok slots[0:371x1] gold 0 diamonds 0 wallet 0 bag marked ground 1")]
+    [InlineData(-1, "NotFound slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
+    public void Reel_Table(int free, string expected)
+    {
+        Fixture f = new();
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.StepToBite();
+        if (free < 0)
+        {
+            PaymentPicture.Lock(f.World, f.Hero);
+        }
+        else
+        {
+            PaymentPicture.LeaveFree(f.Hero, free);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(f.Hero, f.Sink);
+
+        OpStatus status = f.World.TryFishingReel(Conn);
+        f.World.StepFixedTick();
+
+        $"{status} {picture.Read()} ground {f.World.GroundLootItemIds.Count()}".Should().Be(expected);
+    }
+
     [Fact]
     public void Reel_WhenTheWaterHoldsAMap_DropsItAtTheFeet()
     {
