@@ -43,7 +43,7 @@ internal sealed class TreasureParts
             built.Ground.Time,
             built.Ground.Simulation,
             built.Ground.ActorsByNetworkId,
-            built.Station.Chests,
+            built.Station.ChestContents,
             built.Ground.Entropy,
             built.Ground.Clock,
             built.Dependencies.TileSize);

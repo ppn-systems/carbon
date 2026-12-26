@@ -256,10 +256,4 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
         subscriptions.Add(tcp.On<PlayerTradeInvite>(this.OnInvite));
         subscriptions.Add(tcp.On<PlayerTradeStatus>(this.OnStatus));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

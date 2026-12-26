@@ -29,12 +29,11 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     [Fact]
     public void ApplyForgeReply_Ok_StartsPulseRecordsOutcomeAndBumpsSerial()
     {
-        ForgeSession forge = this.Forge;
+        ForgeResults forge = this.Results;
 
         forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 7, 4, protectionConsumed: false);
 
         forge.FeedbackTimer.Should().Be(1.25f, "a result pulses the anvil frame for 1.25 s");
-        forge.LastSucceeded.Should().BeTrue();
         forge.LastOutcome.Should().Be(EnhancementOutcome.Success);
         forge.LastNewLevel.Should().Be(4);
         forge.ForgeResultSerial.Should().Be(1U);
@@ -44,7 +43,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     [Fact]
     public void ApplyForgeReply_Refused_KeepsStateButStillNotifies()
     {
-        ForgeSession forge = this.Forge;
+        ForgeResults forge = this.Results;
 
         forge.ApplyForgeReply(OpStatus.Conflict, EnhancementOutcome.Destroyed, 7, 0, protectionConsumed: false);
 
@@ -57,7 +56,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     [Fact]
     public void TickLocked_RunsPulseDownToZero()
     {
-        ForgeSession forge = this.Forge;
+        ForgeResults forge = this.Results;
         forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.NoChange, 7, 3, protectionConsumed: true);
 
         forge.TickLocked(1f);
@@ -65,19 +64,18 @@ public sealed class ForgeSessionTests : IAsyncDisposable
         forge.TickLocked(1f);
 
         forge.FeedbackTimer.Should().Be(0f, "the pulse never goes negative");
-        forge.LastSucceeded.Should().BeFalse("NoChange is not a success");
+        forge.LastOutcome.Should().Be(EnhancementOutcome.NoChange);
     }
 
     [Fact]
-    public void ResetLocked_ClearsPulseOnly_KeepsOutcomeLevelAndSerial()
+    public void Forget_ClearsPulseOnly_KeepsOutcomeLevelAndSerial()
     {
-        ForgeSession forge = this.Forge;
+        ForgeResults forge = this.Results;
         forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 7, 5, protectionConsumed: false);
 
-        forge.ResetLocked();
+        forge.Forget();
 
         forge.FeedbackTimer.Should().Be(0f);
-        forge.LastSucceeded.Should().BeFalse();
         forge.LastOutcome.Should().Be(EnhancementOutcome.Success, "world entry never cleared the last outcome");
         forge.LastNewLevel.Should().Be(5);
         forge.ForgeResultSerial.Should().Be(1U);
@@ -86,7 +84,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     [Fact]
     public void ApplyEnchantReply_RecordsResultAndBumpsSerialEvenOnRefusal()
     {
-        ForgeSession forge = this.Forge;
+        ForgeResults forge = this.Results;
         EnchantOutcomeView refused = new(EnchantError.NotEnoughGold, EnchantAction.Enchant, 3, 0, 0, 0);
 
         forge.ApplyEnchantReply(refused, OpStatus.Invalid);
@@ -98,7 +96,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     [Fact]
     public async Task ApplyForgeReply_WhileTheWorldIsLocked_WaitsForIt()
     {
-        ForgeSession forge = this.Forge;
+        ForgeResults forge = this.Results;
         Lock gate = ((ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(_client)!).Gate;
         using ManualResetEventSlim release = new();
         TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -122,7 +120,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
         forge.ForgeResultSerial.Should().Be(1U);
     }
 
-    private ForgeSession Forge => (ForgeSession)typeof(MultiplayerSession).GetField("_forge", Private)!.GetValue(_client)!;
+    private ForgeResults Results => (ForgeResults)typeof(MultiplayerSession).GetField("_forgeResults", Private)!.GetValue(_client)!;
 
     private List<HudNotice> Notices()
     {

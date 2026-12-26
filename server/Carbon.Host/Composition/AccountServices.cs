@@ -1,14 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Security;
-using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
-using Carbon.Items.Catalog;
-using Carbon.Progression.Config;
-using Carbon.Progression.Races;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
@@ -25,36 +18,27 @@ internal sealed record AccountServices(
     /// password change.
     /// </summary>
     public static AccountServices Create(
-        IAccountStore accounts,
-        ICharacterStore characters,
-        IRememberTokenStore rememberTokens,
-        IPasswordHasher hasher,
-        PasswordHashGate hashGate,
-        PasswordChecker passwords,
-        LoginAttemptGate attempts,
-        SingleplayerAuthOptions singleplayer,
-        ShutdownDoors doors,
-        KickedAccounts kicked,
-        TimeProvider time,
-        Func<ItemRules> itemRules,
-        Func<ProgressionConfig> progression,
-        Func<RaceCatalog> races,
-        DebugStarterKit debugKit,
+        AccountStores stores,
+        PasswordTools passwords,
+        SignInRules rules,
+        NewCharacterContent content,
         ILogger logger)
     {
-        RememberTokenIssuer tokens = new(rememberTokens, accounts, time, singleplayer);
+        RememberTokenIssuer tokens = new(stores.RememberTokens, stores.Accounts, rules.Time, rules.Singleplayer);
         AccountSignIn signIn = new(
-            accounts,
-            passwords,
-            attempts,
+            stores.Accounts,
+            passwords.Checker,
+            rules.Attempts,
             tokens,
-            new PasswordRenewal(accounts, hasher, hashGate, logger),
-            new SingleplayerAccounts(accounts, passwords, singleplayer, time),
-            singleplayer,
-            doors,
-            kicked,
-            time);
-        AccountRegistration registration = new(accounts, characters, hasher, hashGate, attempts.Limiter, singleplayer, doors, time);
-        return new AccountServices(signIn, tokens, registration, new AccountCharacters(characters, time, itemRules, progression, races, debugKit));
+            new PasswordRenewal(stores.Accounts, passwords.Hasher, passwords.Gate, logger),
+            new SingleplayerAccounts(stores.Accounts, passwords.Checker, rules.Singleplayer, rules.Time),
+            rules.Singleplayer,
+            rules.Doors,
+            rules.Kicked,
+            rules.Time);
+        AccountRegistration registration = new(
+            stores.Accounts, stores.Characters, passwords.Hasher, passwords.Gate, rules.Attempts.Limiter, rules.Singleplayer, rules.Doors, rules.Time);
+        AccountCharacters characters = new(stores.Characters, rules.Time, content.ItemRules, content.Progression, content.Races, content.DebugKit);
+        return new AccountServices(signIn, tokens, registration, characters);
     }
 }

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
@@ -28,7 +27,7 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class InventoryRequests(
     InventoryBag bag,
     SyncedItemCatalog items,
-    LocalPlayerState local,
+    HeroGrowth local,
     PacketOutbox outbox,
     GameplayCommandSender commands,
     ItemRequestNumbers numbers,
@@ -36,7 +35,7 @@ internal sealed class InventoryRequests(
 {
     private readonly InventoryBag _bag = bag ?? throw new ArgumentNullException(nameof(bag));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
-    private readonly LocalPlayerState _local = local ?? throw new ArgumentNullException(nameof(local));
+    private readonly HeroGrowth _local = local ?? throw new ArgumentNullException(nameof(local));
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly GameplayCommandSender _commands = commands ?? throw new ArgumentNullException(nameof(commands));
     private readonly ItemRequestNumbers _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
@@ -174,7 +173,7 @@ internal sealed class InventoryRequests(
     /// <inheritdoc/>
     public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation)
     {
-        if (!_outbox.CanSend || (_local.Traits & CharacterTraits.CreativeMode) == 0)
+        if (!_outbox.CanSend || !_local.IsCreative)
         {
             return false;
         }

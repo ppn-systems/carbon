@@ -17,6 +17,9 @@ internal static class SubjectFraming
     private const float TopMargin = 0.2f;
     private const float BottomMargin = 0.25f;
 
+    // How far into its wind-up a monster has locked its aim, whatever way it strikes (ADR-158).
+    private const float LockedWindup = 0.8f;
+
     public static int Monsters(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, Vector2 window, bool bossOnly, IReadOnlyList<ushort>? species)
     {
         int count = 0;
@@ -29,6 +32,23 @@ internal static class SubjectFraming
 
             Vector2 screen = worldToScreen(world[i].Position);
             if (screen.X >= window.X * SideMargin && screen.X <= window.X * (1f - SideMargin) &&
+                screen.Y >= window.Y * TopMargin && screen.Y <= window.Y * (1f - BottomMargin))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    public static int Windups(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, Vector2 window)
+    {
+        int count = 0;
+        for (int i = 0; i < world.Count; i++)
+        {
+            Vector2 screen = worldToScreen(world[i].Position);
+            if (world[i].Kind == EntityKind.Monster && world[i].Attack is { Phase: AttackPhase.Windup, PhaseProgress: >= LockedWindup } &&
+                screen.X >= window.X * SideMargin && screen.X <= window.X * (1f - SideMargin) &&
                 screen.Y >= window.Y * TopMargin && screen.Y <= window.Y * (1f - BottomMargin))
             {
                 count++;

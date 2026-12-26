@@ -47,6 +47,10 @@ Skills, monster attacks, releases and projectiles are rectangles of whole art pi
 - A released bow leaves a short straight streak and three specks of string dust.
 - Arrows are six cells with a dark outline; bolts are a 5x5 orb whose white core pulses every 80 ms; both trail fading blocks.
 
+A monster's strike bursts where it falls for 240 ms (`StrikeBursts` picks, `StrikeBurstRenderer` draws): a ring of broken ground as wide as a slam, round the feet and under the bodies; a spell at the caster's hands; the bow's release for a rig with `attack_bow`. A swing and a leap are seen in the pose and the sheet. The warning sheets of elite and stronger monsters show for a spell, a leap and a slam that has a strike sheet ([ADR-158](../adr/ADR-158-a-blow-is-told-before-it-lands.md)).
+
+Each way of striking has its own pose: a spell gathers inward and holds still, a shot points at its target, a slam lifts the whole body.
+
 ### 3.8 Sheet effects
 
 With pixel art on, `VfxPixelSnap` fits the sheets to the same grid: a sheet pixel covers a whole number of art pixels, the sheet stands on a whole pixel and turns in quarter turns, and sheets with frames of 96 px or more are halved once when they load (the most frequent colour of each 2x2 block). Without pixel art they are drawn as they are.

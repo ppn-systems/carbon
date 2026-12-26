@@ -26,7 +26,7 @@ public sealed class TileWalkabilityGridTests
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
 
         // Only the painted terrain is under test: generated trees or rocks on these tiles would block them.
-        chunk.ClearProps();
+        _ = chunk.Props.RemoveAll(static _ => true);
 
         // 1. Deep Ocean -> Impassable, infinite cost
         chunk.SetTile(0, 0, new MapTile(BiomeKind.DeepOcean, 0.1f, 0.5f, 0.5f, true, 0));
@@ -80,19 +80,19 @@ public sealed class TileWalkabilityGridTests
             isSolid: true,
             colorPrimary: 0x166534FF,
             colorSecondary: 0x78350FFF);
-        chunk.AddProp(oakTree);
+        chunk.Props.Add(oakTree);
 
         // Tree is alive -> Impassable!
         Assert.Equal(TileWalkability.Impassable, world.NavGrid.GetWalkability(5, 5));
         Assert.False(world.NavGrid.IsWalkable(5, 5));
 
         // Simulate chopping tree down (IsDestroyed = true)
-        chunk.ClearProps();
+        _ = chunk.Props.RemoveAll(static _ => true);
         MapProp choppedTree = oakTree with
         {
             Destructibility = oakTree.Destructibility.ApplyDamage(100f)
         };
-        chunk.AddProp(choppedTree);
+        chunk.Props.Add(choppedTree);
         Assert.True(choppedTree.Destructibility.IsDestroyed);
         Assert.False(choppedTree.HasCollision);
 

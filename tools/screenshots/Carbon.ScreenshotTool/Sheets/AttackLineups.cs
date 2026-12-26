@@ -1,45 +1,79 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities;
-using Carbon.Progression.Actors;
+using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.World.Combat;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
-/// <summary>One row of an attack timeline: an attack with its telegraph, and the impact effect it plays, if the page shows one.</summary>
+/// <summary>One row of an attack timeline: an attack with its telegraph as the server announces it.</summary>
 internal readonly record struct AttackRow(
-    ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, string Label, VfxClipId? Impact = null);
+    ushort ArchetypeId, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngle, string Label, float Damage, VfxClipId? Impact)
+{
+    /// <summary>Gets the way this row strikes, as the client reads it from the announcement.</summary>
+    public BlowWay Way => new AttackPhaseView(this.Kind, AttackPhase.Windup, 0f, default, default, this.Radius, this.HalfAngle, this.Shape).Way;
+}
 
-/// <summary>The rows of the attack timeline pages.</summary>
+/// <summary>
+/// The rows of the attack timeline pages: one row for each way each named monster strikes, read from
+/// <c>monsters.json</c>.
+/// </summary>
 internal static class AttackLineups
 {
-    public static readonly AttackRow[] Monsters =
+    public static readonly string[] Monsters =
     [
-        new(WorldActorCatalog.WildSlime, AttackKind.Leap, AttackAreaShape.Circle, 26f, 0f, "Wild Slime - Leap"),
-        new(WorldActorCatalog.WildSlime, AttackKind.Melee, AttackAreaShape.Cone, 22f, 50f, "Wild Slime - Bite"),
-        new(WorldActorCatalog.FrostWolf, AttackKind.Leap, AttackAreaShape.Circle, 22f, 0f, "Frost Wolf - Pounce"),
-        new(WorldActorCatalog.SkeletonArcher, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Skeleton - Bow Shot"),
-        new(WorldActorCatalog.RockGolem, AttackKind.Melee, AttackAreaShape.Cone, 34f, 80f, "Rock Golem - Slam"),
-        new(WorldActorCatalog.AshWraith, AttackKind.Spell, AttackAreaShape.Circle, 40f, 0f, "Ash Wraith - Eruption"),
-        new(WorldActorCatalog.OrcShaman, AttackKind.Spell, AttackAreaShape.Cone, 60f, 30f, "Orc Shaman - Hex Cone"),
-        new(WorldActorCatalog.OrcShaman, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Orc Shaman - Bolt"),
-        new(WorldActorCatalog.CrimsonDemon, AttackKind.Leap, AttackAreaShape.Circle, 36f, 0f, "Crimson Demon - Leap"),
+        "wild_slime", "slime_king", "rock_golem", "frost_wolf", "ash_wraith", "skeleton_archer", "orc_shaman", "orc_warlord",
+        "crimson_demon", "death_knight", "shore_crab", "drift_jelly", "abyss_eel", "moss_warden", "gnoll_raider",
+        "tundra_yeti", "reef_siren", "crypt_spider", "crypt_warden",
     ];
 
-    // Every world boss attack with its telegraph and the impact VFX its monsters.json visualVfxId plays on Active.
-    public static readonly AttackRow[] Bosses =
+    public static readonly string[] Bosses =
     [
-        new(LandBosses.ElderRootwarden, AttackKind.Spell, AttackAreaShape.Circle, 86f, 0f, "Rootwarden - Root Eruption", VfxClipId.SmokeSlamLarge),
-        new(LandBosses.ElderRootwarden, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Rootwarden - Thorn Volley",
-            VfxClipId.SpellPoisonLarge),
-        new(LandBosses.ElderRootwarden, AttackKind.Leap, AttackAreaShape.Circle, 56f, 0f, "Rootwarden - Stomp", VfxClipId.ShockwaveCircle),
-        new(LandBosses.ElderRootwarden, AttackKind.Melee, AttackAreaShape.Cone, 62f, 120f, "Rootwarden - Bough Sweep", VfxClipId.ImpactHeavyLarge),
-        new(LandBosses.MireMatriarch, AttackKind.Spell, AttackAreaShape.Circle, 90f, 0f, "Matriarch - Bile Geyser", VfxClipId.PoisonGasRing),
-        new(LandBosses.MireMatriarch, AttackKind.Spell, AttackAreaShape.Cone, 140f, 34f, "Matriarch - Toxic Breath", VfxClipId.PoisonGasBurst),
-        new(LandBosses.MireMatriarch, AttackKind.Leap, AttackAreaShape.Circle, 78f, 0f, "Matriarch - Belly Flop", VfxClipId.AcidPool),
-        new(LandBosses.MireMatriarch, AttackKind.Melee, AttackAreaShape.Cone, 96f, 18f, "Matriarch - Tongue Lash", VfxClipId.SplatterAcidLarge),
-        new(LandBosses.TempestRoc, AttackKind.Spell, AttackAreaShape.Circle, 96f, 0f, "Roc - Storm Call", VfxClipId.TwoColorStorm),
-        new(LandBosses.TempestRoc, AttackKind.Spell, AttackAreaShape.Circle, 56f, 0f, "Roc - Lightning Strike", VfxClipId.LightningStrikeLarge),
-        new(LandBosses.TempestRoc, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Roc - Feather Barrage", VfxClipId.BlueLightningArc),
-        new(LandBosses.TempestRoc, AttackKind.Leap, AttackAreaShape.Circle, 60f, 0f, "Roc - Thunder Dive", VfxClipId.LightningBurstLarge),
+        "crimson_overlord", "glacial_titan", "elder_rootwarden", "mire_matriarch", "tempest_roc", "sun_scarab_pharaoh",
+        "gnoll_warchief",
     ];
+
+    /// <summary>Gets the rows of the named monsters, in the order named.</summary>
+    public static AttackRow[] Of(string[] ids)
+    {
+        MonsterCatalog catalog = MonsterCatalog.FromJson(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "resources", "config", "monsters.json")));
+        List<AttackRow> rows = [];
+        HashSet<(BlowWay, AttackAreaShape, bool)> seen = [];
+        foreach (string id in ids)
+        {
+            ushort index = catalog.GetIndex(id);
+            MonsterDefinition def = catalog.GetDefinition(index);
+            catalog.GetAttackProfileRange(index, out ushort first, out int count);
+            seen.Clear();
+            for (int a = 0; a < count; a++)
+            {
+                AttackProfile profile = catalog.AttackProfiles[first + a];
+                AttackPhaseChangedEvent blow = AnnouncedBlow.Of(in profile);
+                AttackRow row = new(def.ArchetypeId, blow.Kind, blow.Shape, blow.AreaRadius, blow.HalfAngleRadians, string.Empty,
+                    profile.DamageMultiplier, profile.VisualVfxId == 0 ? null : (VfxClipId)profile.VisualVfxId);
+                if (!seen.Add((row.Way, row.Shape, profile.ProjectileCount > 1)))
+                {
+                    continue;
+                }
+
+                string way = row.Way switch
+                {
+                    BlowWay.Shot => profile.ProjectileCount > 1 ? "Volley" : "Shot",
+                    BlowWay.Spell => row.Shape == AttackAreaShape.Cone ? "Cone spell" : "Marked spell",
+                    BlowWay.Swing => "Swing",
+                    BlowWay.Slam => "Slam",
+                    BlowWay.Leap => "Leap",
+                    _ => row.Way.ToString(),
+                };
+                rows.Add(row with { Label = $"{def.DisplayName} - {way}" });
+            }
+        }
+
+        return [.. rows];
+    }
 }

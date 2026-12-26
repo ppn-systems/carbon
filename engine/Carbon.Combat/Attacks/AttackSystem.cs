@@ -15,7 +15,8 @@ namespace Carbon.Combat.Attacks;
 /// <summary>
 /// Runs the attacks of a world, server-authoritative: advances every busy <see cref="AttackStateComponent"/> along its
 /// <see cref="AttackTimeline"/>, has the rule of its kind move the attacker, follow the target and strike, keeps readiness,
-/// cooldowns and interruption, and publishes <see cref="AttackPhaseChangedEvent"/> on every phase start. Executes during <see cref="SimulationPhase.PreUpdate"/>; register it after the systems that start
+/// cooldowns and interruption, and publishes <see cref="AttackPhaseChangedEvent"/> on every phase start, and once more
+/// during the wind-up of an attack that stops following its target. Executes during <see cref="SimulationPhase.PreUpdate"/>; register it after the systems that start
 /// attacks so the start tick counts as the first windup tick. Zero-allocation per tick.
 /// </summary>
 public sealed class AttackSystem : ISimulationSystem
@@ -288,6 +289,11 @@ public sealed class AttackSystem : ISimulationSystem
                 bool follows = rule.Follows(in profile, state.PhaseElapsedTicks);
                 world.SetLinearVelocity(attacker, follows ? rule.WindupVelocity(in state, in profile) : Vector2.Zero);
 
+                if (!follows)
+                {
+                    this.TellTheLockedAim(world, attacker, in state, in profile);
+                }
+
                 Vector2 from = world.Entities.GetTransform(attacker).Position;
                 float secondsLeft = MathF.Max(0f, (profile.WindupTicks - state.PhaseElapsedTicks) * deltaTime);
                 return follows &&
@@ -310,6 +316,20 @@ public sealed class AttackSystem : ISimulationSystem
             default:
                 world.SetLinearVelocity(attacker, Vector2.Zero);
                 return state;
+        }
+    }
+
+    // The aim of an attack that stopped following is said again, once, on the tick it stops (ADR-158): the first word
+    // was said before the attacker turned.
+    private void TellTheLockedAim(
+        WorldSimulation world,
+        Entity attacker,
+        in AttackStateComponent state,
+        in AttackProfile profile)
+    {
+        if (state.PhaseElapsedTicks > 1 && state.Target.IsValid && this.RuleOf(state.Kind).Follows(in profile, state.PhaseElapsedTicks - 1))
+        {
+            this.Publish(world, attacker, in state, in profile, interrupted: false);
         }
     }
 
@@ -339,7 +359,10 @@ public sealed class AttackSystem : ISimulationSystem
         in AttackProfile profile,
         bool interrupted)
     {
-        float progress = state.Phase == AttackPhase.None && !interrupted ? 1f : state.TotalProgress;
+        // A word said again inside a wind-up counts through that phase: it is where a late viewer starts its clock.
+        float progress = state.Phase == AttackPhase.Windup && state.PhaseElapsedTicks > 0
+            ? (float)state.PhaseElapsedTicks / state.PhaseDurationTicks
+            : state.Phase == AttackPhase.None && !interrupted ? 1f : state.TotalProgress;
         world.Events.Publish(new AttackPhaseChangedEvent(
             attacker,
             state.Kind,
@@ -349,7 +372,7 @@ public sealed class AttackSystem : ISimulationSystem
             state.TargetPosition,
             state.Direction,
             profile.AreaRadius,
-            profile.HalfAngleRadians,
+            this.RuleOf(state.Kind).HalfAngle(in profile),
             this.RuleOf(state.Kind).AreaShape(in profile),
             state.PhaseDurationTicks,
             progress,

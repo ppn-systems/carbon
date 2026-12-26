@@ -57,21 +57,10 @@ internal sealed class TestAccounts : IDisposable
         }
 
         this.Services = AccountServices.Create(
-            _accounts,
-            characters ?? Substitute.For<ICharacterStore>(),
-            _rememberTokens,
-            _hasher,
-            this.HashGate,
-            this.Checker,
-            this.Attempts,
-            _singleplayer,
-            this.Doors,
-            this.Kicked,
-            this.Time,
-            () => itemRules,
-            () => progression,
-            races,
-            debugKit ?? DebugStarterKit.None,
+            new AccountStores(_accounts, characters ?? Substitute.For<ICharacterStore>(), _rememberTokens),
+            new PasswordTools(_hasher, this.HashGate, this.Checker),
+            new SignInRules(this.Attempts, _singleplayer, this.Doors, this.Kicked, this.Time),
+            new NewCharacterContent(() => itemRules, () => progression, races, debugKit ?? DebugStarterKit.None),
             logger ?? NullLogger.Instance);
     }
 

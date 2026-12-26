@@ -26,12 +26,6 @@ internal sealed class StatusEffectSession(StatusEffectState effects, MovementSes
         subscriptions.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
 
     /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Clear();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Clear();
-
-    /// <inheritdoc/>
     public override void OnConfigApplied(ConfigCatalog catalog) => _effects.ApplyConfig(catalog);
 
     /// <summary>Takes the server's list; it sends the whole list, and only when it changes.</summary>

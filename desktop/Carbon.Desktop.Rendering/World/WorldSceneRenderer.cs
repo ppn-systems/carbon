@@ -76,6 +76,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly CanopyPass _canopies;
     private readonly WeatherPass _weather;
     private readonly SpriteVfxPass _vfx;
+    private readonly GrassBend _grass = new();
     private readonly WorldLightingPass _lighting;
     private readonly ScreenPass _screen;
 
@@ -100,12 +101,11 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx = new SpriteVfxPass(device);
         _vfx.UseDirectories([.. mods.Vfx]);
         HeroSight sight = new();
-        GrassBend grass = new();
         _clocks = new FrameClocks(_sky, _feedback, _impact, _propImpacts, _art, _preset);
         _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
         _composer = new FrameComposer(device, _sky, _impact, _clocks, _lighting);
         _props = new PropsInView(_art, _propImpacts);
-        _figures = new FiguresInView(_art, _loot, _impact, grass);
+        _figures = new FiguresInView(_art, _loot, _impact, _grass);
         _figurePainter = new FiguresPainter(_art, _figures, _impact, new FestivalHatPainter(_art));
         _land = new LandPass(_sky, _townSky, _impact, _bound, _marks);
         _shadows = new ShadowPass(_props, _art, _marks);
@@ -115,7 +115,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
         _decorations = new FestivalDecorationPainter(_art);
-        _standing = new StandingPass(new PropsPainter(_art, _props, _propImpacts, grass, sight, _marks), _figurePainter, _houses, sight, _art, grass);
+        _standing = new StandingPass(new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, sight, _art, _grass);
         _canopies = new CanopyPass(_props, _art, sight, _marks);
         _weather = new WeatherPass(_art, _sky);
         _overlays = new WorldEntityOverlayRenderer(_loot, _art, _feedback);
@@ -235,6 +235,9 @@ public sealed class WorldSceneRenderer : IDisposable
         _marks.Clear();
         _impact.Stains.Clear();
         _propImpacts.Clear();
+        _feedback.Forget();
+        _vfx.Forget();
+        _grass.Forget();
         this.DuelRing.Clear();
         this.WarFlags.Clear();
         _clocks.Air.Reset(_sky.Scene);

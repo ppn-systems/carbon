@@ -1,0 +1,32 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Application.Auction;
+using Carbon.Application.Chat;
+using Carbon.Application.Mail;
+using Carbon.Application.Parties;
+using Carbon.Application.Social;
+
+namespace Carbon.Host.Composition;
+
+/// <summary>The services around the worlds. Closing it closes friends and guilds.</summary>
+internal sealed record HostCommunity : IDisposable
+{
+    public required ChatParts Chat { get; init; }
+
+    public required ChatEvidenceLog Evidence { get; init; }
+
+    public required ChatRouter Router { get; init; }
+
+    public required SocialParts Social { get; init; }
+
+    public required PartyParts Party { get; init; }
+
+    public required AuctionService Auction { get; init; }
+
+    public required MailService Mail { get; init; }
+
+    public required HostModdingRuntime Modding { get; init; }
+
+    public void Dispose() => this.Social.Dispose();
+}

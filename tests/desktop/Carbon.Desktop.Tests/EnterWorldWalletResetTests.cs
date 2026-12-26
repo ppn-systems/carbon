@@ -15,7 +15,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
-using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
@@ -66,7 +65,7 @@ public sealed class EnterWorldWalletResetTests
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -79,8 +78,7 @@ public sealed class EnterWorldWalletResetTests
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
-            NetworkApplication app = Startup.Build(
-                listeners, authService.Services, worlds, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
+            NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transports) { Config = GameConfigStore.Load(configDirectory) }.Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort });
 
@@ -95,7 +93,7 @@ public sealed class EnterWorldWalletResetTests
                 LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
                     .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
                 using WalletSync old = new() { Sequence = ulong.MaxValue, Gold = 999 };
-                local.ApplyWalletSync(old).Should().BeTrue();
+                local.Purse.Take(old).Should().BeTrue();
 
                 // A request that is never answered: whatever the entry does after the reply does not run.
                 using CancellationTokenSource cancelled = new();
@@ -104,7 +102,7 @@ public sealed class EnterWorldWalletResetTests
                 await enter.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
 
                 client.LocalPlayerGold.Should().Be(0);
-                local.HasWalletSync.Should().BeFalse();
+                local.Purse.HasWalletSync.Should().BeFalse();
             }
             finally
             {

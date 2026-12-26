@@ -259,10 +259,4 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
         subscriptions.Add(tcp.On<MailPage>(this.OnPage));
         subscriptions.Add(tcp.On<MailNotice>(this.OnNotice));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Close(); // the unread count is polled again
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

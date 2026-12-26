@@ -40,7 +40,14 @@ internal sealed class CombatTextFeed
     private int _next;
     private bool _left;
 
-    public CombatTextFeed() => Array.Fill(_ring, new FloatingCombatText(default, string.Empty, default, CombatTextKind.Label, Age: LifeSeconds));
+    public CombatTextFeed() => this.Forget();
+
+    /// <summary>Drops every text on screen.</summary>
+    public void Forget()
+    {
+        Array.Fill(_ring, new FloatingCombatText(default, string.Empty, default, CombatTextKind.Label, Age: LifeSeconds));
+        _next = 0;
+    }
 
     /// <summary>Gets the slot that is <paramref name="index"/> places after the oldest; a dead one is as old as the life.</summary>
     public ref readonly FloatingCombatText FromOldest(int index) => ref _ring[(_next + index) % Capacity];
