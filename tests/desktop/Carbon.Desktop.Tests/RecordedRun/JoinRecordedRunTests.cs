@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
@@ -13,7 +14,6 @@ using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social.C2S;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Testing;
 using FluentAssertions;
@@ -42,8 +42,7 @@ public sealed class JoinRecordedRunTests : IAsyncDisposable
 
     public JoinRecordedRunTests()
     {
-        _session = new MultiplayerSession(
-            new DesktopOptions { ConfigCacheDirectory = _cache, CharacterName = "fallback" }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions { CharacterName = "fallback" }, new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 

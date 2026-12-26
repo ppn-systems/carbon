@@ -13,8 +13,8 @@ internal sealed class RequestParts
         this.SeasonRequests = new(built.Settlement.FestivalExchange, built.Settlement.SeasonNow, built.Gate, built.Ground.Commands);
         this.FarmRequests = new(built.Field.Fields, built.Ground.Commands);
         this.ShrineRequests = new(built.Gate, built.Command.Shrines, built.Ground.Commands);
-        this.InventoryRequests = new(built.Command.Bag, built.Ground.Commands);
-        this.ForgeRequests = new(built.Command.Enhancement, built.Command.Wallets, built.Command.Enchanting, built.Command.Sockets, built.Ground.Commands);
+        this.InventoryRequests = new(new Inventory.BagSnapshot(built.Gate, built.Ground.Players), built.Tick.Pickups, built.Ground.Commands);
+        this.ForgeRequests = new(built.Ground.Commands);
         this.CreativeRequests = new(built.Command.CreativeHand, built.Command.CreativeFlight, built.Ground.Commands);
         this.InputRequests = new(built.Gate, built.Ground.Players, built.Ground.Traits, built.Action.HeldItemKinds, built.Lifecycle.MoveInputs);
         this.ProgressionRequests = new(
@@ -50,8 +50,14 @@ internal sealed class RequestParts
             this.BuildRightsRequests,
             this.WaystoneRequests,
             built.Settlement.BountyCommands,
-            this.InventoryRequests,
-            this.ForgeRequests,
+            built.Command.HotbarSelection,
+            built.Command.SlotArrangement,
+            built.Command.ItemDrop,
+            built.Command.CraftWork,
+            built.Command.EnhanceWork,
+            built.Command.RepairWork,
+            built.Command.EnchantWork,
+            built.Command.SocketWork,
             this.CreativeRequests,
             this.ProgressionRequests,
             this.SurvivalRequests,

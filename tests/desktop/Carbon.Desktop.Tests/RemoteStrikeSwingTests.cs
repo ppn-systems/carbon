@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
@@ -71,7 +71,7 @@ public sealed class RemoteStrikeSwingTests
 
     private static MultiplayerSession Arrange(EntityKind kind, ushort weapon)
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         Spawn(session, Attacker, kind, 100f, weapon);
         Spawn(session, Defender, EntityKind.Player, 140f, weapon: 0);

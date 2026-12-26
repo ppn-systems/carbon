@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Graphics.Scenes.Director;
 
@@ -10,25 +10,28 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Headless capture of a menu scene for UI review (<c>CARBON_CAPTURE_SCENE</c>, ADR-023 D8; the screens are listed in <see cref="MenuCaptureScenes"/>):
-/// once the scene is ready it renders a few frames, saves <see cref="DesktopOptions.ScreenshotPath"/>, then closes
-/// the window when <see cref="DesktopOptions.AutoExit"/> is set.
+/// once the scene is ready it renders a few frames, saves <see cref="ToolWords.ScreenshotPath"/>, then closes
+/// the window when <see cref="AutomationOptions.AutoExit"/> is set.
 /// </summary>
 internal sealed class MenuSceneCapture
 {
     private const int CaptureFrame = 20;
-    private readonly DesktopOptions _options;
+    private readonly ToolWords _words;
+    private readonly bool _autoExit;
     private readonly bool _enabled;
     private int _readyFrames;
     private bool _captured;
 
     /// <summary>Initializes a new instance of the <see cref="MenuSceneCapture"/> class.</summary>
-    /// <param name="options">Desktop options.</param>
+    /// <param name="words">The tool's own words.</param>
+    /// <param name="autoExit">Whether the window closes after the picture.</param>
     /// <param name="sceneName">The name of the menu scene this hook is attached to.</param>
-    public MenuSceneCapture(DesktopOptions options, string sceneName)
+    public MenuSceneCapture(ToolWords words, bool autoExit, string sceneName)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        _options = options;
-        _enabled = string.Equals(MenuCaptureScenes.SceneNameFor(options.CaptureScene), sceneName, StringComparison.Ordinal);
+        ArgumentNullException.ThrowIfNull(words);
+        _words = words;
+        _autoExit = autoExit;
+        _enabled = string.Equals(MenuCaptureScenes.SceneNameFor(words.CaptureScene), sceneName, StringComparison.Ordinal);
     }
 
     /// <summary>Gets whether this scene is the capture target.</summary>
@@ -43,7 +46,7 @@ internal sealed class MenuSceneCapture
     public void AfterRender(SceneContext context, bool ready)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!_enabled || !ready || !MenuCaptureScenes.Shows(_options.CaptureScene, (context.Scenes as SceneDirector)?.CurrentScene))
+        if (!_enabled || !ready || !MenuCaptureScenes.Shows(_words.CaptureScene, (context.Scenes as SceneDirector)?.CurrentScene))
         {
             return;
         }
@@ -54,8 +57,8 @@ internal sealed class MenuSceneCapture
             _captured = true;
             try
             {
-                ScreenshotCapture.Capture(context.Window.Device.Gl, context.Window.Width, context.Window.Height, _options.ScreenshotPath);
-                Console.WriteLine($"[Screenshot] Saved capture to: {_options.ScreenshotPath}");
+                ScreenshotCapture.Capture(context.Window.Device.Gl, context.Window.Width, context.Window.Height, _words.ScreenshotPath);
+                Console.WriteLine($"[Screenshot] Saved capture to: {_words.ScreenshotPath}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {
@@ -63,7 +66,7 @@ internal sealed class MenuSceneCapture
             }
         }
 
-        if (_captured && _options.AutoExit && _readyFrames >= CaptureFrame + 4)
+        if (_captured && _autoExit && _readyFrames >= CaptureFrame + 4)
         {
             context.Window.Close();
         }

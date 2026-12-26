@@ -65,7 +65,7 @@ public sealed class WorldBossRulesTests
     public void Reward_NeverHoldsMoreGoldThanTheMostAskedFor(int stage)
     {
         WorldBossTable table = s_economy.WorldBoss!;
-        double budget = s_economy.EstimateBandKillGoldPerHour(stage, stage) * 0.25d;
+        double budget = s_economy.HunterIncome.GoldPerHour(stage, stage) * 0.25d;
         for (ulong seed = 0UL; seed < 5_000UL; seed++)
         {
             DeterministicRandom random = new(seed);
@@ -81,7 +81,7 @@ public sealed class WorldBossRulesTests
     public void Reward_IsWorthFifteenMinutesOfHunting(int stage)
     {
         WorldBossTable table = s_economy.WorldBoss!;
-        double hunting = s_economy.EstimateBandKillGoldPerHour(stage, stage) * 0.25d;
+        double hunting = s_economy.HunterIncome.GoldPerHour(stage, stage) * 0.25d;
         DeterministicRandom random = new(7UL);
         double total = 0d;
         const int Rolls = 20_000;

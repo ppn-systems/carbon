@@ -56,6 +56,7 @@ internal sealed class QuestWorldFixture
         {
             TileSize = TileSize,
             CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
+            WorldRows = new InMemoryWorldRowsStore(characters: characters ?? Substitute.For<ICharacterStore>()),
             Quests = quests ?? d.Quests,
             WorldId = worldId,
             WorldKind = worldId == "skyhaven" ? WorldKind.TownHub : WorldKind.Overworld,

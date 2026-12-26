@@ -71,6 +71,7 @@ public sealed class ConfigSyncLiveTests
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -79,9 +80,9 @@ public sealed class ConfigSyncLiveTests
             NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transportRegistry) { Config = config }.Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions optionsA = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, ConfigCacheDirectory = cacheDir };
-            MultiplayerSession clientA = new(optionsA);
-            MultiplayerSession clientB = new(optionsA);
+            DesktopOptions optionsA = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new() { ConfigCacheDirectory = cacheDir } };
+            MultiplayerSession clientA = new(optionsA.Server, optionsA.Paths);
+            MultiplayerSession clientB = new(optionsA.Server, optionsA.Paths);
             try
             {
                 // 1. First sign-in: empty cache, both documents download, verify and land on disk.

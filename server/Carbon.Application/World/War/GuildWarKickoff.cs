@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -11,7 +12,7 @@ namespace Carbon.Application.World.War;
 /// <param name="ending">Ends a war that has too few fighters.</param>
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarKickoff(
-    WarBodies bodies, GuildWarWayHome wayHome, GuildWarTelling telling, GuildWarEnding ending, WarTicks ticks)
+    WarBodies bodies, GuildWarWayHome wayHome, GuildWarTelling telling, GuildWarEnding ending, WorldTicks ticks)
 {
     /// <summary>Begins the fight once the wait in the camps is over.</summary>
     public void Start(GuildWarMatch match)

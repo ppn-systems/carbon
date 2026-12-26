@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Player;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Commerce;
@@ -64,7 +64,7 @@ public sealed class RequestRejectionTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort });
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
         await using (client.ConfigureAwait(true))
         {
             string tooFast = GameText.Get("net.rate_limited");
@@ -92,7 +92,7 @@ public sealed class RequestRejectionTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort });
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
         await using (client.ConfigureAwait(true))
         {
             string tooFast = GameText.Get("net.rate_limited");
@@ -148,7 +148,7 @@ public sealed class RequestRejectionTests
         ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
-        MultiplayerSession client = new(new DesktopOptions());
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
         AnvilRequests forge = Forge(() => tcp, client);
         string tooFast = GameText.Get(RequestRejections.TooFastKey);
@@ -196,7 +196,7 @@ public sealed class RequestRejectionTests
     {
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
-        MultiplayerSession client = new(new DesktopOptions());
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
         AnvilRequests forge = Forge(() => tcp, client);
 
@@ -289,6 +289,7 @@ public sealed class RequestRejectionTests
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(false);

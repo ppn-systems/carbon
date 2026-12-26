@@ -105,9 +105,12 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
         _ = await SqlStatements.ExecuteAsync(conn, tx, DropExpiredSql, ct, ("@now", nowUnixMs)).ConfigureAwait(false);
         _ = await SqlStatements.ExecuteAsync(conn, tx, ReturnExpiredSql, ct, ("@now", nowUnixMs), ("@expires", nowUnixMs + keepMs)).ConfigureAwait(false);
-        _ = await SqlStatements.ExecuteAsync(conn, tx, DropOperationsSql, ct, ("@before", nowUnixMs - keepMs)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
+
+    /// <inheritdoc/>
+    public async Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) =>
+        _ = await this.Database.ExecuteAsync(DropOperationsSql, ct, ("@before", finishedBeforeUnixMs)).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default) =>

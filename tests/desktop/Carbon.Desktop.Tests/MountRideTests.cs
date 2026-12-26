@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Host.Tests;
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -56,7 +56,7 @@ public sealed class MountRideTests
             TileSize = Tile,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
         });
-        MultiplayerSession client = new(new DesktopOptions());
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(server.Chunks);
@@ -182,7 +182,7 @@ public sealed class MountRideTests
             TileSize = Tile,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
         });
-        MultiplayerSession client = new(new DesktopOptions());
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(server.Chunks);

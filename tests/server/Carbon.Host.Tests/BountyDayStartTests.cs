@@ -144,9 +144,9 @@ public sealed class BountyDayStartTests
         {
             try
             {
-                await this.World.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
+                await this.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or AggregateException)
             {
             }
         }

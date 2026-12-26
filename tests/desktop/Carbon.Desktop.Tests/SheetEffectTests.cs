@@ -59,8 +59,6 @@ public sealed class SheetEffectTests : IDisposable
         return drawn;
     }
 
-    private static WorldVfxEvent Badge(VfxClipId clip) => new(clip, s_hero, FollowLocalPlayer: true);
-
     [Theory]
     [InlineData(1.5f)]
     [InlineData(0.75f)]
@@ -84,16 +82,14 @@ public sealed class SheetEffectTests : IDisposable
     }
 
     [Fact]
-    public void LargeSheets_AreHalvedOnce_BadgesTwice_AndSmallOnesKept()
+    public void LargeSheets_AreHalvedOnce_AndSmallOnesKept()
     {
         _library.TryGet(VfxClipId.ImpactBlueLarge, pixelArt: true, out SpriteVfxLibrary.LoadedClip large).Should().BeTrue();
         _library.TryGet(VfxClipId.ImpactBlueSmall, pixelArt: true, out SpriteVfxLibrary.LoadedClip small).Should().BeTrue();
-        _library.TryGet(VfxClipId.SpellDefenseLarge, pixelArt: true, out SpriteVfxLibrary.LoadedClip badge).Should().BeTrue();
         _library.TryGet(VfxClipId.ImpactBlueLarge, out SpriteVfxLibrary.LoadedClip full).Should().BeTrue();
 
-        (large.Shrink, small.Shrink, badge.Shrink, full.Shrink).Should().Be((2f, 1f, 4f, 1f));
+        (large.Shrink, small.Shrink, full.Shrink).Should().Be((2f, 1f, 1f));
         large.Frames[0].Width.Should().Be(full.Frames[0].Width / 2f);
-        badge.Frames[0].Width.Should().Be(32f);
     }
 
     [Fact]
@@ -163,37 +159,5 @@ public sealed class SheetEffectTests : IDisposable
 
         additive.Should().Be(114, "45 percent of full");
         this.Drawn().Single().Alpha.Should().Be(255);
-    }
-
-    [Fact]
-    public void Badges_AppearAboveTheHead_OneAfterAnother_SideBySide()
-    {
-        this.Play(0.01f, Badge(VfxClipId.SpellDefenseLarge), Badge(VfxClipId.SpellAttackLarge), Badge(VfxClipId.SpellHasteLarge));
-        this.Drawn().Should().HaveCount(1);
-
-        this.Play(0.16f);
-        this.Drawn().Should().HaveCount(2);
-
-        this.Play(0.16f);
-        List<SpriteVfxLayer.SheetDraw> three = this.Drawn();
-
-        three.Should().HaveCount(3);
-        three.Should().OnlyContain(d => d.Position.Y == 144f, "56 units above the figure, on a whole art pixel");
-        three.Select(d => d.Position.X).Order().Should().Equal(70.5f, 100.5f, 130.5f);
-        three.Should().OnlyContain(d => d.Scale == 1.5f, "one art pixel for each pixel of the quartered sheet");
-    }
-
-    [Fact]
-    public void Badge_HoldsThenFadesThenLeaves()
-    {
-        this.Play(0.01f, Badge(VfxClipId.SpellDefenseLarge));
-        this.Play(0.4f);
-        this.Drawn().Single().Alpha.Should().Be(255);
-
-        this.Play(0.14f);
-        this.Drawn().Single().Alpha.Should().BeInRange(1, 200);
-
-        this.Play(0.12f);
-        _layer.ActiveCount.Should().Be(0);
     }
 }

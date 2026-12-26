@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Combat.Cooldowns;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 
@@ -76,7 +77,7 @@ internal sealed class CooldownLedger
             foreach ((uint abilityId, DateTimeOffset readyAt) in waits)
             {
                 // The tolerance keeps a whole number of ticks whole after the trip through wall-clock time.
-                double ticks = Math.Ceiling(((readyAt - now).TotalSeconds * tickRate) - 0.001d);
+                double ticks = Math.Ceiling(SimulationTicks.Unrounded((readyAt - now).TotalSeconds, tickRate) - 0.001d);
                 if (ticks > 0d)
                 {
                     tracker.StartCooldown(abilityId, currentTick, (uint)ticks);

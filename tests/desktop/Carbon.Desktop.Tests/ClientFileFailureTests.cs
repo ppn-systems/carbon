@@ -192,7 +192,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = _session,
-            Options = new Abstractions.Configuration.DesktopOptions { ModsDirectory = mods },
+            Options = new Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
             Camera = _context.Camera,
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = _servers,
@@ -228,7 +228,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = _session,
-            Options = new Abstractions.Configuration.DesktopOptions { ModsDirectory = mods },
+            Options = new Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
             Worlds = _worlds,
             LocalWorld = _localWorld,
         }.Build();
@@ -247,6 +247,6 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
     private sealed class DesktopOptionsForWorlds(string dir)
     {
-        public Abstractions.Configuration.DesktopOptions Value { get; } = new() { WorldsDirectory = Path.Combine(dir, "worlds") };
+        public Abstractions.Configuration.DesktopOptions Value { get; } = new() { Paths = new() { WorldsDirectory = Path.Combine(dir, "worlds") } };
     }
 }

@@ -18,6 +18,7 @@ namespace Carbon.Desktop.Abstractions.Events;
 /// <param name="IsKilled">Whether the hit killed the defender.</param>
 /// <param name="IsLocalAttacker">Whether the local player dealt the hit.</param>
 /// <param name="IsLocalVictim">Whether the local player took the hit.</param>
+/// <param name="IsPulse">Whether it was a pulse of bleeding, burning or the like and no blow: it throws nothing off a body.</param>
 public readonly record struct StrikeImpactEvent(
     ulong AttackerNetworkId,
     ulong DefenderNetworkId,
@@ -27,4 +28,5 @@ public readonly record struct StrikeImpactEvent(
     bool IsCritical,
     bool IsKilled,
     bool IsLocalAttacker,
-    bool IsLocalVictim);
+    bool IsLocalVictim,
+    bool IsPulse = false);

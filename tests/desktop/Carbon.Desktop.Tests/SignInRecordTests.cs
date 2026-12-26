@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,7 +9,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.C2S;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
@@ -180,7 +180,7 @@ public sealed class SignInRecordTests
 
         public MultiplayerSession Client()
         {
-            MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = relayPort });
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = relayPort }, new PathOptions());
             _clients.Add(client);
             return client;
         }

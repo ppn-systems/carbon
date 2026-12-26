@@ -102,7 +102,7 @@ public static class ModPackBuilder
         try
         {
             string extractedRoot = ModArchiveExtractor.Extract(archivePath, verifyCache);
-            string manifestPath = Path.Combine(extractedRoot, ModDiscovery.ManifestFileName);
+            string manifestPath = Path.Combine(extractedRoot, ModPackFormat.ManifestFileName);
             ModManifest reloaded = ModManifest.LoadFromJson(File.ReadAllText(manifestPath), manifestPath);
             if (!string.Equals(reloaded.Id, expectedModId, StringComparison.Ordinal))
             {

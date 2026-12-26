@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,7 +18,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social.C2S;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -47,7 +47,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
     public HeroActsRun()
     {
-        this.Session = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        this.Session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(this.Session);
     }
 

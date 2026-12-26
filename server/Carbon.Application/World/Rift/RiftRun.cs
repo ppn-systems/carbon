@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Items.Rift;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Rift;
 
@@ -54,7 +55,7 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
         _ticksPerSecond = ticksPerSecond;
         _stageDueTick = tick;
         this.Stage = RiftStage.Moving;
-        this.DeadlineTick = tick + ((ulong)runSeconds * ticksPerSecond);
+        this.DeadlineTick = tick + SimulationTicks.Whole((ulong)runSeconds, ticksPerSecond);
     }
 
     /// <summary>Gets the clock's time left, which stands still while the last blow or the farewell is watched.</summary>
@@ -91,7 +92,7 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
             case RiftStage.LastBlow when tick >= _stageDueTick:
                 this.Room++;
                 this.Stage = RiftStage.Moving;
-                _stageDueTick = tick + (RiftRules.BreakSeconds * _ticksPerSecond);
+                _stageDueTick = tick + SimulationTicks.Whole(RiftRules.BreakSeconds, _ticksPerSecond);
                 return RiftDue.Nothing;
             case RiftStage.Farewell when tick >= _stageDueTick:
                 return RiftDue.SendHome;
@@ -107,7 +108,7 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
     // The deadline moves with the pause, so the clock shows what it showed at the kill and no run gets shorter.
     private void Pause(RiftStage stage, ulong tick, int seconds)
     {
-        ulong length = (ulong)seconds * _ticksPerSecond;
+        ulong length = SimulationTicks.Whole((ulong)seconds, _ticksPerSecond);
         this.Stage = stage;
         _stageDueTick = tick + length;
         this.DeadlineTick += length;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
@@ -45,7 +45,7 @@ public sealed class QuestBookScrollBarTests : IDisposable
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
     private readonly GameFontSet _fonts;
-    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
 

@@ -12,6 +12,10 @@ internal sealed class NoWornGear : IWornGear
     {
     }
 
+    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot)
+    {
+    }
+
     public void BroadcastEquipment(PlayerState state)
     {
     }

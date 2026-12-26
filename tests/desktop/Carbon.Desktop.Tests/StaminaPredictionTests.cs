@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +9,6 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Configuration;
@@ -257,7 +257,7 @@ public sealed class StaminaPredictionTests : IDisposable
     /// <summary>Drives the session's private stamina members (the wrappers that call the prediction).</summary>
     private sealed class SessionStaminaDriver : IDisposable
     {
-        private readonly MultiplayerSession _session = new(new DesktopOptions());
+        private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
 
         public float Current => _session.LocalPlayerStamina;
 

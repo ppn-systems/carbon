@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
@@ -55,7 +56,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
     private readonly GameFontSet _fonts;
-    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"carbon-books-{Guid.NewGuid():N}.ini");
 
     private readonly ILocalizer _previous = GameText.Current;

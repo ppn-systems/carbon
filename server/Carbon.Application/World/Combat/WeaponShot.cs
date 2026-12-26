@@ -13,6 +13,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 
@@ -51,7 +52,7 @@ internal sealed class WeaponShot(
 
         _combat.QueueSkillCast(origin, aimDir, state.Session.PlayerNetworkId, AbilityInputEncoding.EncodePlayerProjectileCast(ranged.ProjectileArchetype));
 
-        uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(ranged.AttackRange / baseSpeed * tickRate));
+        uint lifeTicks = (uint)Math.Max(12, SimulationTicks.RoundedUp(ranged.AttackRange / baseSpeed, tickRate));
         _ = _projectiles.Spawn(
             state.Session.PlayerNetworkId,
             state.Session.ConnectionId,

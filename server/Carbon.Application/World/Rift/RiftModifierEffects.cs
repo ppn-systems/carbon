@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -12,6 +11,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Rift;
 /// What each drawn rule of a run does (ADR-106 D5): when a monster appears, on a tick, on a hit and on a kill. Call under
 /// the rift world's lock.
 /// </summary>
-internal sealed class RiftModifierEffects(WorldSimulation simulation, RiftRuns runs, RiftFates fates, ArenaTicks ticks)
+internal sealed class RiftModifierEffects(WorldSimulation simulation, RiftRuns runs, RiftFates fates, WorldTicks ticks)
 {
     /// <summary>The monsters of a room that would have <paramref name="count"/>.</summary>
     public int RoomCount(RiftRun run, int count) =>

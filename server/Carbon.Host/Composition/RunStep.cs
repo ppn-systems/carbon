@@ -19,13 +19,16 @@ internal static class RunStep
         }
 
         Task operations = OperationsLoop.RunAsync(
-            monitoring.Countdown, monitoring.Status, monitoring.Heartbeat, monitoring.Backups, logger, stop.Token);
+            monitoring.Countdown, monitoring.Status, monitoring.Heartbeat, monitoring.Backups, monitoring.Sweep, logger, stop.Token);
         HostExitCode code = await HostLifetime.RunAsync(
             network.RunAsync, ticks, stop.Source, () => BusyPortReport.Write(logger, network.Ports), logger).ConfigureAwait(false);
         await operations.ConfigureAwait(false);
 
         // ADR-175 D4: its share comes after the others, and the stores are closed only after it.
         await monitoring.Backups.FinishAsync(StopShares.Backup).ConfigureAwait(false);
+
+        // ADR-175 D6: the stop has cancelled it, so it has ended or ends at once.
+        await monitoring.Sweep.Running.ConfigureAwait(false);
         return code;
     }
 }

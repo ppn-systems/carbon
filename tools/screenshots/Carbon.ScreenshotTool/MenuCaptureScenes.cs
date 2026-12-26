@@ -95,14 +95,14 @@ internal static class MenuCaptureScenes
     // The scenario names its own mods folder (CARBON_MODS_DIR).
     private static ModsScene Mods(MenuFlow flow)
     {
-        CaptureListSamples.Packs(flow.Options.ModsDirectory ?? throw new InvalidOperationException("mods_list needs CARBON_MODS_DIR"));
+        CaptureListSamples.Packs(flow.Options.Paths.ModsDirectory ?? throw new InvalidOperationException("mods_list needs CARBON_MODS_DIR"));
         return new ModsScene(flow);
     }
 
     // CARBON_CHARACTER_BODY picks the body the profile screen shows (ADR-042).
     private static ProfileScene Profile(MenuFlow flow)
     {
-        if (flow.Options.CharacterBodyCode is { } body)
+        if (flow.Options.Server.CharacterBodyCode is { } body)
         {
             // No server has sent its catalog yet, so the profile screen reads the shipped one.
             RaceCatalog races = flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults();
@@ -132,7 +132,7 @@ internal static class MenuCaptureScenes
         HeroStore heroes = flow.Files.Heroes;
         if (string.Equals(heroes.Profile.Name, HeroProfile.DefaultName, StringComparison.OrdinalIgnoreCase))
         {
-            heroes.Profile.Name = flow.Options.CharacterName;
+            heroes.Profile.Name = flow.Options.Server.CharacterName;
             _ = heroes.Save(heroes.Profile);
         }
     }
@@ -141,7 +141,7 @@ internal static class MenuCaptureScenes
     // waits here: this is screenshot tooling against its own throwaway server.
     private static async Task CreateAccount(MenuFlow flow)
     {
-        _ = await flow.Session.RegisterAsync(flow.Target.SelectedServer.Host, flow.Target.SelectedServer.Port, flow.Files.Heroes.Profile.Name, flow.Options.Password).ConfigureAwait(false);
+        _ = await flow.Session.RegisterAsync(flow.Target.SelectedServer.Host, flow.Target.SelectedServer.Port, flow.Files.Heroes.Profile.Name, flow.Options.Server.Password).ConfigureAwait(false);
         await flow.Session.LogoutAsync().ConfigureAwait(false);
     }
 }

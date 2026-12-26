@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Simulation.Clock;
 using System;
 using System.IO;
@@ -11,7 +12,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Host.Configuration;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Economy;
@@ -95,6 +95,7 @@ internal sealed class LiveHero : IAsyncDisposable
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
             Economy = GameEconomy.LoadFromDirectory(config),
             Farming = farmRules?.Farming,
             FarmingOdds = farmRules?.FarmingOdds,
@@ -106,7 +107,7 @@ internal sealed class LiveHero : IAsyncDisposable
         NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = gameConfig, Passwords = passwords }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-        MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions());
         LiveHero hero = new(dbPath, database, auth, world, app, client);
         Guid id = await LiveHeroClient.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 

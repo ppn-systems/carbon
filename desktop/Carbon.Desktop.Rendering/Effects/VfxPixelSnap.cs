@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
@@ -15,16 +14,8 @@ internal static class VfxPixelSnap
     /// <summary>Frames at least this wide or tall are halved.</summary>
     public const int HalvedFrom = 96;
 
-    /// <summary>Gets how many times a sheet with frames of this size is halved; a badge is halved twice.</summary>
-    public static int Halvings(VfxClipId clipId, int frameWidth, int frameHeight)
-    {
-        if (VfxBadges.IsBadge(clipId))
-        {
-            return VfxBadges.Halvings;
-        }
-
-        return Math.Max(frameWidth, frameHeight) >= HalvedFrom ? 1 : 0;
-    }
+    /// <summary>Gets how many times a sheet with frames of this size is halved.</summary>
+    public static int Halvings(int frameWidth, int frameHeight) => Math.Max(frameWidth, frameHeight) >= HalvedFrom ? 1 : 0;
 
     /// <summary>Gets the draw scale: the whole number of art pixels per sheet pixel nearest <paramref name="worldPerSheetPixel"/>, at least one.</summary>
     public static float SheetScale(float worldPerSheetPixel, float artPixel) =>

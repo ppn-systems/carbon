@@ -342,7 +342,7 @@ public sealed class QuestRuleTests
         // Each of them is worth 0.6 hours at its level (ADR-107 D5).
         int[] chapterLevels = [2, 5, 8, 12, 16];
         QuestCatalog chain = QuestCatalog.Embedded;
-        double budget = chapterLevels.Sum(level => 0.6d * s_economy.EstimateBandKillGoldPerHour(level, level));
+        double budget = chapterLevels.Sum(level => 0.6d * s_economy.HunterIncome.GoldPerHour(level, level));
 
         double value = 0d;
         for (int i = 0; i < chain.Count && chain[i].Chapter <= chapterLevels.Length; i++)
@@ -425,7 +425,7 @@ public sealed class QuestRuleTests
                 f.Give("iron_ingot", 30);
                 f.Give("copper_ingot", 30);
                 f.Give("wood_plank", 30);
-                f.World.TryEnhanceInventoryItem(Conn, 0, 0, 1U).Status.Should().Be(OpStatus.Ok);
+                f.World.TryEnhanceInventoryItem(Conn, 0, 0).Status.Should().Be(OpStatus.Ok);
                 break;
             case QuestGoalKind.Reach:
                 f.WalkInto(BiomeKind.AncientForest);

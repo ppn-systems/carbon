@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Perishables count down between the server's updates (ADR-016) without writing or copying the bag each frame.</summary>
 public sealed class PerishableCountdownTests : IAsyncDisposable
 {
-    private readonly MultiplayerSession _client = new(new DesktopOptions());
+    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
     private readonly InventorySession _inventory;
     private readonly InventoryBag _bag;
 

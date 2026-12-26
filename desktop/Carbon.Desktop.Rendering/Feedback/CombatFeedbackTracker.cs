@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Rendering.Effects;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 
@@ -28,6 +29,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly Dictionary<ulong, float> _entityGhostRatios = new(64);
     private readonly List<ulong> _ghostRemoveScratch = new(16);
     private readonly DebrisParticleEmitter _debris = new();
+    private readonly PotionLeaves _leaves = new();
     private readonly VitalsDisplayState _vitals = new();
     private readonly FightMemory _fight = new();
     private ulong _engagedTargetId;
@@ -56,6 +58,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     {
         _texts.Forget();
         _debris.Forget();
+        _leaves.Forget();
         _entityGhostRatios.Clear();
         _engagedTargetId = 0UL;
         _engagedTargetTimer = 0f;
@@ -86,6 +89,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         }
 
         _debris.Update(frameDt);
+        _leaves.Update(frameDt);
 
         _fight.Step(frameDt);
         _combatScratch.Clear();
@@ -99,6 +103,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                 : CombatTextFeed.ColorFor(in ev);
             _texts.Add(in ev, color);
             _fight.Note(in ev, terrain.RemoteEntities);
+            _leaves.Note(in ev, combat.Pose.Action, terrain.RemoteEntities);
         }
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
@@ -220,6 +225,13 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     {
         ArgumentNullException.ThrowIfNull(batch);
         _debris.Draw(batch);
+    }
+
+    /// <summary>Draws the leaves rising by whoever drank a heal.</summary>
+    public void DrawLeaves(GeometryBatch batch, IWorldTerrainView terrain)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        _leaves.Draw(batch, terrain);
     }
 
     /// <summary>

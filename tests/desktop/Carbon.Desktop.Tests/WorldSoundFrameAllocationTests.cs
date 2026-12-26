@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
@@ -39,7 +39,7 @@ public sealed class WorldSoundFrameAllocationTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-sound-frame-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

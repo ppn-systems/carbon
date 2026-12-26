@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Testing;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Configuration;
 using System.Threading.Tasks;
+using System.Reflection;
 using System.Collections.Generic;
 using System;
 using System.Threading;
@@ -20,7 +21,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Characterizes the forge and enchant result state that used to live in <c>MultiplayerSession</c>.</summary>
 public sealed class ForgeSessionTests : IAsyncDisposable
 {
-    private readonly MultiplayerSession _client = new(new DesktopOptions());
+
+    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
 

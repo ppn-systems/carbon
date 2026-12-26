@@ -144,25 +144,25 @@ internal static class WorldActions
         world.Features.InventoryRequests.SubmitDropInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
 
     public static OpStatus TrySelectHotbarSlot(this AuthoritativeWorld world, ulong connectionId, byte slotIndex) =>
-        world.Features.Bag.TrySelectHotbarSlot(connectionId, slotIndex);
+        world.Features.HotbarSelection.Run(Command(WorldCommandKind.SelectHotbarSlot, connectionId, slotIndex)).Status;
 
     public static OpStatus TryCraftRecipe(this AuthoritativeWorld world, ulong connectionId, ushort recipeId, ushort quantity) =>
-        world.Features.Bag.TryCraftRecipe(connectionId, recipeId, quantity);
+        world.Features.CraftWork.Run(Command(WorldCommandKind.CraftRecipe, connectionId, recipeId, quantity)).Status;
 
     public static OpStatus TryMoveInventorySlot(this AuthoritativeWorld world, ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId = 0) =>
-        world.Features.Bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
+        world.Features.SlotArrangement.Run(Command(WorldCommandKind.MoveInventorySlot, connectionId, fromSlot, toSlot, arg3: expectedItemId)).Status;
 
     public static OpStatus TrySplitInventorySlot(this AuthoritativeWorld world, ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId = 0) =>
-        world.Features.Bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+        world.Features.SlotArrangement.Run(Command(WorldCommandKind.SplitInventorySlot, connectionId, fromSlot, toSlot, quantity, expectedItemId)).Status;
 
     public static OpStatus TrySortInventory(this AuthoritativeWorld world, ulong connectionId) =>
-        world.Features.Bag.TrySortInventory(connectionId);
+        world.Features.SlotArrangement.Run(Command(WorldCommandKind.SortInventory, connectionId)).Status;
 
     public static OpStatus TryDestroyInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
-        world.Features.Bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+        world.Features.SlotArrangement.Run(Command(WorldCommandKind.DestroyInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId)).Status;
 
     public static OpStatus TryDropInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
-        world.Features.Bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+        world.Features.ItemDrop.Run(Command(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId)).Status;
 
     public static ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
         world.Features.ForgeRequests.SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
@@ -176,17 +176,24 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
         world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
-    public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
-        world.Features.Enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
+    public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId) =>
+        world.Features.EnhanceWork.Run(Command(
+            WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId));
 
     public static WorldMutationOutcome TryRepairItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        world.Features.Wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
+        world.Features.RepairWork.Run(Command(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue));
 
     public static WorldMutationOutcome TryEnchantItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        world.Features.Enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+        world.Features.EnchantWork.Run(Command(
+            WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId));
 
     public static WorldMutationOutcome TrySocketItem(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        world.Features.Sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+        world.Features.SocketWork.Run(Command(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8)));
+
+    // One command as the queue builds it, run at once by its handler: no gate of the queue stands before it.
+    private static WorldCommand Command(
+        WorldCommandKind kind, ulong connectionId, ushort arg0 = 0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0) =>
+        new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3, null!);
 
     public static ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
         world.Features.CreativeRequests.SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);

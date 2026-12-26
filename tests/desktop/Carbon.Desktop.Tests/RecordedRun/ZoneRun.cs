@@ -9,6 +9,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
@@ -52,7 +53,7 @@ internal sealed class ZoneRun : IAsyncDisposable
 
     public ZoneRun()
     {
-        _session = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 

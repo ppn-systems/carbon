@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,7 +43,7 @@ public sealed class WindowWheelTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly MultiplayerSession _config = new(new DesktopOptions());
+    private readonly MultiplayerSession _config = new(new ServerOptions(), new PathOptions());
     private readonly SubstituteWorldSession _social = new();
     private readonly HudUiState _state = new();
     private readonly UiScaleState _ui = new(() => null);

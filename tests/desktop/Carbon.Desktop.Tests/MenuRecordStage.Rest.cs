@@ -179,7 +179,7 @@ internal sealed partial class MenuRecordStage
         string focus = search.IsFocused ? "search"
             : mods.Page.Board.Cursor.Column != ModPackColumn.None ? Cursor(mods)
             : button switch { ModsStop.OpenFolder => "open-folder", ModsStop.Refresh => "refresh", ModsStop.Done => "done", ModsStop.None or ModsStop.Search or ModsStop.Available or ModsStop.Chosen or _ => "-" };
-        string toggles = Path.Combine(_dir, "mods", ModDiscovery.ToggleFileName);
+        string toggles = Path.Combine(_dir, "mods", ModPackFormat.ToggleFileName);
         _ = state.Append("focus=").Append(focus)
             .Append(" search='").Append(search.Text).Append('\'')
             .Append(" available=[").Append(Ids(mods.Page.Board.Packs.Available)).Append(']')

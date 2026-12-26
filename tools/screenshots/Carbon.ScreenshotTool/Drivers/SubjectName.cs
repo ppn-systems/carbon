@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
-/// The value of <c>CARBON_CAPTURE_SUBJECT</c>: a kind, and after <c>monster:</c> the monster archetype ids it has to be one of.
+/// The value of <c>CARBON_CAPTURE_SUBJECT</c>: a kind, and after <c>monster:</c> or <c>shot:</c> the monster archetype ids it has to be one of.
 /// </summary>
 /// <param name="Text">The whole value, for messages.</param>
 /// <param name="Kind">What is waited for.</param>
@@ -18,16 +18,20 @@ internal sealed record SubjectName(string Text, string Kind, IReadOnlyList<ushor
 {
     private const string SpeciesPrefix = "monster:";
 
+    // A shot of a monster: the ids are the shooters to walk toward.
+    private const string ShootersPrefix = "shot:";
+
     /// <summary>Reads the value; ids that are no numbers leave a kind nothing knows.</summary>
     public static SubjectName Parse(string? value)
     {
         string text = value ?? string.Empty;
-        if (!text.StartsWith(SpeciesPrefix, StringComparison.Ordinal))
+        string prefix = text.StartsWith(ShootersPrefix, StringComparison.Ordinal) ? ShootersPrefix : SpeciesPrefix;
+        if (!text.StartsWith(prefix, StringComparison.Ordinal))
         {
             return new SubjectName(text, text, Species: null);
         }
 
-        string[] parts = text[SpeciesPrefix.Length..].Split(',');
+        string[] parts = text[prefix.Length..].Split(',');
         ushort[] species = new ushort[parts.Length];
         for (int i = 0; i < parts.Length; i++)
         {
@@ -37,7 +41,7 @@ internal sealed record SubjectName(string Text, string Kind, IReadOnlyList<ushor
             }
         }
 
-        return new SubjectName(text, "monster", species);
+        return new SubjectName(text, prefix[..^1], species);
     }
 
     /// <summary>Gets whether <paramref name="archetype"/> is one of <paramref name="species"/>, or any is.</summary>

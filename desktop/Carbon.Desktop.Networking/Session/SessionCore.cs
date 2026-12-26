@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Identity;
@@ -54,18 +54,19 @@ internal sealed class SessionCore
 
     public RememberTokens Tokens { get; }
 
-    public SessionCore(DesktopOptions options, TimeProvider time, Action<TcpSession, CompositeSubscription> linked,
+    public SessionCore(ServerOptions server, PathOptions paths, TimeProvider time, Action<TcpSession, CompositeSubscription> linked,
         Action<DatagramSession, CompositeSubscription> datagrams, Action<ConfigCatalog> configApplied)
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(server);
+        ArgumentNullException.ThrowIfNull(paths);
         this.Connection = new ServerConnection(
-            options.ServerPublicKeyHex,
+            server.ServerPublicKeyHex,
             linked,
             datagrams,
             notice => this.Feedback!.Notify(notice),
             time,
             this.Lifetime.Token);
-        this.GameData = new GameConfigSession(options, this.Connection, configApplied);
+        this.GameData = new GameConfigSession(paths, this.Connection, configApplied);
         this.Local = new LocalPlayerState(this.World.Gate);
         this.Feedback = new SessionFeedback(this.World.Gate);
         this.Refusals = new RefusalNotices(this.Feedback.Notify, static () => Environment.TickCount64);
@@ -74,7 +75,7 @@ internal sealed class SessionCore
         this.SignIn = new SignInAttempt(this.Connection, this.ClearWorldState);
         this.NameCheck = new ProfileNameCheck(this.Connection, this.ClearWorldState);
         this.Tokens = new RememberTokens(this.Connection, this.ClearWorldState);
-        this.Roster = new CharacterRoster(this.Connection, look => this.Local.Growth.Look = look, options.CharacterName);
+        this.Roster = new CharacterRoster(this.Connection, look => this.Local.Growth.Look = look, server.CharacterName);
         this.Outbox = new PacketOutbox(() => this.Connection.Tcp, () => this.Avatar.IsReady);
         this.Commands = new GameplayCommandSender(this.Connection.Sender);
     }

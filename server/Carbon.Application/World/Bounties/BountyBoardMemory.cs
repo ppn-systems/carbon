@@ -8,8 +8,8 @@ using System.Threading;
 namespace Carbon.Application.World.Bounties;
 
 /// <summary>
-/// The boards that are in memory: a character's stays while they are in a world, it loads or is written, or the store has
-/// not got it as it is. Its lock is taken inside the world lock, never the other way round.
+/// The boards that are in memory: a character's stays while they are in a world, it loads or is written, has paid a claim
+/// that is not saved yet, or the store has not got it as it is. Its lock is taken inside the world lock, never the other way round.
 /// </summary>
 internal sealed class BountyBoardMemory
 {
@@ -41,7 +41,7 @@ internal sealed class BountyBoardMemory
     public void DropIfSavedLocked(Guid characterId)
     {
         if (!_entries.TryGetValue(characterId, out BountyBoardEntry? entry) ||
-            entry.Holder is not null || entry.IsHydrating || entry.IsWriting || entry.Day.HasChanges)
+            entry.Holder is not null || entry.PaidBy is not null || entry.IsHydrating || entry.IsWriting || entry.Day.HasChanges)
         {
             return;
         }

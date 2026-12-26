@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
@@ -42,7 +43,7 @@ public sealed class AutomaticSignInLiveTests
     }
 
     private static MultiplayerSession NewClient(LiveWorld live, string account, string hero) => new(
-        new DesktopOptions
+        new ServerOptions
         {
             ServerHost = "127.0.0.1",
             ServerTcpPort = live.Server.TcpPort,
@@ -50,6 +51,7 @@ public sealed class AutomaticSignInLiveTests
             Password = "password123",
             CharacterName = hero,
         },
+        new PathOptions(),
         new ManualClock());
 
     private static async Task<(Guid Id, string Name)> EnterAsync(LiveWorld live, string account, string hero)

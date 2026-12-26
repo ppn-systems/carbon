@@ -59,19 +59,19 @@ public sealed partial class WorldGameplaySceneInputTests
         PlayerFiles files = PlayerFiles.InMemory();
         files.Settings.Settings.Display.CameraZoomPreset = preset;
 
-        this.Entered(new DesktopOptions { MapsDirectory = string.Empty }, files).Zoom.Should().Be(zoom);
+        this.Entered(new DesktopOptions { Paths = new() { MapsDirectory = string.Empty } }, files).Zoom.Should().Be(zoom);
     }
 
     [Fact]
     public void Entering_InMacroView_KeepsTheWideViewWhateverThePreset() =>
-        this.Entered(new DesktopOptions { MapsDirectory = string.Empty, MacroView = true }, PlayerFiles.InMemory()).Zoom.Should().Be(0.35f);
+        this.Entered(new DesktopOptions { Paths = new() { MapsDirectory = string.Empty }, View = new() { MacroView = true } }, PlayerFiles.InMemory()).Zoom.Should().Be(0.35f);
 
     [Fact]
     public void Entering_WithAFocusTile_StartsTheCameraOnIt()
     {
-        Camera2D camera = this.Entered(new DesktopOptions { MapsDirectory = string.Empty, FocusTileX = 40, FocusTileY = -12 }, PlayerFiles.InMemory());
+        Camera2D camera = this.Entered(new DesktopOptions { Paths = new() { MapsDirectory = string.Empty }, View = new() { FocusTile = (40, -12) } }, PlayerFiles.InMemory());
 
-        float tile = new DesktopOptions().TileSize;
+        float tile = new DesktopOptions().View.TileSize;
         camera.Position.Should().Be(new System.Numerics.Vector2(40.5f * tile, -11.5f * tile));
     }
 

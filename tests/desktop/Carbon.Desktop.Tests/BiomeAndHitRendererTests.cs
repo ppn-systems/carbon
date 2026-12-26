@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Numerics;
@@ -80,5 +81,5 @@ public sealed class BiomeAndHitRendererTests
     }
 
     private static WorldSceneRenderer Renderer(IVectorArtLibrary art) =>
-        new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), art);
+        new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), art);
 }

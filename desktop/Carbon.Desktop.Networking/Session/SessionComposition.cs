@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Identity;
 using System;
 
@@ -12,10 +12,11 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 internal sealed class SessionComposition
 {
-    public SessionComposition(DesktopOptions options, TimeProvider time)
+    public SessionComposition(ServerOptions server, PathOptions paths, TimeProvider time)
     {
         this.Core = new SessionCore(
-            options,
+            server,
+            paths,
             time,
             (tcp, subscriptions) => this.Features!.Subscribe(tcp, subscriptions),
             (udp, subscriptions) => this.Features!.SubscribeDatagrams(udp, subscriptions),

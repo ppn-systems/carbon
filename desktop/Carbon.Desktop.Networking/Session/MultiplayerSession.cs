@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Towers;
 using Carbon.Desktop.Abstractions.World.Rifts;
@@ -26,7 +27,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
@@ -64,7 +64,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession
+public sealed partial class MultiplayerSession : IWorldSession, IFigureForgetting
 {
     private readonly SessionComposition _parts;
     private readonly ServerConnection _connection;
@@ -154,12 +154,14 @@ public sealed partial class MultiplayerSession : IWorldSession
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
-    /// <param name="options">Client runtime options.</param>
+    /// <param name="server">The server to reach and the sign-in.</param>
+    /// <param name="paths">Where the client keeps its caches.</param>
     /// <param name="time">The clock of the connection's waits and deadlines; the machine's when omitted.</param>
-    public MultiplayerSession(DesktopOptions options, TimeProvider? time = null)
+    public MultiplayerSession(ServerOptions server, PathOptions paths, TimeProvider? time = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        _parts = new SessionComposition(options, time ?? TimeProvider.System);
+        ArgumentNullException.ThrowIfNull(server);
+        ArgumentNullException.ThrowIfNull(paths);
+        _parts = new SessionComposition(server, paths, time ?? TimeProvider.System);
         _connection = _parts.Core.Connection;
         SessionPartingList.List(_parts);
         _onConnectionLost = this.OnConnectionLost;
@@ -167,7 +169,7 @@ public sealed partial class MultiplayerSession : IWorldSession
         LocalAvatar avatar = _parts.Core.Avatar;
         HeroRejoin hero = new(() => avatar.IsReady && avatar.CharacterId != Guid.Empty, entry.RejoinAsync);
         _reconnect = () => _connection.Reconnect.RunAsync(hero);
-        _automaticSignIn = new AutomaticSignIn(options, _parts.Core.SignIn, _parts.Core.Roster, _parts.Core.GameData, entry);
+        _automaticSignIn = new AutomaticSignIn(server, _parts.Core.SignIn, _parts.Core.Roster, _parts.Core.GameData, entry);
     }
 
     /// <summary>Gets the parts of the session (tests).</summary>
@@ -218,6 +220,9 @@ public sealed partial class MultiplayerSession : IWorldSession
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _parts.Scene.Pictures.Views;
+
+    /// <inheritdoc/>
+    int IFigureForgetting.TimesForgotten => _parts.Core.World.Entities.TimesForgotten;
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _parts.Scene.Pictures.CopyDyingMonstersTo(destination);

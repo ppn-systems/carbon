@@ -70,7 +70,7 @@ internal sealed class SessionScene
                 _ = services.Bounties.TryQuery();
             }
         });
-        this.Blows = new CombatHitSession(world, avatar, core.Clock, this.Pictures, core.StatusEffects, feedback, ownBlows);
+        this.Blows = new CombatHitSession(world, avatar, core.Clock, this.Pictures, feedback, ownBlows);
         this.Construction = new ConstructionSession(world, avatar, data.Structures, () => this.Pictures.Views);
         ChunkRingStreamer ring = new();
         this.ChunkFetch = new ChunkDeltaFetch(world, ring, core.Connection, data.Structures, services.Farming.Plots, core.Lifetime.Token);

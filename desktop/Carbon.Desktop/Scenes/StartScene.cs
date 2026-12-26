@@ -37,7 +37,7 @@ internal sealed class StartScene : MenuScene
         : base(nameof(StartScene), flow, "start")
     {
         _buttons = new TitleButtons(flow.Audio);
-        _auto = new TitleAutoStart(flow.Options.AutoLogin, () => flow.Session.InitializeAsync(), this.TryStartCapture, this.EnterWorld);
+        _auto = new TitleAutoStart(flow.Options.Server.AutoLogin, () => flow.Session.InitializeAsync(), this.TryStartCapture, this.EnterWorld);
         _title = new TitlePainter(flow.Splash);
     }
 
@@ -72,7 +72,7 @@ internal sealed class StartScene : MenuScene
             _unsaved = new UnsavedWorldDialog(stop);
         }
 
-        _entrance = !this.Flow.TitleShown && this.Flow.Options.MenuMotion && !this.ReducedMotion;
+        _entrance = !this.Flow.TitleShown && this.Flow.Options.View.MenuMotion && !this.ReducedMotion;
         this.Flow.TitleShown = true;
         if (_entrance)
         {
@@ -216,7 +216,7 @@ internal sealed class StartScene : MenuScene
                 font,
                 canvas,
                 this.Arrival.Name,
-                this.Flow.Options.MenuMotion && !this.ReducedMotion ? this.Elapsed : null);
+                this.Flow.Options.View.MenuMotion && !this.ReducedMotion ? this.Elapsed : null);
         }
 
         _title.DrawFooter(spriteBatch, font, canvas);
