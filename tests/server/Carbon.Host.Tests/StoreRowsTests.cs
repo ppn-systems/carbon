@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Economy.Bounties;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
@@ -95,18 +96,20 @@ public sealed class StoreRowsTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         CharacterRecord farmer = await CharacterAsync(stores).ConfigureAwait(true);
         FarmPlotRecord[] planted = [.. Enumerable.Range(0, 3).Select(Plot)];
-        await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", planted, [], [], [])).ConfigureAwait(true);
+        await stores.WorldRows.CommitAsync(new WorldRowsCommit("skyhaven", planted, [], [], [], [])).ConfigureAwait(true);
         await database.BreakAsync(table, operation, lastRow).ConfigureAwait(true);
 
-        FarmCommit commit = new(
+        WorldRowsCommit commit = new(
             "skyhaven",
             [.. Enumerable.Range(10, 3).Select(Plot)],
             [.. planted.Select(plot => (plot.TileX, plot.TileY))],
             [.. Enumerable.Range(20, 3).Select(x => new ChunkDeltaRecord(x, 0, 1U, 1, [1], "skyhaven"))],
-            [farmer with { Gold = 999L }]);
-        await FluentActions.Awaiting(() => stores.FarmPlots.CommitAsync(commit)).Should().ThrowAsync<Exception>();
+            [farmer with { Gold = 999L }],
+            [new BountyBoardRecord(farmer.Id, new BountyBoardState(1, 1, 0, null))]);
+        await FluentActions.Awaiting(() => stores.WorldRows.CommitAsync(commit)).Should().ThrowAsync<Exception>();
 
         (await stores.FarmPlots.LoadAsync("skyhaven").ConfigureAwait(true)).Should().BeEquivalentTo(planted);
+        (await stores.Bounties.LoadBoardAsync(farmer.Id).ConfigureAwait(true)).Should().BeNull();
         (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(true)).Should().BeEmpty();
         (await stores.Characters.FindByIdAsync(farmer.Id).ConfigureAwait(true))!.Gold.Should().Be(0L);
 

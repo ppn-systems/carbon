@@ -65,6 +65,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -108,6 +109,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
 
@@ -251,6 +253,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -467,6 +470,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -561,6 +565,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -626,6 +631,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -698,6 +704,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -844,6 +851,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 WorldSeed = seed,
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -939,6 +947,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1014,6 +1023,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1133,6 +1143,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1219,6 +1230,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1301,6 +1313,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1557,6 +1570,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 NeedsConfig = needs,
                 FoodCatalog = food,
                 Economy = economy,
@@ -1798,6 +1812,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+            WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             NeedsConfig = needs,
             FoodCatalog = loadedFood,
             Economy = loadedEconomy,
@@ -1836,6 +1851,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1906,6 +1922,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1999,6 +2016,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

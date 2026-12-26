@@ -118,6 +118,7 @@ public sealed class CodexAndWardrobeServerTests
             GeneratorKind = "town_hub",
             ChunkDeltaStore = chunkDeltas,
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             CodexStore = codexStore,
         });
 

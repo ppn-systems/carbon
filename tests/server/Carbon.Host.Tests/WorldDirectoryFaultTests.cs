@@ -63,17 +63,16 @@ public sealed class WorldDirectoryFaultTests
         List<string> saved = [];
         bool down = true;
         ICharacterStore characters = Substitute.For<ICharacterStore>();
-        IFarmPlotStore plots = Substitute.For<IFarmPlotStore>();
-        plots.LoadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<FarmPlotRecord>>([]));
+        IWorldRowsStore rows = Substitute.For<IWorldRowsStore>();
         // A world with unsaved plots commits its characters with them: both kinds of write go into one list.
-        plots.CommitAsync(Arg.Any<FarmCommit>(), Arg.Any<CancellationToken>()).Returns(call =>
+        rows.CommitAsync(Arg.Any<WorldRowsCommit>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             if (down)
             {
                 return Task.FromException(new InvalidOperationException("plots down"));
             }
 
-            saved.AddRange(call.Arg<FarmCommit>().Characters.Select(record => "owing:" + record.Name));
+            saved.AddRange(call.Arg<WorldRowsCommit>().Characters.Select(record => "owing:" + record.Name));
             return Task.CompletedTask;
         });
         characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -86,7 +85,7 @@ public sealed class WorldDirectoryFaultTests
             saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>().Select(record => "holding:" + record.Name));
             return Task.CompletedTask;
         });
-        WorldDirectory directory = Create(characters, farming: true, plots);
+        WorldDirectory directory = Create(characters, farming: true, rows);
         directory.Worlds[0].WorldId.Should().Be("skyhaven", "the world that owes must not be first of its own accord");
         CharacterRecord borin = Record("Borin", "overworld");
         directory.TryEnterWorld(Friend, borin).Status.Should().Be(OpStatus.Ok);
@@ -198,7 +197,7 @@ public sealed class WorldDirectoryFaultTests
         InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
         WorldId: worldId);
 
-    private static WorldDirectory Create(ICharacterStore characters, bool farming = false, IFarmPlotStore? plots = null)
+    private static WorldDirectory Create(ICharacterStore characters, bool farming = false, IWorldRowsStore? rows = null)
     {
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
@@ -209,7 +208,8 @@ public sealed class WorldDirectoryFaultTests
             Economy = farming ? GameEconomy.LoadFromDirectory(config) : null,
             Farming = farming ? FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))) : null,
             FarmingOdds = farming ? FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))) : null,
-            FarmPlots = farming ? plots ?? new MemoryFarmPlotStore() : null,
+            FarmPlots = farming ? new MemoryFarmPlotStore() : null,
+            WorldRows = farming ? rows ?? new MemoryFarmPlotStore() : new InMemoryWorldRowsStore(characters, chunks),
         });
     }
 }

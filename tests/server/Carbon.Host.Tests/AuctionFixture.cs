@@ -79,6 +79,7 @@ internal sealed class AuctionFixture : IDisposable
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Characters,
             FarmPlots = f.Stores.FarmPlots,
+            WorldRows = f.Stores.WorldRows,
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Time = f.Time,
@@ -300,6 +301,8 @@ internal sealed class AuctionFixture : IDisposable
         }
 
         public Task ExpireAsync(long nowUnixMs, CancellationToken ct = default) => this.Seen(inner).ExpireAsync(nowUnixMs, ct);
+
+        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => this.Seen(inner).SweepAsync(finishedBeforeUnixMs, ct);
 
         public Task<AuctionSearchResult> SearchAsync(AuctionFilter filter, long nowUnixMs, CancellationToken ct = default) =>
             this.Seen(inner).SearchAsync(filter, nowUnixMs, ct);

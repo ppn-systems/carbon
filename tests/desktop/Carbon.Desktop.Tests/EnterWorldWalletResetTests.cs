@@ -72,6 +72,7 @@ public sealed class EnterWorldWalletResetTests
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;

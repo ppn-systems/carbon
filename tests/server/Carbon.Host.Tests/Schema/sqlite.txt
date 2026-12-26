@@ -7,6 +7,7 @@ column accounts.password_verifier TEXT not null
 column accounts.role_id TEXT not null
 column accounts.username TEXT not null
 column auction_claims.character_id TEXT not null
+column auction_claims.claimed_at_ms INTEGER
 column auction_claims.claimed_op TEXT
 column auction_claims.created_at_ms INTEGER not null
 column auction_claims.durability REAL not null

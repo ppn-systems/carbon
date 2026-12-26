@@ -14,6 +14,12 @@ public interface IAuctionStore
     /// <summary>Turns every listing that ran out of time into an item in its seller's claim box.</summary>
     Task ExpireAsync(long nowUnixMs, CancellationToken ct = default);
 
+    /// <summary>
+    /// Deletes what ended at or before <paramref name="finishedBeforeUnixMs"/>: closed listings by the time they would have
+    /// run out, collected claims by the time they were collected. What is open or not collected stays (ADR-175 D6).
+    /// </summary>
+    Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default);
+
     /// <summary>Searches the active listings that have not expired.</summary>
     Task<AuctionSearchResult> SearchAsync(AuctionFilter filter, long nowUnixMs, CancellationToken ct = default);
 

@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Bounties;
@@ -30,6 +31,7 @@ internal sealed class BountyProgressBook
         _dealer = dealer;
         this.Loader = new BountyBoardLoader(_memory, store, dealer);
         this.Writer = new BountyBoardWriter(_memory, store);
+        this.Paid = new BountyPaidBoards(_memory, this.Writer);
     }
 
     /// <summary>Gets what brings boards into memory.</summary>
@@ -37,6 +39,9 @@ internal sealed class BountyProgressBook
 
     /// <summary>Gets what saves the changed boards.</summary>
     public BountyBoardWriter Writer { get; }
+
+    /// <summary>Gets the boards a world save writes together with the pay of a claim.</summary>
+    public BountyPaidBoards Paid { get; }
 
     /// <summary>
     /// Forgets the boards of earlier runs (boot). The day counter starts again with each run (ADR-077), so they would come
@@ -112,20 +117,35 @@ internal sealed class BountyProgressBook
 
     /// <summary>
     /// Claims a completed contract: <paramref name="pay"/> says whether it could be paid, and only then the slot opens. It
-    /// runs under the boards' lock, so that no other request sees the contract between the two.
+    /// runs under the boards' lock, so that no other request sees the contract between the two. The claimed board is left to
+    /// the save of the world of <paramref name="players"/>, which writes it with the pay. A board another world has still to
+    /// save is not claimed from.
     /// </summary>
     public OpStatus Claim<TState>(
-        Guid characterId, object world, int today, int slot, TState state, Func<TState, BountyContractTemplate, OpStatus> pay)
+        Guid characterId, PlayerRegistry players, int today, int slot, TState state,
+        Func<TState, BountyContractTemplate, OpStatus> pay)
     {
         lock (_memory.Gate)
         {
-            if (!this.TryOpenLocked(characterId, world, today, out BountyBoardEntry? entry) || !entry.Day.CanClaim(slot))
+            if (!this.TryOpenLocked(characterId, players, today, out BountyBoardEntry? entry) || !entry.Day.CanClaim(slot) ||
+                (entry.PaidBy is not null && !ReferenceEquals(entry.PaidBy, players)))
             {
                 return OpStatus.Conflict;
             }
 
             OpStatus paid = pay(state, entry.Day.Contract(slot));
-            return paid == OpStatus.Ok ? this.EndActionLocked(characterId, entry, today, entry.Day.Claim(slot)) : paid;
+            if (paid != OpStatus.Ok)
+            {
+                return paid;
+            }
+
+            OpStatus claimed = this.EndActionLocked(characterId, entry, today, entry.Day.Claim(slot));
+            if (claimed == OpStatus.Ok)
+            {
+                entry.RecordPayment(players);
+            }
+
+            return claimed;
         }
     }
 

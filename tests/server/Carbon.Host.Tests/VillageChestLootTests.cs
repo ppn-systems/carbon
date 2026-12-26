@@ -293,6 +293,7 @@ public sealed class VillageChestLootTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: stores.ChunkDeltas),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

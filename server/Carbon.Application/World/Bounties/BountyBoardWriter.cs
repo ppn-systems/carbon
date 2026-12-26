@@ -10,9 +10,10 @@ using Carbon.Application.World.Persistence;
 namespace Carbon.Application.World.Bounties;
 
 /// <summary>
-/// Writes the changed boards. A claim's flush, a transfer's and the periodic one of every world share it and take turns:
-/// an older board written after a claimed one would pay the bounty again. A board that could not be written is still
-/// changed, and the next flush takes it as it is then, so nothing older covers it.
+/// Writes the changed boards, but not one that has paid a claim which is not saved yet: the world save writes that one with
+/// the pay (ADR-175 D7). Every write of a board takes its turn here: an older board written after a claimed one would pay the
+/// bounty again. A board that could not be written is still changed, and the next flush takes it as it is then, so nothing
+/// older covers it.
 /// </summary>
 internal sealed class BountyBoardWriter(BountyBoardMemory memory, IBountyStore store)
 {
@@ -23,6 +24,9 @@ internal sealed class BountyBoardWriter(BountyBoardMemory memory, IBountyStore s
 
     /// <summary>Writes every changed board, or only the one of <paramref name="only"/>.</summary>
     public Task FlushAsync(Guid? only = null, CancellationToken ct = default) => _flushes.RunAsync(token => this.WriteAsync(only, token), ct);
+
+    /// <summary>Runs another write of boards in its turn.</summary>
+    public Task InTurnAsync(Func<CancellationToken, Task> write, CancellationToken ct) => _flushes.RunAsync(write, ct);
 
     private async Task WriteAsync(Guid? only, CancellationToken ct)
     {
@@ -72,7 +76,7 @@ internal sealed class BountyBoardWriter(BountyBoardMemory memory, IBountyStore s
 
     private void TakeLocked(Guid characterId, BountyBoardEntry entry)
     {
-        if (entry.Day.HasChanges)
+        if (entry.Day.HasChanges && entry.PaidBy is null)
         {
             _batch.Add(new BountyBoardRecord(characterId, entry.Day.TakeState()));
             entry.IsWriting = true;

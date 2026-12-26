@@ -920,6 +920,7 @@ public sealed partial class FarmingWorldTests
                 ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
                 CharacterStore = _stores?.Characters ?? this.Characters,
                 FarmPlots = _stores?.FarmPlots ?? this.Store,
+                WorldRows = _stores?.WorldRows ?? this.Store,
                 Farming = _fields ? rules : null,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
                 Weather = _weatherOn ? this.Weather : null,

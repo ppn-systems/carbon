@@ -115,6 +115,7 @@ public sealed class RightsAcrossWorldsTests
         {
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
         });
     }
 

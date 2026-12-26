@@ -97,6 +97,7 @@ public sealed class CodexTransferWorldTests
             GeneratorKind = "town_hub",
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
             CodexStore = codex,
             Shared = shared,
         });

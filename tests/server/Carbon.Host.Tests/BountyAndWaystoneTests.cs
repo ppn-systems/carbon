@@ -428,6 +428,7 @@ public sealed class BountyAndWaystoneTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             }).WithBounties(bountyStore));
 
             await directory.InitializeAllFromStoreAsync();
