@@ -76,6 +76,9 @@ public sealed class DesktopOptions
     /// </summary>
     public string? GraphicsQualityOverride { get; init; }
 
+    /// <summary>Gets the language the start forces (<c>CARBON_LANG=vi</c>); it wins over the saved one (ADR-023 D3).</summary>
+    public string? Language { get; init; }
+
     /// <summary>
     /// Gets or sets a forced window size in pixels (<c>CARBON_WINDOW_SIZE=WxH</c>, e.g. <c>1920x1080</c>). It overrides
     /// the saved display mode and size, is not fitted to the monitor and leaves the <c>window.</c> lines unwritten. The screenshot
@@ -417,6 +420,7 @@ public sealed class DesktopOptions
             CaptureFrames = captureFrames,
             FrameStatsFrames = frameStatsFrames,
             GraphicsQualityOverride = get("CARBON_GRAPHICS_QUALITY") is { Length: > 0 } quality ? quality.Trim() : null,
+            Language = get("CARBON_LANG") is { Length: > 0 } language ? language : null,
             WindowSize = ParseSize(get("CARBON_WINDOW_SIZE")),
             MenuMotion = !string.Equals(get("CARBON_MENU_MOTION")?.Trim(), "0", StringComparison.Ordinal),
             AutoExit = string.Equals(get("CARBON_AUTO_EXIT"), "1", StringComparison.Ordinal),

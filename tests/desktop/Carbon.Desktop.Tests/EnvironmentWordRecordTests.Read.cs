@@ -14,6 +14,7 @@ public sealed partial class EnvironmentWordRecordTests
         DesktopOptions o = DesktopOptions.FromEnvironment(get);
         return new()
         {
+            ["language"] = Text(o.Language),
             ["tileSize"] = Text(o.TileSize),
             ["focusTile"] = Text(o.FocusTileX) + "," + Text(o.FocusTileY),
             ["focusBiome"] = Text(o.FocusBiome),

@@ -72,8 +72,8 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
         UiSettingsStore store = new(_settingsPath);
         store.Settings.General.Language = saved;
         store.Save(store.Settings.General);
-        using MenuFlow flow = this.Flow(autoLogin);
-        using BootSplashScene splash = new(flow, _ => forced);
+        using MenuFlow flow = this.Flow(autoLogin, forced);
+        using BootSplashScene splash = new(flow);
         splash.Enter(_context);
 
         splash.Update(_context, BootSplashScene.SplashSeconds * 2);
@@ -120,15 +120,15 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
     [InlineData("vi", "Đăng nhập đang bị khóa. Đợi vài phút hoặc hỏi quản trị máy chủ.")]
     public void LockedSignIn_SaysToWaitOrAskTheAdmin(string language, string expected)
     {
-        _ = GameText.Initialize(language, readEnv: static _ => null);
+        _ = GameText.Initialize(language);
 
         GameText.Get("auth.locked").Should().Be(expected);
     }
 
-    private MenuFlow Flow(bool autoLogin) => new MenuFlowBuilder
+    private MenuFlow Flow(bool autoLogin, string? forced = null) => new MenuFlowBuilder
     {
         Session = QuietWorld.For<IWorldSession>(),
-        Options = new DesktopOptions { AutoLogin = autoLogin },
+        Options = new DesktopOptions { AutoLogin = autoLogin, Language = forced },
         Camera = new Camera2D(1280f, 720f),
         Accounts = Substitute.For<IRememberedAccountStore>(),
         Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),

@@ -1,3 +1,8 @@
+CARBON_LANG 'vi' -> language='vi'
+CARBON_LANG 'xx' -> language='xx'
+CARBON_LANG ' vi ' -> language=' vi '
+CARBON_LANG '' -> -
+CARBON_LANG '   ' -> language='   '
 CARBON_FOCUS_TILE '12,-7' -> focusTile=12,-7
 CARBON_FOCUS_TILE ' 12 , -7 ' -> focusTile=12,-7
 CARBON_FOCUS_TILE '1.5,2' -> -

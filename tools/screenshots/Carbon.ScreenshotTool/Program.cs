@@ -18,7 +18,8 @@ public static class Program
     {
         if (args is { Length: >= 2 } && string.Equals(args[0], "--showcase", StringComparison.OrdinalIgnoreCase))
         {
-            _ = GameText.Initialize(new UiSettingsStore(UiSettingsStore.PlayerPath).Settings.General.Language);
+            string saved = new UiSettingsStore(UiSettingsStore.PlayerPath).Settings.General.Language;
+            _ = GameText.Initialize(saved, DesktopOptions.FromEnvironment().Language);
             return Task.FromResult(ArtShowcaseRunner.Run(args[1]));
         }
 

@@ -17,6 +17,7 @@ internal static class EnvironmentWordTable
 
     public static IEnumerable<(string Variable, string[] Values)> Rows() =>
     [
+        ("CARBON_LANG", ["vi", "xx", " vi ", "", "   "]),
         ("CARBON_FOCUS_TILE", ["12,-7", " 12 , -7 ", "1.5,2", "12", "1,2,3", "a,b", "", "   "]),
         ("CARBON_FOCUS_BIOME", ["RedMesa", "redmesa", " RedMesa ", "0", "999", "Moon", "", "   "]),
         ("CARBON_MACRO_VIEW", s_flags),

@@ -37,6 +37,18 @@ public sealed class DesktopOptionsTests
     }
 
     [Theory]
+    [InlineData("vi", "vi")]
+    [InlineData("xx", "xx")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void FromEnvironment_Language_IsTheForcedOneOrNone(string? raw, string? language)
+    {
+        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_LANG" ? raw : null);
+
+        options.Language.Should().Be(language);
+    }
+
+    [Theory]
     [InlineData("1920x1080", 1920, 1080)]
     [InlineData(" 2560X1440 ", 2560, 1440)]
     public void FromEnvironment_WindowSize_ParsesWxH(string raw, int width, int height)

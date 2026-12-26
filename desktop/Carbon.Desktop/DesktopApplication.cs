@@ -42,7 +42,7 @@ internal static class DesktopApplication
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         PlayerFiles files = PlayerFiles.OfPlayer();
-        _ = GameText.Initialize(files.Settings.Settings.General.Language, modAssets.Localization);
+        _ = GameText.Initialize(files.Settings.Settings.General.Language, modAssets.Localization, options.Language);
         GameText.UseKeys(files.Settings.Settings.Keys.Bindings);
 
         using ObjectPoolManager packetPool = new();
