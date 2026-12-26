@@ -199,7 +199,7 @@ internal sealed record ServerGameConfig(
     {
         ArgumentNullException.ThrowIfNull(catalog);
         CreatureContent creatures = new(
-            Read(catalog, CreatureContent.MonstersFileName, MonsterCatalog.FromJson),
+            Read(catalog, CreatureContent.MonstersFileName, MonsterCompiler.LoadFromJson),
             Read(catalog, CreatureContent.SpawningFileName, SpawningConfig.FromJson));
         return creatures with { Pets = Read(catalog, PetRules.FileName, json => PetRules.LoadFromJson(json, creatures.Catalog)) };
     }

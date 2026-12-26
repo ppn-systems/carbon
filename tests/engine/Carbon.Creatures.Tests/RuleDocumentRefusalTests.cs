@@ -18,7 +18,7 @@ public sealed class RuleDocumentRefusalTests
         RefusalRecording.Verify(
             Recordings + "monsters.refusals.txt",
             File.ReadAllText(RepositoryPaths.ConfigFile("monsters.json")),
-            json => MonsterCatalog.FromJson(json));
+            json => MonsterCompiler.LoadFromJson(json));
 
     [Fact]
     public void Spawning_EachSpoiledCopy_IsRefusedAsRecorded() =>

@@ -33,7 +33,7 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     /// <param name="spawningJson">Content of <c>spawning.json</c>.</param>
     /// <returns>The validated content.</returns>
     public static CreatureContent FromJson(string monstersJson, string spawningJson) =>
-        new(MonsterCatalog.FromJson(monstersJson), SpawningConfig.FromJson(spawningJson));
+        new(MonsterCompiler.LoadFromJson(monstersJson), SpawningConfig.FromJson(spawningJson));
 
     /// <summary>
     /// Loads both documents from <paramref name="configDirectory"/>.

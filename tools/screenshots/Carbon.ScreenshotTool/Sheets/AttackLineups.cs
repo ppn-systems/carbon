@@ -40,7 +40,7 @@ internal static class AttackLineups
     /// <summary>Gets the rows of the named monsters, in the order named.</summary>
     public static AttackRow[] Of(string[] ids)
     {
-        MonsterCatalog catalog = MonsterCatalog.FromJson(
+        MonsterCatalog catalog = MonsterCompiler.LoadFromJson(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "resources", "config", "monsters.json")));
         List<AttackRow> rows = [];
         HashSet<(BlowWay, AttackAreaShape, bool)> seen = [];

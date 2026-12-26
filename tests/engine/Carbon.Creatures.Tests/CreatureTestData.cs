@@ -20,7 +20,7 @@ internal static class CreatureTestData
 
     public static string SpawningJson => File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "spawning.json"));
 
-    public static MonsterCatalog LoadCatalog() => MonsterCatalog.FromJson(MonstersJson);
+    public static MonsterCatalog LoadCatalog() => MonsterCompiler.LoadFromJson(MonstersJson);
 
     public static SpawningConfig LoadSpawning() => SpawningConfig.FromJson(SpawningJson);
 

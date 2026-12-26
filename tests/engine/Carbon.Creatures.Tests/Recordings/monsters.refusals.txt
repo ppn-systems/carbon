@@ -1,54 +1,54 @@
-!{ => JsonException: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
-!null => JsonException: monsters.json is empty.
-monsters[0].id = "" => ArgumentException: Monster id must be non-empty.
-monsters[0].archetypeId = 0 => ArgumentException: Monster 'wild_slime' must declare a non-zero archetypeId.
-monsters[0].visualArchetype = "" => ArgumentException: Monster 'wild_slime' must declare a visualArchetype.
-monsters[0].lootTableId = " " => ArgumentException: Monster 'wild_slime' must declare a lootTableId.
-monsters[0].stats.hp = 0 => ArgumentException: Monster 'wild_slime' has invalid base stats.
-monsters[0].radius = 0 => ArgumentException: Monster 'wild_slime' has invalid radius / aggro / leash / patrol ranges.
-monsters[0].engageRange = 0 => ArgumentException: Monster 'wild_slime' must satisfy 0 <= retreatRange < engageRange.
-monsters[0].retreatRange = 100 => ArgumentException: Monster 'wild_slime' must satisfy 0 <= retreatRange < engageRange.
-monsters[0].behavior.role = 99 => ArgumentException: Monster 'wild_slime' has unknown behavior role '99'.
-monsters[0].behavior.preferredRange = -1 => ArgumentException: Monster 'wild_slime' must satisfy retreatRange < preferredRange <= engageRange.
-monsters[0].behavior.rangeTolerance = -1 => ArgumentException: Monster 'wild_slime' needs rangeTolerance >= 0, strafeSpeedFactor in [0, 1], strafeSwitchTicks > 0.
-monsters[0].behavior.surroundRadius = -1 => ArgumentException: Monster 'wild_slime' must satisfy 0 <= surroundRadius < engageRange.
-monsters[0].behavior.assistRadius = -1 => ArgumentException: Monster 'wild_slime' assistRadius needs a pack and must be >= 0.
-monsters[0].behavior.fleeHealthFraction = 1 => ArgumentException: Monster 'wild_slime' needs fleeHealthFraction in [0, 1) and fleeTicks > 0 when fleeing.
-monsters[0].behavior.fleeStatusEffectKey = " " => ArgumentException: Monster 'wild_slime' fleeStatusEffectKey must be non-empty with fleeHealthFraction > 0 and fleeStatusEffectLevel >= 1.
-monsters[0].behavior.threatSwitchMargin = 0 => ArgumentException: Monster 'wild_slime' needs threatSwitchMargin >= 1 and positive night multipliers.
-monsters[0].behavior.nightLeashMultiplier = 0.1 => ArgumentException: Monster 'wild_slime' night leash must stay at or beyond night aggro range.
-monsters[0].rareProc.level = 0 => ArgumentException: Monster 'wild_slime' rareProc must have spawnChance/hitChance in (0, 1], a non-empty effectKey, and level >= 1.
-monsters[0].rareProc.hitChance = 2 => ArgumentException: Monster 'wild_slime' rareProc must have spawnChance/hitChance in (0, 1], a non-empty effectKey, and level >= 1.
-monsters[0].eliteVariant = "slime_king" ;; monsters[1].isElite = false => ArgumentException: Monster 'wild_slime' references unknown or non-elite variant 'slime_king'. (Parameter 'definitions')
-monsters[0].enrage = {"speedMultiplier":0,"damageMultiplier":1} => ArgumentException: Monster 'wild_slime' enrage multipliers must lie in [1, 2].
-monsters[0].habitat = {"shallowest":"Abyss","deepest":"Shore"} => ArgumentException: Monster 'wild_slime' habitat must run from a shallower to a deeper water tier (Shore..Abyss).
-monsters[0].minLevel = 0 => ArgumentException: Monster 'wild_slime' must satisfy 1 <= minLevel <= maxLevel.
-monsters[0].attacks = [] => ArgumentException: Monster 'wild_slime' must declare between 1 and 255 attacks.
-monsters[0].preferredBiomes = [] => ArgumentException: Monster 'wild_slime' must declare at least one preferred biome.
-monsters[0].preferredBiomes[0] = 99 => ArgumentException: Monster 'wild_slime' references unknown biome '99'.
-monsters[0].attacks[0].visualVfxId = 250 => ArgumentException: Monster 'wild_slime' attack #0: Unknown visualVfxId '250'. (Parameter 'definitions') (Parameter 'definitions')
-monsters[0].attacks[0].kind = 99 => ArgumentException: Monster 'wild_slime' attack #0: Unknown attack kind '99' or shape 'Circle'. (Parameter 'definitions')
-monsters[0].attacks[0].shape = 99 => ArgumentException: Monster 'wild_slime' attack #0: Unknown attack kind 'Spell' or shape '99'. (Parameter 'definitions')
-monsters[0].attacks[0].minRange = -1 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack range window [-1, 75] is invalid. (Parameter 'definitions')
-monsters[0].attacks[0].activeTicks = 0 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack must have at least 1 active tick. (Parameter 'definitions')
-monsters[0].attacks[0].damageMultiplier = -1 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack damage multiplier must be non-negative and finite. (Parameter 'definitions')
-monsters[0].attacks[0].areaRadius = -1 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack geometry/spread parameters must be non-negative. (Parameter 'definitions')
-monsters[0].attacks[0].minHpFraction = 2 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack HP threshold window [2, 0] is invalid. (Parameter 'definitions')
-monsters[0].attacks[0].selfHealFraction = 2 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack selfHealFraction must be in [0, 1]. (Parameter 'definitions')
-monsters[0].attacks[0].projectileCount = 10 => ArgumentException: Monster 'wild_slime' attack #0: Spell attack projectileCount (10) exceeds max 9. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Projectile","maxRange":10} => ArgumentException: Monster 'wild_slime' attack #0: Projectile attack requires positive speed and radius. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Melee","maxRange":10} => ArgumentException: Monster 'wild_slime' attack #0: Melee attack requires positive areaRadius and halfAngleRadians. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Melee","maxRange":30,"areaRadius":10,"halfAngleDegrees":180} => ArgumentException: Monster 'wild_slime' attack #0: A slam must reach as far as the distance it starts from (30), not 10. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Melee","maxRange":10,"areaRadius":20,"halfAngleDegrees":45,"lungeDistance":5} => ArgumentException: Monster 'wild_slime' attack #0: Melee attack with positive lungeDistance requires positive travelTicks. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Leap","maxRange":10} => ArgumentException: Monster 'wild_slime' attack #0: Leap attack requires positive areaRadius and travelTicks. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Spell","maxRange":10} => ArgumentException: Monster 'wild_slime' attack #0: Spell attack requires positive areaRadius or a utility effect. (Parameter 'definitions')
-monsters[0].attacks[0] = {"kind":"Spell","maxRange":10,"areaRadius":5,"shape":"Cone"} => ArgumentException: Monster 'wild_slime' attack #0: Cone spell attack requires positive halfAngleRadians. (Parameter 'definitions')
-monsters[0].eliteVariant = "nope" => ArgumentException: Monster 'wild_slime' references unknown or non-elite variant 'nope'. (Parameter 'definitions')
-monsters[0].eliteVariant = "rock_golem" => ArgumentException: Monster 'wild_slime' references unknown or non-elite variant 'rock_golem'. (Parameter 'definitions')
-monsters[0].attacks[0].summonMonsterId = "nope" => ArgumentException: Attack profile #0 references unknown summonMonsterId 'nope'. (Parameter 'definitions')
-monsters += @monsters[0] => InvalidOperationException: Duplicate definition id 'wild_slime' in MonsterDefinition registry.
-monsters[0] = null => ArgumentException: Definitions collection cannot contain null entries. (Parameter 'definitions')
-monsters[0].attacks[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+!{ => InvalidDataException: monsters.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+!null => InvalidDataException: monsters.json is empty.
+monsters[0].id = "" => InvalidDataException: monsters.json: Monster id must be non-empty.
+monsters[0].archetypeId = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' must declare a non-zero archetypeId.
+monsters[0].visualArchetype = "" => InvalidDataException: monsters.json: Monster 'wild_slime' must declare a visualArchetype.
+monsters[0].lootTableId = " " => InvalidDataException: monsters.json: Monster 'wild_slime' must declare a lootTableId.
+monsters[0].stats.hp = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' has invalid base stats.
+monsters[0].radius = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' has invalid radius / aggro / leash / patrol ranges.
+monsters[0].engageRange = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' must satisfy 0 <= retreatRange < engageRange.
+monsters[0].retreatRange = 100 => InvalidDataException: monsters.json: Monster 'wild_slime' must satisfy 0 <= retreatRange < engageRange.
+monsters[0].behavior.role = 99 => InvalidDataException: monsters.json: Monster 'wild_slime' has unknown behavior role '99'.
+monsters[0].behavior.preferredRange = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' must satisfy retreatRange < preferredRange <= engageRange.
+monsters[0].behavior.rangeTolerance = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' needs rangeTolerance >= 0, strafeSpeedFactor in [0, 1], strafeSwitchTicks > 0.
+monsters[0].behavior.surroundRadius = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' must satisfy 0 <= surroundRadius < engageRange.
+monsters[0].behavior.assistRadius = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' assistRadius needs a pack and must be >= 0.
+monsters[0].behavior.fleeHealthFraction = 1 => InvalidDataException: monsters.json: Monster 'wild_slime' needs fleeHealthFraction in [0, 1) and fleeTicks > 0 when fleeing.
+monsters[0].behavior.fleeStatusEffectKey = " " => InvalidDataException: monsters.json: Monster 'wild_slime' fleeStatusEffectKey must be non-empty with fleeHealthFraction > 0 and fleeStatusEffectLevel >= 1.
+monsters[0].behavior.threatSwitchMargin = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' needs threatSwitchMargin >= 1 and positive night multipliers.
+monsters[0].behavior.nightLeashMultiplier = 0.1 => InvalidDataException: monsters.json: Monster 'wild_slime' night leash must stay at or beyond night aggro range.
+monsters[0].rareProc.level = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' rareProc must have spawnChance/hitChance in (0, 1], a non-empty effectKey, and level >= 1.
+monsters[0].rareProc.hitChance = 2 => InvalidDataException: monsters.json: Monster 'wild_slime' rareProc must have spawnChance/hitChance in (0, 1], a non-empty effectKey, and level >= 1.
+monsters[0].eliteVariant = "slime_king" ;; monsters[1].isElite = false => InvalidDataException: monsters.json: Monster 'wild_slime' references unknown or non-elite variant 'slime_king'.
+monsters[0].enrage = {"speedMultiplier":0,"damageMultiplier":1} => InvalidDataException: monsters.json: Monster 'wild_slime' enrage multipliers must lie in [1, 2].
+monsters[0].habitat = {"shallowest":"Abyss","deepest":"Shore"} => InvalidDataException: monsters.json: Monster 'wild_slime' habitat must run from a shallower to a deeper water tier (Shore..Abyss).
+monsters[0].minLevel = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' must satisfy 1 <= minLevel <= maxLevel.
+monsters[0].attacks = [] => InvalidDataException: monsters.json: Monster 'wild_slime' must declare between 1 and 255 attacks.
+monsters[0].preferredBiomes = [] => InvalidDataException: monsters.json: Monster 'wild_slime' must declare at least one preferred biome.
+monsters[0].preferredBiomes[0] = 99 => InvalidDataException: monsters.json: Monster 'wild_slime' references unknown biome '99'.
+monsters[0].attacks[0].visualVfxId = 250 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Unknown visualVfxId '250'.
+monsters[0].attacks[0].kind = 99 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Unknown attack kind '99' or shape 'Circle'.
+monsters[0].attacks[0].shape = 99 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Unknown attack kind 'Spell' or shape '99'.
+monsters[0].attacks[0].minRange = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack range window [-1, 75] is invalid.
+monsters[0].attacks[0].activeTicks = 0 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack must have at least 1 active tick.
+monsters[0].attacks[0].damageMultiplier = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack damage multiplier must be non-negative and finite.
+monsters[0].attacks[0].areaRadius = -1 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack geometry/spread parameters must be non-negative.
+monsters[0].attacks[0].minHpFraction = 2 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack HP threshold window [2, 0] is invalid.
+monsters[0].attacks[0].selfHealFraction = 2 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack selfHealFraction must be in [0, 1].
+monsters[0].attacks[0].projectileCount = 10 => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack projectileCount (10) exceeds max 9.
+monsters[0].attacks[0] = {"kind":"Projectile","maxRange":10} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Projectile attack requires positive speed and radius.
+monsters[0].attacks[0] = {"kind":"Melee","maxRange":10} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Melee attack requires positive areaRadius and halfAngleRadians.
+monsters[0].attacks[0] = {"kind":"Melee","maxRange":30,"areaRadius":10,"halfAngleDegrees":180} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: A slam must reach as far as the distance it starts from (30), not 10.
+monsters[0].attacks[0] = {"kind":"Melee","maxRange":10,"areaRadius":20,"halfAngleDegrees":45,"lungeDistance":5} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Melee attack with positive lungeDistance requires positive travelTicks.
+monsters[0].attacks[0] = {"kind":"Leap","maxRange":10} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Leap attack requires positive areaRadius and travelTicks.
+monsters[0].attacks[0] = {"kind":"Spell","maxRange":10} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Spell attack requires positive areaRadius or a utility effect.
+monsters[0].attacks[0] = {"kind":"Spell","maxRange":10,"areaRadius":5,"shape":"Cone"} => InvalidDataException: monsters.json: Monster 'wild_slime' attack #0: Cone spell attack requires positive halfAngleRadians.
+monsters[0].eliteVariant = "nope" => InvalidDataException: monsters.json: Monster 'wild_slime' references unknown or non-elite variant 'nope'.
+monsters[0].eliteVariant = "rock_golem" => InvalidDataException: monsters.json: Monster 'wild_slime' references unknown or non-elite variant 'rock_golem'.
+monsters[0].attacks[0].summonMonsterId = "nope" => InvalidDataException: monsters.json: Attack profile #0 references unknown summonMonsterId 'nope'.
+monsters += @monsters[0] => InvalidDataException: monsters.json monsters[45] repeats the id 'wild_slime'.
+monsters[0] = null => InvalidDataException: monsters.json monsters[0] is null.
+monsters[0].attacks[0] = null => InvalidDataException: monsters.json monsters[0].attacks[0] is null.
 # A key left out keeps its default.
 monsters[0].radius - => accepted
 monsters[0].minLevel - => accepted
