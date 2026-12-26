@@ -127,7 +127,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RiftSession _rift;
     private readonly TravelSession _travel;
     private readonly LocalPlayerState _local;
-    private readonly ActionSession _actions;
+    private readonly HandAction _hand;
+    private readonly SkillCast _skillCast;
+    private readonly Gathering _gathering;
     private readonly GrowthSession _growth;
     private readonly EnvironmentSession _sky;
     private readonly LocalStatsSession _stats;
@@ -353,9 +355,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world, placementChecks, outbox, _commands, _ownActs, _feedback, new BuildPermissionRequest(_feedback));
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _bag, _locomotion, _feedback);
-        _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _bag, _locomotion, _statusEffects, _world.Entities.Target, _action, _ownActs, _fishing,
-            outbox, _commands, _feedback, () => this.BuildReachTiles);
+        HeldItemRules held = new(_world, _local, _bag, _gameData.Items, _gameData.Foods, _gameData.Skills, _feedback);
+        AimedAttack attack = new(_world, _avatar, _world.Entities.Target, _commands);
+        _hand = new HandAction(outbox, _locomotion, held, _fishing, _world, _ownActs, attack);
+        _skillCast = new SkillCast(
+            outbox, _locomotion, new SkillCastRules(_world, _local, _statusEffects, _gameData.Skills, _feedback), _ownActs, attack, _feedback);
+        _gathering = new Gathering(outbox, _locomotion, held, _world, _avatar, _ownActs, _commands);
         _growth = new GrowthSession(_world, _local, _gameData.Progression, _bag, _gameData.Items, outbox, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         ForgeNotices forgeNotices = new(_avatar, _gameData.Items, _gains, _feedback);
@@ -381,12 +386,20 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
         // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
-            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge,
+            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _forge,
             _luckyWheel, _zone, _construction, _journey, _sky,
             _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
         this.ListPartings(statusEffects);
+    }
+
+    private void ForgetActs()
+    {
+        lock (_world.Gate)
+        {
+            _action.Forget();
+        }
     }
 
     // Who forgets when: one line each, the features in their order and then what no feature keeps. SessionPartings says
@@ -400,7 +413,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(GameConfigSession), Partings.SignOut, _gameData.ModAssets.ClearSessionAssets)
             .Free(nameof(StatusEffectSession), Gone | Partings.Entry, statusEffects.Clear)
             .Free(nameof(LocomotionSession), Gone, _locomotion.ForgetOxygen)
-            .Free(nameof(ActionSession), Gone | Partings.Entry, _actions.Forget)
+            .Free(nameof(LocalActionState), Gone | Partings.Entry, this.ForgetActs)
             .Free(nameof(ForgeSession), Gone | Partings.Entry, _forgeResults.Forget)
             .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, _luckyWheel.Forget)
             .Free(nameof(EnvironmentSession), Gone, _sky.Forget)

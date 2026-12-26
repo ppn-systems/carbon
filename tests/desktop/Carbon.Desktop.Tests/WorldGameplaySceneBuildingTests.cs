@@ -127,7 +127,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         _session.Building.Received(creative ? 0 : 1).TryPlaceStructure(
             Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.North);
-        _session.Received(creative ? 1 : 0).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+        _session.Received(creative ? 1 : 0).TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
-        _session.Received(1).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+        _session.Received(1).TryTriggerPrimaryAction(Arg.Any<Vector2>());
         _session.Building.DidNotReceive().TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<StructureKind>(), Arg.Any<StructureRotation>());
     }
 
@@ -157,7 +157,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Press(Key.H);
 
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
     [Fact]

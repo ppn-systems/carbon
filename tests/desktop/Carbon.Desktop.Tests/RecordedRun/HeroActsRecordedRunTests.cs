@@ -74,8 +74,8 @@ public sealed class HeroActsRecordedRunTests : IAsyncDisposable
 
     private async Task BeforeTheWorldAsync()
     {
-        _run.Note($"before the world: primary {_run.Session.TryTriggerPrimaryAction(Vector2.UnitX, out _)} " +
-            $"cast {_run.Session.TryCastSkill(1, Vector2.UnitX)} harvest {_run.Session.TryHarvestNearbyProp(out _)} " +
+        _run.Note($"before the world: primary {_run.Session.TryTriggerPrimaryAction(Vector2.UnitX)} " +
+            $"cast {_run.Session.TryCastSkill(1, Vector2.UnitX)} harvest {_run.Session.TryHarvestNearbyProp()} " +
             $"pickup {_run.Session.TryPickupLoot(5UL)}");
         _run.Enter(new Vector2(16f, 16f));
         _run.Numbers();
@@ -122,7 +122,7 @@ public sealed class HeroActsRecordedRunTests : IAsyncDisposable
 
     private async Task PrimaryAsync(string step, Vector2 aim)
     {
-        bool done = _run.Session.TryTriggerPrimaryAction(aim, out _);
+        bool done = _run.Session.TryTriggerPrimaryAction(aim);
         _ = done; // the answer about a chunk is read by nobody
         await _run.SeeAsync(step).ConfigureAwait(true);
     }
@@ -279,24 +279,24 @@ public sealed class HeroActsRecordedRunTests : IAsyncDisposable
     {
         _run.MoveTo(_land);
         _run.Hold("wood_pickaxe");
-        _run.Note($"harvest with nothing near: {_run.Session.TryHarvestNearbyProp(out _)}");
+        _run.Note($"harvest with nothing near: {_run.Session.TryHarvestNearbyProp()}");
         await _run.SeeAsync("no prop").ConfigureAwait(true);
         _run.MoveTo(_byProp);
-        _run.Note($"harvest: {_run.Session.TryHarvestNearbyProp(out _)}");
+        _run.Note($"harvest: {_run.Session.TryHarvestNearbyProp()}");
         await _run.SeeAsync("a prop").ConfigureAwait(true);
-        _run.Note($"harvest again at once: {_run.Session.TryHarvestNearbyProp(out _)}");
+        _run.Note($"harvest again at once: {_run.Session.TryHarvestNearbyProp()}");
         await _run.SeeAsync("a prop again").ConfigureAwait(true);
         await this.RestAsync().ConfigureAwait(true);
         _run.Numbers(stamina: 0f);
         _run.Exhausted();
-        _run.Note($"harvest exhausted: {_run.Session.TryHarvestNearbyProp(out _)}");
+        _run.Note($"harvest exhausted: {_run.Session.TryHarvestNearbyProp()}");
         await _run.SeeAsync("a prop while exhausted").ConfigureAwait(true);
         await this.RestAsync(10).ConfigureAwait(true);
         ushort skill = this.Skill(static s => !s.MovesCaster).Id;
         _run.Numbers(progression: Ranked(skill));
         _ = _run.Session.TryCastSkill(skill, this.East(2));
         await _run.SeeAsync("a cast beside the prop").ConfigureAwait(true);
-        _run.Note($"harvest while locked: {_run.Session.TryHarvestNearbyProp(out _)}");
+        _run.Note($"harvest while locked: {_run.Session.TryHarvestNearbyProp()}");
         await _run.SeeAsync("a prop while locked").ConfigureAwait(true);
         await this.RestAsync(30).ConfigureAwait(true);
         _run.Numbers();
@@ -367,7 +367,7 @@ public sealed class HeroActsRecordedRunTests : IAsyncDisposable
         ushort skill = this.Skill(static s => !s.MovesCaster).Id;
         _run.Numbers(progression: Ranked(skill));
         _run.Note($"cast in the saddle: {_run.Session.TryCastSkill(skill, this.East(2))}");
-        _run.Note($"harvest in the saddle: {_run.Session.TryHarvestNearbyProp(out _)}");
+        _run.Note($"harvest in the saddle: {_run.Session.TryHarvestNearbyProp()}");
         _run.Note($"pickup in the saddle: {_run.Session.TryPickupLoot(78UL)}");
         await _run.SeeAsync("acts in the saddle").ConfigureAwait(true);
         _run.Effects(Unsaddled);
