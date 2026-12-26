@@ -4,7 +4,7 @@ using Carbon.Contracts.Maps;
 
 namespace Carbon.Desktop.Abstractions.World;
 
-/// <summary>The server's sky as the client last heard it; a value is <see langword="null"/> when running offline.</summary>
+/// <summary>The server's sky as the client last heard it. Offline, a night event is <c>None</c> and every other value <see langword="null"/>.</summary>
 public interface ISkyView
 {
     /// <summary>Gets the in-game time-of-day hour (<c>0..24</c>).</summary>

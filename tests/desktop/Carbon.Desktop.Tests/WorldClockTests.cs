@@ -41,7 +41,7 @@ public sealed class WorldClockTests
     [InlineData(12_000UL, nameof(DayPhase.Day), "10:00")] // a full 600 s day later
     public void GetPhase_ServerTick_FollowsTheServerClock(ulong serverTick, string phase, string time)
     {
-        // What MultiplayerSession reports: AuthoritativeTimeHour from the server tick, AuthoritativeIsNight from it.
+        // What the sky reports: TimeHour from the server tick, IsNight from it.
         float hour = WorldProgression.ComputeTimeOfDayHours(serverTick, TickRate);
         bool isNight = WorldProgression.IsNightHour(hour);
         Span<char> buffer = stackalloc char[5];
