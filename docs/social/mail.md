@@ -55,7 +55,9 @@ and commit the letter, bag and wallet in one database transaction on the same pa
 vault. A claim is one conditional update, so two claims cannot both succeed. When the answer to a commit is lost, the
 operation id is looked up before anything is given back. Database work runs outside the world lock. Each completed send
 or claim writes one log line with ids and amounts, never text or names. Expiry is settled from the stored time when mail
-is next used, so a letter that runs out while the server is off returns all the same.
+is next used, so a letter that runs out while the server is off returns all the same. The operation id of a send or claim
+is deleted 7 days after it was made, by the sweep that also clears the auction
+([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D6); a letter itself lives as described above.
 
 Money is ledgered as `CurrencyReason.MailPostage` (30) and `Mail` (32).
 
