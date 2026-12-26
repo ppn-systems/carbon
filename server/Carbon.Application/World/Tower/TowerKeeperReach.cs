@@ -8,6 +8,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Economy.Tower;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -22,10 +23,13 @@ internal sealed class TowerKeeperReach(
     NpcCatalog npcs,
     WorldTables tables)
 {
+    /// <summary>Gets what the Keeper offers, or null where there is no tower and nobody is served.</summary>
+    public TowerTable? Table => tables.Economy?.Tower;
+
     /// <summary>Checks that the player is alive and next to the Tower Keeper.</summary>
     public TowerError ValidateLocked(ulong connectionId, ulong npcNetworkId, out PlayerState? state)
     {
-        if (tables.Economy?.Tower is null ||
+        if (this.Table is null ||
             !players.TryGetByConnection(connectionId, out state) ||
             state.IsDead ||
             !simulation.Entities.HasTransform(state.Entity) ||

@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Immutable;
+using Carbon.Contracts.Items;
 
-namespace Carbon.Contracts.Items;
+namespace Carbon.Economy.Bounties;
 
 /// <summary>Which states of a slot hold its board (ADR-077).</summary>
 public static class BountySlotStates

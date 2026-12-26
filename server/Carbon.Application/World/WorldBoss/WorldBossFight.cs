@@ -7,8 +7,6 @@ using System.Runtime.InteropServices;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps;
-using Carbon.Economy.WorldBoss;
-using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -18,13 +16,10 @@ namespace Carbon.Application.World.WorldBoss;
 /// The turn of the event boss a world holds (ADR-102): its phase, the boss and what each fighter did. A world that is not
 /// the Overworld holds no turn and answers no to everything. Call under the world lock.
 /// </summary>
-internal sealed class WorldBossFight(
-    WorldSimulation simulation, IWorldClock clock, ushort tickRate, StructureCatalog structures, WorldTables tables, float tileSize)
+internal sealed class WorldBossFight(WorldSimulation simulation, IWorldClock clock, ushort tickRate)
 {
     private readonly Dictionary<Guid, BossContribution> _fighters = new(64);
     private ulong _phaseEndTick;
-
-    public float TileSize => tileSize;
 
     public WorldBossPhase Phase { get; private set; }
 
@@ -72,7 +67,8 @@ internal sealed class WorldBossFight(
         }
     }
 
-    public Dictionary<Guid, BossContribution> Fighters => _fighters;
+    /// <summary>Reads the fighters and what each has done; only the fight writes them.</summary>
+    public Dictionary<Guid, BossContribution>.Enumerator GetEnumerator() => _fighters.GetEnumerator();
 
     public bool IsEventBoss(Entity monster) => this.Entity.IsValid && monster == this.Entity;
 
@@ -81,6 +77,23 @@ internal sealed class WorldBossFight(
 
     /// <summary>What one character has dealt the running boss.</summary>
     public BossContribution ShareOf(Guid characterId) => _fighters.GetValueOrDefault(characterId);
+
+    /// <summary>A second more for a fighter who is near the boss.</summary>
+    public void CountNear(Guid characterId) =>
+        CollectionsMarshal.GetValueRefOrAddDefault(_fighters, characterId, out _).NearSeconds++;
+
+    /// <summary>Keeps what a share of <paramref name="turn"/> paid; a claim of an earlier turn leaves the fight alone.</summary>
+    public void NotePayout(long turn, Guid characterId, long gold, int items)
+    {
+        if (turn != this.Turn)
+        {
+            return;
+        }
+
+        ref BossContribution fighter = ref CollectionsMarshal.GetValueRefOrAddDefault(_fighters, characterId, out _);
+        fighter.Gold = gold;
+        fighter.Items = items;
+    }
 
     /// <summary>Announces the boss of <paramref name="turn"/>; the fighters of the last one are forgotten.</summary>
     public void Announce(long turn, string monster, ushort archetype, Vector2 spot, long appearUnix)
@@ -150,22 +163,6 @@ internal sealed class WorldBossFight(
 
         CollectionsMarshal.GetValueRefOrAddDefault(_fighters, caster.SourceCharacter.Id, out _).Damage += damage;
         return true;
-    }
-
-    // From the announcement until the end nothing is built around the spot, so the boss cannot be walled in (ADR-102 D7).
-    public bool IsGroundHeldLocked(int tileX, int tileY, StructureKind type, StructureRotation rotation)
-    {
-        if (this.Phase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || tables.Economy?.WorldBoss is not { } table)
-        {
-            return false;
-        }
-
-        (int width, int height) = structures.TryGet(type, out StructureDefinition def) ? def.GetFootprint(rotation) : (1, 1);
-        int spotX = (int)MathF.Floor(this.Spot.X / tileSize);
-        int spotY = (int)MathF.Floor(this.Spot.Y / tileSize);
-        int nearestX = Math.Clamp(spotX, tileX, tileX + width - 1);
-        int nearestY = Math.Clamp(spotY, tileY, tileY + height - 1);
-        return WorldBossRules.IsInClearance(table.Settings, nearestX - spotX, nearestY - spotY);
     }
 
     private void HoldPhaseFor(int seconds) => _phaseEndTick = clock.CurrentTick + ((ulong)seconds * tickRate);

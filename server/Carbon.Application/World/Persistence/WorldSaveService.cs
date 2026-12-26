@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using Carbon.Application.World.War;
 using Carbon.Economy.Trading;
 using System;
@@ -33,7 +32,7 @@ internal sealed class WorldSaveService
     private readonly BountyProgressBook? _bounties;
     private readonly CodexSaver _codex;
     private readonly TowerLedger _tower;
-    private readonly RiftService _rift;
+    private readonly RiftProgressSaves? _rift;
     private readonly OwedCharacters _owed;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
@@ -53,7 +52,7 @@ internal sealed class WorldSaveService
         BountyProgressBook? bounties,
         CodexSaver codex,
         TowerLedger tower,
-        RiftService rift,
+        RiftProgressSaves? rift,
         OwedCharacters owedCharacters,
         IWorldClock clock,
         TimeProvider time,
@@ -149,7 +148,10 @@ internal sealed class WorldSaveService
         }
 
         // After the collect and before the bags: a rift reward in a collected wallet has its day's count stored first.
-        await _rift.SaveRiftProgressAsync(ct).ConfigureAwait(false);
+        if (_rift is not null)
+        {
+            await _rift.SaveAsync(ct).ConfigureAwait(false);
+        }
 
         bool huntsFailed = false;
         try
@@ -295,7 +297,7 @@ internal sealed class WorldSaveService
     public async Task FlushAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
-        await _tower.SaveTowerBestAsync(ex => _logger.StoreFailed(ex, "Tower progress"), ct).ConfigureAwait(false);
+        await _tower.SaveTowerBestAsync(_logger, ct).ConfigureAwait(false);
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);

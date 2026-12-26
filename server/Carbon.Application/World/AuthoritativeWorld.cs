@@ -676,7 +676,11 @@ public sealed class AuthoritativeWorld :
         }
 
         await _parts.HuntFlush.FlushAsync(ct).ConfigureAwait(false);
-        await _parts.Rift.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
+        if (_parts.RiftSaves is { } rifts)
+        {
+            await rifts.SaveAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
+        }
+
         await _parts.Saves.SaveTransferredAsync(transferredRecord, ct).ConfigureAwait(false);
         if (_parts.BountyBook is { } bounties)
         {

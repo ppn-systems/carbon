@@ -10,6 +10,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Data;
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Rendering.World.Passes;
 /// Draws the land under everything that stands: the sky below a town, water, foam, falls, the shades of the sky, haze,
 /// what lies on the ground, stains and fields.
 /// </summary>
-internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impact, BoundWorld bound)
+internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impact, BoundWorld bound, WeatherMarks marks)
 {
     public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, ChunkMeshStore meshes)
     {
@@ -35,6 +36,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
         DrawFoamAndFalls(in frame, batch, meshes);
         if (!dungeon)
         {
+            marks.DrawGround(in frame, batch, AmbientAnimator.SkyTint(sky.Clock.Hour, frame.Light.BloodMoon));
             SkyShadows.Draw(batch, AmbientLife.Flocks(sky.Overhead, frame.World.WorldKind, water.SwimState), in skyFrame, frame.TileSize, frame.View);
         }
 
@@ -47,7 +49,12 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
                 frame.Mood.HazeColor, frame.Mood.HazeDensity);
         }
 
-        sky.Ground.Draw(batch, frame.World, frame.Chunks, lights, in skyFrame, frame.View, bound.Houses?.Opacity);
+        sky.Ground.Draw(batch, frame.World, frame.Chunks, lights, in skyFrame, frame.View, bound.Houses?.Opacity, marks.Puddles);
+        if (!dungeon)
+        {
+            marks.DrawGleams(in frame, batch, lights);
+        }
+
         impact.Stains.Draw(batch);
         FarmPlotRenderer.Draw(batch, frame.World, frame.Chunks, frame.View, frame.Time);
         if (frame.ShowSolids)

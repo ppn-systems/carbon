@@ -12,7 +12,7 @@ namespace Carbon.Abstractions.Persistence;
 /// <param name="DayNumber">Server day number of the board the contract belongs to.</param>
 /// <param name="SlotIndex">Zero-based board slot index, or one of the board's own rows (turns used, roll stamp).</param>
 /// <param name="State">Current lifecycle state of the contract.</param>
-/// <param name="Progress">Current kill or delivery progress.</param>
+/// <param name="Progress">Kills counted so far.</param>
 public sealed record BountyProgressRecord(
     Guid CharacterId,
     int DayNumber,

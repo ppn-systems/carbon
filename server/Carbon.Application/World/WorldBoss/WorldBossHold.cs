@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
@@ -28,7 +27,8 @@ internal sealed class WorldBossHold(
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     AreaOfInterest viewers,
     OutboundTickBuffer outbound,
-    PlayerRegistry players)
+    PlayerRegistry players,
+    float tileSize)
 {
     private readonly List<ulong> _viewers = new(64);
 
@@ -67,7 +67,7 @@ internal sealed class WorldBossHold(
             this.QueueMaxHealthLocked();
         }
 
-        float leash = settings.LeashTiles * fight.TileSize;
+        float leash = settings.LeashTiles * tileSize;
         Transform2D transform = simulation.Entities.GetTransform(fight.Entity);
         if (Vector2.DistanceSquared(transform.Position, fight.Spot) > leash * leash)
         {
@@ -91,14 +91,14 @@ internal sealed class WorldBossHold(
         }
 
         Vector2 boss = simulation.Entities.GetTransform(fight.Entity).Position;
-        float reach = settings.NearTiles * fight.TileSize;
+        float reach = settings.NearTiles * tileSize;
         foreach (KeyValuePair<ulong, PlayerState> pair in players)
         {
             PlayerState state = pair.Value;
             if (!state.IsDead && !state.IsCreative && simulation.Entities.HasTransform(state.Entity) &&
                 Vector2.DistanceSquared(simulation.Entities.GetTransform(state.Entity).Position, boss) <= reach * reach)
             {
-                CollectionsMarshal.GetValueRefOrAddDefault(fight.Fighters, state.SourceCharacter.Id, out _).NearSeconds++;
+                fight.CountNear(state.SourceCharacter.Id);
             }
         }
     }

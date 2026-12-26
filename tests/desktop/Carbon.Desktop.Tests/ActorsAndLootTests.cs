@@ -133,6 +133,19 @@ public sealed class ActorsAndLootTests
         Vertices(amount).Should().Be(Vertices(1) * copies);
     }
 
+    [Fact]
+    public void The_name_stands_over_the_pieces_that_are_drawn()
+    {
+        RemoteEntityView one = Drop(1, new Vector2(100f, 100f)) with { LootCount = 1 };
+        RemoteEntityView many = one with { LootCount = 10 };
+        LootPose lying = LootPose.Lying;
+
+        float Top(in RemoteEntityView drop, bool plain) => LootDropRenderer.IconTop(in drop, in lying, plain);
+
+        Top(in many, plain: true).Should().Be(Top(in one, plain: true), "the low preset draws one piece");
+        Top(in many, plain: false).Should().BeLessThan(Top(in one, plain: false));
+    }
+
     [Theory]
     [InlineData(LootCurrency.Gold)]
     [InlineData(LootCurrency.Diamond)]

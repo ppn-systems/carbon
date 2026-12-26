@@ -4,6 +4,7 @@ using System.Globalization;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Bounties;
 
@@ -12,14 +13,14 @@ namespace Carbon.Application.World.Bounties;
 /// <summary>
 /// What a paid contract leaves behind: the line that names what it paid, the deed (ADR-108) and a character to save.
 /// </summary>
-internal sealed class BountyClaimAftermath(BountyNotices notices, AchievementRecorder achievements, ICharacterChanges changes)
+internal sealed class BountyClaimAftermath(WorldChatService chat, AchievementRecorder achievements, ICharacterChanges changes)
 {
     public void RecordLocked(PlayerState state, int gold, in BountyContractTemplate contract)
     {
         (string paid, int amount) = contract.RewardItemId != 0 && contract.RewardItemCount > 0
             ? ("ticket", contract.RewardItemCount)
             : contract.RewardDiamonds > 0 ? ("diamond", contract.RewardDiamonds) : ("gold", gold);
-        notices.QueueLocked(state.Session.ConnectionId, SystemNoticeKind.BountyClaimed, paid, amount.ToString(CultureInfo.InvariantCulture));
+        chat.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BountyClaimed, [paid, amount.ToString(CultureInfo.InvariantCulture)]);
         achievements.OnAchievementDeedLocked(state, AchievementDeed.BountyClaimed);
         changes.MarkDirty(state, true);
     }

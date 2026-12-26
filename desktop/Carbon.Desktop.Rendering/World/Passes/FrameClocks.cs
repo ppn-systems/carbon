@@ -66,7 +66,8 @@ internal sealed class FrameClocks
                 world.AuthoritativeRainIntensity,
                 world.AuthoritativeMoonPhase,
                 world.AuthoritativeNightEvent,
-                world.AuthoritativeNightEventPhase),
+                world.AuthoritativeNightEventPhase,
+                world.AuthoritativeIsNight),
             step.Dt,
             step.TimeScale);
 

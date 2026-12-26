@@ -58,7 +58,7 @@ internal sealed class BuildingParts
 
         this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
         BuilderLookup builders = new(built.Ground.Players, actors, built.Hand.Reach);
-        Placing placing = new(new ReservedGround(built.Environment.BossFight, arrivalGround), this.Creative, orderPlacement, materials);
+        Placing placing = new(new ReservedGround(built.Environment.BossGround, arrivalGround), this.Creative, orderPlacement, materials);
         this.Placements = new PlacementRequests(built.Gate, builders, built.Hand.Reach, tools, placing, pauses, built.Ground.ChunkWorld);
         this.HandPlacement = new HandPlacement(actors, built.Hand.Reach, this.Saplings, placing, pauses);
         UpkeepOrders upkeep = new(this.Engine, buildings, built.Settlement.Defence, orders, feed, changes, built.Dependencies.TickRate);

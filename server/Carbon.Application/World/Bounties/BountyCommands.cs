@@ -5,6 +5,7 @@ using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Bounties;
@@ -16,7 +17,7 @@ namespace Carbon.Application.World.Bounties;
 /// asked on.
 /// </summary>
 internal sealed class BountyCommands(
-    Lock gate, PlayerRegistry players, BountyProgressBook? book, BountyBoardReach reach, BountyPayment payment, BountyNotices notices)
+    Lock gate, PlayerRegistry players, BountyProgressBook? book, BountyBoardReach reach, BountyPayment payment, WorldChatService chat)
     : IWorldCommandHandler
 {
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.BountyAccept, WorldCommandKind.BountyAbandon, WorldCommandKind.BountyClaim];
@@ -54,7 +55,7 @@ internal sealed class BountyCommands(
             OpStatus accepted = book.Accept(characterId, players, command.Arg2, slot);
             if (accepted == OpStatus.Ok)
             {
-                notices.QueueLocked(state.Session.ConnectionId, SystemNoticeKind.BountyAccepted);
+                chat.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BountyAccepted, []);
             }
 
             return accepted;

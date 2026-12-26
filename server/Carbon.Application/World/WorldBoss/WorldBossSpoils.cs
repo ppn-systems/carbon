@@ -21,7 +21,7 @@ internal sealed class WorldBossSpoils(
         // ADR-102 D6: no more experience than an ordinary lair boss of that level gives.
         ulong experience = progression.Config.KillReward.ComputeRankedKillReward(
             fight.LairHealth, fight.Level, MonsterRankPolicy.GetExperienceMultiplier(creatures.Spawner.Ranks, MonsterRank.Boss), isNight: false);
-        foreach (KeyValuePair<Guid, BossContribution> fighter in fight.Fighters)
+        foreach (KeyValuePair<Guid, BossContribution> fighter in fight)
         {
             if (WorldBossRules.Qualifies(settings, fighter.Value.Damage, fight.MaxHealth, fighter.Value.Hits, fighter.Value.NearSeconds))
             {

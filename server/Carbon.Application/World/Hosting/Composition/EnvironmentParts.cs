@@ -22,7 +22,8 @@ internal sealed class EnvironmentParts
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
         this.BossFight = new(
-            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
+            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate);
+        this.BossGround = new(this.BossFight, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
         this.WorldBossAnnouncements = new(built.Gate, built.Ground.Players, built.Ground.Notices, built.Ground.Shared.EveryWorld);
         WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures);
         this.BossEnd = new(this.BossFight, spoils, built.Ground.Simulation, built.Ground.ActorsByNetworkId, this.WorldBossAnnouncements, built.Ground.Tables);
@@ -50,10 +51,11 @@ internal sealed class EnvironmentParts
                 new WorldBossSchedule(
                     this.BossFight, this.WorldBossSearch, this.WorldBossAnnouncements, built.Ground.Entropy, built.Creature.CreatureCatalog, built.Ground.Logger),
                 new WorldBossRaise(
-                    built.Ground.Players, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
-                    built.Character.ProgressionService, this.BossFight),
+                    new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation, built.Creature.Creatures,
+                    built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight, built.Dependencies.TileSize),
                 new WorldBossHold(
-                    this.BossFight, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Area, built.Ground.Outbound, built.Ground.Players),
+                    this.BossFight, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Area, built.Ground.Outbound, built.Ground.Players,
+                    built.Dependencies.TileSize),
                 this.BossEnd, built.Ground.Time);
         }
 
@@ -102,6 +104,8 @@ internal sealed class EnvironmentParts
     internal WorldBossEnd BossEnd { get; }
 
     internal WorldBossFight BossFight { get; }
+
+    internal WorldBossGround BossGround { get; }
 
     internal WorldBossAnnouncements WorldBossAnnouncements { get; }
 

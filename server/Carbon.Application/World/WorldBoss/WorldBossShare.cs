@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -38,11 +37,8 @@ internal sealed class WorldBossShare(
         _ = delivery.TryPay(state, reward.Gold, 0L, CurrencyReason.WorldBoss);
         deeds.GrantLocked(state, in claim, due.Stage, changedSlots > 0);
 
-        if (claim.Turn == fight.Turn)
-        {
-            ref BossContribution fighter = ref CollectionsMarshal.GetValueRefOrAddDefault(fight.Fighters, claim.CharacterId, out _);
-            fighter.Gold = reward.Gold;
-            fighter.Items = reward.MaterialCount + (reward.BossMaterialId == 0U ? 0 : 1) + (reward.SignatureId == 0U ? 0 : 1);
-        }
+        fight.NotePayout(
+            claim.Turn, claim.CharacterId, reward.Gold,
+            reward.MaterialCount + (reward.BossMaterialId == 0U ? 0 : 1) + (reward.SignatureId == 0U ? 0 : 1));
     }
 }

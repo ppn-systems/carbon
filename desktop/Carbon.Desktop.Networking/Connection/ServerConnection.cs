@@ -72,19 +72,20 @@ internal sealed class ServerConnection : IAsyncDisposable
     /// <summary>Gets the token of what runs on the current link.</summary>
     public CancellationToken LinkToken => _links.Tcp.OperationsToken;
 
-    /// <summary>Gets what the player is told about the connection.</summary>
-    public SessionLinkState LinkState
+    /// <summary>
+    /// Gets what the player is told about the connection: reconnecting until the hero is back, between two tries and before
+    /// the frame has seen the loss too.
+    /// </summary>
+    public SessionLinkState LinkState => this.State.Phase switch
     {
-        get
-        {
-            ConnectionPhase phase = this.State.Phase;
-            return phase == ConnectionPhase.Dismissed ? SessionLinkState.PlayedElsewhere
-                : phase == ConnectionPhase.GivenUp ? SessionLinkState.SignedOut
-                : phase == ConnectionPhase.Reconnecting ? SessionLinkState.Reconnecting
-                : this.IsConnected ? SessionLinkState.Online
-                : SessionLinkState.Offline;
-        }
-    }
+        ConnectionPhase.Dismissed => SessionLinkState.PlayedElsewhere,
+        ConnectionPhase.GivenUp => SessionLinkState.SignedOut,
+        ConnectionPhase.Lost or ConnectionPhase.Waiting or ConnectionPhase.Reconnecting => SessionLinkState.Reconnecting,
+        ConnectionPhase.InWorld when !this.IsConnected => SessionLinkState.Reconnecting,
+        ConnectionPhase.Offline or ConnectionPhase.Connecting or ConnectionPhase.Linked or ConnectionPhase.SignedIn
+            or ConnectionPhase.InWorld or ConnectionPhase.ShutDown or _ =>
+            this.IsConnected ? SessionLinkState.Online : SessionLinkState.Offline,
+    };
 
     /// <summary>
     /// Returns the connected session for <paramref name="host"/>:<paramref name="port"/>, or closes what there is, runs
@@ -106,7 +107,7 @@ internal sealed class ServerConnection : IAsyncDisposable
         bool opened = false;
         try
         {
-            TcpSession tcp = await _links.OpenAsync(host, port, allowResume: false, ct).ConfigureAwait(false);
+            TcpSession tcp = await _links.OpenAsync(host, port, ct).ConfigureAwait(false);
             _ = this.State.Linked();
             opened = true;
             return tcp;
@@ -143,6 +144,7 @@ internal sealed class ServerConnection : IAsyncDisposable
     public async Task HeroEnteredAsync(TcpSession tcp, CancellationToken ct)
     {
         _ = this.State.EnteredWorld();
+        _links.Tcp.HeroInWorld(true);
         await _datagrams.BindNowAsync(tcp, ct).ConfigureAwait(false);
     }
 
@@ -185,6 +187,7 @@ internal sealed class ServerConnection : IAsyncDisposable
 
         bool signedIn = this.State.IsSignedIn;
         _ = this.State.SignOut();
+        _links.Tcp.HeroInWorld(false);
         if (signedIn && this.Tcp is { IsConnected: true } tcp)
         {
             await SignOutRequest.SendAsync(tcp, ct).ConfigureAwait(false);
@@ -220,6 +223,15 @@ internal sealed class ServerConnection : IAsyncDisposable
             await this.ShutDownAsync(static () => { }).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Sends UDP to another port than the server names, for tests.</summary>
+    internal ushort DatagramPortForTesting
+    {
+        set => _links.Udp.Port = value;
+    }
+
+    /// <summary>Gets how many pings the link may miss before it counts as lost.</summary>
+    internal int MissesBeforeLoss => _links.Tcp.Misses;
 
     /// <summary>Cuts UDP as a lost path would, so that tests see it come back.</summary>
     internal async Task CutDatagramForTestingAsync()

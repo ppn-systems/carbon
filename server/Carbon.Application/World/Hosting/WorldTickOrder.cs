@@ -94,7 +94,7 @@ internal sealed class WorldTickOrder
             new("harvest-saves", () => world.HarvestSaves?.Step()),
             new("tower-keeper", world.TowerKeeper.DrainTowerPaymentsLocked),
             new("tower", () => world.Tower?.StepTowerLocked()),
-            new("rift", world.Rift.StepRiftLocked),
+            new("rift", () => world.Rift?.StepRiftLocked()),
             new("rift-payouts", world.RiftPayouts.StepLocked),
             new("prop-regrowth", world.PropRegrowth.StepLocked),
             new("player-observation", world.Observation.StepLocked),

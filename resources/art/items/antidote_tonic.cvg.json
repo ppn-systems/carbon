@@ -26,7 +26,7 @@
         [-6.4, 2.2]
       ],
       "color": "#15803D",
-      "outlineColor": "#052E16",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
     {
@@ -50,7 +50,7 @@
       "w": 4.4,
       "h": 3.2,
       "color": "#BBF7D0",
-      "outlineColor": "#052E16",
+      "outlineColor": "#0F172A",
       "outlineThickness": 0.9
     },
     {
@@ -62,7 +62,7 @@
       "w": 5.4,
       "h": 2.5,
       "color": "#92400E",
-      "outlineColor": "#451A03",
+      "outlineColor": "#0F172A",
       "outlineThickness": 0.9
     },
     {
