@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Host.Tests;
 
@@ -23,4 +24,11 @@ internal static class WorldActions
         world.Features.Cast.TryFishingCast(connectionId, tileX, tileY);
 
     public static OpStatus TryFishingReel(this AuthoritativeWorld world, ulong connectionId) => world.Features.Reel.TryFishingReel(connectionId);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
+        world.Features.TreasureRequests.SubmitTreasureActionAsync(connectionId, action);
+
+    public static OpStatus TryTreasureAction(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
+        world.Features.TreasureRequests.TryTreasureAction(connectionId, action);
 }

@@ -162,13 +162,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Treasure maps.
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
-
-    /// <inheritdoc cref="TreasureRequests.TryTreasureAction"/>
-    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _parts.TreasureRequests.TryTreasureAction(connectionId, action);
-
     /// <summary>Tests: the item of every stack on the ground.</summary>
     internal IEnumerable<uint> GroundLootItemIds
     {

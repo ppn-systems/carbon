@@ -644,10 +644,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        this.ResolveForConnection(connectionId).SubmitTreasureActionAsync(connectionId, action);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
         this.ResolveForConnection(connectionId).SubmitSelectHotbarSlotAsync(connectionId, slotIndex);
 

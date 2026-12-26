@@ -96,15 +96,6 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
             _world.SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
 
-    /// <summary>Opcode <c>0x4070</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
-    [PacketOpcode(ItemOpCode.TreasureDig)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleTreasureDigAsync(IPacketContext<TreasureDig> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
-            _world.SubmitTreasureActionAsync(connId, req.Action));
-
     /// <summary>Opcode <c>0x408C</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
     [PacketOpcode(ItemOpCode.QuestCommand)]
     [PacketPermission(PermissionLevel.USER)]

@@ -62,7 +62,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.QuestSkip,
         WorldCommandKind.SeasonExchange,
         WorldCommandKind.SeasonSwitch,
-        WorldCommandKind.TreasureDig,
     ];
 
     /// <inheritdoc/>
@@ -137,11 +136,11 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
                 command.Arg1),
             0),
         WorldCommandKind.SeasonSwitch => new(target.TrySeasonSwitch(command.Arg0), 0),
-        WorldCommandKind.TreasureDig => new(target.TryTreasureAction(command.ConnectionId, (TreasureAction)command.Arg0), 0),
         WorldCommandKind.ShrinePray => new(target.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.HarvestProp => target.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.TreasureDig or
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch or
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
         WorldCommandKind.PlayerTradeRequest or WorldCommandKind.PlayerTradeRespond or WorldCommandKind.PlayerTradeOffer or

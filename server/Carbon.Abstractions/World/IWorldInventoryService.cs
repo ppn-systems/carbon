@@ -128,9 +128,6 @@ public interface IWorldInventoryService
     /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
     ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season);
 
-    /// <summary>Queues a treasure dig or giving the hunt up (ADR-088).</summary>
-    ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
-
     /// <summary>Queues accepting the current quest (ADR-107).</summary>
     ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId);
 

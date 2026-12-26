@@ -93,9 +93,6 @@ internal interface IWorldCommandTarget
 
     OpStatus TrySeasonSwitch(ushort season);
 
-    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
-    OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
-
     OpStatus TryPray(ulong connectionId, int tileX, int tileY);
 
     OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);

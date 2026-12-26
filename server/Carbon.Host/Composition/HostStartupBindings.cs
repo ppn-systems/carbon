@@ -10,6 +10,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World;
 using Carbon.Handlers.Fishing;
+using Carbon.Handlers.Treasure;
 using Carbon.Handlers.Commands;
 using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
@@ -66,6 +67,7 @@ internal static class HostStartupBindings
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
+            .MapHandlers(() => new TreasureHandlers(ports.Treasure, transportRegistry))
             .ConfigureDispatchOptions(o =>
             {
                 _ = o.WithMiddleware(new PermissionMiddleware())

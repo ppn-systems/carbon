@@ -326,8 +326,6 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TrySeasonSwitch(ushort season) => this.Slot($"SeasonSwitch {season}");
 
-        public OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action) => this.Slot($"TreasureAction {connectionId} {action}");
-
         public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
 
         public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>

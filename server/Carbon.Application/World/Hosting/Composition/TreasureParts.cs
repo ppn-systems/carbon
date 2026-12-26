@@ -25,7 +25,7 @@ internal sealed class TreasureParts
             built.Ground.Simulation, built.Character.BagLocks, built.Ground.Clock,
             new Treasure.GuardRaising(built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, treasureRolls, this.TreasureGuards, huntingGround),
             treasureStatuses, huntingGround, built.Dependencies.TickRate);
-        this.TreasureRequests = new Treasure.TreasureRequests(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig);
+        this.TreasureRequests = new Treasure.TreasureRequests(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig, built.Ground.Commands);
         Treasure.TreasurePrize prize = new(built.Station.TreasureLedger, built.Character.BagLocks, built.Character.PlayerDeeds, this.HuntFlush);
         this.HuntStep = new Treasure.HuntStep(
             built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig,

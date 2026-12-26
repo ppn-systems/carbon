@@ -14,7 +14,8 @@ internal sealed class RequestParts
             new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
             new TargetWorldCommands(built.Target),
-            this.FishingRequests);
+            this.FishingRequests,
+            built.Treasure.TreasureRequests);
     }
 
     internal WorldCommandExecutor CommandExecutor { get; }
