@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
