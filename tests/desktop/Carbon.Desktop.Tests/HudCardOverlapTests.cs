@@ -129,29 +129,29 @@ public sealed class HudCardOverlapTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), new HudUiState());
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
-        hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
+        hud.Surface.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
-        float top = hud.GetToastAnchor(world, 1280).Top;
+        float top = hud.Elements.Toasts.Anchor(world, 1280).Top;
 
-        top.Should().Be(hud.TopStack.Target + s_targetCard.Height + HudColumnLayout.Gap);
+        top.Should().Be(hud.Surface.TopStack.Target + s_targetCard.Height + HudColumnLayout.Gap);
     }
 
     [Fact]
     public void WarCard_BehindAWindow_HoldsNoPlaceAtTheTop()
     {
         HudUiState state = new() { GuildWar = War() };
-        HudOverlayRenderer.WarCardOf(state).Height.Should().BeGreaterThan(0f);
+        HudFrameStepper.WarCardOf(state).Height.Should().BeGreaterThan(0f);
 
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.State.Windows.Open(hud.ForgeWindow);
-        HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
+        HudFrameStepper.WarCardOf(state).Height.Should().Be(0f);
 
         // The window is closed but still animating out.
         hud.State.Windows.Close(hud.ForgeWindow);
         hud.State.Windows.Transition.Step(true, 1f);
         hud.State.Windows.Transition.Step(false, 0.001f);
-        HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
+        HudFrameStepper.WarCardOf(state).Height.Should().Be(0f);
     }
 
     private static GuildWarView War() => new(

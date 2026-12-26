@@ -39,7 +39,7 @@ internal sealed class SettingsPagesWorld : IDisposable
         _ui.Choice = null;
         _inRun = inRun;
         this.Window = SettingsPagesStage.Window();
-        _hud.Window = this.Window;
+        _hud.Surface.Window = this.Window;
         _hud.OpenSettings(page);
         _hud.SettingsWindow.Widget.Audio.Devices = ["OpenAL Soft on Speakers", "Headset"];
         _hud.SettingsWindow.Widget.Clock = static () => 100.0;

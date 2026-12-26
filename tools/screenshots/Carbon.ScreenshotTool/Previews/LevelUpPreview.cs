@@ -10,7 +10,7 @@ internal sealed class LevelUpPreview(PreviewSeed seed) : UiPreview
 {
     public override Vector2? Apply(in PreviewFrame frame)
     {
-        seed.Hud.PreviewLevelUp(seed.Session);
+        seed.Hud.Elements.LevelUp.Preview(seed.Session);
         return null;
     }
 }

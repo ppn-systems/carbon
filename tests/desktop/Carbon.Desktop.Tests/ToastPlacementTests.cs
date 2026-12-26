@@ -41,7 +41,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
 
-        (float right, float top) = hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), width);
+        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), width);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
 
@@ -91,11 +91,11 @@ public sealed class ToastPlacementTests
             IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
 
             RectangleF eventBox = LongestWorldEventBox(font, width);
-            hud.PreviewWorldEvent(NightEventKind.BloodMoon, NightEventPhase.Active);
+            hud.Elements.WorldEvent.Show(NightEventKind.BloodMoon, NightEventPhase.Active);
             AssertToastsClear(hud, world, width, height, eventBox);
 
             (RectangleF achievementBox, string id) = LongestAchievementBox(font, width);
-            hud.PreviewAchievement(id);
+            hud.Elements.Achievement.Show(id, hold: true);
             AssertToastsClear(hud, world, width, height, eventBox, achievementBox);
         }
         finally
@@ -109,7 +109,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
 
-        hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), 1280).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
+        hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class ToastPlacementTests
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
         hud.State.Windows.Open(hud.SkillMasterWindow);
 
-        (float right, float top) = hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), 1280);
+        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280);
 
         right.Should().Be(1280f - HudColumnLayout.EdgeMargin);
         top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
@@ -126,7 +126,7 @@ public sealed class ToastPlacementTests
 
     private static void AssertToastsClear(HudOverlayRenderer hud, IWorldReadModel world, int width, int height, params RectangleF[] banners)
     {
-        (float right, float top) = hud.GetToastAnchor(world, width);
+        (float right, float top) = hud.Elements.Toasts.Anchor(world, width);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)

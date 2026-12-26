@@ -4,6 +4,7 @@ using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 
 namespace Carbon.Desktop.Tests.Fakes;
@@ -77,7 +78,15 @@ internal sealed class RelayedLink : IDisposable
         }
     }
 
+    // The server's chunks are read as they come and passed on by a second loop, so that each is late by what it waits
+    // from its own reading and not also by what the chunks before it waited.
     private async Task PumpAsync(Socket source, Socket target, bool fromServer)
+    {
+        Channel<(byte[] Bytes, Task Due)> chunks = Channel.CreateUnbounded<(byte[], Task)>();
+        await Task.WhenAll(this.ReadAsync(source, chunks.Writer, fromServer), this.PassAsync(chunks.Reader, target)).ConfigureAwait(false);
+    }
+
+    private async Task ReadAsync(Socket source, ChannelWriter<(byte[] Bytes, Task Due)> chunks, bool fromServer)
     {
         byte[] buffer = new byte[65536];
         try
@@ -85,15 +94,30 @@ internal sealed class RelayedLink : IDisposable
             int read;
             while ((read = await source.ReceiveAsync(buffer.AsMemory(), _stop).ConfigureAwait(false)) > 0)
             {
-                if (fromServer)
-                {
-                    await _holdServer(_stop).ConfigureAwait(false);
-                }
+                _ = chunks.TryWrite((buffer.AsSpan(0, read).ToArray(), fromServer ? _holdServer(_stop) : Task.CompletedTask));
+            }
+
+            _ = chunks.TryComplete();
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
+        {
+            // Either side closed: what was read still passes, and no orderly close follows it.
+            _ = chunks.TryComplete(ex);
+        }
+    }
+
+    private async Task PassAsync(ChannelReader<(byte[] Bytes, Task Due)> chunks, Socket target)
+    {
+        try
+        {
+            await foreach ((byte[] bytes, Task due) in chunks.ReadAllAsync(_stop).ConfigureAwait(false))
+            {
+                await due.ConfigureAwait(false);
 
                 // A silent link reads what comes, so that neither side is held up, and passes none of it on.
                 if (!_silent)
                 {
-                    _ = await target.SendAsync(buffer.AsMemory(0, read), _stop).ConfigureAwait(false);
+                    _ = await target.SendAsync(bytes, _stop).ConfigureAwait(false);
                 }
             }
 

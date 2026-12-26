@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
@@ -26,6 +27,14 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
     }
 
     public void Show(byte tier, string code, bool hold = false) => _widget.Show(tier, code, hold);
+
+    /// <summary>Holds the banner on screen for the current realm (screenshot previews).</summary>
+    public void Preview(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        Carbon.Progression.Config.PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
+        _widget.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
+    }
 
     internal override void Step(in HudStep step)
     {
