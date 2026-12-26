@@ -9,13 +9,13 @@ namespace Carbon.Maps.Streaming;
 /// <summary>The height a body stands on: raised tiles, less the corners that are cut away (<see cref="ChamferRule"/>).</summary>
 internal sealed class CliffSurface
 {
-    private readonly ChunkWorld2D _world;
+    private readonly TileGround _ground;
     private readonly float _tileSize;
 
-    public CliffSurface(ChunkWorld2D world)
+    public CliffSurface(TileGround ground)
     {
-        _world = world;
-        _tileSize = world.TileSize;
+        _ground = ground;
+        _tileSize = ground.TileSize;
     }
 
     /// <summary>
@@ -26,7 +26,7 @@ internal sealed class CliffSurface
     {
         int tx = (int)MathF.Floor(position.X / _tileSize);
         int ty = (int)MathF.Floor(position.Y / _tileSize);
-        byte tileHeight = _world.PeekTileAtWorld(tx, ty).HeightLevel;
+        byte tileHeight = _ground.PeekTile(tx, ty).HeightLevel;
         if (!this.TryGetCutCorner(tx, ty, tileHeight, out ChamferSide side, out byte lowerHeight))
         {
             return tileHeight;
@@ -44,10 +44,10 @@ internal sealed class CliffSurface
         // Lowlands have no cliff to cut, and no neighbour is looked at.
         if (tileHeight == 0 || !ChamferRule.TryGet(
                 tileHeight,
-                _world.PeekTileAtWorld(tx, ty - 1).HeightLevel,
-                _world.PeekTileAtWorld(tx + 1, ty).HeightLevel,
-                _world.PeekTileAtWorld(tx, ty + 1).HeightLevel,
-                _world.PeekTileAtWorld(tx - 1, ty).HeightLevel,
+                _ground.PeekTile(tx, ty - 1).HeightLevel,
+                _ground.PeekTile(tx + 1, ty).HeightLevel,
+                _ground.PeekTile(tx, ty + 1).HeightLevel,
+                _ground.PeekTile(tx - 1, ty).HeightLevel,
                 out bool eastCorner,
                 out lowerHeight))
         {

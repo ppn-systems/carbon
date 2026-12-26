@@ -25,7 +25,6 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 public sealed class ChunkWorld2D : IWorldPhysics2D
 {
-    private WaterRules _waterRules = WaterRules.Default;
     private readonly IWorldGenerator _generator;
     private readonly float _tileSize;
     private readonly float _frequency;
@@ -44,7 +43,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly PropStateReceiver _propStates;
     private readonly TreeTending _trees;
     private readonly PropRegrowth _regrowth;
+    private readonly TileGround _ground;
     private readonly ChunkWorldWaterQueries _waterQueries;
+    private readonly RayTerrain _rayTerrain;
     private readonly TileWalkabilityGrid _navGrid;
     private readonly CliffSurface _surface;
     private readonly WorldCollision _collision;
@@ -86,8 +87,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public WaterRules WaterRules
     {
-        get => _waterRules;
-        set => _waterRules = value ?? throw new ArgumentNullException(nameof(value));
+        get => _waterQueries.Rules;
+        set => _waterQueries.Rules = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>
@@ -163,7 +164,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _propStates = new PropStateReceiver(_gate, _deltas, _streamer, _tileSize);
         _trees = new TreeTending(_gate, _deltas, _streamer, _buildings, _siteBook, _tileSize);
         _regrowth = new PropRegrowth(_gate, _deltas, _streamer, _buildings, _siteBook);
-        _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
 
         IWorldGenerator genRef = _generator;
         float freqCopy = _frequency;
@@ -173,10 +173,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
                 : SpawnLocator.Locate((ProceduralWorldGenerator)genRef, freqCopy),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
-        _navGrid = new TileWalkabilityGrid(this);
-        _surface = new CliffSurface(this);
-        _collision = new WorldCollision(this, _surface);
-        _ray = new WorldRaycast(this);
+        _ground = new TileGround(_streamer, generator, _frequency, _tileSize);
+        _surface = new CliffSurface(_ground);
+        _navGrid = new TileWalkabilityGrid(_ground, _buildings, _propLookup, _surface);
+        _waterQueries = new ChunkWorldWaterQueries(_ground, _buildings);
+        _collision = new WorldCollision(_ground, _buildings, _navGrid, _surface, _streamer);
+        _ray = new WorldRaycast(_streamer, _tileSize);
+        _rayTerrain = new RayTerrain(_ground, _buildings, _propLookup, _surface, _navGrid);
     }
 
     /// <summary>
@@ -384,16 +387,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns>The tile.</returns>
-    public MapTile PeekTileAtWorld(int worldTileX, int worldTileY)
-    {
-        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
-        if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
-        {
-            return chunk.GetTile(lx, ly);
-        }
-
-        return _generator.SampleTile(worldTileX, worldTileY, _frequency);
-    }
+    public MapTile PeekTileAtWorld(int worldTileX, int worldTileY) => _ground.PeekTile(worldTileX, worldTileY);
 
     /// <summary>
     /// Attempts to retrieve a loaded chunk without generating it if absent.
@@ -531,9 +525,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <inheritdoc/>
     public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) =>
-        _ray.Cast(in ray, new SightBarrier(this, in ray), out hit);
+        _ray.Cast(in ray, new SightBarrier(_rayTerrain, in ray), out hit);
 
     /// <inheritdoc/>
     public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) =>
-        _ray.Cast(in ray, new WayBarrier(this, terrainMask), out hit);
+        _ray.Cast(in ray, new WayBarrier(_rayTerrain, terrainMask), out hit);
 }

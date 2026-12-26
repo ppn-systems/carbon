@@ -17,16 +17,18 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal sealed class ChunkWorldWaterQueries
 {
-    private readonly ChunkWorld2D _world;
+    private readonly TileGround _ground;
     private readonly BuildingGrid _buildings;
     private readonly float _tileSize;
 
-    public ChunkWorldWaterQueries(ChunkWorld2D world, BuildingGrid buildings, float tileSize)
+    public ChunkWorldWaterQueries(TileGround ground, BuildingGrid buildings)
     {
-        _world = world;
+        _ground = ground;
         _buildings = buildings;
-        _tileSize = tileSize;
+        _tileSize = ground.TileSize;
     }
+
+    public WaterRules Rules { get; set; } = WaterRules.Default;
 
     public bool IsBridgeAtWorld(int worldTileX, int worldTileY) => _buildings.Bridges.IsBridgeAt(worldTileX, worldTileY);
 
@@ -42,7 +44,7 @@ internal sealed class ChunkWorldWaterQueries
             return structure.MoveSpeedMultiplier;
         }
 
-        MapTile tile = _world.PeekTileAtWorld(tx, ty);
+        MapTile tile = _ground.PeekTile(tx, ty);
         if (tile.Biome == BiomeKind.VolcanicAshland && tile.IsSolid)
         {
             return 0f;
@@ -51,7 +53,7 @@ internal sealed class ChunkWorldWaterQueries
         if (WaterWading.IsWater(tile.Biome))
         {
             // Wading, swimming and diving slow with depth (water.json, ADR-032 D10), blended across tiles.
-            return _world.WaterRules.SpeedAtDepth(this.GetWaterDepthAt(worldPosition));
+            return this.Rules.SpeedAtDepth(this.GetWaterDepthAt(worldPosition));
         }
 
         return tile.MoveSpeedMultiplier;
@@ -61,7 +63,7 @@ internal sealed class ChunkWorldWaterQueries
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (!WaterWading.IsWater(_world.PeekTileAtWorld(tx, ty).Biome) || this.IsBridgeAtWorld(tx, ty))
+        if (!WaterWading.IsWater(_ground.PeekTile(tx, ty).Biome) || this.IsBridgeAtWorld(tx, ty))
         {
             return 0f;
         }
@@ -72,10 +74,10 @@ internal sealed class ChunkWorldWaterQueries
         int y0 = (int)MathF.Floor(v);
         float fx = u - x0;
         float fy = v - y0;
-        float d00 = WaterDepth.Of(_world.PeekTileAtWorld(x0, y0));
-        float d10 = WaterDepth.Of(_world.PeekTileAtWorld(x0 + 1, y0));
-        float d01 = WaterDepth.Of(_world.PeekTileAtWorld(x0, y0 + 1));
-        float d11 = WaterDepth.Of(_world.PeekTileAtWorld(x0 + 1, y0 + 1));
+        float d00 = WaterDepth.Of(_ground.PeekTile(x0, y0));
+        float d10 = WaterDepth.Of(_ground.PeekTile(x0 + 1, y0));
+        float d01 = WaterDepth.Of(_ground.PeekTile(x0, y0 + 1));
+        float d11 = WaterDepth.Of(_ground.PeekTile(x0 + 1, y0 + 1));
         float top = d00 + ((d10 - d00) * fx);
         float bottom = d01 + ((d11 - d01) * fx);
         return MathF.Max(top + ((bottom - top) * fy), WaterDepth.MinDepth);
@@ -89,7 +91,7 @@ internal sealed class ChunkWorldWaterQueries
     }
 
     public WaterDepthTier GetWaterTierAt(int tileX, int tileY) =>
-        this.IsBridgeAtWorld(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_world.PeekTileAtWorld(tileX, tileY));
+        this.IsBridgeAtWorld(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_ground.PeekTile(tileX, tileY));
 
     public SwimState GetSwimStateAt(Vector2 worldPosition) => WaterRules.SwimStateOf(this.GetWaterTierAt(worldPosition));
 
@@ -97,7 +99,7 @@ internal sealed class ChunkWorldWaterQueries
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (_world.PeekTileAtWorld(tx, ty).Biome != BiomeKind.ShallowWater ||
+        if (_ground.PeekTile(tx, ty).Biome != BiomeKind.ShallowWater ||
             this.IsBridgeAtWorld(tx, ty))
         {
             return 0f;
@@ -118,7 +120,7 @@ internal sealed class ChunkWorldWaterQueries
 
                 int nx = tx + dx;
                 int ny = ty + dy;
-                BiomeKind biome = _world.PeekTileAtWorld(nx, ny).Biome;
+                BiomeKind biome = _ground.PeekTile(nx, ny).Biome;
                 if (biome == BiomeKind.ShallowWater)
                 {
                     continue;

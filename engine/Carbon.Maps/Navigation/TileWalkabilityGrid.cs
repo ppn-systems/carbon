@@ -3,10 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.PropEditing;
 using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Navigation;
@@ -18,30 +20,35 @@ namespace Carbon.Maps.Navigation;
 /// </summary>
 public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 {
-    private readonly ChunkWorld2D _world;
+    private readonly TileGround _ground;
+    private readonly BuildingGrid _buildings;
+    private readonly PropLookup _props;
+    private readonly CliffSurface _surface;
     private readonly MaskedGrid?[] _waterGrids = new MaskedGrid?[32];
     private MaskedGrid? _landJumperGrid;
     private MaskedGrid? _swimmerJumperGrid;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TileWalkabilityGrid"/> class.
-    /// </summary>
-    /// <param name="world">The backing chunk streaming world.</param>
-    public TileWalkabilityGrid(ChunkWorld2D world) => _world = world ?? throw new ArgumentNullException(nameof(world));
+    internal TileWalkabilityGrid(TileGround ground, BuildingGrid buildings, PropLookup props, CliffSurface surface)
+    {
+        _ground = ground;
+        _buildings = buildings;
+        _props = props;
+        _surface = surface;
+    }
 
     /// <inheritdoc/>
     public byte GetHeightLevel(int worldTileX, int worldTileY) =>
-        _world.PeekTileAtWorld(worldTileX, worldTileY).HeightLevel;
+        _ground.PeekTile(worldTileX, worldTileY).HeightLevel;
 
     /// <inheritdoc/>
     public byte GetSurfaceHeightLevel(float worldX, float worldY, float tileSize) =>
-        _world.SampleSurfaceHeightLevel(new Vector2(worldX, worldY));
+        _surface.HeightLevelAt(new Vector2(worldX, worldY));
 
     /// <inheritdoc/>
     public TileWalkability GetWalkability(int worldTileX, int worldTileY)
     {
         // 1. Check constructed buildings (highest priority)
-        if (_world.Buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure))
+        if (_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure))
         {
             if (structure.IsSolid)
             {
@@ -55,19 +62,19 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         }
 
         // 2. Check solid physical natural props (trees, ores, boulders)
-        if (_world.HasSolidPropAt(worldTileX, worldTileY))
+        if (_props.HasSolidPropAt(worldTileX, worldTileY))
         {
             return TileWalkability.Impassable;
         }
 
         // 3. Player bridges over rivers
-        if (_world.IsBridgeAtWorld(worldTileX, worldTileY))
+        if (_buildings.Bridges.IsBridgeAt(worldTileX, worldTileY))
         {
             return TileWalkability.WalkableFast;
         }
 
         // 4. Natural terrain
-        MapTile tile = _world.PeekTileAtWorld(worldTileX, worldTileY);
+        MapTile tile = _ground.PeekTile(worldTileX, worldTileY);
 
         if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean)
         {
@@ -91,11 +98,11 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     // A fire, a stall, a table: what a figure drawn just south of it would cover. A wall is meant to be stood before.
     private bool HoldsAThing(int worldTileX, int worldTileY) =>
-        _world.Buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+        _buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
         structure.Category is StructureCategory.Station or StructureCategory.Furniture;
 
     private bool HoldsNothingButFloor(int worldTileX, int worldTileY) =>
-        !_world.Buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) ||
+        !_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) ||
         structure.Category == StructureCategory.Floor;
 
     /// <inheritdoc/>
@@ -157,7 +164,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         return apart == 0 || (apart == 1 && this.CanTraverse(fromX, fromY, toX, toY, terrainMask));
     }
 
-    private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _world.TileSize);
+    private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _ground.TileSize);
 
     /// <summary>
     /// Evaluates whether a collider with <paramref name="terrainMask"/> (see <see cref="TerrainMask"/>) may move
@@ -223,7 +230,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     // A water creature swims beneath a deck.
     private bool CrossesADeck(int fromX, int fromY, int toX, int toY, uint terrainMask) =>
-        !TerrainMask.IsWaterBound(terrainMask) && DeckRule.CrossesADeck(_world, fromX, fromY, toX, toY);
+        !TerrainMask.IsWaterBound(terrainMask) && DeckRule.CrossesADeck(_buildings.Bridges, fromX, fromY, toX, toY);
 
     /// <summary>
     /// Gets whether a collider with <paramref name="terrainMask"/> may stand on a tile: walkable ground, deep water for
@@ -242,13 +249,13 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return true;
         }
 
-        MapTile tile = _world.PeekTileAtWorld(x, y);
+        MapTile tile = _ground.PeekTile(x, y);
         bool waterOpen = waterBound
             ? TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile))
             : TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome);
         return waterOpen &&
-            !_world.HasSolidPropAt(x, y) &&
-            !_world.Buildings.TryGetStructure(x, y, out _);
+            !_props.HasSolidPropAt(x, y) &&
+            !_buildings.TryGetStructure(x, y, out _);
     }
 
     /// <summary>The grid filtered to a specific collider mask (water tiers and/or jump traversal).</summary>
