@@ -3,10 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Runtime.InteropServices;
-using System.Threading;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Data;
 
@@ -35,39 +32,11 @@ public sealed class Chunk2D
     private int _chunkY;
     private readonly MapTile[] _tiles = new MapTile[Size * Size];
 
-    /// <summary>The stream the streamer last found keeping this chunk; only a shortcut, always checked (0 = none).</summary>
-    internal ulong KeeperHint;
-    private readonly List<MapProp> _props = new();
-    private readonly ReadOnlyCollection<MapProp> _propsView;
-    private readonly List<MapProp> _solidProps = new();
-    private readonly ReadOnlyCollection<MapProp> _solidPropsView;
-
-    // The collision circle of each entry of _solidProps, same order, for the collision and raycast loops.
-    private readonly List<PropCircle> _solidCircles = new();
     private readonly List<PointOfInterest> _pointsOfInterest = new();
     private readonly ReadOnlyCollection<PointOfInterest> _pointsOfInterestView;
 
-    // One bit per tile: set when at least one colliding prop occupies the tile (O(1) walkability lookups).
-    private readonly ulong[] _solidPropMask = new ulong[Size * Size / 64];
-
-    // One bit per tile: set when any active (non-destroyed) prop occupies the tile, including non-solid forage/flora.
-    private readonly ulong[] _activePropMask = new ulong[Size * Size / 64];
-
-    // O(1) lookup from local tile index to the first prop index in _props (-1 when empty).
-    private readonly short[] _propIndexByTile = new short[Size * Size];
-
-    /// <summary>
-    /// Gets the physical and decorative props positioned within this chunk.
-    /// Mutate through <see cref="AddProp"/>, <see cref="SetProp"/> and <see cref="ClearProps"/> so the
-    /// solid-prop index stays in sync.
-    /// </summary>
-    public ReadOnlyCollection<MapProp> Props => _propsView;
-
-    /// <summary>Gets only props with active physical collision in this chunk (subset of <see cref="Props"/>).</summary>
-    internal ReadOnlyCollection<MapProp> SolidProps => _solidPropsView;
-
-    /// <summary>Gets the collision circle of each of <see cref="SolidProps"/>, in the same order.</summary>
-    internal ReadOnlySpan<PropCircle> SolidCircles => CollectionsMarshal.AsSpan(_solidCircles);
+    /// <summary>Gets the physical and decorative props positioned within this chunk.</summary>
+    public ChunkProps Props { get; } = new();
 
     /// <summary>
     /// Gets the horizontal chunk coordinate in chunk space.
@@ -103,10 +72,7 @@ public sealed class Chunk2D
     {
         _chunkX = chunkX;
         _chunkY = chunkY;
-        _propsView = _props.AsReadOnly();
-        _solidPropsView = _solidProps.AsReadOnly();
         _pointsOfInterestView = _pointsOfInterest.AsReadOnly();
-        Array.Fill(_propIndexByTile, (short)-1);
     }
 
     /// <summary>Gets the points of interest whose centre lies in this chunk.</summary>
@@ -119,14 +85,12 @@ public sealed class Chunk2D
     /// <summary>
     /// Converts a continuous world tile coordinate to its corresponding chunk coordinate.
     /// </summary>
-    public static int ToChunkCoord(int tileCoord) =>
-        tileCoord >= 0 ? tileCoord >> SizeBits : (tileCoord - SizeMask) / Size;
+    public static int ToChunkCoord(int tileCoord) => tileCoord >> SizeBits;
 
     /// <summary>
     /// Converts a continuous world tile coordinate to its local chunk tile coordinate [0..31].
     /// </summary>
-    public static int ToLocalCoord(int tileCoord) =>
-        ((tileCoord % Size) + Size) % Size;
+    public static int ToLocalCoord(int tileCoord) => tileCoord & SizeMask;
 
     /// <summary>
     /// Re-initializes this chunk instance for a new chunk coordinate (object pooling reuse).
@@ -135,13 +99,8 @@ public sealed class Chunk2D
     {
         _chunkX = chunkX;
         _chunkY = chunkY;
-        _props.Clear();
-        _solidProps.Clear();
-        _solidCircles.Clear();
+        this.Props.Reset();
         _pointsOfInterest.Clear();
-        Array.Clear(_solidPropMask);
-        Array.Clear(_activePropMask);
-        Array.Fill(_propIndexByTile, (short)-1);
         Array.Clear(_tiles, 0, _tiles.Length);
     }
 
@@ -174,180 +133,6 @@ public sealed class Chunk2D
         EnsureInBounds(localX, localY);
         int bit = (localY * Size) + localX;
         _tiles[bit] = tile;
-    }
-
-    /// <summary>
-    /// Appends a prop to this chunk's collection.
-    /// </summary>
-    /// <param name="prop">The prop to add.</param>
-    public void AddProp(in MapProp prop)
-    {
-        _props.Add(prop);
-        if ((uint)prop.LocalTileX < Size && (uint)prop.LocalTileY < Size)
-        {
-            int tileIdx = (prop.LocalTileY * Size) + prop.LocalTileX;
-            if (_propIndexByTile[tileIdx] < 0)
-            {
-                _propIndexByTile[tileIdx] = (short)(_props.Count - 1);
-            }
-        }
-
-        if (prop.HasCollision)
-        {
-            _solidProps.Add(prop);
-            _solidCircles.Add(new PropCircle(prop.CollisionCenter, prop.CollisionRadius));
-            this.MarkSolidProp(prop.LocalTileX, prop.LocalTileY);
-        }
-
-        if (!prop.Destructibility.IsDestroyed)
-        {
-            this.MarkActiveProp(prop.LocalTileX, prop.LocalTileY);
-        }
-    }
-
-    /// <summary>
-    /// Replaces the prop at <paramref name="index"/> (e.g. after damage) and refreshes the solid-prop index.
-    /// </summary>
-    /// <param name="index">Index into <see cref="Props"/>.</param>
-    /// <param name="prop">The updated prop.</param>
-    public void SetProp(int index, in MapProp prop)
-    {
-        _props[index] = prop;
-        this.RebuildSolidPropMask();
-    }
-
-    /// <summary>
-    /// Finds the index of the first prop anchored on the given local tile.
-    /// </summary>
-    /// <param name="localX">Local tile X.</param>
-    /// <param name="localY">Local tile Y.</param>
-    /// <returns>The prop index, or -1 when the tile has no prop.</returns>
-    public int FindPropIndexAt(int localX, int localY) =>
-        (uint)localX < Size && (uint)localY < Size
-            ? _propIndexByTile[(localY * Size) + localX]
-            : -1;
-
-    /// <summary>
-    /// Returns whether a colliding prop occupies the given local tile. O(1), allocation-free.
-    /// </summary>
-    /// <param name="localX">Local tile X.</param>
-    /// <param name="localY">Local tile Y.</param>
-    /// <returns><c>true</c> when a solid, non-destroyed prop is anchored on the tile.</returns>
-    public bool HasSolidPropAt(int localX, int localY)
-    {
-        if ((uint)localX >= Size || (uint)localY >= Size)
-        {
-            return false;
-        }
-
-        int bit = (localY * Size) + localX;
-        return (_solidPropMask[bit >> 6] & (1UL << (bit & 63))) != 0;
-    }
-
-    /// <summary>
-    /// Returns whether any active (non-destroyed) prop—solid or non-solid—occupies the given local tile. O(1), allocation-free.
-    /// </summary>
-    /// <param name="localX">Local tile X.</param>
-    /// <param name="localY">Local tile Y.</param>
-    /// <returns><c>true</c> when a non-destroyed prop is anchored on the tile.</returns>
-    public bool HasActivePropAt(int localX, int localY)
-    {
-        if ((uint)localX >= Size || (uint)localY >= Size)
-        {
-            return false;
-        }
-
-        int bit = (localY * Size) + localX;
-        return (_activePropMask[bit >> 6] & (1UL << (bit & 63))) != 0;
-    }
-
-    /// <summary>Removes the props matching a predicate and refreshes the solid-prop index.</summary>
-    /// <param name="match">Returns <c>true</c> for props to remove.</param>
-    /// <returns>The number of props removed.</returns>
-    public int RemoveProps(Predicate<MapProp> match)
-    {
-        int removed = _props.RemoveAll(match);
-        if (removed > 0)
-        {
-            this.RebuildSolidPropMask();
-        }
-
-        return removed;
-    }
-
-    /// <summary>
-    /// Clears all props from this chunk.
-    /// </summary>
-    internal void ClearProps()
-    {
-        _props.Clear();
-        _solidProps.Clear();
-        _solidCircles.Clear();
-        Array.Clear(_solidPropMask);
-        Array.Clear(_activePropMask);
-        Array.Fill(_propIndexByTile, (short)-1);
-    }
-
-    private void MarkSolidProp(int localX, int localY)
-    {
-        int px = Math.Clamp(localX, 0, Size - 1);
-        int py = Math.Clamp(localY, 0, Size - 1);
-        int bit = (py * Size) + px;
-        _solidPropMask[bit >> 6] |= 1UL << (bit & 63);
-    }
-
-    private void MarkActiveProp(int localX, int localY)
-    {
-        int px = Math.Clamp(localX, 0, Size - 1);
-        int py = Math.Clamp(localY, 0, Size - 1);
-        int bit = (py * Size) + px;
-        _activePropMask[bit >> 6] |= 1UL << (bit & 63);
-    }
-
-    private void RebuildSolidPropMask()
-    {
-        _solidProps.Clear();
-        _solidCircles.Clear();
-        Array.Fill(_propIndexByTile, (short)-1);
-        Span<ulong> nextSolidMask = stackalloc ulong[_solidPropMask.Length];
-        Span<ulong> nextActiveMask = stackalloc ulong[_activePropMask.Length];
-        for (int i = 0; i < _props.Count; i++)
-        {
-            MapProp p = _props[i];
-            if ((uint)p.LocalTileX < Size && (uint)p.LocalTileY < Size)
-            {
-                int tileIdx = (p.LocalTileY * Size) + p.LocalTileX;
-                if (_propIndexByTile[tileIdx] < 0)
-                {
-                    _propIndexByTile[tileIdx] = (short)i;
-                }
-            }
-
-            if (p.Destructibility.IsDestroyed)
-            {
-                continue;
-            }
-
-            int px = Math.Clamp(p.LocalTileX, 0, Size - 1);
-            int py = Math.Clamp(p.LocalTileY, 0, Size - 1);
-            int bit = (py * Size) + px;
-            int word = bit >> 6;
-            ulong flag = 1UL << (bit & 63);
-
-            nextActiveMask[word] |= flag;
-            if (p.HasCollision)
-            {
-                _solidProps.Add(p);
-                _solidCircles.Add(new PropCircle(p.CollisionCenter, p.CollisionRadius));
-                nextSolidMask[word] |= flag;
-            }
-        }
-
-        for (int i = 0; i < _solidPropMask.Length; i++)
-        {
-            Volatile.Write(ref _solidPropMask[i], nextSolidMask[i]);
-            Volatile.Write(ref _activePropMask[i], nextActiveMask[i]);
-        }
     }
 
     private static void EnsureInBounds(int localX, int localY)

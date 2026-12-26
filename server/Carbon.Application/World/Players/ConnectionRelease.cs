@@ -15,7 +15,8 @@ namespace Carbon.Application.World.Players;
 internal sealed class ConnectionRelease(
     BuildOrders building,
     FurnaceWatchers furnaces,
-    ChestService chests,
+    ChestWindows chests,
+    StorageWatchers storage,
     AoiReplicator replication,
     ChunkWorld2D chunkWorld)
 {
@@ -24,7 +25,8 @@ internal sealed class ConnectionRelease(
     {
         building.End(state.Build);
         furnaces.Remove(connectionId);
-        chests.RemoveViewerLocked(connectionId);
+        chests.Remove(connectionId);
+        storage.RemoveLocked(connectionId);
         replication.Untrack(connectionId);
         chunkWorld.ReleaseStream(connectionId);
     }

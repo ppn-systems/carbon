@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Hosting;
@@ -50,14 +52,18 @@ internal sealed class BuildingRig
 
         ConstructionFeed feed = new(this.Engine, chunks, this.Outbound, this.DirtyChunks, static (_, _) => (0, 1));
         PlayerRegistry players = new();
-        ChestService chests = new(
-            players, new LivingPlayers(players, simulation), simulation, chunks, permissions, tileSize, 30, tables, this.Outbound, new BagReplicator(this.Outbound), loot.Drops,
-            static (_, _) => { }, static _ => { }, entropy: TestGameplayEntropy.Create(1UL), clock: clock);
+        ChestHalvesReader halves = new(chunks);
+        ChestAccess access = new(
+            new LivingPlayers(players, simulation), chunks, permissions, halves,
+            new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), string.Empty, tileSize);
+        ChestWindows windows = new(players, access, halves, this.Outbound);
+        ChestContents contents = new(chunks, halves, windows, static (_, _) => { });
+        ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
         WorldPersistenceFlusher flusher = new(chunks, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), null, "test");
         FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, flusher);
 
         // Nobody is in the registry, so no deed and no quest goal is ever told.
-        StructureCompletion completion = new(chests, this.Engine.Ledger, players, null!, null!);
+        StructureCompletion completion = new(windows, this.Engine.Ledger, players, null!, null!);
         PieceChanges changes = new(feed, chests, furnaces, completion, plots: null);
 
         this.Actors = new BuildActors(simulation, tables, tileSize, isForbidden: false);

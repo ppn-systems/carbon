@@ -18,8 +18,8 @@ internal sealed class BuildingParts
             built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Ground.BuildRights.Table, built.Ground.Occupancy.IsLivingEntityOnTile);
 
         ConstructionFeed feed = new(this.Engine, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.Flusher.DirtyChunks, built.Ground.Area.AppendTileRecipients);
-        StructureCompletion completion = new(built.Station.Chests, this.Engine.Ledger, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
-        PieceChanges changes = new(feed, built.Station.Chests, built.Station.FurnaceSpill, completion, built.Field.Fields?.Built);
+        StructureCompletion completion = new(built.Station.ChestWindows, this.Engine.Ledger, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
+        PieceChanges changes = new(feed, built.Station.ChestSpill, built.Station.FurnaceSpill, completion, built.Field.Fields?.Built);
 
         BuildActors actors = new(built.Ground.Simulation, built.Ground.Tables, tileSize, built.Ground.Traits.IsBuildingForbidden);
         BuildTools tools = new(this.Engine, built.Ground.Tables);
@@ -31,7 +31,7 @@ internal sealed class BuildingParts
         this.Creative = new CreativeBuilding(this.Engine, gates, built.Settlement.Defence, orders, changes);
         OrderPlacement orderPlacement = new(this.Engine.Sites, this.Engine.Ledger, gates, orders, feed, changes);
         PlayerMaterialSource materials = new(
-            built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.Chests, built.Character.BagLocks);
+            built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.NearbyGoods, built.Character.BagLocks);
         FrameJob frames = new(this.Engine, built.Settlement.Defence, new SiteSupply(this.Engine.Sites, tools, drops, changes), orders, pauses, feed, changes);
         JobWork jobs = new(frames, new TakeDownJob(this.Engine.Upkeep, buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
         this.Jobs = new BuildJobSteps(built.Ground.Players, actors, built.Hand.Stamina, materials, jobs, orders, this.Engine.Catalog);

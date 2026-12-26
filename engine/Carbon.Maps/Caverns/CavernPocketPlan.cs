@@ -117,7 +117,7 @@ internal sealed class CavernPocketPlan
         int end = _chunkOffsets[bucket + 1];
         for (int i = start; i < end; i++)
         {
-            chunk.AddProp(_props[i]);
+            chunk.Props.Add(_props[i]);
         }
     }
 
@@ -137,7 +137,9 @@ internal sealed class CavernPocketPlan
         CavernLayout layout = CavernLayout.Draw(pocketSeed);
         FractalNoise2D wallNoise = new(pocketSeed ^ 0x9E3779B97F4A7C15UL);
         using CavernFloor floor = new();
-        floor.Shape(layout, wallNoise, floorNoise);
+        CavernCarver.Carve(floor, layout, wallNoise);
+        CavernWalls.Finish(floor);
+        CavernHeights.Set(floor, floorNoise);
         GrandHallSites? hall = GrandHallSites.TrySelect(layout, floor, in site, out GrandHallSites found) ? found : null;
         BuildTiles(seed, in site, floor, floorNoise, packedState, variants, moistureStripes);
 

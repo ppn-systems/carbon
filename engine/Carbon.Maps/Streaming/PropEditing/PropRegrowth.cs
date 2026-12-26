@@ -139,7 +139,7 @@ internal sealed class PropRegrowth
             return false;
         }
 
-        int pIdx = chunk is not null ? chunk.FindPropIndexAt(lx, ly) : -1;
+        int pIdx = chunk is not null ? chunk.Props.FindIndexAt(lx, ly) : -1;
         TreeGrowthStage next = TreeGrowthRules.NextStage(growth.Stage);
         if (growth.Stage != TreeGrowthStage.Mature && next != TreeGrowthStage.Mature)
         {
@@ -148,7 +148,7 @@ internal sealed class PropRegrowth
             delta.Props.SetPropState(lx, ly, grown, currentTick + rules.Trees.StageTicks(next, tickRate), new TreeGrowth(next, growth.Type));
             if (pIdx >= 0)
             {
-                chunk!.SetProp(pIdx, chunk.Props[pIdx] with { Destructibility = grown, GrowthStage = next });
+                chunk!.Props.Set(pIdx, chunk.Props[pIdx] with { Destructibility = grown, GrowthStage = next });
             }
 
             respawnedProps?.Add((tx, ty, delta.Revision, grown.CurrentDurability, next));
@@ -166,7 +166,7 @@ internal sealed class PropRegrowth
             MapProp prop = chunk!.Props[pIdx];
             PropDestructibility baseline = MapProp.BaselineDestructibility(prop.Type);
             durability = baseline.MaxDurability;
-            chunk.SetProp(pIdx, prop with { Destructibility = baseline, GrowthStage = TreeGrowthStage.Mature });
+            chunk.Props.Set(pIdx, prop with { Destructibility = baseline, GrowthStage = TreeGrowthStage.Mature });
         }
 
         respawnedProps?.Add((tx, ty, delta.Revision, durability, TreeGrowthStage.Mature));

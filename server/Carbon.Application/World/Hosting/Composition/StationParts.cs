@@ -40,25 +40,27 @@ internal sealed class StationParts
         {
             Succeeded = command => built.Hand.Acts.TellCommand(in command),
         };
+        ChestHalvesReader chestHalves = new(built.Ground.ChunkWorld);
+        ChestAccess chestAccess = new(
+            built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, chestHalves,
+            new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster),
+            built.Dependencies.WorldId, built.Dependencies.TileSize);
+        this.ChestWindows = new ChestWindows(built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound);
+        this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.Flusher.MarkTileDirty);
+        this.ChestSpill = new ChestSpill(this.ChestContents, this.ChestWindows, chestHalves, built.Creature.GroundLoot, built.Dependencies.TileSize);
+        this.VillageChests = new VillageChestStock(this.ChestContents, built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock);
+        NearbyChests nearby = new(
+            this.ChestContents, this.ChestWindows, chestAccess, built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.BagLocks, built.Dependencies.TileSize);
+        this.NearbyGoods = new NearbyGoods(nearby, this.ChestContents, chestHalves, built.Ground.Tables, built.Character.BagExchanges.WithChunkLocked);
+        this.StorageWatchers = new StorageWatchers(
+            this.NearbyGoods, built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize, built.Dependencies.TickRate, built.Ground.Outbound, built.Ground.Clock);
+        this.ChestRound = new ChestRound(this.ChestSpill, this.StorageWatchers);
+        ChestHand chestHand = new(
+            chestAccess, this.ChestWindows, this.ChestContents, built.Ground.Tables, built.Ground.BagReplicator, built.Character.BagExchanges.WithChunkLocked);
+        this.ChestQuickStack = new ChestQuickStack(
+            built.Ground.LivingPlayers, nearby, this.ChestContents, chestHalves, built.Ground.Tables, built.Ground.BagReplicator, built.Character.BagExchanges.WithChunkLocked);
         this.Chests = new ChestService(
-            built.Ground.Players,
-            built.Ground.LivingPlayers,
-            built.Ground.Simulation,
-            built.Ground.ChunkWorld,
-            built.Ground.BuildRights.Table,
-            built.Dependencies.TileSize,
-            built.Dependencies.TickRate,
-            built.Ground.Tables,
-            built.Ground.Outbound,
-            built.Ground.BagReplicator,
-            built.Creature.GroundLoot,
-            built.Ground.Flusher.MarkTileDirty,
-            built.Character.BagExchanges.WithChunkLocked,
-            built.Character.BagLocks.IsBagLocked,
-            built.Ground.Entropy,
-            built.Ground.Clock,
-            new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster).IsLocked,
-            built.Dependencies.WorldId)
+            this.ChestWindows, chestHand, this.ChestQuickStack, this.StorageWatchers, built.Character.BagLocks, built.Ground.Outbound)
         {
             Succeeded = command => built.Hand.Acts.TellCommand(in command),
         };
@@ -66,7 +68,23 @@ internal sealed class StationParts
 
     internal BurningFurnaces BurningFurnaces { get; }
 
+    internal ChestContents ChestContents { get; }
+
+    internal ChestQuickStack ChestQuickStack { get; }
+
+    internal ChestRound ChestRound { get; }
+
     internal ChestService Chests { get; }
+
+    internal ChestSpill ChestSpill { get; }
+
+    internal ChestWindows ChestWindows { get; }
+
+    internal NearbyGoods NearbyGoods { get; }
+
+    internal StorageWatchers StorageWatchers { get; }
+
+    internal VillageChestStock VillageChests { get; }
 
     internal FurnaceHand FurnaceHand { get; }
 

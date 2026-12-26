@@ -40,7 +40,7 @@ internal sealed class CavernCryptCoordinator
     private readonly List<(int X, int Y)> _refilled = new(2);
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly ChestService _chests;
+    private readonly ChestContents _chests;
     private readonly IGameplayEntropy _entropy;
     private readonly IWorldClock _clock;
     private readonly float _tileSize;
@@ -59,7 +59,7 @@ internal sealed class CavernCryptCoordinator
         TimeProvider time,
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        ChestService chests,
+        ChestContents chests,
         IGameplayEntropy entropy,
         IWorldClock clock,
         float tileSize)

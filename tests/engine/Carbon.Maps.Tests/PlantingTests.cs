@@ -174,7 +174,7 @@ public sealed class PlantingTests
                 {
                     for (int lx = 0; lx < Chunk2D.Size; lx++)
                     {
-                        int index = chunk.FindPropIndexAt(lx, ly);
+                        int index = chunk.Props.FindIndexAt(lx, ly);
                         MapProp? prop = index >= 0 ? chunk.Props[index] : null;
                         int x = (cx * Chunk2D.Size) + lx;
                         int y = (cy * Chunk2D.Size) + ly;

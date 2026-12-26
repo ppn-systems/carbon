@@ -159,7 +159,7 @@ public sealed class DeathGoldDropTests
         public Harness()
         {
             this.World = new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f);
-            _ = this.World.GetOrCreateChunk(0, 0).RemoveProps(static _ => true);
+            _ = this.World.GetOrCreateChunk(0, 0).Props.RemoveAll(static _ => true);
             for (int y = 4; y <= 12; y++)
             {
                 for (int x = 4; x <= 12; x++)
