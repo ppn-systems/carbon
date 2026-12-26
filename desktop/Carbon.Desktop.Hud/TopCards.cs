@@ -13,4 +13,8 @@ internal readonly record struct TopCards(
     TopCard LevelUp,
     TopCard WorldEvent,
     TopCard Achievement,
-    TopCard Duel = default);
+    TopCard Duel = default)
+{
+    /// <summary>Gets the card of the village just walked into.</summary>
+    public TopCard Village { get; init; }
+}

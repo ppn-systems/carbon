@@ -200,6 +200,8 @@ village_forge_in     | CARBON_DEBUG_SPAWN_POI=SnowVillage:Smithy:inside CARBON_D
 sign_temperate     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_SPAWN_OFFSET=8,1 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear
 sign_desert        | CARBON_DEBUG_SPAWN_POI=DesertVillage CARBON_DEBUG_SPAWN_OFFSET=0,-14 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 sign_swamp         | CARBON_WORLD_SEED=2 CARBON_DEBUG_SPAWN_POI=SwampVillage CARBON_DEBUG_SPAWN_OFFSET=4,-12 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=2 CARBON_WEATHER=clear
+# The banner of a village just walked into (ADR-152): the first frame and, 40 frames on, the same place without it.
+village_entry      | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_SPAWN_OFFSET=4,2 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_FRAMES=40
 roof_behind        | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=3,-3 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 # stone roofs outside the cold lands (prompt 183): a stone ore exchange stands in every village; stood back so the roof is opaque
 roof_stone           | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=7,1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
