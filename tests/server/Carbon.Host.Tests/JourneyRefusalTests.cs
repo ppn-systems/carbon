@@ -47,7 +47,7 @@ public sealed class JourneyRefusalTests
     [InlineData("warfield", JourneyRefusal.War)]
     public async Task AdminJourney_IntoAWorldNoOrderLeadsTo_IsRefusedWithItsReason(string worldId, JourneyRefusal refusal)
     {
-        WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()));
+        WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()));
         CharacterRecord traveler = new(
             Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, new CharacterLook(1, 0, []), 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch,
             WorldId: "skyhaven");

@@ -127,7 +127,7 @@ public sealed class WorldDirectoryFaultTests
     {
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
-        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
         {
             ChunkDeltaStore = chunks,
             CharacterStore = characters,

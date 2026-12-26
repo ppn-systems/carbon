@@ -12,23 +12,19 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 internal sealed class LocalActionState
 {
-    private AttackComboCounter _combo;
-    private ActionState _running = ActionState.None;
-    private ActRun _run;
+    private readonly RunningAction _running = new();
+    private Vector2 _strikeAim;
+    private uint _itemId;
+    private float _impactDistance;
+    private bool _onTile;
+    private bool _mends;
 
     /// <summary>Gets the running action.</summary>
-    public ActionState Action
-    {
-        get => _running;
-        set
-        {
-            _running = value;
-            _run = ActRun.Of(value.Kind);
-        }
-    }
-
-    /// <summary>Gets the seconds since the session started; combo chains and swings are timed by it.</summary>
-    public float Clock { get; private set; }
+    public ActionState Action => _running.IsRunning
+        ? new ActionState(
+            _running.Kind, _running.DurationSeconds, _running.RemainingSeconds, _strikeAim, _itemId, _running.ComboStep,
+            _impactDistance, _onTile, _mends)
+        : ActionState.None;
 
     /// <summary>Gets or sets the seconds left of the drawn swing.</summary>
     public float SwingTimer { get; set; }
@@ -45,13 +41,34 @@ internal sealed class LocalActionState
     /// <summary>Gets or sets the seconds left of the red vignette after a hit.</summary>
     public float VignetteTimer { get; set; }
 
-    /// <summary>Gets the combo step of a new action of <paramref name="kind"/>.</summary>
-    public byte NextComboStep(ActionAnimationKind kind) => _combo.Next(kind, this.Clock);
+    /// <summary>
+    /// Starts an action of <paramref name="kind"/>, turned to <paramref name="aim"/>, a unit vector.
+    /// </summary>
+    /// <param name="kind">Action kind.</param>
+    /// <param name="aim">Where the hero turns and strikes.</param>
+    /// <param name="heldItemId">The item in the hand.</param>
+    /// <param name="impactDistance">How far along the aim a ground skill lands.</param>
+    /// <param name="onTile">Whether it is done to a tile.</param>
+    /// <param name="mends">Whether the hammer mends something worn.</param>
+    public void Begin(ActionAnimationKind kind, Vector2 aim, uint heldItemId, float impactDistance = 0f, bool onTile = false, bool mends = false)
+    {
+        this.AimDirection = aim;
+        this.Facing = aim;
+        _strikeAim = aim;
+        _itemId = heldItemId;
+        _impactDistance = impactDistance;
+        _onTile = onTile;
+        _mends = mends;
+        _running.Start(kind);
+        if (HeroAttackTiming.IsSwing(kind, _running.ComboStep))
+        {
+            this.SwingTimer = _running.DurationSeconds;
+        }
+    }
 
     /// <summary>Runs the swing and hit flashes down by one frame.</summary>
     public void TickTimers(float fdt)
     {
-        this.Clock += fdt;
         if (this.SwingTimer > 0f)
         {
             this.SwingTimer = MathF.Max(0f, this.SwingTimer - fdt);
@@ -68,35 +85,19 @@ internal sealed class LocalActionState
         }
     }
 
-    /// <summary>Runs the current action down by one frame (<see cref="ActRun"/>).</summary>
+    /// <summary>Takes one frame of the running action.</summary>
     /// <param name="fdt">The frame's seconds.</param>
     /// <param name="walking">Whether the player is drawn walking.</param>
-    public void TickAction(float fdt, bool walking)
-    {
-        if (!_running.IsActive)
-        {
-            return;
-        }
+    public void TickAction(float fdt, bool walking) => _running.Advance(fdt, walking);
 
-        float left = _run.Advance(_running.Kind, _running.RemainingSeconds, _running.DurationSeconds, fdt, walking);
-        if (left > 0f)
-        {
-            _running = _running with { RemainingSeconds = left };
-        }
-        else
-        {
-            this.Action = ActionState.None;
-        }
-    }
-
-    /// <summary>Faces down and drops the flashes and the action, as on entering a world.</summary>
+    /// <summary>Drops the flashes and the action, as on entering a world.</summary>
     public void Reset()
     {
         this.HitFlashTimer = 0f;
         this.VignetteTimer = 0f;
-        this.Action = ActionState.None;
+        _running.Stop();
     }
 
     /// <summary>Starts a new combo chain.</summary>
-    public void ResetCombo() => _combo.Reset();
+    public void ResetCombo() => _running.ForgetCombo();
 }

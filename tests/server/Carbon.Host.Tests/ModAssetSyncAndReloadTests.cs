@@ -64,7 +64,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
         world.Shared.Notices.Set(chat.Notices);
         world.Shared.BlockList.Set(chat.BlockLists);
 
@@ -82,7 +82,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             World = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.OutboundSink,
+            OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
             Accounts = NSubstitute.Substitute.For<IAccountStore>(),

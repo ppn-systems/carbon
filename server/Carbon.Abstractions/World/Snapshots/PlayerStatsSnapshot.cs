@@ -9,7 +9,7 @@ namespace Carbon.Abstractions.World.Snapshots;
 
 /// <summary>
 /// Immutable per-player vitals, traits, and binary progression payload
-/// dispatched via <see cref="IWorldOutboundSink"/> alongside active cooldowns.
+/// dispatched via <see cref="IPlayerStateSink"/> alongside active cooldowns.
 /// </summary>
 public readonly record struct PlayerStatsSnapshot(
     ulong Power,

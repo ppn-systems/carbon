@@ -30,14 +30,10 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
 
-    /// <summary>
-    /// Gets the remote entities in view, by network id. A plain dictionary under <see cref="Gate"/>: a frame walks it
-    /// without allocating, which the enumerator of a concurrent one does not promise.
-    /// </summary>
-    public Dictionary<ulong, RemoteEntityState> RemoteEntities { get; } = new();
+    public ReplicatedWorld() => this.Entities = new EntityRoster(this.Gate);
 
-    /// <summary>Gets the active monster death-animation and despawn-race tracker.</summary>
-    public MonsterDeathTracker MonsterDeaths { get; } = new();
+    /// <summary>Gets who is here; under <see cref="Gate"/>.</summary>
+    public EntityRoster Entities { get; }
 
     /// <summary>Gets the chunks that arrived or changed whole: their maps and the terrain around them are rebuilt.</summary>
     public List<(int ChunkX, int ChunkY)> DirtyChunks { get; } = new(16);
@@ -47,6 +43,9 @@ internal sealed class ReplicatedWorld
 
     /// <summary>Gets the chunks whose terrain mesh, and no other, a live change altered.</summary>
     public List<(int ChunkX, int ChunkY)> ChangedMeshChunks { get; } = new(16);
+
+    /// <summary>Gets those of <see cref="ChangedMeshChunks"/> in which a drawn tile itself changed.</summary>
+    public List<(int ChunkX, int ChunkY)> ChangedTileChunks { get; } = new(4);
 
     /// <summary>Gets or sets the streamed chunk world, or <see langword="null"/> outside a world.</summary>
     public ChunkWorld2D? ChunkWorld { get; set; }
@@ -75,13 +74,6 @@ internal sealed class ReplicatedWorld
         while (_inbox.TryDequeue(out _))
         {
         }
-    }
-
-    /// <summary>Clears all remote entities and monster death-tracking buffers (zone transition or disconnect).</summary>
-    public void ClearEntities()
-    {
-        this.RemoteEntities.Clear();
-        this.MonsterDeaths.Clear();
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -48,13 +49,12 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_achievements", "OnNotice", notice);
             }),
         ["ActionSession"] = new(
-            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._combo._started")),
+            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._running._combo._started")),
             static c =>
             {
-                Set(c, "_action.Action", ActionState.None with { DurationSeconds = 1f, RemainingSeconds = 1f });
+                Invoke(Get(c, "_action")!, "Begin", ActionAnimationKind.SwordSlash, Vector2.UnitX, 0U, 0f, false, false);
                 Set(c, "_action.HitFlashTimer", 0.16f);
                 Set(c, "_action.VignetteTimer", 0.5f);
-                Invoke(Get(c, "_action")!, "NextComboStep", default(ActionAnimationKind));
             }),
         ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
         ["BountySession"] = new(
@@ -256,6 +256,9 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["MovementSession"] = "movement ticks, restarted on every entry",
         ["MultiplayerSession"] = "composes the others",
         ["RemoteEntitySession"] = "the entities of the world",
+        ["RemoteFrameSession"] = "how villagers regard and pets rest, for the entities of the world",
+        ["OtherActsSession"] = "what the others do",
+        ["CombatHitSession"] = "shows blows",
         ["RepairSession"] = "the last answer, read only when its serial moves",
         ["StationSession"] = "reads the world",
         ["WorldEntrySession"] = "enters worlds",

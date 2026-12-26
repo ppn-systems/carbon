@@ -45,6 +45,10 @@ public sealed partial class WorldMessageStreamTests
                 for (int i = 0; i < ticks; i++)
                 {
                     _clock.Advance(TestWorld.TickStep);
+
+                    // A map picked up in the fight is used by the next swing of its slot: the search it starts on the
+                    // thread pool ends before the tick that asks for it, so the circle always comes on the same tick.
+                    world.WaitForTreasureWorkAsync().GetAwaiter().GetResult();
                     world.StepFixedTick();
                     this.Ticks++;
                 }

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Networking.Sinks;
 using System;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;
@@ -132,8 +132,8 @@ public sealed class CooldownColumnPoolTests(ITestOutputHelper output)
         {
             CooldownColumns columns = pool.Get();
             columns.CopyFrom(entries);
-            WorldOutboundSink.PopulatePlayerStatsSync(packet, in snapshot, columns);
-            WorldOutboundSink.ClearPlayerStatsColumns(packet);
+            PlayerStateSink.PopulatePlayerStatsSync(packet, in snapshot, columns);
+            PlayerStateSink.ClearPlayerStatsColumns(packet);
             pool.Return(columns);
         }
     }

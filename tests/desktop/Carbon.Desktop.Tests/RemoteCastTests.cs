@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -40,9 +39,7 @@ public sealed class RemoteCastTests
         session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
         using SkillCastBroadcast cast = new() { CasterNetworkId = 700, AbilitySlot = (byte)skillId, AimX = 190f, AimY = 100f };
 
-        RemoteEntitySession remotes = (RemoteEntitySession)typeof(MultiplayerSession)
-            .GetField("_remotes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
-        remotes.OnSkillCastBroadcast(cast);
+        session.Feature<OtherActsSession>().OnSkillCastBroadcast(cast);
 
         RemoteEntityView view = session.RemoteEntities.Should().ContainSingle().Subject;
         view.ActiveActionKind.Should().Be(kind);
