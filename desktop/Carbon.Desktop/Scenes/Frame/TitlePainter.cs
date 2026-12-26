@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Reflection;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -13,10 +14,12 @@ using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Scenes.Frame;
 
-/// <summary>The name of the game on the title screen and the splash line under it.</summary>
+/// <summary>The words of the title screen: the name of the game, the splash line under it and the two lines at the bottom.</summary>
 internal sealed class TitlePainter(TitleSplash splash)
 {
     private static readonly ColorRgba s_splashColor = new(248, 224, 132, 255);
+
+    private readonly string _versionText = GameText.Format("menu.version", new TextArg("version", ResolveAppVersion()));
 
     /// <summary>Gets the top of the title block.</summary>
     public static float Top(int canvasHeight) => MathF.Floor(canvasHeight * 0.18f);
@@ -44,5 +47,23 @@ internal sealed class TitlePainter(TitleSplash splash)
         float y = MathF.Floor(top + TitleWordmark.SubtitleOffset - ((measured.Height - font.LineHeight) * 0.5f));
         spriteBatch.DrawOutlinedString(
             font, line, new Vector2(x, y), s_splashColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), scale);
+    }
+
+    /// <summary>Draws the version at the bottom left and the copyright at the bottom right.</summary>
+    public void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, Vector2 canvas)
+    {
+        ColorRgba black = UiPalette.TextOutline;
+        float y = canvas.Y - 26f;
+        spriteBatch.DrawOutlinedString(font, _versionText, new Vector2(16f, y), UiPalette.TextPrimary, black, 1f);
+
+        string copyright = GameText.Get("menu.copyright");
+        TextMeasureOutcome measure = font.MeasureString(copyright, TextLayoutOptions.Default, 1f);
+        spriteBatch.DrawOutlinedString(font, copyright, new Vector2(MathF.Floor(canvas.X - measure.Width - 16f), y), UiPalette.TextPrimary, black, 1f);
+    }
+
+    private static string ResolveAppVersion()
+    {
+        Version? version = Assembly.GetExecutingAssembly().GetName().Version;
+        return version is null ? "0.4.0" : $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
     }
 }

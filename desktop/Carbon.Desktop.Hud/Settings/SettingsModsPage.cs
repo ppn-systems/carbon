@@ -65,9 +65,9 @@ internal sealed class SettingsModsPage
     }
 
     /// <summary>Handles a click: a row of Available is chosen, the arrows of a chosen pack move it.</summary>
-    public SettingsModalAction HandleClick(Vector2 mousePos, SettingsModState state, float ox, float oy)
+    public SettingsModalAction HandleClick(Vector2 mousePos, ModChoice choice, float ox, float oy)
     {
-        ModPackList packs = this.Packs(state, ox, oy);
+        ModPackList packs = this.Packs(choice, ox, oy);
         _cursor!.Clear();
         this.FocusedButton = NoButton;
 
@@ -90,17 +90,17 @@ internal sealed class SettingsModsPage
     }
 
     /// <summary>Scrolls the column under the pointer.</summary>
-    public bool HandleScroll(int wheelDelta, Vector2 mousePos, SettingsModState state, float ox, float oy)
+    public bool HandleScroll(int wheelDelta, Vector2 mousePos, ModChoice choice, float ox, float oy)
     {
-        _ = this.Packs(state, ox, oy);
+        _ = this.Packs(choice, ox, oy);
         int rows = wheelDelta > 0 ? 1 : -1;
         return wheelDelta != 0 && (_available!.Scroll(mousePos, rows) || _chosen!.Scroll(mousePos, rows));
     }
 
     /// <summary>Takes one frame of keys, and of the pointer on the scrollbars.</summary>
-    public ModsPageRequest Update(in KeyboardSnapshot kb, Vector2 pointer, bool pressed, bool down, SettingsModState state, float ox, float oy)
+    public ModsPageRequest Update(in KeyboardSnapshot kb, Vector2 pointer, bool pressed, bool down, ModChoice choice, float ox, float oy)
     {
-        _ = this.Packs(state, ox, oy);
+        _ = this.Packs(choice, ox, oy);
         ModPackCursor cursor = _cursor!;
         _ = _available!.DragBar(pointer, pressed, down);
         _ = _chosen!.DragBar(pointer, pressed, down);
@@ -137,7 +137,7 @@ internal sealed class SettingsModsPage
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        SettingsModState state,
+        ModChoice choice,
         float ox,
         float oy,
         Vector2? mouseScreenPos,
@@ -145,7 +145,7 @@ internal sealed class SettingsModsPage
         IGraphicsDevice? device = null)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        _ = this.Packs(state, ox, oy);
+        _ = this.Packs(choice, ox, oy);
         Vector2 pointer = mouseScreenPos ?? new Vector2(-1000f, -1000f);
 
         RectangleF frame = new(ox, oy, ModsPanelW, ModsPanelH);
@@ -167,7 +167,7 @@ internal sealed class SettingsModsPage
     public void DrawGeometry(
         GeometryBatch geometry,
         BitmapFont font,
-        SettingsModState state,
+        ModChoice choice,
         float ox,
         float oy,
         Vector2? mouseScreenPos,
@@ -175,16 +175,16 @@ internal sealed class SettingsModsPage
         ModPackIconCache? iconCache = null,
         IGraphicsDevice? device = null)
     {
-        _ = this.Packs(state, ox, oy);
+        _ = this.Packs(choice, ox, oy);
         Vector2 pointer = mouseScreenPos ?? new Vector2(-1000f, -1000f);
         _available!.DrawMarks(geometry, font, pointer, time, iconCache, device);
         _chosen!.DrawMarks(geometry, font, pointer, time, iconCache, device);
     }
 
     /// <summary>Draws the column headers, the packs' texts and what an empty column says.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, SettingsModState state, float ox, float oy)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, ModChoice choice, float ox, float oy)
     {
-        _ = this.Packs(state, ox, oy);
+        _ = this.Packs(choice, ox, oy);
         _available!.DrawHeader(spriteBatch, font);
         _chosen!.DrawHeader(spriteBatch, font);
         _available.DrawTexts(spriteBatch, font);
@@ -204,13 +204,13 @@ internal sealed class SettingsModsPage
         return painter.Emblem(in row);
     }
 
-    // The page follows the state it is given, so the window can be handed another one; the columns follow the window.
-    private ModPackList Packs(SettingsModState state, float ox, float oy)
+    // The page follows the choice it is given, so the window can be handed another one; the columns follow the window.
+    private ModPackList Packs(ModChoice choice, float ox, float oy)
     {
-        ArgumentNullException.ThrowIfNull(state);
-        if (!ReferenceEquals(_packs?.State, state))
+        ArgumentNullException.ThrowIfNull(choice);
+        if (!ReferenceEquals(_packs?.Choice, choice))
         {
-            _packs = new ModPackList(state);
+            _packs = new ModPackList(choice);
             _cursor = new ModPackCursor(_packs);
             _available = new ModPackColumnPainter(_painter, ModPackColumnStyle.Window, _packs, _cursor, ModPackColumn.Available);
             _chosen = new ModPackColumnPainter(_painter, ModPackColumnStyle.Window, _packs, _cursor, ModPackColumn.Chosen);

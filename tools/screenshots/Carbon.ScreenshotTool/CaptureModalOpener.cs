@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Definitions;
@@ -113,7 +114,7 @@ internal static class CaptureModalOpener
         if (string.Equals(modal, "mods", StringComparison.Ordinal) && modsDirectory is { Length: > 0 } mods)
         {
             CaptureListSamples.Packs(mods);
-            hud.SettingsWindow.Widget.Mods.State.Load(mods, [], isConnected: true);
+            hud.SettingsWindow.Widget.Mods.Choice.Load(ModChoiceStore.Scan(mods, serverMods: [], isConnected: true));
         }
 
         hud.OpenSettings(
