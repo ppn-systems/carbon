@@ -16,7 +16,8 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// Cliffs and waterfalls look exactly as they did before their classes were taken apart (prompt 263): every vertex and
-/// index of their meshes is folded into one number per scene.
+/// index of their meshes is folded into one number per scene. Prompt 285 redrew the ledges (a lip, broken stones, stepped
+/// sides and a corner stone) and recorded the two rock scenes anew; the waterfall kept its picture.
 /// </summary>
 public sealed class CliffFingerprintTests
 {
@@ -32,8 +33,8 @@ public sealed class CliffFingerprintTests
     };
 
     [Theory]
-    [InlineData("plateau", "1808:0:088281C3A4E3643B")]
-    [InlineData("chamfer", "1226:0:CC5250CCEDA9B4BA")]
+    [InlineData("plateau", "2496:0:E19B3A59D8EA0ABF")]
+    [InlineData("chamfer", "1432:0:CA73D741CF89E545")]
     [InlineData("waterfall", "415:4:AB96443C57F61B4C")]
     public void Bake_CliffScene_MatchesItsFingerprint(string scene, string fingerprint) =>
         Fingerprint(s_scenes[scene]).Should().Be(fingerprint);

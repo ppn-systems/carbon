@@ -43,8 +43,8 @@ internal static class CliffSlopePainter
 
         if (!isWater)
         {
-            CliffSlab.Add(builder, a, b, 0f, 1f, FaceHeight, CliffFootPainter.ShadeNear, CliffFootPainter.Near);
-            CliffSlab.Add(builder, a, b, 0f, 1f, FaceHeight + CliffFootPainter.ShadeNear, CliffFootPainter.ShadeFar, CliffFootPainter.Far);
+            CliffSlab.Stepped(builder, a, b, FaceHeight, CliffFootPainter.ShadeNear, CliffFootPainter.Near);
+            CliffSlab.Stepped(builder, a, b, FaceHeight + CliffFootPainter.ShadeNear, CliffFootPainter.ShadeFar, CliffFootPainter.Far);
         }
 
         CliffFace.Add(builder, waterfalls, a, b, isWater, wtx, wty, in rock, ground);
@@ -65,7 +65,7 @@ internal static class CliffSlopePainter
         int across = east ? 1 : -1;
         if (!isWater && around.TileAt(lx + across, ly - 1).HeightLevel < height)
         {
-            CliffSidePainter.Corner(around, builder, lx, ly - 1, wtx, wty, east ? x + s : x, y, isEast: east, art);
+            CliffSidePainter.Corner(around, builder, lx, ly - 1, east ? x + s : x, y, isEast: east, art);
         }
     }
 }

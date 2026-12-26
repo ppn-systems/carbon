@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -9,80 +11,61 @@ using Carbon.Maps.Topography;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Cliffs;
 
-/// <summary>The ledge sides seen from above, and the corners where a side runs on across the face it meets.</summary>
+/// <summary>The ledge sides seen from above, and the stones where a side meets a face.</summary>
 internal static class CliffSidePainter
 {
-    /// <summary>UI: width of a ledge side seen from above, before its inner edge is jagged.</summary>
-    internal const float Width = 11f;
-
+    private const float P = ArtPixels.Size;
     private const float FaceHeight = TopographyRules.CliffFaceHeight;
 
-    // Where a ledge turns, the side of the tile (lx, ly) runs on across the height of the face it meets: from the foot of
-    // that face up, or down to it, `end` being the side of that span nearest the side's own tile.
-    public static void Corner(CliffBaker.ISurroundings around, ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float edge, float end, bool isEast, IVectorArtLibrary? art)
+    /// <summary>The width of the narrowest stone of a side, 6 art pixels.</summary>
+    internal const float Width = 6f * P;
+
+    private static readonly ColorRgba s_near = SunShadow.Shade(90);
+    private static readonly ColorRgba s_far = SunShadow.Shade(40);
+
+    // Where a ledge turns, the side of the tile (lx, ly) runs on across the height of the face it meets: one corner stone,
+    // `end` being the side of that span nearest the side's own tile.
+    public static void Corner(CliffBaker.ISurroundings around, ChunkMeshBuilder builder, int lx, int ly, float edge, float end, bool isEast, IVectorArtLibrary? art)
     {
         BiomeKind biome = around.TileAt(lx, ly).Biome;
-        Side(builder, wtx, (wty * 32) - (int)FaceHeight, edge, end - FaceHeight, FaceHeight, isEast, CliffRock.For(biome, art));
+        CornerStone(builder, edge, end - FaceHeight, FaceHeight, isEast, CliffRock.For(biome, art));
     }
 
-    // A ledge side seen from above: blocks of rock 8 to 18 units tall, their inner edge jagged. `edge` is the drop
-    // itself and `from` the world row of its top: blocks lie on a world grid, so a strip drawn in pieces stays whole.
-    // The west side faces the light, the east side is in shade.
-    public static void Side(ChunkMeshBuilder builder, int line, int from, float edge, float y, float height, bool isEast, in CliffRock rock)
+    /// <summary>The corner stone over the meeting of a side and a face: its outer side is <paramref name="edge"/>.</summary>
+    public static void CornerStone(ChunkMeshBuilder builder, float edge, float top, float height, bool isEast, in CliffRock rock)
+    {
+        const float W = Width + P;
+        float left = isEast ? edge - W : edge;
+        builder.AddRectangle(new RectangleF(left - (isEast ? 0f : P), top - P, W + P, height + (2f * P)), rock.Seam);
+        CliffBlock.Add(builder, new RectangleF(left, top - P, W - (isEast ? 0f : P), height + P), in rock, isEast ? 1.02f : 1.16f);
+    }
+
+    // A ledge side seen from above: stepped stones 6 to 8 art pixels wide, 3 to 7 long. `edge` is the drop itself; the
+    // stones lie on a world grid, so a strip drawn in pieces stays whole. The west side faces the light, the east side is
+    // in shade, and the shade it casts lies on the lower ground only.
+    public static void Side(ChunkMeshBuilder builder, int line, float edge, float y, float height, bool isEast, in CliffRock rock, ColorRgba ground)
     {
         uint salt = isEast ? 5u : 7u;
-        float shade = isEast ? 0.9f : 1.06f;
-        for (int k = (from / CliffColumns.Pitch) - 2; CliffColumns.Start(k, line, salt) < from + height; k++)
+        float toward = isEast ? 1f : -1f;
+        float outer = isEast ? edge : edge - (2f * P);
+        builder.AddRectangle(new RectangleF(outer, y, 2f * P, height), s_near);
+        builder.AddRectangle(new RectangleF(isEast ? edge + (2f * P) : edge - (3f * P), y, P, height), s_far);
+        builder.AddRectangle(new RectangleF(isEast ? edge - Width : edge, y, Width, height), CliffRock.Mix(rock.Base, rock.Seam, 0.55f));
+
+        for (int k = CliffCourse.First(y); CliffCourse.Start(k, line, salt) < y + height; k++)
         {
-            float start = CliffColumns.Start(k, line, salt) - from;
-            float end = CliffColumns.Start(k + 1, line, salt) - from;
-            float top = y + MathF.Max(start, 0f);
-            float bottom = y + MathF.Min(end, height);
-            if (bottom <= top)
+            float top = MathF.Max(CliffCourse.Start(k, line, salt), y);
+            float bottom = MathF.Min(CliffCourse.Start(k + 1, line, salt), y + height) - P;
+            if (bottom - top < P)
             {
                 continue;
             }
 
-            uint chip = CliffHash.Of(k, line, salt + 2u);
-            float width = Width - (chip % 4u);
+            uint hash = CliffHash.Of(k, line, salt + 2u);
+            float width = Width + (hash % 3u * P);
             float left = isEast ? edge - width : edge;
-            ColorRgba body = CliffRock.Scale(rock.Base, shade * CliffColumns.Value(k, line, salt));
-
-            // Corners are knocked off where a block ends, not where the strip is cut at a tile.
-            float head = start >= 0f ? MathF.Min(2f, bottom - top) : 0f;
-            float foot = end <= height ? MathF.Min(2f, bottom - top - head) : 0f;
-            float inset = isEast ? left + 2f : left;
-            builder.AddRectangle(new RectangleF(left, top + head, width, bottom - top - head - foot), body);
-            if (head > 0f)
-            {
-                builder.AddRectangle(new RectangleF(inset, top, width - 2f, head), body);
-                builder.AddRectangle(new RectangleF(left + 2f + ((chip >> 4) % 3u), top + 1f, 2f + ((chip >> 6) % 3u), MathF.Min(2f, bottom - top - 1f)), CliffRock.Scale(rock.Lit, shade));
-                if (CliffColumns.HasSeam(k))
-                {
-                    builder.AddRectangle(new RectangleF(left, top - 1f, width, 1.5f), rock.Seam);
-                }
-            }
-
-            if (foot > 0f)
-            {
-                builder.AddRectangle(new RectangleF(inset, bottom - foot, width - 2f, foot), CliffRock.Mix(body, rock.Seam, 0.45f));
-            }
-
-            // A broken ledge part way down the block.
-            float at = y + start + 3f + ((chip >> 9) % 6u);
-            if (at >= top && at + 2f < bottom)
-            {
-                builder.AddRectangle(new RectangleF(left + ((chip >> 12) % 5u), at, 3f + ((chip >> 15) % 4u), 1f), rock.Seam);
-            }
-
-            // Grass of the upper ground creeps over the inner edge here and there, along the side and never across it.
-            float tuft = MathF.Min(4f + ((chip >> 20) % 4u), bottom - top - 2f);
-            if (chip % 3u == 0u && start >= 0f && tuft > 0f)
-            {
-                builder.AddRectangle(new RectangleF(isEast ? left - 1f : left + width - 2f, top + 2f, 2f, tuft), rock.TuftLit);
-            }
+            CliffBlock.Add(builder, new RectangleF(left, top, width, bottom - top), in rock, (isEast ? 1f : 1.14f) + ((hash >> 4) % 3u * 0.05f));
+            CliffLipPainter.Side(builder, isEast ? left : left + width, top, bottom - top + P, toward, hash >> 8, ground);
         }
-
-        builder.AddRectangle(new RectangleF(isEast ? edge - 2f : edge, y, 2f, height), isEast ? rock.Seam : rock.Lit);
     }
 }
