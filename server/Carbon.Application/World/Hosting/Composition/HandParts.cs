@@ -3,7 +3,6 @@
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Boats;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Players;
@@ -11,6 +10,7 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.Water;
+using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Combat.Statuses;
 using System.Collections.Generic;
@@ -69,19 +69,19 @@ internal sealed class HandParts
         this.Consumables = new(built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects);
         this.Oxygen = new OxygenService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.Outbound, this.Boats.IsAboardLocked);
         this.WeatherRules = built.Dependencies.Weather;
-        built.Creature.Creatures.Ai.GetDetectionScale = position => built.Environment.Weather.DetectionScaleAt(position);
-        this.CommandExecutor = new WorldCommandExecutor(built.Target, this.Acts);
+        this.LateWeather = new();
+        built.Creature.Creatures.Ai.GetDetectionScale = position => this.LateWeather.Value.DetectionScaleAt(position);
     }
 
     internal PlayerActs Acts { get; }
 
     internal BoatService Boats { get; }
 
-    internal WorldCommandExecutor CommandExecutor { get; }
-
     internal ConsumableEffects Consumables { get; }
 
     internal WornGear Gear { get; }
+
+    internal Late<WeatherService> LateWeather { get; }
 
     internal MountService Mounts { get; }
 

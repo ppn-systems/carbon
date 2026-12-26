@@ -3,7 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
@@ -11,12 +13,26 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
-namespace Carbon.Handlers.Items;
+namespace Carbon.Handlers.Smelting;
 
-// Furnace smelting (ADR-053). Requests are queued on the world tick (ADR-017); the furnace state itself is pushed with
-// FurnaceStatus to every player watching it, so these handlers reply only on failure.
-public sealed partial class ItemHandlers
+/// <summary>Furnace smelting (ADR-053).</summary>
+/// <remarks>
+/// Requests are queued on the world tick (ADR-017); the furnace state itself is pushed with
+/// FurnaceStatus to every player watching it, so these handlers reply only on failure.
+/// </remarks>
+[PacketHandler("Carbon.Smelting")]
+public sealed class FurnaceHandlers
 {
+    private readonly IConnectionPort<IWorldSmeltingService> _furnaces;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="FurnaceHandlers"/> class.</summary>
+    public FurnaceHandlers(IConnectionPort<IWorldSmeltingService> furnaces, ISessionTransportRegistry transports)
+    {
+        _furnaces = furnaces ?? throw new ArgumentNullException(nameof(furnaces));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
     /// <summary>Opcode <c>0x40B0</c>. Opens or closes a furnace window; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.FurnaceOpen)]
     [PacketPermission(PermissionLevel.USER)]
@@ -30,7 +46,7 @@ public sealed partial class ItemHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         FurnaceOpenRequest p = context.Packet;
-        WorldMutationOutcome outcome = await _world.Smelting.SubmitFurnaceOpenAsync(connectionId, p.TileX, p.TileY, p.Open).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _furnaces.Resolve(connectionId).SubmitFurnaceOpenAsync(connectionId, p.TileX, p.TileY, p.Open).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.FurnaceOpen, ct).ConfigureAwait(false);
@@ -49,7 +65,7 @@ public sealed partial class ItemHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         FurnaceTransferRequest p = context.Packet;
-        WorldMutationOutcome outcome = await _world.Smelting.SubmitFurnaceTransferAsync(
+        WorldMutationOutcome outcome = await _furnaces.Resolve(connectionId).SubmitFurnaceTransferAsync(
             connectionId,
             p.TileX,
             p.TileY,

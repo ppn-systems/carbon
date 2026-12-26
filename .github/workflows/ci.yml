@@ -50,7 +50,6 @@ jobs:
       graphics: ${{ steps.scope.outputs.graphics }}
       server: ${{ steps.scope.outputs.server }}
       desktop: ${{ steps.scope.outputs.desktop }}
-      benchmarks: ${{ steps.scope.outputs.benchmarks }}
       architecture: ${{ steps.scope.outputs.architecture }}
       any_code: ${{ steps.scope.outputs.any_code }}
       lint_workflows: ${{ steps.scope.outputs.lint_workflows }}
@@ -161,7 +160,31 @@ jobs:
       - name: Start it with --verify-boot
         run: docker run --rm carbon-host:ci --verify-boot
 
-  # Compile once into shared artifacts/bin + artifacts/obj so every downstream test job runs with --no-build.
+  # The one build with the analyzers, over every project: warnings are errors, and only "CI OK" waits for it. It runs
+  # whenever anything is built. CiCoverageTests holds it to every project that "Build once" compiles without them.
+  analyze:
+    name: Analyze
+    needs: [changes]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.any_code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - name: Build everything with the analyzers
+        run: dotnet build Carbon.slnx -c Release -p:EnableSourceControlManagerQueries=false
+      - name: Build the architecture tests with the analyzers
+        run: dotnet build tests/Carbon.Architecture.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
+  # Compile once, without the analyzers ("Analyze" has them), so every test job runs with --no-build and waits less.
   # NOTE: CiCoverageTests requires a single-line `run: dotnet build <layer>.slnx ...` per layer solution.
   build-all:
     name: Build once
@@ -169,6 +192,8 @@ jobs:
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.any_code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      RunAnalyzers: "false"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -224,13 +249,6 @@ jobs:
         if: needs.changes.outputs.desktop == 'true'
         run: dotnet build desktop/Carbon.Desktop.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
-      - name: Restore benchmarks
-        if: needs.changes.outputs.benchmarks == 'true'
-        run: dotnet restore tools/benchmarks/Carbon.Benchmarks.slnx
-      - name: Build benchmarks (not run in CI)
-        if: needs.changes.outputs.benchmarks == 'true'
-        run: dotnet build tools/benchmarks/Carbon.Benchmarks.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
-
       - name: Build contract test solution
         if: needs.changes.outputs.contracts == 'true'
         run: |
@@ -277,10 +295,12 @@ jobs:
           name: build-output
           if-no-files-found: error
           retention-days: 1
-          compression-level: 6
+          # What the test jobs read, and no more: each test project's own folder, and the screenshot tool that the
+          # Debug job draws with. Level 1 packs in under half the time of level 6 for a few percent more bytes.
+          compression-level: 1
           path: |
-            artifacts/bin
-            artifacts/obj
+            artifacts/bin/*Tests/**
+            artifacts/bin/Carbon.ScreenshotTool/**
             !artifacts/bin/**/runtimes/android*/**
             !artifacts/bin/**/runtimes/browser*/**
             !artifacts/bin/**/runtimes/ios*/**
@@ -404,6 +424,11 @@ jobs:
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # tools/ci/shards.py deals the suite to the jobs, so that no list of classes is kept here.
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -412,7 +437,7 @@ jobs:
           restore: tests/Carbon.Host.Tests.slnx
       - name: Test server
         id: test
-        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --results artifacts/test-results/host
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --job ${{ matrix.job }}/2 --results artifacts/test-results/host
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: python3 -I tools/ci/trx.py check "server=artifacts/test-results/host=${{ steps.test.outcome }}"
@@ -421,7 +446,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-host
+          name: test-results-host-${{ matrix.job }}
           path: artifacts/test-results/host
           if-no-files-found: ignore
           retention-days: 1
@@ -541,7 +566,7 @@ jobs:
   # deletes the build output, and on a green run the test results.
   ci-ok:
     name: CI OK
-    needs: [changes, lint-workflows, docker-image, build-all, test-suites, test-desktop, test-host, test-postgres, smoke]
+    needs: [changes, lint-workflows, docker-image, analyze, build-all, test-suites, test-desktop, test-host, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -556,6 +581,7 @@ jobs:
             "${{ needs.changes.result }}" \
             "${{ needs.lint-workflows.result }}" \
             "${{ needs.docker-image.result }}" \
+            "${{ needs.analyze.result }}" \
             "${{ needs.build-all.result }}" \
             "${{ needs.test-suites.result }}" \
             "${{ needs.test-desktop.result }}" \

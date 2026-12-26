@@ -493,7 +493,7 @@ public sealed class GuildVaultTests
 
     private static async Task<DuelResult> DuelAsync(GuildVaultFixture f, ulong connection, DuelAction action, ulong target)
     {
-        ValueTask<WorldMutationOutcome> submitted = f.World.Duels.SubmitDuelCommandAsync(connection, action, target);
+        ValueTask<WorldMutationOutcome> submitted = f.World.DuelsOf(connection).SubmitDuelCommandAsync(connection, action, target);
         f.Step(1);
         return (DuelResult)(await submitted.ConfigureAwait(true)).Revision;
     }
@@ -598,12 +598,12 @@ public sealed class GuildVaultTests
     }
 
     private static async Task RequestTradeAsync(GuildVaultFixture f) =>
-        _ = await TickedAsync(f, f.World.PlayerTrade.SubmitTradeRequestAsync(Ann, f.NetworkIds[Bob])).ConfigureAwait(true);
+        _ = await TickedAsync(f, f.World.PlayerTradeOf(Ann).SubmitTradeRequestAsync(Ann, f.NetworkIds[Bob])).ConfigureAwait(true);
 
     /// <summary>A whole trade, Ann's sword and 1 gold to Bob, as far as the server lets it go.</summary>
     private static async Task TradeSwordAndGoldAsync(GuildVaultFixture f, bool request)
     {
-        IWorldPlayerTradeService trade = f.World.PlayerTrade;
+        IWorldPlayerTradeService trade = f.World.PlayerTradeOf(Ann);
         if (request)
         {
             await RequestTradeAsync(f).ConfigureAwait(true);
@@ -632,8 +632,8 @@ public sealed class GuildVaultTests
 
     private static async Task PutLogsInChestAsync(GuildVaultFixture f, int x, int y)
     {
-        _ = await TickedAsync(f, f.World.Storage.SubmitChestOpenAsync(Ann, x, y, true)).ConfigureAwait(true);
-        _ = await TickedAsync(f, f.World.Storage.SubmitChestTransferAsync(Ann, x, y, 0, take: false, 1, 3, (ushort)f.Log)).ConfigureAwait(true);
+        _ = await TickedAsync(f, f.World.StorageOf(Ann).SubmitChestOpenAsync(Ann, x, y, true)).ConfigureAwait(true);
+        _ = await TickedAsync(f, f.World.StorageOf(Ann).SubmitChestTransferAsync(Ann, x, y, 0, take: false, 1, 3, (ushort)f.Log)).ConfigureAwait(true);
     }
 
     private static int ChestLogs(GuildVaultFixture f, int x, int y)
@@ -662,7 +662,7 @@ public sealed class GuildVaultTests
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
         (int x, int y) = Carbon.Application.World.Storage.GuildVaultWorldService.ChestTile;
 
-        ValueTask<WorldMutationOutcome> open = f.World.Storage.SubmitChestOpenAsync(Ann, x, y, open: true);
+        ValueTask<WorldMutationOutcome> open = f.World.StorageOf(Ann).SubmitChestOpenAsync(Ann, x, y, open: true);
         f.Step(2);
 
         (await open.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);

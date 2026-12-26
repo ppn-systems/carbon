@@ -3,7 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
@@ -11,13 +13,27 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 
-namespace Carbon.Handlers.Items;
+namespace Carbon.Handlers.PlayerTrade;
 
-// Player-to-player trade (ADR-059). Requests are queued on the world tick (ADR-017); the trade state is pushed to both
-// players with PlayerTradeStatus, so these handlers reply with a MutationResult only when the world refused the request.
-// The packet rate limits only stop floods: the gameplay limit (3 requests a minute) is the world's.
-public sealed partial class ItemHandlers
+/// <summary>Player-to-player trade (ADR-059).</summary>
+/// <remarks>
+/// Requests are queued on the world tick (ADR-017); the trade state is pushed to both
+/// players with PlayerTradeStatus, so these handlers reply with a MutationResult only when the world refused the request.
+/// The packet rate limits only stop floods: the gameplay limit (3 requests a minute) is the world's.
+/// </remarks>
+[PacketHandler("Carbon.PlayerTrade")]
+public sealed class PlayerTradeHandlers
 {
+    private readonly IConnectionPort<IWorldPlayerTradeService> _trades;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="PlayerTradeHandlers"/> class.</summary>
+    public PlayerTradeHandlers(IConnectionPort<IWorldPlayerTradeService> trades, ISessionTransportRegistry transports)
+    {
+        _trades = trades ?? throw new ArgumentNullException(nameof(trades));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
     /// <summary>Opcode <c>0x40C0</c>. Asks a nearby player to trade.</summary>
     [PacketOpcode(ItemOpCode.PlayerTradeRequest)]
     [PacketPermission(PermissionLevel.USER)]
@@ -31,7 +47,7 @@ public sealed partial class ItemHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ulong target = context.Packet.TargetNetworkId;
-        WorldMutationOutcome outcome = await _world.PlayerTrade.SubmitTradeRequestAsync(connectionId, target).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeRequestAsync(connectionId, target).ConfigureAwait(false);
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeRequest, ct).ConfigureAwait(false);
     }
 
@@ -47,7 +63,7 @@ public sealed partial class ItemHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         PlayerTradeRespond p = context.Packet;
-        WorldMutationOutcome outcome = await _world.PlayerTrade.SubmitTradeRespondAsync(connectionId, p.RequesterNetworkId, p.Accept).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeRespondAsync(connectionId, p.RequesterNetworkId, p.Accept).ConfigureAwait(false);
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeRespond, ct).ConfigureAwait(false);
     }
 
@@ -74,7 +90,7 @@ public sealed partial class ItemHandlers
             return;
         }
 
-        WorldMutationOutcome outcome = await _world.PlayerTrade.SubmitTradeOfferAsync(
+        WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeOfferAsync(
             connectionId,
             p.SessionId,
             p.Gold,
@@ -96,7 +112,7 @@ public sealed partial class ItemHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         PlayerTradeCommand p = context.Packet;
-        WorldMutationOutcome outcome = await _world.PlayerTrade.SubmitTradeCommandAsync(connectionId, p.SessionId, p.Action, p.Revision).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _trades.Resolve(connectionId).SubmitTradeCommandAsync(connectionId, p.SessionId, p.Action, p.Revision).ConfigureAwait(false);
         await ReplyTradeFailureAsync(sender, outcome, ItemOpCode.PlayerTradeCommand, ct).ConfigureAwait(false);
     }
 

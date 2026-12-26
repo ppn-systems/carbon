@@ -10,7 +10,7 @@ internal sealed class PetParts
     public PetParts(WorldBlueprint built)
     {
         Pets.PetBag petBag = new(built.Character.BagLocks, built.Ground.Outbound);
-        this.PetStable = new Pets.PetStable(built.Gate, built.Ground.Players, built.Creature.CreatureContent.Pets, petBag, built.Character.Changes);
+        this.PetStable = new Pets.PetStable(built.Gate, built.Ground.Players, built.Creature.CreatureContent.Pets, petBag, built.Character.Changes, built.Ground.Commands);
         this.TameClaims = new Pets.TameClaims(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.CreatureContent.Pets);
         this.PetAttention = new Pets.PetAttention(built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate);
         this.PetGrowth = new Pets.PetGrowth(built.Creature.CreatureContent.Pets, built.Character.Changes);

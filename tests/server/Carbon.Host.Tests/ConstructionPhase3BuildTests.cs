@@ -156,7 +156,7 @@ public sealed class ConstructionPhase3BuildTests
             _ = transports.ResolveLogicalConnectionId(conn).Returns(42UL);
             IPacketSender sender = Substitute.For<IPacketSender>();
 
-            MapHandlers handlers = new(world, transports);
+            MapHandlers handlers = new(world, transports, Substitute.For<IConnectionPort<IWorldFarmingService>>());
 
             IPacketContext<MapBuildPermissionUpdate> permCtx = Substitute.For<IPacketContext<MapBuildPermissionUpdate>>();
             using MapBuildPermissionUpdate permPkt = new() { TargetCharacterName = "Alice", Allow = true };

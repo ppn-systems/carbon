@@ -96,57 +96,6 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
             _world.SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
 
-    /// <summary>Opcode <c>0x4070</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
-    [PacketOpcode(ItemOpCode.TreasureDig)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleTreasureDigAsync(IPacketContext<TreasureDig> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
-            _world.SubmitTreasureActionAsync(connId, req.Action));
-
-    /// <summary>Opcode <c>0x408C</c>. Accepts, turns in, tracks or skips the current quest (ADR-107, ADR-121).</summary>
-    [PacketOpcode(ItemOpCode.QuestCommand)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleQuestCommandAsync(IPacketContext<QuestCommand> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.QuestCommand, (connId, req) => req.Action switch
-        {
-            QuestAction.Accept => _world.SubmitQuestAcceptAsync(connId),
-            QuestAction.TurnIn => _world.SubmitQuestTurnInAsync(connId, req.NpcNetworkId),
-            QuestAction.Track => _world.SubmitQuestTrackAsync(connId, req.Tracked),
-            QuestAction.Skip => _world.SubmitQuestSkipAsync(connId),
-            _ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0)),
-        });
-
-    /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
-    [PacketOpcode(ItemOpCode.SeasonExchange)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleSeasonExchangeAsync(IPacketContext<SeasonExchange> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SeasonExchange, (connId, req) =>
-            _world.SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
-
-    /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
-    [PacketOpcode(ItemOpCode.FishingCast)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleFishingCastAsync(IPacketContext<FishingCast> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.FishingCast, (connId, req) =>
-            _world.SubmitFishingCastAsync(connId, req.TileX, req.TileY));
-
-    /// <summary>Opcode <c>0x40F9</c>. Reels in the running cast (ADR-083).</summary>
-    [PacketOpcode(ItemOpCode.FishingReel)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleFishingReelAsync(IPacketContext<FishingReel> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.FishingReel, (connId, _) =>
-            _world.SubmitFishingReelAsync(connId));
-
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]
@@ -324,39 +273,6 @@ public sealed partial class ItemHandlers
             request.GemSlotIndex).ConfigureAwait(false);
 
         await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SocketItemRequest, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Opcode <c>0x40F0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
-    [PacketOpcode(ItemOpCode.LuckyWheelSpinRequest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public async ValueTask HandleLuckyWheelSpinRequestAsync(IPacketContext<LuckyWheelSpinRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        LuckyWheelSpinRequest request = context.Packet;
-        ulong npcNetworkId = request.NpcNetworkId;
-        byte spinCount = request.SpinCount;
-        LuckyWheelSpinReceipt receipt = await _world.SubmitLuckyWheelSpinAsync(
-            connectionId,
-            npcNetworkId,
-            spinCount).ConfigureAwait(false);
-
-        using PacketScope<LuckyWheelSpinResult> lease = PacketFactory<LuckyWheelSpinResult>.Acquire();
-        LuckyWheelSpinResult reply = lease.Value;
-        reply.Status = receipt.Status;
-        reply.Error = receipt.IsOk
-            ? LuckyWheelError.None
-            : receipt.Error == LuckyWheelError.None
-                ? LuckyWheelError.InvalidRequest
-                : receipt.Error;
-        reply.SpinCount = receipt.IsOk ? receipt.SpinCount : (byte)0;
-        reply.WedgeIndices = receipt.IsOk ? receipt.WedgeIndices : ReadOnlyMemory<byte>.Empty;
-        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
     }
 
     /// <summary>Opcode <c>0x40D8</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
