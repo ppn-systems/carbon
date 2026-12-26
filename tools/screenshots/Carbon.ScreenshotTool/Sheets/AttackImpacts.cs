@@ -17,7 +17,7 @@ namespace Carbon.ScreenshotTool.Sheets;
 /// </summary>
 internal static class AttackImpacts
 {
-    public static void Draw(SheetSurface surface, ReadOnlySpan<AttackRow> rows, in AttackTimeline timeline, bool additivePass)
+    public static void Draw(SheetSurface surface, ReadOnlySpan<AttackRow> rows, bool additivePass)
     {
         if (!Shows(rows))
         {
@@ -35,7 +35,7 @@ internal static class AttackImpacts
                 continue;
             }
 
-            float radius = MathF.Min(40f * timeline.RowHeight / 68f, attack.Radius * (timeline.RigHeight / MathF.Max(1f, rig.WorldHeight)));
+            float radius = SheetRadius(in attack, rig);
             for (int col = 0; col < AttackTimeline.Samples.Length; col++)
             {
                 (AttackPhase phase, float progress, _) = AttackTimeline.Samples[col];
@@ -44,12 +44,12 @@ internal static class AttackImpacts
                     continue;
                 }
 
-                Vector2 foot = new(AttackTimeline.ColumnX(col), timeline.FootY(row));
+                Vector2 foot = new(AttackTimeline.ColumnX(col), AttackTimeline.FootY(row));
                 Vector2 at = attack.Kind switch
                 {
                     AttackKind.Spell or AttackKind.Leap => foot + new Vector2(MathF.Min(46f, radius + 10f), 0f),
-                    AttackKind.Projectile => foot + new Vector2(22f, -timeline.RigHeight * 0.5f),
-                    AttackKind.Melee or _ => foot + new Vector2(26f, -timeline.RigHeight * 0.35f),
+                    AttackKind.Projectile => foot + new Vector2(22f, -AttackTimeline.RigHeight * 0.5f),
+                    AttackKind.Melee or _ => foot + new Vector2(26f, -AttackTimeline.RigHeight * 0.35f),
                 };
                 float life = phase == AttackPhase.Recovery ? 0.75f : 0.15f + (progress * 0.35f);
                 RectangleF src = clip.Frames[Math.Clamp((int)(life * clip.Frames.Length), 0, clip.Frames.Length - 1)];
@@ -61,6 +61,10 @@ internal static class AttackImpacts
 
         surface.Sprites.End();
     }
+
+    /// <summary>Gets the radius of the zone on the sheet, clamped so that neighbouring cells stay readable.</summary>
+    public static float SheetRadius(in AttackRow attack, CompiledVectorRig rig) =>
+        MathF.Min(44f, attack.Radius * (AttackTimeline.RigHeight / MathF.Max(1f, rig.WorldHeight)));
 
     private static bool Shows(ReadOnlySpan<AttackRow> rows)
     {
