@@ -12,6 +12,7 @@ using Carbon.Testing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Maps.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -23,7 +24,8 @@ namespace Carbon.Desktop.Tests.RecordedRun;
 /// <summary>
 /// The server's side of the way into a world. It reads every request and keeps its name in order; a test waits for the
 /// ones it answers itself and answers them when it wants, so the pushes can be put before and after. A sign-out is
-/// answered at once and a chunk request never, so that no background answer reaches the client between two steps.
+/// answered at once and a chunk request never, so that no background answer reaches the client between two steps; a
+/// run about the zone keeps them to answer itself.
 /// It speaks the wire's frames: a 16-bit length that counts itself.
 /// </summary>
 internal sealed class ScriptedWorldServer : IAsyncDisposable
@@ -32,12 +34,35 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly Channel<IPacket> _asked = Channel.CreateUnbounded<IPacket>();
     private readonly List<string> _received = [];
+    private readonly Channel<MapChunkRequest> _chunks = Channel.CreateUnbounded<MapChunkRequest>();
     private readonly CancellationTokenSource _stop = new();
     private Socket _socket = null!;
     private Task _reading = Task.CompletedTask;
 
     /// <summary>Gets the client's end of the connection.</summary>
     public TcpSession Client { get; private set; } = null!;
+
+    /// <summary>Gets or sets whether chunk requests are kept for <see cref="ExpectChunkAsync"/> instead of dropped.</summary>
+    public bool KeepsChunkRequests { get; set; }
+
+    /// <summary>Waits for the client's next chunk request.</summary>
+    public async Task<MapChunkRequest> ExpectChunkAsync()
+    {
+        using CancellationTokenSource limit = new(Eventually.Limit);
+        return await _chunks.Reader.ReadAsync(limit.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>Takes the chunk requests that have arrived and were not waited for.</summary>
+    public List<MapChunkRequest> TakeChunks()
+    {
+        List<MapChunkRequest> taken = [];
+        while (_chunks.Reader.TryRead(out MapChunkRequest? asked))
+        {
+            taken.Add(asked);
+        }
+
+        return taken;
+    }
 
     public static async Task<ScriptedWorldServer> StartAsync()
     {
@@ -125,9 +150,15 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
     private async Task TakeAsync(IPacket asked)
     {
         string name = asked.GetType().Name;
-        if (name == "MapChunkRequest")
+        if (asked is MapChunkRequest chunk)
         {
-            return; // sent from the pool, so their place among the others says nothing
+            // Sent from the pool, so their place among the others says nothing.
+            if (this.KeepsChunkRequests)
+            {
+                await _chunks.Writer.WriteAsync(chunk).ConfigureAwait(false);
+            }
+
+            return;
         }
 
         lock (_received)

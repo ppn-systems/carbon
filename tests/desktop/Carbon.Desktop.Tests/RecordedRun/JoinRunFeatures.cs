@@ -53,6 +53,14 @@ internal sealed class JoinRunFeatures(MultiplayerSession session) : IDisposable
 
     public void Take(WorldZoneTransfer packet) => session.Feature<WorldJourney>().OnWorldZoneTransfer(packet);
 
+    public void Take(MapPropChanged packet) => session.Feature<ZoneWorldSession>().OnMapPropChanged(packet);
+
+    public void Take(MapStructureChanged packet) => session.Feature<ZoneWorldSession>().OnMapStructureChanged(packet);
+
+    /// <summary>Gets whether no chunk request is being made or waits to be.</summary>
+    public bool ChunkRequestsAreDone =>
+        ((SemaphoreSlim)Field(session.Feature<ZoneWorldSession>(), "_chunkSyncGate")).CurrentCount == 4;
+
     public Task<bool> RejoinAsync(TcpSession tcp) => session.Entry.RejoinAsync(
         tcp, RequestOptions.Default.WithTimeout(10_000).WithEncrypt(false), CancellationToken.None);
 
