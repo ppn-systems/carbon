@@ -9,12 +9,9 @@ using System.Threading.Tasks;
 #if DEBUG
 using Silk.NET.OpenGL;
 #endif
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
@@ -51,7 +48,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -83,11 +79,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private HudOverlayRenderer? _hudRenderer;
     private readonly WindowKeyboard _windowKeyboard = new();
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
-    private TradeInteraction? _trade;
+    private TradeAutomation? _tradeAutomation;
     private FurnaceAutomation? _furnaceAutomation;
     private NearbyStorage? _nearbyStorage;
     private MailAutomation? _mailAutomation;
-    private PlayerTradeInteraction? _playerTrade;
+    private TradeRequests? _tradeRequests;
+    private PlayerTradeCaptureAutomation? _playerTradeAutomation;
     private PlayerTargetFrame? _targetFrame;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
@@ -196,11 +193,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _furnaceAutomation = new FurnaceAutomation(_session, _options);
         _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
         _mailAutomation = new MailAutomation(_session, _hudRenderer.MailWindow, _options);
-        _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
+        _tradeRequests = new TradeRequests(_session, _hudRenderer, TimeProvider.System, cue => _sound?.OnPlayerTradeCue(cue));
+        _playerTradeAutomation = new PlayerTradeCaptureAutomation(_session, _hudRenderer, _options.PlayerTradeAuto, TimeProvider.System);
         _targetFrame = new PlayerTargetFrame(_session, _hudRenderer);
         if (_sound is not null)
         {
-            _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
+            _hudRenderer.PlayerTradeWindow.SfxCue += _sound.OnPlayerTradeCue;
         }
         _duels = new DuelInteraction(_session, _hudRenderer, _options);
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
@@ -213,10 +211,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _party = new PartyInteraction(_session, _hudRenderer, _options);
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
-        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _hudRenderer.RepairWindow.Open(RepairVenue.Blacksmith));
-        _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
+        TraderSearch traders = new(_session);
+        _tradeAutomation = new TradeAutomation(_session, _hudRenderer.TradeWindow, traders, _options);
+        _forge = new ForgeStation(_session, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _forge.Toggle);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, traders,
             new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow));
         _modalRouter = new WorldModalInputRouter(
             _session,
@@ -227,14 +226,14 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SettingsWindow, _hudRenderer.Input, _hudRenderer.Settings);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _playerTrade, _targetFrame);
+        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _tradeRequests, _targetFrame);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -399,7 +398,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
                 _session.IsConnected);
         }
 
-        _trade?.Sync(_frameCount);
+        _hudRenderer.TradeWindow.Sync(_session, (float)dt);
+        _tradeAutomation?.Step(_frameCount);
         _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
         _furnaceAutomation?.Step(_frameCount);
         _nearbyStorage?.Sync();
@@ -417,7 +417,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (!_hudState.IsSingleplayer)
         {
             _targetFrame?.Prune();
-            _playerTrade?.Sync(_frameCount);
+            _hudRenderer.PlayerTradeWindow.Sync(_session, (float)dt);
+            _tradeRequests?.Sync(_hudRenderer.PlayerTradeWindow.Held);
+            _playerTradeAutomation?.Step(_frameCount, _hudRenderer.PlayerTradeWindow.Held);
             _duels?.Sync(_frameCount);
             _guildWars?.Sync(_frameCount);
             _party?.Sync(_frameCount);
@@ -625,8 +627,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (_worldCapture is not null)
         {
             bool interactionsWaiting =
-                _trade?.IsCaptureWaiting(_frameCount) == true || _repairAutomation?.IsCaptureWaiting(_frameCount) == true ||
-                _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.Automation.IsCaptureWaiting(_frameCount) == true ||
+                _tradeAutomation?.IsCaptureWaiting(_frameCount) == true || _repairAutomation?.IsCaptureWaiting(_frameCount) == true ||
+                _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTradeAutomation?.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
                 _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
                 _mailAutomation?.IsCaptureWaiting(_frameCount) == true;
@@ -793,10 +795,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         };
         _cameraRig.SetZoom(zoom);
     }
-
-    /// <summary>Gets whether an NPC archetype trades (the village and sanctuary traders, ADR-025).</summary>
-    private bool IsTraderNpc(in RemoteEntityView entity) =>
-        entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Trader) != 0;
 
     private void OnCharacterReceived(char ch)
     {

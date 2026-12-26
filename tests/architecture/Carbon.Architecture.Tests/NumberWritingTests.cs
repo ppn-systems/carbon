@@ -49,7 +49,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.Hud/Chat/Autocomplete/NumberSource.cs"] = "reads a typed number",
         ["desktop/Carbon.Desktop.Hud/Festivals/FestivalShopLabels.cs"] = "a date",
         ["desktop/Carbon.Desktop.Hud/Inventory/GemText.cs"] = "reads an id",
-        ["desktop/Carbon.Desktop.Hud/Mail/MailClicks.cs"] = "reads a typed amount",
+        ["desktop/Carbon.Desktop.Hud/Mail/LetterDraft.cs"] = "reads a typed amount",
         ["desktop/Carbon.Desktop.Hud/Mail/MailLabels.cs"] = "reads a typed amount",
         ["desktop/Carbon.Desktop.Hud/Minimap/ExploredMapFileName.cs"] = "a file name",
         ["desktop/Carbon.Desktop.Hud/Social/SocialTimeFormatter.cs"] = "a date",

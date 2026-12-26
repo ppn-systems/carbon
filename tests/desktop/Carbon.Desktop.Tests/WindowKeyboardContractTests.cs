@@ -17,7 +17,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Economy.Seasons;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -27,7 +26,6 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
@@ -355,7 +353,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         OfferRecorder trade = new();
         _fake.Inner.PlayerTrade.Returns(trade);
-        PlayerTradeInteraction interaction = new(_fake, _hud, new DesktopOptions());
+        PlayerTradeDriver interaction = new(_fake, _hud);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 

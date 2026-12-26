@@ -4,8 +4,6 @@ using System;
 using System.Globalization;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Windows;
 
@@ -14,7 +12,6 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>Opens and closes the forge window, which needs a forge station in reach (ADR-024).</summary>
 internal sealed class ForgeStation(
     IWorldSession session,
-    Action<string, NoticeTone> notify,
     HudWindowRegistry windows,
     ForgeWindow window,
     InventoryInputController inventoryInput,
@@ -31,15 +28,12 @@ internal sealed class ForgeStation(
     /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
     public bool Open()
     {
-        if (!session.IsNearForgeStation())
+        if (!window.TryOpen(session))
         {
-            notify(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
         }
 
-        windows.CloseAll();
         inventoryInput.ResetDragState();
-        windows.Open(window);
         return true;
     }
 

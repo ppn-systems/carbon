@@ -58,7 +58,7 @@ public sealed class PartyPingClientTests : IDisposable
             _hud,
             new InventoryInputController(_session),
             new InteractionController(_session),
-            new TradeInteraction(_session, _hud, new DesktopOptions(), static (in _) => false, static () => false, static () => { }, _clock),
+            new TraderSearch(_session),
             new InteractionWindows(_session, _hud, static () => false));
     }
 

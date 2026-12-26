@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
@@ -15,8 +14,6 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Festivals;
@@ -80,10 +77,10 @@ public sealed class GoodsWindowClickTests : IDisposable
         TraderView trader = new(1UL, TraderKind.Merchant, 1L, DateTimeOffset.MaxValue, [1], [5], [3], [3], [(ushort)Wood], [2], CanRepair: false);
         _hud.TradeWindow.Show(trader);
         _session.Inventory[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 4);
-        TradeInteraction interaction = new(_session, _hud, new DesktopOptions(), static (in _) => true, static () => false, static () => { });
         TradeModalLayout layout = TradeModalLayout.For(this.CanvasWidth, this.CanvasHeight, 1, 0);
 
-        interaction.HandleWindowInput(this.Press(layout.Materials), Width, Height);
+        DesktopInputFrame press = this.Press(layout.Materials);
+        _hud.Input.DeliverInput(_session, StationFrames.Of(in press, Width, Height));
 
         _hud.TradeWindow.Basket.Sale.Lines.Should().NotBeEmpty();
     }
@@ -126,7 +123,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _hud.PlayerTradeWindow.Show(new PlayerTradeView(
             1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 
-        new PlayerTradeInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
+        new PlayerTradeDriver(_session, _hud).HandleWindowInput(
             this.Press(PlayerTradeLayout.For(this.CanvasWidth, this.CanvasHeight).Button(PlayerTradeTarget.Cancel)), Width, Height);
 
         _hud.PlayerTradeWindow.Content.Should().BeNull();

@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
@@ -18,9 +16,7 @@ internal sealed class OpenWindowInput(
     IWorldSession session,
     HudInput hudInput,
     HudUiState hudState,
-    WorldModalInputRouter modalRouter,
-    TradeInteraction trade,
-    PlayerTradeInteraction playerTrade)
+    WorldModalInputRouter modalRouter)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
     public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight)
@@ -39,14 +35,11 @@ internal sealed class OpenWindowInput(
             case ForgeWindow:
                 modalRouter.HandleWindowInput(in input, windowWidth, windowHeight);
                 break;
-            case TradeWindow:
-                trade.HandleWindowInput(input, windowWidth, windowHeight);
-                break;
-            case FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or RepairWindow:
+            case TradeWindow or FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or RepairWindow:
                 hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
                 break;
             case PlayerTradeWindow when !hudState.IsSingleplayer:
-                playerTrade.HandleWindowInput(in input, windowWidth, windowHeight);
+                hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
                 break;
             case WorldMapWindow:
                 modalRouter.HandleWorldMapModalInput(in input, windowWidth, windowHeight);

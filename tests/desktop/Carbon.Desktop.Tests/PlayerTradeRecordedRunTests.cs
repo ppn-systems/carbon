@@ -8,10 +8,8 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Invitations;
@@ -114,7 +112,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
     private readonly FakeTrade _trade;
-    private readonly PlayerTradeInteraction _interaction;
+    private readonly PlayerTradeDriver _interaction;
     private readonly PlayerTargetFrame _targetFrame;
     private readonly List<string> _calls = [];
     private readonly List<string> _record = [];
@@ -122,7 +120,6 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     private readonly List<RemoteEntityView> _remotes = [];
     private string _shown = string.Empty;
     private uint _notice;
-    private int _frame;
 
     public PlayerTradeRecordedRunTests()
     {
@@ -138,8 +135,8 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         _world.Inventory[0] = new ItemSlot(7, 20);
         _world.Inventory[1] = new ItemSlot(8, 5);
         _world.Inventory[2] = new ItemSlot(9, 1);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _state);
-        _interaction = new PlayerTradeInteraction(_world, _hud, new DesktopOptions(), _clock);
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _interaction = new PlayerTradeDriver(_world, _hud, _clock);
         _targetFrame = new PlayerTargetFrame(_world, _hud);
         _interaction.SfxCue += cue => _calls.Add("sfx " + cue);
     }
@@ -329,7 +326,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     {
         _state.FrameTime = _clock.GetUtcNow();
         _targetFrame.Prune();
-        _interaction.Sync(++_frame);
+        _interaction.Sync();
         if (_hud.PlayerTradeWindow.Content is not null)
         {
             _interaction.HandleWindowInput(input, Width, Height);

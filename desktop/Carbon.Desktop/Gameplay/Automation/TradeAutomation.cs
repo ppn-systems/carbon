@@ -1,0 +1,63 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Items.Catalog;
+using System;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Trade;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Items.Containers;
+using Carbon.Maps.Building;
+
+namespace Carbon.Desktop.Gameplay.Automation;
+
+/// <summary>The screenshot tool's <c>CARBON_OPEN_TRADER</c> and <c>CARBON_TRADE_PREVIEW</c>.</summary>
+/// <param name="session">World session.</param>
+/// <param name="window">The trader window.</param>
+/// <param name="traders">Finds the nearest trader.</param>
+/// <param name="options">Desktop options.</param>
+internal sealed class TradeAutomation(IWorldSession session, TradeWindow window, TraderSearch traders, DesktopOptions options)
+{
+    private bool _previewed;
+
+    /// <summary>Gets whether a screenshot should wait for the trader window (up to <paramref name="frame"/> 150).</summary>
+    public bool IsCaptureWaiting(int frame) => options.OpenTrader && session.Trading.ActiveTrader is null && frame < 150;
+
+    /// <summary>Takes the next step, once a frame after the window has followed the session.</summary>
+    public void Step(int frame)
+    {
+        TraderView? active = session.Trading.ActiveTrader;
+        if (active is not null)
+        {
+            this.StagePreview(active);
+        }
+        else if (options.OpenTrader && frame >= 6 && frame % 10 == 6 &&
+            traders.TryFindNearest(session.LocalPlayerInterpolatedPosition, StationReach.NpcPx + StationNpcReach.TraderSlackPx, out ulong nearest))
+        {
+            _ = session.Trading.TryOpen(nearest);
+        }
+    }
+
+    // Stages every sellable bag stack and the first two stock rows locally. Visual only: nothing is sent until a button
+    // is pressed.
+    private void StagePreview(TraderView trader)
+    {
+        if (_previewed || !options.TradePreview)
+        {
+            return;
+        }
+
+        _previewed = true;
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        session.CopyInventorySlots(bag);
+        TradeBasket basket = window.Basket;
+        for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
+        {
+            _ = basket.Sale.AddFromBag(s, bag[s], trader, wholeStack: true);
+        }
+
+        _ = basket.Cart.AddFromStock(0, trader, 1);
+        _ = basket.Cart.AddFromStock(1, trader, 3);
+    }
+}

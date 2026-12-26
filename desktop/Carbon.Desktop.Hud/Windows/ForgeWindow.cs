@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects;
@@ -20,10 +22,31 @@ public sealed class ForgeWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;
 
-    internal ForgeWindow(HudSurface surface)
+    private readonly ToastFeedWidget _toasts;
+
+    internal ForgeWindow(HudSurface surface, ToastFeedWidget toasts)
     {
         _surface = surface;
+        _toasts = toasts;
         _widget = new ForgeAnvilModalWidget();
+    }
+
+    /// <summary>
+    /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the
+    /// server's enhance command does.
+    /// </summary>
+    public bool TryOpen(IWorldSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (!session.IsNearForgeStation())
+        {
+            _toasts.Push(GameText.Get("forge.need_station"), NoticeTone.Warning);
+            return false;
+        }
+
+        this.Registry.CloseAll();
+        this.Registry.Open(this);
+        return true;
     }
 
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>

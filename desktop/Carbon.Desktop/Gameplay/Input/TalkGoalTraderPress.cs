@@ -14,11 +14,11 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// A click on a trader whom a quest sends the player to talk to opens the talk, not the trade. From beyond the reach of
 /// the other NPC clicks it is a click on a trader like any other.
 /// </summary>
-internal sealed class TalkGoalTraderPress(IWorldSession session, TradeInteraction trade, IWindowOpener windows) : IPressHandler
+internal sealed class TalkGoalTraderPress(IWorldSession session, TraderSearch traders, IWindowOpener windows) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
-        if (!trade.TryFindClicked(press.Cursor, out ulong trader))
+        if (!traders.TryFindClicked(press.Cursor, out ulong trader))
         {
             return false;
         }
