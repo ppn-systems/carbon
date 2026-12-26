@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Biomes;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -22,8 +22,8 @@ internal sealed class Precipitation
     {
         get
         {
-            float current = IsSnowBiome(_biome.Current) ? 1f : 0f;
-            float previous = IsSnowBiome(_biome.Previous) ? 1f : 0f;
+            float current = SnowLand.Is(_biome.Current) ? 1f : 0f;
+            float previous = SnowLand.Is(_biome.Previous) ? 1f : 0f;
             return !_biome.HasBiome ? 0f : float.Lerp(previous, current, _biome.Blend);
         }
     }
@@ -38,9 +38,6 @@ internal sealed class Precipitation
             return !_biome.HasBiome ? 0f : float.Lerp(previous, current, _biome.Blend);
         }
     }
-
-    /// <summary>Gets whether it snows in a biome instead of raining.</summary>
-    public static bool IsSnowBiome(BiomeKind biome) => biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks;
 
     /// <summary>Advances the fade to <paramref name="time"/> and looks at the biome when it is time.</summary>
     /// <param name="time">The animation clock; the fade takes what has passed since the last look.</param>

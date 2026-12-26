@@ -97,7 +97,7 @@ internal sealed class ChatInput
         string typed = chat.InputLine.Take();
         chat.View.ToNewest();
         chat.History.Record(typed);
-        _ = session.TryUpdateBuildPermission(name, allow);
+        _ = session.Building.TryUpdateBuildPermission(name, allow);
         return true;
     }
 }

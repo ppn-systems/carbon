@@ -6,6 +6,7 @@ using System.Numerics;
 using Silk.NET.OpenGL;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -25,13 +26,13 @@ internal sealed class SheetSurface : IDisposable
     private SpriteVfxLibrary? _vfx;
 
     public SheetSurface(
-        IGameWindow window, GeometryBatch geometry, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, ItemRules items, string outputDir)
+        IGameWindow window, GeometryBatch geometry, SpriteBatch sprites, GameFontSet fonts, VectorArtLibrary art, ItemRules items, string outputDir)
     {
         _window = window;
         _outputDir = outputDir;
         this.Geometry = geometry;
         this.Sprites = sprites;
-        this.Font = font;
+        this.Fonts = fonts;
         this.Art = art;
         this.Items = items;
         this.Screen = Matrix4x4.CreateOrthographicOffCenter(0f, window.Width, window.Height, 0f, -1f, 1f);
@@ -41,7 +42,8 @@ internal sealed class SheetSurface : IDisposable
 
     public SpriteBatch Sprites { get; }
 
-    public BitmapFont Font { get; }
+    /// <summary>Gets the game's fonts; whoever loaded them disposes them, never a sheet.</summary>
+    public GameFontSet Fonts { get; }
 
     public VectorArtLibrary Art { get; }
 
@@ -71,12 +73,12 @@ internal sealed class SheetSurface : IDisposable
 
     /// <summary>Writes a label with a black outline; the sprite batch is already begun.</summary>
     public void Label(string text, Vector2 at, ColorRgba colour, float scale) =>
-        this.Sprites.DrawOutlinedString(this.Font, text, at, colour, SheetColours.Black, scale);
+        this.Sprites.DrawOutlinedString(this.Fonts.Ui, text, at, colour, SheetColours.Black, scale);
 
     /// <summary>Writes a label centred on <paramref name="centreX"/>.</summary>
     public void CentredLabel(string text, float centreX, float y, ColorRgba colour, float scale)
     {
-        float width = this.Font.MeasureString(text, scale: scale).Width;
+        float width = this.Fonts.Ui.MeasureString(text, scale: scale).Width;
         this.Label(text, new Vector2(centreX - (width * 0.5f), y), colour, scale);
     }
 

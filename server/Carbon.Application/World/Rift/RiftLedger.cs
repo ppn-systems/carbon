@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Items;
 
 namespace Carbon.Application.World.Rift;
@@ -13,20 +14,34 @@ namespace Carbon.Application.World.Rift;
 /// Rift progress and held rule pairs (ADR-106 D5, D9). The copy here is the one that counts while the server runs, so the
 /// daily limit is judged on the tick without waiting for the store. Its gate is a leaf: nothing is called while it is held.
 /// </summary>
-internal sealed class RiftLedger(IRiftStore store)
+internal sealed class RiftLedger
 {
+    private readonly IRiftStore _store;
     private readonly System.Threading.Lock _gate = new();
+    private readonly ChangedRows<RiftProgressRecord> _unsaved;
     private readonly Dictionary<Guid, RiftProgressRecord> _rows = [];
-    private readonly HashSet<Guid> _unsaved = [];
     private readonly Dictionary<Guid, HeldPair> _held = [];
+
+    public RiftLedger(IRiftStore store)
+    {
+        _store = store;
+        _unsaved = new ChangedRows<RiftProgressRecord>(_gate);
+    }
 
     /// <summary>Reads a character's row from the store and keeps the higher of both copies.</summary>
     public async Task LoadAsync(Guid characterId, CancellationToken ct = default)
     {
-        RiftProgressRecord stored = await store.LoadAsync(characterId, ct).ConfigureAwait(false);
+        RiftProgressRecord stored = await _store.LoadAsync(characterId, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            _rows[characterId] = _rows.GetValueOrDefault(characterId).Merge(in stored);
+            RiftProgressRecord merged = _rows.GetValueOrDefault(characterId).Merge(in stored);
+            _rows[characterId] = merged;
+
+            // A row that waits to be saved is saved as it is now, never below what was just read.
+            if (_unsaved.TryGet(characterId, out _))
+            {
+                _unsaved.Set(characterId, merged);
+            }
         }
     }
 
@@ -47,63 +62,18 @@ internal sealed class RiftLedger(IRiftStore store)
             RiftProgressRecord row = _rows.GetValueOrDefault(characterId);
             int taken = row.TakenOn(day);
             bool pays = taken < dailyLimit && day >= row.Day;
-            _rows[characterId] = row.Merge(new RiftProgressRecord(tier, day, pays ? taken + 1 : taken));
-            _ = _unsaved.Add(characterId);
+            RiftProgressRecord merged = row.Merge(new RiftProgressRecord(tier, day, pays ? taken + 1 : taken));
+            _rows[characterId] = merged;
+            _unsaved.Set(characterId, merged);
             return new RiftClear(pays, tier > row.BestTier);
         }
     }
 
     /// <summary>Gets whether the character's row is not stored yet.</summary>
-    public bool IsUnsaved(Guid characterId)
-    {
-        lock (_gate)
-        {
-            return _unsaved.Contains(characterId);
-        }
-    }
-
-    public bool HasUnsaved
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _unsaved.Count > 0;
-            }
-        }
-    }
+    public bool IsUnsaved(Guid characterId) => _unsaved.TryGet(characterId, out _);
 
     /// <summary>Stores every changed row; a row that fails stays queued for the next call.</summary>
-    public async Task SaveAsync(Action<Exception> onFailure, CancellationToken ct = default)
-    {
-        Guid[] ids;
-        lock (_gate)
-        {
-            ids = [.. _unsaved];
-        }
-
-        foreach (Guid id in ids)
-        {
-            RiftProgressRecord row = this.Get(id);
-            try
-            {
-                await store.SaveAsync(id, row, ct).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                onFailure(ex);
-                continue;
-            }
-
-            lock (_gate)
-            {
-                if (_rows.GetValueOrDefault(id) == row)
-                {
-                    _ = _unsaved.Remove(id);
-                }
-            }
-        }
-    }
+    public Task SaveAsync(Action<Exception> onFailure, CancellationToken ct = default) => _unsaved.SaveAsync(_store.SaveAsync, onFailure, ct);
 
     /// <summary>
     /// The pair this offer must show: the leader's own held pair, or else the one drawn most recently among those the

@@ -140,7 +140,7 @@ public sealed record AuthoritativeWorldDependencies
     public required IFarmPlotStore? FarmPlots { get; init; }
 
     /// <summary>Rift progress (ADR-106); <see langword="null"/> disables party rifts.</summary>
-    public required IRiftStore? RiftStore { get; init; }
+    public required IRiftStore RiftStore { get; init; }
 
     /// <summary>Gets the skill registry of <c>skills.json</c>.</summary>
     public required DefinitionRegistry<ushort, SkillDefinition> Skills { get; init; }

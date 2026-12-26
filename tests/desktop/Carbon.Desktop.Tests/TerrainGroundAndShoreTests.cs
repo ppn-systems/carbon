@@ -332,7 +332,7 @@ public sealed class TerrainGroundAndShoreTests
         shore.Bake(builder, 15, 15, 15 * TileSize, 15 * TileSize, TileSize, art: null);
 
         float hypotenuse = 31 * TileSize;
-        builder.Vertices.ToArray().Where(v => v.Mark == TerrainShader.Ground)
+        builder.Vertices.ToArray().Where(v => v.Kind == TerrainShader.Ground)
             .Should().OnlyContain(v => v.Position.X + v.Position.Y <= hypotenuse + (5 * ArtPixels.Size));
     }
 
@@ -444,8 +444,8 @@ public sealed class TerrainGroundAndShoreTests
         static BiomeKind Biomes(int x, int y) => x < Chunk2D.Size ? BiomeKind.DeepOcean : BiomeKind.RedMesa;
         static BiomeKind Mirrored(int x, int y) => x < Chunk2D.Size ? BiomeKind.RedMesa : BiomeKind.DeepOcean;
 
-        Bake(Biomes, 0)[GroundVertices..].Should().NotContain(v => v.Mark == TerrainShader.Ground && v.Position.X < Border - 0.01f);
-        Bake(Mirrored, 1)[GroundVertices..].Should().NotContain(v => v.Mark == TerrainShader.Ground && v.Position.X > Border + 1f);
+        Bake(Biomes, 0)[GroundVertices..].Should().NotContain(v => v.Kind == TerrainShader.Ground && v.Position.X < Border - 0.01f);
+        Bake(Mirrored, 1)[GroundVertices..].Should().NotContain(v => v.Kind == TerrainShader.Ground && v.Position.X > Border + 1f);
     }
 
     [Theory]
@@ -557,8 +557,8 @@ public sealed class TerrainGroundAndShoreTests
 
         GroundVertex[] vertices = builder.Vertices.ToArray();
         float foot = vertices.Max(v => v.Position.Y);
-        vertices.Where(v => v.Position.Y >= foot - 0.5f).Should().OnlyContain(v => v.Mark == 0f);
-        vertices.Where(v => v.Position.Y < foot - 3f).Should().NotBeEmpty().And.OnlyContain(v => v.Mark == 1f);
+        vertices.Where(v => v.Position.Y >= foot - 0.5f).Should().OnlyContain(v => v.Kind == 0f);
+        vertices.Where(v => v.Position.Y < foot - 3f).Should().NotBeEmpty().And.OnlyContain(v => v.Kind == 1f);
     }
 
     [Fact]
@@ -591,7 +591,7 @@ public sealed class TerrainGroundAndShoreTests
             float right = MathF.Max(a.X, MathF.Max(b.X, c.X));
 
             // Strips are a few columns wide; a whole cell of water is the ground, not the coast.
-            if (vertices[i].Mark == mark && x > left && x < right && right - left < TileSize / 2)
+            if (vertices[i].Kind == mark && x > left && x < right && right - left < TileSize / 2)
             {
                 lowest = MathF.Max(lowest, MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
             }
@@ -610,7 +610,7 @@ public sealed class TerrainGroundAndShoreTests
             Vector2 c = vertices[i + 2].Position;
             if (y > MathF.Min(a.Y, MathF.Min(b.Y, c.Y)) && y < MathF.Max(a.Y, MathF.Max(b.Y, c.Y)))
             {
-                yield return (MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Max(a.X, MathF.Max(b.X, c.X)), vertices[i].Mark);
+                yield return (MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Max(a.X, MathF.Max(b.X, c.X)), vertices[i].Kind);
             }
         }
     }
