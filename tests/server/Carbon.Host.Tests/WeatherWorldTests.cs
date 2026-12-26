@@ -205,6 +205,53 @@ public sealed class WeatherWorldTests
     }
 
     [Fact]
+    public void Storm_EndingWithAStrikeOnItsWay_StillLandsIt()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        (float _, float _, ulong strikeTick) = f.StepToWarning();
+        float full = f.Health;
+
+        f.AdminWeather(WeatherKind.Clear);
+        f.Step((int)(strikeTick - f.World.CurrentTick) - 1);
+        f.Health.Should().Be(full, "the strike has not landed");
+        f.Step(1);
+
+        f.Health.Should().Be(full - (f.MaxHealth * 0.15f));
+    }
+
+    [Fact]
+    public void Strike_DueInTheTickANewOneIsWarned_LandsAndTheNewOneIsOnItsWay()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        const ulong warningTicks = 45UL;
+        HashSet<ulong> due = [];
+        int seen = 0;
+        for (int i = 0; i < 120 * TickRate; i++)
+        {
+            f.SetHealth(f.MaxHealth);
+            f.Step(1);
+            ulong now = f.World.CurrentTick;
+            bool lands = due.Contains(now);
+            bool warns = false;
+            for (; seen < f.Sink.LightningWarnings.Count; seen++)
+            {
+                ulong strikeTick = f.Sink.LightningWarnings[seen].StrikeTick;
+                (strikeTick - now).Should().Be(warningTicks);
+                due.Add(strikeTick);
+                warns = true;
+            }
+
+            f.Health.Should().Be(lands ? f.MaxHealth - (f.MaxHealth * 0.15f) : f.MaxHealth, "a strike lands on its tick and on no other");
+            if (lands && warns)
+            {
+                return;
+            }
+        }
+
+        throw new InvalidOperationException("no tick had a strike that landed and a warning of the next");
+    }
+
+    [Fact]
     public void Strike_MissesWhoLeavesTheRing()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
