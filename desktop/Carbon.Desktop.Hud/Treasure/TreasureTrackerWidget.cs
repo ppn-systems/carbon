@@ -65,9 +65,9 @@ public sealed class TreasureTrackerWidget
 
         RectangleF dig = DigRect(viewportWidth, top);
         RectangleF giveUp = GiveUpRect(viewportWidth, top);
-        bool digging = hunt.Event == TreasureEvent.Digging;
-        ColorRgba digFill = digging ? UiPalette.SlotFill : mouse is { } over && dig.Contains(over) ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill;
-        skin.DrawButton(spriteBatch, in dig, digFill, digging ? UiPalette.BorderSubtle : UiPalette.ConfirmBorder);
+        bool greyed = !hunt.CanDig;
+        ColorRgba digFill = greyed ? UiPalette.SlotFill : mouse is { } over && dig.Contains(over) ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill;
+        skin.DrawButton(spriteBatch, in dig, digFill, greyed ? UiPalette.BorderSubtle : UiPalette.ConfirmBorder);
         ColorRgba giveUpFill = confirmingGiveUp || (mouse is { } at && giveUp.Contains(at)) ? UiPalette.DangerFill : UiPalette.SlotFill;
         skin.DrawButton(spriteBatch, in giveUp, giveUpFill, UiPalette.DangerBorder);
     }

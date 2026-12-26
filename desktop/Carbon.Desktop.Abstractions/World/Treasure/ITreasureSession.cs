@@ -9,7 +9,7 @@ public interface ITreasureSession
     TreasureView View { get; }
 
     /// <summary>Asks to dig where the player stands.</summary>
-    /// <returns><see langword="false"/> when there is no hunt, so nothing was asked.</returns>
+    /// <returns><see langword="false"/> when no dig can be asked (<see cref="TreasureView.CanDig"/>), so nothing was.</returns>
     bool TryDig();
 
     /// <summary>Asks to give the hunt up.</summary>
