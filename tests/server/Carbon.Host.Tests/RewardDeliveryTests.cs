@@ -11,6 +11,7 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -96,8 +97,22 @@ public sealed class RewardDeliveryTests
         h.Outbound.Pending.WalletSyncs.Should().ContainSingle();
     }
 
+    [Fact]
+    public void AReward_AllocatesNothing()
+    {
+        Harness h = new(free: 2);
+        h.Run();
+
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => h.Run());
+
+        window.Bytes.Should().Be(0L, "a reward is paid on the tick");
+        h.Given.Should().BeGreaterThan(1_000);
+    }
+
     private sealed class Harness
     {
+        private readonly ItemSlot[] _start;
+
         public Harness(int free)
         {
             WorldSimulation simulation = new();
@@ -107,6 +122,7 @@ public sealed class RewardDeliveryTests
             this.Player = new PlayerState(
                 session, simulation.SpawnNetworkEntity(900UL, Vector2.Zero, 7f), character, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
             PaymentPicture.LeaveFree(this.Player, free);
+            _start = this.Player.Inventory.Slots.ToArray();
             this.Delivery = new RewardDelivery(
                 new BagReplicator(this.Outbound), TestTables.Of(ItemRules.LoadShippedDefaults()), new WorldTickClock());
         }
@@ -116,5 +132,24 @@ public sealed class RewardDeliveryTests
         public RewardDelivery Delivery { get; }
 
         public PlayerState Player { get; }
+
+        /// <summary>Gets how many rewards went in whole, so the measured loop is known to pay and not to refuse.</summary>
+        public int Given { get; private set; }
+
+        // One whole reward into the same bag: items, then money; the bag and the tick's buffer are put back again.
+        public void Run()
+        {
+            Span<ItemSlot> rest = stackalloc ItemSlot[1];
+            this.Given += this.Delivery.TryGiveAll(this.Player, [s_wood]) ? 1 : 0;
+            _ = this.Delivery.GiveWhatFits(this.Player, [s_axe], rest);
+            _ = this.Delivery.TryPay(this.Player, 1L, 0L, CurrencyReason.Quest);
+            for (int i = 0; i < _start.Length; i++)
+            {
+                this.Player.Inventory.SetSlot(i, _start[i]);
+            }
+
+            this.Outbound.Pending.SlotChanges.Clear();
+            this.Outbound.Pending.WalletSyncs.Clear();
+        }
     }
 }
