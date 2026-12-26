@@ -1,0 +1,67 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Gameplay.Duels;
+using Carbon.Desktop.Gameplay.GuildWars;
+using Carbon.Desktop.Gameplay.Parties;
+using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Gameplay.Targeting;
+using Carbon.Desktop.Hud;
+
+namespace Carbon.Desktop.Scenes.InWorld;
+
+/// <summary>The features between players: what builds them, and the order they take a frame in.</summary>
+internal sealed class PlayerFeatures
+{
+    private readonly IWorldSession _session;
+    private readonly HudOverlayRenderer _hud;
+
+    public PlayerFeatures(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options, Action<PlayerTradeSfxCue> tradeCue)
+    {
+        _session = session;
+        _hud = hud;
+        this.TradeRequests = new TradeRequests(session, hud, TimeProvider.System, tradeCue);
+        this.TargetFrame = new PlayerTargetFrame(session, hud);
+        this.Duels = new DuelInteraction(session, hud, options);
+        this.GuildWars = new GuildWarInteraction(session, hud, options);
+        this.Party = new PartyInteraction(session, hud, options);
+    }
+
+    public TradeRequests TradeRequests { get; }
+
+    public PlayerTargetFrame TargetFrame { get; }
+
+    public DuelInteraction Duels { get; }
+
+    public GuildWarInteraction GuildWars { get; }
+
+    public PartyInteraction Party { get; }
+
+    /// <summary>Brings the features up to date; only a server has them.</summary>
+    public void Step(int frame, float dt)
+    {
+        this.TargetFrame.Prune();
+        _hud.PlayerTradeWindow.Sync(_session, dt);
+        this.TradeRequests.Sync(_hud.PlayerTradeWindow.Held);
+        this.Duels.Sync(frame);
+        this.GuildWars.Sync(frame);
+        this.Party.Sync(frame);
+    }
+
+    /// <summary>Keeps the offers that can be answered for this player meanwhile: their buttons go with them.</summary>
+    public void StepOffers(int frame)
+    {
+        if (!_hud.State.IsSingleplayer)
+        {
+            this.GuildWars.Sync(frame);
+            this.Party.Sync(frame);
+        }
+    }
+
+    /// <summary>Gets whether a capture still waits for one of the features.</summary>
+    public bool IsCaptureWaiting(int frame) =>
+        this.Duels.IsCaptureWaiting(frame) || this.GuildWars.IsCaptureWaiting(frame) || this.Party.IsCaptureWaiting(frame);
+}

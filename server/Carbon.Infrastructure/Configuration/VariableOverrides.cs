@@ -88,7 +88,7 @@ internal static class VariableOverrides
         string rate = FixedTickClock.WorldTickRate.ToString(CultureInfo.InvariantCulture);
         if (variables.Text("CARBON_TICK_RATE") is { } set && !string.Equals(set, rate, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException(
+            throw new RefusedSettingException(
                 $"CARBON_TICK_RATE is no longer a setting: the world runs at {rate} ticks a second, the rate monsters are timed in. Remove the variable.");
         }
     }

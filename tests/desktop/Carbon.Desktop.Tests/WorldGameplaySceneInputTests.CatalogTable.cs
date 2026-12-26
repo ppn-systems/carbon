@@ -147,7 +147,7 @@ public sealed partial class WorldGameplaySceneInputTests
             effects.Add("search");
         }
 
-        if (_scene.HudRenderer!.InventoryDialog.IsOpen)
+        if (_scene.HudRenderer!.InventoryTab.Question.IsOpen)
         {
             effects.Add("dialog");
         }

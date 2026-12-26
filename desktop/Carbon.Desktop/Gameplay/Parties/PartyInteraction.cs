@@ -83,13 +83,13 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
-        if (!PartyFrameWidget.Covers(_hud.State.Party, _hud.LeftColumn.Party, mouse))
+        if (!PartyFrameWidget.Covers(_hud.State.Party, _hud.Surface.LeftColumn.Party, mouse))
         {
             return false;
         }
 
         PartyView party = _hud.State.Party;
-        if (PartyFrameWidget.LeaveRect(_hud.LeftColumn.Party).Contains(mouse))
+        if (PartyFrameWidget.LeaveRect(_hud.Surface.LeftColumn.Party).Contains(mouse))
         {
             this.AskOnce(PartyAction.Leave, string.Empty);
             return true;
@@ -97,13 +97,13 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
 
         for (int i = 0; party.IsLeader && i < party.Members.Count; i++)
         {
-            if (i != party.SelfIndex && PartyFrameWidget.PromoteRect(i, _hud.LeftColumn.Party).Contains(mouse))
+            if (i != party.SelfIndex && PartyFrameWidget.PromoteRect(i, _hud.Surface.LeftColumn.Party).Contains(mouse))
             {
                 this.AskOnce(PartyAction.Promote, party.Members[i].Name);
                 return true;
             }
 
-            if (i != party.SelfIndex && PartyFrameWidget.KickRect(i, _hud.LeftColumn.Party).Contains(mouse))
+            if (i != party.SelfIndex && PartyFrameWidget.KickRect(i, _hud.Surface.LeftColumn.Party).Contains(mouse))
             {
                 this.AskOnce(PartyAction.Kick, party.Members[i].Name);
                 return true;
@@ -148,7 +148,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         string key = action == PartyAction.Leave ? "party.confirm_leave" : action == PartyAction.Kick ? "party.confirm_kick" : "party.confirm_promote";
-        _hud.PushNotification(GameText.Format(key, new TextArg("name", name)), NoticeTone.Warning);
+        _hud.Toasts.Push(GameText.Format(key, new TextArg("name", name)), NoticeTone.Warning);
     }
 
     /// <summary>Gets whether a screenshot should wait for the party the <c>CARBON_PARTY</c> mode forms.</summary>
@@ -161,7 +161,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
 
         if (string.Equals(_options.PartyCapture, "invite", StringComparison.Ordinal))
         {
-            return !_hud.HasOpenChatOffer;
+            return !_hud.Elements.Chat.HasOpenOffer;
         }
 
         // Two seconds or so after joining, so the other members' vitals are in.
@@ -184,7 +184,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         }
         else if (_hud.State.Party is null && string.Equals(mode, "accept", StringComparison.OrdinalIgnoreCase))
         {
-            _ = _hud.AcceptOpenChatOffer(_session.Chat);
+            _ = _hud.Elements.Chat.AcceptOpenOffer(_session.Chat);
         }
     }
 }

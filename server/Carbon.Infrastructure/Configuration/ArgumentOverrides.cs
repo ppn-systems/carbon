@@ -30,7 +30,7 @@ internal static class ArgumentOverrides
                 "--mods-dir" => ModsDirectory(draft, Value(args, ref i, name, inline)),
 
                 // Only the name: what follows '=' of a mistyped argument may be anything.
-                _ => throw new InvalidOperationException($"Unknown argument '{name}'. The server takes {Known}."),
+                _ => throw new RefusedSettingException($"Unknown argument '{name}'. The server takes {Known}."),
             };
         }
 
@@ -38,13 +38,13 @@ internal static class ArgumentOverrides
     }
 
     private static LaunchDraft Flag(string arg, string? inline, LaunchDraft set) =>
-        inline is null ? set : throw new InvalidOperationException($"An argument without a value was given one: '{arg}'.");
+        inline is null ? set : throw new RefusedSettingException($"An argument without a value was given one: '{arg}'.");
 
     private static string Value(string[] args, ref int index, string name, string? inline)
     {
         string? value = inline ?? (index + 1 < args.Length && !args[index + 1].StartsWith("--", StringComparison.Ordinal) ? args[++index] : null);
         return string.IsNullOrWhiteSpace(value)
-            ? throw new InvalidOperationException($"{name} needs a value.")
+            ? throw new RefusedSettingException($"{name} needs a value.")
             : value.Trim();
     }
 

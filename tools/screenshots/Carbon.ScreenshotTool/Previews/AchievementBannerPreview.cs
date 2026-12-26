@@ -10,7 +10,7 @@ internal sealed class AchievementBannerPreview(PreviewSeed seed) : UiPreview
 {
     public override Vector2? Apply(in PreviewFrame frame)
     {
-        seed.Hud.PreviewAchievement("kill_100");
+        seed.Hud.Elements.Achievement.Show("kill_100", hold: true);
         return null;
     }
 }

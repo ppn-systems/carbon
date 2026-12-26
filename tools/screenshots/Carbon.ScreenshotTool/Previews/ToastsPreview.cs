@@ -19,11 +19,11 @@ internal sealed class ToastsPreview(PreviewSeed seed) : UiPreview
         if (nowMs >= _nextMs)
         {
             _nextMs = nowMs + 4000L;
-            seed.Hud.PushNotification(GameText.Get("refusal.bag_full"), NoticeTone.Warning);
-            seed.Hud.PushNotification(GameText.Get("player_trade.request_sent"));
-            seed.Hud.PushNotification(GameText.Get("duel.invite_sent"), NoticeTone.Success);
-            seed.Hud.PushNotification(GameText.Get("build.trust.failed"), NoticeTone.Error);
-            seed.Hud.PushNotification(GameText.Get("fishing.bag_full"), NoticeTone.Warning);
+            seed.Hud.Toasts.Push(GameText.Get("refusal.bag_full"), NoticeTone.Warning);
+            seed.Hud.Toasts.Push(GameText.Get("player_trade.request_sent"));
+            seed.Hud.Toasts.Push(GameText.Get("duel.invite_sent"), NoticeTone.Success);
+            seed.Hud.Toasts.Push(GameText.Get("build.trust.failed"), NoticeTone.Error);
+            seed.Hud.Toasts.Push(GameText.Get("fishing.bag_full"), NoticeTone.Warning);
         }
 
         return null;

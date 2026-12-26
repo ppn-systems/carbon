@@ -45,7 +45,7 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
             this.Stage.Hud.InventoryTab.Creative.SearchInput.Clear();
         }
 
-        this.Stage.Hud.InventoryDialog.OpenSplit(10, in this.Stage.World.Inventory[10]).Should().BeTrue();
+        this.Stage.Hud.InventoryTab.Question.OpenSplit(10, in this.Stage.World.Inventory[10]).Should().BeTrue();
         this.Creative(false);
         actual["split dialog"] = this.Answers(1280, 720);
 

@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.InWorld;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
@@ -265,7 +265,7 @@ public sealed class CreatureRedrawTests
         try
         {
             SettingsFiles.Write(path, s => s.Display.ReduceMotion = reduceMotion);
-            ImpactFeelOptions feel = WorldGameplayScene.FeelOf(SettingsFiles.Load(path));
+            ImpactFeelOptions feel = WorldPicture.FeelOf(SettingsFiles.Load(path));
             bool still = (WorldActorRenderer.StillOverlay(feel) & RigOverlay.Still) != 0;
 
             WorldActorRenderer.IdleTime(feel, "idle", 1.3f).Should().Be(reduceMotion ? 0f : 1.3f);
