@@ -121,6 +121,8 @@ public sealed class KickedReconnectTests
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            Loop = world,
+            Sessions = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
