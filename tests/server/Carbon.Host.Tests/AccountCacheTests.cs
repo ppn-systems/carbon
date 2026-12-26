@@ -52,7 +52,7 @@ public sealed class AccountCacheTests
     public async Task Login_BannedBehindTheCache_IsRefused(DatabaseProvider provider)
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(server.Account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         (await server.SignInAsync().ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
 
         _ = await server.Database.Accounts.SetBannedAsync(server.Account, isBanned: true).ConfigureAwait(true);
@@ -66,7 +66,7 @@ public sealed class AccountCacheTests
     public async Task Login_RoleChangedBehindTheCache_AnswersTheStoredRole(DatabaseProvider provider)
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(server.Account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         (await server.SignInAsync().ConfigureAwait(true)).RoleId.Should().Be("player");
 
         _ = await server.Database.Accounts.SetRoleAsync(server.Account, "moderator").ConfigureAwait(true);

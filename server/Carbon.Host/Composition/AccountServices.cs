@@ -14,7 +14,11 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Host.Composition;
 
 /// <summary>The services behind the ways into an account, one each.</summary>
-internal sealed record AccountServices(IAccountSignIn SignIn, IAccountRegistration Registration, IAccountCharacters Characters)
+internal sealed record AccountServices(
+    IAccountSignIn SignIn,
+    IRememberTokens RememberTokens,
+    IAccountRegistration Registration,
+    IAccountCharacters Characters)
 {
     /// <summary>
     /// Wires the services over one throttle, one hashing gate and one password checker, which the caller shares with
@@ -38,11 +42,12 @@ internal sealed record AccountServices(IAccountSignIn SignIn, IAccountRegistrati
         DebugStarterKit debugKit,
         ILogger logger)
     {
+        RememberTokenIssuer tokens = new(rememberTokens, accounts, time, singleplayer);
         AccountSignIn signIn = new(
             accounts,
             passwords,
             attempts,
-            new RememberTokenIssuer(rememberTokens, accounts, time),
+            tokens,
             new PasswordRenewal(accounts, hasher, hashGate, logger),
             new SingleplayerAccounts(accounts, passwords, singleplayer, time),
             singleplayer,
@@ -50,6 +55,6 @@ internal sealed record AccountServices(IAccountSignIn SignIn, IAccountRegistrati
             kicked,
             time);
         AccountRegistration registration = new(accounts, characters, hasher, hashGate, attempts.Limiter, singleplayer, doors, time);
-        return new AccountServices(signIn, registration, new AccountCharacters(characters, time, itemRules, progression, races, debugKit));
+        return new AccountServices(signIn, tokens, registration, new AccountCharacters(characters, time, itemRules, progression, races, debugKit));
     }
 }

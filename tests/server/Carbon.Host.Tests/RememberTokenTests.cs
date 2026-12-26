@@ -32,7 +32,7 @@ public sealed class RememberTokenTests
         Harness h = new();
         using TestAccounts auth = h.CreateService();
 
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         issued.Token.IsZero.Should().BeFalse("the token is 32 random bytes");
@@ -47,7 +47,7 @@ public sealed class RememberTokenTests
         Harness h = new();
         using TestAccounts auth = h.CreateService();
 
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
         RememberTokenRecord stored = h.Tokens.Snapshot().Should().ContainSingle().Subject;
         (stored.TokenHash == Keccak256.HashDataToFixed(issued.Token.AsSpan())).Should().BeTrue("the server keeps the hash, never the token");
@@ -59,10 +59,10 @@ public sealed class RememberTokenTests
     {
         Harness h = new();
         using TestAccounts auth = h.CreateService();
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
-        RememberTokenIssue otherDevice = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue otherDevice = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
-        await auth.SignIn.RevokeRememberTokenAsync(issued.Token).ConfigureAwait(true);
+        await auth.RememberTokens.RevokeAsync(issued.Token).ConfigureAwait(true);
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials, "log out revokes the token on the server");
@@ -76,7 +76,7 @@ public sealed class RememberTokenTests
     {
         Harness h = new();
         using TestAccounts auth = h.CreateService();
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
         h.Time.Advance(RememberTokenIssuer.RememberTokenLifetime);
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
@@ -90,7 +90,7 @@ public sealed class RememberTokenTests
     {
         Harness h = new();
         using TestAccounts auth = h.CreateService();
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         h.Accounts.FindStoredByIdAsync(h.Account.Id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<AccountRecord?>(h.Account with { IsBanned = true }));
 
@@ -104,7 +104,7 @@ public sealed class RememberTokenTests
     {
         Harness h = new();
         using TestAccounts auth = h.CreateService();
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         byte[] nearMiss = issued.Token.ToByteArray();
         nearMiss[^1] ^= 0x01;
 
@@ -121,7 +121,7 @@ public sealed class RememberTokenTests
     {
         Harness h = new();
         using TestAccounts auth = h.CreateService();
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, 999).ConfigureAwait(true);
 
@@ -133,10 +133,10 @@ public sealed class RememberTokenTests
     {
         Harness h = new();
         using TestAccounts auth = h.CreateService();
-        RememberTokenIssue oldest = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+        RememberTokenIssue oldest = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
         {
-            _ = await auth.SignIn.IssueRememberTokenAsync(h.Account.Id).ConfigureAwait(true);
+            _ = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         }
 
         h.Tokens.Count.Should().Be(RememberTokenIssuer.MaxRememberTokensPerAccount, "asking again and again must not grow the table");
@@ -156,10 +156,10 @@ public sealed class RememberTokenTests
             using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
             AuthOutcome registered = await auth.Registration.RegisterAsync("remembered", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
-            RememberTokenIssue first = await auth.SignIn.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-            RememberTokenIssue second = await auth.SignIn.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+            RememberTokenIssue first = await auth.RememberTokens.IssueAsync(registered.AccountId).ConfigureAwait(true);
+            RememberTokenIssue second = await auth.RememberTokens.IssueAsync(registered.AccountId).ConfigureAwait(true);
             AuthOutcome signedIn = await auth.SignIn.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
-            await auth.SignIn.RevokeRememberTokenAsync(first.Token).ConfigureAwait(true);
+            await auth.RememberTokens.RevokeAsync(first.Token).ConfigureAwait(true);
             AuthOutcome afterRevoke = await auth.SignIn.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
             AuthOutcome otherDevice = await auth.SignIn.LoginWithRememberTokenAsync(second.Token, WireProtocol.Version).ConfigureAwait(true);
 
@@ -192,11 +192,11 @@ public sealed class RememberTokenTests
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
         using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         AuthOutcome registered = await auth.Registration.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
-        RememberTokenIssue oldest = await auth.SignIn.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+        RememberTokenIssue oldest = await auth.RememberTokens.IssueAsync(registered.AccountId).ConfigureAwait(true);
         RememberTokenIssue newest = oldest;
         for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
         {
-            newest = await auth.SignIn.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+            newest = await auth.RememberTokens.IssueAsync(registered.AccountId).ConfigureAwait(true);
         }
 
         (await auth.SignIn.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))

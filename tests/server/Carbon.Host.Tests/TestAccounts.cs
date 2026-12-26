@@ -79,6 +79,8 @@ internal sealed class TestAccounts : IDisposable
 
     public IAccountSignIn SignIn => this.Services.SignIn;
 
+    public IRememberTokens RememberTokens => this.Services.RememberTokens;
+
     public IAccountRegistration Registration => this.Services.Registration;
 
     public IAccountCharacters Characters => this.Services.Characters;

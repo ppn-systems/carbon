@@ -22,15 +22,15 @@ namespace Carbon.Handlers.Identity;
 [PacketHandler("Carbon.Identity.RememberTokens")]
 public sealed class RememberTokenHandlers
 {
-    private readonly IAccountSignIn _signIn;
+    private readonly IRememberTokens _tokens;
     private readonly LoopbackRule _loopback;
 
     /// <summary>Initializes a new instance of the <see cref="RememberTokenHandlers"/> class.</summary>
-    /// <param name="signIn">Issues and revokes the tokens it signs in with.</param>
+    /// <param name="tokens">Issues and revokes the tokens.</param>
     /// <param name="loopback">A singleplayer world issues no token.</param>
-    public RememberTokenHandlers(IAccountSignIn signIn, LoopbackRule loopback)
+    public RememberTokenHandlers(IRememberTokens tokens, LoopbackRule loopback)
     {
-        _signIn = signIn ?? throw new ArgumentNullException(nameof(signIn));
+        _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
         _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
     }
 
@@ -53,7 +53,7 @@ public sealed class RememberTokenHandlers
             return;
         }
 
-        RememberTokenIssue issued = await _signIn.IssueRememberTokenAsync(accountId, ct).ConfigureAwait(false);
+        RememberTokenIssue issued = await _tokens.IssueAsync(accountId, ct).ConfigureAwait(false);
         if (issued.Token.IsZero)
         {
             await SendRememberTokenAsync(sender, OpStatus.Forbidden, Bytes32.Zero, 0L, ct).ConfigureAwait(false);
@@ -76,7 +76,7 @@ public sealed class RememberTokenHandlers
         Bytes32 token = context.Packet.Token;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        await _signIn.RevokeRememberTokenAsync(token, ct).ConfigureAwait(false);
+        await _tokens.RevokeAsync(token, ct).ConfigureAwait(false);
         Bytes32.Wipe(ref token);
         await PacketReplies.SendMutationAsync(sender, OpStatus.Ok, IdentityOpCode.RememberTokenRevoke, ct).ConfigureAwait(false);
     }

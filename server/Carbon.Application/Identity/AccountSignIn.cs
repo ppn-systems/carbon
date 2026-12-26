@@ -34,7 +34,7 @@ public sealed class AccountSignIn : IAccountSignIn
     /// <param name="accounts">The account store.</param>
     /// <param name="passwords">Compares the typed password.</param>
     /// <param name="attempts">The sign-in throttle, shared with <see cref="PasswordChangeService"/>.</param>
-    /// <param name="rememberTokens">The remembered sign-ins.</param>
+    /// <param name="rememberTokens">Signs in by a remembered token.</param>
     /// <param name="renewal">Hashes a password again when its stored cost is old.</param>
     /// <param name="localAccount">The only account of a singleplayer world.</param>
     /// <param name="singleplayer">Whether this is a singleplayer world (ADR-064).</param>
@@ -161,12 +161,6 @@ public sealed class AccountSignIn : IAccountSignIn
     }
 
     /// <inheritdoc/>
-    public Task<RememberTokenIssue> IssueRememberTokenAsync(Guid accountId, CancellationToken ct = default) =>
-        _singleplayer.Enabled
-            ? Task.FromResult(new RememberTokenIssue(Bytes32.Zero, default))
-            : _rememberTokens.IssueAsync(accountId, ct);
-
-    /// <inheritdoc/>
     public async Task<AuthOutcome> LoginWithRememberTokenAsync(Bytes32 token, ushort protocolVersion, CancellationToken ct = default)
     {
         if (_singleplayer.Enabled)
@@ -183,10 +177,6 @@ public sealed class AccountSignIn : IAccountSignIn
             ? new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty)
             : this.RefuseKicked(await _rememberTokens.LoginAsync(token, ct).ConfigureAwait(false));
     }
-
-    /// <inheritdoc/>
-    public Task RevokeRememberTokenAsync(Bytes32 token, CancellationToken ct = default) =>
-        _rememberTokens.RevokeAsync(token, ct);
 
     // Locked is the answer at which the client stops signing in by itself. Asked only once the credentials held, so a
     // stranger learns nothing from it.

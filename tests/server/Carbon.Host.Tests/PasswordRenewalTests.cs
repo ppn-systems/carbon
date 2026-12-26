@@ -35,7 +35,7 @@ public sealed class PasswordRenewalTests
     {
         using PasswordCost cost = new(Old);
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(server.Account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         cost.Set(Raised);
 
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);

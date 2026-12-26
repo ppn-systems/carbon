@@ -41,7 +41,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now in the server's cache");
         (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
 
@@ -59,7 +59,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
 
         (await server.ChangeAsync(account, Old, string.Empty).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
@@ -80,7 +80,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
 
         (await server.ChangeAsync(account, current, next).ConfigureAwait(true)).Should().Be(expected);
 
@@ -202,7 +202,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now cached");
         AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
 
@@ -313,7 +313,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
 
         bool changed = await server.Database.Accounts
             .TryChangePasswordAsync(account, new PasswordVerifier("stale"), new PasswordVerifier("new")).ConfigureAwait(true);
@@ -329,7 +329,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        _ = await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true);
+        _ = await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true);
         AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
         await server.Database.BreakAsync("remember_tokens", "DELETE").ConfigureAwait(true);
 

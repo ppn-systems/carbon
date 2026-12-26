@@ -33,7 +33,7 @@ internal sealed class TestIdentityHandlers
         LoopbackRule loopback = new(loopbackOnly);
         SignInCompletion completion = new(world, config, roles, groups);
         this.SignIn = new SignInHandlers(services.SignIn, services.Registration, world, transports, completion, loopback, roles, commands, groups);
-        this.RememberTokens = new RememberTokenHandlers(services.SignIn, loopback);
+        this.RememberTokens = new RememberTokenHandlers(services.RememberTokens, loopback);
         this.Passwords = new PasswordHandlers(transports, passwords);
         this.ProfileStatus = new ProfileStatusHandlers(services.Registration, world, loopback);
         this.Characters = new CharacterHandlers(

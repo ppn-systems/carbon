@@ -128,7 +128,7 @@ public sealed class SingleplayerHostAuthTests
             IAccountSignIn signIn = Substitute.For<IAccountSignIn>();
             ISessionTransportRegistry transports = Substitute.For<ISessionTransportRegistry>();
             TestIdentityHandlers handlers = new(
-                new AccountServices(signIn, Substitute.For<IAccountRegistration>(), Substitute.For<IAccountCharacters>()),
+                new AccountServices(signIn, Substitute.For<IRememberTokens>(), Substitute.For<IAccountRegistration>(), Substitute.For<IAccountCharacters>()),
                 Substitute.For<IWorldSessionGateway>(),
                 transports,
                 Substitute.For<IGameConfigStore>(),
@@ -310,14 +310,17 @@ public sealed class SingleplayerHostAuthTests
     [Fact]
     public async Task Singleplayer_DeniesRememberTokenIssueAndParentWatchdogDisposeIsIdempotent()
     {
+        InMemoryRememberTokenStore tokens = new();
         using TestAccounts auth = new(
             Substitute.For<IAccountStore>(),
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
+            rememberTokens: tokens,
             singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
 
-        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(Guid.NewGuid()).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(Guid.NewGuid()).ConfigureAwait(true);
         issued.Token.IsZero.Should().BeTrue();
+        tokens.Count.Should().Be(0, "a singleplayer host keeps no token");
 
         using CancellationTokenSource cts = new();
         using ParentProcessWatchdog watchdog = new(Environment.ProcessId, stdinReader: null, isProcessAlive: _ => true, cts);

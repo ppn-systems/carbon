@@ -35,7 +35,7 @@ public sealed class IdentityHandlersRegisterTests
             registration.RegisterAsync(default!, default!, default, default, default)
                 .ReturnsForAnyArgs(Task.FromResult(new AuthOutcome(AuthStatus.Locked, Guid.Empty)));
             TestIdentityHandlers handlers = new(
-                new AccountServices(Substitute.For<IAccountSignIn>(), registration, Substitute.For<IAccountCharacters>()),
+                new AccountServices(Substitute.For<IAccountSignIn>(), Substitute.For<IRememberTokens>(), registration, Substitute.For<IAccountCharacters>()),
                 Substitute.For<IWorldSessionGateway>(),
                 Substitute.For<ISessionTransportRegistry>(),
                 Substitute.For<IGameConfigStore>(),

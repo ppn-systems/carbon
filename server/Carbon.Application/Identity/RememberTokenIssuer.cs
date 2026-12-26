@@ -17,7 +17,7 @@ namespace Carbon.Application.Identity;
 /// Remember-me tokens (ADR-037): issues a random token per device, keeps only its Keccak-256 digest, signs in with it until it
 /// expires, and revokes it.
 /// </summary>
-public sealed class RememberTokenIssuer
+public sealed class RememberTokenIssuer : IRememberTokens
 {
     /// <summary>Remember-me tokens one account may hold, one per remembered device; the oldest is dropped (ADR-037).</summary>
     public const int MaxRememberTokensPerAccount = 10;
@@ -28,21 +28,29 @@ public sealed class RememberTokenIssuer
     private readonly IRememberTokenStore _tokens;
     private readonly IAccountStore _accounts;
     private readonly TimeProvider _time;
+    private readonly SingleplayerAuthOptions _singleplayer;
 
     /// <summary>Initializes a new instance of the <see cref="RememberTokenIssuer"/> class.</summary>
     /// <param name="tokens">Where the token digests are kept.</param>
     /// <param name="accounts">The account a token signs in, read fresh.</param>
     /// <param name="time">The clock a token expires on.</param>
-    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time)
+    /// <param name="singleplayer">A singleplayer world issues no token (ADR-064).</param>
+    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time, SingleplayerAuthOptions singleplayer)
     {
         _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _singleplayer = singleplayer ?? throw new ArgumentNullException(nameof(singleplayer));
     }
 
-    /// <summary>Issues a token for a signed-in account and keeps only its digest.</summary>
-    public async Task<RememberTokenIssue> IssueAsync(Guid accountId, CancellationToken ct)
+    /// <inheritdoc/>
+    public async Task<RememberTokenIssue> IssueAsync(Guid accountId, CancellationToken ct = default)
     {
+        if (_singleplayer.Enabled)
+        {
+            return new RememberTokenIssue(Bytes32.Zero, default);
+        }
+
         if (accountId == Guid.Empty)
         {
             throw new ArgumentException("A remember-me token needs a signed-in account.", nameof(accountId));
@@ -96,8 +104,8 @@ public sealed class RememberTokenIssuer
         return SignInOutcome.For(account);
     }
 
-    /// <summary>Forgets a token; an unknown one does nothing.</summary>
-    public async Task RevokeAsync(Bytes32 token, CancellationToken ct)
+    /// <inheritdoc/>
+    public async Task RevokeAsync(Bytes32 token, CancellationToken ct = default)
     {
         if (token.IsZero)
         {

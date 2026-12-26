@@ -112,7 +112,7 @@ public sealed class OperatorCommandTests
         ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         using TestAccounts auth = new(op.Fixture.Database.Accounts, op.Fixture.Characters, new Pbkdf2PasswordHasher(), clock, rememberTokens: new InMemoryRememberTokenStore());
         AuthOutcome account = await auth.Registration.RegisterAsync("kicked", "password123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
-        RememberTokenIssue remembered = await auth.SignIn.IssueRememberTokenAsync(account.AccountId).ConfigureAwait(true);
+        RememberTokenIssue remembered = await auth.RememberTokens.IssueAsync(account.AccountId).ConfigureAwait(true);
         ulong player = (await op.Fixture.GuildAsync("Ann", 1).ConfigureAwait(true))[0];
         op.UseSignIns(auth.Kicked);
         op.Roles.RegisterSession(player, account.AccountId, "kicked", "player");

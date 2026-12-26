@@ -85,7 +85,7 @@ internal static class HostStartupBindings
         SignInCompletion completion = new(world, configStore, roleTracker, Groups);
         builder = builder
             .MapHandlers(() => new SignInHandlers(accounts.SignIn, accounts.Registration, world, transportRegistry, completion, loopback, roleTracker, commandDispatcher, Groups))
-            .MapHandlers(() => new RememberTokenHandlers(accounts.SignIn, loopback))
+            .MapHandlers(() => new RememberTokenHandlers(accounts.RememberTokens, loopback))
             .MapHandlers(() => new PasswordHandlers(transportRegistry, passwords))
             .MapHandlers(() => new ProfileStatusHandlers(accounts.Registration, world, loopback))
             .MapHandlers(() => new CharacterHandlers(accounts.Characters, world, transportRegistry, roleTracker, commandDispatcher, world, new SupersededSessionCloser(transportRegistry, logger).Dismiss))
