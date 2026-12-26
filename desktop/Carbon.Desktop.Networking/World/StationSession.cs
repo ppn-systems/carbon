@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -49,9 +48,8 @@ internal sealed class StationSession
         float maxDistSq = maxDistance * maxDistance;
         lock (_world.Gate)
         {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+            foreach (RemoteEntityState s in _world.Entities)
             {
-                RemoteEntityState s = kvp.Value;
                 if (s.Kind == EntityKind.Npc &&
                     (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
                     Vector2.DistanceSquared(playerPos, s.Position) <= maxDistSq)
@@ -82,9 +80,8 @@ internal sealed class StationSession
         {
             if (venue == RepairVenue.Blacksmith)
             {
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+                foreach (RemoteEntityState s in _world.Entities)
                 {
-                    RemoteEntityState s = kvp.Value;
                     if (s.Kind == EntityKind.Npc &&
                         (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
                         Vector2.DistanceSquared(playerPos, s.Position) <= table.BlacksmithReach * table.BlacksmithReach)

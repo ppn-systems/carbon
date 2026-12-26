@@ -60,7 +60,7 @@ public sealed class WorldDirectoryEntryFaultTests
     }
 
     private static WorldDirectory Create(IBountyStore bounties) =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new NullOutboundSink()) with
+        new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
         {
         }).WithBounties(bounties));
 }

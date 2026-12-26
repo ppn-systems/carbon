@@ -202,7 +202,7 @@ public sealed class ActorsAndLootTests
     {
         const ushort TickRate = 20;
         const float Frame = 0.01f;
-        RemoteEntityState state = new() { Position = Vector2.Zero };
+        RemoteEntityState state = FigureMoves.Figure(1UL, EntityKind.Monster, Vector2.Zero);
         List<float> reach = [];
         int whites = 0;
         bool white = false;
@@ -228,7 +228,7 @@ public sealed class ActorsAndLootTests
             state.ApplyAttackPhase(pkt, TickRate);
             for (float t = 0f; t < (ticks / (float)TickRate) - (Frame * 0.5f); t += Frame)
             {
-                IReadOnlyList<VertexColor> drawn = Zone(state.BuildAttackView(), default, plain: true);
+                IReadOnlyList<VertexColor> drawn = Zone(state.Attack.View(), default, plain: true);
                 bool isWhite = drawn.Any(v => v.Color == GeometryCapture.Packed(new ColorRgba(255, 247, 214, 245)));
                 whites += isWhite && !white ? 1 : 0;
                 white = isWhite;
@@ -241,8 +241,7 @@ public sealed class ActorsAndLootTests
                     flashed += Frame;
                 }
 
-                state.AttackPhaseElapsed = MathF.Min(state.AttackPhaseDuration, state.AttackPhaseElapsed + Frame);
-                state.AttackStrikeSeconds += Frame;
+                state.Advance(Frame);
             }
         }
 

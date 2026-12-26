@@ -73,7 +73,7 @@ public sealed class LeavingAndRestingWorldTests
     public async Task ZoneTransfer_KeepsTheCooldowns()
     {
         WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-        WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+        WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new TestSinks()) with
         {
             Time = new ManualClock(s_start),
         });
@@ -112,7 +112,7 @@ public sealed class LeavingAndRestingWorldTests
     [InlineData(RestMode.Sitting, false)]
     public void LeavingWhileResting_SavesRested_OnlyFromSleep(RestMode mode, bool rested)
     {
-        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualClock(s_start));
+        AuthoritativeWorld world = World(new TestSinks(), new ManualClock(s_start));
         CharacterRecord character = Character(world, Sword);
         world.TryEnterWorld(Conn, character).Status.Should().Be(OpStatus.Ok);
         PlayerState hero = Hero(world);
@@ -133,7 +133,7 @@ public sealed class LeavingAndRestingWorldTests
     [InlineData(Sword, false, true)]
     public void Resting_IsRefusedAndEnded_SwimmingSailingOrRiding(uint held, bool deepWater, bool allowed)
     {
-        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualClock(s_start));
+        AuthoritativeWorld world = World(new TestSinks(), new ManualClock(s_start));
         // Away from the spawn, where nothing is built over the ground the test lays.
         Vector2 field = new(1200f * 32f, -6000f * 32f);
         world.TryEnterWorld(Conn, Character(world, held) with { PositionX = field.X, PositionY = field.Y }).Status.Should().Be(OpStatus.Ok);
@@ -154,7 +154,7 @@ public sealed class LeavingAndRestingWorldTests
     [Fact]
     public void Resting_DropsTheSwingStillWaiting()
     {
-        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualClock(s_start));
+        AuthoritativeWorld world = World(new TestSinks(), new ManualClock(s_start));
         Vector2 field = new(1200f * 32f, -6000f * 32f);
         world.TryEnterWorld(Conn, Character(world, Sword) with { PositionX = field.X, PositionY = field.Y }).Status.Should().Be(OpStatus.Ok);
         PlayerState hero = Hero(world);
@@ -221,7 +221,7 @@ public sealed class LeavingAndRestingWorldTests
         return hero!;
     }
 
-    private static AuthoritativeWorld World(Carbon.Abstractions.World.Sinks.IWorldOutboundSink sink, TimeProvider time) => TestWorld.Create(sink, d => d with
+    private static AuthoritativeWorld World(TestSinks sink, TimeProvider time) => TestWorld.Create(sink, d => d with
     {
         Entropy = TestGameplayEntropy.Create(4UL),
         Time = time,

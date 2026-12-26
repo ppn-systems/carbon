@@ -51,9 +51,11 @@ namespace Carbon.Host.Tests;
 /// what the order of creation decides, and ends with the scenes of <c>ScriptedRun/</c>: the market, home, a journey and
 /// the life of the server, and the life of one furnace. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
 /// this test on both.
+/// <para>
+/// Work the worlds put on the thread pool (a treasure search, a harvest save, a stored best read) is waited for before
+/// the script ticks or writes on, so the text does not depend on how busy the machine is.
+/// </para>
 /// </summary>
-// Runs alone: the treasure site search runs on the thread pool, and beside other tests it can land after its ready tick.
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
     private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);

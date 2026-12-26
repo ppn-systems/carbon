@@ -11,7 +11,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -38,11 +37,11 @@ internal sealed class GuildWarFixture : IDisposable
 
     private readonly TestDatabase _database;
     private readonly PersistenceStores _stores;
-    private readonly IWorldOutboundSink _sink;
+    private readonly TestSinks _sink;
     private readonly Dictionary<ulong, Guid> _characters = [];
     private ulong _nextConnection = 100UL;
 
-    private GuildWarFixture(TestDatabase database, PersistenceStores stores, IWorldOutboundSink? sink)
+    private GuildWarFixture(TestDatabase database, PersistenceStores stores, TestSinks? sink)
     {
         _sink = sink ?? this.Sink;
         _database = database;
@@ -74,7 +73,7 @@ internal sealed class GuildWarFixture : IDisposable
 
     public GuildWarService War => this.Field.War!;
 
-    public static async Task<GuildWarFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, IWorldOutboundSink? sink = null)
+    public static async Task<GuildWarFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, TestSinks? sink = null)
     {
         TestDatabase database = TestDatabase.Create(provider);
         GuildWarFixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true), sink);

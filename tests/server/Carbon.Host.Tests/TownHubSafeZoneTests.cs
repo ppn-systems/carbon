@@ -99,7 +99,7 @@ public sealed class TownHubSafeZoneTests
             bool isHub = kind == WorldKind.TownHub;
             string worldId = isHub ? "skyhaven" : "overworld";
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+            AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 WorldId = worldId,
                 WorldKind = kind,

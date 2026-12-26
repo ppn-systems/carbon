@@ -111,7 +111,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["ChestStatus"] = "ChestSession",
         ["CodexProgressSync"] = "CodexSession",
         ["CodexStatusSync"] = "CodexSession",
-        ["CombatHit"] = "RemoteEntitySession",
+        ["CombatHit"] = "CombatHitSession",
         ["CommandFeedback"] = "ChatSession",
         ["CommandTreeSync"] = "ChatSession",
         ["ConfigManifest"] = "SessionConfigSync",
@@ -119,7 +119,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["Directive"] = "RefusalNotices",
         ["DuelStatus"] = "DuelSession",
         ["EnhancementAnnouncement"] = "LocalStatsSession",
-        ["EntityAttackPhase"] = "RemoteEntitySession",
+        ["EntityAttackPhase"] = "OtherActsSession",
         ["EntityDeltaBatch"] = "RemoteEntitySession",
         ["EntityDespawn"] = "RemoteEntitySession",
         ["EntityEquipmentChanged"] = "RemoteEntitySession",
@@ -151,7 +151,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["PartyStatus"] = "PartySession",
         ["PartyVitals"] = "PartySession",
         ["PetStatus"] = "PetSession",
-        ["PlayerActed"] = "RemoteEntitySession",
+        ["PlayerActed"] = "OtherActsSession",
         ["PlayerDeath"] = "DeathSession",
         ["PlayerOxygenSync"] = "WaterSession",
         ["PlayerStatsSync"] = "LocalStatsSession",
@@ -163,7 +163,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["RiftStatus"] = "RiftSession",
         ["SeasonStatus"] = "SeasonSession",
         ["ShrineStatus"] = "TravelSession",
-        ["SkillCastBroadcast"] = "RemoteEntitySession",
+        ["SkillCastBroadcast"] = "OtherActsSession",
         ["StaminaStatusSync"] = "LocomotionSession",
         ["StatusEffectSync"] = "StatusEffectSession",
         ["SystemNotice"] = "ChatSession, AchievementSession, BountySession, EnteredElsewhereSession",
@@ -179,12 +179,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
 
     private static readonly SortedDictionary<string, string> s_udp = new(StringComparer.Ordinal)
     {
-        ["CombatHit"] = "RemoteEntitySession",
-        ["EntityAttackPhase"] = "RemoteEntitySession",
+        ["CombatHit"] = "CombatHitSession",
         ["EntityDeltaBatch"] = "RemoteEntitySession",
-        ["EntityDespawn"] = "RemoteEntitySession",
-        ["EntityEquipmentChanged"] = "RemoteEntitySession",
-        ["EntitySpawn"] = "RemoteEntitySession",
-        ["SkillCastBroadcast"] = "RemoteEntitySession",
     };
 }

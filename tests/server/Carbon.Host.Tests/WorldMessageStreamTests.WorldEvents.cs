@@ -300,10 +300,11 @@ public sealed partial class WorldMessageStreamTests
             async Task ActAsync(FarmActionKind action, int x, int y, byte slot, ulong connection = Owner)
             {
                 this.Sink.Note("select", world.TrySelectHotbarSlot(connection, slot));
-                this.Sink.Note($"farm {action} {world.TryFarmAction(connection, action, x, y)}", x - sx, y - sy);
+                OpStatus status = world.TryFarmAction(connection, action, x, y);
 
-                // A harvest saves at once on a pool thread; it must end before the next tick writes its messages.
+                // A harvest saves at once on a pool thread, which writes its own lines: it ends before the script writes on.
                 await world.HarvestSave.ConfigureAwait(true);
+                this.Sink.Note($"farm {action} {status}", x - sx, y - sy);
                 step(TickRate);
             }
 
@@ -368,8 +369,9 @@ public sealed partial class WorldMessageStreamTests
             step(TickRate);
             this.Sink.Note("select", world.TrySelectHotbarSlot(Owner, 7));
             plots.FailNext = true;
-            this.Sink.Note($"farm harvest {world.TryFarmAction(Owner, FarmActionKind.Harvest, px + 2, py)}");
+            OpStatus owed = world.TryFarmAction(Owner, FarmActionKind.Harvest, px + 2, py);
             await world.HarvestSave.ConfigureAwait(true);
+            this.Sink.Note($"farm harvest {owed}");
             this.Sink.Note("leaving", world.TrySnapshotAndLeaveForTransfer(Owner, out CharacterRecord? left, out _, out _));
             this.Sink.Note("owes", world.OwesCharacterSaves);
             plots.FailNext = true;

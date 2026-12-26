@@ -40,6 +40,7 @@ public sealed class MapMutationApplierTests
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks = [];
     private readonly List<(int ChunkX, int ChunkY)> _meshChunks = [];
+    private readonly List<(int ChunkX, int ChunkY)> _tileChunks = [];
     private readonly List<PropImpactEvent> _impacts = [];
     private readonly List<CombatFeedbackEvent> _combat = [];
     private readonly List<HudNotice> _hud = [];
@@ -52,7 +53,7 @@ public sealed class MapMutationApplierTests
     {
         _world = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
-        _applier = new MapMutationApplier(_dirtyChunks, _meshChunks, _impacts, _combat, _hud);
+        _applier = new MapMutationApplier(_dirtyChunks, _meshChunks, _tileChunks, _impacts, _combat, _hud);
     }
 
     [Fact]
@@ -326,6 +327,26 @@ public sealed class MapMutationApplierTests
         _meshChunks.Clear();
         _applier.ApplyStructureChanged(_world, tileX, 16, structureType: 0, doorState: 0);
         _meshChunks.Should().HaveCount(bakes);
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_WallBesideAnEdge_NamesOnlyItsOwnChunkAsChanged()
+    {
+        _applier.ApplyStructureChanged(_world, 31, 16, (byte)StructureKind.WoodWall, doorState: 0);
+
+        _meshChunks.Should().BeEquivalentTo([(0, 0), (1, 0)]);
+        _tileChunks.Should().Equal((0, 0));
+    }
+
+    [Fact]
+    public void ApplyChunkRefresh_AWallThePushDidNotName_NamesOnlyItsOwnChunkAsChanged()
+    {
+        ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(31, 16, StructureKind.WoodWall));
+
+        _applier.ApplyChunkRefresh(_world, answer);
+
+        _meshChunks.Should().Contain((1, 0));
+        _tileChunks.Should().Equal((0, 0));
     }
 
     [Fact]

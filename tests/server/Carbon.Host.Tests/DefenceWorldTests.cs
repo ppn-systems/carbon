@@ -537,7 +537,7 @@ public sealed class DefenceWorldTests
     [Fact]
     public async Task RunningBattle_TicksWithoutAllocatingInSteadyState()
     {
-        using DefenceWorldFixture f = await CreateAsync(sink: new NullOutboundSink()).ConfigureAwait(true);
+        using DefenceWorldFixture f = await CreateAsync(sink: new TestSinks()).ConfigureAwait(true);
         Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
         await f.EnterDistantGuardAsync(owner).ConfigureAwait(true);
         f.Blow();

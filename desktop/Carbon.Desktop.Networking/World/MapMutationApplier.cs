@@ -30,6 +30,7 @@ internal sealed class MapMutationApplier
 {
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks;
     private readonly List<(int ChunkX, int ChunkY)> _meshChunks;
+    private readonly List<(int ChunkX, int ChunkY)> _tileChunks;
     private readonly List<(int X, int Y)> _roomTiles = new(64);
     private readonly List<(int X, int Y)> _roomTilesAfter = new(64);
     private readonly List<TileChange> _changes = new(32);
@@ -41,18 +42,21 @@ internal sealed class MapMutationApplier
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
     /// <param name="dirtyChunks">Receives the chunks whose map picture a change alters.</param>
     /// <param name="meshChunks">Receives the chunks whose baked terrain mesh a change alters, each exactly.</param>
+    /// <param name="tileChunks">Receives those of <paramref name="meshChunks"/> in which a drawn tile itself changed.</param>
     /// <param name="propImpactEvents">Receives one impact event per prop state change.</param>
     /// <param name="combatEvents">Receives the floating tool warnings; the number of a blow is written when the blow is shown.</param>
     /// <param name="hudNotifications">Receives tool-tier and tool-misuse warnings.</param>
     public MapMutationApplier(
         List<(int ChunkX, int ChunkY)> dirtyChunks,
         List<(int ChunkX, int ChunkY)> meshChunks,
+        List<(int ChunkX, int ChunkY)> tileChunks,
         List<PropImpactEvent> propImpactEvents,
         List<CombatFeedbackEvent> combatEvents,
         List<HudNotice> hudNotifications)
     {
         _dirtyChunks = dirtyChunks;
         _meshChunks = meshChunks;
+        _tileChunks = tileChunks;
         _propImpactEvents = propImpactEvents;
         _combatEvents = combatEvents;
         _hudNotifications = hudNotifications;
@@ -220,6 +224,7 @@ internal sealed class MapMutationApplier
         foreach (TileChange change in _changes)
         {
             this.QueueMapAround(change.X, change.Y);
+            this.QueueTileChunk(change.X, change.Y);
             this.QueueMeshesAround(change.X, change.Y, change.Reach);
             if (change.BoundaryChanged)
             {
@@ -290,6 +295,8 @@ internal sealed class MapMutationApplier
 
     private void QueueMeshesAround(int tileX, int tileY, int reach) => QueueChunksAround(_meshChunks, tileX, tileY, reach);
 
+    private void QueueTileChunk(int tileX, int tileY) => QueueChunksAround(_tileChunks, tileX, tileY, 0);
+
     /// <summary>Adds the chunks within <paramref name="reach"/> tiles of a tile that <paramref name="chunks"/> lacks.</summary>
     internal static void QueueChunksAround(List<(int ChunkX, int ChunkY)> chunks, int tileX, int tileY, int reach)
     {
@@ -346,6 +353,7 @@ internal sealed class MapMutationApplier
         if (marked)
         {
             this.QueueMapAround(tileX, tileY);
+            this.QueueTileChunk(tileX, tileY);
             this.QueueMeshesAround(tileX, tileY, 1);
         }
 
@@ -435,6 +443,7 @@ internal sealed class MapMutationApplier
         if (Picture(stands, in after, in recordAfter) != pictureBefore)
         {
             bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);
+            this.QueueTileChunk(tileX, tileY);
             this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport, alongRuns);
         }
 

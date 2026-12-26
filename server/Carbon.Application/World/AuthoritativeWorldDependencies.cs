@@ -58,8 +58,8 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the character persistence store.</summary>
     public required ICharacterStore CharacterStore { get; init; }
 
-    /// <summary>Gets the outbound packet sink.</summary>
-    public required IWorldOutboundSink OutboundSink { get; init; }
+    /// <summary>Gets the outbound sinks.</summary>
+    public required WorldSinks Sinks { get; init; }
 
     /// <summary>Gets the words a player-given waystone name may not contain (<c>chat.json</c>, ADR-126 D8).</summary>
     public required Carbon.Application.Chat.ChatProfanityMask? NameMask { get; init; }

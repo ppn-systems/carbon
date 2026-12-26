@@ -201,7 +201,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private static AuthoritativeWorld CreateServerWorld()
     {
-        AuthoritativeWorld world = TestWorld.Create(Substitute.For<global::Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks());
         CharacterRecord record = new(
             Guid.Parse("10700000-0000-0000-0000-000000000003"),
             Guid.NewGuid(),
